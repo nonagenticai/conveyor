@@ -10,6 +10,11 @@
 //! that writes none, or whose event the marker misses, waits for the age instead: at most
 //! `2 B + rebuild_after + check_every`. A failed or discarded build adds its own time to both.
 //!
+//! A reader who asks for a public row that the view does not have yet shortens that
+//! ([`Refresher::want`]): the next build then does not wait for [`Pace::min_interval`], so the row
+//! is visible after at most `2 B`. Only a view read before the row was seen public is replaced
+//! early, so any number of requests for one row cost one early build.
+//!
 //! **Withdrawal.** Every request asks the database, after it arrived and before it is answered,
 //! whether every row the view shows is still public ([`Refresher::current`]). One that is not
 //! drops the whole view: requests then wait for a build that has read the withdrawal, and get an
@@ -109,6 +114,8 @@ struct Slot<V> {
     building: bool,
     /// The outcome of the last build, when it failed.
     failure: Option<Reason>,
+    /// A reader wants a view that was read after this moment ([`Refresher::want`]).
+    wanted: Option<Instant>,
 }
 
 /// The answer to one look at the slot.
@@ -162,6 +169,7 @@ impl<V: Send + Sync + 'static> Refresher<V> {
                 held: None,
                 building: false,
                 failure: None,
+                wanted: None,
             }),
             task: std::sync::Mutex::new(None),
             good: Arc::new(tokio::sync::Mutex::new((Weak::new(), Instant::now()))),
@@ -191,6 +199,18 @@ impl<V: Send + Sync + 'static> Refresher<V> {
             .is_some()
     }
 
+    /// Ask for a view that is read after `moment`, without the pause that follows a good build. A
+    /// view that is newer already settles it, and a failed build keeps its pause.
+    pub(super) fn want(&self, moment: Instant) {
+        self.slot.send_if_modified(|slot| {
+            let later = slot.wanted < Some(moment);
+            if later {
+                slot.wanted = Some(moment);
+            }
+            later
+        });
+    }
+
     /// The view to serve and whether its last refresh failed. Nothing in it was withdrawn when
     /// this was called.
     pub(super) async fn current<S: Source<View = V> + Clone>(
@@ -205,14 +225,14 @@ impl<V: Send + Sync + 'static> Refresher<V> {
             if good.await.unwrap_or(Err(Reason::Database))? {
                 return Ok((view, stale));
             }
-            withdraw(&self.slot, &view);
         }
     }
 
-    /// Whether nothing in `view` is withdrawn, by a check that started after this call. One check
-    /// runs at a time; the requests that wait for it share the next one, so a crowd of visitors
-    /// costs one database connection. The check is its own task: visitors who leave neither stop
-    /// it nor start another one beside it.
+    /// Whether nothing in `view` is withdrawn, by a check that started after this call. A view with
+    /// a withdrawn row is dropped before the next check can start. One check runs at a time; the
+    /// requests that wait for it share the next one, so a crowd of visitors costs one database
+    /// connection, and a view that is gone by then needs no check. The check is its own task:
+    /// visitors who leave neither stop it nor start another one beside it.
     async fn is_good<S: Source<View = V> + Clone>(
         &self,
         view: &Arc<V>,
@@ -224,18 +244,32 @@ impl<V: Send + Sync + 'static> Refresher<V> {
         if good.1 >= asked && std::ptr::eq(good.0.as_ptr(), Arc::as_ptr(view)) {
             return Ok(true);
         }
+        if !self.holds(view) {
+            return Ok(false);
+        }
+        let slot = self.slot.clone();
         let (view, source, limit) = (Arc::clone(view), source.clone(), pace.check_timeout);
         let check = tokio::spawn(async move {
             let started = Instant::now();
             let withdrawn = timeout(limit, source.withdrawn(&view))
                 .await
                 .unwrap_or(Err(Reason::Database))?;
-            if !withdrawn {
+            if withdrawn {
+                withdraw(&slot, &view);
+            } else {
                 *good = (Arc::downgrade(&view), started);
             }
             Ok::<_, Reason>(!withdrawn)
         });
         check.await.unwrap_or(Err(Reason::Database))
+    }
+
+    /// Whether `view` is still the one to serve.
+    fn holds(&self, view: &Arc<V>) -> bool {
+        let slot = self.slot.borrow();
+        slot.held
+            .as_ref()
+            .is_some_and(|held| Arc::ptr_eq(&held.view, view))
     }
 
     /// The view that is held, or the one that is held before `deadline`.
@@ -271,25 +305,28 @@ async fn run<S: Source>(source: Arc<S>, slot: watch::Sender<Slot<S::View>>, pace
     let mut tick = tokio::time::interval(pace.check_every);
     tick.set_missed_tick_behavior(MissedTickBehavior::Delay);
     loop {
-        let (held, failed) = {
+        let (held, failed, wanted) = {
             let slot = seen.borrow_and_update();
-            let held = slot.held.as_ref().map(|held| held.read_at.elapsed());
-            (held, slot.failure.is_some())
+            let held = slot.held.as_ref().map(|held| held.read_at);
+            (held, slot.failure.is_some(), slot.wanted)
         };
-        let due = match held {
-            Some(age) => (changed || age >= pace.rebuild_after) && Instant::now() >= not_before,
-            // Nothing to serve: the pause counts only after a failure.
-            None => !failed || Instant::now() >= not_before,
-        };
+        let early = wanted > held;
+        // With nothing to serve, or with a reader who wants a newer view, the pause counts only
+        // after a failure.
+        let rested = Instant::now() >= not_before || (!failed && (held.is_none() || early));
+        let due = rested
+            && held
+                .is_none_or(|read_at| changed || early || read_at.elapsed() >= pace.rebuild_after);
         if build.is_none() && due {
             let source = Arc::clone(&source);
+            let read_at = Instant::now();
             // Its own task: a panic in a build is a failed build, and the checks go on meanwhile.
             let task = tokio::spawn(async move {
                 timeout(pace.build_timeout, source.build())
                     .await
                     .unwrap_or(Err(Reason::Database))
             });
-            build = Some((Instant::now(), task));
+            build = Some((read_at, task));
             slot.send_modify(|slot| slot.building = true);
         }
         tokio::select! {
@@ -721,6 +758,110 @@ mod tests {
         let before = fake.checks.load(Ordering::SeqCst);
         refresher.current(&rare, &fake).await.expect("a view");
         assert_eq!(fake.checks.load(Ordering::SeqCst), before + 1);
+    }
+
+    /// @verify=DFRESH.25 — the view is withdrawn while a crowd asks: the check of one request drops
+    /// it, and the requests behind it do not check it again.
+    #[tokio::test]
+    async fn a_crowd_checks_a_withdrawn_view_once() {
+        let rare = Pace {
+            check_every: Duration::from_secs(600),
+            wait: Duration::from_millis(200),
+            ..pace()
+        };
+        let fake = Fake::new(1);
+        let refresher = started(&fake, rare);
+        refresher
+            .current(&pace(), &fake)
+            .await
+            .expect("the first view");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+
+        // No permit is left, so no other view replaces the withdrawn one.
+        fake.withdrawn_below.store(2, Ordering::SeqCst);
+        let before = fake.checks.load(Ordering::SeqCst);
+        let mut crowd = tokio::task::JoinSet::new();
+        for _ in 0..100 {
+            let (fake, refresher) = (Arc::clone(&fake), Arc::clone(&refresher));
+            crowd.spawn(async move { refresher.current(&rare, &fake).await.map(|_| ()) });
+        }
+        while let Some(answer) = crowd.join_next().await {
+            assert_eq!(
+                answer.expect("the request").expect_err("withdrawn"),
+                Reason::Building
+            );
+        }
+        assert_eq!(fake.checks.load(Ordering::SeqCst) - before, 1);
+    }
+
+    /// @verify=DFRESH.21 — a crowd wants a newer view: one build starts without the pause, and the
+    /// same wish starts no other one, neither while that build runs nor after it.
+    #[tokio::test]
+    async fn a_wanted_view_is_built_once_without_the_pause() {
+        let slow = Pace {
+            min_interval: Duration::from_secs(600),
+            ..pace()
+        };
+        let fake = Fake::new(1);
+        let refresher = started(&fake, slow);
+        refresher
+            .current(&slow, &fake)
+            .await
+            .expect("the first view");
+        let moment = Instant::now();
+        let crowd = || (0..100).for_each(|_| refresher.want(moment));
+        crowd();
+        until("the early build started", || fake.builds() == 2).await;
+        crowd();
+        fake.marker.store(2, Ordering::SeqCst);
+        fake.gate.add_permits(10);
+        until("the early build ended", || {
+            !refresher.slot.borrow().building
+        })
+        .await;
+        crowd();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert_eq!(fake.builds(), 2, "one build for the crowd");
+        assert_eq!(fake.most_running.load(Ordering::SeqCst), 1);
+
+        // A later moment is another wish. A view read before it does not settle it, so the one
+        // whose build is under way is followed by one more.
+        fake.gate.forget_permits(10);
+        refresher.want(Instant::now());
+        until("the next early build started", || fake.builds() == 3).await;
+        refresher.want(Instant::now());
+        fake.gate.add_permits(10);
+        until("the build after it started", || fake.builds() == 4).await;
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert_eq!(fake.builds(), 4);
+        assert_eq!(fake.most_running.load(Ordering::SeqCst), 1);
+    }
+
+    /// @verify=DFRESH.21 — the pause after a failed build holds for a wanted view too.
+    #[tokio::test]
+    async fn a_wanted_view_waits_after_a_failed_build() {
+        let slow = Pace {
+            min_interval: Duration::from_secs(600),
+            retry_after: Duration::from_secs(600),
+            ..pace()
+        };
+        let fake = Fake::new(1_000);
+        let refresher = started(&fake, slow);
+        refresher
+            .current(&slow, &fake)
+            .await
+            .expect("the first view");
+        fake.build_fails.store(true, Ordering::SeqCst);
+        refresher.want(Instant::now());
+        until("the early build failed", || {
+            refresher.slot.borrow().failure.is_some()
+        })
+        .await;
+        for _ in 0..20 {
+            refresher.want(Instant::now());
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert_eq!(fake.builds(), 2);
     }
 
     /// @verify=DFRESH.15 — a build that panics and a build that takes too long are failed builds. The

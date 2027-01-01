@@ -35,7 +35,7 @@ pub const EMPTY_GENERATED_AT: &str = "1970-01-01T00:00:00Z";
 
 /// How long the database may work on one view. After that it ends the transaction itself, so a
 /// view that nobody waits for any more does not go on reading.
-const READ_LIMIT: std::time::Duration = std::time::Duration::from_secs(240);
+pub const READ_LIMIT: std::time::Duration = std::time::Duration::from_secs(240);
 
 /// How long the database may work on the one body of a page request.
 const PAGE_READ_LIMIT: std::time::Duration = std::time::Duration::from_secs(8);
@@ -122,7 +122,7 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
     let attachments = in_programme(attachments, &bound, |attachment| attachment.project_id);
 
     let generated_at = snapshot_generated_at(&data);
-    let shown = shown_rows(&data, &records, &attachments, &projects);
+    let shown = shown_rows(&data, &records, &attachments, &projects)?;
 
     // The issue registry is a commit-time artefact, not a database row: inject it before the
     // wrapper is built, exactly as `snapshot::run_with_pool` does — including the provenance
@@ -207,42 +207,54 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
     })
 }
 
-/// The rows a built view shows, read from the data it was built from.
+/// The rows a built view shows, read from the data it was built from. A row that cannot be named
+/// is an error, because the withdrawal check would not cover it.
 fn shown_rows(
     data: &store::snapshot::SnapshotData,
     records: &[store::document::DocumentRecord],
     attachments: &[store::document::DocumentRecord],
     projects: &[conveyor_domain::Project],
-) -> PublicRows {
-    fn rows<'a>(section: &'a Value, key: &str) -> impl Iterator<Item = (Uuid, &'a Value)> {
+) -> Result<PublicRows, SnapshotError> {
+    fn rows<T>(
+        section: &Value,
+        key: &str,
+        read: impl Fn(&Value) -> Option<T>,
+    ) -> Result<Vec<T>, SnapshotError> {
         section
             .get(key)
             .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|row| Some((row.get("id")?.as_str()?.parse().ok()?, row)))
+            .and_then(|rows| rows.iter().map(read).collect())
+            .ok_or_else(|| SnapshotError::UnreadableRow(key.to_owned()))
+    }
+    fn id(row: &Value) -> Option<Uuid> {
+        row.get("id")?.as_str()?.parse().ok()
+    }
+    fn document(row: &Value) -> Option<(Uuid, chrono::DateTime<chrono::Utc>)> {
+        let at = chrono::DateTime::parse_from_rfc3339(row.get("published_at")?.as_str()?).ok()?;
+        Some((id(row)?, at.to_utc()))
     }
     // The snapshot lists documents of in-flight standalone projects too; the index lists
     // documents of test projects. The union is what the files show.
     let mut documents: HashMap<Uuid, chrono::DateTime<chrono::Utc>> = records
         .iter()
-        .filter_map(|record| Some((record.id, record.published_at?)))
-        .collect();
-    documents.extend(rows(&data.artefacts, "documents").filter_map(|(id, row)| {
-        let at = chrono::DateTime::parse_from_rfc3339(row.get("published_at")?.as_str()?).ok()?;
-        Some((id, at.to_utc()))
-    }));
-    PublicRows {
+        .map(|record| Some((record.id, record.published_at?)))
+        .collect::<Option<_>>()
+        .ok_or_else(|| SnapshotError::UnreadableRow("outputs".to_owned()))?;
+    documents.extend(rows(&data.artefacts, "documents", document)?);
+    Ok(PublicRows {
         documents: documents.into_iter().collect(),
         attachments: attachments.iter().map(|row| row.id).collect(),
-        projects: rows(&data.programme, "projects")
-            .map(|(id, _)| id)
-            .collect(),
+        projects: rows(&data.programme, "projects", id)?,
         programme_projects: projects.iter().map(|project| project.id).collect(),
-        cards: rows(&data.work, "cards").map(|(id, _)| id).collect(),
-        capabilities: rows(&data.config, "capabilities")
-            .map(|(id, _)| id)
-            .collect(),
+        cards: rows(&data.work, "cards", id)?,
+        capabilities: rows(&data.config, "capabilities", id)?,
+    })
+}
+
+impl SiteView {
+    /// Whether this view has a page for the published output `id`.
+    pub fn shows_output(&self, id: Uuid) -> bool {
+        self.records.iter().any(|record| record.id == id)
     }
 }
 
@@ -454,6 +466,43 @@ fn in_programme<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// @verify=DFRESH.24 — a public row that the withdrawal check could not name fails the build.
+    #[test]
+    fn a_row_the_check_cannot_name_fails_the_build() {
+        const ID: &str = "01890000-0000-7000-8000-000000000001";
+        let none = || serde_json::json!({});
+        let data = |documents: Value, cards: Value| store::snapshot::SnapshotData {
+            programme: serde_json::json!({"projects": []}),
+            organisation: none(),
+            config: serde_json::json!({"capabilities": []}),
+            work: serde_json::json!({"cards": cards}),
+            msp: none(),
+            artefacts: serde_json::json!({"documents": documents}),
+            architecture: none(),
+            compliance: none(),
+            ops: none(),
+            measure: none(),
+            delivery: none(),
+            proofs: none(),
+            programme_health: none(),
+            secrets: none(),
+        };
+        let shown =
+            |documents: Value, cards: Value| shown_rows(&data(documents, cards), &[], &[], &[]);
+        let document = |at: Value| serde_json::json!([{"id": ID, "published_at": at}]);
+        let good = document("2026-12-31T10:00:00.123456+00:00".into());
+        let empty = || serde_json::json!([]);
+        let rows = shown(good.clone(), serde_json::json!([{"id": ID}])).expect("readable rows");
+        assert_eq!((rows.documents.len(), rows.cards.len()), (1, 1));
+
+        for bad in [Value::Null, "yesterday".into(), 5.into()] {
+            assert!(shown(document(bad.clone()), empty()).is_err(), "{bad}");
+        }
+        assert!(shown(serde_json::json!([{"id": ID}]), empty()).is_err());
+        assert!(shown(Value::Null, empty()).is_err(), "no list of documents");
+        assert!(shown(good, serde_json::json!([{"id": "a card"}])).is_err());
+    }
 
     #[test]
     fn an_empty_tenant_has_a_constant_clock() {
