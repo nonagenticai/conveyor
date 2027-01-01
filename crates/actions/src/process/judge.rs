@@ -503,7 +503,7 @@ pub fn recorded_effect(call: &conveyor_store::actions::AttemptToolCall) -> Recor
         // A tool's own error report is not a failure of the engine.
         _ if call.outcome == "check_failed" => MayHaveWritten,
         Some(action) if ROLLED_BACK_ON_FAILURE.contains(&action) => DidNotWrite,
-        Some(action) if HARMLESS_TO_REPEAT.contains(&action) => HarmlessToRepeat,
+        Some(action) if HARMLESS_TO_REPEAT.contains(&action) && call.brokered => HarmlessToRepeat,
         // A lost connection, a 5xx, an unreadable answer or a timeout.
         _ => MayHaveWritten,
     }
@@ -553,7 +553,7 @@ fn is_the_row_of_an_unsent_call(
                 )
         })
         .count();
-    !row.brokered && row.outcome == "error" && errors <= unsent
+    !row.brokered && row.outcome == "error" && errors <= unsent && unsent == usize::MAX
 }
 
 /// Whether the calls an attempt recorded, over all its passes, may have changed something that a

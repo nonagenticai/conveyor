@@ -5084,7 +5084,7 @@ async fn invoke_external(
             let answered_otherwise =
                 matches!(refusal, Some((Some(status), _)) if !(400..=499).contains(&status));
             let outcome = match error.outcome() {
-                "refused" if answered_otherwise => "error",
+                "refused" if answered_otherwise => "refused",
                 outcome => outcome,
             };
             async move {

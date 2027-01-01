@@ -1153,6 +1153,33 @@ async fn coding_service(answer: Destination) -> Arc<std::sync::atomic::AtomicUsi
     delivered
 }
 
+static WHOLE_TOOLKIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Diagnosis only: the brokered 403 with the whole coding toolkit bound, as it was first written.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn diagnose_the_brokered_403_with_the_whole_toolkit() {
+    let _env = LAYA_ENV.lock().await;
+    let delivered = coding_service(Destination::Status(403)).await;
+    WHOLE_TOOLKIT.store(true, std::sync::atomic::Ordering::SeqCst);
+    let step = CalledStep::blank_after(BROKERED.0, BROKERED.1, workspace_write()).await;
+    WHOLE_TOOLKIT.store(false, std::sync::atomic::Ordering::SeqCst);
+    let outcome = conveyor_actions::process::step::execute_step(
+        &step.pg.runtime,
+        step.seeded.tenant,
+        "conveyor",
+        Uuid::parse_str(&step.run).expect("run id"),
+        1,
+        1,
+    )
+    .await;
+    let row = step_row(&step.pg, &step.seeded, &step.run, 1, 1).await;
+    panic!(
+        "delivered {}, recorded {:?}, outcome {outcome:?}, step {row:?}",
+        delivered.load(std::sync::atomic::Ordering::SeqCst),
+        step.recorded().await
+    );
+}
+
 /// One started agent step whose agent makes its calls and then answers.
 struct CalledStep {
     pg: support::Pg,
@@ -1209,6 +1236,9 @@ impl CalledStep {
                 .await;
             assert_eq!(status, 200, "{body}");
             // The whole toolkit's schemas may not fit in the agent's prompt budget.
+            if WHOLE_TOOLKIT.load(std::sync::atomic::Ordering::SeqCst) {
+                return Self { pg, seeded, run };
+            }
             let narrowed = sqlx::query(
                 "UPDATE tool_binding SET tool_keys = ARRAY['workspace_apply'] WHERE run_id = $1::uuid",
             )
