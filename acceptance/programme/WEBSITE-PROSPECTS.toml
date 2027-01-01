@@ -61,54 +61,72 @@ id = "WEBSITEPROSPECTS.1"
 surface = "code"
 description = "the CRM project board carries the five lanes and admits a lead move (crates/actions/tests/crm_write_path.rs::a_crm_project_board_carries_the_five_lanes_and_admits_a_lead_move)"
 command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.1"
+test = "crates/actions/tests/crm_write_path.rs::a_crm_project_board_carries_the_five_lanes_and_admits_a_lead_move"
+wp = "01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83"
 
 [[scenario]]
 id = "WEBSITEPROSPECTS.2"
 surface = "code"
 description = "a captured lead records its source, email and company name (crates/actions/tests/crm_write_path.rs::a_captured_lead_records_its_source_email_and_company_name)"
 command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.2"
+test = "crates/actions/tests/crm_write_path.rs::a_captured_lead_records_its_source_email_and_company_name"
+wp = "01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83"
 
 [[scenario]]
 id = "WEBSITEPROSPECTS.3"
 surface = "code"
 description = "the mcp channel admits the capture grant and refuses anything wider (crates/actions/tests/crm_write_path.rs::the_mcp_channel_admits_the_capture_grant_and_refuses_anything_wider)"
 command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.3"
+test = "crates/actions/tests/crm_write_path.rs::the_mcp_channel_admits_the_capture_grant_and_refuses_anything_wider"
+wp = "01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83"
 
 [[scenario]]
 id = "WEBSITEPROSPECTS.4"
 surface = "code"
 description = "the licence token is the mcp channel for app conveyor (crates/actions/tests/crm_write_path.rs::the_licence_token_is_the_mcp_channel_for_app_conveyor)"
 command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.4"
+test = "crates/actions/tests/crm_write_path.rs::the_licence_token_is_the_mcp_channel_for_app_conveyor"
+wp = "01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83"
 
 [[scenario]]
 id = "WEBSITEPROSPECTS.5"
 surface = "code"
 description = "a connector creates a prospect and reads it back once (crates/actions/tests/crm_write_path.rs::a_connector_creates_a_prospect_and_reads_it_back_once)"
 command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.5"
+test = "crates/actions/tests/crm_write_path.rs::a_connector_creates_a_prospect_and_reads_it_back_once"
+wp = "01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83"
 
 [[scenario]]
 id = "WEBSITEPROSPECTS.6"
 surface = "code"
 description = "the CRM vocabulary creates cards and moves a lead (crates/actions/tests/board_satellites.rs::the_crm_vocabulary_creates_cards_and_moves_a_lead)"
 command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.6"
+test = "crates/actions/tests/board_satellites.rs::the_crm_vocabulary_creates_cards_and_moves_a_lead"
+wp = "01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83"
 
 [[scenario]]
 id = "WEBSITEPROSPECTS.7"
 surface = "code"
 description = "a typed lead link round-trips and refuses invalid targets (crates/actions/tests/crm_typed_links.rs::crml_1_typed_lead_links_round_trip_and_refusals)"
 command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.7"
+test = "crates/actions/tests/crm_typed_links.rs::crml_1_typed_lead_links_round_trip_and_refusals"
+wp = "01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83"
 
 [[scenario]]
 id = "WEBSITEPROSPECTS.8"
 surface = "code"
 description = "a cross-tenant lead link is refused (crates/actions/tests/crm_typed_links.rs::crml_1_cross_tenant_link_is_refused)"
 command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.8"
+test = "crates/actions/tests/crm_typed_links.rs::crml_1_cross_tenant_link_is_refused"
+wp = "01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83"
 
 [[scenario]]
 id = "WEBSITEPROSPECTS.9"
 surface = "code"
 description = "opportunity create validates typed lead links (crates/actions/tests/crm_typed_links.rs::crml_2_opportunity_validates_typed_lead_links)"
 command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.9"
+test = "crates/actions/tests/crm_typed_links.rs::crml_2_opportunity_validates_typed_lead_links"
+wp = "01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83"
 
 [[scenario]]
 id = "WEBSITEPROSPECTS.10"
@@ -121,6 +139,258 @@ id = "WEBSITEPROSPECTS.11"
 surface = "code"
 description = "the approved WEBSITE-PROSPECTS baseline and contract cover exactly the packages that exist (scripts/ci/tests/test_website_prospects_architecture_contract.py::ArchitectureContractAndScope)"
 command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.11"
+
+# ── work package 01a26f29: qualify inbound website prospects and record them in the CRM ─────
+#
+# The 35 scenarios of the package's card, in the card's order and with its scenario names (#4654,
+# #4595, #4618). `test` is the test that proves the scenario and `wp` the live work package. They
+# have no `command`: the tests need a database or a browser, so they run in CI and not through
+# scripts/ci/scenario_runs.py.
+
+[[scenario]]
+id = "WP.WEBSITE-PROSPECTS.1"
+surface = "code"
+description = "an inbound prospect is captured without loss"
+test = "crates/actions/tests/website_prospects.rs::every_submitted_form_is_recorded_as_a_prospect_with_its_source"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "WP.WEBSITE-PROSPECTS.2"
+surface = "code"
+description = "a prospect is qualified into a CRM lead"
+test = "crates/actions/tests/website_prospects.rs::a_qualified_prospect_is_a_crm_lead_with_its_outcome"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADLIM.1"
+surface = "code"
+description = "every enquiry gets its own card, also when the address was used before"
+test = "crates/actions/tests/lead_capture.rs::a_stranger_cannot_swallow_a_later_enquiry"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADLIM.2"
+surface = "code"
+description = "concurrent identical submissions make one lead"
+test = "crates/actions/tests/lead_capture.rs::concurrent_identical_enquiries_make_one_lead"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADLIM.15"
+surface = "code"
+description = "every recorded enquiry gets the same form of reply"
+test = "crates/actions/tests/lead_capture.rs::the_reply_does_not_say_an_address_wrote_before"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADLIM.3"
+surface = "code"
+description = "each limit holds the next enquiry without a card, comment, event or webhook delivery"
+test = "crates/actions/tests/lead_capture.rs::over_a_soft_limit_the_enquiry_is_held_and_triggers_nothing"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADLIM.4"
+surface = "code"
+description = "concurrent enquiries never pass the source limit"
+test = "crates/actions/tests/lead_capture.rs::concurrent_enquiries_never_pass_the_source_limit"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADLIM.5"
+surface = "code"
+description = "limits follow the tenant settings and ignore invalid stored values"
+test = "crates/actions/tests/lead_capture.rs::limits_follow_the_tenant_settings"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADLIM.16"
+surface = "code"
+description = "a wrong limit is refused when it is saved"
+test = "crates/actions/tests/lead_capture.rs::a_wrong_limit_is_refused_when_it_is_saved"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADLIM.6"
+surface = "code"
+description = "at the held ceiling the enquiry is refused in plain words"
+test = "crates/actions/tests/lead_capture.rs::at_the_held_ceiling_the_enquiry_is_refused_in_plain_words"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADLIM.7"
+surface = "code"
+description = "an oversized message is refused before anything is stored"
+test = "crates/actions/tests/lead_capture.rs::an_oversized_message_is_refused_and_not_stored"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADLIM.8"
+surface = "code"
+description = "a released enquiry becomes a normal lead, by a person"
+test = "crates/actions/tests/lead_capture.rs::a_released_enquiry_becomes_a_lead_once"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADLIM.9"
+surface = "code"
+description = "a dismissed enquiry is erased"
+test = "crates/actions/tests/lead_capture.rs::a_dismissed_enquiry_is_erased"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADLIM.10"
+surface = "code"
+description = "tenants are isolated"
+test = "crates/actions/tests/lead_capture.rs::held_enquiries_are_tenant_isolated"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADLIM.11"
+surface = "code"
+description = "the sales screen pages, sorts and decides in bulk"
+test = "apps/web/e2e/sales.spec.ts::@verify=LEADLIM.11"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADLIM.12"
+surface = "code"
+description = "the copilot only proposes, whatever a held message asks"
+test = "crates/api/tests/copilot_held_enquiries.rs::a_hostile_held_message_cannot_make_the_copilot_decide"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADLIM.13"
+surface = "code"
+description = "a dismissal erases every stored reply"
+test = "crates/actions/tests/lead_capture.rs::a_dismissal_erases_every_stored_reply"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADLIM.14"
+surface = "code"
+description = "a real enquiry behind a flood is reachable"
+test = "crates/actions/tests/lead_capture.rs::a_real_enquiry_behind_a_flood_is_reachable"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.1"
+surface = "code"
+description = "the boundary is exactly 90 days"
+test = "crates/actions/tests/lead_retention.rs::an_undecided_enquiry_expires_at_exactly_ninety_days"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.2"
+surface = "code"
+description = "decided enquiries are untouched"
+test = "crates/actions/tests/lead_retention.rs::decided_enquiries_are_untouched"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.3"
+surface = "code"
+description = "no stored copy in the service keeps the personal data"
+test = "crates/actions/tests/lead_retention.rs::no_stored_copy_keeps_the_personal_data"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.4"
+surface = "code"
+description = "a decision and the deletion cannot both apply"
+test = "crates/actions/tests/lead_retention.rs::a_decision_and_the_deletion_cannot_both_apply"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.5"
+surface = "code"
+description = "tenants are isolated"
+test = "crates/actions/tests/lead_retention.rs::expiry_is_tenant_isolated"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.6"
+surface = "code"
+description = "the notice starts at exactly 60 days"
+test = "crates/actions/tests/lead_retention.rs::the_notice_starts_at_exactly_sixty_days"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.7"
+surface = "code"
+description = "the Sales screen shows the notice"
+test = "apps/web/e2e/sales.spec.ts::@verify=LEADRET.7"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.13"
+surface = "code"
+description = "the inbox announces the deletion"
+test = "crates/actions/tests/lead_retention.rs::from_day_sixty_the_inbox_says_what_will_be_deleted"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.14"
+surface = "code"
+description = "no deletion without a notice a week earlier"
+test = "crates/actions/tests/lead_retention.rs::nothing_is_deleted_without_a_notice_a_week_earlier"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.15"
+surface = "code"
+description = "nobody can be told"
+test = "crates/actions/tests/lead_retention.rs::when_nobody_can_be_told_nothing_is_deleted"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.16"
+surface = "code"
+description = "the worker's own dispatch"
+test = "apps/server/tests/prune.rs::lead_held_sweep_erases_only_announced_enquiries_of_its_tenant_and_warns"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.8"
+surface = "code"
+description = "at most one notice a day for each tenant"
+test = "crates/actions/tests/lead_retention.rs::a_held_enquiry_is_announced_at_most_once_a_day"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.9"
+surface = "code"
+description = "only people who can decide are told, without personal data"
+test = "crates/actions/tests/lead_retention.rs::the_notice_reaches_only_people_who_can_decide_and_names_nobody"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.12"
+surface = "code"
+description = "the inbox shows the text"
+test = "apps/web/e2e/shell-inbox-role.spec.ts::@verify=LEADRET.12"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.10"
+surface = "code"
+description = "the list carries them"
+test = "crates/actions/tests/lead_retention.rs::the_list_shows_the_fields_a_website_sent"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.11"
+surface = "code"
+description = "the Sales screen shows them as plain text"
+test = "apps/web/e2e/sales.spec.ts::@verify=LEADRET.11"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
+
+[[scenario]]
+id = "LEADRET.17"
+surface = "code"
+description = "staff can look up the reference a sender quotes"
+test = "crates/actions/tests/lead_retention.rs::staff_can_look_up_the_reference_a_sender_quotes"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
 
 # ── the scope map: WEBSITE-PROSPECTS's requirement and deliverable ─────────────────────────
 
