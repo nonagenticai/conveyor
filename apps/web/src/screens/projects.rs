@@ -19,6 +19,7 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill};
 use crate::models::{ProgrammeOut, ProjectOut, ProjectView};
+use crate::project_type::{is_open, type_label};
 use crate::screens::boards::ProjectTypeSelect;
 use crate::screens::outputs::ProjectDeliverables;
 use crate::screens::type_question::type_title;
@@ -161,7 +162,7 @@ pub fn ProjectsIndex() -> impl IntoView {
                         .filter(|project| {
                             let needle = search.get().to_lowercase();
                             needle.is_empty()
-                                || format!("{} {} {} {}", project.key, project.name, project.description, type_label(project))
+                                || format!("{} {} {} {}", project.key, project.name, project.description, type_label(&project.status, project.project_type_code.as_deref()))
                                     .to_lowercase()
                                     .contains(&needle)
                         })
@@ -210,7 +211,7 @@ pub fn ProjectsIndex() -> impl IntoView {
                                                 .unwrap_or_else(|| "—".to_owned());
                                             let can_update = ctx.has_action("projects.update");
                                             let can_close = ctx.has_action("projects.close");
-                                            let type_text = type_label(&project);
+                                            let type_text = type_label(&project.status, project.project_type_code.as_deref());
                                             let row_status = project.status.clone();
                                             let row_version = project.version;
                                             let id_edit = project.id.clone();
@@ -335,21 +336,6 @@ pub fn ProjectsIndex() -> impl IntoView {
     }
 }
 
-/// Whether a project can still go on.
-fn is_open(project: &ProjectOut) -> bool {
-    matches!(project.status.as_str(), "draft" | "active" | "paused")
-}
-
-/// The project's type in the index. An open project without one says so, one that was started
-/// included, and the search finds it.
-fn type_label(project: &ProjectOut) -> String {
-    match project.project_type_code.as_ref() {
-        Some(code) => code.clone(),
-        None if is_open(project) => "needs a type".to_owned(),
-        None => "—".to_owned(),
-    }
-}
-
 /// Why a project waits before its first run, or `None` when it does not. A draft that only waits
 /// to be activated is told so next to its button.
 fn waiting_reason(meta: &Value) -> Option<String> {
@@ -366,7 +352,7 @@ fn ProjectNextStep(project: ProjectOut, on_done: Callback<()>) -> impl IntoView 
     let ctx = expect_context::<AppCtx>();
     let chosen = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
-    let open = is_open(&project);
+    let open = is_open(&project.status);
     let needs_type = open && project.project_type_code.is_none();
     let is_draft = project.status == "draft" && !needs_type;
     let version = project.version;
@@ -1244,28 +1230,5 @@ fn Registers(project_id: String) -> impl IntoView {
             </div>
         </section>
         {sheet_view}
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// An open project without a type says so in the index, whether or not it was started.
-    #[test]
-    fn every_open_project_without_a_type_says_so() {
-        let label = |status: &str, code: Option<&str>, start_state: &str| {
-            let project: ProjectOut = serde_json::from_value(json!({
-                "id": "1", "key": "K", "name": "N", "description": "", "status": status,
-                "project_type_code": code, "meta": {"start_state": start_state}, "version": 1
-            }))
-            .expect("a project");
-            type_label(&project)
-        };
-        for start_state in ["pending", "started"] {
-            assert_eq!(label("active", None, start_state), "needs a type");
-            assert_eq!(label("active", Some("delivery"), start_state), "delivery");
-            assert_eq!(label("closed", None, start_state), "—");
-        }
     }
 }
