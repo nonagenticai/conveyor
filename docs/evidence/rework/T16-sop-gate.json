@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T16",
   "gate": "sop",
-  "commit": "172ca90f7c5ee8877989bc0a17abea06b7ba1229",
+  "commit": "b6b1e34816e182af05953381f631569ab45386b7",
   "commands": [
     [
       "cargo",
@@ -89,7 +89,7 @@
     "crates/actions/tests/sop_ingestion.rs::an_unreviewed_source_cannot_bind"
   ],
   "test_files": {
-    "crates/actions/tests/sop_ingestion.rs": "sha256:05322c1b40ee0805998608fd51e60be801227d024c5c01f6ddff1aa0a8c18ba6",
+    "crates/actions/tests/sop_ingestion.rs": "sha256:48e06f836d8a0a8377ed4590e077d11da7dc23c02b1ed3abf983547e5ee3caa3",
     "crates/actions/tests/procedure_bpmn.rs": "sha256:b817becca67299ac241daaf7793370f32e18edb2e283947158825952f64809d9",
     "crates/actions/tests/procedure_versioning.rs": "sha256:aaeab40624e94ab2a9c2907327acefba42d5409962fa0c14b3d5c312966ce780",
     "crates/actions/tests/support/mod.rs": "sha256:020e6570b41f7d6b466d452c9aabf56c18e7529b31db0b8923f6833b6546d3f2"
@@ -108,15 +108,15 @@
     "crates/actions/src/process/judge.rs": "sha256:19fa70a9cf43ca63e6b4ab6f19571f581895847f73468d3c1b62ecea3214ee61",
     "crates/actions/src/process/mod.rs": "sha256:194758d0fd246c3195a10992bcc6b65e06fddbeb6ce700c067c907c6ef2e0a9b",
     "crates/actions/src/process/processes.rs": "sha256:0c4a41f03243d8f3e2a6f1dd2d1dec0539ef776d682f778f63abb9841f7ae65f",
-    "crates/actions/src/process/runs.rs": "sha256:b69357a699fa3ff55c4e2c2d7a9bb33351cca55443b68ff44197b0970452342b",
+    "crates/actions/src/process/runs.rs": "sha256:ba9424101a96ea9746eb97aa500248ed4b9453f2ff1d4ef47221ad04a3d9c834",
     "crates/actions/src/process/step.rs": "sha256:cd2e6013c56ad7ce18345487c924520dd89ffc20fe4391a123498bcfa000bd83",
     "crates/actions/src/process/trace.rs": "sha256:f0ca5cd8bd2ac5d743ef79f9b439618b519ab3154eaedd3464fae33cfa66a4ca",
     "crates/actions/src/process/views.rs": "sha256:9c4a461cc2952f6eb8c7fc9aa9480dde174c717e396edf4e58930731f4f37a4c",
-    "crates/actions/src/invoke.rs": "sha256:8daeec06b8060308181b1af0249a7464533feade283c2999ec200e1987fa7035",
+    "crates/actions/src/invoke.rs": "sha256:e3271142bc0b253059f3d1981eb446cf4ce4c04fbdff1b1ac11c3907fe02c58c",
     "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
     "crates/actions/src/capability/capabilities.rs": "sha256:9d00707d6066a84b0d55d6dcc8f2455916497d1a1df606a4c14df95440364bf9",
     "crates/store/src/procedure.rs": "sha256:6749a977a5027301eb737910d8d0c3c1f54acdebe73107143672884ba3221f8d"
   },
-  "output_digest": "sha256:7f0de55fe8ef7c09e54156dd4b92e1fb53e4a0df6ba2f55ef82a14f6f30928f4",
-  "ran_at": "2026-12-31T20:20:52.021168+00:00"
+  "output_digest": "sha256:c01baa30184ab5bc87cca9910cef49daf23d200474d7e9145ec170476db369c0",
+  "ran_at": "2027-01-01T09:33:11.966510+00:00"
 }
