@@ -608,9 +608,9 @@ async fn the_bug_fix_agent_can_still_create_a_coding_job() {
             "read": {
                 "repo": "nonagenticai/template-rust-service",
                 "ref": "main",
-                "path": "README.md",
-                "nonsense_field": 1
-            }
+                "path": "README.md"
+            },
+            "nonsense_field": 1
         }
     });
     let (status, refused) = running
