@@ -170,7 +170,7 @@
           "crates/actions/tests/documents_compose_gate.rs::a_declared_generated_draft_cannot_attach_a_card",
           "crates/actions/tests/documents_compose_gate.rs::a_person_authored_output_may_attach"
         ],
-        "output_digest": "sha256:5e52f8b3a42dd9d11aea7c6d5d546896adc3bcfb92aa4e1b80b5fcd092093454",
+        "output_digest": "sha256:de73d5104f064d8fca1ee7e9702954eb162968a14e6a1d626a47bb754e3e90c1",
         "schema": "gate-content/v1",
         "script": "scripts/check-t2-decision-ladder-gate.py",
         "snapshot": {
@@ -178,15 +178,15 @@
           "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {
-          "crates/actions/src/board/projects.rs": "sha256:269239f4b6bf6cede04f77d6f086b4e78f77e0ce3eb85ae8bf035721caaa3665",
-          "crates/actions/src/coach.rs": "sha256:b73267cc8457bf35a75b87b27e85760c39e9d4489d6d0d178b40a04c762d1332",
-          "crates/actions/src/control/approvals.rs": "sha256:ef1bea95585ad7dcd3be6a33782ee27e11aabe6fae22f3f284a7f1b68f323275",
-          "crates/actions/src/control/run_create.rs": "sha256:f96e9e0a478d5079e7d66a888453897221a3dbf3fb6b6adbd17f9622fca8a6d8",
+          "crates/actions/src/board/projects.rs": "sha256:e97682701ebb9ac7b432b8437078ff690c25156b44e5a6ad51faad351e83c3d6",
+          "crates/actions/src/coach.rs": "sha256:e22cdc792751ce7b15642b3913bc451441558d71a85f4f6cbd4e8d6c986b6dd0",
+          "crates/actions/src/control/approvals.rs": "sha256:22b395bfa4757656862a59fc2a971d20c7f1d064d683798cfb8c8b0f2cba1bfe",
+          "crates/actions/src/control/run_create.rs": "sha256:51c5d604ecb9bdb7d99326d2a0b40e4794cfa4fde0ca1dd245c1a9b327dc1642",
           "crates/actions/src/decision_case.rs": "sha256:e220e018cef60a99e93ae5f0a66632a65abad2f1bdd32da885d709582cd8a211",
           "crates/actions/src/documents/actions.rs": "sha256:62f1c8d1044ae9564981485c92fa0933cca46fabdfdb34541229ff067c4a7f7a",
           "crates/actions/src/documents/mod.rs": "sha256:d56023ba26ef7234650a8c0058eadfa5278b605c17cc5d902d2c20412f63ceff",
           "crates/actions/src/executor/internal_agent.rs": "sha256:8ef522fcbfa5a3e781e132b31830227640d1101282afd56f085588ba7f8cf938",
-          "crates/actions/src/governance/requests.rs": "sha256:674ca9c86aec528db6186191973ed5f49c06924e64167e4e5f575923d5540219",
+          "crates/actions/src/governance/requests.rs": "sha256:634f45de357d24d36b95871f8ff1e1e58210f6257187ed9f984c8bf1156efcf0",
           "crates/actions/src/invoke.rs": "sha256:8daeec06b8060308181b1af0249a7464533feade283c2999ec200e1987fa7035",
           "crates/actions/src/kata.rs": "sha256:9711ec76e377f2113728bdcba02693e79adb1cd15841d2343112f91833459b54",
           "crates/actions/src/ladder/laya.rs": "sha256:ef8e50b0b2e0348a0fe62c37782bb87e70afb5fcb50239d280088b8cc13e221a",
@@ -239,7 +239,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t2-decision-ladder-gate: evidence at 1bf7d4a885fd5ae2d71301263a8851b8ee606016 covers all 23 named tests\n"
+      "stdout": "t2-decision-ladder-gate: evidence at 9336389c14c56ff794aa700e4b1c3dc64dcf1644 covers all 23 named tests\n"
     },
     {
       "check": "benefit_baseline",
