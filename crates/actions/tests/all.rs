@@ -22,6 +22,8 @@ mod agent_run;
 mod agent_run_resolved;
 #[path = "agent_tool_grant.rs"]
 mod agent_tool_grant;
+#[path = "agent_toolkit_budget.rs"]
+mod agent_toolkit_budget;
 #[path = "analyse_actions.rs"]
 mod analyse_actions;
 #[path = "analyse_environment.rs"]
