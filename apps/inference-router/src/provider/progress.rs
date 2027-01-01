@@ -6,8 +6,10 @@
 //! here does nothing.
 
 use std::future::Future;
+use std::time::Duration;
 
 use tokio::sync::watch;
+use tokio::time::Instant;
 
 use crate::routing::ProviderAttempt;
 
@@ -23,6 +25,8 @@ pub struct Progress {
     pub contacted: bool,
     /// The caller left.
     pub abandoned: bool,
+    /// When the last attempt must have ended; `None` for no limit.
+    pub attempts_end: Option<Instant>,
     /// The caller left and the next attempt was not started for it.
     stopped: bool,
 }
@@ -74,6 +78,15 @@ pub fn at_hop(index: i16) {
 /// The connection was refused: the request never went out after all.
 pub fn unreached() {
     let _ = PROGRESS.try_with(|progress| progress.send_modify(|state| state.contacted = false));
+}
+
+/// How long the attempts of this paid call may still take. `None` is no limit, as for every call
+/// nothing is recorded for.
+pub fn time_left() -> Option<Duration> {
+    let end = PROGRESS.try_with(|progress| progress.borrow().attempts_end);
+    end.ok()
+        .flatten()
+        .map(|end| end.saturating_duration_since(Instant::now()))
 }
 
 /// Whether the current attempt's request went out. False for a call nothing is recorded for.

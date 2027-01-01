@@ -27,7 +27,7 @@ use crate::contract::schemas::{
 };
 use crate::ledger::{CallContext, LedgerRow, StreamRow};
 use crate::metering::{CostEvent, ZERO_COST_USD};
-use crate::paid_calls::{PaidCalls, Stopped};
+use crate::paid_calls::{CALLS_PER_LICENCE, OpenCall, Stopped};
 use crate::policy::{self, ResolvedHop};
 use crate::provider::progress::Progress;
 use crate::provider::{self, BoxFuture, ChunkStream};
@@ -222,12 +222,7 @@ pub async fn create_chat_completion(
     let hold = match admit_budget(&state, &headers, &identity, tenant, &request, hops).await {
         Ok(hold) => hold,
         Err(refusal) => {
-            crate::metrics::record_unrouted("budget");
-            crate::metrics::record_router_pre_dispatch(
-                "buffered",
-                "budget_refused",
-                pre_dispatch_started.elapsed(),
-            );
+            record_admission_refusal("buffered", &refusal, pre_dispatch_started.elapsed());
             refusal.log(&request.model, effective.tenant_id.as_deref(), None);
             return refusal.into_response();
         }
@@ -266,7 +261,7 @@ pub async fn create_chat_completion(
     }
     // A paid call outlives its caller: a provider that is already generating charges for it, and
     // only its answer says how much. It still ends at once when no provider was contacted.
-    let progress = watch::channel(Progress::default()).0;
+    let progress = paid_progress(&call.hold);
     let _caller = CallerPresence(progress.clone());
     let tasks = call.state.stream_tasks();
     let (answer, answered) = tokio::sync::oneshot::channel();
@@ -376,21 +371,21 @@ impl BufferedCall {
                 }
             }
         };
-        let (outcome, stopped) = match &progress {
+        let (outcome, stopped) = match progress.as_ref().zip(hold.call.as_ref()) {
             None => (dispatch.await, false),
-            Some(progress) => {
-                let must_stop = state.paid_calls().must_stop(
-                    identity.license_id.as_deref().unwrap_or_default(),
-                    progress.subscribe(),
-                    hold.reserved_at.into(),
-                );
+            Some((progress, call)) => {
                 let ended = tokio::select! {
                     biased;
-                    why = must_stop => Err(why),
+                    why = call.must_stop(progress.subscribe()) => Err(why),
                     outcome = provider::progress::record(progress.clone(), dispatch) => Ok(outcome),
                 };
                 match ended {
-                    Ok(outcome) => (outcome, false),
+                    Ok(mut outcome) => {
+                        if outcome.response.is_err() && call.out_of_time() {
+                            outcome.response = Err(stopped_refusal(Stopped::OutOfTime));
+                        }
+                        (outcome, false)
+                    }
                     Err(why) => {
                         let attempts =
                             stopped_attempts(&state, &request, x_provider, hops, progress, started);
@@ -493,8 +488,9 @@ struct Hold {
     reservation_id: Option<String>,
     /// The billing budget the call spends; `None` is the shared one.
     budget_scope: Option<&'static str>,
-    /// Just before billing was asked, so never later than billing's own start of the hold.
-    reserved_at: Instant,
+    /// The place a paid call has among its licence's open ones. Every copy of the hold shares it,
+    /// so it is given back when the last of them is done: once the call is booked.
+    call: Option<Arc<OpenCall>>,
 }
 
 /// The pre-spend admission for one request.
@@ -513,7 +509,6 @@ async fn admit_budget(
     request: &ChatCompletionRequest,
     hops: Option<&[ResolvedHop]>,
 ) -> Result<Hold, Refusal> {
-    let reserved_at = Instant::now();
     let estimated = estimate_tokens(request);
     let x_provider = headers
         .get("x-provider")
@@ -538,14 +533,12 @@ async fn admit_budget(
         else {
             return Err(budget_refusal(&no_budget, BUDGET_EXHAUSTED));
         };
-        if state.paid_calls().at_limit(license_id) {
-            return Err(Refusal::detail(
-                StatusCode::TOO_MANY_REQUESTS,
-                TOO_MANY_ABANDONED,
-                "too_many_abandoned_calls",
-            )
-            .with_retry_after(ABANDONED_RETRY_AFTER_SECS));
-        }
+        // Just before billing is asked, so never later than billing's own start of the hold.
+        let reserved_at = tokio::time::Instant::now();
+        let call = state
+            .paid_calls()
+            .enter(license_id, reserved_at)
+            .map_err(too_many_paid_calls)?;
         let scope = crate::billing::PaidScope {
             scope: crate::billing::PAID_ONLY_SCOPE,
             license_id,
@@ -559,7 +552,7 @@ async fn admit_budget(
             Ok(Hold {
                 reservation_id: gate.reservation_id,
                 budget_scope: Some(crate::billing::PAID_ONLY_SCOPE),
-                reserved_at,
+                call: Some(Arc::new(call)),
             })
         } else {
             Err(budget_refusal(&gate, BUDGET_EXHAUSTED))
@@ -572,19 +565,50 @@ async fn admit_budget(
     Ok(Hold {
         reservation_id: gate.reservation_id,
         budget_scope: None,
-        reserved_at,
+        call: None,
     })
 }
 
 const BUDGET_EXHAUSTED: &str = "token budget exhausted for this tenant; the request was refused \
                                 before any provider was called";
-const TOO_MANY_ABANDONED: &str = "this licence has too many paid calls running whose caller left; \
-                                  the request was refused before any provider was called, try \
-                                  again when they have ended";
-const ABANDONED_RETRY_AFTER_SECS: u64 = 30;
+/// The classification of a paid call refused for the number its licence has open.
+const TOO_MANY_PAID_CALLS: &str = "too_many_paid_calls";
 const OTHER_TENANT_REFUSED: &str = "X-Effective-Tenant-Id names another tenant, and a paid call \
                                     can only spend the paid-only add-on of the licence's own \
                                     tenant; the request was refused before any provider was called";
+
+fn too_many_paid_calls(retry_after: u64) -> Refusal {
+    Refusal::detail(
+        StatusCode::TOO_MANY_REQUESTS,
+        format!(
+            "this licence already has {CALLS_PER_LICENCE} paid calls open, counting those whose \
+             caller left; the request was refused before any provider was called, try again when \
+             one of them has ended"
+        ),
+        TOO_MANY_PAID_CALLS,
+    )
+    .with_retry_after(retry_after)
+}
+
+/// Count a call that admission refused. Too many open calls is a reason of its own: nothing is
+/// wrong with the budget.
+fn record_admission_refusal(path: &'static str, refusal: &Refusal, elapsed: Duration) {
+    let (reason, outcome) = if refusal.classification() == Some(TOO_MANY_PAID_CALLS) {
+        ("paid_limit", "paid_limit_refused")
+    } else {
+        ("budget", "budget_refused")
+    };
+    crate::metrics::record_unrouted(reason);
+    crate::metrics::record_router_pre_dispatch(path, outcome, elapsed);
+}
+
+/// The record of a paid call that is about to be dispatched.
+fn paid_progress(hold: &Hold) -> watch::Sender<Progress> {
+    watch::Sender::new(Progress {
+        attempts_end: hold.call.as_ref().map(|call| call.attempts_end()),
+        ..Progress::default()
+    })
+}
 
 /// The measured 429 body: FastAPI wraps the detail, and the detail carries the numbers so the
 /// caller can see how far over its cap it is rather than having to ask an operator.
@@ -1474,12 +1498,7 @@ async fn stream_completion(
     let hold = match admit_budget(&state, &headers, &identity, tenant, &request, hops).await {
         Ok(hold) => hold,
         Err(refusal) => {
-            crate::metrics::record_unrouted("budget");
-            crate::metrics::record_router_pre_dispatch(
-                "stream",
-                "budget_refused",
-                pre_dispatch_started.elapsed(),
-            );
+            record_admission_refusal("stream", &refusal, pre_dispatch_started.elapsed());
             refusal.log(&request.model, effective.tenant_id.as_deref(), None);
             return refusal.into_response();
         }
@@ -1533,9 +1552,7 @@ async fn stream_completion(
             truncated: eval.truncated,
         });
     }
-    let progress = hold
-        .budget_scope
-        .map(|_| watch::channel(Progress::default()).0);
+    let progress = hold.call.is_some().then(|| paid_progress(&hold));
     let mut unopened = progress.clone().map(|progress| UnopenedPaidStream {
         call: PaidCall {
             state: state.clone(),
@@ -1575,8 +1592,14 @@ async fn stream_completion(
             )
             .await
     };
-    let mut open: BoxFuture<'static, StreamOutcome> = match progress {
-        Some(progress) => Box::pin(provider::progress::record(progress, open)),
+    let mut open: BoxFuture<'static, StreamOutcome> = match progress.zip(hold.call.clone()) {
+        Some((progress, call)) => Box::pin(async move {
+            let mut outcome = provider::progress::record(progress, open).await;
+            if outcome.stream.is_err() && call.out_of_time() {
+                outcome.stream = Err(stopped_refusal(Stopped::OutOfTime));
+            }
+            outcome
+        }),
         None => Box::pin(open),
     };
 
@@ -1593,9 +1616,7 @@ async fn stream_completion(
     };
     let outcome = tokio::select! {
         biased;
-        () = router_closes(&state, &hold) => {
-            return stopped_refusal(Stopped::RouterStops).into_response();
-        }
+        why = must_end(&hold) => return stopped_refusal(why).into_response(),
         outcome = opening => outcome,
     };
 
@@ -1613,7 +1634,10 @@ async fn stream_completion(
             );
             match outcome.stream {
                 Ok(served) => {
-                    let paid = paid_calls(&state, &hold);
+                    let paid = hold
+                        .call
+                        .as_ref()
+                        .map(|_| [must_end(&hold), must_end(&hold)]);
                     let relay = RelayStream::new(
                         state,
                         context,
@@ -1648,7 +1672,10 @@ async fn stream_completion(
         None => {
             let ticker =
                 tokio::time::interval(Duration::from_millis(state.config().stream_keepalive_ms));
-            let paid = paid_calls(&state, &hold);
+            let paid = hold
+                .call
+                .as_ref()
+                .map(|_| [must_end(&hold), must_end(&hold)]);
             if let Some(unopened) = &mut unopened {
                 unopened.headed = true;
             }
@@ -1673,16 +1700,10 @@ async fn stream_completion(
     }
 }
 
-/// The bounds on this call when it is a paid one.
-fn paid_calls(state: &AppState, hold: &Hold) -> Option<PaidCalls> {
-    hold.budget_scope.map(|_| state.paid_calls().clone())
-}
-
-/// Resolves when this call must end because the router stops. A call on the shared budget never
-/// has to.
-fn router_closes(state: &AppState, hold: &Hold) -> BoxFuture<'static, ()> {
-    match paid_calls(state, hold) {
-        Some(paid) => Box::pin(paid.closed()),
+/// Resolves when this call must end whoever waits for it. A call on the shared budget never has to.
+fn must_end(hold: &Hold) -> BoxFuture<'static, Stopped> {
+    match &hold.call {
+        Some(call) => Box::pin(call.must_end()),
         None => Box::pin(std::future::pending()),
     }
 }
@@ -1701,42 +1722,48 @@ fn stopped_refusal(why: Stopped) -> Refusal {
             "the caller left before the answer was complete",
             "caller_left",
         ),
+        Stopped::OutOfTime => Refusal::detail(
+            StatusCode::GATEWAY_TIMEOUT,
+            "the paid call took longer than the router allows one to take, counting every provider \
+             it was sent to; ask for a shorter answer",
+            "paid_call_out_of_time",
+        ),
     }
 }
 
-/// The response body of a stream. A paid one ends when the router stops.
-fn stream_body<S>(inner: S, paid: Option<PaidCalls>) -> Body
+/// The response body of a stream. A paid one ends when `must_end` resolves.
+fn stream_body<S>(inner: S, must_end: Option<[BoxFuture<'static, Stopped>; 2]>) -> Body
 where
     S: Stream<Item = Result<Bytes, Infallible>> + Send + Unpin + 'static,
 {
-    match paid {
-        Some(paid) => Body::from_stream(PaidBody::new(inner, &paid)),
+    match must_end {
+        Some(must_end) => Body::from_stream(PaidBody::new(inner, must_end)),
         None => Body::from_stream(inner),
     }
 }
 
-/// A paid stream that is cut off with an error frame when the router stops. No `[DONE]` follows,
+/// A paid stream that is cut off with an error frame when it must end. No `[DONE]` follows,
 /// because the answer is not complete. Dropping the inner stream books it. A task of its own does
 /// that, because a body whose client stopped reading is never polled.
 struct PaidBody<S> {
-    open: Arc<Mutex<Option<S>>>,
-    closing: BoxFuture<'static, ()>,
+    /// The stream, or why it ended.
+    open: Arc<Mutex<Result<S, Stopped>>>,
+    must_end: BoxFuture<'static, Stopped>,
     closer: tokio::task::JoinHandle<()>,
     done: bool,
 }
 
 impl<S: Send + 'static> PaidBody<S> {
-    fn new(inner: S, paid: &PaidCalls) -> Self {
-        let open = Arc::new(Mutex::new(Some(inner)));
-        let closed = paid.closed();
+    fn new(inner: S, [must_end, ends]: [BoxFuture<'static, Stopped>; 2]) -> Self {
+        let open = Arc::new(Mutex::new(Ok(inner)));
         let shared = Arc::clone(&open);
         let closer = tokio::spawn(async move {
-            closed.await;
-            end(&shared);
+            let why = ends.await;
+            end(&shared, why);
         });
         Self {
             open,
-            closing: Box::pin(paid.closed()),
+            must_end,
             closer,
             done: false,
         }
@@ -1744,9 +1771,11 @@ impl<S: Send + 'static> PaidBody<S> {
 }
 
 /// Drop the stream under its lock, so that whoever comes second finds it booked.
-fn end<S>(open: &Mutex<Option<S>>) {
-    if let Ok(mut open) = open.lock() {
-        open.take();
+fn end<S>(open: &Mutex<Result<S, Stopped>>, why: Stopped) {
+    if let Ok(mut open) = open.lock()
+        && open.is_ok()
+    {
+        *open = Err(why);
     }
 }
 
@@ -1761,22 +1790,21 @@ where
         if this.done {
             return Poll::Ready(None);
         }
-        if this.closing.as_mut().poll(cx).is_pending()
-            && let Some(inner) = this.open.lock().expect("paid stream lock").as_mut()
-        {
-            return Pin::new(inner).poll_next(cx);
+        if let Poll::Ready(why) = this.must_end.as_mut().poll(cx) {
+            end(&this.open, why);
         }
-        end(&this.open);
+        let why = match &mut *this.open.lock().expect("paid stream lock") {
+            Ok(inner) => return Pin::new(inner).poll_next(cx),
+            Err(why) => *why,
+        };
         this.done = true;
-        Poll::Ready(Some(Ok(stream_error_frame(&stopped_refusal(
-            Stopped::RouterStops,
-        )))))
+        Poll::Ready(Some(Ok(stream_error_frame(&stopped_refusal(why)))))
     }
 }
 
 impl<S> Drop for PaidBody<S> {
     fn drop(&mut self) {
-        end(&self.open);
+        end(&self.open, Stopped::CallerLeft);
         self.closer.abort();
     }
 }
@@ -1923,11 +1951,10 @@ impl Drop for UnopenedPaidStream {
             &progress,
             started,
         );
-        let why = if state.paid_calls().is_closed() {
-            Stopped::RouterStops
-        } else {
-            Stopped::CallerLeft
-        };
+        let why = hold
+            .call
+            .as_ref()
+            .map_or(Stopped::CallerLeft, |call| call.why_now());
         let headed = self.headed;
         if !self.call.state.stream_tasks().spawn(async move {
             if headed {
@@ -2286,11 +2313,21 @@ impl Stream for RelayStream {
                 this.capture.mark_broken();
                 this.sent_done = true;
                 this.finalise(STREAM_UPSTREAM_ERROR);
-                Poll::Ready(Some(Ok(stream_error_frame(&Refusal::detail(
-                    StatusCode::BAD_GATEWAY,
-                    "the provider failed before the answer was complete",
-                    error.classification(),
-                )))))
+                let out_of_time = this
+                    .hold
+                    .call
+                    .as_ref()
+                    .is_some_and(|call| call.out_of_time());
+                let refusal = if out_of_time {
+                    stopped_refusal(Stopped::OutOfTime)
+                } else {
+                    Refusal::detail(
+                        StatusCode::BAD_GATEWAY,
+                        "the provider failed before the answer was complete",
+                        error.classification(),
+                    )
+                };
+                Poll::Ready(Some(Ok(stream_error_frame(&refusal))))
             }
             Poll::Ready(None) => {
                 // Set before the frame is yielded: reaching this line IS completion.

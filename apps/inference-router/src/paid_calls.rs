@@ -1,10 +1,13 @@
-//! How long a paid call may go on without its caller, and how every paid call ends when the router
-//! stops.
+//! How many paid calls a licence may have open, how long each of them may take, and how every one
+//! ends when the router stops.
 //!
-//! A paid call outlives its caller so that the provider's own figures are booked. What a licence
-//! leaves running is limited at the door: while it has [`ABANDONED_PER_LICENCE`] such calls, its
-//! next paid call is refused. A call that was let in is only cut short at the end of its
-//! reservation or of the router, and is booked then. Calls on the shared budget are not touched.
+//! A paid call outlives its caller so that the provider's own figures are booked, so what bounds a
+//! licence is the number of calls it has open, with or without a caller. A call takes its place
+//! before its reserve and gives it back once it is booked. Calls on the shared budget are not
+//! touched.
+//!
+//! The limits of one call count from just before its reserve, and each leaves room for the next:
+//! its provider attempts end, then the call itself is cut short, then billing lets the hold go.
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -16,54 +19,54 @@ use tokio::time::Instant;
 
 use crate::provider::progress::Progress;
 
-/// While a licence has this many abandoned paid calls running in this process, it gets no new one.
-pub const ABANDONED_PER_LICENCE: usize = 4;
-/// The limit to come.
+/// How many paid calls one licence may have open in this process. An agent tool runs about ten
+/// sub-agents next to its main turn; this leaves room for a second, smaller session.
 pub const CALLS_PER_LICENCE: usize = 16;
 
 /// What a paid reserve asks billing to hold for: the longest it accepts, because a hold that lapses
 /// under a running call lets the licence spend the same tokens twice.
 pub const HOLD_SECONDS: i64 = 600;
 
-/// An abandoned call ends this long after its reserve, so it is booked while its hold still stands.
-const ABANDONED_LIFETIME: Duration = Duration::from_secs(590);
+/// No provider attempt of a call goes on longer than this after the reserve, whichever hop it is.
+const ATTEMPTS_END: Duration = Duration::from_secs(580);
 
-/// How long open paid calls may go on after the stop signal. The deployment's termination grace
-/// period must be longer, or the process is killed before they are booked.
+/// A call that is still open this long after its reserve is cut short, and booked while its hold
+/// still stands.
+const CALL_ENDS: Duration = Duration::from_secs(590);
+
+/// How long open paid calls may go on after the stop signal, unless the configuration says
+/// otherwise. The deployment's termination grace period must be longer, or the process is killed
+/// before they are booked.
 pub const SHUTDOWN_DRAIN: Duration = Duration::from_secs(840);
+
+/// The longest wait a refused call is told. A place mostly frees up sooner than the limits above
+/// say, and common clients ignore a longer wait and retry at once.
+const LONGEST_RETRY_AFTER_SECONDS: u64 = 60;
 
 #[derive(Clone)]
 pub struct PaidCalls {
-    abandoned: Arc<Mutex<HashMap<String, usize>>>,
+    /// When each open call was reserved, per licence.
+    open: Arc<Mutex<HashMap<String, Vec<Instant>>>>,
     closing: watch::Sender<bool>,
-    lifetime: Duration,
+    attempts_end: Duration,
+    call_ends: Duration,
 }
 
 impl Default for PaidCalls {
     fn default() -> Self {
-        Self {
-            abandoned: Arc::default(),
-            closing: watch::channel(false).0,
-            lifetime: ABANDONED_LIFETIME,
-        }
+        Self::with_limits(ATTEMPTS_END, CALL_ENDS)
     }
 }
 
 impl PaidCalls {
-    /// Bounds whose abandoned calls end `lifetime` after their reserve.
-    pub fn with_limits(_attempts_end: Duration, call_ends: Duration) -> Self {
-        Self::with_lifetime(call_ends)
-    }
-
-    /// How many paid calls `licence` has open: not counted yet.
-    pub fn open_calls(&self, _licence: &str) -> usize {
-        0
-    }
-
-    pub fn with_lifetime(lifetime: Duration) -> Self {
+    /// Bounds of which a call's attempts end `attempts_end` after its reserve, and the call itself
+    /// `call_ends` after it.
+    pub fn with_limits(attempts_end: Duration, call_ends: Duration) -> Self {
         Self {
-            lifetime,
-            ..Self::default()
+            open: Arc::default(),
+            closing: watch::channel(false).0,
+            attempts_end,
+            call_ends,
         }
     }
 
@@ -72,60 +75,30 @@ impl PaidCalls {
         self.closing.send_replace(true);
     }
 
-    /// Resolves once [`Self::close`] was called.
-    pub fn closed(&self) -> impl Future<Output = ()> + Send + use<> {
-        let mut closing = self.closing.subscribe();
-        async move {
-            if closing.wait_for(|closing| *closing).await.is_err() {
-                std::future::pending::<()>().await;
-            }
+    /// How many paid calls `licence` has open.
+    pub fn open_calls(&self, licence: &str) -> usize {
+        let open = self.open.lock().expect("open calls lock");
+        open.get(licence).map_or(0, Vec::len)
+    }
+
+    /// Take a place for a call that is reserved at `reserved_at`. The error is the number of
+    /// seconds after which a licence without a free place may try again: by then its oldest call
+    /// has ended, unless that is more than a minute away.
+    pub(crate) fn enter(&self, licence: &str, reserved_at: Instant) -> Result<OpenCall, u64> {
+        let mut open = self.open.lock().expect("open calls lock");
+        let calls = open.entry(licence.to_owned()).or_default();
+        if calls.len() >= CALLS_PER_LICENCE {
+            let oldest = calls.iter().min().copied().unwrap_or(reserved_at);
+            let left = (oldest + self.call_ends).saturating_duration_since(Instant::now());
+            let seconds = left.as_secs_f64().ceil() as u64;
+            return Err(seconds.clamp(1, LONGEST_RETRY_AFTER_SECONDS));
         }
-    }
-
-    pub(crate) fn is_closed(&self) -> bool {
-        *self.closing.borrow()
-    }
-
-    /// Whether `licence` left so many paid calls running that it gets no new one.
-    pub(crate) fn at_limit(&self, licence: &str) -> bool {
-        let abandoned = self.abandoned.lock().expect("abandoned calls lock");
-        abandoned
-            .get(licence)
-            .is_some_and(|running| *running >= ABANDONED_PER_LICENCE)
-    }
-
-    /// Resolves when this call must end without its answer: the router stops, or its caller left
-    /// and either no provider is working on it or the reservation made at `reserved_at` runs out.
-    pub(crate) async fn must_stop(
-        &self,
-        licence: &str,
-        mut progress: watch::Receiver<Progress>,
-        reserved_at: Instant,
-    ) -> Stopped {
-        let left = async {
-            let _ = progress.wait_for(|progress| progress.abandoned).await;
-            let _running = self.count(licence);
-            let idle = async {
-                let _ = progress.wait_for(Progress::may_stop).await;
-            };
-            tokio::select! {
-                () = idle => {}
-                () = tokio::time::sleep_until(reserved_at + self.lifetime) => {}
-            }
-        };
-        tokio::select! {
-            () = self.closed() => Stopped::RouterStops,
-            () = left => Stopped::CallerLeft,
-        }
-    }
-
-    fn count(&self, licence: &str) -> Abandoned {
-        let mut abandoned = self.abandoned.lock().expect("abandoned calls lock");
-        *abandoned.entry(licence.to_owned()).or_default() += 1;
-        Abandoned {
+        calls.push(reserved_at);
+        Ok(OpenCall {
             calls: self.clone(),
             licence: licence.to_owned(),
-        }
+            reserved_at,
+        })
     }
 }
 
@@ -134,21 +107,84 @@ impl PaidCalls {
 pub(crate) enum Stopped {
     CallerLeft,
     RouterStops,
+    OutOfTime,
 }
 
-/// One abandoned call that is still running.
-struct Abandoned {
+/// The place of one open paid call, given back when this is dropped.
+pub(crate) struct OpenCall {
     calls: PaidCalls,
     licence: String,
+    reserved_at: Instant,
 }
 
-impl Drop for Abandoned {
+impl std::fmt::Debug for OpenCall {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OpenCall").finish_non_exhaustive()
+    }
+}
+
+impl OpenCall {
+    /// When the last provider attempt of this call ends.
+    pub(crate) fn attempts_end(&self) -> Instant {
+        self.reserved_at + self.calls.attempts_end
+    }
+
+    /// Why this call ends, if it ends now.
+    pub(crate) fn why_now(&self) -> Stopped {
+        if *self.calls.closing.borrow() {
+            Stopped::RouterStops
+        } else if self.out_of_time() {
+            Stopped::OutOfTime
+        } else {
+            Stopped::CallerLeft
+        }
+    }
+
+    pub(crate) fn out_of_time(&self) -> bool {
+        Instant::now() >= self.attempts_end()
+    }
+
+    /// Resolves when this call must end, whoever waits for it: the router stops, or its time is up.
+    /// It does not keep the place taken.
+    pub(crate) fn must_end(&self) -> impl Future<Output = Stopped> + Send + use<> {
+        let mut closing = self.calls.closing.subscribe();
+        let call_ends = self.reserved_at + self.calls.call_ends;
+        async move {
+            let closed = async {
+                if closing.wait_for(|closing| *closing).await.is_err() {
+                    std::future::pending::<()>().await;
+                }
+            };
+            tokio::select! {
+                biased;
+                () = closed => Stopped::RouterStops,
+                () = tokio::time::sleep_until(call_ends) => Stopped::OutOfTime,
+            }
+        }
+    }
+
+    /// Resolves when this call must end without its answer: as [`Self::must_end`], or its caller
+    /// left and no provider is working on it.
+    pub(crate) async fn must_stop(&self, mut progress: watch::Receiver<Progress>) -> Stopped {
+        let idle = async {
+            let _ = progress.wait_for(Progress::may_stop).await;
+        };
+        tokio::select! {
+            why = self.must_end() => why,
+            () = idle => Stopped::CallerLeft,
+        }
+    }
+}
+
+impl Drop for OpenCall {
     fn drop(&mut self) {
-        let mut abandoned = self.calls.abandoned.lock().expect("abandoned calls lock");
-        if let Some(running) = abandoned.get_mut(&self.licence) {
-            *running -= 1;
-            if *running == 0 {
-                abandoned.remove(&self.licence);
+        let mut open = self.calls.open.lock().expect("open calls lock");
+        if let Some(calls) = open.get_mut(&self.licence) {
+            if let Some(place) = calls.iter().position(|at| *at == self.reserved_at) {
+                calls.swap_remove(place);
+            }
+            if calls.is_empty() {
+                open.remove(&self.licence);
             }
         }
     }
@@ -158,15 +194,8 @@ impl Drop for Abandoned {
 mod tests {
     use super::*;
 
-    /// A call at a provider whose caller left. It goes on for as long as this is held.
-    fn abandoned() -> watch::Sender<Progress> {
-        let progress = watch::channel(Progress::default()).0;
-        progress.send_modify(|progress| {
-            progress.contacted = true;
-            progress.abandoned = true;
-        });
-        progress
-    }
+    const SOON: Duration = Duration::from_millis(20);
+    const LATE: Duration = Duration::from_secs(60);
 
     async fn stops<F: Future<Output = Stopped>>(call: F) -> Option<Stopped> {
         tokio::time::timeout(Duration::from_millis(200), call)
@@ -174,48 +203,65 @@ mod tests {
             .ok()
     }
 
-    #[tokio::test]
-    async fn an_abandoned_call_ends_with_its_hold_and_a_waited_for_one_does_not() {
-        let calls = PaidCalls::with_lifetime(Duration::from_millis(20));
-        let left = abandoned();
-        let call = calls.must_stop("a", left.subscribe(), Instant::now());
-        assert_eq!(stops(call).await, Some(Stopped::CallerLeft));
-
-        let waited_for = watch::channel(Progress::default()).0;
-        let call = calls.must_stop("a", waited_for.subscribe(), Instant::now());
-        assert_eq!(stops(call).await, None);
-        assert!(ABANDONED_LIFETIME < Duration::from_secs(HOLD_SECONDS as u64));
+    /// A call at a provider. It goes on for as long as this is held.
+    fn working(abandoned: bool) -> watch::Sender<Progress> {
+        let progress = watch::channel(Progress::default()).0;
+        progress.send_modify(|progress| {
+            progress.contacted = true;
+            progress.abandoned = abandoned;
+        });
+        progress
     }
 
     #[tokio::test]
-    async fn a_licence_at_its_limit_holds_up_no_other_licence_and_cuts_no_call_short() {
-        let calls = PaidCalls::default();
-        let running: Vec<_> = (0..ABANDONED_PER_LICENCE)
-            .map(|_| {
-                assert!(!calls.at_limit("a"));
-                calls.count("a")
-            })
-            .collect();
-        assert!(calls.at_limit("a"));
-        assert!(!calls.at_limit("b"));
-        // One that was let in before still runs on.
-        let left = abandoned();
-        let call = calls.must_stop("a", left.subscribe(), Instant::now());
-        assert_eq!(stops(call).await, None);
+    async fn every_call_ends_with_its_time_also_one_that_is_waited_for() {
+        for abandoned in [false, true] {
+            let progress = working(abandoned);
+            let call = PaidCalls::with_limits(SOON, SOON).enter("a", Instant::now());
+            let call = call.expect("a place");
+            assert_eq!(
+                stops(call.must_stop(progress.subscribe())).await,
+                Some(Stopped::OutOfTime)
+            );
+            let call = PaidCalls::default().enter("a", Instant::now());
+            let call = call.expect("a place");
+            assert_eq!(stops(call.must_stop(progress.subscribe())).await, None);
+        }
+        assert!(ATTEMPTS_END < CALL_ENDS);
+        assert!(CALL_ENDS < Duration::from_secs(HOLD_SECONDS as u64));
+        assert!(CALL_ENDS < SHUTDOWN_DRAIN);
+    }
 
-        drop(running);
-        assert!(!calls.at_limit("a"));
-        assert!(calls.abandoned.lock().expect("lock").is_empty());
+    #[test]
+    fn a_licence_without_a_free_place_is_told_when_to_come_back() {
+        for (limit, expected) in [(LATE * 10, 60), (Duration::from_secs(5), 5), (SOON, 1)] {
+            let calls = PaidCalls::with_limits(limit, limit);
+            let now = Instant::now();
+            let mut places: Vec<_> = (0..CALLS_PER_LICENCE)
+                .map(|_| calls.enter("a", now).expect("a place"))
+                .collect();
+            assert_eq!(calls.enter("a", now).err(), Some(expected));
+            assert!(calls.enter("b", now).is_ok());
+
+            places.pop();
+            assert!(calls.enter("a", now).is_ok());
+            drop(places);
+            assert!(calls.open.lock().expect("lock").is_empty());
+        }
     }
 
     #[tokio::test]
     async fn closing_ends_every_call_also_one_that_starts_later() {
         let calls = PaidCalls::default();
-        let waited_for = watch::channel(Progress::default()).0;
-        let open = calls.must_stop("a", waited_for.subscribe(), Instant::now());
+        let waited_for = working(false);
+        let open = calls.enter("a", Instant::now()).expect("a place");
         calls.close();
-        assert_eq!(stops(open).await, Some(Stopped::RouterStops));
-        let later = calls.must_stop("a", waited_for.subscribe(), Instant::now());
-        assert_eq!(stops(later).await, Some(Stopped::RouterStops));
+        assert_eq!(
+            stops(open.must_stop(waited_for.subscribe())).await,
+            Some(Stopped::RouterStops)
+        );
+        let later = calls.enter("a", Instant::now()).expect("a place");
+        assert_eq!(stops(later.must_end()).await, Some(Stopped::RouterStops));
+        assert_eq!(later.why_now(), Stopped::RouterStops);
     }
 }
