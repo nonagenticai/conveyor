@@ -116,7 +116,7 @@ use conveyor_store::repository::RepositoryRecord;
 use conveyor_store::workflow::run::{NewWorkflowStep, RunStepRow};
 use conveyor_workflow::trace::hash_value;
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::development::{
@@ -2018,9 +2018,33 @@ async fn protected_paths_admit(
     };
     let sources = IntegrationSources::from_env();
     let excluded = [ctx.actor_id, ctx.implementer_id];
-    let (target, paths) =
-        match protected_merge::verdict(ctx.pool, ctx.tenant, &sources, merge, &excluded).await {
-            Ok(Verdict::NeedsApproval { target, paths, .. }) => (target, paths),
+    loop {
+        // Read before the check, so a check that still asks for an approval has judged these.
+        let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
+            .await
+            .map_err(db)?;
+        let judged = gates_at_head(&mut tx, ctx, PROTECTED_PATHS_GATE, head_sha)
+            .await?
+            .into_iter()
+            .filter(|record| record.approval.status == ApprovalStatus::Approved)
+            .map(|record| record.approval.id)
+            .collect();
+        tx.commit().await.map_err(db)?;
+        let protected = match protected_merge::verdict(
+            ctx.pool, ctx.tenant, &sources, merge, &excluded,
+        )
+        .await
+        {
+            Ok(Verdict::NeedsApproval {
+                target,
+                paths,
+                reason,
+            }) => ProtectedGate {
+                target,
+                paths,
+                reason,
+                judged,
+            },
             Ok(Verdict::Unprotected | Verdict::Allowed { .. }) => {
                 // The gate this run parked on is approved: finish its step.
                 if steps.contains_key(&STEP_PROTECTED_GATE)
@@ -2050,22 +2074,70 @@ async fn protected_paths_admit(
                 .await);
             }
         };
-    let gate = gate_step(
-        ctx,
-        STEP_PROTECTED_GATE,
-        PROTECTED_PATHS_GATE,
-        head_sha,
-        pr_number,
-        Some((&target, &paths)),
+        match gate_step(
+            ctx,
+            STEP_PROTECTED_GATE,
+            PROTECTED_PATHS_GATE,
+            head_sha,
+            pr_number,
+            Some(&protected),
+        )
+        .await?
+        {
+            // Approved while the check ran: the check judges that approval too.
+            Gate::Approved(_) => {}
+            Gate::Parked => return Ok(false),
+        }
+    }
+}
+
+/// What the protected-path gate of a run is opened for.
+struct ProtectedGate {
+    /// The pull request, head and base the approval must name.
+    target: String,
+    /// The protected paths it changes.
+    paths: Vec<String>,
+    /// Why an approval that exists does not count, or who has to approve.
+    reason: Option<String>,
+    /// The run's approved gates that the check has judged: they do not admit the merge.
+    judged: Vec<Uuid>,
+}
+
+/// The run's own gates named `gate` that judge this head, newest first.
+async fn gates_at_head(
+    tx: &mut PgConnection,
+    ctx: &Delivery<'_>,
+    gate: &str,
+    head_sha: &str,
+) -> Result<Vec<store::approval::ApprovalRecord>, ExecutorFailure> {
+    let rows = store::approval::list_approvals_tx(
+        tx,
+        ctx.tenant,
+        None,
+        Some(ctx.run_id),
+        None,
+        None,
+        None,
+        None,
+        200,
     )
-    .await?;
-    Ok(matches!(gate, Gate::Approved(_)))
+    .await
+    .map_err(db)?;
+    Ok(rows
+        .into_iter()
+        .filter(|record| {
+            record.approval.gate == gate
+                && record.approval.kind == GATE_KIND
+                && gate_judges_head(record, head_sha)
+        })
+        .collect())
 }
 
 /// Park the run on one human gate of the development project.
 ///
-/// `protected` carries the target and the matching paths of the protected-path gate; the review
-/// and merge gates derive their target from the project and the head.
+/// `protected` carries what the protected-path gate is opened for; the review and merge gates
+/// derive their target from the project and the head. An approved protected-path gate that the
+/// check judged and did not accept is history: the run waits on a new one.
 ///
 /// An existing run-linked approval for the gate AT THIS HEAD decides: `Approved` finishes the
 /// step and continues; `Pending` re-parks the run; any other status finishes the run
@@ -2082,29 +2154,17 @@ async fn gate_step(
     gate: &'static str,
     head_sha: &str,
     pr_number: u64,
-    protected: Option<(&str, &[String])>,
+    protected: Option<&ProtectedGate>,
 ) -> Result<Gate, Stop> {
     let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
         .await
         .map_err(db)?;
-    let rows = store::approval::list_approvals_tx(
-        &mut tx,
-        ctx.tenant,
-        None,
-        Some(ctx.run_id),
-        None,
-        None,
-        None,
-        None,
-        200,
-    )
-    .await
-    .map_err(db)?;
-    let existing = rows.into_iter().find(|record| {
-        record.approval.gate == gate
-            && record.approval.kind == GATE_KIND
-            && gate_judges_head(record, head_sha)
-    });
+    let existing = gates_at_head(&mut tx, ctx, gate, head_sha)
+        .await?
+        .into_iter()
+        .find(|record| {
+            protected.is_none_or(|protected| !protected.judged.contains(&record.approval.id))
+        });
     if let Some(record) = existing {
         let approval = record.approval;
         match approval.status {
@@ -2218,8 +2278,8 @@ async fn gate_step(
             Ok(None) => 1,
             Err(error) => return Err(Stop::Retry(db(error))),
         };
-        let target = if let Some((target, _)) = protected {
-            target.to_owned()
+        let target = if let Some(protected) = protected {
+            protected.target.clone()
         } else if gate == REVIEW_GATE {
             format!("review:{}:{head_sha}", ctx.project_id)
         } else {
@@ -2234,8 +2294,15 @@ async fn gate_step(
             "pr_number": pr_number,
             "run_id": ctx.run_id.to_string(),
         });
-        if let Some((_, paths)) = protected {
-            meta["protected_paths"] = json!(paths);
+        if let Some(protected) = protected {
+            meta["protected_paths"] = json!(protected.paths);
+            // What the approver is shown.
+            let reason = protected.reason.as_deref();
+            let reason = reason.map(|reason| format!(": {reason}"));
+            meta["description"] = json!(format!(
+                "Pull request #{pr_number} changes protected paths{}",
+                reason.unwrap_or_default()
+            ));
         }
         let approval = store::approval::open_gate_with_meta_tx(
             &mut tx,

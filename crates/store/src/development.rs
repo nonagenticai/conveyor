@@ -689,17 +689,21 @@ pub async fn protected_paths_tx(
     .await
 }
 
-/// The implementers of the development projects that deliver pull request `number` of `slug`: the
-/// project whose lane is the pull request's head branch, or that recorded this number.
+/// The implementers of the development projects that deliver pull request `number` of `slug`, each
+/// with whoever started a delivery run of that project: the project whose lane is the pull request's
+/// head branch, or that recorded this number.
 pub async fn implementers_for_pull_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     slug: &str,
     head_ref: &str,
     number: u64,
-) -> Result<Vec<Uuid>, sqlx::Error> {
-    let rows: Vec<(String, Uuid)> = sqlx::query_as(
-        "SELECT p.repo, p.implementer_id
+) -> Result<Vec<(Uuid, Vec<Uuid>)>, sqlx::Error> {
+    let rows: Vec<(String, Uuid, Vec<Uuid>)> = sqlx::query_as(
+        "SELECT p.repo, p.implementer_id,
+                ARRAY(SELECT r.started_by FROM run r
+                       WHERE r.tenant_id = p.tenant_id AND r.project_id = p.project_id
+                         AND r.executor_kind = 'delivery' AND r.started_by IS NOT NULL)
            FROM development_project p
            LEFT JOIN development_step s
              ON s.tenant_id = p.tenant_id AND s.development_project_id = p.id
@@ -713,11 +717,11 @@ pub async fn implementers_for_pull_tx(
     .await?;
     Ok(rows
         .into_iter()
-        .filter(|(repo, _)| {
+        .filter(|(repo, ..)| {
             crate::repository::github_repo_slug(repo)
                 .is_some_and(|have| have.eq_ignore_ascii_case(slug))
         })
-        .map(|(_, implementer)| implementer)
+        .map(|(_, implementer, starters)| (implementer, starters))
         .collect())
 }
 
@@ -726,7 +730,8 @@ pub async fn implementers_for_pull_tx(
 pub struct PullBuilders {
     /// The assignee and the creator of each package's card.
     pub accounts: Vec<Uuid>,
-    /// How many of the packages name nobody: they have no card, or a card without people.
+    /// How many of the packages do not say who did the work: they have no card, or nobody is
+    /// assigned to it. Its creator alone does not say it.
     pub unknown: usize,
 }
 
@@ -770,7 +775,7 @@ pub async fn builders_for_pull_tx(
     .await?;
     let mut found = PullBuilders::default();
     for (assignee, creator) in rows {
-        if assignee.is_none() && creator.is_none() {
+        if assignee.is_none() {
             found.unknown += 1;
         }
         found.accounts.extend(assignee.into_iter().chain(creator));

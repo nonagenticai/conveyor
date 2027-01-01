@@ -2340,7 +2340,7 @@ async fn a_protected_delivery_waits_for_the_protected_path_gate() {
     assert_eq!(status, "pending");
     assert_ne!(next, gate);
     let reason: Option<String> =
-        sqlx::query_scalar("SELECT meta->>'reason' FROM approval WHERE id = $1")
+        sqlx::query_scalar("SELECT meta->>'description' FROM approval WHERE id = $1")
             .bind(Uuid::parse_str(&next).expect("an approval id"))
             .fetch_one(&h.pg.super_pool)
             .await

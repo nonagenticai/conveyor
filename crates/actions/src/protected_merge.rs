@@ -650,23 +650,30 @@ async fn objection_tx(
              address is on a commit, or on the account that opened the pull request"
         )));
     }
-    let mut implementers = Vec::new();
+    let (mut implementers, mut starters) = (Vec::new(), Vec::new());
     for name in &protected.names {
-        implementers.extend(
-            store::development::implementers_for_pull_tx(
-                &mut *conn,
-                tenant,
-                name,
-                &touched.head_ref,
-                number,
-            )
-            .await
-            .map_err(database)?,
-        );
+        for (implementer, started) in store::development::implementers_for_pull_tx(
+            &mut *conn,
+            tenant,
+            name,
+            &touched.head_ref,
+            number,
+        )
+        .await
+        .map_err(database)?
+        {
+            implementers.push(implementer);
+            starters.extend(started);
+        }
     }
     if by(&implementers) || by(excluded) || by(state.requested_by.as_slice()) {
         return Ok(Some(format!(
             "approval {approval} was decided by its requester, the implementer or whoever is merging"
+        )));
+    }
+    if by(&starters) {
+        return Ok(Some(format!(
+            "approval {approval} was decided by somebody who started a delivery run of the change"
         )));
     }
     let builders = store::development::builders_for_pull_tx(&mut *conn, tenant, &touched.head_ref)
