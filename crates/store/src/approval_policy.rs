@@ -274,14 +274,21 @@ pub fn always_person(gate: &str) -> bool {
         )
 }
 
-/// The dotted gates whose record can name a maker (`approval::recorded_maker_tx`), so the engine can
-/// keep the maker from deciding.
-const MAKER_IS_RECORDED: [&str; 11] = [
+/// The gates a person can give to an agent role: all of them, and no other.
+///
+/// The record of each can name the maker of what it judges (`approval::recorded_maker_tx`), so the
+/// engine can keep the maker from deciding. `approval_policies.set` and the engine both read this
+/// list through [`agent_role_refusal`]. A question, a gate of a project's own and every kind added
+/// later stay with a person until they are named here.
+pub const AGENT_ROLE_GATES: [&str; 14] = [
+    "charter",
+    "baseline",
+    "closure",
+    "compliance_exception",
     "projects.close",
     "pm.close",
     "tranches.review",
     "procedures.publish",
-    "procedures.review_source",
     "processes.publish",
     "tools.publish",
     "cards.archive",
@@ -292,11 +299,10 @@ const MAKER_IS_RECORDED: [&str; 11] = [
 
 /// Why this kind of gate cannot be given to an agent role, or `None` when it can.
 ///
-/// Besides the [`always_person`] gates these are the gates where the record cannot show that the
-/// checks passed on the commit that is decided on, the gates whose reader counts a person's
-/// decision only, where the setting would have no effect, and the gates whose record names no
-/// maker, where the maker could not be kept from deciding. A name without a dot is a question or a
-/// project gate: its card, its run, its subject or whoever asked it is on the record.
+/// Every gate outside [`AGENT_ROLE_GATES`] is refused. The reason is the gate's own for the
+/// [`always_person`] gates, the gates where the record cannot show that the checks passed on the
+/// commit that is decided on, and the gates whose reader counts a person's decision only, where the
+/// setting would have no effect.
 pub fn agent_role_refusal(gate: &str) -> Option<&'static str> {
     match gate {
         DEPLOY_GATE => {
@@ -315,12 +321,8 @@ pub fn agent_role_refusal(gate: &str) -> Option<&'static str> {
         _ if always_person(gate) => return Some("this gate stays with a person"),
         _ => {}
     }
-    let recorded = if gate.contains('.') {
-        MAKER_IS_RECORDED.contains(&gate)
-    } else {
-        !matches!(gate, "change" | "design")
-    };
-    (!recorded).then_some("the record of this gate names no maker, so a person decides it")
+    (!AGENT_ROLE_GATES.contains(&gate))
+        .then_some("no record names the maker of what this gate judges, so a person decides it")
 }
 
 /// Whether a setting applies at `now`: always without an end date, and otherwise until it.

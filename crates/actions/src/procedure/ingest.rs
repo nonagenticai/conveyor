@@ -2452,17 +2452,6 @@ async fn procedures_review_source(
             ));
         }
     }
-    // conveyor#4717: an agent admitted by the tenant's setting reviews in the role it names.
-    let agent_role = if decider == DeciderKind::Agent {
-        store::approval_policy::agent_role_for(&mut *tx, ctx.tenant, "procedures.review_source")
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "read the source-review role");
-                ActionError::internal()
-            })?
-    } else {
-        None
-    };
     let decision = input.decision.trim();
     if decision != "approve" && decision != "reject" {
         return Err(invalid(
@@ -2491,30 +2480,6 @@ async fn procedures_review_source(
             "source.self_review_forbidden",
             "the person who supplied the source cannot review it",
         ));
-    }
-    // conveyor#4717: under the tenant's setting an agent reviews the work of others only, and the
-    // record has to say whose it is.
-    if agent_role.is_some() {
-        let makers = store::approval::asset_makers_tx(&mut *tx, ctx.tenant, &[input.asset_id])
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "read who made the source");
-                ActionError::internal()
-            })?;
-        if makers.contains(&ctx.actor_id) {
-            return Err(ActionError::new(
-                403,
-                "source.self_review_forbidden",
-                "an agent that wrote the source cannot review it",
-            ));
-        }
-        if makers.is_empty() {
-            return Err(ActionError::new(
-                403,
-                "source.review_gate_refused",
-                "the record names no maker of this source, so a person reviews it",
-            ));
-        }
     }
     if decision == "approve" {
         // The lifecycle's legal path is draft -> in_review -> approved (the domain refuses a
@@ -2571,7 +2536,6 @@ async fn procedures_review_source(
                     "by": ctx.actor_id,
                     "kind": decider.as_str(),
                     "delegation_ref": input.delegation_ref,
-                    "agent_role": agent_role.map(store::approval_policy::AgentRole::as_str),
                 }),
             );
         }

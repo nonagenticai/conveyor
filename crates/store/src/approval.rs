@@ -2472,10 +2472,10 @@ async fn is_run_starter_tx(
 /// Who started a run that `runs.create`, `cards.assign` or the delivery admission made; `None` for
 /// the system and for every other run.
 ///
-/// This is the starter that a person's separation of duties reads, and that tells who made the
-/// work. The starter of a run that a process, a workflow or the GTM engine made is stored in the
-/// same column and only keeps an agent from deciding ([`is_run_starter_tx`]). Those runs are told
-/// apart by what they are: a process, a workflow, a run under another one or a GTM loop.
+/// This is the starter that a person's separation of duties reads. The starter of a run that a
+/// process, a workflow or the GTM engine made is stored in the same column and only keeps an agent
+/// from deciding ([`is_run_starter_tx`]). Those runs are told apart by what they are: a process, a
+/// workflow, a run under another one or a GTM loop.
 async fn created_run_starter_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -2727,7 +2727,7 @@ async fn document_authors_tx(
 
 /// Everyone the record names as a maker of these governed assets: the owner, and the authors of
 /// its text (a status change is not authorship).
-pub async fn asset_makers_tx(
+async fn asset_makers_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     assets: &[Uuid],
@@ -2780,7 +2780,7 @@ async fn subject_makers_tx(
                 Some("SELECT owner_user_id FROM process WHERE tenant_id = $1 AND id = $2"),
                 Some("SELECT source_asset_id FROM process WHERE tenant_id = $1 AND id = $2"),
             ),
-            "procedures.review_source" | "tools.publish" => (
+            "tools.publish" => (
                 named("draft_id").or_else(target),
                 None,
                 Some("SELECT id FROM governed_asset WHERE tenant_id = $1 AND id = $2"),
@@ -2895,15 +2895,13 @@ enum RecordedMaker {
 /// gate that closes a project, who wrote a closure review of it, who owns the closure asset and who
 /// its cards are assigned to; and on both of these, who made the start card of a project.
 ///
-/// A gate with a subject of its own needs that subject's maker on the record. A question judges no
-/// work the engine knows: there it is enough that a card, a run or whoever asked is named, so an
-/// agent role may decide a question whose record names only who asked it. A closing gate needs an
-/// author of the review it is judged on now ([`judged_review_tx`]) or somebody on a card of the
-/// project it closes, besides who asked for it and who owns the closure asset: those two open the
-/// gate, and say nothing about who made what it closes. Nor does a replaced review, a card of
-/// another project, who made a start card, the agent a run executed as or who started one: they
-/// only keep those accounts from deciding. On another gate, who started its run names somebody only
-/// when the run was made as [`created_run_starter_tx`] says.
+/// Every gate an agent role can get ([`approval_policy::AGENT_ROLE_GATES`]) closes work or has a
+/// subject of its own, and a gate with a subject needs that subject's maker on the record. A closing
+/// gate needs an author of the review it is judged on now ([`judged_review_tx`]) or somebody on a
+/// card of the project it closes, besides who asked for it and who owns the closure asset: those two
+/// open the gate, and say nothing about who made what it closes. Nor does a replaced review, a card
+/// of another project, who made a start card, the agent a run executed as or who started one: they
+/// only keep those accounts from deciding.
 ///
 /// The requester and every maker the record names are refused. An account the record does not
 /// name is not found here.
@@ -2920,14 +2918,11 @@ async fn recorded_maker_tx(
         project_id: Option<Uuid>,
         requested_by: Option<Uuid>,
         meta: Value,
-        run_has_agent: bool,
     }
     let judged: Judged = sqlx::query_as(
-        "SELECT a.gate, a.run_id, a.project_id, a.requested_by, a.meta,
-                r.capability_agent_id IS NOT NULL AS run_has_agent
-           FROM approval a
-           LEFT JOIN run r ON r.tenant_id = a.tenant_id AND r.id = a.run_id
-          WHERE a.tenant_id = $1 AND a.id = $2",
+        "SELECT gate, run_id, project_id, requested_by, meta
+           FROM approval
+          WHERE tenant_id = $1 AND id = $2",
     )
     .bind(tenant.as_uuid())
     .bind(approval_id)
@@ -2980,20 +2975,7 @@ async fn recorded_maker_tx(
         return Ok(RecordedMaker::ThisAccount);
     }
     if !is_closure_gate(&judged.gate) {
-        let starter = match judged.run_id {
-            Some(run_id) => created_run_starter_tx(&mut *conn, tenant, run_id).await?,
-            None => None,
-        };
-        let named = match of_the_subject {
-            Some(makers) => !makers.is_empty(),
-            None => {
-                !of_the_card.is_empty()
-                    || judged.run_has_agent
-                    || judged.requested_by.is_some()
-                    || starter.is_some()
-            }
-        };
-        return Ok(if named {
+        return Ok(if of_the_subject.is_some_and(|makers| !makers.is_empty()) {
             RecordedMaker::Another
         } else {
             RecordedMaker::Nobody
