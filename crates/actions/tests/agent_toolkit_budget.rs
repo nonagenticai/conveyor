@@ -580,15 +580,14 @@ async fn the_bug_fix_agent_can_still_create_a_coding_job() {
     assert_eq!(status, 200, "bind coding to the agent: {binding}");
 
     let body = json!({
-        "kind": "check",
+        "kind": "repo_file",
         "input": {
-            "source": {
-                "kind": "git",
-                "url": "https://github.com/nonagenticai/template-rust-service",
-                "ref": "main"
+            "read": {
+                "repo": "nonagenticai/template-rust-service",
+                "ref": "main",
+                "path": "README.md"
             }
-        },
-        "timeout_seconds": 120
+        }
     });
     let (status, created) = running
         .invoke(
@@ -604,16 +603,15 @@ async fn the_bug_fix_agent_can_still_create_a_coding_job() {
     assert_eq!(output(&created)["id"], json!("job-budget-1"), "{created}");
 
     let bad = json!({
-        "kind": "check",
+        "kind": "repo_file",
         "input": {
-            "source": {
-                "kind": "git",
-                "url": "https://github.com/nonagenticai/template-rust-service",
-                "ref": "main"
+            "read": {
+                "repo": "nonagenticai/template-rust-service",
+                "ref": "main",
+                "path": "README.md",
+                "nonsense_field": 1
             }
-        },
-        "timeout_seconds": 120,
-        "nonsense_field": 1
+        }
     });
     let (status, refused) = running
         .invoke(
