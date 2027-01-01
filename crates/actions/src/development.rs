@@ -74,9 +74,14 @@ use conveyor_domain::development::{
 };
 use conveyor_store as store;
 use conveyor_store::approval::{ApprovalDecisionRecord, ApprovalRecord};
+use conveyor_store::approval_policy::AGENT_ROLE;
 use conveyor_store::development::{
     DevelopmentClosureRow, DevelopmentProjectRow, DevelopmentStepRow, DevelopmentStoreError,
     NewDevelopmentClosure, NewDevelopmentProject,
+};
+use conveyor_store::development_gate::checks_not_passed;
+pub(crate) use conveyor_store::development_gate::{
+    RequiredChecks, required_checks_verdict, synced_ci_verdict,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -114,8 +119,8 @@ pub const GATE_KIND: &str = "development";
 
 /// The actions whose `approval_policy` row may carry T6's earned auto-merge terms.
 ///
-/// The review and deploy gates stay human: §9.3 makes the deploy a separate decision, and the
-/// reviewer is what makes review independent. Auto-merge is the merge gate only.
+/// Auto-merge is the merge gate only: §9.3 makes the deploy a separate decision, and the reviewer
+/// is what makes review independent.
 pub fn is_governed_gate(name: &str) -> bool {
     name == MERGE_GATE
 }
@@ -969,11 +974,36 @@ async fn ensure_predecessors(
     ))
 }
 
-/// The newest development gate for `(project, gate)`: a pending one first, then an approved one.
+/// The newest development gate for `(project, gate)`: a pending one first, then an approved one
+/// whose approval counts ([`store::approval::approval_counts_tx`]). An approval that does not count
+/// is history, as a rejected one is, and a new gate can be requested.
 ///
 /// `pub(crate)` because the unit facts builder (`crate::proof::facts`) derives the same gate
 /// observations the close path resolves; there is one gate reader, not a second one.
 pub(crate) async fn find_gate(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    project_id: Uuid,
+    gate: &str,
+) -> Result<Option<ApprovalRecord>, ActionError> {
+    let found = newest_gate(&mut *tx, tenant, project_id, gate).await?;
+    if let Some(record) = &found
+        && record.approval.status == conveyor_domain::ApprovalStatus::Approved
+        && !store::approval::approval_counts_tx(&mut *tx, tenant, record.approval.id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, gate, "read who approved the development gate");
+                ActionError::internal()
+            })?
+    {
+        return Ok(None);
+    }
+    Ok(found)
+}
+
+/// The newest pending or approved development gate for `(project, gate)`, as it is stored. Only to
+/// show it: [`find_gate`] tells whether an approval counts.
+async fn newest_gate(
     tx: &mut PgConnection,
     tenant: conveyor_domain::TenantId,
     project_id: Uuid,
@@ -1712,98 +1742,6 @@ fn references_issue(text: &str, number: i64) -> bool {
     false
 }
 
-/// The check-run conclusions that make a commit's CI verdict `red`.
-const FAILING_CHECK_CONCLUSIONS: [&str; 7] = [
-    "failure",
-    "timed_out",
-    "cancelled",
-    "startup_failure",
-    "action_required",
-    "stale",
-    "error",
-];
-
-/// The check-run conclusions that, with status `completed`, pass a check.
-const PASSING_CHECK_CONCLUSIONS: [&str; 3] = ["success", "neutral", "skipped"];
-
-/// Derive a commit's CI verdict from its synced check runs: `Red` when any concluded failing,
-/// `Green` when every check is completed with a passing conclusion, `None` while incomplete.
-pub(crate) fn synced_ci_verdict(
-    runs: &[store::github_channel::GithubCheckRunFact],
-) -> Option<CiVerdict> {
-    if runs.is_empty() {
-        return None;
-    }
-    if runs.iter().any(|run| {
-        run.conclusion
-            .as_deref()
-            .is_some_and(|conclusion| FAILING_CHECK_CONCLUSIONS.contains(&conclusion))
-    }) {
-        return Some(CiVerdict::Red);
-    }
-    let all_passed = runs.iter().all(|run| {
-        run.status == "completed"
-            && run
-                .conclusion
-                .as_deref()
-                .is_some_and(|conclusion| PASSING_CHECK_CONCLUSIONS.contains(&conclusion))
-    });
-    all_passed.then_some(CiVerdict::Green)
-}
-
-/// What a commit's check runs say about the checks its repository requires.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum RequiredChecks {
-    /// Every required check completed with a passing conclusion.
-    Green,
-    /// These required checks have a run that has not completed.
-    Pending(Vec<String>),
-    /// These required checks concluded failing.
-    Red(Vec<String>),
-    /// These required checks have no run on the commit.
-    Missing(Vec<String>),
-}
-
-/// Judge `(name, status, conclusion)` check runs of ONE commit against the required check names.
-///
-/// A failing run decides over a missing one, and a missing one over a pending one. A completed run
-/// whose conclusion is not a passing one is red.
-pub(crate) fn required_checks_verdict<'a>(
-    required: &[String],
-    runs: impl Iterator<Item = (&'a str, &'a str, Option<&'a str>)> + Clone,
-) -> RequiredChecks {
-    let (mut red, mut missing, mut pending) = (Vec::new(), Vec::new(), Vec::new());
-    for name in required {
-        let mut own = runs.clone().filter(|run| run.0 == name).peekable();
-        if own.peek().is_none() {
-            missing.push(name.clone());
-            continue;
-        }
-        let (mut failed, mut incomplete) = (false, false);
-        for (_, status, conclusion) in own {
-            if status != "completed" {
-                incomplete = true;
-            } else if !conclusion.is_some_and(|value| PASSING_CHECK_CONCLUSIONS.contains(&value)) {
-                failed = true;
-            }
-        }
-        if failed {
-            red.push(name.clone());
-        } else if incomplete {
-            pending.push(name.clone());
-        }
-    }
-    if !red.is_empty() {
-        RequiredChecks::Red(red)
-    } else if !missing.is_empty() {
-        RequiredChecks::Missing(missing)
-    } else if !pending.is_empty() {
-        RequiredChecks::Pending(pending)
-    } else {
-        RequiredChecks::Green
-    }
-}
-
 /// The check names the repository's gate set requires; empty when none are configured. Which checks
 /// are required is the tenant's data, so a caller that needs green checks refuses an empty list.
 pub(crate) async fn required_checks_tx(
@@ -2340,8 +2278,8 @@ async fn invoke_github_gateway(
 /// The store's one decision writer already refuses the implementer and the requester deciding
 /// a development gate (SPEC_V2 §5.4, §9.3); the merge re-reads the recorded decisions so a gate
 /// resolved through another path (the D77 sole-holder waiver, a stored `self_approval =
-/// allowed` policy) cannot merge the work it judged. A `rule` decision is the earned auto-merge
-/// policy's resolution, not a principal's approval, and is exempt.
+/// allowed` policy) cannot merge the work it judged. The earned auto-merge policy's resolution is
+/// not a principal's approval and is exempt.
 async fn require_distinct_approval(
     tx: &mut PgConnection,
     tenant: conveyor_domain::TenantId,
@@ -2363,7 +2301,11 @@ async fn require_distinct_approval(
             })?;
     let self_approved = decisions.iter().any(|decision| {
         decision.decision == "approve"
-            && decision.decided_by_kind != "rule"
+            && !store::development_gate::is_earned_auto_merge(
+                &record.approval.gate,
+                &decision.decided_by_kind,
+                decision.via.as_ref(),
+            )
             && (decision.approver_id == project.implementer_id
                 || Some(decision.approver_id) == record.requested_by)
     });
@@ -2722,8 +2664,8 @@ async fn development_projects_pr_merge(
         ));
     }
 
-    // The human review gate: approved, by a human other than the implementer and the gate's
-    // requester.
+    // The review gate: an approval that counts, by somebody other than the implementer and the
+    // gate's requester.
     let review = find_gate(&mut *tx, ctx.tenant, project.project_id, REVIEW_GATE).await?;
     if !gate_approved(&review) {
         return Err(ActionError::new(
@@ -2735,21 +2677,9 @@ async fn development_projects_pr_merge(
     let review = review.expect("gate_approved implies Some");
     let review_decisions =
         require_distinct_approval(&mut *tx, ctx.tenant, &project, &review, action).await?;
-    let human_review = review_decisions
-        .iter()
-        .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
-    if !human_review {
-        return Err(ActionError::new(
-            409,
-            "review_not_human",
-            format!(
-                "{action}: the review gate carries no human approving decision; a person must decide the review"
-            ),
-        ));
-    }
 
-    // The merge gate: approved, by a person or the tenant's earned auto-merge policy; never a
-    // self-approval.
+    // The merge gate: an approval that counts, the tenant's earned auto-merge policy included;
+    // never a self-approval.
     let merge_gate = find_gate(&mut *tx, ctx.tenant, project.project_id, MERGE_GATE).await?;
     if !gate_approved(&merge_gate) {
         return Err(ActionError::new(
@@ -2763,19 +2693,6 @@ async fn development_projects_pr_merge(
     let merge_gate = merge_gate.expect("gate_approved implies Some");
     let merge_decisions =
         require_distinct_approval(&mut *tx, ctx.tenant, &project, &merge_gate, action).await?;
-    let allowed_merge = merge_decisions.iter().any(|decision| {
-        decision.decision == "approve"
-            && matches!(decision.decided_by_kind.as_str(), "human" | "rule")
-    });
-    if !allowed_merge {
-        return Err(ActionError::new(
-            409,
-            "merge_gate_not_human",
-            format!(
-                "{action}: the merge gate carries no human or earned auto-merge approving decision"
-            ),
-        ));
-    }
 
     // The pull request number: the recorded one, or the caller's when it agrees.
     let recorded_number = pr
@@ -2863,6 +2780,21 @@ async fn development_projects_pr_merge(
     {
         gateway_input["commit_message"] = json!(message);
     }
+    // An agent approved on the checks the record has. GitHub is asked for them once more, because a
+    // check can turn red after it was read; a head that moved is refused by `sha` above.
+    let by_an_agent = review_decisions
+        .iter()
+        .chain(&merge_decisions)
+        .any(|decision| {
+            decision.decision == "approve"
+                && decision
+                    .via
+                    .as_ref()
+                    .is_some_and(|via| via.get(AGENT_ROLE).is_some())
+        });
+    if by_an_agent {
+        refuse_unpassed_checks(&mut *tx, &ctx, &repo_ref, &ci_head, action).await?;
+    }
     let output = invoke_github_gateway(&ctx, action, "github.pulls_merge", gateway_input).await?;
     let merged = output
         .get("merged")
@@ -2903,9 +2835,46 @@ async fn development_projects_pr_merge(
     }))
 }
 
+/// Refuse a commit whose checks, as GitHub has them now, did not all pass.
+async fn refuse_unpassed_checks(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    repo_ref: &RepoRef,
+    head: &str,
+    action: &'static str,
+) -> Result<(), ActionError> {
+    let repository = resolve_repository_by_slug(&mut *tx, ctx.tenant, &repo_ref.slug(), action)
+        .await?
+        .ok_or_else(ActionError::internal)?;
+    let required = required_checks_tx(&mut *tx, ctx.tenant, repository.id, action).await?;
+    let client = crate::blog::repository_read_client(&mut *tx, ctx, &repository, action).await?;
+    let runs: Vec<store::github_channel::GithubCheckRunFact> = client
+        .check_runs_for(repo_ref, head)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?
+        .into_iter()
+        .map(|run| store::github_channel::GithubCheckRunFact {
+            github_id: i64::try_from(run.id).unwrap_or_default(),
+            head_sha: run.head_sha,
+            name: run.name,
+            status: run.status,
+            conclusion: run.conclusion,
+            pull_number: None,
+        })
+        .collect();
+    match checks_not_passed(&required, &runs) {
+        None => Ok(()),
+        Some(why) => Err(ActionError::new(
+            409,
+            "development_checks_not_proven",
+            format!("{action}: the checks of {head} did not all pass: {why}"),
+        )),
+    }
+}
+
 // ── the gates ───────────────────────────────────────────────────────────────────────────
 
-/// Open (or return) the review gate. The reviewer is a person other than the implementer.
+/// Open (or return) the review gate. The reviewer is somebody other than the implementer.
 #[crate::action(
     name = "development_projects.review_gate",
     version = 1,
@@ -4524,7 +4493,7 @@ async fn development_projects_get(
 
     let mut gates = Vec::new();
     for gate in [REVIEW_GATE, MERGE_GATE, DEPLOY_GATE] {
-        if let Some(record) = find_gate(&mut *tx, ctx.tenant, project.project_id, gate).await? {
+        if let Some(record) = newest_gate(&mut *tx, ctx.tenant, project.project_id, gate).await? {
             let policy = if gate == MERGE_GATE {
                 let ci = steps.iter().find(|row| row.step == Step::Ci.as_str());
                 match ci {

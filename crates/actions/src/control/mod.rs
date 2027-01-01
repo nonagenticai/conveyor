@@ -369,6 +369,11 @@ pub fn approval_error(error: store::ApprovalStoreError, action: &str) -> ActionE
                  (SPEC_V2 §5.4); the gate stays pending for a different principal"
             ),
         ),
+        error @ store::ApprovalStoreError::ChecksNotProven { .. } => ActionError::new(
+            409,
+            "development_checks_not_proven",
+            format!("{action:?}: {error}; a person can decide it"),
+        ),
         store::ApprovalStoreError::GateDeciderIsStarter => ActionError::new(
             403,
             "gate_decider_is_starter",

@@ -18,7 +18,7 @@
 //!
 //! The same row carries the tenant's **autonomy setting** (conveyor#4717): `approver_kind =
 //! 'agent'` with `conditions = {"agent_role": "…"}`, written by a person, gives this kind of gate to
-//! an agent role. [`agent_role_for`] is its one reader; anything it cannot read as exactly that
+//! an agent role. [`agent_setting_for`] is its one reader; anything it cannot read as exactly that
 //! leaves the decision with a person. [`always_person`] names the gates no row, waiver or
 //! delegation takes from a person, and [`agent_role_refusal`] the ones an agent role cannot get.
 //!
@@ -31,13 +31,15 @@
 
 use std::str::FromStr;
 
-use chrono::Utc;
+use chrono::{SecondsFormat, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::Timestamp;
 use conveyor_domain::development::{ApproverKind, AutoMergeConditions, auto_merge_in_force};
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
+
+use crate::development_gate::{DEPLOY_GATE, MERGE_GATE, REVIEW_GATE};
 
 /// Why a policy read or write failed.
 #[derive(Debug, thiserror::Error)]
@@ -144,6 +146,10 @@ impl std::str::FromStr for SelfApproval {
 /// The name of the autonomy setting's one condition, and of the role on a decision's `via`.
 pub const AGENT_ROLE: &str = "agent_role";
 
+/// The name, on a decision's `via`, of the setting the decision relied on
+/// ([`AgentSetting::recorded`]).
+pub const AGENT_SETTING: &str = "agent_setting";
+
 /// The role an agent judges a gate as, when the tenant gave that kind of gate to an agent role.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AgentRole {
@@ -190,6 +196,43 @@ impl AgentRole {
     }
 }
 
+/// The tenant's autonomy setting for one kind of gate, as it stood when it was read.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AgentSetting {
+    /// The role an agent judges the gate as.
+    pub role: AgentRole,
+    /// The person who made the setting.
+    pub set_by: Uuid,
+    /// When it was made.
+    pub set_at: Timestamp,
+    /// From when on it no longer applies; `None` for a setting without an end date.
+    pub expires_at: Option<Timestamp>,
+}
+
+impl AgentSetting {
+    /// The setting as a decision on `gate` keeps it, because a later change overwrites the row.
+    ///
+    /// `expires` says in words whether there is an end date (`never` or `on_date`), so that a
+    /// setting without one differs from a record that does not tell. `set_by_person` is always
+    /// `yes`: a setting that no person made is not read at all.
+    pub fn recorded(&self, gate: &str) -> Value {
+        let time = |at: Timestamp| at.to_rfc3339_opts(SecondsFormat::Micros, true);
+        let mut recorded = json!({
+            "gate": gate,
+            "role": self.role.as_str(),
+            "set_by": self.set_by.to_string(),
+            "set_by_person": "yes",
+            "set_at": time(self.set_at),
+            "expires": "never",
+        });
+        if let Some(ends) = self.expires_at {
+            recorded["expires"] = json!("on_date");
+            recorded["expires_at"] = json!(time(ends));
+        }
+        recorded
+    }
+}
+
 /// Whether a gate is decided by a person whatever the tenant's policy or a delegation says.
 ///
 /// The list is code, not configuration: real-money payments, erasing for good (every deletion, a
@@ -233,7 +276,7 @@ pub fn always_person(gate: &str) -> bool {
 
 /// The dotted gates whose subject has a recorded maker (`approval::subject_makers_tx`), so the
 /// engine can keep the maker from deciding.
-const MAKER_IS_RECORDED: [&str; 9] = [
+const MAKER_IS_RECORDED: [&str; 11] = [
     "projects.close",
     "pm.close",
     "tranches.review",
@@ -243,26 +286,34 @@ const MAKER_IS_RECORDED: [&str; 9] = [
     "tools.publish",
     "cards.archive",
     "evals.retire",
+    REVIEW_GATE,
+    MERGE_GATE,
 ];
 
 /// Why this kind of gate cannot be given to an agent role, or `None` when it can.
 ///
-/// Besides the [`always_person`] gates these are the gates whose reader counts a person's decision
-/// only, where the setting would have no effect, and the gates whose record names no maker, where
-/// the maker could not be kept from deciding. A name without a dot is a question or a project gate:
-/// its card, its run, its subject or whoever asked it is on the record.
+/// Besides the [`always_person`] gates these are the gates where the record cannot show that the
+/// checks passed on the commit that is decided on, the gates whose reader counts a person's
+/// decision only, where the setting would have no effect, and the gates whose record names no
+/// maker, where the maker could not be kept from deciding. A name without a dot is a question or a
+/// project gate: its card, its run, its subject or whoever asked it is on the record.
 pub fn agent_role_refusal(gate: &str) -> Option<&'static str> {
-    if always_person(gate) {
-        return Some("this gate stays with a person");
-    }
-    if matches!(
-        gate,
-        "card_done"
-            | "development_projects.review"
-            | "development_projects.merge_gate"
-            | "kata.adopt"
-    ) {
-        return Some("this gate counts a person's decision only");
+    match gate {
+        DEPLOY_GATE => {
+            return Some(
+                "this gate stays with a person: no record says from which commit the image to \
+                 deploy was built, so the checks of that commit cannot be shown to have passed",
+            );
+        }
+        "card_done" => {
+            return Some(
+                "this gate counts a person's decision only: its evidence names no commit, so the \
+                 checks of that commit cannot be shown to have passed",
+            );
+        }
+        "kata.adopt" => return Some("this gate counts a person's decision only"),
+        _ if always_person(gate) => return Some("this gate stays with a person"),
+        _ => {}
     }
     let recorded = if gate.contains('.') {
         MAKER_IS_RECORDED.contains(&gate)
@@ -458,23 +509,35 @@ pub async fn sole_holder_approver(
 /// `None` leaves the decision with a person: no row, a row for another approver kind, a missing,
 /// unreadable or unknown role, a row that no person set, a row past its end date, and every gate
 /// [`agent_role_refusal`] names.
-pub async fn agent_role_for(
+///
+/// The row is read under a shared lock that lasts as long as the caller's transaction, so a
+/// setting is not changed or withdrawn between this read and the commit of what relies on it. The
+/// one that changes it waits; it holds no lock that a reader waits for while it does. A read-only
+/// transaction writes nothing that could rely on the setting and takes no lock.
+pub async fn agent_setting_for(
     conn: &mut PgConnection,
     tenant: TenantId,
     gate: &str,
-) -> Result<Option<AgentRole>, sqlx::Error> {
+) -> Result<Option<AgentSetting>, sqlx::Error> {
     if agent_role_refusal(gate).is_some() {
         return Ok(None);
     }
-    let row: Option<(Value, Option<Uuid>, Option<Timestamp>)> = sqlx::query_as(
-        "SELECT conditions, updated_by, expires_at FROM approval_policy
-          WHERE tenant_id = $1 AND action = $2 AND approver_kind = 'agent'",
-    )
-    .bind(tenant.as_uuid())
-    .bind(gate)
-    .fetch_optional(&mut *conn)
-    .await?;
-    let Some((conditions, Some(set_by), expires_at)) = row else {
+    let read_only: bool =
+        sqlx::query_scalar("SELECT current_setting('transaction_read_only')::boolean")
+            .fetch_one(&mut *conn)
+            .await?;
+    let lock = if read_only { "" } else { "FOR SHARE" };
+    let sql = format!(
+        "SELECT conditions, updated_by, updated_at, expires_at FROM approval_policy
+          WHERE tenant_id = $1 AND action = $2 AND approver_kind = 'agent' {lock}"
+    );
+    let row: Option<(Value, Option<Uuid>, Timestamp, Option<Timestamp>)> =
+        sqlx::query_as(sqlx::AssertSqlSafe(sql))
+            .bind(tenant.as_uuid())
+            .bind(gate)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let Some((conditions, Some(set_by), set_at, expires_at)) = row else {
         return Ok(None);
     };
     if !applies(expires_at, Utc::now()) {
@@ -484,10 +547,25 @@ pub async fn agent_role_for(
         return Ok(None);
     };
     let by_a_person = crate::approval::account_is_person_tx(&mut *conn, set_by).await?;
-    Ok(by_a_person.then_some(role))
+    Ok(by_a_person.then_some(AgentSetting {
+        role,
+        set_by,
+        set_at,
+        expires_at,
+    }))
 }
 
-/// Refuse a row that names an agent and is not the autonomy setting [`agent_role_for`] reads, so
+/// The role of [`agent_setting_for`].
+pub async fn agent_role_for(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    gate: &str,
+) -> Result<Option<AgentRole>, sqlx::Error> {
+    let setting = agent_setting_for(conn, tenant, gate).await?;
+    Ok(setting.map(|setting| setting.role))
+}
+
+/// Refuse a row that names an agent and is not the autonomy setting [`agent_setting_for`] reads, so
 /// no writer stores one that looks like a decision and is none.
 async fn refuse_unreadable_agent_role(
     conn: &mut PgConnection,

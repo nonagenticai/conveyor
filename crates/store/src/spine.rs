@@ -2233,7 +2233,7 @@ async fn review_by_persons_tx(
     .fetch_optional(&mut *conn)
     .await?;
     Ok(match gate {
-        Some(gate) => crate::approval::approved_for_closure_tx(&mut *conn, tenant, gate).await?,
+        Some(gate) => crate::approval::approval_counts_tx(&mut *conn, tenant, gate).await?,
         None => crate::approval::account_is_person_tx(&mut *conn, review.reviewed_by).await?,
     })
 }
@@ -2784,7 +2784,7 @@ pub async fn resume_tranche_tx(
 /// The gate is the only authorisation — approved, opened for `tranche.reopen`, naming this
 /// tranche in `meta.target`, carrying at least one human `approve` decision or a rule decision
 /// backed by an active published `decision` delegation; `to_state = 'authorised'` takes persons'
-/// decisions only ([`crate::approval::approved_for_closure_tx`]). The reopen record is merged into the
+/// decisions only ([`crate::approval::approval_counts_tx`]). The reopen record is merged into the
 /// gate's own `meta` under `reopen`, the same pattern [`resume_tranche_tx`] uses. A gate that
 /// carries that record has been used and reopens nothing again (conveyor#4617).
 pub async fn reopen_tranche_tx(
@@ -2866,7 +2866,7 @@ pub async fn reopen_tranche_tx(
     // conveyor#4616: authorising a tranche relies on a person's decision, as its review does.
     let authorised = authorised
         && (to_state != "authorised"
-            || crate::approval::approved_for_closure_tx(&mut *conn, tenant, approval_id).await?);
+            || crate::approval::approval_counts_tx(&mut *conn, tenant, approval_id).await?);
     if !authorised {
         return Err(PlanStoreError::Illegal(
             PlanError::TrancheReopenApprovalMissing { approval_id },

@@ -250,7 +250,24 @@ pub async fn snapshot_tx(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.created_at, t.id), '[]'::jsonb) FROM (
              SELECT d.id, d.approval_id, d.approver_id, u.display_name AS approver_name,
-                    d.decision, d.decided_by_kind, d.via, d.created_at
+                    d.decision, d.decided_by_kind,
+                    -- The setting an agent decided under is published by named fields, and who
+                    -- made it only as: a person, yes or unknown.
+                    CASE WHEN jsonb_typeof(d.via) = 'object'
+                              AND (d.via ? 'agent_role' OR d.via ? 'agent_setting')
+                         THEN d.via || jsonb_build_object('agent_setting',
+                                  jsonb_strip_nulls(jsonb_build_object(
+                                      'gate', COALESCE(d.via #>> '{agent_setting,gate}', 'unknown'),
+                                      'role', COALESCE(d.via #>> '{agent_setting,role}', 'unknown'),
+                                      'set_by_person',
+                                          COALESCE(d.via #>> '{agent_setting,set_by_person}', 'unknown'),
+                                      'set_at',
+                                          COALESCE(d.via #>> '{agent_setting,set_at}', 'unknown'),
+                                      'expires',
+                                          COALESCE(d.via #>> '{agent_setting,expires}', 'unknown'),
+                                      'expires_at', d.via #>> '{agent_setting,expires_at}')))
+                         ELSE d.via END AS via,
+                    d.created_at
                FROM approval_decision d LEFT JOIN app_user u ON u.id = d.approver_id
               WHERE d.tenant_id = $1
          ) t",

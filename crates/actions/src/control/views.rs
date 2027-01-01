@@ -1238,7 +1238,9 @@ pub struct ApprovalPolicySetIn {
     pub self_approval: String,
     /// `human` (default), `auto`, or the explicit non-governance kinds `triage_agent`, `rule`,
     /// `agent`, `service`. `auto` is accepted only for a development gate and requires typed
-    /// conditions and a future expiry.
+    /// conditions and a future expiry. `agent` gives the gate to the agent role in `conditions`.
+    /// A closing check outside the server does not accept an agent's decision yet, so a closing
+    /// gate given to an agent role can leave a close refused.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approver_kind: Option<String>,
     /// The typed auto-merge conditions (consecutive green runs, revert count, path scope,

@@ -1481,7 +1481,7 @@ async fn projects_close_request(
         // whose closure review changed after the decision (`closure_document_stale`). A rejected,
         // expired or voided gate cannot be decided again either, so the closure is requested
         // anew; that gate and its decisions stay as they are.
-        let human = store::approval::approved_for_closure_tx(&mut *tx, ctx.tenant, gate_id)
+        let human = store::approval::approval_counts_tx(&mut *tx, ctx.tenant, gate_id)
             .await
             .map_err(|error| {
                 tracing::error!(%error, "projects.close_request: read the closure decisions");

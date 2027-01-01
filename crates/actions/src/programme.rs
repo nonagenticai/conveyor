@@ -721,7 +721,7 @@ pub(crate) async fn assert_project_can_close(
     // close_gate.bpmn's "record the owner or SRO decision": a closure needs the gate's required
     // number of approving decisions, each a person's, or an agent's under the tenant's setting
     // that gives the closure to an agent role (conveyor#4717).
-    let human_approved = approval_store::approved_for_closure_tx(&mut *tx, tenant, gate_id)
+    let human_approved = approval_store::approval_counts_tx(&mut *tx, tenant, gate_id)
         .await
         .map_err(|error| {
             tracing::error!(%error, "close gate: read the closure decisions");
@@ -733,7 +733,8 @@ pub(crate) async fn assert_project_can_close(
             "closure_human_decision_required",
             "the closure gate carries too few approval decisions by a person; unless the \
              tenant gave the closure to an agent role, the process records the owner or SRO \
-             decision, not a rule, agent or self-approved waiver",
+             decision, not a rule, agent or self-approved waiver; an approval given only under a \
+             delegation does not count, so request a new closure gate for a person to decide",
         ));
     }
     // conveyor#4608: the decision must be about the current scope. A terminal project is already
