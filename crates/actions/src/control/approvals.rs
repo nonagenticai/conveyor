@@ -2207,8 +2207,9 @@ pub async fn require_approval_tx(
             ),
         ));
     }
-    // conveyor#4616: a project or tranche closure rests on persons' decisions. Read when the
-    // approval is used, so an approval decided earlier is judged by it too.
+    // conveyor#4616: a project or tranche closure rests on persons' decisions, or on an agent's
+    // while the tenant gives this gate to its role (conveyor#4717). Read when the approval is
+    // used, so an approval decided earlier is judged by it too.
     if store::approval::is_closure_gate(action)
         && !store::approval::approved_for_closure_tx(&mut *tx, ctx.tenant, id)
             .await
@@ -2218,7 +2219,8 @@ pub async fn require_approval_tx(
             })?
     {
         return Err(closure_person_required(format!(
-            "approval {id} carries too few decisions by a person; {action} needs a person's approval"
+            "approval {id} carries too few decisions by a person; {action} needs a person's \
+             approval, unless the tenant gives it to an agent role"
         )));
     }
     // The tenant's policy row is the ONLY floor for this action (owner ruling 2026-12-04: the

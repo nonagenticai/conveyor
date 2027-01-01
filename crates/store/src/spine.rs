@@ -2211,6 +2211,7 @@ pub async fn review_tranche_tx(
 
 /// Whether persons decided a stored tranche review (conveyor#4616): the latest gate its reviewer
 /// approved for the tranche up to the review, or, for a review without such a gate, its reviewer.
+/// A gate an agent approved counts while the tenant gives it to that agent's role (conveyor#4717).
 async fn review_by_persons_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -2311,7 +2312,8 @@ pub async fn authorise_tranche_from_review_tx(
     if !review_by_persons_tx(&mut *conn, tenant, &review).await? {
         return Err(PlanStoreError::Conflict {
             what: "tranche authorisation",
-            why: "no person decided its review; review the tranche again",
+            why: "no person decided its review, and the tenant does not give it to the agent role \
+                  that did; review the tranche again",
         });
     }
     let sql = format!(

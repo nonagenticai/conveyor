@@ -1776,9 +1776,10 @@ pub fn is_closure_gate(gate: &str) -> bool {
 ///
 /// A person's is stored as `human` by an account registered as a person and not on the
 /// agent-operated registration. An agent's, or a rule's under its delegation, carries the role the
-/// decision writer recorded (`via.agent_role`) and counts only while the setting stands. Both are
-/// read when the approval is used: a decision stored before its account was registered as an agent,
-/// and an agent's decision after the tenant gave the gate back to a person, do not count.
+/// decision writer recorded (`via.agent_role`) and counts only while the setting gives the gate to
+/// that same role. Both are read when the approval is used: a decision stored before its account was
+/// registered as an agent does not count, and neither does an agent's decision once the tenant gave
+/// the gate back to a person or to another role, or the setting has ended.
 pub async fn counts_as_authorised_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1790,12 +1791,14 @@ pub async fn counts_as_authorised_tx(
     if decided_by_kind == "human" {
         return account_is_person_tx(conn, approver_id).await;
     }
-    let judged_as = AgentRole::parse(via.and_then(|via| via.get(AGENT_ROLE)));
-    if !matches!(decided_by_kind, "agent" | "rule") || judged_as.is_none() {
+    if !matches!(decided_by_kind, "agent" | "rule") {
         return Ok(false);
     }
+    let Some(judged_as) = AgentRole::parse(via.and_then(|via| via.get(AGENT_ROLE))) else {
+        return Ok(false);
+    };
     let role = approval_policy::agent_role_for(conn, tenant, gate).await?;
-    Ok(role.is_some())
+    Ok(role == Some(judged_as))
 }
 
 /// Whether this closure gate is approved: at least `required_decisions` approving decisions that
@@ -2814,9 +2817,14 @@ pub async fn record_decision_tx(
     };
     let prior = u16::try_from(prior).unwrap_or(u16::MAX);
     let gate = row.gate.clone();
-    // conveyor#4616: by default, until the tenant setting of #4717 exists, a person decides a
-    // closure. Neither a policy row nor a delegation admits another decider, approving or not.
-    if is_closure_gate(&gate) && decision.decided_by_kind != DeciderKind::Human {
+    // conveyor#4616: by default a person decides a closure, approving or not. A delegation admits
+    // no other decider, and a policy row only as the tenant's setting that gives this gate to an
+    // agent role (conveyor#4717): `agent_role`, read by its one reader above. The approval is
+    // judged by the same setting again when it is used (`approved_for_closure_tx`).
+    if is_closure_gate(&gate)
+        && decision.decided_by_kind != DeciderKind::Human
+        && agent_role.is_none()
+    {
         return Err(ApprovalStoreError::HumanOnlyGate { gate });
     }
     // M8 (#2779 P3): the strategy claim and brand-identity gates are person-only, unconditionally.
@@ -2854,7 +2862,8 @@ pub async fn record_decision_tx(
     // delegation"). The actions layer validates the reference before recording it in `via`; the
     // one writer re-checks the document here, so no other path can forge the reference. This is
     // the operating model the programme records under: `approval_policies.set` is a destructive
-    // action's policy, and a charter/baseline/change/closure gate has no such action to declare.
+    // action's policy, and a charter/baseline/change gate has no such action to declare. A
+    // closure was settled above: a delegation alone does not carry it.
     if decision.decided_by_kind != DeciderKind::Human && !is_card_done_chain {
         let delegated = match decision
             .via
