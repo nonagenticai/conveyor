@@ -1,6 +1,6 @@
 {
   "schema": "public-text-fixture/v1",
-  "about": "Made-up lists and texts with the expected result of each, for every reader of scripts/ci/public-text-patterns.json and of the private list (form: scripts/ci/public_text.py). `entries` are [line number, normal form]; `checksum` is HMAC-SHA-256 with the salt over the sorted normal forms joined by a line end; `refused` are line numbers. The texts are searched with the list `search_list`; `found` has every match once, sorted by kind and match, and the match of a name in its normal form.",
+  "about": "Made-up lists and texts with the expected result of each, for every reader of scripts/ci/public-text-patterns.json and of the private list (form: scripts/ci/public_text.py). `entries` are [line number, normal form]; `checksum` is HMAC-SHA-256 with the salt over the sorted normal forms joined by a line end; `refused` are line numbers. The texts are searched with the list `search_list`; `found` has every match once, sorted by kind and match, and the match of a name in lower case, without accents and with one space for every space or line end. A text is read as it stands and decoded: see `readings` in scripts/ci/public_text.py.",
   "lists": [
     {
       "name": "names, a number, comments and empty lines",
@@ -149,7 +149,7 @@
       "found": [
         {
           "kind": "private name",
-          "match": "quillon   verbeke"
+          "match": "quillon verbeke"
         }
       ]
     },
@@ -175,7 +175,7 @@
       "found": [
         {
           "kind": "private name",
-          "match": "zoé okoro"
+          "match": "zoe okoro"
         }
       ]
     },
@@ -324,11 +324,11 @@
       "found": []
     },
     {
-      "text": "write to someone@company.nl.",
+      "text": "write to someone@company.alt.",
       "found": [
         {
           "kind": "e-mail address",
-          "match": "someone@company.nl"
+          "match": "someone@company.alt"
         }
       ]
     },
@@ -379,6 +379,141 @@
     {
       "text": "version 10.1.2.3.4 and 11.1.2.3",
       "found": []
+    },
+    {
+      "text": "asked by Quillon\nVerbeke",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "quillon verbeke"
+        }
+      ]
+    },
+    {
+      "text": "asked by Quillon\r\n      Verbeke",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "quillon verbeke"
+        }
+      ]
+    },
+    {
+      "text": "Quillon%20Verbeke and %51uillon%2520Verbeke",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "quillon verbeke"
+        }
+      ]
+    },
+    {
+      "text": "?by=Quillon+Verbeke",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "quillon+verbeke"
+        }
+      ]
+    },
+    {
+      "text": "Quillon&nbsp;Verbeke and Quillon&amp;nbsp;Verbeke",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "quillon verbeke"
+        }
+      ]
+    },
+    {
+      "text": "&amp;#81;uillon Verbeke",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "quillon verbeke"
+        }
+      ]
+    },
+    {
+      "text": "<b>Quil</b>lon <i>Verbeke</i>",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "quillon verbeke"
+        }
+      ]
+    },
+    {
+      "text": "Quil​lon Ver­beke﻿",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "quillon verbeke"
+        }
+      ]
+    },
+    {
+      "text": "Quil&shy;lon Ver&#8203;beke",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "quillon verbeke"
+        }
+      ]
+    },
+    {
+      "text": "Quillon — Verbeke",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "quillon — verbeke"
+        }
+      ]
+    },
+    {
+      "text": "Quillón Verbéke, Quillón Verbeke",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "quillon verbeke"
+        }
+      ]
+    },
+    {
+      "text": "from Zoe Okoro",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "zoe okoro"
+        }
+      ]
+    },
+    {
+      "text": "{\"by\": \"Quillon\\u0020Verbeke\\n\"}",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "quillon verbeke"
+        }
+      ]
+    },
+    {
+      "text": "call +31 6 98 76\n54 32",
+      "found": [
+        {
+          "kind": "telephone number",
+          "match": "+31 6 98 76 54 32"
+        }
+      ]
+    },
+    {
+      "text": "someone&#64;company.alt",
+      "found": [
+        {
+          "kind": "e-mail address",
+          "match": "someone@company.alt"
+        }
+      ]
     }
   ]
 }

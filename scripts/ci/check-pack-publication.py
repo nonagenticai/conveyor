@@ -8,13 +8,14 @@ run it again before they write.
 LOST  values that an earlier pack has and the bundle has not, counted per kind. A kind is a file
       and the place of a field in it. A value that is gone, empty or replaced by a mark is lost. The
       bundle is compared with the last published pack and with the accepted reference, so that small
-      losses cannot add up unseen.
+      losses cannot add up unseen. The limits are for a new bundle; the published one stays valid.
 NEW   text that the last published pack does not have is scanned for private data. When that pack
       was made without the publication rule, or was checked with another list of names or other
       search patterns, every text is scanned.
 RULE  the manifest of a new bundle names the publication rule and its version.
 
-The output has kinds and numbers only: it can be a public log. Row ids, pages and exact matches go
+The output has kinds and numbers only: it can be a public log. A field name that the source on main
+does not have is not shown, because it can be a name. Row ids, pages, full kinds and matches go
 to the file of `--private-report`, which must be outside the work tree. The lists, the reference and
 the verdicts are read from main and never from the work tree, so they change only through a pull
 request. The private names are not in this repository; without them the names are "not checked" and
@@ -34,15 +35,17 @@ import argparse
 import collections
 import dataclasses
 import hashlib
-import html
+import importlib.util
 import inspect
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
+import uuid
 from collections import Counter
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -60,6 +63,7 @@ PUBLISHED_TAGS = "refs/tags/design-pack-data-at/"
 RULE = "card-origin"
 MAX_PER_KIND = 5
 MAX_TOTAL = 20
+HIDDEN = "<not shown>"
 MARKS = {"withheld", "placeholder"}
 WITHDRAWN = {"test data", "duplicate", "retired"}
 NO_PRIVATE_DATA = {
@@ -71,26 +75,39 @@ NO_PRIVATE_DATA = {
 }
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
-# Files the build makes from the source of this repository, and the frozen conformance register that
-# it carries forward from the previous pack; a bundle does not own them.
-SOURCE_BUILT = {
+# Files of a bundle that never reach the published pack: the build writes its own, or the installer
+# does not copy them.
+NOT_PUBLISHED = {
     "actions.json",
-    "conformance.json",
-    "conformance.md",
+    "assessment.json",
     "coverage.js",
     "coverage.json",
     "extraction.json",
-    "manifest.json",
+    "issues.json",
     "output-standard.js",
     "rework.js",
     "standards.js",
     "standards.json",
 }
-# Files that an older bundle may carry and the installer never copies.
-NOT_INSTALLED = {"actions.json", "issues.json", "assessment.json"}
+# No value of these can be lost: they are made from the source or from the other files, and a report
+# in them may be shorter or "not calculated". Their text is scanned like every other text.
+DERIVED = NOT_PUBLISHED | {"conformance.json", "conformance.md", "manifest.json", "rework.json"}
 
 # What the build renews in an ADR row from its source (docs/design/scripts/publish-standards.sh).
 RENEWED = {"meta", "status", "title", "updated_at"}
+DECISIONS = "docs/decisions/"
+DECISION_PARSER = Path(__file__).resolve().parents[1] / "seed-adr-register.py"
+# What the register adds to the meta of a decision: numbers of other decisions, never a text.
+EDGES = {
+    "amended_by",
+    "amends",
+    "spec_decision",
+    "superseded_by",
+    "superseded_by_adr",
+    "supersedes",
+}
+EDGE = re.compile(r"(?:SPEC )?D?\d{1,4}")
+TIME = re.compile(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d{1,9})?(?:Z|[+-]\d\d(?::?\d\d)?)")
 
 PATTERNS = public_text.read_patterns()
 # Named, so that a Python before 3.14 can read this file too.
@@ -141,6 +158,19 @@ def read_pack(root: Path, source: str) -> dict[str, bytes]:
     return files
 
 
+def no_repeated_key(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """A repeated key hides its first value from every reader of the content."""
+    found = dict(pairs)
+    if len(found) != len(pairs):
+        raise json.JSONDecodeError("a repeated key", "", 0)
+    return found
+
+
+def script_start(text: str) -> int:
+    """Where the JSON of a script file starts."""
+    return min((at for at in (text.find("{"), text.find("[")) if at >= 0), default=0)
+
+
 def parse(path: str, raw: bytes) -> Any:
     """The content of a JSON file, or of a script file that assigns JSON; None for another text."""
     if not path.endswith((".json", ".js")):
@@ -148,9 +178,8 @@ def parse(path: str, raw: bytes) -> Any:
     try:
         text = raw.decode("utf-8")
         if path.endswith(".js"):
-            starts = [at for at in (text.find("{"), text.find("[")) if at >= 0]
-            text = text[min(starts, default=0) :].rstrip().rstrip(";")
-        return json.loads(text)
+            text = text[script_start(text) :].rstrip().rstrip(";")
+        return json.loads(text, object_pairs_hook=no_repeated_key)
     except NOT_JSON:
         return None
 
@@ -177,8 +206,19 @@ def owned(files: dict[str, bytes]) -> dict[str, bytes]:
     return {
         path[len(DATA) :]: raw
         for path, raw in files.items()
-        if path.startswith(DATA) and path[len(DATA) :] not in SOURCE_BUILT | NOT_INSTALLED
+        if path.startswith(DATA) and path[len(DATA) :] not in DERIVED
     }
+
+
+def only_text(files: dict[str, bytes]) -> None:
+    """A compressed file, or another encoding, would hide its text from the scan."""
+    for raw in files.values():
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise Stop("a file is not plain text, so it cannot be scanned") from error
+        if re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", text):
+            raise Stop("a file is not plain text, so it cannot be scanned")
 
 
 def is_page(path: str) -> bool:
@@ -263,6 +303,14 @@ def read_list(text: str, path: str, reasons: set[str]) -> set[Line]:
 # ── LOST ─────────────────────────────────────────────────────────────────────────────────────────
 
 
+def added_by_build(row: Any) -> bool:
+    """Whether the build added this ADR row; a bundle without it has lost nothing."""
+    if not isinstance(row, dict) or row.get("kind") != "adr":
+        return False
+    made = uuid.uuid5(uuid.NAMESPACE_URL, f"conveyor:carry:{row.get('key')}")
+    return bool(row.get("id") == str(made))
+
+
 def values(files: dict[str, bytes]) -> Counter[tuple[str, str]]:
     found: Counter[tuple[str, str]] = Counter()
     for name, raw in owned(files).items():
@@ -271,6 +319,10 @@ def values(files: dict[str, bytes]) -> Counter[tuple[str, str]]:
         content = parse(name, raw)
         if content is None:
             raise Stop("a data file cannot be read")
+        if name == "artefacts.json" and isinstance(content, dict):
+            assets = content.get("governed_assets")
+            if isinstance(assets, list):
+                content["governed_assets"] = [row for row in assets if not added_by_build(row)]
         for place, row, value in leaves(content):
             if (
                 value is not None
@@ -303,6 +355,20 @@ def compare(
         if Line(ids_checksum(rows[kind]), kind, lost[kind]) in expected:
             explained += lost.pop(kind)
     return lost, explained, rows
+
+
+def shown(root: Path, lists: str, kinds: Iterable[str], scanner: Scanner) -> dict[str, str]:
+    """Each kind as the public output may have it: with the words that the source on main has."""
+    asked = list(kinds)
+    if not asked:
+        return {}
+    source = git(root, "grep", "-h", "-I", "-e", "", lists, "--", "crates", "apps", "scripts")
+    public = {word.decode("utf-8", "replace") for word in re.findall(rb"\w+", source)}
+
+    def word(match: re.Match[str]) -> str:
+        return match[0] if match[0] in public and not scanner.hits(match[0]) else HIDDEN
+
+    return {kind: HIDDEN if scanner.hits(kind) else re.sub(r"\w+", word, kind) for kind in asked}
 
 
 def too_much(lost: Counter[str]) -> bool:
@@ -351,25 +417,14 @@ def read_reference(root: Path, lists: str) -> dict[str, bytes]:
 
 
 class Scanner:
-    """The search of public_text.py, on a text as it is and as a reader of a page sees it."""
+    """The search of public_text.py with one list of names."""
 
     def __init__(self, names: public_text.NameList) -> None:
         self.names = public_text.Names(names)
 
     def hits(self, text: str) -> set[tuple[str, str]]:
         """Each (kind, exact match) in a text."""
-        found = set()
-        for form in self.forms(text):
-            found |= {(p.kind, hit) for p in PATTERNS for hit in p.find(form)}
-            found |= {(public_text.NAME, match.group()) for _, match in self.names.find(form)}
-        return found
-
-    @staticmethod
-    def forms(text: str) -> set[str]:
-        if "&" not in text and "<" not in text:
-            return {text}
-        plain = re.sub(r"<[^<>]{0,2000}>", " ", text)
-        return {text, html.unescape(text), html.unescape(plain)}
+        return public_text.find_all(text, PATTERNS, self.names)
 
 
 def read_names(args: argparse.Namespace) -> public_text.NameList:
@@ -388,7 +443,8 @@ def used_for(names: public_text.NameList) -> dict[str, str] | None:
     if names.problem:
         return None
     search = public_text.PATTERNS.read_bytes() + Path(public_text.__file__).read_bytes()
-    search += (inspect.getsource(Scanner) + inspect.getsource(texts)).encode()
+    for part in (Scanner, parse, script_start, strings, texts, scan):
+        search += inspect.getsource(part).encode()
     return {"names": names.checksum(), "patterns": hashlib.sha256(search).hexdigest()}
 
 
@@ -405,6 +461,8 @@ def strings(value: Any, row: str = "") -> Iterator[tuple[str, str]]:
             yield from strings(item, row)
     elif isinstance(value, str):
         yield row, value
+    elif isinstance(value, int | float) and not isinstance(value, bool):
+        yield row, str(value)
 
 
 def texts(files: dict[str, bytes]) -> Iterator[tuple[str, str, str]]:
@@ -413,18 +471,103 @@ def texts(files: dict[str, bytes]) -> Iterator[tuple[str, str, str]]:
         yield path, "", path
         content = parse(path, raw)
         if content is None:
-            for line in raw.decode("utf-8", "replace").splitlines():
-                yield path, "", line
+            yield path, "", raw.decode("utf-8", "replace")  # a name can go over a line end
             continue
+        if path.endswith(".js"):
+            text = raw.decode("utf-8")
+            yield path, "", text[: script_start(text)]
         for row, text in strings(content):
             yield path, row, text
 
 
-def same_assets(old: Any, new: Any, stamp: Any) -> bool:
+def scan(
+    new: dict[str, bytes], old: dict[str, bytes], scanner: Scanner
+) -> tuple[int, Counter[str], list[str]]:
+    """Scan every text of `new` that `old` does not have: how many, the hits per kind, the places.
+
+    A page is one text. A match that the same page has in `old` is not new.
+    """
+    seen = {text for _, _, text in texts(old)}
+    fresh: dict[str, set[tuple[str, str]]] = collections.defaultdict(set)
+    for path, row, text in texts(new):
+        if text not in seen:
+            fresh[text].add((path, row))
+    hits: Counter[str] = Counter()
+    private: list[str] = []
+    for text, places in fresh.items():
+        found = scanner.hits(text)
+        for path, row in places if found else ():
+            known = set()
+            if path in old and text == new[path].decode("utf-8", "replace"):
+                known = scanner.hits(old[path].decode("utf-8", "replace"))
+            for kind, match in sorted(found - known):
+                hits[kind] += 1
+                private.append(f"hit | {kind} | {path} | {row or '-'} | {match}")
+    return len(fresh), hits, private
+
+
+class Decisions:
+    """The decision records on main in every version, as the build makes rows of them."""
+
+    def __init__(self, root: Path, lists: str) -> None:
+        self.root, self.lists = root, lists
+
+    def versions(self, number: str) -> Iterator[tuple[str, bytes]]:
+        """Each version of a record; a clone without the history of main has the last one only."""
+        name = f":(glob){DECISIONS}{number}-*.md"
+        log = git(self.root, "log", "-m", "--format=", "--raw", "--no-abbrev", "--no-renames",
+                  self.lists, "--", name).decode("utf-8")  # fmt: skip
+        for line in dict.fromkeys(log.splitlines()):
+            facts, _, path = line.partition("\t")
+            blob = facts.split()[3]
+            if blob.strip("0"):
+                yield path, git(self.root, "cat-file", "blob", blob)
+
+    def made(self, row: dict[str, Any]) -> bool:
+        """Whether the title, status and meta of this row are those of a version on main."""
+        key = re.fullmatch(r"adr-(\d{4})", str(row.get("key")))
+        meta, updated = row.get("meta"), row.get("updated_at")
+        if not key or not isinstance(meta, dict) or not TIME.fullmatch(str(updated)):
+            return False
+        edges = [value for name in EDGES & set(meta) for _, _, value in leaves(meta[name])]
+        if not all(EDGE.fullmatch(str(value)) for value in edges):
+            return False
+        for path, raw in self.versions(key[1]):
+            if hashlib.sha256(raw).hexdigest() != meta.get("content_sha256"):
+                continue
+            source = self.parse(path, raw)
+            rest = {name: value for name, value in meta.items() if name not in EDGES}
+            return [row.get("title"), row.get("status"), rest] == [
+                source.title,
+                source.status,
+                {name: value for name, value in source.meta.items() if name not in EDGES},
+            ]
+        return False
+
+    @staticmethod
+    def parse(path: str, raw: bytes) -> Any:
+        """The row that the build makes, by the parser of the build."""
+        name = "seed_adr_register"
+        if name not in sys.modules:
+            spec = importlib.util.spec_from_file_location(name, DECISION_PARSER)
+            if spec is None or spec.loader is None:
+                raise Stop("the parser of the decision records is missing")
+            sys.modules[name] = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(sys.modules[name])
+        with tempfile.TemporaryDirectory() as home:
+            file = Path(home) / path
+            file.parent.mkdir(parents=True)
+            file.write_bytes(raw)
+            return sys.modules[name].parse_adr(file, Path(home))
+
+
+def same_assets(old: Any, new: Any, stamp: Any, made: Callable[[dict[str, Any]], bool]) -> bool:
     """Whether the published assets are those of the bundle after the build.
 
     The build adds an ADR row that the bundle lacks, and it renews an ADR row whose source changed.
-    It gives both the time of the bundle. Every other difference is another bundle.
+    It gives both the time of the bundle. The row that it renewed has no text that the published
+    pack shows, so its text must be `made` from the source. Every other difference is another
+    bundle.
     """
     if not isinstance(old, list) or not isinstance(new, list) or len(old) < len(new):
         return bool(old == new)
@@ -435,66 +578,100 @@ def same_assets(old: Any, new: Any, stamp: Any) -> bool:
     def kept(row: dict[str, Any]) -> dict[str, Any]:
         return {key: value for key, value in row.items() if key not in RENEWED}
 
-    def source(row: dict[str, Any]) -> Any:
-        meta = row.get("meta")
-        return meta.get("content_sha256") if isinstance(meta, dict) else None
-
     for before, row in zip(old, new, strict=False):
         if before == row:
             continue
         if not isinstance(row, dict) or not built(before) or kept(before) != kept(row):
             return False
-        if source(before) == source(row):
+        if not made(row):
             return False
-    return all(map(built, old[len(new) :]))
+    return all(built(row) and added_by_build(row) for row in old[len(new) :])
 
 
-def same_bundle(old: dict[str, bytes], new: dict[str, bytes]) -> bool:
+def same_listing(old: Any, new: Any, files: dict[str, bytes]) -> bool:
+    """Whether the manifest lists files of this bundle, with facts about them and nothing else."""
+    if not isinstance(old, list) or not isinstance(new, list):
+        return False
+    known = {row["path"]: row for row in old if isinstance(row, dict) and "path" in row}
+    for row in new:
+        if not isinstance(row, dict) or set(row) != {"bytes", "path", "records", "sha256"}:
+            return False
+        path, records = row["path"], row["records"]
+        raw = files.get(DOCS + path[8:] if str(path).startswith("../docs/") else f"{DATA}{path}")
+        if raw is None or (row["bytes"], row["sha256"]) != (
+            len(raw),
+            hashlib.sha256(raw).hexdigest(),
+        ):
+            return False
+        published = known.get(path, {}).get("records")
+        if type(records) is not int or (records != published and not 0 <= records < 100_000):
+            return False
+    return len({row["path"] for row in new}) == len(new)
+
+
+def same_bundle(
+    old: dict[str, bytes], new: dict[str, bytes], made: Callable[[dict[str, Any]], bool]
+) -> bool:
     """Whether `old` is the published form of `new`.
 
-    The build renews the ADR rows in `artefacts.json` and in its copy in `snapshot.js`, it adds the
-    rework register to that copy, and it lists its own files in the manifest. Nothing else of a
-    bundle changes when it is published. The rest of the manifest names the export.
+    The build renews the ADR rows in `artefacts.json` and in its copy in `snapshot.js`, it can
+    derive the rework register again, which it puts in that copy, and it lists its own files in the
+    manifest. Nothing else of a bundle changes when it is published. The rest of the manifest names
+    the export. `not_compared` has the files of which this says nothing.
     """
 
-    def content(name: str, raw: bytes | None) -> Any:
-        return parse(name, raw or b"")
+    def content(name: str, files: dict[str, bytes]) -> Any:
+        return parse(name, files.get(DATA + name, b""))
 
-    def export(files: dict[str, bytes]) -> Any:
-        manifest = content("manifest.json", files.get(DATA + "manifest.json"))
-        if not isinstance(manifest, dict):
-            return manifest
-        return {key: value for key, value in manifest.items() if key != "files"}
+    def without(value: dict[str, Any], *names: str) -> dict[str, Any]:
+        return {key: item for key, item in value.items() if key not in names}
 
-    if export(old) != export(new):
+    exports = content("manifest.json", old), content("manifest.json", new)
+    if not all(isinstance(export, dict) for export in exports):
         return False
-    half = content("artefacts.json", new.get(DATA + "artefacts.json"))
+    if without(exports[0], "files") != without(exports[1], "files"):
+        return False
+    if not same_listing(exports[0].get("files"), exports[1].get("files"), new):
+        return False
+    half = content("artefacts.json", new)
     stamp = half.get("generated_at") if isinstance(half, dict) else None
-    for name, raw in owned(new).items():
-        published = old.get(DATA + name)
-        if published == raw:
-            continue
-        if name not in ("artefacts.json", "snapshot.js"):
+    changing = {"artefacts.json", "snapshot.js", "manifest.json", "rework.json"} | NOT_PUBLISHED
+    for path, raw in new.items():
+        if old.get(path) != raw and path.removeprefix(DATA) not in changing:
             return False
-        before, after = content(name, published), content(name, raw)
+    for name in ("artefacts.json", "snapshot.js"):
+        if old.get(DATA + name) == new.get(DATA + name):
+            continue
+        before, after = content(name, old), content(name, new)
         if not isinstance(before, dict) or not isinstance(after, dict):
             return False
         if name == "snapshot.js":
-            if "rework" not in after:
-                before.pop("rework", None)
-            half_before, half_after = before.pop("artefacts", None), after.pop("artefacts", None)
-            if before != after:
+            starts = [files[DATA + name].decode("utf-8") for files in (old, new)]
+            if len({text[: script_start(text)] for text in starts}) != 1:
                 return False
-            before, after = half_before, half_after
+            if "rework" in after and after["rework"] != content("rework.json", new):
+                return False
+            halves = before.get("artefacts"), after.get("artefacts")
+            if without(before, "artefacts", "rework") != without(after, "artefacts", "rework"):
+                return False
+            before, after = halves
             if not isinstance(before, dict) or not isinstance(after, dict):
                 return False
-        assets = before.pop("governed_assets", None), after.pop("governed_assets", None)
-        if before != after or not same_assets(*assets, stamp):
+        assets = before.get("governed_assets"), after.get("governed_assets")
+        if without(before, "governed_assets") != without(after, "governed_assets"):
             return False
-    pages = [path for path in new if path.startswith(DOCS)]
-    return all(old.get(path) == new[path] for path in pages) and set(filter(is_page, old)) == set(
-        filter(is_page, new)
-    )
+        if not same_assets(*assets, stamp, made):
+            return False
+    return set(filter(is_page, old)) == set(filter(is_page, new))
+
+
+def not_compared(old: dict[str, bytes], new: dict[str, bytes]) -> tuple[set[str], set[str]]:
+    """Files of the published bundle that the published pack has in another form.
+
+    The first can reach the next pack, so its text is scanned. The others never reach a pack.
+    """
+    other = {path.removeprefix(DATA) for path, raw in new.items() if old.get(path) != raw}
+    return other & {"rework.json"}, other & NOT_PUBLISHED
 
 
 def outside(root: Path, path: str) -> Path:
@@ -521,6 +698,7 @@ def run(args: argparse.Namespace, root: Path) -> int:
     commit = args.new if args.new.startswith("dir:") else resolve(root, args.new, local=True)
     lists = resolve(root, args.lists)
     new = read_pack(root, commit)
+    only_text(new)
     if not owned(new) or not any(map(is_page, new)):
         raise Stop("the bundle is empty")
     old = read_pack(root, resolve(root, args.published))
@@ -532,12 +710,20 @@ def run(args: argparse.Namespace, root: Path) -> int:
     manifest = manifest_sha256(new)
     names = read_names(args)
     used = used_for(names)
-    unchanged = same_bundle(old, new) and checked_with(old) == checked_with(new)
+    scanner = Scanner(names)
+    unchanged = checked_with(old) == checked_with(new) and same_bundle(
+        old, new, Decisions(root, lists).made
+    )
+    register, unpublished = not_compared(old, new) if unchanged else (set(), set())
+    if args.record and unpublished:
+        unchanged = False  # a push makes every file public, also one that no pack gets
     print(f"pack-publication: manifest_sha256 {manifest}")
     print(f"pack-publication: published manifest_sha256 {manifest_sha256(old)}")
 
     if unchanged:
         print("pack-publication: this is the bundle that is already published")
+        if unpublished:
+            print(f"pack-publication: {len(unpublished)} file(s) of it never reach a pack")
     elif not names_rule(new):
         stops.append("the manifest does not name the publication rule and its version")
 
@@ -549,12 +735,15 @@ def run(args: argparse.Namespace, root: Path) -> int:
             f"pack-publication: against {name}: lost {lost[name].total()} value(s) in "
             f"{len(lost[name])} kind(s); {known} more expected"
         )
+        public = shown(root, lists, lost[name], scanner)
         for kind, number in sorted(lost[name].items(), key=lambda item: (-item[1], item[0])):
-            print(f"  {number} {kind}")
+            print(f"  {number} {public[kind]}")
         for kind, ids in rows.items():
             private.append(f"checksum of the rows | {name} | {kind} | {ids_checksum(ids)}")
             private += [f"lost | {name} | {kind} | {row}" for row in sorted(set(ids))]
-    if any(map(too_much, lost.values())):
+    if unchanged:
+        print("pack-publication: the limits of a loss are for a new bundle")
+    elif any(map(too_much, lost.values())):
         if accepted(on_main(root, lists, VERDICTS), manifest, lost):
             print("pack-publication: a verdict on main accepts this loss of this bundle")
         else:
@@ -562,26 +751,20 @@ def run(args: argparse.Namespace, root: Path) -> int:
 
     state = "not-checked" if names.problem else "checked"
     scanned = 0
-    if unchanged:
+    if unchanged and not register:
         print("pack-publication: there is nothing new to scan")
     else:
         known_text = names_rule(old) and used is not None and checked_with(old) == used
-        seen = {text for _, _, text in texts(old)} if known_text else set()
-        print(f"pack-publication: scan of {'the new text' if known_text else 'the whole pack'}")
-        fresh: dict[str, set[tuple[str, str]]] = collections.defaultdict(set)
-        for path, row, text in texts(new):
-            if text not in seen:
-                fresh[text].add((path, row))
-        scanned = len(fresh)
+        scope, part = "the whole pack", new
+        if unchanged:
+            scope = "the rework register"
+            part = {DATA + name: new[DATA + name] for name in register}
+        elif known_text:
+            scope = "the new text"
+        print(f"pack-publication: scan of {scope}")
+        scanned, hits, places = scan(part, old if known_text or unchanged else {}, scanner)
+        private += places
         print(f"pack-publication: {scanned} text(s) scanned; names {state}")
-        scanner = Scanner(names)
-        hits: Counter[str] = Counter()
-        for text, places in fresh.items():
-            for kind, match in scanner.hits(text):
-                hits[kind] += len(places)
-                private += [
-                    f"hit | {kind} | {path} | {row or '-'} | {match}" for path, row in places
-                ]
         for kind, number in sorted(hits.items()):
             if Line(manifest, kind, number) in harmless:
                 print(f"pack-publication: {number} hit(s) reviewed as no private data: {kind}")
@@ -630,9 +813,12 @@ def trial(args: argparse.Namespace, root: Path) -> int:
     files = read_pack(root, resolve(root, args.trial, local=True))
     print(f"pack-publication: manifest_sha256 {manifest_sha256(files)}")
     for path, row, text in texts(files):
-        for number, match in search.find(text):
-            form = public_text.form(match)
-            counts[number, form] += 1
+        here: Counter[tuple[int, str]] = Counter()
+        for reading in set().union(*public_text.readings(text)):
+            found = search.find(reading)
+            here |= Counter((number, public_text.form(match)) for number, match in found)
+        counts += here
+        for number, form in here.elements():
             places.append(f"line {number} | {form} | {path} | {row or '-'}")
     kinds = ("plain", "possessive", "hyphenated", "joined")
     lines = [

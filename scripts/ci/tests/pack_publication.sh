@@ -23,19 +23,24 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE PUBLIC_PACK_PRIVATE_NAMES PACK_DATA_R
 python3 -I - "$root" "$tmp" "${1:-}" <<'PY'
 import ast
 import copy
+import gzip
 import hashlib
+import importlib.util
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import uuid
 from pathlib import Path
 
 ROOT, TMP, ONLY = Path(sys.argv[1]), Path(sys.argv[2]).resolve(), sys.argv[3]
 CHECK = "scripts/ci/check-pack-publication.py"
 TEXT, PATTERNS = "scripts/ci/public_text.py", "scripts/ci/public-text-patterns.json"
 CASES = "scripts/fixtures/public-text.json"
+SEED = "scripts/seed-adr-register.py"
 WORKFLOWS = (".github/workflows/publish-pack.yml", ".github/workflows/publish-record.yml")
 PUSH = "docs/design/scripts/push-pack-data.sh"
 EXPECTED = "scripts/ci/pack-publication-expected.txt"
@@ -64,10 +69,43 @@ def sh(*args, cwd=None, stdin=None, ok=True, env=None):
     return done.returncode, out
 
 
+# Two versions of one decision record: the bundle has the row of the first, main has the second.
+DECISION = "docs/decisions/0001-a-choice.md"
+FIRST = "# 0001 — A choice\n\nStatus: Proposed · Date: 2026-01-01\n\nA text.\n"
+SECOND = "# 0001 — A better choice\n\nStatus: Accepted · Date: 2026-01-02\n\nA text.\n"
+THIRD = SECOND.replace("2026-01-02", "2026-01-03")
+STAMP = "2026-01-01T00:00:00Z"
+spec = importlib.util.spec_from_file_location("seed_adr_register", ROOT / SEED)
+register = sys.modules[spec.name] = importlib.util.module_from_spec(spec)
+sys.dont_write_bytecode = True
+spec.loader.exec_module(register)
+
+
+def from_source(text, path=DECISION):
+    """The title, status and meta that the build makes of a decision record."""
+    with tempfile.TemporaryDirectory(dir=TMP) as home:
+        file = Path(home) / path
+        file.parent.mkdir(parents=True)
+        file.write_text(text)
+        row = register.parse_adr(file, Path(home))
+    return {"title": row.title, "status": row.status, "meta": row.meta}
+
+
 def renew(live):
     """What the build does with an ADR row whose source in this repository changed."""
     live["data"]["artefacts.json"]["governed_assets"][0].update(
-        status="approved", updated_at="2026-01-01T00:00:00Z", meta={"content_sha256": "2" * 64})
+        from_source(SECOND), updated_at=STAMP)
+
+
+def new_decisions(box, live):
+    """Two new decision records on main, and the rows that the build adds for them."""
+    for number in (2, 3):
+        path, key = f"docs/decisions/000{number}-more.md", f"adr-000{number}"
+        text = f"# 000{number} — Choice {number}\n\nStatus: Accepted · Date: 2026-01-02\n\nA text.\n"
+        box.main({path: text})
+        live["data"]["artefacts.json"]["governed_assets"].append({
+            "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"conveyor:carry:{key}")), "key": key, "kind": "adr",
+            "created_at": STAMP, "updated_at": STAMP, "version": 1, **from_source(text, path)})
 
 
 def pack(rows=40, rule=RULE):
@@ -76,9 +114,9 @@ def pack(rows=40, rule=RULE):
     files = {
         "work.json": {"cards": cards, "runs": [{"id": f"run-{n}", "state": f"done {n}"} for n in range(rows)]},
         "artefacts.json": {"documents": [{"id": "doc-1", "title": "A plan"}],
-                           "generated_at": "2026-01-01T00:00:00Z",
-                           "governed_assets": [{"id": "asset-1", "key": "adr-0001", "kind": "adr", "title": "A choice",
-                                                "status": "draft", "meta": {"content_sha256": "1" * 64}}]},
+                           "generated_at": STAMP,
+                           "governed_assets": [{"id": "asset-1", "key": "adr-0001", "kind": "adr",
+                                                "updated_at": "2026-01-01T09:00:00.123+00:00", **from_source(FIRST)}]},
     }
     manifest = {"schema": "design-snapshot/v1", "generated_at": "2026-01-01T00:00:00Z", "files": []}
     if rule:
@@ -96,14 +134,16 @@ class Box:
         sh("git", "init", "-q", "--bare", "-b", "main", str(self.origin))
         sh("git", "clone", "-q", str(self.origin), str(self.dir))
         self.git("config", "core.hooksPath", str(self.home / "no-hooks"))
-        for path in (CHECK, TEXT, PATTERNS, PUSH, "docs/design/scripts/publish-data.sh", ".githooks/pre-push"):
+        for path in (CHECK, TEXT, PATTERNS, PUSH, "docs/design/scripts/publish-data.sh", ".githooks/pre-push", SEED):
             (self.dir / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / path, self.dir / path)
         self.names = self.home / "names.txt"
         self.name_list(NAME)
         self.report = self.home / "report.txt"
         self.published = self.publish(pack())
-        self.main({EXPECTED: "# none\n", HARMLESS: "# none\n", VERDICTS: '{"verdicts": []}\n'},
+        # The field names of these packs, as the source of the export has them.
+        self.main({DECISION: FIRST, "crates/fixture.rs": "// work json cards runs id name note remark state rows text a b c d e\n"})
+        self.main({DECISION: SECOND, EXPECTED: "# none\n", HARMLESS: "# none\n", VERDICTS: '{"verdicts": []}\n'},
                   reference=self.published)
 
     def git(self, *args, ok=True, **more):
@@ -273,8 +313,9 @@ def cannot_compare(box):
     stopped(box.check(good), "STOP not compared")
 
 
+# `.alt` is never a registered domain (RFC 9476); the search leaves example.com out.
 HITS = {
-    "e-mail address": "write to someone@company.nl",
+    "e-mail address": "write to someone@company.alt",
     "telephone number": "call +31 6 12 34 56 78 today",
     "token": "use ghp_" + "a1B2" * 9,
     "connection address": "postgres://reader:x@db/main",
@@ -486,6 +527,7 @@ def second_look(box):
     for path in WORKFLOWS:
         text = (ROOT / path).read_text()
         main_only(text)
+        assert "fetch-depth: 0" in text, f"{path}: no earlier versions of the decision records"
         for bad in (text.replace(" && github.ref == 'refs/heads/main'", ""),
                     text.replace("branches: [main]", "branches: [main, 'issue/**']"),
                     text.replace("\n  workflow_dispatch:", "\n  pull_request:\n  workflow_dispatch:"),
@@ -567,6 +609,7 @@ def merge_run(box):
     live["data"]["snapshot.js"] = script_file(live, rework={"rows": []})
     live["data"]["coverage.json"] = {"made": "from source"}
     box.publish(live)
+    box.main({DECISION: THIRD})  # main has a newer text than the published pack
     before = sh("git", "-C", str(box.origin), "for-each-ref")
     for script in scripts:
         for secret in (env, listed):
@@ -577,7 +620,8 @@ def merge_run(box):
             assert output.read_text() == f"commit={commit}\n"
     # Any other bundle: a changed value, a new row, a new file, a changed page, another export, a
     # changed asset. Each still has the name, also when it names the rule and the list.
-    for change in ("value", "row", "file", "page", "manifest", "asset", "asset text", "new asset"):
+    for change in ("value", "row", "file", "page", "manifest", "asset", "asset text", "hand-made asset",
+                   "asset time", "asset meta", "new asset"):
         new = copy.deepcopy(bundle)
         cards = new["data"]["work.json"]["cards"]
         assets = new["data"]["artefacts.json"]["governed_assets"]
@@ -595,6 +639,12 @@ def merge_run(box):
             assets[0]["owner"] = "somebody"
         elif change == "asset text":
             assets[0].update(title="Another choice", meta={"content_sha256": "2" * 64})
+        elif change == "hand-made asset":  # the checksum of main's newest text, and another text
+            assets[0].update(from_source(THIRD), title="Another choice")
+        elif change == "asset time":
+            assets[0]["updated_at"] = "another text"
+        elif change == "asset meta":
+            assets[0]["meta"]["amends"] = ["another text"]
         else:
             assets.append({"id": "asset-2", "key": "adr-0002", "kind": "adr", "title": "New"})
         ruled = copy.deepcopy(new)
@@ -632,6 +682,156 @@ def nothing_new(box):
         key = "documents" if change == "artefacts.json" else "cards"
         new["data"][change][key][0]["title"] = "another text"
         stopped(box.check(new, names=False), "names not checked")
+
+
+def new_decisions_stay_green(box):
+    """Two new decision records on main, and then an ordinary run."""
+    bundle = pack(rule=None)
+    bundle["data"]["snapshot.js"] = script_file(bundle)
+    live = copy.deepcopy(bundle)
+    renew(live)
+    new_decisions(box, live)
+    live["data"]["snapshot.js"] = script_file(live)
+    box.publish(live)
+    passed(box.check(bundle, names=False), "already published", "nothing new to scan")
+    fresh = with_text("a new text")  # a new bundle did not lose the rows either
+    passed(box.check(fresh), "against published: lost 0 value(s)")
+    short = without(8, base=bundle)  # published after a verdict; the reference is an older pack
+    short["data"]["snapshot.js"] = script_file(short)
+    box.publish(short)
+    passed(box.check(short, names=False), "against reference: lost 8 value(s)", "already published")
+
+
+def listed(content):
+    """The manifest with an entry for every file, as the export writes it."""
+    new = copy.deepcopy(content)
+    rows = []
+    for half, start in (("data", ""), ("docs", "../docs/")):
+        for name, value in new[half].items():
+            if name != "manifest.json":
+                raw = (value if isinstance(value, str) else json.dumps(value, indent=1)).encode()
+                rows.append({"bytes": len(raw), "path": start + name, "records": 3,
+                             "sha256": hashlib.sha256(raw).hexdigest()})
+    new["data"]["manifest.json"]["files"] = rows
+    return new
+
+
+def nothing_rides_along(box):
+    """Every part of a bundle that can reach a pack is compared with the published one."""
+    base = pack()
+    base["data"]["snapshot.js"] = script_file(base)
+    live = copy.deepcopy(base)
+    live["data"]["conformance.json"] = {"rows": []}  # carried by the build, not by the bundle
+    live["data"]["standards.json"] = {"made": "from source"}
+    box.publish(stamped(box, listed(live)))
+    good = listed(base)
+    passed(box.check(stamped(box, good), names=False), "already published", "nothing new to scan")
+
+    def entry(**change):
+        new = copy.deepcopy(good)
+        new["data"]["manifest.json"]["files"][0].update(change)
+        return new
+
+    def file(name, text, half="data"):
+        new = copy.deepcopy(base)
+        new[half][name] = text
+        return listed(new)
+
+    other = copy.deepcopy(good)
+    other["data"]["manifest.json"]["files"].append(
+        {"bytes": 1, "path": f"{NAME}.json", "records": 1, "sha256": "0" * 64})
+    twice = json.dumps(base["data"]["artefacts.json"], indent=1).replace(
+        '"documents"', f'"documents": "{NAME}", "documents"', 1)
+    for what, new in (("conformance.json", file("conformance.json", {"rows": [NAME]})),
+                      ("conformance.md", file("conformance.md", f"by {NAME}\n")),
+                      ("an entry with more", entry(note=NAME)),
+                      ("an entry with another number", entry(records=NAME)),
+                      ("an entry without a file", other),
+                      ("a page that nobody lists", file("notes.html", f"<p>{NAME}</p>", "docs")),
+                      ("a repeated key", file("artefacts.json", twice)),
+                      ("the start of a script", file("snapshot.js", f"/* {NAME} */ " + script_file(base))),
+                      ("another register in the script", file("snapshot.js", script_file(base, rework=[NAME])))):
+        commit = stamped(box, new)
+        result = box.check(commit)
+        stopped(result)
+        assert "already published" not in result[1], what
+        if what != "a repeated key":  # that one is not even read
+            assert "hit(s): private name" in result[1], f"{what}: {result[1]}"
+            stopped(box.check(commit, names=False), "names not checked")
+
+
+def register_only_reports(box):
+    """The rework register never stops a push, but its text is scanned."""
+    def register(new, value):
+        new["data"]["rework.json"] = value
+        new["data"]["snapshot.js"] = script_file(new, rework=value)
+        return new
+
+    old = register(pack(), {"packages": [{"id": f"p{n}", "title": f"Title {n}", "why": "x"} for n in range(30)]})
+    box.publish(stamped(box, old))
+    short = register(with_text("a new text"), {"packages": [], "reason": "not calculated"})
+    passed(box.check(short), "against published: lost 0 value(s)")
+    passed(box.push(short), "push-pack-data: pushed")
+    for name in ("rework.json", "rework.js"):
+        bad = copy.deepcopy(short)
+        bad["data"][name] = {"reason": NAME} if name.endswith(".json") else f"window.R = {{'by': '{NAME}'}};"
+        stopped(box.check(bad), "hit(s): private name")
+    # The build derives the register again, so the published one can differ from the stored bundle's.
+    again = register(pack(), {"packages": [], "reason": "not calculated"})
+    passed(box.check(stamped(box, again)), "already published", "scan of the rework register")
+    stopped(box.check(stamped(box, register(pack(), {"reason": NAME}))), "hit(s): private name")
+    stopped(box.check(stamped(box, again), names=False), "names not checked")
+
+
+def other_writings(box):
+    """A name over a line end, encoded, or in a file that is not plain text."""
+    first, last = NAME.split()
+    for text in (f"{first}\n{last}", f"{first}\r\n   {last}", f"{first}%20{last}", f"{first}%2520{last}",
+                 f"{first}&amp;nbsp;{last}", f"Quil\u200blon {last}", f"{first} Ver\u00adbeke",
+                 f"Quil&shy;lon {last}", f"Quillón {last}", f"<b>{first}</b>\n<i>{last}</i>",
+                 f"<b>Quil</b>lon {last}"):
+        for page in (False, True):
+            result = box.check(with_text(text, page))
+            stopped(result, "hit(s): private name")
+            assert last.lower() not in result[1].lower(), result[1]
+    box.name_list("Zoé Okoro", "12 34 56 78")
+    stopped(box.check(with_text("by Zoe Okoro")), "hit(s): private name")
+    for number in (12345678, 12345678.0):
+        stopped(box.check(with_text(number)), "hit(s): private name")
+    passed(box.check(with_text(112345678)))
+    passed(box.check(with_text(True)))
+    for raw in (gzip.compress(b"Zoe Okoro"), "Zoe Okoro".encode("utf-16"), b"a\x00b"):
+        for half, name in (("data", "work.json.gz"), ("docs", "output-three.html")):
+            new = with_text("a new text")
+            new[half][name] = raw
+            stopped(box.push(new), "a file is not plain text", "nothing was pushed")
+            assert box.staged() == ""
+
+
+def old_page_text(box):
+    """A page is one text, but what the same published page already has is not new."""
+    old = with_text(HITS["connection address"], page=True)
+    box.publish(stamped(box, old))
+    new = copy.deepcopy(old)
+    new["docs"]["output-one.html"] += "<p>More text</p>\n"
+    passed(box.check(new), "scan of the new text")
+    new["docs"]["output-two.html"] += f"<p>{HITS['connection address']}</p>\n"
+    stopped(box.check(new), "STOP 1 hit(s): connection address")
+
+
+def hidden_kinds(box):
+    """The name of a lost field or file can be a name."""
+    old = pack()
+    for card in old["data"]["work.json"]["cards"][:6]:
+        card["quillon_verbeke"] = card["tamsin_note"] = "x"
+    old["data"]["tamsin.json"] = {"rows": [{"id": f"t{n}", "text": "x"} for n in range(6)]}
+    box.publish(old)
+    for names in (True, False):
+        result = box.check(pack(), names=names)
+        stopped(result, "STOP the loss reaches", "6 work.json.cards[].<not shown>",
+                "6 <not shown>.json.rows[].text")
+        assert not re.search("quillon|verbeke|tamsin", result[1], re.I), result[1]
+        assert "work.json.cards[].tamsin_note | " in box.report.read_text()
 
 
 def verdict(new, **change):
@@ -759,8 +959,7 @@ def shared_cases():
     names = public_text.Names(public_text.read_names("\n".join(cases["search_list"])))
     patterns = public_text.read_patterns()
     for case in cases["texts"]:
-        found = {(p.kind, hit) for p in patterns for hit in p.find(case["text"])}
-        found |= {(public_text.NAME, match.group()) for _, match in names.find(case["text"])}
+        found = public_text.find_all(case["text"], patterns, names)
         want = [(hit["kind"], hit["match"]) for hit in case["found"]]
         assert sorted(found) == want, f"{case['text']!r}: {sorted(found)}"
 
@@ -845,9 +1044,9 @@ def list_changed(box):
 
 
 SCENARIOS = {
-    1: loss_limits, 2: expected_withdrawals, 3: cannot_compare, 4: hits_stop, 5: spelling,
+    1: (loss_limits, hidden_kinds, register_only_reports), 2: expected_withdrawals, 3: cannot_compare, 4: (hits_stop, old_page_text), 5: (spelling, other_writings),
     6: no_name_list, 7: harmless, 8: not_covered, 9: only_checked_content, 10: direct_push,
-    12: every_mode, 13: second_look, 14: nothing_new, 15: verdict_lifts, 16: verdict_limits,
+    12: every_mode, 13: second_look, 14: (nothing_new, new_decisions_stay_green, nothing_rides_along), 15: verdict_lifts, 16: verdict_limits,
     17: small_losses_add_up, 18: full_scan_once, 20: rule_required, 21: list_changed,
     22: one_word,
 }
@@ -856,11 +1055,16 @@ if not chosen:
     sys.exit(f"pack_publication: unknown scenario {ONLY!r}")
 failed = 0
 for number in chosen:
-    try:
-        SCENARIOS[number](Box(f"s{number}"))
-        print(f"pack_publication: PACKGUARD.{number} passed", flush=True)
-    except AssertionError as error:
-        failed += 1
-        print(f"FAIL: PACKGUARD.{number}: {error}", file=sys.stderr, flush=True)
+    cases = SCENARIOS[number] if isinstance(SCENARIOS[number], tuple) else (SCENARIOS[number],)
+    wrong = failed
+    for case in cases:
+        try:
+            case(Box(f"s{number}-{case.__name__}"))
+        except Exception as error:  # the other cases still run
+            failed += 1
+            print(f"FAIL: PACKGUARD.{number} {case.__name__}: {type(error).__name__}: {error}",
+                  file=sys.stderr, flush=True)
+    if failed == wrong:
+        print(f"pack_publication: PACKGUARD.{number} passed ({len(cases)} case(s))", flush=True)
 sys.exit(1 if failed else 0)
 PY
