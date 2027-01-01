@@ -8,6 +8,7 @@
 //! Recognition reads the request as it is sent: its method and address, the documents in it, and the
 //! name and arguments of a tool.
 
+use std::collections::HashSet;
 use std::str::Chars;
 
 use serde_json::{Map, Value};
@@ -1541,12 +1542,18 @@ fn command_lines(object: &Map<String, Value>) -> Vec<Found> {
     if lines.is_empty() {
         lines.push(vec![Vec::new()]);
     }
-    let mut out = Vec::new();
+    let mut all = Vec::new();
     for mut line in lines {
         if let Some(last) = line.last_mut() {
             last.extend(arguments.iter().flatten().flatten().cloned());
         }
-        line.iter().for_each(|words| run(words, &mut out));
+        all.append(&mut line);
+    }
+    let mut out = Vec::new();
+    let to_a_shell = all.iter().any(|words| gives_to_a_shell(words));
+    let mut judged = HashSet::new();
+    for words in &all {
+        run(words, to_a_shell, &mut judged, &mut out);
     }
     out
 }
@@ -1669,10 +1676,15 @@ fn read(
                 if ch == '\n' {
                     let to_a_shell = line.iter().flatten().any(|word| is_a_shell(word));
                     for document in documents.drain(..) {
-                        let mut body = document.body(chars).chars();
+                        let text = document.body(chars);
+                        let mut body = text.chars();
                         if to_a_shell && level < DEEPEST {
                             read(&mut body, None, level + 1, out);
-                        } else if !document.quoted {
+                            continue;
+                        }
+                        // Another command can give this text to a shell.
+                        out.push(vec![text.to_owned()]);
+                        if !document.quoted {
                             while let Some(ch) = body.next() {
                                 if ch == '\\' {
                                     body.next();
@@ -1779,14 +1791,34 @@ impl HereDocument {
     }
 }
 
-/// What one command does through `gh`, itself or in a command line that it is given.
-fn run(words: &[String], out: &mut Vec<Found>) {
+/// Whether a command runs a text that it is given: it names a shell or `eval`, or it is only the
+/// arguments of a program that is not named, with a `-c` among them.
+fn gives_to_a_shell(words: &[String]) -> bool {
+    let short = |word: &String| word.starts_with('-') && !word.starts_with("--");
+    words
+        .iter()
+        .any(|word| is_a_shell(word) || matches!(word.as_str(), "eval" | "$SHELL" | "${SHELL}"))
+        || (words.first().is_some_and(|word| word.starts_with('-'))
+            && !is_for_github(words)
+            && words.iter().any(|word| short(word) && word.contains('c')))
+}
+
+/// Whether these are the arguments of `gh`, for a tool that runs nothing else. Options can stand
+/// before its command.
+fn is_for_github(words: &[String]) -> bool {
+    let first = match words.first() {
+        Some(word) if word.starts_with('-') => options(words, GH_LONG, GH_SHORT).0.first().copied(),
+        word => word.map(String::as_str),
+    };
+    matches!(first, Some("api" | "pr" | "repo"))
+}
+
+/// What one command does through `gh`, itself or in a command line that it is given. Beside a shell
+/// (`to_a_shell`) each text can be that command line: which one it is depends on options and
+/// variables. `judged` holds the texts that were judged before.
+fn run(words: &[String], to_a_shell: bool, judged: &mut HashSet<String>, out: &mut Vec<Found>) {
     let mut found = Vec::new();
-    if words
-        .first()
-        .is_some_and(|word| matches!(word.as_str(), "api" | "pr" | "repo"))
-    {
-        // The arguments of `gh`, for a tool that runs nothing else.
+    if is_for_github(words) {
         found.extend(github_command(words));
     }
     for (at, word) in words.iter().enumerate() {
@@ -1801,17 +1833,16 @@ fn run(words: &[String], out: &mut Vec<Found>) {
             Some("wget") => found.extend(transfer(&words[at + 1..], false)),
             _ => {}
         }
-        // `eval` and a shell are given a command line as one word.
-        let given = at.checked_sub(1).is_some_and(|before| {
-            let option = &words[before];
-            let short = option.starts_with('-') && !option.starts_with("--");
-            words[0] == "eval"
-                || (words[..before].iter().any(|word| is_a_shell(word))
-                    && (option == "<<<" || (short && option.ends_with('c'))))
-        });
-        if given && word.contains(char::is_whitespace) {
-            for words in commands(word) {
-                run(&words, &mut found);
+        if !to_a_shell {
+            continue;
+        }
+        // `NAME=text` gives a variable its text.
+        let value = word.split_once('=').map(|(_, value)| value);
+        for text in [Some(word.as_str()), value].into_iter().flatten() {
+            if text.contains(char::is_whitespace) && judged.insert(text.to_owned()) {
+                for words in commands(text) {
+                    run(&words, true, judged, &mut found);
+                }
             }
         }
     }
