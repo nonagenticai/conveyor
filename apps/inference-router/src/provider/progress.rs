@@ -9,11 +9,15 @@ use std::future::Future;
 
 use tokio::sync::watch;
 
+use crate::routing::ProviderAttempt;
+
 #[derive(Clone, Debug, Default)]
 pub struct Progress {
+    /// The attempts that ended, without their bodies.
+    pub finished: Vec<ProviderAttempt>,
     /// The attempt under way, by the name its cost event carries.
     pub provider: Option<String>,
-    /// That attempt's request went out. False while it waits for a concurrency slot.
+    /// The latest attempt's request went out. False while it waits for a concurrency slot.
     pub contacted: bool,
     /// The caller left.
     pub abandoned: bool,
@@ -58,4 +62,29 @@ pub async fn begin(provider: &str) {
 /// The current attempt's request goes out now.
 pub fn contact() {
     let _ = PROGRESS.try_with(|progress| progress.send_modify(|state| state.contacted = true));
+}
+
+/// The connection was refused: the request never went out after all.
+pub fn unreached() {
+    let _ = PROGRESS.try_with(|progress| progress.send_modify(|state| state.contacted = false));
+}
+
+/// Whether the current attempt's request went out. False for a call nothing is recorded for.
+pub fn contacted() -> bool {
+    PROGRESS
+        .try_with(|progress| progress.borrow().contacted)
+        .unwrap_or(false)
+}
+
+/// The attempt under way ended as `attempt`.
+pub fn finish(attempt: &ProviderAttempt) {
+    let _ = PROGRESS.try_with(|progress| {
+        progress.send_modify(|state| {
+            state.provider = None;
+            state.finished.push(ProviderAttempt {
+                bodies: None,
+                ..attempt.clone()
+            });
+        });
+    });
 }

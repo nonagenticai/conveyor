@@ -221,6 +221,9 @@ impl OpenAiProvider {
     }
 
     fn map_request_error(&self, error: reqwest::Error) -> UpstreamError {
+        if error.is_connect() {
+            super::progress::unreached();
+        }
         if error.is_timeout() {
             UpstreamError::Timeout {
                 provider: self.name.clone(),

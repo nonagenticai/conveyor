@@ -295,15 +295,15 @@ impl HttpBudgetGate {
             return GateDecision::allow(reason);
         }
         let url = format!("{}/api/budget/reserve", self.base.trim_end_matches('/'));
+        let ttl_seconds = match scope {
+            Some(_) => crate::paid_calls::HOLD_SECONDS,
+            None => self.reserve_ttl_seconds,
+        };
         let sent = self
             .client
             .post(&url)
             .header("X-Tenant-Id", tenant_id)
-            .json(&Self::reserve_body(
-                estimated_tokens,
-                self.reserve_ttl_seconds,
-                scope,
-            ))
+            .json(&Self::reserve_body(estimated_tokens, ttl_seconds, scope))
             .send()
             .await;
         let response = match sent {

@@ -62,11 +62,24 @@ There is no cross-replica limiter.
     `INFERENCE_ROUTER_BUDGET_GATE_MODE=off` nothing is reserved, so every paid call is refused
     (`disabled`). A 4xx on a paid reserve does not count towards the breaker. The add-on belongs to
     the licence's own tenant: a paid call whose `X-Effective-Tenant-Id` names anyone else, vouched
-    or not, is a `no_active_budget`. A paid call whose provider never reports usage is settled at
-    an estimate (four characters a token: the prompt plus what was generated) with
-    `usage_extra.estimated: 1`. That covers a caller that left, a stream that broke and an answer
-    without figures. A caller that leaves while the call still waits for a provider slot is charged
-    zero. A paid non-streaming call runs on after its caller left, to book the provider's figures.
+    or not, is a `no_active_budget`. A paid attempt whose provider had the request and reported no usage
+    is settled at an estimate (four characters a token: the prompt plus what was generated) with
+    `usage_extra.estimated: 1`. That covers a caller that left, an answer without figures, a
+    timeout (also HTTP 408, 504 and 524), an unreadable or empty answer, and a connection that
+    broke, before the first chunk of a stream or after it. Zero is booked when the provider
+    answered with any other error status, when the connection was refused, and when the call never
+    left the queue for a provider slot.
+  - A paid non-streaming call runs on after its caller left, to book the provider's figures. It
+    makes no further attempt. Per licence and replica 4 such calls may run; one more is ended at
+    once and booked at the estimate. Each ends at the latest 590 seconds after its reserve.
+  - A paid reserve asks billing for a 600 second hold, the longest billing accepts, whatever
+    `INFERENCE_ROUTER_BUDGET_GATE_RESERVE_TTL_SECONDS` says. A call whose caller keeps waiting
+    longer than that outlives its hold. A booking of 0 tokens does not release the hold in billing;
+    it lapses by itself.
+  - At shutdown, paid calls whose caller left are ended and booked when the last connection closes.
+    Paid calls with a waiting caller get 840 seconds, then they are ended and booked and the caller
+    gets a 503 or an error frame. Keep `terminationGracePeriodSeconds` at 900 or more: a process
+    that is killed earlier books nothing.
 - `INFERENCE_ROUTER_LAYA_MIN_TOP_PROBABILITY` and `INFERENCE_ROUTER_LAYA_MIN_MARGIN` (default 0)
   make the shadow classifier record an abstain (metric plus `abstain_*` in the shadow row's error
   field) instead of a level. Routing never reads Laya.

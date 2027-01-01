@@ -446,6 +446,9 @@ pub struct ProviderAttempt {
     pub served_model: Option<String>,
     /// The upstream provider's per-call request id for THIS attempt, when it answered.
     pub provider_request_id: Option<String>,
+    /// The provider had this paid call and did not refuse it, so it may charge for it whether or
+    /// not it reported usage. Always false for a call on the shared budget.
+    pub chargeable: bool,
 }
 
 /// A failed attempt, reduced to what the ledger and the cost event may safely carry.
@@ -1469,6 +1472,7 @@ impl RouterService {
             hop_reason: hop.map(hop_reason),
             served_model: None,
             provider_request_id: None,
+            chargeable: false,
         })
     }
 
@@ -2464,6 +2468,7 @@ impl RouterService {
         let mut blank_retried = false;
         loop {
             let started = Instant::now();
+            provider::progress::begin(name).await;
             let result = provider.complete(request, model_override).await;
             attempts.push(attempt_of(
                 name,
@@ -2899,7 +2904,7 @@ fn attempt_of(
         },
         Err(_) => OUTCOME_ERROR,
     };
-    ProviderAttempt {
+    let attempt = ProviderAttempt {
         provider: provider.to_owned(),
         path,
         model_override: model_override.map(str::to_owned),
@@ -2922,7 +2927,26 @@ fn attempt_of(
             .as_ref()
             .ok()
             .and_then(|upstream| upstream.response.provider_request_id.clone()),
-    }
+        chargeable: chargeable(result.as_ref().err()),
+    };
+    provider::progress::finish(&attempt);
+    attempt
+}
+
+/// Whether the provider may charge for the paid attempt that just ended. It had the request and
+/// either answered, or failed without saying that it did no work.
+fn chargeable(failure: Option<&UpstreamError>) -> bool {
+    let refused = match failure {
+        // 408, 504 and 524 report that the model was still at work.
+        Some(UpstreamError::Status { status, .. }) => !matches!(status, 408 | 504 | 524),
+        Some(
+            UpstreamError::BadRequest { .. }
+            | UpstreamError::QueueRejected { .. }
+            | UpstreamError::Unsupported { .. },
+        ) => true,
+        _ => false,
+    };
+    provider::progress::contacted() && !refused
 }
 
 /// The upstream model id for an explicit provider route (Laya small route or hint canary):
@@ -3071,7 +3095,7 @@ fn attempt_of_stream(
     started: Instant,
     failure: Option<&UpstreamError>,
 ) -> ProviderAttempt {
-    ProviderAttempt {
+    let attempt = ProviderAttempt {
         provider: provider.to_owned(),
         path,
         model_override: model_override.map(str::to_owned),
@@ -3093,7 +3117,10 @@ fn attempt_of_stream(
         hop_reason: None,
         served_model: None,
         provider_request_id: None,
-    }
+        chargeable: chargeable(failure),
+    };
+    provider::progress::finish(&attempt);
+    attempt
 }
 
 /// The refusal a chain or policy returns when every attempt failed.

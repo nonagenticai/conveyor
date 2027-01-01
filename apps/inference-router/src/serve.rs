@@ -20,11 +20,20 @@ pub async fn serve<F>(
 where
     F: Future<Output = ()> + Send + 'static,
 {
-    let _ = paid_drain;
-    axum::serve(
+    let paid_calls = state.paid_calls().clone();
+    let draining = paid_calls.clone();
+    let served = axum::serve(
         listener,
         crate::router::router(state).into_make_service_with_connect_info::<SocketAddr>(),
     )
-    .with_graceful_shutdown(stop)
-    .await
+    .with_graceful_shutdown(async move {
+        stop.await;
+        tokio::spawn(async move {
+            tokio::time::sleep(paid_drain).await;
+            draining.close();
+        });
+    })
+    .await;
+    paid_calls.close();
+    served
 }

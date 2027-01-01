@@ -15,7 +15,7 @@ use axum::body::{Body, Bytes};
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use futures_util::Stream;
+use futures_util::{Stream, StreamExt};
 use tokio::sync::watch;
 
 use crate::auth::{self, CallerIdentity, EffectiveTenant};
@@ -26,6 +26,7 @@ use crate::contract::schemas::{
 };
 use crate::ledger::{CallContext, LedgerRow, StreamRow};
 use crate::metering::{CostEvent, ZERO_COST_USD};
+use crate::paid_calls::ABANDONED_LIFETIME;
 use crate::policy::{self, ResolvedHop};
 use crate::provider::progress::Progress;
 use crate::provider::{self, BoxFuture, ChunkStream};
@@ -376,13 +377,14 @@ impl BufferedCall {
         let outcome = match &progress {
             None => dispatch.await,
             Some(progress) => {
-                let mut watcher = progress.subscribe();
-                let may_stop = async move {
-                    let _ = watcher.wait_for(Progress::may_stop).await;
-                };
+                let must_stop = state.paid_calls().must_stop(
+                    identity.license_id.as_deref().unwrap_or_default(),
+                    progress.subscribe(),
+                    (started + ABANDONED_LIFETIME).into(),
+                );
                 let outcome = tokio::select! {
                     biased;
-                    () = may_stop => None,
+                    () = must_stop => None,
                     outcome = provider::progress::record(progress.clone(), dispatch) => Some(outcome),
                 };
                 let Some(outcome) = outcome else {
@@ -404,25 +406,15 @@ impl BufferedCall {
                         hold,
                         started,
                     };
-                    if let Some(event) = call.event() {
+                    for event in call.events() {
                         emit_cost(&call.state, &event).await;
                     }
-                    // Nobody is left to read this.
-                    return StatusCode::REQUEST_TIMEOUT.into_response();
+                    // Only a caller of a router that stops is left to read this.
+                    return router_stops().into_response();
                 };
                 outcome
             }
         };
-        // The caller left and the provider that had the request timed out on it.
-        let unanswered = progress.as_ref().is_some_and(|progress| {
-            let progress = progress.borrow();
-            progress.abandoned && progress.contacted
-        }) && outcome
-            .attempts
-            .last()
-            .and_then(|attempt| attempt.failure.as_ref())
-            .is_some_and(|failure| failure.classification == "upstream_timeout");
-        let estimate = paid_estimate(&request, &hold, &outcome, unanswered);
         // The write path runs on EVERY outcome, not only on success: a request that failed over spent
         // money on the attempts that did not serve it, and the cost bus is billed per attempt.
         // The "who" half of the context is decided here; `record` fills in the attribution and
@@ -445,7 +437,6 @@ impl BufferedCall {
             &outcome,
             decision.as_ref(),
             &hold,
-            estimate.as_ref(),
         )
         .await;
         // The quality sample is spawned detached and never awaited: a sample can only lose an
@@ -817,7 +808,6 @@ async fn record(
     outcome: &CompletionOutcome,
     decision: Option<&PolicyDecision>,
     hold: &Hold,
-    estimate: Option<&Usage>,
 ) {
     let served_hop = outcome.served_hop.as_ref();
     let mut context = attributed(context, headers, decision, served_hop);
@@ -871,13 +861,11 @@ async fn record(
         None
     };
 
-    // The estimate stands in for the last attempt, the one the call ended with.
+    // What was generated is known for the served answer, which is the last attempt.
     let last = outcome.attempts.len().saturating_sub(1);
     let usage_of = |index: usize, attempt: &ProviderAttempt| {
-        estimate
-            .filter(|_| index == last)
-            .or(attempt.usage.as_ref())
-            .cloned()
+        let chars = served.filter(|_| index == last).map_or(0, generated_chars);
+        settled_usage(request, hold, attempt, chars)
     };
     let caller = crate::metrics::caller_label(context.app_id.as_deref());
     if let Some(writer) = state.deps().writer.as_ref() {
@@ -1591,13 +1579,20 @@ async fn stream_completion(
     };
 
     let grace_ms = state.config().stream_headers_grace_ms;
-    let outcome = if grace_ms == 0 {
-        Some(open.as_mut().await)
-    } else {
-        // The head goes out now; the open future stays alive in the body.
-        tokio::time::timeout(Duration::from_millis(grace_ms), open.as_mut())
-            .await
-            .ok()
+    let opening = async {
+        if grace_ms == 0 {
+            Some(open.as_mut().await)
+        } else {
+            // The head goes out now; the open future stays alive in the body.
+            tokio::time::timeout(Duration::from_millis(grace_ms), open.as_mut())
+                .await
+                .ok()
+        }
+    };
+    let outcome = tokio::select! {
+        biased;
+        () = router_closes(&state, &hold) => return router_stops().into_response(),
+        outcome = opening => outcome,
     };
 
     match outcome {
@@ -1613,8 +1608,9 @@ async fn stream_completion(
                 hint,
             );
             match outcome.stream {
-                Ok(served) => sse_response(Body::from_stream(
-                    RelayStream::new(
+                Ok(served) => {
+                    let closing = router_closes(&state, &hold);
+                    let relay = RelayStream::new(
                         state,
                         context,
                         request,
@@ -1623,8 +1619,9 @@ async fn stream_completion(
                         served,
                         started,
                     )
-                    .with_sample(sample_context),
-                )),
+                    .with_sample(sample_context);
+                    sse_response(until_closed(relay, closing))
+                }
                 Err(refusal) => {
                     refusal.log(
                         &request.model,
@@ -1647,6 +1644,7 @@ async fn stream_completion(
         None => {
             let ticker =
                 tokio::time::interval(Duration::from_millis(state.config().stream_keepalive_ms));
+            let closing = router_closes(&state, &hold);
             let body = GracefulStream {
                 state,
                 headers,
@@ -1663,9 +1661,43 @@ async fn stream_completion(
                 unopened,
                 stage: Stage::Pending,
             };
-            sse_response(Body::from_stream(body))
+            sse_response(until_closed(body, closing))
         }
     }
+}
+
+/// Resolves when this call must end because the router stops. A call on the shared budget never
+/// has to.
+fn router_closes(state: &AppState, hold: &Hold) -> BoxFuture<'static, ()> {
+    match hold.budget_scope {
+        Some(_) => Box::pin(state.paid_calls().closed()),
+        None => Box::pin(std::future::pending()),
+    }
+}
+
+fn router_stops() -> Refusal {
+    Refusal::detail(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "the router is shutting down before the answer was complete",
+        "router_shutdown",
+    )
+}
+
+/// The body of `inner`, cut off with an error frame when `closing` resolves. `inner` is dropped
+/// there, which books it. No `[DONE]` follows, because the answer is not complete.
+fn until_closed<S>(inner: S, closing: BoxFuture<'static, ()>) -> Body
+where
+    S: Stream<Item = Result<Bytes, Infallible>> + Send + Unpin + 'static,
+{
+    let open = Some((inner, closing));
+    Body::from_stream(futures_util::stream::unfold(open, |open| async move {
+        let (mut inner, mut closing) = open?;
+        tokio::select! {
+            biased;
+            () = &mut closing => Some((Ok(stream_error_frame(&router_stops())), None)),
+            item = inner.next() => Some((item?, Some((inner, closing)))),
+        }
+    }))
 }
 
 /// A legal SSE comment: parsers ignore it, but it is a body byte, so the caller's idle watchdog
@@ -1743,32 +1775,58 @@ struct PaidCall {
 }
 
 impl PaidCall {
-    /// The one event that settles its reservation: the prompt as an estimate when a provider has
-    /// it, zero while the call was still waiting for a slot.
-    fn event(&self) -> Option<CostEvent> {
+    /// The events that settle its reservation: every attempt that ended, then the one under way at
+    /// the prompt estimate, or at zero while it was still waiting for a slot.
+    fn events(&self) -> Vec<CostEvent> {
         let progress = self.progress.borrow().clone();
         let router = self.state.router();
-        let attempt = router.pending_attempt(
-            &self.request,
-            self.x_provider.as_deref(),
-            self.hops.as_deref(),
-            progress.provider.as_deref(),
-            self.started.elapsed(),
-        )?;
-        let usage = progress
-            .contacted
-            .then(|| estimated_usage(&self.request, 0));
-        Some(stream_cost_event(
-            &self.context,
-            &self.request,
-            &attempt,
-            attempt.hop_index.is_some_and(|index| index > 0),
-            &self.hold,
-            usage.as_ref(),
-            None,
-            None,
-            router.catalog().provider(&attempt.provider),
-        ))
+        let named = |dialled: Option<&str>| {
+            router.pending_attempt(
+                &self.request,
+                self.x_provider.as_deref(),
+                self.hops.as_deref(),
+                dialled,
+                self.started.elapsed(),
+            )
+        };
+        let mut attempts: Vec<ProviderAttempt> = progress
+            .finished
+            .into_iter()
+            .map(|attempt| match named(Some(&attempt.provider)) {
+                Some(hop) => ProviderAttempt {
+                    credential_id: hop.credential_id,
+                    hop_index: hop.hop_index,
+                    hop_reason: hop.hop_reason,
+                    ..attempt
+                },
+                None => attempt,
+            })
+            .collect();
+        if attempts.is_empty() || progress.provider.is_some() {
+            attempts.extend(
+                named(progress.provider.as_deref()).map(|attempt| ProviderAttempt {
+                    chargeable: progress.contacted,
+                    ..attempt
+                }),
+            );
+        }
+        attempts
+            .iter()
+            .enumerate()
+            .map(|(index, attempt)| {
+                stream_cost_event(
+                    &self.context,
+                    &self.request,
+                    attempt,
+                    index > 0 || attempt.hop_index.is_some_and(|hop| hop > 0),
+                    &self.hold,
+                    settled_usage(&self.request, &self.hold, attempt, 0).as_ref(),
+                    attempt.served_model.as_deref(),
+                    attempt.provider_request_id.as_deref(),
+                    router.catalog().provider(&attempt.provider),
+                )
+            })
+            .collect()
     }
 }
 
@@ -1790,37 +1848,35 @@ impl Drop for UnopenedPaidStream {
         if !self.armed {
             return;
         }
-        let Some(event) = self.call.event() else {
-            return;
-        };
+        let events = self.call.events();
         let state = self.call.state.clone();
         if !self.call.state.stream_tasks().spawn(async move {
-            emit_cost(&state, &event).await;
+            for event in events {
+                emit_cost(&state, &event).await;
+            }
         }) {
             tracing::warn!("paid stream not booked: no runtime at disconnect");
         }
     }
 }
 
-/// The estimate a paid non-streaming call settles at when its provider had the request and never
-/// reported usage: a served answer without figures, or `unanswered`. `None` leaves the attempts'
-/// own figures.
-fn paid_estimate(
+/// What one attempt is booked at. On the shared budget, and for a provider that reported its usage,
+/// that is the attempt's own usage. A paid attempt without figures is an estimate when its provider
+/// may charge for it, and nothing otherwise.
+fn settled_usage(
     request: &ChatCompletionRequest,
     hold: &Hold,
-    outcome: &CompletionOutcome,
-    unanswered: bool,
+    attempt: &ProviderAttempt,
+    generated_chars: i64,
 ) -> Option<Usage> {
-    hold.budget_scope?;
-    match &outcome.response {
-        Ok(response)
-            if response.usage.prompt_tokens == 0 && response.usage.completion_tokens == 0 =>
-        {
-            Some(estimated_usage(request, generated_chars(response)))
-        }
-        Err(_) if unanswered => Some(estimated_usage(request, 0)),
-        _ => None,
+    let reported = attempt
+        .usage
+        .as_ref()
+        .is_some_and(|usage| usage.prompt_tokens != 0 || usage.completion_tokens != 0);
+    if hold.budget_scope.is_some() && !reported && attempt.chargeable {
+        return Some(estimated_usage(request, generated_chars));
     }
+    attempt.usage.clone()
 }
 
 /// The characters a provider generated, counted as [`StreamCapture`] counts a stream's.
@@ -2247,6 +2303,7 @@ async fn finalise_stream(
     let caller = crate::metrics::caller_label(context.app_id.as_deref());
     for (index, attempt) in attempts.iter().enumerate() {
         let served = Some(index) == served_attempt;
+        let failed_usage = settled_usage(&request, &hold, attempt, 0);
         let outcome = if served {
             stream_outcome(status, &capture)
         } else {
@@ -2266,7 +2323,7 @@ async fn finalise_stream(
             attempt,
             index > 0,
             &hold,
-            if served { usage } else { None },
+            if served { usage } else { failed_usage.as_ref() },
             if served {
                 capture.served_model.as_deref()
             } else {
@@ -2340,7 +2397,7 @@ async fn record_unopened_stream(
             attempt,
             index > 0,
             &hold,
-            None,
+            settled_usage(request, &hold, attempt, 0).as_ref(),
             None,
             None,
             state.router().catalog().provider(&attempt.provider),

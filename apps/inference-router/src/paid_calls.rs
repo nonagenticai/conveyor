@@ -53,7 +53,7 @@ impl PaidCalls {
     }
 
     /// Resolves once [`Self::close`] was called.
-    pub fn closed(&self) -> impl Future<Output = ()> + Send + 'static {
+    pub fn closed(&self) -> impl Future<Output = ()> + Send + use<> {
         let mut closing = self.closing.subscribe();
         async move {
             if closing.wait_for(|closing| *closing).await.is_err() {
@@ -76,8 +76,11 @@ impl PaidCalls {
             let Some(_slot) = self.take_slot(licence) else {
                 return;
             };
+            let idle = async {
+                let _ = progress.wait_for(Progress::may_stop).await;
+            };
             tokio::select! {
-                _ = progress.wait_for(Progress::may_stop) => {}
+                () = idle => {}
                 () = tokio::time::sleep_until(until) => {}
             }
         };

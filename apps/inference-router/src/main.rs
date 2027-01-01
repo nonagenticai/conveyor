@@ -331,14 +331,15 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
     // SIGTERM cancels the Laya background loops IMMEDIATELY, concurrently with the HTTP server's
     // graceful drain: long in-flight streams must not delay judge/updater/retention shutdown or
     // leave their leases held.
-    let serve_result = axum::serve(
+    let serve_result = conveyor_inference_router::serve::serve(
         listener,
-        router::router(state).into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        state,
+        async move {
+            shutdown_signal().await;
+            laya_cancel.cancel();
+        },
+        conveyor_inference_router::paid_calls::SHUTDOWN_DRAIN,
     )
-    .with_graceful_shutdown(async move {
-        shutdown_signal().await;
-        laya_cancel.cancel();
-    })
     .await;
     // Stop the Laya background loops and let them release their leases before the pool drains.
     let laya_clean = laya_workers.shutdown(SHUTDOWN_DRAIN_TIMEOUT).await;
