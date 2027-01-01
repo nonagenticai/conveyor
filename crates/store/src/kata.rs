@@ -264,6 +264,8 @@ pub enum KataStoreError {
     },
     /// The held-out side contributed no graded case: no data, no improvement.
     NoHeldOutCases(Uuid),
+    /// The prediction records a noise band no movement can be judged by.
+    NoiseBandUnusable,
     /// P2's revert cannot name the procedure versions to restore.
     RevertTarget(String),
     /// The kata is not in a state this act can move (a closed or unknown status).
@@ -276,6 +278,24 @@ pub enum KataStoreError {
     BenchmarkMismatch(String),
     /// A named benchmark run cannot measure this kata's suite.
     BenchmarkRunRefused { run_id: Uuid, detail: String },
+}
+
+/// Whether a movement can be judged by this noise band.
+pub fn usable_noise_band(band: f64) -> bool {
+    band.is_finite() && band >= 0.0
+}
+
+/// The band a prediction payload records, `None` when it is absent or null. `Err` carries a
+/// recorded value no movement can be judged by.
+pub fn recorded_noise_band(payload: Option<&Value>) -> Result<Option<f64>, &Value> {
+    match payload.and_then(|payload| payload.get("noise_band")) {
+        None | Some(Value::Null) => Ok(None),
+        Some(band) => band
+            .as_f64()
+            .filter(|number| usable_noise_band(*number))
+            .map(Some)
+            .ok_or(band),
+    }
 }
 
 impl From<sqlx::Error> for KataStoreError {
@@ -654,6 +674,36 @@ pub async fn held_out_scores_tx(
         .into_iter()
         .map(|(case_id, score)| CaseScore { case_id, score })
         .collect())
+}
+
+/// How many held-out cases of a version have no score in a run, and how many there are.
+///
+/// A complete run can leave one out: it was started on part of the cases, or an answer was
+/// truncated or still waits for a person's label.
+pub async fn held_out_gap_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    version_id: Uuid,
+    run_id: Uuid,
+    metric_key: &str,
+) -> Result<(i64, i64), KataStoreError> {
+    Ok(sqlx::query_as(
+        "SELECT count(*) FILTER (WHERE NOT EXISTS (
+                    SELECT 1 FROM eval_case_result c
+                     WHERE c.tenant_id = k.tenant_id AND c.case_id = k.id
+                       AND c.eval_run_id = $3 AND c.status = 'ok'
+                       AND jsonb_typeof(c.grade -> $4) = 'number')),
+                count(*)
+           FROM eval_case k
+          WHERE k.tenant_id = $1 AND k.version_id = $2 AND k.split = $5",
+    )
+    .bind(tenant.as_uuid())
+    .bind(version_id)
+    .bind(run_id)
+    .bind(metric_key)
+    .bind(HELD_OUT_SPLIT)
+    .fetch_one(&mut *conn)
+    .await?)
 }
 
 /// The fields the measurement row takes from the action's arithmetic.
@@ -1300,6 +1350,9 @@ pub async fn open_retro_candidate_tx(
     job_binding_id: Uuid,
     threshold: Option<f64>,
 ) -> Result<Uuid, KataStoreError> {
+    if recorded_noise_band(Some(prediction)).is_err() {
+        return Err(KataStoreError::NoiseBandUnusable);
+    }
     let existing: Option<Uuid> = sqlx::query_scalar(
         "SELECT id FROM kata
           WHERE tenant_id = $1 AND signature = $2

@@ -250,6 +250,9 @@ pub enum LessonStoreError {
     /// A systemic lesson named a kata candidate the store refused to open.
     #[error("the lesson's kata candidate was refused")]
     KataCandidate,
+    /// The kata candidate's prediction records a noise band no movement can be judged by.
+    #[error("the lesson's kata candidate has an unusable noise band")]
+    KataNoiseBand,
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -723,9 +726,12 @@ pub async fn open_kata_candidate_tx(
         threshold,
     )
     .await
-    .map_err(|error| {
-        tracing::error!(?error, %lesson_id, "open the lesson's kata candidate");
-        LessonStoreError::KataCandidate
+    .map_err(|error| match error {
+        crate::kata::KataStoreError::NoiseBandUnusable => LessonStoreError::KataNoiseBand,
+        error => {
+            tracing::error!(?error, %lesson_id, "open the lesson's kata candidate");
+            LessonStoreError::KataCandidate
+        }
     })?;
     Ok(())
 }

@@ -283,6 +283,11 @@ fn lesson_error(error: LessonStoreError, action: &str) -> ActionError {
             "lesson_kata_candidate_refused",
             format!("{action}: the lesson's systemic kata candidate was refused"),
         ),
+        LessonStoreError::KataNoiseBand => invalid(
+            "meta.kata_candidate.prediction.noise_band",
+            "invalid_value",
+            "must be a finite number >= 0",
+        ),
         LessonStoreError::Database(error) => store_error(error, action),
     }
 }

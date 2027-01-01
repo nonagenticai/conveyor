@@ -158,7 +158,7 @@ async fn improvement_baseline_versions_append_and_get_reads_them() {
     let instrument = support::kata::instrument(&pg, &seeded, &[1.0], &[0.0], &[0.5], &[1.0]).await;
     let running = support::Running::start(&pg).await;
     let threshold_version = configure_threshold(&running, TOKEN, "C0").await;
-    let digest = "a".repeat(64);
+    let digest = instrument.split_sha256.clone();
 
     let first_input = eval_baseline_input(instrument.version_id, &digest, threshold_version, 0.42);
     let (status, created) = running
@@ -298,7 +298,7 @@ async fn improvement_baseline_list_filters_and_pages() {
     let instrument = support::kata::instrument(&pg, &seeded, &[1.0], &[0.0], &[0.5], &[1.0]).await;
     let running = support::Running::start(&pg).await;
     let threshold_version = configure_threshold(&running, TOKEN, "C0").await;
-    let digest = "a".repeat(64);
+    let digest = instrument.split_sha256.clone();
 
     // Two versions of one procedure subject, one prompt baseline, and one benchmark baseline.
     for measurement in [0.40, 0.45] {
@@ -536,7 +536,7 @@ async fn improvement_baseline_refuses_invalid_and_unbacked_inputs() {
     let instrument = support::kata::instrument(&pg, &seeded, &[1.0], &[0.0], &[0.5], &[1.0]).await;
     let running = support::Running::start(&pg).await;
     let threshold_version = configure_threshold(&running, TOKEN, "C0").await;
-    let digest = "a".repeat(64);
+    let digest = instrument.split_sha256.clone();
     let valid = eval_baseline_input(instrument.version_id, &digest, threshold_version, 0.5);
 
     let mut invalid_kind = valid.clone();
@@ -877,7 +877,7 @@ async fn improvement_baseline_is_tenant_isolated() {
     let instrument = support::kata::instrument(&pg, &alice, &[1.0], &[0.0], &[0.5], &[1.0]).await;
     let running = support::Running::start(&pg).await;
     let threshold_version = configure_threshold(&running, TOKEN, "C0").await;
-    let digest = "a".repeat(64);
+    let digest = instrument.split_sha256.clone();
 
     let (status, created) = running
         .invoke(

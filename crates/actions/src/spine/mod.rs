@@ -144,6 +144,14 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
                 "the retro finding {key:?} needs a statement, evidence and, when systemic, a kata block"
             ),
         ),
+        PlanStoreError::Illegal(PlanError::RetroNoiseBandUnusable(key)) => invalid(
+            "cadence_id",
+            "noise_band_unusable",
+            format!(
+                "the retro finding {key:?} predicts with a `noise_band` that is not a finite \
+                 number >= 0; record the findings again with a usable band"
+            ),
+        ),
         PlanStoreError::Illegal(PlanError::DependencyCycle { from, to }) => ActionError::new(
             409,
             "dependency_cycle",

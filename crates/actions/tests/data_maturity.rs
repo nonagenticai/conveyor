@@ -248,7 +248,7 @@ async fn data_mat_2_systemic_breach_links_baseline_and_assurance_review() {
                 "instrument_version_id": instrument.version_id,
                 "baseline_measurement": 0.42,
                 "noise_band": 0.25,
-                "split_digest": "a".repeat(64),
+                "split_digest": instrument.split_sha256,
                 "pinned_refs": {"procedure": {"key": "data-quality-review", "version": 1}},
                 "threshold_level": "C0",
                 "threshold_version": threshold_version,

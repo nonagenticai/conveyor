@@ -6774,13 +6774,18 @@ pub async fn close_retro_tx(
                 kata.threshold,
             )
             .await
-            .map_err(move |error| {
-                tracing::error!(
-                    ?error,
-                    finding = %key,
-                    "close the retro: open its kata candidate"
-                );
-                PlanStoreError::Illegal(PlanError::RetroFindingIncomplete(key))
+            .map_err(move |error| match error {
+                crate::kata::KataStoreError::NoiseBandUnusable => {
+                    PlanStoreError::Illegal(PlanError::RetroNoiseBandUnusable(key))
+                }
+                error => {
+                    tracing::error!(
+                        ?error,
+                        finding = %key,
+                        "close the retro: open its kata candidate"
+                    );
+                    PlanStoreError::Illegal(PlanError::RetroFindingIncomplete(key))
+                }
             })?;
         }
     }
