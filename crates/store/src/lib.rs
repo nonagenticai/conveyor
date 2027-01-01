@@ -101,6 +101,7 @@ pub mod capability_domain;
 pub mod card;
 pub mod catalogue;
 pub mod channel;
+pub mod closure_review;
 pub mod coach;
 pub mod halt;
 // The derived programme hierarchy (tranche → project → work package), published as

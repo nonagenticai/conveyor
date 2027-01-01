@@ -4,16 +4,22 @@
 //! (`apps/server/src/tranche_driver.rs`) ask this one function, so the driver never tries a start
 //! the start itself refuses for an unfinished prerequisite.
 
+use chrono::{DateTime, Utc};
+use conveyor_domain::project_meta;
 use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::TenantId;
-use crate::document::{DocumentStoreError, published_bodies_tx};
+use crate::closure_review::closure_reviews_gap;
+use crate::document::{DocumentStoreError, published_bodies_with_published_at_tx};
 
 /// Whether a prerequisite project is FULLY DONE on the G8 standard: a `closed` row (not
-/// `archived`), a published `closure-review` with no open item, and no `unproven` or `held-open`
+/// `archived`), published closure reviews the close gate accepts, and no `unproven` or `held-open`
 /// claim.
+///
+/// The reviews are read by [`closure_reviews_gap`], the close gate's own reading. A reopening time
+/// that is no RFC 3339 time leaves the project unfinished: which reviews count is then unknown.
 pub async fn project_fully_done_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -38,63 +44,17 @@ pub async fn project_fully_done_tx(
     {
         return Ok(false);
     }
-    let reviews = published_bodies_tx(conn, tenant, project_id, "closure-review").await?;
-    if reviews.is_empty() {
-        return Ok(false);
-    }
-    for (_, _, body) in reviews {
-        if !closure_review_open_items(&body)
-            .is_some_and(|items| closure_review_items_are_none(&items))
+    let since = match meta.get(project_meta::REOPENED_AT) {
+        None => None,
+        Some(value) => match value
+            .as_str()
+            .and_then(|raw| raw.parse::<DateTime<Utc>>().ok())
         {
-            return Ok(false);
-        }
-    }
-    Ok(true)
-}
-
-/// The lines of a closure review's `## Open items` section, blank lines and HTML comments removed;
-/// `None` when the section is absent.
-///
-/// The extraction mirrors `scripts/ci/tests/closure_reviews.sh`'s `open_items` awk: the section
-/// starts at a line beginning `## Open items` and ends at the next level-two heading.
-pub fn closure_review_open_items(body: &str) -> Option<Vec<String>> {
-    let mut inside = false;
-    let mut items = Vec::new();
-    for line in body.lines() {
-        if !inside {
-            if line.starts_with("## Open items") {
-                inside = true;
-            }
-            continue;
-        }
-        if line.starts_with("## ") {
-            break;
-        }
-        let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.starts_with("<!--") {
-            continue;
-        }
-        items.push(trimmed.to_owned());
-    }
-    inside.then_some(items)
-}
-
-/// Whether the section records no open item: empty, or the one closed-set form.
-///
-/// The same set `closure_reviews.sh`'s `is_none` accepts — `none`, `no open items`, or `None.`,
-/// case-insensitive, with an optional trailing period. One closed-set line beside any other text is
-/// open: the review's own words decide, not a token somewhere in the section.
-pub fn closure_review_items_are_none(items: &[String]) -> bool {
-    match items {
-        [] => true,
-        [only] => {
-            let normalised = only
-                .trim()
-                .trim_end_matches('.')
-                .trim()
-                .to_ascii_lowercase();
-            normalised == "none" || normalised == "no open items"
-        }
-        _ => false,
-    }
+            Some(reopened_at) => Some(reopened_at),
+            None => return Ok(false),
+        },
+    };
+    let reviews =
+        published_bodies_with_published_at_tx(conn, tenant, project_id, "closure-review").await?;
+    Ok(!reviews.is_empty() && closure_reviews_gap(&reviews, since).is_none())
 }
