@@ -446,59 +446,6 @@ pub async fn find_invocation_facts_by_key(
     }))
 }
 
-/// One tool call an agent step's attempt recorded, in any pass of the agent and with any result.
-#[derive(Clone, Debug, sqlx::FromRow)]
-pub struct AttemptToolCall {
-    /// The action, or the tool's own key for a brokered call.
-    pub name: String,
-    /// Whether the call went through the tool broker, which writes no invocation row of its own.
-    pub brokered: bool,
-    /// The registry action the broker sent the call to; `None` for a call that was not brokered.
-    pub handler: Option<String>,
-    /// `action_invocation.outcome`, or `tool_call.status` for a brokered call.
-    pub outcome: String,
-    /// The status the broker recorded. For an error of the engine's own it is the engine's status,
-    /// not the destination's.
-    pub http_status: Option<i32>,
-    /// The engine's error code the broker recorded; `None` when the destination itself answered.
-    pub error_class: Option<String>,
-}
-
-/// The tool calls an agent step's attempt recorded (#4594).
-///
-/// `idempotency_prefix` is the attempt's own key, under which the agent loop keys every tool call
-/// as `<prefix>:tool<n>`. The broker passes that key on, so the action behind a brokered call can
-/// have a row of its own next to the broker's. Invocation rows are kept for
-/// [`crate::prune::ACTION_INVOCATION_RETENTION_DAYS`].
-pub async fn attempt_tool_calls(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    run_id: Uuid,
-    run_step_id: Uuid,
-    idempotency_prefix: &str,
-) -> Result<Vec<AttemptToolCall>, sqlx::Error> {
-    sqlx::query_as(
-        "SELECT action AS name, false AS brokered, NULL::text AS handler, outcome,
-                NULL::int AS http_status, NULL::text AS error_class
-           FROM action_invocation
-          WHERE tenant_id = $1 AND trace_id = $2
-            AND starts_with(idempotency_key, $3)
-         UNION ALL
-         SELECT c.tool_key AS name, true AS brokered, t.handler_action AS handler,
-                c.status AS outcome, c.http_status, c.error_class
-           FROM tool_call c
-           LEFT JOIN tool t ON t.tenant_id = c.tenant_id AND t.id = c.tool_id
-          WHERE c.tenant_id = $1 AND c.run_id = $4 AND c.run_step_id = $5",
-    )
-    .bind(tenant.as_uuid())
-    .bind(format!("run:{run_id}"))
-    .bind(format!("{idempotency_prefix}:tool"))
-    .bind(run_id)
-    .bind(run_step_id)
-    .fetch_all(conn)
-    .await
-}
-
 /// Release an in-flight idempotency claim after a failed invocation.
 ///
 /// Only a row that is still IN FLIGHT is deleted (`status_code IS NULL`): a completed

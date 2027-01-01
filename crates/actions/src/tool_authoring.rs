@@ -59,8 +59,6 @@ use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use std::borrow::Cow;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::invoke::{ActionError, HandlerCtx, InvokeOutcome, InvokeRequest};
 use crate::spec::{
@@ -2826,21 +2824,7 @@ pub(crate) async fn invoke_destination(
                 .and_then(Value::as_str)
                 .unwrap_or("/");
             let url = format!("{}{}", source.base_url.trim_end_matches('/'), path);
-            // Redirects are followed as they always were. The policy only notes that there was one:
-            // the destination may have done the work before it redirected, and the status that
-            // comes back is that of another request (#4594).
-            let followed = Arc::new(AtomicBool::new(false));
-            let noted = followed.clone();
-            let client = reqwest::Client::builder()
-                .redirect(reqwest::redirect::Policy::custom(move |attempt| {
-                    noted.store(true, Ordering::SeqCst);
-                    reqwest::redirect::Policy::default().redirect(attempt)
-                }))
-                .build()
-                .map_err(|error| {
-                    tracing::error!(%error, "build the client of a registered destination");
-                    ActionError::internal()
-                })?;
+            let client = reqwest::Client::new();
             let mut request = match method {
                 "GET" => client.get(&url).query(&query_pairs(&call.arguments)),
                 "DELETE" => client.delete(&url).query(&query_pairs(&call.arguments)),
@@ -2878,9 +2862,7 @@ pub(crate) async fn invoke_destination(
                 serde_json::from_slice(&bytes)
                     .unwrap_or_else(|_| json!({"body": String::from_utf8_lossy(&bytes)}))
             };
-            let mut outcome = InvokeOutcome::new(status, body);
-            outcome.redirected = followed.load(Ordering::SeqCst);
-            Ok(outcome)
+            Ok(InvokeOutcome::new(status, body))
         }
         other => Err(ActionError::new(
             500,
