@@ -6422,6 +6422,21 @@ async fn review_decision_kind_tx(
     )
 }
 
+/// A refused review outcome keeps its reason (a gate that only a person decides, a closure gate, a
+/// parent that is not there); a database fault is logged and stays an internal error.
+fn review_outcome_error(
+    error: conveyor_store::ApprovalStoreError,
+    action: &'static str,
+) -> ActionError {
+    match error {
+        conveyor_store::ApprovalStoreError::Database(error) => {
+            tracing::error!(%error, action, "record a review outcome");
+            ActionError::internal()
+        }
+        error => crate::control::approval_error(error, action),
+    }
+}
+
 /// `blog.metrics` — the blog programme's five measures, composed from the ledgers.
 #[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -6760,15 +6775,7 @@ async fn record_rejection_tx(
         },
     )
     .await
-    .map_err(|error| match error {
-        conveyor_store::ApprovalStoreError::ClosureGateReserved { .. } => {
-            crate::control::approval_error(error, action)
-        }
-        error => {
-            tracing::error!(%error, action, "review.reject: record the refusal");
-            ActionError::internal()
-        }
-    })?;
+    .map_err(|error| review_outcome_error(error, action))?;
     conveyor_store::metrics::record_gate_refusal_tx(
         &mut *tx,
         tenant,
@@ -6916,15 +6923,7 @@ async fn review_waive(
         },
     )
     .await
-    .map_err(|error| match error {
-        conveyor_store::ApprovalStoreError::ClosureGateReserved { .. } => {
-            crate::control::approval_error(error, ctx.action)
-        }
-        error => {
-            tracing::error!(%error, action = ctx.action, "review.waive: record the waiver");
-            ActionError::internal()
-        }
-    })?;
+    .map_err(|error| review_outcome_error(error, ctx.action))?;
     Ok(ReviewWaiveOut {
         approval_id: approval.id.to_string(),
         gate: input.gate,
