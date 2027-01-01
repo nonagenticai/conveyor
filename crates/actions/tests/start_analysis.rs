@@ -48,6 +48,8 @@ struct Fixture {
     seeded: support::Seeded,
     /// What the agent answers next, when the test decides it; otherwise it reads its prompt.
     says: Arc<Mutex<Option<String>>>,
+    /// The card the agent comments on before it answers, when the test gives it that tool.
+    comments_on: Arc<Mutex<Option<Uuid>>>,
     /// What the model was sent.
     bodies: Bodies,
     /// What the judge was sent.
@@ -141,7 +143,32 @@ async fn fixture(score: f64) -> Fixture {
     let running = support::Running::start(&pg).await;
     let says: Arc<Mutex<Option<String>>> = Arc::default();
     let scripted = says.clone();
+    let comments_on: Arc<Mutex<Option<Uuid>>> = Arc::default();
+    let card = comments_on.clone();
     let (base, bodies) = stub("/api/chat/completions", move |body| {
+        let called = body["messages"]
+            .as_array()
+            .is_some_and(|messages| messages.iter().any(|message| message["role"] == "tool"));
+        if let Some(card) = card.lock().expect("card").filter(|_| !called) {
+            let arguments = json!({"id": card, "body": "analysing"}).to_string();
+            return json!({
+                "id": "chatcmpl-start-comment",
+                "choices": [{
+                    "index": 0,
+                    "message": {
+                        "role": "assistant",
+                        "content": null,
+                        "tool_calls": [{
+                            "id": "call-1",
+                            "type": "function",
+                            "function": {"name": "cards.comment", "arguments": arguments}
+                        }]
+                    },
+                    "finish_reason": "tool_calls"
+                }],
+                "usage": {"total_tokens": 7}
+            });
+        }
         let content = scripted.lock().expect("says").clone();
         let content = content.unwrap_or_else(|| answer(body).to_owned());
         json!({
@@ -174,6 +201,7 @@ async fn fixture(score: f64) -> Fixture {
         running,
         seeded,
         says,
+        comments_on,
         bodies,
         judged,
     }
@@ -286,6 +314,34 @@ impl Fixture {
         .expect("the project's documents")
     }
 
+    /// The run's status, and how many attempts of the agent step it has, a queued one included.
+    async fn state(&self, run: Uuid) -> (String, i64) {
+        sqlx::query_as(
+            "SELECT run.status, (SELECT count(*) FROM run_step
+                                  WHERE run_step.run_id = run.id AND position = 1)
+               FROM run WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(run)
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("the run's state")
+    }
+
+    /// How many comments the run's agent wrote.
+    async fn comments(&self, run: Uuid) -> i64 {
+        sqlx::query_scalar(
+            "SELECT count(*) FROM action_invocation
+              WHERE tenant_id = $1 AND action = 'cards.comment' AND outcome = 'ok'
+                AND trace_id = $2",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(format!("run:{run}"))
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("the agent's comments")
+    }
+
     /// The agent step's attempt: its status, input and error.
     async fn analysis_step(&self, run: Uuid, attempt: i32) -> (String, Value, String) {
         sqlx::query_as(
@@ -356,6 +412,82 @@ async fn an_answer_without_the_promised_sections_is_not_a_success() {
         fixture.judged.lock().expect("judged").is_empty(),
         "no score can overrule it"
     );
+}
+
+/// The agent comments on its card and leaves out two sections. The step is run again although the
+/// comment was written, and the run fails once its limit of two attempts is reached. The comment is
+/// then there twice: the known effect of running a step again.
+async fn a_missing_section_after_a_write_is_rerun_up_to_the_limit(with_sop: bool) {
+    let fixture = fixture(0.88).await;
+    fixture
+        .sql(
+            "UPDATE capability_agent SET allowed_actions = '{cards.comment}'
+              WHERE key = 'project_start_request_analysis'",
+        )
+        .await;
+    let partial = ANALYSIS.split("## Out of scope").next().expect("two parts");
+    *fixture.says.lock().expect("says") = Some(partial.to_owned());
+    let (project, run) = fixture.start().await;
+    if !with_sop {
+        // Publish refuses a step without an SOP, but the column allows one. Its limit is the
+        // step's own retry setting.
+        let cleared = sqlx::query(
+            "UPDATE process_step
+                SET procedure_id = NULL, on_result = 'retry', max_attempts = 2
+              WHERE tenant_id = $1 AND position = 1
+                AND process_id = (SELECT process_id FROM run WHERE tenant_id = $1 AND id = $2)",
+        )
+        .bind(fixture.seeded.tenant_id)
+        .bind(run)
+        .execute(&fixture.pg.super_pool)
+        .await
+        .expect("clear the step's SOP")
+        .rows_affected();
+        assert_eq!(cleared, 1);
+    }
+    let card: Uuid = sqlx::query_scalar("SELECT card_id FROM run WHERE id = $1")
+        .bind(run)
+        .fetch_one(&fixture.pg.super_pool)
+        .await
+        .expect("the start card");
+    *fixture.comments_on.lock().expect("card") = Some(card);
+
+    for attempt in 1..=2 {
+        fixture.execute(run, 1, attempt).await;
+        let (status, _, error) = fixture.analysis_step(run, attempt).await;
+        assert_eq!(status, "failed", "{error}");
+        assert!(
+            error.contains("headings: Out of scope | Open questions."),
+            "{error}"
+        );
+        assert_eq!(fixture.comments(run).await, i64::from(attempt));
+        // The second attempt is queued after the first, and there is no third.
+        let expected = if attempt == 1 { "running" } else { "failed" };
+        assert_eq!(
+            fixture.state(run).await,
+            (expected.to_owned(), 2),
+            "{error}"
+        );
+    }
+    if with_sop {
+        let (_, input, _) = fixture.analysis_step(run, 2).await;
+        let reason = input["_judge_reason"].as_str().unwrap_or_default();
+        assert!(reason.contains("Out of scope"), "{reason}");
+    }
+    assert!(fixture.documents(project).await.is_empty());
+    assert_eq!(fixture.lane(run).await, "intake");
+}
+
+/// @verify=STARTAN.2 — also after the step wrote something, within the reject limit of its SOP.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_that_wrote_is_rerun_for_a_missing_section_with_an_sop() {
+    a_missing_section_after_a_write_is_rerun_up_to_the_limit(true).await;
+}
+
+/// @verify=STARTAN.2 — and within the retry setting of a step without an SOP.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_that_wrote_is_rerun_for_a_missing_section_without_an_sop() {
+    a_missing_section_after_a_write_is_rerun_up_to_the_limit(false).await;
 }
 
 /// @verify=STARTAN.3 — a rejection the judge does not explain tells the agent, in a message it may
