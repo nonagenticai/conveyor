@@ -36,6 +36,7 @@ import argparse
 import collections
 import dataclasses
 import hashlib
+import html
 import importlib.util
 import inspect
 import itertools
@@ -317,8 +318,14 @@ def added_by_build(row: Any) -> bool:
 
 
 # Elements whose content a reader never sees are left out of a page's text, and so is an element
-# marked `hidden`, `aria-hidden="true"` or with an inline style that hides it.
-INVISIBLE = {"script", "style", "head", "template"}
+# marked `hidden`, `aria-hidden="true"` or with an inline style that hides it. A closed `details`
+# or `dialog` and an `iframe`'s or `noscript`'s fallback content are not shown either.
+INVISIBLE = {"script", "style", "head", "template", "noscript", "iframe"}
+# What the check cannot judge without a CSS cascade or layout.
+VISIBLE_LIMIT = (
+    "Visible text is judged from the page's HTML and inline styles only; text hidden by "
+    "stylesheet rules, opacity, off-screen position or zero size is counted as present."
+)
 VOID = {
     "area", "base", "br", "col", "embed", "hr", "img", "input",
     "link", "meta", "param", "source", "track", "wbr",
@@ -332,6 +339,8 @@ CSS_COMMENT = re.compile(r"/\*.*?\*/", re.S)
 RAW_END = {
     "script": re.compile(r"(?is)</script\s*>"),
     "style": re.compile(r"(?is)</style\s*>"),
+    "iframe": re.compile(r"(?is)</iframe\s*>"),
+    "noscript": re.compile(r"(?is)</noscript\s*>"),
 }
 # The snapshot sections that the build copies into the script from their own file.
 BUILD_EMBEDDED = {"register", "rework"}
@@ -365,9 +374,14 @@ def hides(tag: str, attrs: str) -> bool:
     """Whether an element is not shown to a reader of the page."""
     if tag in INVISIBLE:
         return True
-    for name, value in attributes(attrs):
+    pairs = list(attributes(attrs))
+    if tag in ("details", "dialog") and not any(name == "open" for name, _ in pairs):
+        return True
+    for name, value in pairs:
         if name == "hidden":
             return True
+        if value is not None:
+            value = html.unescape(value)
         if name == "aria-hidden" and (value or "").strip().lower() == "true":
             return True
         if name == "style" and value and hiding_style(value):
@@ -403,6 +417,8 @@ def visible_page(raw: bytes) -> str:
 
     at = 0
     for match in MARKUP.finditer(page):
+        if match.start() < at:
+            continue  # inside raw text that was skipped whole
         if match.start() > at and not hidden:
             say(page[at : match.start()])
         at = match.end()
@@ -1027,6 +1043,7 @@ def run(args: argparse.Namespace, root: Path) -> int:
         if names.problem:
             stops.append(f"names not checked, the list cannot be used: {names.problem}")
 
+    print(f"pack-publication: {VISIBLE_LIMIT}")
     print(
         "pack-publication: this covers one stored pack and no other part of the public projection"
     )

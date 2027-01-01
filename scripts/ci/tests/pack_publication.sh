@@ -861,13 +861,40 @@ def emptied_pages(box):
                   '<div style="display: none !important; color: red"><p>a word</p></div>',
                   '<span style="visibility:hidden">a word</span>',
                   '<span aria-hidden="true">a word</span>',
-                  '<div hidden><div>a <b>word</b></div>tail</div>'):
+                  '<div hidden><div>a <b>word</b></div>tail</div>',
+                  "<details><summary>s</summary><p>a word</p></details>",
+                  "<details><p>a word</p></details>",
+                  "<dialog><p>a word</p></dialog>",
+                  "<noscript><p>a word</p></noscript>",
+                  "<iframe><p>a word</p></iframe>",
+                  "<template><p>a word</p></template>",
+                  '<div style="display&#58;none"><p>a word</p></div>',
+                  '<div style="DISPLAY&#58;NONE; color:red"><p>a word</p></div>',
+                  '<div style="display&#58;none&#59; color:red"><p>a word</p></div>'):
         stopped(box.check(with_pages(5, empty)), "lost 5 value(s) in 1 kind(s)", "5 page", "STOP the loss reaches")
     passed(box.check(with_pages(4, '<span aria-hidden="false">a word</span>')),
            "against published: lost 0 value(s)")  # an aria-hidden value that is not true stays visible
+    for open_form in ("<details open><summary>s</summary><p>a word</p></details>",
+                      "<dialog open><p>a word</p></dialog>"):
+        passed(box.check(with_pages(5, open_form)), "against published: lost 0 value(s)")
     passed(box.check(with_pages(6, f'<div hidden><p>{"word " * 30}</p></div><p>{"word " * 10}</p>')),
            "against published: lost 0 value(s)",
            "against published: 6 page(s) with less than half of the text")
+    for form in ("<details><summary>s</summary><p>{}</p></details>", "<dialog><p>{}</p></dialog>",
+                 "<noscript><p>{}</p></noscript>", "<iframe><p>{}</p></iframe>",
+                 '<div style="display&#58;none"><p>{}</p></div>'):
+        text = form.format("word " * 30) + f'<p>{"word " * 10}</p>'
+        passed(box.check(with_pages(6, text)), "against published: lost 0 value(s)",
+               "against published: 6 page(s) with less than half of the text")
+    # What the check cannot see from the HTML itself is stated in its output and counted as present.
+    limit = ("Visible text is judged from the page's HTML and inline styles only; text hidden by "
+             "stylesheet rules, opacity, off-screen position or zero size is counted as present.")
+    css = f'<style>.h{{display:none}}</style><div class="h">{"word " * 40}</div>'
+    for seen in (css, f'<div style="opacity:0">{"word " * 40}</div>',
+                 f'<div style="position:absolute;left:-9999px">{"word " * 40}</div>',
+                 f'<div style="height:0;overflow:hidden">{"word " * 40}</div>'):
+        passed(box.check(with_pages(5, seen)), "against published: lost 0 value(s)",
+               "against published: 0 page(s) with less than half of the text", limit)
     for raw in ("", "<p></p>\n"):  # a page without a main part
         new = with_pages(0, "")
         new["docs"].update({f"output-{n}.html": raw for n in range(5)})
