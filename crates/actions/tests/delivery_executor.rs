@@ -2273,7 +2273,7 @@ async fn a_protected_delivery_waits_for_the_protected_path_gate() {
     );
 
     // Even a tenant that lets an agent decide this gate gets a refusal when the decision is made,
-    // and the run keeps waiting for a person.
+    // and the run keeps waiting: such a policy registers no agent account.
     sqlx::query(
         "INSERT INTO approval_policy (tenant_id, action, approval, self_approval, approver_kind)
          VALUES ($1, $2, 'required', 'forbidden', 'agent')",
@@ -2311,6 +2311,48 @@ async fn a_protected_delivery_waits_for_the_protected_path_gate() {
         .await
         .expect_err("the implementer decides no gate of its own delivery");
     assert_eq!(h.stub.github_ops("pulls_merge"), 0);
+
+    // An approval that does not count leaves the run waiting, on a new gate that says why: only the
+    // registered owner approves a change to the database.
+    let colleague: Uuid = sqlx::query_scalar(
+        "WITH made AS (
+             INSERT INTO app_user (oidc_subject, email, display_name)
+             VALUES ('dev:colleague', 'colleague@dev.invalid', 'Colleague') RETURNING id
+         )
+         INSERT INTO membership (tenant_id, user_id, role)
+         SELECT $1, id, 'admin' FROM made RETURNING user_id",
+    )
+    .bind(h.seeded.tenant_id)
+    .fetch_one(&h.pg.super_pool)
+    .await
+    .expect("insert the colleague");
+    h.decide(colleague, &gate, "approve")
+        .await
+        .expect("the colleague decides the gate");
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(status, "waiting_approval", "error_class: {class:?}");
+    assert_eq!(h.stub.github_ops("pulls_merge"), 0);
+    let (next, status) = h
+        .gate_approval(run, PROTECTED_GATE)
+        .await
+        .expect("the next gate");
+    assert_eq!(status, "pending");
+    assert_ne!(next, gate);
+    let reason: Option<String> =
+        sqlx::query_scalar("SELECT meta->>'reason' FROM approval WHERE id = $1")
+            .bind(Uuid::parse_str(&next).expect("an approval id"))
+            .fetch_one(&h.pg.super_pool)
+            .await
+            .expect("the gate's reason");
+    let reason = reason.expect("the gate says why it was opened");
+    assert!(reason.contains("registered owner"), "{reason}");
+    h.execute(run).await.expect("run.execute");
+    assert_eq!(
+        h.gate_approval(run, PROTECTED_GATE).await,
+        Some((next, "pending".to_owned())),
+        "a repeat opens no other gate"
+    );
 
     h.approve(run, PROTECTED_GATE).await;
     h.execute(run).await.expect("run.execute");

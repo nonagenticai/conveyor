@@ -934,6 +934,42 @@ async fn own_and_rule_approvals_do_not_count() {
     assert_eq!(f.stub.take_writes().len(), 1);
 }
 
+/// @verify=PROTMERGE.9 — whoever started a delivery run of the change is not independent of it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_starter_of_a_delivery_run_does_not_approve_its_merge() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file(PROTECTED_FILE)]).await;
+    f.deliver_as(f.seeded.user_id).await;
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, status, started_by)
+         SELECT $1, id, 'running', $2 FROM project WHERE tenant_id = $1 AND key = 'PROT'
+         RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(support::reviewer_id(&f.pg).await)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert the run");
+    f.approve_as(support::REVIEWER, &target(HEAD)).await;
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "the run delivers nothing: {merged}");
+    assert_eq!(f.stub.take_writes().len(), 1);
+
+    sqlx::query("UPDATE run SET executor_kind = 'delivery' WHERE id = $1")
+        .bind(run)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("make it a delivery run");
+    f.expect_protected(
+        &f.merge_as(ALICE, Some(HEAD)).await,
+        &[PROTECTED_FILE, "started a delivery run"],
+    );
+    let carol = f.carol().await;
+    f.approve_as(carol, &target(HEAD)).await;
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "somebody else approved it: {merged}");
+}
+
 /// @verify=PROTMERGE.21 — the decision names the agent account, its kind and the list it was decided
 /// under, and it is never a person's.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1446,7 +1482,7 @@ async fn the_registered_agent_approver_counts_under_the_checklist() {
     f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &[PROTECTED_FILE]);
 
     // An agent account decides nothing until the owner registered it, whatever evidence it has.
-    f.agent().await;
+    let agent = f.agent().await;
     let (status, refused) = f.decide_as_agent(&gate, None).await;
     assert_eq!(status, 403, "{refused}");
     assert_eq!(refused["type"], json!("human_only_gate"), "{refused}");
@@ -1512,7 +1548,34 @@ async fn the_registered_agent_approver_counts_under_the_checklist() {
     assert_eq!(f.stub.take_writes().len(), 1);
 
     // It starts no merge it approved, and it counts only while it is registered.
-    f.expect_protected(&f.merge_as(AGENT, Some(HEAD)).await, &[PROTECTED_FILE]);
+    let own = InvokeRequest {
+        action: "coding_github.call".to_owned(),
+        input: json!({"op": "pulls_merge", "repo": SITE, "pull_number": 7, "sha": HEAD}),
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: agent,
+        actor_kind: "agent".to_owned(),
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: Authority::Internal,
+        credential_alias: None,
+        request_id: Some("rid-own-merge".to_owned()),
+        trace_id: Some("trace-own-merge".to_owned()),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None,
+    };
+    let refused = invoke(&f.pg.runtime, registry(), f.seeded.tenant, own)
+        .await
+        .expect_err("the approver does not merge what it approved");
+    assert_eq!(refused.code, "dev_gate_protected", "{}", refused.detail);
+    assert!(
+        refused.detail.contains("whoever is merging"),
+        "{}",
+        refused.detail
+    );
+    assert_eq!(f.stub.take_writes(), vec![], "nothing left the server");
     sqlx::query("DELETE FROM approval_policy WHERE tenant_id = $1 AND action = $2")
         .bind(f.seeded.tenant_id)
         .bind(GATE)
@@ -1641,6 +1704,18 @@ async fn a_package_without_a_known_builder_needs_a_person() {
     let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
     assert_eq!(status, 200, "every builder is known: {merged}");
     assert_eq!(f.stub.take_writes().len(), 1);
+
+    // Who made a card does not say who did its work.
+    let other = f.project("OTHER", None).await;
+    f.package(other, None, builder, 9).await;
+    f.stub
+        .set(|state| state.head_ref = "project/OTHER".to_owned());
+    f.expect_protected(
+        &f.merge_as(ALICE, Some(HEAD)).await,
+        &[PROTECTED_FILE, "no builder"],
+    );
+    f.stub
+        .set(|state| state.head_ref = "project/PACK".to_owned());
 
     // A card without people, and a package from before packages had to name a card.
     let nobody = f.package(project, None, None, 8).await;
