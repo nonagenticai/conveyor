@@ -214,7 +214,7 @@ pub(crate) async fn void_project_approvals(
     .await?;
     let subject = store::type_question::Subject::Project(project_id);
     crate::type_question::withdraw_tx(&mut *conn, ctx, subject).await?;
-    crate::type_question::refresh_waiting_tx(&mut *conn, ctx, project_id).await
+    crate::type_question::withdraw_start_tx(&mut *conn, ctx, project_id).await
 }
 
 /// One `approval.voided` per voided gate, with what it was voided for.

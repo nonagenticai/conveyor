@@ -66,7 +66,7 @@ test("@verify=ASKTYPE.19 none of the choices fits a project", async ({ page, req
   await expect(told).toContainText("Your project stays saved", { timeout: 30_000 });
   await expect(card).toHaveCount(0);
   await told.getByRole("link", { name: "Open the project" }).click();
-  await expect(page.getByTestId("project-waiting")).toContainText("Choose its type and the project continues", {
+  await expect(page.getByTestId("project-waiting")).toContainText("Choose its type. To start it after that", {
     timeout: 40_000,
   });
   const view = await getJson<ProjectView>(request, `/api/projects/${id}`);

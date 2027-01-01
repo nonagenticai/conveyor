@@ -72,10 +72,10 @@ const START_META_STATE: &str = "start_state";
 pub(crate) const START_META_CARD_ID: &str = "start_card_id";
 const START_STATE_STARTED: &str = "started";
 const START_STATE_PENDING: &str = "pending";
-/// The project has its type, and nobody asked for its start.
+/// The project has its type, and no request of a person for its start is on record.
 const START_STATE_NOT_ASKED: &str = "not_asked";
-/// Set while a start waits that a person asked for. A start that conveyor tried by itself never
-/// sets it, and never removes it either.
+/// Set while a start waits that a person asked for. A start that conveyor or an agent tried never
+/// sets it, and never removes it either; who declines, cancels or pauses withdraws the request.
 pub(crate) const START_META_ASKED: &str = "start_asked";
 
 /// The validated `meta.limits.cost_budget_usd` override, or `None` when no override is declared.
@@ -1363,9 +1363,15 @@ fn map_start_prerequisite(error: ActionError) -> ActionError {
     }
 }
 
-/// Whether somebody asked for what this call does, and conveyor did not do it by itself.
+/// Whether a person asked for what this call does, and not conveyor itself or an agent.
 pub(crate) fn asked_by_person(ctx: &HandlerCtx) -> bool {
-    ctx.actor_kind != "service"
+    is_person(&ctx.actor_kind)
+}
+
+/// The actor kinds that are a person: a person's own account, and the operator's command line when
+/// it acts as a named member. Every other kind is not, one that is added later included.
+pub(crate) fn is_person(actor_kind: &str) -> bool {
+    matches!(actor_kind, "user" | "human")
 }
 
 pub(crate) async fn record_pending_start(
@@ -1391,8 +1397,9 @@ pub(crate) async fn record_pending_start(
     Ok(())
 }
 
-/// Say that a project has its type and is not started, because nobody asked for its start. The
-/// worker's retry leaves it alone.
+/// Say that a project has its type and is not started, and how a person starts it. A start that was
+/// asked for before such requests were recorded ends here too, so the text does not say that nobody
+/// asked. The worker's retry leaves the project alone.
 async fn record_not_asked(
     tx: &mut PgConnection,
     tenant: conveyor_store::TenantId,
@@ -1406,8 +1413,8 @@ async fn record_not_asked(
         serde_json::json!({
             "start_state": START_STATE_NOT_ASKED,
             "start_reason": "start_not_asked",
-            "start_detail": "This project has its type now. It is not started, because nobody \
-                             asked for that: start it when you are ready.",
+            "start_detail": "This project has its type now, but it is not started yet. To start \
+                             it, pause it and then activate it in the list of projects.",
         }),
         false,
     )
@@ -2131,8 +2138,8 @@ async fn projects_pause(
 ) -> Result<ProjectView, ActionError> {
     let paused =
         transition_project(tx, &ctx, input.id, &["active"], "paused", "projects.pause").await?;
-    // A paused project no longer continues by itself once its type is known.
-    type_question::refresh_waiting_tx(&mut *tx, &ctx, input.id).await?;
+    // Resuming is activating it, and that asks for the start again.
+    type_question::withdraw_start_tx(&mut *tx, &ctx, input.id).await?;
     let project = load_project(tx, ctx.tenant, input.id).await?;
     Ok(ProjectView {
         project: project_out(&project),
@@ -2378,6 +2385,14 @@ async fn projects_update(
     let waited_for_type = input.project_type_code.is_some()
         && project.project_type_code.is_none()
         && project.meta["start_reason"] == type_question::TYPE_REQUIRED;
+    // An older project for which no start was ever tried does not start either, and says so.
+    let never_tried = input.project_type_code.is_some()
+        && project.project_type_code.is_none()
+        && project.status == "active"
+        && project.meta[START_META_STATE].is_null()
+        && !store::project::project_has_work_tx(&mut *tx, ctx.tenant, input.id)
+            .await
+            .map_err(|error| store_error(error, action))?;
     if input.project_type_code.is_some() {
         type_question::withdraw_tx(
             &mut *tx,
@@ -2447,8 +2462,9 @@ async fn projects_update(
             tracing::error!(%error, "append project event");
             ActionError::internal()
         })?;
-    // The project goes on as it does after an answer. One that never waited is left alone.
-    let updated = if waited_for_type {
+    // The project goes on as it does after an answer. One that was started, or that waits for
+    // something else, is left alone.
+    let updated = if waited_for_type || never_tried {
         // Only a start that a person asked for goes on. A draft or paused project starts nothing
         // either way, and says that it has to be activated.
         if updated.status == "active" && updated.meta[START_META_ASKED] != true {

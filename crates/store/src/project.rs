@@ -633,6 +633,23 @@ pub async fn set_project_start_meta_tx(
     Ok(())
 }
 
+/// Forget that a person asked for the project's start: they withdrew it.
+pub async fn forget_start_request_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE project SET meta = meta - 'start_asked', updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND meta ? 'start_asked'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 /// Assign (or clear) the project's tranche column — the tranche the start gate reads.
 ///
 /// The caller owns the version guard and the validation that the tranche belongs to the
@@ -876,6 +893,25 @@ pub async fn project_is_unstarted_tx(
     .fetch_optional(&mut *conn)
     .await?;
     Ok(unstarted.unwrap_or(false))
+}
+
+/// Whether a run of the project is going on or has succeeded: the sign of a start that is older than
+/// its record in `meta.start_state`. A run that failed or was cancelled started nothing that lasts.
+pub async fn project_has_work_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM run
+              WHERE tenant_id = $1 AND project_id = $2
+                AND status NOT IN ('failed', 'cancelled'))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await
 }
 
 /// Archive a project: a `closed` project archives unchanged, and an `active`, non-programme

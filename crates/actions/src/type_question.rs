@@ -85,7 +85,8 @@ fn waiting(open: bool, active: bool, asked: bool) -> &'static str {
              Approvals, then activate the project to start it."
         }
         (false, true) if !asked => {
-            "This project has no type yet. Choose its type, then start the project."
+            "This project has no type yet. Choose its type. To start it after that, pause it and \
+             then activate it in the list of projects."
         }
         (false, true) => {
             "This project has no type yet. Choose its type and the project continues by \
@@ -122,8 +123,8 @@ pub(crate) fn outage(decision: &crate::decision_case::CaseDecision) -> ActionErr
 
 /// Open the question about a project without a type, unless one is open already.
 ///
-/// `may_open` is false when nobody is in front of the call (the worker or the tranche driver starts
-/// projects by itself): many old projects have no type, and one pass over them must not put a
+/// `may_open` is false when no person is in front of the call (the worker, the tranche driver or an
+/// agent starts the project): many old projects have no type, and one pass over them must not put a
 /// question about each before a person. Such a project says on its own page that it needs a type.
 pub(crate) async fn ask_project_tx(
     tx: &mut PgConnection,
@@ -149,7 +150,7 @@ pub(crate) async fn ask_project_tx(
         Vec::new()
     };
     // A machine that sends the same idea again never repeats a question a person declined.
-    let after_decline = ctx.actor_kind != "service";
+    let after_decline = asked_by_person(ctx);
     let open = ask_tx(
         &mut *tx,
         ctx,
@@ -407,30 +408,37 @@ pub(crate) async fn continue_tx(
     }
 }
 
-/// Say again what a project that waits for its type needs, after its question was declined or the
-/// project was paused.
-pub(crate) async fn refresh_waiting_tx(
+/// The question was declined, the task cancelled or the project paused: whoever did that withdrew the
+/// start that was asked for, so a type starts nothing until a person starts the project again. The
+/// project says what it needs now.
+pub(crate) async fn withdraw_start_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     project_id: Uuid,
 ) -> Result<(), ActionError> {
     let project = read_project_tx(&mut *tx, ctx, project_id).await?;
-    if project.project_type_code.is_some() || project.meta["start_reason"] != TYPE_REQUIRED {
+    if project.project_type_code.is_some() {
+        return Ok(());
+    }
+    store::project::forget_start_request_tx(&mut *tx, ctx.tenant, project_id)
+        .await
+        .map_err(|error| failed(&error))?;
+    // One that waits for something else first keeps saying so.
+    if project.meta["start_reason"] != TYPE_REQUIRED {
         return Ok(());
     }
     let open = store::type_question::latest_tx(&mut *tx, ctx.tenant, Subject::Project(project_id))
         .await
         .map_err(|error| failed(&error))?
         .is_some_and(|question| question.status == "pending");
-    let asked = project.meta[START_META_ASKED] == true;
-    let detail = waiting(open, project.status == "active", asked);
+    let detail = waiting(open, project.status == "active", false);
     record_pending_start(
         tx,
         ctx.tenant,
         project_id,
         TYPE_REQUIRED,
         detail,
-        asked,
+        false,
         ctx.action,
     )
     .await
@@ -879,8 +887,21 @@ mod tests {
             assert!(!idle.contains("by itself"), "{idle}");
         }
         let unasked = waiting(false, true, false);
-        assert!(unasked.contains("then start the project"), "{unasked}");
+        assert!(
+            unasked.contains("pause it and then activate it"),
+            "{unasked}"
+        );
         assert!(!unasked.contains("by itself"), "{unasked}");
+    }
+
+    #[test]
+    fn only_a_known_kind_of_person_counts_as_one() {
+        for person in ["user", "human"] {
+            assert!(crate::board::projects::is_person(person), "{person}");
+        }
+        for other in ["agent", "service", "robot", "User", ""] {
+            assert!(!crate::board::projects::is_person(other), "{other}");
+        }
     }
 
     #[test]

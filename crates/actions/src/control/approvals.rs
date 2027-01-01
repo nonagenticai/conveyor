@@ -231,7 +231,7 @@ async fn approvals_decide(
     if let Some(store::type_question::Subject::Project(id)) = type_question
         && approval.status == ApprovalStatus::Rejected
     {
-        crate::type_question::refresh_waiting_tx(&mut *tx, &ctx, id).await?;
+        crate::type_question::withdraw_start_tx(&mut *tx, &ctx, id).await?;
     }
     if let Some(subject) = type_question
         && approval.status == ApprovalStatus::Approved
