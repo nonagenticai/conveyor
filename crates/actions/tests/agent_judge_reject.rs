@@ -1074,6 +1074,16 @@ impl BlankAfter {
                 )
                 .await;
             assert_eq!(status, 200, "{body}");
+            // The whole toolkit's schemas may not fit in the agent's prompt budget.
+            let narrowed = sqlx::query(
+                "UPDATE tool_binding SET tool_keys = ARRAY['workspace_apply'] WHERE run_id = $1::uuid",
+            )
+            .bind(&run)
+            .execute(&pg.super_pool)
+            .await
+            .expect("bind the one tool")
+            .rows_affected();
+            assert_eq!(narrowed, 1, "one binding");
         }
         Self { pg, seeded, run }
     }
@@ -1093,6 +1103,17 @@ impl BlankAfter {
         .fetch_all(&self.pg.super_pool)
         .await
         .expect("the recorded calls")
+    }
+
+    /// The one write reached the service; otherwise the failure shows what the step did instead.
+    async fn assert_delivered(&self, delivered: &std::sync::atomic::AtomicUsize, case: &str) {
+        let recorded = self.recorded().await;
+        let step = step_row(&self.pg, &self.seeded, &self.run, 1, 1).await;
+        assert_eq!(
+            delivered.load(std::sync::atomic::Ordering::SeqCst),
+            1,
+            "{case}: {recorded:?}, {step:?}"
+        );
     }
 
     /// The step is accepted, is not queued again, and its verdict says why.
@@ -1178,11 +1199,7 @@ async fn a_checker_never_reruns_a_step_whose_outside_write_has_no_known_result()
 
         execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
 
-        assert_eq!(
-            delivered.load(std::sync::atomic::Ordering::SeqCst),
-            1,
-            "{case}: the write reached the service"
-        );
+        step.assert_delivered(&delivered, &case).await;
         let recorded = step.recorded().await;
         assert!(
             recorded
@@ -1257,11 +1274,7 @@ async fn a_checker_still_rejects_a_blank_answer_after_a_refused_write() {
 
         execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
 
-        assert_eq!(
-            delivered.load(std::sync::atomic::Ordering::SeqCst),
-            1,
-            "{case}: the service refused it"
-        );
+        step.assert_delivered(&delivered, &case).await;
         let recorded = step.recorded().await;
         assert!(
             recorded
