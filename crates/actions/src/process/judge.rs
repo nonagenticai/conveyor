@@ -419,273 +419,6 @@ pub fn checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
     }
 }
 
-/// Whether `name` is an action that only reads.
-///
-/// A name the registry does not know is not one: the rerun must be safe, and an unknown tool
-/// cannot be shown to be.
-fn only_reads(name: &str) -> bool {
-    crate::registry::registry()
-        .get(name)
-        .is_some_and(|spec| spec.effect == crate::spec::Effect::Read)
-}
-
-/// Whether an `agent.run` output records a call that may have changed something.
-fn agent_wrote(calls: &[Value]) -> bool {
-    calls.iter().any(|call| {
-        let refused = call.get("is_error").and_then(Value::as_bool) == Some(true);
-        let reads = call
-            .get("name")
-            .and_then(Value::as_str)
-            .is_some_and(only_reads);
-        !refused && !reads
-    })
-}
-
-/// What the record of one tool call says about its effect.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RecordedEffect {
-    /// It succeeded, and it is not known to only read.
-    Wrote,
-    /// The record does not tell: it was sent and has no known result.
-    MayHaveWritten,
-    /// It failed and may have left a record, but doing it again does no harm.
-    HarmlessToRepeat,
-    /// It only reads, it was refused, it was never sent, or its work was rolled back.
-    DidNotWrite,
-}
-
-/// Internal write actions that leave nothing behind when they fail.
-///
-/// An action belongs here only if all of this holds, for its handler and everything it calls:
-/// - it is registered as internal, and it is not declared read-only;
-/// - it reads and writes only through the invocation's own transaction, never through `ctx.pool`;
-/// - it calls no service, object store or host;
-/// - it invokes no other action, because that one commits on its own.
-///
-/// Being internal is not enough. `coach.remedy` is missing because it can take a ladder decision,
-/// which is committed even when the remedy then fails. It is not in [`HARMLESS_TO_REPEAT`] either:
-/// its remedies can start a run or move a card, and it has not been shown that nothing those reach
-/// works outside the transaction. An action that is not here counts as one that may have written,
-/// unless it is in [`HARMLESS_TO_REPEAT`].
-pub const ROLLED_BACK_ON_FAILURE: [&str; 7] = [
-    "cards.comment",
-    "cards.spec_put",
-    "coach.escalate",
-    "documents.compose",
-    "tasks.update",
-    "trace_links.create",
-    "verify.command",
-];
-
-/// Internal write actions that can leave a record when they fail, and may still be done again.
-///
-/// An action belongs here only if all of this holds for a failed call:
-/// - it changes nothing outside conveyor;
-/// - nothing that stays behind starts something else: no run, message, remedy, approval or vote;
-/// - a second copy of what stays behind does no harm.
-///
-/// `coach.triage` asks a model through the decision ladder before it writes. The triage itself is
-/// rolled back. What stays is a `decision` row with its `decision.changed` event and the records of
-/// the calls it made. Both are only listed: no code acts on a decision of this kind, and the worker
-/// acknowledges the event unread. A successful triage is still a write.
-pub const HARMLESS_TO_REPEAT: [&str; 1] = ["coach.triage"];
-
-/// Error codes that an external or an authored destination's call raises only before it is sent.
-const NEVER_SENT: [&str; 7] = [
-    "action-circuit-open",
-    "action-service-unconfigured",
-    "credential_rotation_required",
-    "tool_egress_forbidden",
-    "tool_misconfigured",
-    "tool_not_ready",
-    "unconfigured",
-];
-
-/// Error codes that say nothing about the effect, whatever their status is.
-///
-/// The broker refuses an answer it had already received, the status is that of the request a
-/// redirect led to, or an earlier call with the same key is still running.
-const NO_PROOF: [&str; 6] = [
-    "destination_not_allowed",
-    crate::broker::DESTINATION_REDIRECTED,
-    "idempotency-conflict",
-    "scope_not_confirmed",
-    "tool_response_too_large",
-    "write_not_verified",
-];
-
-/// Error codes of an external call that was refused: by the destination's own 4xx, or by the
-/// engine before it was sent.
-const EXTERNAL_REFUSED: [&str; 5] = [
-    "action-external-refused",
-    "action-forbidden",
-    "action-invalid-input",
-    "action-licence-refused",
-    "action-upstream-unauthenticated",
-];
-
-/// Whether `action` is declared read-only by an entry that stands for one destination.
-///
-/// `tools.call` and `tools.dispatch` are declared read-only themselves, whatever the tool behind
-/// them does, so neither says anything about the call.
-fn surely_reads(action: &str) -> bool {
-    use crate::spec::HandlerRef;
-    only_reads(action)
-        && crate::registry::registry().get(action).is_some_and(|spec| {
-            !matches!(
-                spec.handler,
-                HandlerRef::Broker | HandlerRef::ToolDestination
-            )
-        })
-}
-
-/// Whether `action` runs in the invocation's own transaction. A detached action is registered as
-/// internal too, but it has none.
-fn runs_in_the_transaction(action: &str) -> bool {
-    crate::registry::registry()
-        .get(action)
-        .is_some_and(|spec| matches!(spec.handler, crate::spec::HandlerRef::Internal(_)))
-}
-
-/// Whether the engine hands `action` to another service, and does nothing else itself.
-fn is_sent_elsewhere(action: &str) -> bool {
-    use crate::spec::HandlerRef;
-    crate::registry::registry().get(action).is_some_and(|spec| {
-        matches!(
-            spec.handler,
-            HandlerRef::External { .. } | HandlerRef::ToolDestination
-        )
-    })
-}
-
-/// What one recorded tool call did (#4594, #4592).
-///
-/// Decided on the recorded fields only. A brokered call is judged by the action behind its tool.
-/// Ask [`attempt_wrote`] about a whole attempt: a brokered call can have two rows.
-pub fn recorded_effect(call: &conveyor_store::actions::AttemptToolCall) -> RecordedEffect {
-    use RecordedEffect::{DidNotWrite, HarmlessToRepeat, MayHaveWritten, Wrote};
-
-    let action = if call.brokered {
-        call.handler.as_deref()
-    } else {
-        Some(call.name.as_str())
-    };
-    if action.is_some_and(surely_reads) {
-        return DidNotWrite;
-    }
-    match call.outcome.as_str() {
-        "ok" => return Wrote,
-        // For an external call the engine records `refused` for its own refusals and for the
-        // destination's 4xx to the call itself only.
-        //
-        // Known limit: an internal action can call a service, or another action that commits on
-        // its own, and then answer a 4xx. Its row says `refused` too, and is read here as "did not
-        // write". By an estimate from the source more than a hundred registered actions have such
-        // a path, so no list is kept.
-        "refused" | "precondition_failed" => return DidNotWrite,
-        "check_failed" | "backend_error" | "error" | "timeout" => {}
-        // A call still pending, or a result this build does not know.
-        _ => return MayHaveWritten,
-    }
-    if call.brokered && brokered_refusal(call, action) {
-        return DidNotWrite;
-    }
-    if call
-        .error_class
-        .as_deref()
-        .is_some_and(|class| NO_PROOF.contains(&class))
-    {
-        return MayHaveWritten;
-    }
-    match action {
-        // A tool's own error report is not a failure of the engine.
-        _ if call.outcome == "check_failed" => MayHaveWritten,
-        Some(action) if ROLLED_BACK_ON_FAILURE.contains(&action) => DidNotWrite,
-        Some(action) if HARMLESS_TO_REPEAT.contains(&action) => HarmlessToRepeat,
-        // A lost connection, a 5xx, an unreadable answer or a timeout.
-        _ => MayHaveWritten,
-    }
-}
-
-/// Whether the broker's row proves that the action behind the tool was refused or never sent.
-fn brokered_refusal(call: &conveyor_store::actions::AttemptToolCall, action: Option<&str>) -> bool {
-    let client_error = matches!(call.http_status, Some(400..=499));
-    match call.error_class.as_deref() {
-        // The destination's own status. 408, 425 and 429 ask the caller to wait and do not prove
-        // that nothing was done; the engine reads them the same way from a compiled service. A 422
-        // is also how an authored tool that ran reports its own error.
-        None => client_error && !matches!(call.http_status, Some(408 | 422 | 425 | 429)),
-        Some(class) if action.is_some_and(is_sent_elsewhere) => {
-            NEVER_SENT.contains(&class) || EXTERNAL_REFUSED.contains(&class)
-        }
-        Some(class) => {
-            client_error
-                && !NO_PROOF.contains(&class)
-                && (EXTERNAL_REFUSED.contains(&class)
-                    || action.is_some_and(runs_in_the_transaction))
-        }
-    }
-}
-
-/// Whether `row` is the second row of brokered calls that were never sent.
-///
-/// The engine leaves an `error` row for the action behind the tool as well, and that row does not
-/// say that nothing was sent. A missing address or credential leaves both, so each such call
-/// accounts for one row; a row more than that is a call of its own.
-///
-/// An address that cannot be joined to the action's path has the same code and leaves only the
-/// broker's row. It can then account for the row of another call of that action, but only when the
-/// tenant changed the address during the attempt.
-fn is_the_row_of_an_unsent_call(
-    row: &conveyor_store::actions::AttemptToolCall,
-    calls: &[conveyor_store::actions::AttemptToolCall],
-) -> bool {
-    let errors = calls
-        .iter()
-        .filter(|call| !call.brokered && call.name == row.name && call.outcome == "error")
-        .count();
-    let unsent = calls
-        .iter()
-        .filter(|call| {
-            call.brokered
-                && call.handler.as_deref() == Some(row.name.as_str())
-                && is_sent_elsewhere(&row.name)
-                && matches!(
-                    call.error_class.as_deref(),
-                    Some("unconfigured" | "action-service-unconfigured")
-                )
-        })
-        .count();
-    !row.brokered && row.outcome == "error" && errors <= unsent
-}
-
-/// Whether the calls an attempt recorded, over all its passes, may have changed something that a
-/// rerun would repeat.
-pub fn attempt_wrote(calls: &[conveyor_store::actions::AttemptToolCall]) -> bool {
-    calls.iter().any(|call| match recorded_effect(call) {
-        RecordedEffect::Wrote => true,
-        RecordedEffect::MayHaveWritten => !is_the_row_of_an_unsent_call(call, calls),
-        RecordedEffect::HarmlessToRepeat | RecordedEffect::DidNotWrite => false,
-    })
-}
-
-/// The accept of a step that is not rejected only because it may already have written something
-/// (#4594).
-///
-/// `cause` is why it would have been rejected. `raw.rejection_withheld` is on no other verdict, so
-/// these steps can be searched for. There is no score: the step did not pass the rule in full.
-pub fn withheld_rejection(rule: CheckerRule, cause: &str) -> Verdict {
-    Verdict {
-        accepted: true,
-        score: None,
-        reason: format!(
-            "accepted only because the step may already have written something; the rejection was \
-             withheld: {cause}"
-        ),
-        raw: json!({"rule": rule.as_str(), "accepted": true, "rejection_withheld": cause}),
-    }
-}
-
 /// The longest tool name a reason quotes, in characters.
 const QUOTED_NAME_CHARS: usize = 80;
 
@@ -709,30 +442,25 @@ fn quotable(name: &str) -> String {
 /// `tools_accepted` also rejects an answer given after the last tool call was refused or failed;
 /// an earlier error the agent recovered from does not count.
 ///
-/// A reject reruns the whole step, so a step whose record says that it may have written is not
-/// rejected here: its rerun would repeat the write, or be refused for it and lose the work that did
-/// succeed. It is accepted with [`withheld_rejection`]. The record has a limit, which
-/// [`recorded_effect`] names. The output lists the agent's last pass only, so the
-/// executor also asks [`attempt_wrote`].
+/// What the step wrote does not matter, by the owner's decision of 2027-01-01: a reject reruns the
+/// whole step, and the rerun makes its writes again under a new idempotency key.
 pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
     let verdict = checker_verdict(rule, output);
     if rule == CheckerRule::Always || !verdict.accepted {
         return verdict;
     }
-    let calls = output
-        .get("tool_calls")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or_default();
     let blank = output
         .get("output")
         .and_then(Value::as_str)
         .is_none_or(|answer| answer.trim().is_empty());
-    let stopped_on = calls.last().filter(|call| {
-        rule == CheckerRule::ToolsAccepted
-            && call.get("is_error").and_then(Value::as_bool) == Some(true)
-    });
-    let stopped_on = stopped_on
+    let stopped_on = output
+        .get("tool_calls")
+        .and_then(Value::as_array)
+        .and_then(|calls| calls.last())
+        .filter(|call| {
+            rule == CheckerRule::ToolsAccepted
+                && call.get("is_error").and_then(Value::as_bool) == Some(true)
+        })
         .map(|call| quotable(call.get("name").and_then(Value::as_str).unwrap_or("a tool")));
     let reason = match (blank, stopped_on) {
         (true, Some(name)) => format!(
@@ -744,9 +472,6 @@ pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
         }
         (false, None) => return verdict,
     };
-    if agent_wrote(calls) {
-        return withheld_rejection(rule, &reason);
-    }
     Verdict {
         accepted: false,
         score: Some(0.0),

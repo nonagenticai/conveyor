@@ -22,6 +22,14 @@ pub fn output(body: &Value) -> &Value {
     body.get("output").unwrap_or(body)
 }
 
+/// Midnight UTC, `days` from today, as the API prints it. A waiver is `expiring` within 30 days
+/// of its reassessment, so a fixed date changes the status under test as time passes.
+pub fn in_days(days: i64) -> String {
+    (chrono::Utc::now() + chrono::Duration::days(days))
+        .format("%Y-%m-%dT00:00:00Z")
+        .to_string()
+}
+
 pub fn id_of(value: &Value) -> String {
     value["id"]
         .as_str()

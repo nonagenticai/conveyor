@@ -1242,7 +1242,7 @@ pub(crate) async fn judge_and_record(
         judge::JudgeKind::Checker { rule } => {
             let started = std::time::Instant::now();
             let verdict = if step.kind == "agent" {
-                agent_checker_verdict(pool, tenant, row, rule, &output).await?
+                judge::agent_checker_verdict(rule, &output)
             } else {
                 judge::checker_verdict(rule, &output)
             };
@@ -2743,42 +2743,6 @@ async fn settle(
         max_rejects,
     )
     .await
-}
-
-/// The checker's verdict on an agent step, which does not reject an attempt whose record says that
-/// it may have written (#4594). [`judge::recorded_effect`] names the limit of that record.
-///
-/// A 5xx reruns the agent inside one attempt and the output lists the last pass only, so a write
-/// in an earlier pass is read from the attempt's own records before a reject may rerun the step.
-async fn agent_checker_verdict(
-    pool: &PgPool,
-    tenant: TenantId,
-    row: &RunStepRecord,
-    rule: conveyor_domain::procedure::CheckerRule,
-    output: &Value,
-) -> Result<judge::Verdict, StepFailure> {
-    let verdict = judge::agent_checker_verdict(rule, output);
-    if verdict.accepted {
-        return Ok(verdict);
-    }
-    let mut tx = store::begin_scoped_read_only(pool, tenant)
-        .await
-        .map_err(database)?;
-    let calls = store::actions::attempt_tool_calls(
-        &mut tx,
-        tenant,
-        row.run_id,
-        row.id,
-        &store::process::process_step_idempotency_key(row.run_id, row.position, row.attempt),
-    )
-    .await
-    .map_err(database)?;
-    tx.commit().await.map_err(database)?;
-    // An output the rule itself refuses stays refused, as for every other kind of step.
-    if judge::attempt_wrote(&calls) && judge::checker_verdict(rule, output).accepted {
-        return Ok(judge::withheld_rejection(rule, &verdict.reason));
-    }
-    Ok(verdict)
 }
 
 /// Write the verdict and record the attempt as succeeded, in one transaction.
