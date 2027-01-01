@@ -641,6 +641,51 @@ async fn a_person_decides_a_closing_gate_in_their_own_name() {
     }
 }
 
+/// The person who owns the closure document does not carry the close with their own approval, also
+/// when somebody else requested the gate. With another owner the same closure closes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_owner_of_a_closure_does_not_close_on_their_own_approval() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let gate = closure_gate(&pg, &project).await;
+    let approver = support::reviewer_id(&pg).await;
+    let (requester, decided_by): (Uuid, Uuid) = sqlx::query_as(
+        "SELECT a.requested_by, d.approver_id
+           FROM approval a JOIN approval_decision d ON d.approval_id = a.id
+          WHERE a.id = $1",
+    )
+    .bind(gate)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read who requested and who decided");
+    assert_eq!(decided_by, approver);
+    assert_ne!(requester, approver, "somebody else requested the closure");
+    let owned_by = async |owner: Uuid| {
+        let owned = sqlx::query(
+            "UPDATE governed_asset SET owner_user_id = $2
+              WHERE id = (SELECT (meta ->> 'closure_asset_id')::uuid FROM approval WHERE id = $1)",
+        )
+        .bind(gate)
+        .bind(owner)
+        .execute(&pg.super_pool)
+        .await
+        .expect("name the owner of the closure");
+        assert_eq!(owned.rows_affected(), 1, "one closure document");
+    };
+    let approval = close_approval(&pg, &running, &seeded, &project).await;
+
+    owned_by(approver).await;
+    let (status, body) = close_with(&running, &project, approval).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_self_approved", "{body}");
+    assert_eq!(project_status(&running, &project).await, "active");
+
+    owned_by(requester).await;
+    let (status, body) = close_with(&running, &project, approval).await;
+    assert_eq!(status, 200, "another owner: {body}");
+    assert_eq!(project_status(&running, &project).await, "closed");
+}
+
 /// A project that is closed stays closed, and its decisions stay as they were stored.
 /// @verify=PERSON.4
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

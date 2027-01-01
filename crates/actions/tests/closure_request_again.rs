@@ -346,3 +346,44 @@ async fn an_older_pending_gate_without_an_asset_does_not_stop_a_request() {
         "the older gate is unchanged"
     );
 }
+
+/// Whoever asked for a closure does not approve it: the decision is refused, nothing is stored and
+/// the gate keeps waiting. Another person then approves the same gate.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_requester_of_a_closure_does_not_approve_it() {
+    let (pg, running, seeded) = fixture().await;
+    let (project, delegation) = requestable(&pg, &running, &seeded).await;
+    let gate = requested(&running, &project, &delegation).await;
+    let (name, requester): (String, Uuid) =
+        sqlx::query_as("SELECT gate, requested_by FROM approval WHERE id = $1::uuid")
+            .bind(&gate)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the gate");
+    assert_eq!((name.as_str(), requester), ("closure", seeded.user_id));
+    let before = stored(&pg, &gate).await;
+    assert_eq!(before.0["status"], "pending");
+    assert!(before.1.is_empty(), "{:?}", before.1);
+
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            TOKEN,
+            json!({"approval_id": gate, "decision": "approve", "note": "the evidence was read"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(
+        body["detail"], "the requester cannot decide their own gate",
+        "{body}"
+    );
+    assert_eq!(stored(&pg, &gate).await, before, "nothing is stored");
+
+    approve(&running, &gate).await;
+    let (after, decisions) = stored(&pg, &gate).await;
+    assert_eq!(after["status"], "approved");
+    assert_eq!(decisions.len(), 1, "{decisions:?}");
+}
