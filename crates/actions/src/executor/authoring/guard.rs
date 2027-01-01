@@ -139,14 +139,10 @@ fn refused_path(path: &str) -> Option<&'static str> {
                 | ".env"
                 | ".envrc"
                 // Instructions to agents.
-                | ".mcp.json"
-                | ".claude"
                 | ".codex"
                 | ".cursor"
                 | ".cursorrules"
                 | ".gemini"
-                | "claude.md"
-                | "agents.md"
                 | "gemini.md"
                 | "copilot-instructions.md"
         ) || [
