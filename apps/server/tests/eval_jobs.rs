@@ -32,22 +32,16 @@ async fn run_kind(db: &common::TestDb, tenant: TenantId, kind: &str) {
 
 /// One `eval.case.run` job for `(case, rep)`, exactly as `eval_runs.start` writes it.
 async fn enqueue_case_job(db: &common::TestDb, fixture: &fx::Fixture, case: Uuid) {
-    let mut tx = begin_scoped(&db.owner, fixture.tenant)
+    enqueue_run_case_job(db, fixture.tenant, fixture.run_id, case).await;
+}
+
+async fn enqueue_run_case_job(db: &common::TestDb, tenant: TenantId, run: Uuid, case: Uuid) {
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let dedupe = format!("{run}:{case}:0");
+    let payload = json!({"run_id": run, "case_id": case, "rep": 0});
+    store::jobs::enqueue_tx(&mut tx, tenant, "eval.case.run", &dedupe, payload, None, 5)
         .await
-        .expect("scope");
-    let dedupe = format!("{}:{}:0", fixture.run_id, case);
-    let payload = json!({"run_id": fixture.run_id, "case_id": case, "rep": 0});
-    store::jobs::enqueue_tx(
-        &mut tx,
-        fixture.tenant,
-        "eval.case.run",
-        &dedupe,
-        payload,
-        None,
-        5,
-    )
-    .await
-    .expect("enqueue the case job");
+        .expect("enqueue the case job");
     tx.commit().await.expect("commit");
 }
 
@@ -316,4 +310,187 @@ async fn the_reaper_leaves_a_resumed_complete_run_and_its_result() {
     let done = read_run(&db, fixture.tenant, fixture.run_id).await;
     assert_eq!(done.status, "complete", "the tick finished it again");
     assert_eq!(fx::results(&db, &fixture).await.len(), 1);
+}
+
+/// A queued run of one case on the fixture's instrument.
+async fn insert_later_run(db: &common::TestDb, fixture: &fx::Fixture, variant: &str) -> Uuid {
+    let environment = json!({});
+    let mut tx = begin_scoped(&db.owner, fixture.tenant)
+        .await
+        .expect("scope");
+    let run = store::eval::insert_run_tx(
+        &mut tx,
+        fixture.tenant,
+        &store::eval::NewRun {
+            eval_id: fixture.eval_id,
+            version_id: fixture.version_id,
+            variant,
+            round: 0,
+            mode: "full",
+            reps: 1,
+            case_count: 1,
+            environment: &environment,
+            cost_ceiling_cents: None,
+        },
+    )
+    .await
+    .expect("insert the later run")
+    .id;
+    tx.commit().await.expect("commit");
+    run
+}
+
+async fn run_case(db: &common::TestDb, tenant: TenantId, run: Uuid, case: Uuid) {
+    conveyor_server::eval_runner::run_case(&db.runtime, "conveyor", tenant, run, case, 0)
+        .await
+        .expect("the driver ran the case");
+}
+
+/// The fixture's two-case run, `partial` with one result: its other case has no job left.
+async fn partial_run(db: &common::TestDb) -> fx::Fixture {
+    let _ = fx::stub_base();
+    let fixture = fx::fixture(db, &["classify: one", "classify: two"]).await;
+    run_case(db, fixture.tenant, fixture.run_id, fixture.cases[0]).await;
+    run_kind(db, fixture.tenant, "eval.run.tick").await;
+    let run = read_run(db, fixture.tenant, fixture.run_id).await;
+    assert_eq!(run.status, "partial");
+    fixture
+}
+
+/// The tenant's runs were last polled six minutes ago.
+async fn backdate_runs(db: &common::TestDb, tenant: TenantId) {
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    sqlx::query(
+        "UPDATE eval_run SET last_polled_at = now() - interval '6 minutes',
+                             created_at = created_at - interval '6 minutes'
+          WHERE tenant_id = $1",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&mut *tx)
+    .await
+    .expect("backdate the runs");
+    tx.commit().await.expect("commit");
+}
+
+/// A `partial` run that nothing can advance stays as it is, and a later run of the same tenant
+/// is still finalised.
+// @verify=T11-RQ09.17
+#[tokio::test]
+async fn a_partial_run_does_not_stop_the_tick_for_a_later_run() {
+    let db = common::TestDb::fresh().await;
+    let fixture = partial_run(&db).await;
+    let later = insert_later_run(&db, &fixture, "v1").await;
+    run_case(&db, fixture.tenant, later, fixture.cases[0]).await;
+
+    let ticked = worker::run_kind(
+        &db.runtime,
+        &config(),
+        None,
+        fixture.tenant,
+        "eval.run.tick",
+        &json!({}),
+    )
+    .await;
+
+    let done = read_run(&db, fixture.tenant, later).await;
+    assert_eq!(
+        done.status, "complete",
+        "the later run is finalised; the tick said {ticked:?}"
+    );
+    ticked.expect("a partial run is not an error");
+    let partial = read_run(&db, fixture.tenant, fixture.run_id).await;
+    assert_eq!(partial.status, "partial");
+}
+
+/// A later run that still has work keeps its heartbeat behind a `partial` run, so the reaper
+/// leaves it alone.
+// @verify=T11-RQ09.18
+#[tokio::test]
+async fn a_healthy_run_behind_a_partial_run_is_polled_and_not_reaped() {
+    let db = common::TestDb::fresh().await;
+    let fixture = partial_run(&db).await;
+    let later = insert_later_run(&db, &fixture, "v1").await;
+    enqueue_run_case_job(&db, fixture.tenant, later, fixture.cases[0]).await;
+    backdate_runs(&db, fixture.tenant).await;
+
+    let ticked = worker::run_kind(
+        &db.runtime,
+        &config(),
+        None,
+        fixture.tenant,
+        "eval.run.tick",
+        &json!({}),
+    )
+    .await;
+    run_kind(&db, fixture.tenant, "eval.reap").await;
+
+    let healthy = read_run(&db, fixture.tenant, later).await;
+    assert_eq!(
+        healthy.status, "queued",
+        "a run with a waiting job is not abandoned; the tick said {ticked:?}"
+    );
+    ticked.expect("a partial run is not an error");
+}
+
+/// The reaper never voids a `partial` run: its work is over and its results are kept. When the
+/// missing result lands after all, the tick completes the run.
+// @verify=T11-RQ09.19
+#[tokio::test]
+async fn the_reaper_leaves_a_partial_run_and_a_late_result_completes_it() {
+    let db = common::TestDb::fresh().await;
+    let fixture = partial_run(&db).await;
+    backdate_runs(&db, fixture.tenant).await;
+
+    run_kind(&db, fixture.tenant, "eval.reap").await;
+    let kept = read_run(&db, fixture.tenant, fixture.run_id).await;
+    assert_eq!(kept.status, "partial", "the reaper left the finished run");
+    assert_eq!(fx::results(&db, &fixture).await.len(), 1);
+
+    run_case(&db, fixture.tenant, fixture.run_id, fixture.cases[1]).await;
+    run_kind(&db, fixture.tenant, "eval.run.tick").await;
+    let done = read_run(&db, fixture.tenant, fixture.run_id).await;
+    assert_eq!(done.status, "complete", "every slot is filled now");
+}
+
+/// A run that cannot be written fails the job, but only after the tenant's other runs were
+/// handled.
+// @verify=T11-RQ09.20
+#[tokio::test]
+async fn one_runs_error_is_reported_and_does_not_block_the_others() {
+    let db = common::TestDb::fresh().await;
+    let _ = fx::stub_base();
+    let fixture = fx::fixture(&db, &["classify: one"]).await;
+    run_case(&db, fixture.tenant, fixture.run_id, fixture.cases[0]).await;
+    let later = insert_later_run(&db, &fixture, "v1").await;
+    run_case(&db, fixture.tenant, later, fixture.cases[0]).await;
+    common::install_raising_trigger(
+        &db.owner,
+        "eval_run_injected_failure",
+        "eval_run",
+        "UPDATE",
+        Some(&format!("NEW.id = '{}'", fixture.run_id)),
+        "injected run failure",
+    )
+    .await;
+
+    let ticked = worker::run_kind(
+        &db.runtime,
+        &config(),
+        None,
+        fixture.tenant,
+        "eval.run.tick",
+        &json!({}),
+    )
+    .await;
+
+    let done = read_run(&db, fixture.tenant, later).await;
+    assert_eq!(done.status, "complete", "the later run is finalised");
+    let error = ticked.expect_err("the failing run is reported");
+    assert!(
+        error.message.contains("injected run failure"),
+        "{}",
+        error.message
+    );
+    let blocked = read_run(&db, fixture.tenant, fixture.run_id).await;
+    assert_eq!(blocked.status, "queued", "the failing run was rolled back");
 }
