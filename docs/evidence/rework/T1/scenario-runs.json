@@ -240,8 +240,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-31T15:39:47Z",
-  "source_sha": "46779b98243e6665abd2ecde9138a7074a001c19",
+  "recorded_at": "2027-01-01T04:06:06Z",
+  "source_sha": "f0efda04a381b39a739ee4d090413ba80c1c6aaa",
   "scenario_files": {
     "acceptance/programme/T1.toml": "sha256:f630d5e52d96b572feb50de379d39b898d1d635b985515ffe5a14b830c7450a0",
     "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
