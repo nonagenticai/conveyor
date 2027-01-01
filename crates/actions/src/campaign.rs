@@ -409,7 +409,10 @@ fn campaign_join_out(row: store::campaign::CampaignJoinRow) -> CampaignOut {
     }
 }
 
-fn campaign_error(error: store::campaign::CampaignStoreError, action: &str) -> ActionError {
+pub(crate) fn campaign_error(
+    error: store::campaign::CampaignStoreError,
+    action: &str,
+) -> ActionError {
     use store::campaign::CampaignStoreError as E;
     match error {
         E::Database(error) => store_error(error, action),

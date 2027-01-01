@@ -4,8 +4,10 @@
 //! The sales pipeline rides the existing board/card spine (D5): a qualified `crm_lead` card from
 //! an accepted marketing handover becomes a typed `opportunity` carrying its typed fields
 //! (value, stage, source, next action, expected close), its owner and its linked company/contact
-//! cards. Companies and contacts are typed `crm_company` / `crm_contact` cards plus their typed
-//! rows; their membership is the typed card-to-card relation `contact.link_company` (gap G5).
+//! cards. That handover also gives a captured website prospect the typed `lead` row with an
+//! accountable seat that `opportunity.create` requires (#4769). Companies and contacts are typed
+//! `crm_company` / `crm_contact` cards plus their typed rows; their membership is the typed
+//! card-to-card relation `contact.link_company` (gap G5).
 //!
 //! The M3 procedure set (`sales.m3`) is demo, pricing, proposal, contract and onboarding.
 //! `opportunity.advance` walks the stages in order; `opportunity.step_document` produces the

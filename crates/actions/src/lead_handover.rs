@@ -5,12 +5,17 @@
 //! total_weight)`), stores an append-only `lead_qualification` snapshot and refuses a suppressed
 //! address. A `lead` card whose score reaches the threshold becomes a `crm_lead` card in the same
 //! transaction: the same card, in the same lane, with one `card.updated` event. An unqualified
-//! score never changes the card, and a card that is already a `crm_lead` stays one. Opening a sales
-//! opportunity still needs a handover and a typed lead with an accountable seat, which
-//! qualification does not make. `lead.handover` requires a qualified, consented, unsuppressed lead
-//! and an active tenant-member owner; it writes exactly one immutable `lead_handover` row, updates
-//! the card meta and adds a card comment carrying the evidence. There is no outbound send, CRM sync
-//! or external transport in this unit.
+//! score never changes the card, and a card that is already a `crm_lead` stays one.
+//! `lead.handover` requires a qualified, consented, unsuppressed lead and an active tenant-member
+//! owner; it writes exactly one immutable `lead_handover` row, updates the card meta and adds a card
+//! comment carrying the evidence. There is no outbound send, CRM sync or external transport in this
+//! unit.
+//!
+//! An accepted handover also opens the sales path (#4769): a `crm_lead` card without a typed `lead`
+//! row gets one in the same transaction, with the handover's owner as its accountable seat, and the
+//! card fields `opportunity.create` reads. That row holds a copy of the email address. Nothing
+//! erases the stored address of an enquiry that became a card, and so nothing erases this copy; the
+//! erasures in `lead_held` only reach an enquiry that has no card yet.
 
 use std::collections::BTreeSet;
 
@@ -26,6 +31,7 @@ use uuid::Uuid;
 use crate::board::cards::card_json;
 use crate::board::events::{CARD_UPDATED, card_event};
 use crate::board::{invalid, store_error};
+use crate::campaign::campaign_error;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::lead::normalize_address;
 use crate::spec::HandlerOutput;
@@ -573,6 +579,146 @@ fn handover_comment(record: &store::lead_handover::HandoverRecord) -> String {
     )
 }
 
+/// The address and source of a lead that may be contacted: consent is recorded and neither its
+/// address nor the recorded one is suppressed. The recorded values stand in for missing ones.
+async fn contactable_lead_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    card_id: Uuid,
+    recorded_address: &str,
+    recorded_source: &str,
+    action: &str,
+) -> Result<(String, String), ActionError> {
+    let facts = store::lead_handover::lead_facts_tx(&mut *tx, ctx.tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("card"))?;
+    if !facts.consent_to_contact {
+        return Err(ActionError::new(
+            409,
+            "lead_consent_required",
+            "consent_to_contact is not recorded true for this lead",
+        ));
+    }
+    let raw_address = facts.address.as_deref().unwrap_or(recorded_address);
+    let address = normalize_address(raw_address).map_err(|_| {
+        ActionError::new(
+            422,
+            "invalid_address",
+            "the lead address is not a valid email address",
+        )
+    })?;
+    if store::lead_handover::is_suppressed_tx(&mut *tx, ctx.tenant, &address)
+        .await
+        .map_err(|error| store_error(error, action))?
+        || (recorded_address != address
+            && store::lead_handover::is_suppressed_tx(&mut *tx, ctx.tenant, recorded_address)
+                .await
+                .map_err(|error| store_error(error, action))?)
+    {
+        return Err(ActionError::new(
+            409,
+            "lead_suppressed",
+            "the lead address is on the suppression list",
+        ));
+    }
+    let source = facts
+        .source
+        .map(|source| source.trim().to_owned())
+        .filter(|source| !source.is_empty())
+        .unwrap_or_else(|| recorded_source.to_owned());
+    Ok((address, source))
+}
+
+/// Whether a card is a CRM lead that sales cannot open yet, because it has no typed `lead` row.
+async fn lacks_typed_lead_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    card: &store::card::CardRecord,
+    action: &str,
+) -> Result<bool, ActionError> {
+    if card.card_type_code != store::campaign::LEAD_CARD_TYPE_CODE {
+        return Ok(false);
+    }
+    let lead = store::campaign::get_lead_by_card_tx(&mut *tx, ctx.tenant, card.card.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    Ok(lead.is_none())
+}
+
+/// Give a handed-over CRM lead its typed `lead` row, unless it has one.
+///
+/// `lead.handover` and `sdr.handover` both call this, holding the card's handover lock and after
+/// checking consent and suppression. The accountable seat is the owner the handover names; when
+/// that person is no longer an active member there is no seat, and the call is refused. The address
+/// goes into the row and not into a card field, so this step adds one copy of it and not two.
+pub(crate) async fn ensure_typed_lead_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    card: &store::card::CardRecord,
+    handover: &store::lead_handover::HandoverRecord,
+    address: &str,
+    source: &str,
+    action: &str,
+) -> Result<(), ActionError> {
+    if !lacks_typed_lead_tx(&mut *tx, ctx, card, action).await? {
+        return Ok(());
+    }
+    if !store::lead_handover::is_active_member_tx(&mut *tx, ctx.tenant, handover.owner_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+    {
+        return Err(ActionError::new(
+            422,
+            "owner_not_member",
+            "the handover's owner is not an active member of this tenant, so the lead has no \
+             accountable seat",
+        ));
+    }
+    // The board lock keeps two first handovers on one board from both creating its lead fields.
+    store::position::lock_board_tx(&mut *tx, ctx.tenant, card.card.board_id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let fields = store::campaign::ensure_lead_fields_tx(&mut *tx, ctx.tenant, card.card.board_id)
+        .await
+        .map_err(|error| campaign_error(error, action))?;
+    for (name, content) in [
+        ("accountable_seat", json!(handover.owner_id.to_string())),
+        ("qualified", json!(true)),
+    ] {
+        let field_id = fields
+            .get(name)
+            .copied()
+            .ok_or_else(ActionError::internal)?;
+        store::campaign::set_lead_field_tx(&mut *tx, ctx.tenant, card.card.id, field_id, &content)
+            .await
+            .map_err(|error| campaign_error(error, action))?;
+    }
+    store::campaign::insert_lead_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::campaign::NewLead {
+            campaign_id: None,
+            card_id: card.card.id,
+            name: card.name.clone(),
+            email: Some(address.to_owned()),
+            source: source.to_owned(),
+            accountable_seat: handover.owner_id,
+            consent_to_contact: true,
+            qualification: json!({
+                "qualified": true,
+                "score": handover.score,
+                "threshold": handover.threshold,
+                "qualification_id": handover.qualification_id,
+                "handover_id": handover.id,
+            }),
+        },
+    )
+    .await
+    .map_err(|error| campaign_error(error, action))?;
+    Ok(())
+}
+
 /// Hand a qualified, consented, unsuppressed lead to a named active owner.
 #[crate::action(
     name = "lead.handover",
@@ -607,6 +753,20 @@ async fn lead_handover(
             .await
             .map_err(|error| store_error(error, action))?
     {
+        // A handover from before #4769 has no typed lead; a repeat adds it, under today's checks.
+        if lacks_typed_lead_tx(&mut *tx, &ctx, &card, action).await? {
+            let (address, source) = contactable_lead_tx(
+                &mut *tx,
+                &ctx,
+                input.card_id,
+                &existing.address,
+                &existing.source,
+                action,
+            )
+            .await?;
+            ensure_typed_lead_tx(&mut *tx, &ctx, &card, &existing, &address, &source, action)
+                .await?;
+        }
         return Ok(HandlerOutput::ok(handover_out(existing, true)));
     }
 
@@ -640,41 +800,15 @@ async fn lead_handover(
         ));
     }
 
-    let facts = store::lead_handover::lead_facts_tx(&mut *tx, ctx.tenant, input.card_id)
-        .await
-        .map_err(|error| store_error(error, action))?
-        .ok_or_else(|| ActionError::resource_not_found("card"))?;
-    if !facts.consent_to_contact {
-        return Err(ActionError::new(
-            409,
-            "lead_consent_required",
-            "consent_to_contact is not recorded true for this lead",
-        ));
-    }
-    let raw_address = facts
-        .address
-        .unwrap_or_else(|| qualification.address.clone());
-    let address = normalize_address(&raw_address).map_err(|_| {
-        ActionError::new(
-            422,
-            "invalid_address",
-            "the lead address is not a valid email address",
-        )
-    })?;
-    if store::lead_handover::is_suppressed_tx(&mut *tx, ctx.tenant, &address)
-        .await
-        .map_err(|error| store_error(error, action))?
-        || (qualification.address != address
-            && store::lead_handover::is_suppressed_tx(&mut *tx, ctx.tenant, &qualification.address)
-                .await
-                .map_err(|error| store_error(error, action))?)
-    {
-        return Err(ActionError::new(
-            409,
-            "lead_suppressed",
-            "the lead address is on the suppression list",
-        ));
-    }
+    let (address, source) = contactable_lead_tx(
+        &mut *tx,
+        &ctx,
+        input.card_id,
+        &qualification.address,
+        &qualification.source,
+        action,
+    )
+    .await?;
     if !store::lead_handover::is_active_member_tx(&mut *tx, ctx.tenant, input.owner_id)
         .await
         .map_err(|error| store_error(error, action))?
@@ -701,11 +835,6 @@ async fn lead_handover(
             format!("note must be at most {MAX_NOTE} characters"),
         ));
     }
-    let source = facts
-        .source
-        .map(|source| source.trim().to_owned())
-        .filter(|source| !source.is_empty())
-        .unwrap_or_else(|| qualification.source.clone());
     let created_by = recording_user(&ctx);
     let handover = store::lead_handover::insert_handover_tx(
         &mut *tx,
@@ -727,6 +856,8 @@ async fn lead_handover(
     )
     .await
     .map_err(|error| store_error(error, action))?;
+
+    ensure_typed_lead_tx(&mut *tx, &ctx, &card, &handover, &address, &source, action).await?;
 
     let mut meta = card.meta.clone();
     let object = meta.as_object_mut().ok_or_else(ActionError::internal)?;

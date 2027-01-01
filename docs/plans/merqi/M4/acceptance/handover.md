@@ -21,16 +21,22 @@ Source: `docs/plans/merqi/M0/briefs/M4-marketing-capability.md` (M4.3) and
   row but no second conversion or event, and a later unqualified result leaves the card a
   `crm_lead`. `sdr.qualify` does the same. Cards qualified before this change stay `lead` until they
   are qualified again.
-- **Not yet a sales opportunity.** `opportunity.create` still needs a handover and a typed `lead` row
-  with an accountable seat and `qualified = true`. Only the campaign and go-to-market actions write
-  that row, for the card they create. No action adds it to an existing card, so a prospect from the
-  website cannot be opened as an opportunity yet, even after its handover.
+- **The handover opens the sales path (#4769).** `opportunity.create` needs a handover, a typed `lead`
+  row with an accountable seat, and the card field `qualified = true`. The campaign and go-to-market
+  actions write these for the cards they create. For a `crm_lead` card without a `lead` row, such as
+  a website prospect, `lead.handover` and `sdr.handover` write them in the handover's own
+  transaction. The accountable seat is the owner the handover names; no other seat is ever chosen. A
+  card that is still of type `lead` gets no `lead` row: qualify it again, then repeat the handover.
 - **Handover (`lead.handover`)** requires a qualification in the `qualified` band, current
   `consent_to_contact = true`, and an address not on `email_suppression` (re-checked at handover).
   The owner must be an active tenant member (`422 owner_not_member` otherwise). The first handover
   writes one immutable `lead_handover` row (unique per tenant + card), merges handover fields into
   the card meta, adds an evidence comment and appends a `card.updated` event in one transaction.
-  A repeat call returns the existing record with `deduplicated: true` and writes nothing.
+  A repeat call returns the existing record with `deduplicated: true` and writes nothing. One
+  exception: a card handed over before #4769 has no `lead` row, and the repeat adds it, with the
+  recorded owner as its seat. Consent, suppression and that owner's membership are then checked
+  again, and the repeat is refused when one of them fails (`409 lead_consent_required`,
+  `409 lead_suppressed`, `422 owner_not_member`).
   `lead.handover_get` and `lead.handover_list` read the records.
   Without a `qualification_id` the latest qualification decides, so a later unqualified result is
   refused `409 lead_unqualified`. With a `qualification_id` that row alone decides: an earlier
@@ -40,6 +46,20 @@ Source: `docs/plans/merqi/M0/briefs/M4-marketing-capability.md` (M4.3) and
   proposals or contracts, no external CRM sync and no external transport. Consent is recorded at
   `lead.capture` (`consent_to_contact`, default false) or read from `crm_lead` custom fields;
   suppression uses the same normalised address as `email.send`.
+- **Where the email address is kept.** In the card's `meta`, `lead_capture`, `lead_qualification`,
+  `lead_handover` and the handover's card comment, and since #4769 in `lead.email`. Not in a card
+  field and not in `opportunity`. When the visitor gave no name, the address is also the card's name
+  and so the lead's name. Change events, webhook jobs and stored replies hold it too, until the
+  scheduled clean-up of old rows (`crates/store/src/prune.rs`).
+  **Removal:** the two erasures that exist, a dismissal and the 90-day expiry, work on a held
+  enquiry. That one has no card yet, so it never has a `lead` row either. Once an enquiry is a card,
+  nothing erases its address from `meta`, `lead_capture`, `lead_qualification`, `lead_handover` or
+  `lead`; a person can only delete the comment or rename the card. A suppressed address stays stored
+  and is refused for sending.
+- **Consent is copied at the handover.** `sequence.enroll` and `sequence.run_step` read consent from
+  the `lead` row when there is one, and from the card when there is not. No action changes the
+  consent of a captured card. Someone who changes it directly in the database after a handover must
+  change `lead.consent_to_contact` too. Suppressing the address works in every case.
 - **Schema:** migration `0212_lead_qualification_handover.sql` adds both tables with RLS ENABLE +
   FORCE and `tenant_isolation` policies; `scripts/grants-runtime.sql` revokes UPDATE/DELETE so both
   are append-only for `conveyor_runtime`; `crates/store/src/migrate.rs` records the ledger entry.
@@ -98,6 +118,48 @@ Feature: a qualified lead becomes one evidence-backed handover record
     Then the existing handover is returned with deduplicated true
     And no second row or card mutation is written
 
+  @verify=LEADOPP.1
+  Scenario: from the website form to an opportunity
+    Given a website form that was captured and qualified
+    When it is handed over to an active member and opportunity.create runs on its card
+    Then one opportunity exists, owned by that member, with the prospect's source and one typed lead
+
+  @verify=LEADOPP.2
+  Scenario: a conversation's handover opens the same path
+    Given a captured prospect qualified in a conversation
+    When sdr.handover runs and then opportunity.create
+    Then the opportunity exists with one typed lead for the handover's owner
+
+  @verify=LEADOPP.3
+  Scenario: a refused handover writes no lead
+    Given prospects that are unqualified, without consent, suppressed or paired with an owner who is not an active member
+    When each is handed over and an opportunity is then requested
+    Then each handover is refused by name, no lead row or card field exists, and the opportunity is refused
+
+  @verify=LEADOPP.4
+  Scenario: repeated and simultaneous handovers write one lead
+    Given a qualified prospect
+    When it is handed over twice at once and then again with another owner
+    Then one handover and one unchanged lead row exist
+
+  @verify=LEADOPP.5
+  Scenario: a card handed over before this change is completed by a repeat
+    Given a handed-over CRM lead without a lead row
+    When the handover is repeated with a suppressed address, with a recorded owner who left, and then with neither
+    Then the first two are refused by name without a row, and the third adds the row for the recorded owner
+
+  @verify=LEADOPP.6
+  Scenario: tenants are isolated on the sales path
+    Given a handed-over prospect in one tenant
+    When another tenant hands it over or requests an opportunity for it
+    Then both answer not found and no row changes in either tenant
+
+  @verify=LEADOPP.7
+  Scenario: a dismissed or expired enquiry leaves no address in the CRM
+    Given held enquiries of which one is dismissed, one expires and one is released, qualified and handed over
+    When the three are finished
+    Then no lead, opportunity, card or card field carries the first two addresses, and the released one is in its lead row and in no card field
+
   @verify=LEAD-HAND.4
   Scenario: handover makes no outbound send
     Given a qualified consented lead
@@ -131,6 +193,13 @@ Feature: a qualified lead becomes one evidence-backed handover record
 - `crates/actions/tests/lead_qualification_handover.rs::handover_makes_no_outbound_send` — LEAD-HAND.4
 - `crates/actions/tests/lead_qualification_handover.rs::lead_handover_is_tenant_isolated` — LEAD-HAND.5
 - `crates/actions/tests/lead_qualification_handover.rs::capture_records_consent` — LEAD-HAND.6
+- `crates/actions/tests/website_prospects.rs::a_handed_over_prospect_becomes_a_sales_opportunity` — LEADOPP.1
+- `crates/actions/tests/website_prospects.rs::a_conversation_handover_opens_the_same_sales_path` — LEADOPP.2
+- `crates/actions/tests/website_prospects.rs::a_refused_handover_leaves_no_typed_lead` — LEADOPP.3
+- `crates/actions/tests/website_prospects.rs::repeated_and_concurrent_handovers_write_one_typed_lead` — LEADOPP.4
+- `crates/actions/tests/website_prospects.rs::a_repeat_completes_a_handover_made_before_the_typed_lead` — LEADOPP.5
+- `crates/actions/tests/website_prospects.rs::another_tenant_cannot_hand_over_or_open_an_opportunity` — LEADOPP.6
+- `crates/actions/tests/website_prospects.rs::a_removed_enquiry_leaves_no_address_in_the_crm` — LEADOPP.7
 
 ## Status and evidence
 
