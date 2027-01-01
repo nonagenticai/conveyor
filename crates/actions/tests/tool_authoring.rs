@@ -8,7 +8,8 @@
 //! Scenario names are the issue's `Verify:` targets, one test each.
 
 use crate::agent_autonomy::{
-    CHANGES_TO_THE_SETTING, agent_account, change_the_setting, decide, restore_the_setting,
+    CHANGES_TO_THE_SETTING, agent_account, auto_policy, change_the_setting, decide,
+    restore_the_setting,
 };
 use crate::support;
 
@@ -1876,7 +1877,69 @@ async fn a_persons_decision_publishes_a_tool_after_every_change_of_the_setting()
     }
 }
 
+/// While the publication of tools is given to an agent role, or waived, a destructive tool is not
+/// published, on an agent's decision or on a person's. Once the gate is a person's again, it is
+/// published on a person's decision and not on an agent's.
+/// @verify=AUTONOMY.18
+#[tokio::test]
+async fn a_destructive_tool_is_not_published_while_its_gate_is_an_agent_roles_or_waived() {
+    let fixture = Fixture::new().await;
+    let stub = Stub::start().await;
+    let seeded = support::seed(&fixture.pg, "dev-a", "alice", "Alice").await;
+    let (agent, _) = agent_account(&fixture.pg, &seeded, "role-agent").await;
+    let person = support::reviewer_id(&fixture.pg).await;
+    let call = fixture.draft_at_its_gate("purge", true, &stub.base).await;
+    let gate = Uuid::parse_str(call["approval_id"].as_str().expect("gate")).expect("uuid");
+
+    for waived in [false, true] {
+        if waived {
+            auto_policy(
+                &fixture.pg,
+                &seeded,
+                "tools.publish",
+                store::approval_policy::ApprovalRequirement::Waived,
+                store::approval_policy::SelfApproval::Forbidden,
+            )
+            .await;
+        } else {
+            restore_the_setting(&fixture.pg, &seeded, "tools.publish").await;
+        }
+        for decision in [(agent, "agent"), (person, "human")] {
+            let what = format!("waived: {waived}, {decision:?}");
+            fixture.approved_by(gate, 1, &[decision]).await;
+            let (status, refused) = fixture
+                .invoke("tools.publish", "dev:alice", call.clone())
+                .await;
+            assert_eq!(status, 422, "{what}: {refused}");
+            assert_eq!(refused["type"], "approver_required", "{what}: {refused}");
+            assert_eq!(fixture.toolkit_rows("purge").await, 0, "{what}");
+        }
+    }
+
+    change_the_setting(
+        &fixture.pg,
+        &seeded,
+        "tools.publish",
+        "the gate is a person's again",
+    )
+    .await;
+    fixture.approved_by(gate, 1, &[(agent, "agent")]).await;
+    let (status, refused) = fixture
+        .invoke("tools.publish", "dev:alice", call.clone())
+        .await;
+    assert_eq!(status, 403, "an agent's decision: {refused}");
+    assert_eq!(refused["type"], "human_decision_required", "{refused}");
+    assert_eq!(fixture.toolkit_rows("purge").await, 0);
+
+    fixture.approved_by(gate, 1, &[(person, "human")]).await;
+    let (status, published) = fixture.invoke("tools.publish", "dev:alice", call).await;
+    assert_eq!(status, 200, "a person's decision: {published}");
+    assert_eq!(published["outcome"], "published", "{published}");
+    assert_eq!(fixture.toolkit_rows("purge").await, 1);
+}
+
 /// A destructive tool is published on the decisions of as many persons as its approval needs.
+/// @verify=AUTONOMY.18
 #[tokio::test]
 async fn a_destructive_tool_is_published_on_persons_decisions() {
     let fixture = Fixture::new().await;

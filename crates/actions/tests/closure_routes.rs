@@ -134,6 +134,7 @@ async fn no_writer_opens_a_closure_gate_without_its_asset() {
 
 /// A review outcome is recorded already decided. None is recorded on a closure gate.
 /// @verify=CLOSUREROUTE.3
+/// @verify=AUTONOMY.17
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_review_outcome_is_not_a_closure_decision() {
     let (pg, running, seeded) = fixture().await;

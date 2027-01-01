@@ -5,6 +5,7 @@
 //! `conveyor-approver` for exactly that. `ActionCaller::new_as` selects the actor and refuses one
 //! that is not an active member; this pins both halves down on the real engine.
 
+use crate::card_spec_refusal::{dev_state, spawn_http};
 use crate::common;
 
 use conveyor_server::admin::action::{ActionCaller, CallError};
@@ -270,4 +271,101 @@ async fn human_as_decides_a_closure_gate_and_records_its_route() {
     );
     assert_eq!(via["admin_command"], true, "{via}");
     assert_eq!(via["on_behalf_of"], member.to_string(), "{via}");
+}
+
+/// The tenant's policy row for a closure, as stored.
+async fn closure_policy(
+    db: &common::TestDb,
+    tenant: conveyor_domain::TenantId,
+) -> Option<serde_json::Value> {
+    sqlx::query_scalar(
+        "SELECT to_jsonb(p) FROM approval_policy p WHERE p.tenant_id = $1 AND p.action = 'closure'",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_optional(&db.super_pool)
+    .await
+    .expect("read the stored policy")
+}
+
+/// The admin command acts for a person. It neither gives a gate to an agent role nor takes it back,
+/// and the setting stays as it was. The same person does both in their own session.
+/// @verify=AUTONOMY.15
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_person_gives_a_gate_to_an_agent_role_in_their_own_session() {
+    let db = common::TestDb::fresh().await;
+    conveyor_server::seed::dev(&db.owner)
+        .await
+        .expect("seed dev");
+    let tenant = store::tenants::id_by_slug(&db.super_pool, "dev-a")
+        .await
+        .expect("look up the tenant")
+        .expect("the tenant exists");
+    let person: uuid::Uuid =
+        sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = 'dev:alice'")
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("the person");
+    let command = ActionCaller::human_as(&db.super_pool, tenant, "conveyor", Some(person))
+        .await
+        .expect("the command acts for the person");
+    let base = spawn_http(dev_state(&db).await).await;
+
+    let policy = |gate: &str, role: Option<&str>| match role {
+        Some(role) => serde_json::json!({
+            "action": gate, "approval": "required", "self_approval": "forbidden",
+            "approver_kind": "agent", "conditions": {"agent_role": role},
+        }),
+        None => serde_json::json!({
+            "action": gate, "approval": "required", "self_approval": "forbidden",
+            "approver_kind": "human",
+        }),
+    };
+    let in_their_session = async |role: Option<&str>| {
+        let response = reqwest::Client::new()
+            .post(format!(
+                "{base}/api/actions/approval_policies.set/invocations"
+            ))
+            .header("authorization", "Bearer dev:alice")
+            .json(&serde_json::json!({"input": policy("closure", role)}))
+            .send()
+            .await
+            .expect("the person's own call");
+        let status = response.status().as_u16();
+        let body = response.text().await.expect("the answer");
+        assert_eq!(status, 200, "{role:?}: {body}");
+    };
+    let refused_by_the_command = async |what: &str, role: Option<&str>| {
+        let before = closure_policy(&db, tenant).await;
+        let answer = command
+            .call("approval_policies.set", policy("closure", role), None)
+            .await;
+        assert!(
+            matches!(&answer, Err(CallError::Action { status: 403, detail, .. })
+                if detail.contains("in their own session")),
+            "{what}: {:?}",
+            answer.map_err(|error| error.to_string()),
+        );
+        assert_eq!(closure_policy(&db, tenant).await, before, "{what}");
+    };
+
+    // The command does set a policy that leaves its gate with a person.
+    command
+        .call("approval_policies.set", policy("baseline", None), None)
+        .await
+        .expect("a policy that names a person");
+
+    assert_eq!(closure_policy(&db, tenant).await, None);
+    refused_by_the_command("giving the gate", Some("quality")).await;
+
+    in_their_session(Some("quality")).await;
+    let given = closure_policy(&db, tenant).await.expect("the setting");
+    assert_eq!(given["approver_kind"], "agent", "{given}");
+    assert_eq!(given["conditions"]["agent_role"], "quality", "{given}");
+
+    refused_by_the_command("taking the gate back", None).await;
+    refused_by_the_command("giving the gate to another role", Some("release")).await;
+
+    in_their_session(None).await;
+    let taken_back = closure_policy(&db, tenant).await.expect("the setting");
+    assert_eq!(taken_back["approver_kind"], "human", "{taken_back}");
 }

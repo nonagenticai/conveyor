@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use tokio::net::TcpListener;
 use uuid::Uuid;
 
-async fn dev_state(db: &common::TestDb) -> AppState {
+pub(crate) async fn dev_state(db: &common::TestDb) -> AppState {
     let runtime_url = db.runtime_url.clone();
     let config = Config::from_lookup(|key| match key {
         "CONVEYOR_DEV_AUTH" => Some("1".to_owned()),
@@ -48,7 +48,7 @@ async fn dev_state(db: &common::TestDb) -> AppState {
     }
 }
 
-async fn spawn_http(state: AppState) -> String {
+pub(crate) async fn spawn_http(state: AppState) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let addr = listener.local_addr().expect("addr");
     tokio::spawn(async move {

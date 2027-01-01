@@ -1549,6 +1549,7 @@ async fn the_owner_of_a_procedure_does_not_decide_its_publication() {
 
 /// On every other gate kind that can be given to an agent role, the record of the gate's own
 /// subject names its maker, and that agent does not decide.
+/// @verify=AUTONOMY.12
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_recorded_maker_of_a_gates_subject_does_not_decide() {
     let (pg, running, seeded) = fixture().await;
@@ -1754,6 +1755,7 @@ async fn a_gate_outside_the_list_is_not_given_to_an_agent_role() {
 
 /// The engine and `approval_policies.set` know the same gates: each one on the list is accepted by
 /// the action, and the engine refuses every other action of the registry and every other name.
+/// @verify=AUTONOMY.10
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_engine_and_the_action_give_away_the_same_gates() {
     let (pg, running, seeded) = fixture().await;
@@ -1787,6 +1789,7 @@ async fn the_engine_and_the_action_give_away_the_same_gates() {
 
 /// Two of these gates have no record that shows the checks of the commit they judge, and what reads
 /// the third counts a person's decision only: the setting is refused, and says why.
+/// @verify=AUTONOMY.10
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_setting_that_its_gate_would_ignore_is_refused() {
     let (pg, running, seeded) = fixture().await;
@@ -1812,6 +1815,7 @@ async fn a_setting_that_its_gate_would_ignore_is_refused() {
 
 /// A waiver does not take the place of a person's decision on a gate that stays with a person:
 /// it is not saved, and one that is stored admits nothing.
+/// @verify=AUTONOMY.16
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_waiver_does_not_replace_a_persons_decision() {
     let (pg, running, seeded) = fixture().await;
@@ -1856,8 +1860,33 @@ async fn a_waiver_does_not_replace_a_persons_decision() {
     }
 }
 
+/// A person's waiver of a rule on such a gate is not the decision on it: the action that names it as
+/// its approval is refused.
+/// @verify=AUTONOMY.16
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_persons_waived_rule_does_not_replace_the_decision_on_the_gate() {
+    let (_pg, running, _seeded) = fixture().await;
+    for (action, input) in [
+        (
+            "custom_fields.clear_value",
+            json!({"card_id": Uuid::now_v7(), "custom_field_id": Uuid::now_v7()}),
+        ),
+        ("documents.delete", json!({"id": Uuid::now_v7()})),
+    ] {
+        let (status, body) = waive(&running, REVIEWER, action, None).await;
+        assert!(matches!(status, 200 | 201), "{action}: {status} {body}");
+        let waived: Uuid = text(output(&body), "approval_id").parse().expect("a uuid");
+        let (status, body) = running
+            .invoke_approved(action, TOKEN, input, None, waived)
+            .await;
+        assert_eq!(status, 403, "{action} on the waived rule: {body}");
+        assert_eq!(body["type"], "approval_wrong_target", "{action}: {body}");
+    }
+}
+
 /// The same holds for a call through the tool broker, whose waiver is one for all destructive
 /// tools: it does not cover a tool whose own action stays with a person.
+/// @verify=AUTONOMY.16
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_tool_waiver_does_not_replace_a_persons_decision() {
     let (pg, running, seeded) = fixture().await;
@@ -2721,6 +2750,7 @@ async fn a_closing_gate_given_to_an_agent_role_is_approved_and_rejected_by_it() 
 
 /// An agent role decides a closing gate only when the record names a maker of the work besides who
 /// asked for it and who owns the closure asset. The refusal says that, and a person decides.
+/// @verify=AUTONOMY.12
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_closing_gate_whose_record_names_no_maker_is_a_persons() {
     let (pg, running, seeded) = fixture().await;
@@ -3010,6 +3040,7 @@ async fn a_setting_does_not_change_while_a_decision_relies_on_it() {
 
 /// An agent's decision on the closure gate, or on the approval the close names, carries the close
 /// only while the tenant gives that gate to the role the agent judged as.
+/// @verify=AUTONOMY.13
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_close_relies_on_an_agents_decision_while_its_setting_stands() {
     for (gate_name, refused, code) in [
@@ -3415,6 +3446,7 @@ async fn charter_approved_by_an_agent(
 
 /// A charter gate that names no charter has its first effect when the project is planned, so an
 /// agent's decision on it counts there only while its setting stands.
+/// @verify=AUTONOMY.13
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn planning_relies_on_an_agents_charter_decision_while_its_setting_stands() {
     let (pg, running, seeded) = fixture().await;
@@ -3498,6 +3530,7 @@ async fn a_new_charter_can_be_asked_for_when_the_decision_no_longer_counts() {
 
 /// The approval of a charter, a baseline and a compliance exception takes effect at the decision.
 /// What it approved stays approved after every change of the setting.
+/// @verify=AUTONOMY.13
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn what_took_effect_at_the_decision_stays_after_every_change() {
     let (pg, running, seeded) = fixture().await;
@@ -3711,7 +3744,8 @@ async fn waiver_is_a_persons(
     assert_eq!(stored_outcomes(pg).await, before, "{gate:?} by {login}");
 }
 
-/// The waiver is recorded as an approved outcome of this kind of decider, under the name given.
+/// The waiver is recorded as an approved outcome of this account and this kind of decider, under the
+/// name given.
 async fn waiver_is_recorded(
     pg: &support::Pg,
     running: &support::Running,
@@ -3731,6 +3765,16 @@ async fn waiver_is_recorded(
     let rows = decision_rows(pg, approval).await;
     assert_eq!(rows.len(), 1, "{gate:?} by {login}: {rows:?}");
     assert_eq!(rows[0]["decided_by_kind"], kind, "{gate:?} by {login}");
+    let account: Uuid = sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = $1")
+        .bind(login)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the account that waived the rule");
+    assert_eq!(
+        rows[0]["approver_id"],
+        account.to_string(),
+        "{gate:?} by {login}"
+    );
 }
 
 /// A machine of the engine, such as a job or the agent of a run, waives the rule `C1` on `gate`.
@@ -3769,6 +3813,7 @@ async fn waive_as_a_machine(
 
 /// A waiver on a governed gate is a person's: an agent, a service and an account that an agent
 /// operates are referred to `approvals.decide`, and a person's waiver is recorded.
+/// @verify=AUTONOMY.17
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_person_waives_a_rule_of_a_governed_gate() {
     let (pg, running, seeded) = fixture().await;
@@ -3902,6 +3947,7 @@ async fn a_gate_that_is_read_by_name_is_governed() {
 
 /// The transport counts too: a job or the agent of a run waives no rule of a governed gate, also
 /// when it acts for a person's account.
+/// @verify=AUTONOMY.17
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_job_or_a_run_waives_no_rule_of_a_governed_gate() {
     let (pg, _running, seeded) = fixture().await;
