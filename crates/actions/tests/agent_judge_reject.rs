@@ -991,12 +991,16 @@ struct LeftOut {
 impl LeftOut {
     /// `first_pass_fails` puts the write in a pass the step's output does not list.
     async fn run(action: &str, with_sop: bool, on_result: &str, first_pass_fails: bool) -> Self {
-        Self::run_after_brokered(None, action, with_sop, on_result, first_pass_fails).await
+        Self::run_after(&[], action, with_sop, on_result, first_pass_fails).await
     }
 
-    /// The same, after an earlier pass whose brokered call ran `handler`.
-    async fn run_after_brokered(
-        handler: Option<&str>,
+    /// A step that only reads in its last pass, after an earlier pass that left `records`.
+    async fn after(records: &[AttemptToolCall], with_sop: bool) -> Self {
+        Self::run_after(records, "cards.get", with_sop, "retry", false).await
+    }
+
+    async fn run_after(
+        records: &[AttemptToolCall],
         action: &str,
         with_sop: bool,
         on_result: &str,
@@ -1045,8 +1049,8 @@ impl LeftOut {
             .rows_affected();
             assert_eq!(cleared, 1, "the process has one step");
         }
-        if let Some(handler) = handler {
-            ledger_brokered_call(&pg, &seeded, &run, handler).await;
+        for call in records {
+            record_call(&pg, &seeded, &run, call).await;
         }
         if first_pass_fails {
             let failure = conveyor_actions::process::step::execute_step(
@@ -1135,89 +1139,182 @@ impl LeftOut {
     }
 }
 
-/// #4592 — a step that wrote and left out a section fails its run: its answer is not accepted and
-/// the write is not repeated, whatever the step's `on_result` says and with or without an SOP.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_step_that_wrote_and_left_out_a_section_fails_without_a_rerun() {
-    for with_sop in [true, false] {
-        for on_result in ["retry", "continue"] {
-            let case = format!("sop {with_sop}, on_result {on_result}");
-            let left_out = LeftOut::run("cards.comment", with_sop, on_result, false).await;
-            let comments = left_out.successful_calls("cards.comment").await;
-            assert_eq!(comments, 1, "{case}");
-            left_out.assert_final(&case).await;
-        }
-    }
-}
+/// One test with an SOP and one without, so that each has its own result.
+macro_rules! with_and_without_an_sop {
+    ($($(#[$doc:meta])* $name:ident($sop:ident) $check:block)*) => {$(
+        $(#[$doc])*
+        mod $name {
+            use super::*;
 
-/// #4592 — the same when the write is in an earlier pass, which the step's output does not list.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_section_left_out_after_an_earlier_pass_wrote_fails_without_a_rerun() {
-    for with_sop in [true, false] {
-        let case = format!("sop {with_sop}");
-        let left_out = LeftOut::run("cards.comment", with_sop, "retry", true).await;
-        let last_pass: Value = sqlx::query_scalar(
-            "SELECT COALESCE(output->'tool_calls', 'null') FROM run_step
-              WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
-        )
-        .bind(left_out.seeded.tenant_id)
-        .bind(Uuid::parse_str(&left_out.run).expect("run id"))
-        .fetch_one(&left_out.pg.super_pool)
-        .await
-        .expect("the recorded calls");
-        // Without an SOP a failed attempt keeps no output.
-        if with_sop {
-            assert_eq!(last_pass[0]["is_error"], json!(true), "{last_pass}");
-        }
-        let comments = left_out.successful_calls("cards.comment").await;
-        assert_eq!(comments, 1, "{case}");
-        left_out.assert_final(&case).await;
-    }
-}
+            #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+            async fn with_an_sop() {
+                let $sop = true;
+                $check
+            }
 
-/// #4592 — a step that only read is still rerun when it leaves out a section.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_step_that_wrote_nothing_is_rerun_for_a_section_it_left_out() {
-    for with_sop in [true, false] {
-        let case = format!("sop {with_sop}");
-        let left_out = LeftOut::run("cards.get", with_sop, "retry", false).await;
-        assert_eq!(left_out.successful_calls("cards.get").await, 1, "{case}");
-        left_out.assert_rerun(&case).await;
-    }
-}
-
-/// #4592 — a brokered call that is known to only read does not stop the rerun; a brokered write
-/// does, and so does an authored tool, although its author declared it `read`.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_brokered_call_stops_the_rerun_unless_it_is_known_to_only_read() {
-    for with_sop in [true, false] {
-        for (handler, rerun) in [
-            ("coding_workspaces.read", true),
-            ("coding_workspaces.apply", false),
-            ("tools.dispatch", false),
-        ] {
-            let case = format!("sop {with_sop}, {handler}");
-            let left_out =
-                LeftOut::run_after_brokered(Some(handler), "cards.get", with_sop, "retry", false)
-                    .await;
-            if rerun {
-                left_out.assert_rerun(&case).await;
-            } else {
-                left_out.assert_final(&case).await;
+            #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+            async fn without_an_sop() {
+                let $sop = false;
+                $check
             }
         }
+    )*};
+}
+
+/// The attempt wrote, and its answer lacks a section.
+async fn final_after_a_write(with_sop: bool, on_result: &str) {
+    let left_out = LeftOut::run("cards.comment", with_sop, on_result, false).await;
+    assert_eq!(left_out.successful_calls("cards.comment").await, 1);
+    left_out.assert_final(on_result).await;
+}
+
+/// The attempt wrote in an earlier pass, which the step's output does not list.
+async fn final_after_an_earlier_pass_wrote(with_sop: bool) {
+    let left_out = LeftOut::run("cards.comment", with_sop, "retry", true).await;
+    let last_pass: Value = sqlx::query_scalar(
+        "SELECT COALESCE(output->'tool_calls', 'null') FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+    )
+    .bind(left_out.seeded.tenant_id)
+    .bind(Uuid::parse_str(&left_out.run).expect("run id"))
+    .fetch_one(&left_out.pg.super_pool)
+    .await
+    .expect("the recorded calls");
+    // Without an SOP a failed attempt keeps no output.
+    if with_sop {
+        assert_eq!(last_pass[0]["is_error"], json!(true), "{last_pass}");
+    }
+    assert_eq!(left_out.successful_calls("cards.comment").await, 1);
+    left_out.assert_final("an earlier pass wrote").await;
+}
+
+async fn final_after(with_sop: bool, records: &[AttemptToolCall]) {
+    let left_out = LeftOut::after(records, with_sop).await;
+    left_out.assert_final(&format!("{records:?}")).await;
+}
+
+async fn rerun_after(with_sop: bool, records: &[AttemptToolCall]) {
+    let left_out = LeftOut::after(records, with_sop).await;
+    left_out.assert_rerun(&format!("{records:?}")).await;
+}
+
+with_and_without_an_sop! {
+    /// #4592 — a step that wrote and left out a section fails its run: its answer is not accepted
+    /// and the write is not repeated.
+    a_step_that_wrote_and_left_out_a_section_fails_without_a_rerun(sop) {
+        final_after_a_write(sop, "retry").await;
+    }
+
+    /// #4592 — the same when the step says `continue`.
+    a_step_that_wrote_does_not_continue_without_its_section(sop) {
+        final_after_a_write(sop, "continue").await;
+    }
+
+    /// #4592 — the same when the write is in an earlier pass.
+    a_section_left_out_after_an_earlier_pass_wrote_fails_without_a_rerun(sop) {
+        final_after_an_earlier_pass_wrote(sop).await;
+    }
+
+    /// #4592 — a brokered write.
+    a_brokered_write_stops_the_rerun(sop) {
+        final_after(sop, &[brokered("coding_workspaces.apply", "ok", 200, None)]).await;
+    }
+
+    /// #4592 — an authored tool, although its author declared it `read`.
+    an_authored_tool_stops_the_rerun(sop) {
+        final_after(sop, &[brokered("tools.dispatch", "ok", 200, None)]).await;
+    }
+
+    /// #4592 — a brokered write that timed out may have been carried out.
+    a_brokered_write_that_timed_out_stops_the_rerun(sop) {
+        let timed_out = Some("action-timeout");
+        final_after(sop, &[
+            brokered("coding_workspaces.apply", "backend_error", 504, timed_out),
+            direct("coding_workspaces.apply", "timeout"),
+        ])
+        .await;
+    }
+
+    /// #4592 — so may an authored write whose connection was lost.
+    an_authored_write_whose_connection_was_lost_stops_the_rerun(sop) {
+        let lost = Some("tool_backend_error");
+        final_after(sop, &[brokered("tools.dispatch", "backend_error", 502, lost)]).await;
+    }
+
+    /// #4592 — a failed internal write that is not known to roll back whole.
+    a_failed_internal_write_that_may_not_roll_back_stops_the_rerun(sop) {
+        final_after(sop, &[direct("development_projects.pr_open", "error")]).await;
+    }
+
+    /// #4592 — a step that only read is still rerun when it leaves out a section.
+    a_step_that_wrote_nothing_is_rerun_for_a_section_it_left_out(sop) {
+        let left_out = LeftOut::after(&[], sop).await;
+        assert_eq!(left_out.successful_calls("cards.get").await, 1);
+        left_out.assert_rerun("only read").await;
+    }
+
+    /// #4592 — a brokered read.
+    a_brokered_read_allows_the_rerun(sop) {
+        rerun_after(sop, &[brokered("coding_workspaces.read", "ok", 200, None)]).await;
+    }
+
+    /// #4592 — a brokered write without an address was never sent; the action behind the tool
+    /// leaves its own `error` row.
+    a_call_refused_before_it_was_sent_allows_the_rerun(sop) {
+        let unsent = Some("unconfigured");
+        rerun_after(sop, &[
+            brokered("coding_workspaces.apply", "backend_error", 503, unsent),
+            direct("coding_workspaces.apply", "error"),
+        ])
+        .await;
+    }
+
+    /// #4592 — a failed internal write that is rolled back whole.
+    a_rolled_back_internal_write_allows_the_rerun(sop) {
+        rerun_after(sop, &[direct("cards.comment", "error")]).await;
+    }
+
+    /// #4592 — a failed read.
+    a_failed_read_allows_the_rerun(sop) {
+        rerun_after(sop, &[direct("coding_workspaces.read", "timeout")]).await;
+    }
+
+    /// #4592 — a failed triage leaves at most a decision that nothing acts on, so repeating it
+    /// does no harm.
+    a_failed_triage_allows_the_rerun(sop) {
+        rerun_after(sop, &[direct("coach.triage", "error")]).await;
     }
 }
 
-/// Ledger one successful brokered call, by a tool that runs `handler`, on the run's first attempt.
-/// The tool row declares `read` every time, as an authored tool does when its author names no
-/// effect: the decision must not rest on that column.
-async fn ledger_brokered_call(
+/// Record one call of an earlier pass on the run's first attempt, as the engine or the broker does.
+/// A brokered call's tool row declares `read` every time, as an authored tool does when its author
+/// names no effect: the decision must not rest on that column.
+async fn record_call(
     pg: &support::Pg,
     seeded: &support::Seeded,
     run: &str,
-    handler: &str,
+    call: &AttemptToolCall,
 ) {
+    let run = Uuid::parse_str(run).expect("run id");
+    let Some(handler) = call.handler.as_deref() else {
+        sqlx::query(
+            "INSERT INTO action_invocation
+                 (tenant_id, action, input_hash, idempotency_key, outcome, trace_id)
+             VALUES ($1, $2, 'hash', $3, $4, $5)",
+        )
+        .bind(seeded.tenant_id)
+        .bind(&call.name)
+        .bind(format!(
+            "{}:tool0",
+            conveyor_store::process::process_step_idempotency_key(run, 1, 1)
+        ))
+        .bind(&call.outcome)
+        .bind(format!("run:{run}"))
+        .execute(&pg.super_pool)
+        .await
+        .expect("record the call");
+        return;
+    };
     let toolkit: Uuid = sqlx::query_scalar(
         "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, owner, status)
          VALUES ($1, 'vendor', 1, 'Vendor toolkit', 'vendor', 'platform', 'published')
@@ -1242,15 +1339,19 @@ async fn ledger_brokered_call(
     let ledgered = sqlx::query(
         "INSERT INTO tool_call
              (tenant_id, run_id, run_step_id, tool_id, tool_key, toolkit_key, toolkit_version,
-              input_hash, status, latency_ms)
-         SELECT tenant_id, run_id, id, $3, 'vendor.orders.list', 'vendor', 1, $4, 'ok', 1
+              input_hash, status, http_status, error_class, latency_ms)
+         SELECT tenant_id, run_id, id, $3, $5, 'vendor', 1, $4, $6, $7, $8, 1
            FROM run_step
           WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
     )
     .bind(seeded.tenant_id)
-    .bind(Uuid::parse_str(run).expect("run id"))
+    .bind(run)
     .bind(tool)
     .bind("b".repeat(64))
+    .bind(&call.name)
+    .bind(&call.outcome)
+    .bind(call.http_status)
+    .bind(&call.error_class)
     .execute(&pg.super_pool)
     .await
     .expect("ledger the brokered call")
