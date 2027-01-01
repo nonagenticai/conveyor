@@ -2062,9 +2062,10 @@ async fn a_rejected_change_is_reworked_with_the_reviewers_reason() {
 
     // The first attempt's evidence is still there, beside the second's.
     let heads: Vec<(String, Option<String>)> = sqlx::query_as(
-        "SELECT step, COALESCE(evidence->>'head_sha', evidence->>'sha') FROM development_step
-          WHERE tenant_id = $1 AND step IN ('branch', 'pull_request', 'ci')
-          ORDER BY step, created_at",
+        "SELECT split_part(step, '@', 1), COALESCE(evidence->>'head_sha', evidence->>'sha')
+           FROM development_step
+          WHERE tenant_id = $1 AND split_part(step, '@', 1) IN ('branch', 'pull_request', 'ci')
+          ORDER BY 1, created_at",
     )
     .bind(a.h.seeded.tenant_id)
     .fetch_all(&a.h.pg.super_pool)
@@ -2228,6 +2229,58 @@ async fn an_undo_is_a_new_commit_with_the_accepted_files() {
         assert_eq!(class.as_deref(), Some("delivery_undo_refused"));
         assert_eq!(a.calls("commits_create_file_changes").len(), 2);
     }
+}
+
+/// @verify=AUTHOR.30
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_undo_is_never_proof_of_what_it_removed() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+    let proves = async |run: Uuid| {
+        let mut tx = conveyor_store::begin_scoped(&a.h.pg.owner, a.h.seeded.tenant)
+            .await
+            .expect("scope the evidence read");
+        let verified = conveyor_store::work_package_spec::evidence_on_card_tx(
+            &mut tx,
+            a.h.seeded.tenant,
+            Uuid::parse_str(&a.h.card).expect("a card id"),
+            "one-spec-per-card",
+            Some(run),
+            None,
+            None,
+        )
+        .await
+        .expect("judge the evidence");
+        tx.commit().await.expect("commit");
+        verified
+    };
+    a.script([write("src/two.rs", "two\n"), done()]);
+    let first = a.start().await;
+    a.reaches_review(first).await;
+    a.reject(first, "Not this way.").await;
+    let undo = a.start_undo(first).await;
+    a.h.execute(undo).await.expect("run.execute");
+    assert_eq!(a.h.run_row(undo).await.0, "succeeded");
+    assert!(!proves(undo).await, "the undo took the code away");
+
+    // The run that delivers the code does count, also when its inputs say that it is no undo.
+    a.script([write("src/two.rs", "two again\n"), done()]);
+    let second = a.start().await;
+    a.reaches_review(second).await;
+    a.h.approve(second, "development_projects.review").await;
+    a.h.execute(second).await.expect("run.execute");
+    a.h.approve(second, "development_projects.merge_gate").await;
+    a.h.execute(second).await.expect("run.execute");
+    assert_eq!(a.h.run_row(second).await.0, "succeeded");
+    assert!(proves(second).await, "the code is there");
+    sqlx::query("UPDATE run SET inputs = $2 WHERE id = $1")
+        .bind(second)
+        .bind(json!({"delivery": {"undo": false}}))
+        .execute(&a.h.pg.super_pool)
+        .await
+        .expect("say that it is no undo");
+    assert!(proves(second).await, "undo: false is no undo");
 }
 
 /// @verify=AUTHOR.25

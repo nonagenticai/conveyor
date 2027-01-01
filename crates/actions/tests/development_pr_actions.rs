@@ -864,9 +864,11 @@ async fn a_second_attempt_adds_its_evidence_and_needs_its_own_approvals() {
         .await
         .expect("scope the step read");
     let rows: Vec<(String, Option<String>)> = sqlx::query_as(
-        "SELECT step, COALESCE(evidence->>'head_sha', evidence->>'sha') FROM development_step
-          WHERE development_project_id = $1 AND step IN ('branch', 'pull_request', 'ci')
-          ORDER BY step, created_at",
+        "SELECT split_part(step, '@', 1), COALESCE(evidence->>'head_sha', evidence->>'sha')
+           FROM development_step
+          WHERE development_project_id = $1
+            AND split_part(step, '@', 1) IN ('branch', 'pull_request', 'ci')
+          ORDER BY 1, created_at",
     )
     .bind(Uuid::parse_str(&dev).expect("a uuid"))
     .fetch_all(&mut *tx)
@@ -896,6 +898,259 @@ async fn a_second_attempt_adds_its_evidence_and_needs_its_own_approvals() {
     assert_eq!(seen.len(), 4, "one row per step: {seen:?}");
     assert_eq!(seen[1]["evidence"]["head_sha"], json!(second));
     assert_eq!(seen[2]["evidence"]["sha"], json!(second));
+}
+
+/// Open a gate beside the approved one, as a delivery run does, and reject it. Both decisions then
+/// carry the same time, which says nothing about their order.
+async fn reject_later(fx: &Fixture, person: Uuid, approved: &str) {
+    let approved = Uuid::parse_str(approved).expect("a uuid");
+    let later: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, requested_by, meta, created_at)
+         SELECT tenant_id, project_id, gate, kind, requested_by, meta, created_at
+           FROM approval WHERE id = $1
+         RETURNING id",
+    )
+    .bind(approved)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("open a later gate");
+    ok(
+        &fx.pg,
+        fx.tenant,
+        person,
+        "approvals.decide",
+        json!({"approval_id": later, "decision": "reject", "note": "On second thought, no."}),
+    )
+    .await;
+    sqlx::query(
+        "UPDATE approval_decision
+            SET created_at = (SELECT created_at FROM approval_decision WHERE approval_id = $1)
+          WHERE approval_id = $2",
+    )
+    .bind(approved)
+    .bind(later)
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("two decisions at one moment");
+}
+
+/// @verify=AUTHOR.31
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_later_rejection_of_the_same_commit_outranks_an_earlier_approval() {
+    let _serial = SERIAL.lock().await;
+    let fx = Fixture::new().await;
+    fx.register_repository().await;
+    let (dev, head) = ready_to_merge(&fx, "latest").await;
+    let review = ("development_projects.review_gate", fx.reviewer);
+    let merge = ("development_projects.merge_gate", fx.admin);
+    let approve = async |(action, person): (&str, Uuid)| {
+        let approval = fx.gate(fx.implementer, action, &dev).await;
+        fx.decide(person, &approval).await;
+        approval
+    };
+    let mut approved = [approve(review).await, approve(merge).await];
+    for (at, gate, code) in [
+        (0, review, "review_gate_pending"),
+        (1, merge, "merge_gate_pending"),
+    ] {
+        reject_later(&fx, gate.1, &approved[at]).await;
+        let rejected = fx
+            .merge(fx.admin, &dev, json!({}))
+            .await
+            .expect_err("the last word on this commit is a rejection");
+        assert_eq!(rejected.code, code, "{}", rejected.detail);
+        // Asking again opens a new gate; only a decision after the rejection counts.
+        let again = approve(gate).await;
+        assert_ne!(again, approved[at], "the old approval is not handed out");
+        approved[at] = again;
+    }
+
+    // After a person's rejection the tenant's automatic policy does not decide.
+    let mut tx = store::begin_scoped(&fx.pg.owner, fx.tenant)
+        .await
+        .expect("scope the policy write");
+    store::approval_policy::set(
+        &mut tx,
+        fx.tenant,
+        &store::approval_policy::ApprovalPolicy {
+            action: "development_projects.merge_gate".to_owned(),
+            approval: store::approval_policy::ApprovalRequirement::Required,
+            self_approval: store::approval_policy::SelfApproval::Forbidden,
+            approver_kind: conveyor_domain::development::ApproverKind::Auto,
+            conditions: json!({"consecutive_green_runs": 1, "independent_reviewer": true}),
+            expires_at: Some(chrono::Utc::now() + chrono::Duration::hours(1)),
+            required_decisions: 1,
+        },
+        Some(fx.admin),
+    )
+    .await
+    .expect("record the policy");
+    tx.commit().await.expect("commit");
+    reject_later(&fx, fx.admin, &approved[1]).await;
+    let asked = ok(
+        &fx.pg,
+        fx.tenant,
+        fx.implementer,
+        "development_projects.merge_gate",
+        json!({"development_project_id": dev}),
+    )
+    .await;
+    assert_eq!(asked["status"], json!("pending"), "{asked}");
+    assert_eq!(asked["auto_merge"], json!(false), "{asked}");
+    let merge_step = refused(
+        &fx.pg,
+        fx.tenant,
+        fx.implementer,
+        "development_projects.record_step",
+        json!({"development_project_id": dev, "step": "merge", "evidence": {"merge_sha": head}}),
+    )
+    .await;
+    assert_eq!(merge_step.code, "merge_gate_pending");
+    assert!(fx.stub.seen().is_empty(), "no merge reached the gateway");
+
+    fx.decide(fx.admin, asked["approval_id"].as_str().expect("an id"))
+        .await;
+    fx.stub.reply(
+        StatusCode::OK,
+        json!({"merged": true, "sha": head_sha(), "message": "merged"}),
+    );
+    let (status, output) = fx
+        .merge(fx.admin, &dev, json!({}))
+        .await
+        .expect("the latest decision is an approval");
+    assert_eq!(status, 200, "{output}");
+    assert_eq!(output["head_sha"], json!(head));
+}
+
+/// A file of this repository, by its path from the root.
+fn repository_file(path: &str) -> String {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    std::fs::read_to_string(root.join(path)).unwrap_or_else(|error| panic!("read {path}: {error}"))
+}
+
+/// The previous release runs beside the new one during a rollout, and alone after a rollback. Its
+/// own statements are used here: it reads a step by its plain name, in any order.
+///
+/// @verify=AUTHOR.32
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_previous_release_cannot_pair_two_attempts() {
+    const MIGRATION: &str = "migrations/0346_development_step_per_commit.sql";
+    const UNDO: &str = "scripts/undo-0346-development-step.sql";
+    let _serial = SERIAL.lock().await;
+    let fx = Fixture::new().await;
+    fx.register_repository().await;
+    let (dev, first) = ready_to_merge(&fx, "two-versions").await;
+    let id = Uuid::parse_str(&dev).expect("a uuid");
+    let old_reads = async |step: &str, key: &str| -> Vec<String> {
+        sqlx::query_scalar(
+            "SELECT evidence->>$3 FROM development_step
+              WHERE development_project_id = $1 AND step = $2",
+        )
+        .bind(id)
+        .bind(step)
+        .bind(key)
+        .fetch_all(&fx.pg.super_pool)
+        .await
+        .expect("read as the previous release does")
+    };
+    let old_writes = async |step: &str, evidence: Value| {
+        sqlx::query(
+            "INSERT INTO development_step (tenant_id, development_project_id, step, evidence)
+             VALUES ($1, $2, $3, $4)",
+        )
+        .bind(fx.tenant.as_uuid())
+        .bind(id)
+        .bind(step)
+        .bind(evidence)
+        .execute(&fx.pg.super_pool)
+        .await
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+    };
+    let approve = async || {
+        for (gate, person) in [
+            ("development_projects.review_gate", fx.reviewer),
+            ("development_projects.merge_gate", fx.admin),
+        ] {
+            let approval = fx.gate(fx.implementer, gate, &dev).await;
+            fx.decide(person, &approval).await;
+        }
+    };
+
+    // The second attempt is recorded and approved.
+    let second = head_sha();
+    let pull = json!({
+        "number": 77,
+        "url": format!("https://github.com/{REPO_SLUG}/pull/77"),
+        "head_sha": second,
+    });
+    fx.record(fx.implementer, &dev, "pull_request", pull).await;
+    let ci = json!({"run_id": "run-second", "sha": second, "verdict": "green"});
+    fx.record(fx.implementer, &dev, "ci", ci).await;
+    approve().await;
+
+    // The previous release still sees the first attempt only, so GitHub refuses its merge of a
+    // head that moved, and it cannot record a merge of its own.
+    assert_eq!(
+        old_reads("pull_request", "head_sha").await,
+        [first.as_str()]
+    );
+    assert_eq!(old_reads("ci", "sha").await, [first.as_str()]);
+    let refused = old_writes("merge", json!({"merge_sha": first}))
+        .await
+        .expect_err("the approval is not about the first commit");
+    assert!(refused.contains("second attempt"), "{refused}");
+
+    // After the merge it finds no merge, so it can neither deploy nor close with the wrong checks.
+    fx.record(fx.implementer, &dev, "merge", json!({"merge_sha": second}))
+        .await;
+    assert!(old_reads("merge", "merge_sha").await.is_empty());
+    let read = ok(
+        &fx.pg,
+        fx.tenant,
+        fx.admin,
+        "development_projects.get",
+        json!({"development_project_id": dev}),
+    )
+    .await;
+    let steps: Vec<&str> = read["steps"]
+        .as_array()
+        .expect("the steps")
+        .iter()
+        .map(|step| step["step"].as_str().expect("a name"))
+        .collect();
+    assert_eq!(steps, ["branch", "pull_request", "ci", "merge"]);
+
+    // The undo says loudly that a second attempt exists, and changes nothing.
+    let undo = repository_file(UNDO);
+    let mut tx = fx.pg.super_pool.begin().await.expect("begin");
+    let refused = sqlx::raw_sql(sqlx::AssertSqlSafe(undo.clone()))
+        .execute(&mut *tx)
+        .await
+        .expect_err("a second attempt exists")
+        .to_string();
+    tx.rollback().await.expect("rollback");
+    assert!(refused.contains("second attempt"), "{refused}");
+
+    // Without one it restores the previous schema, and the migration can be applied again.
+    let clean = Fixture::new().await;
+    let migration = repository_file(MIGRATION);
+    let mut tx = clean.pg.super_pool.begin().await.expect("begin");
+    sqlx::raw_sql(sqlx::AssertSqlSafe(undo))
+        .execute(&mut *tx)
+        .await
+        .expect("nothing stands in the way");
+    let applied: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM _sqlx_migrations WHERE version = 346")
+            .fetch_one(&mut *tx)
+            .await
+            .expect("read the ledger");
+    assert_eq!(applied, 0);
+    sqlx::raw_sql(sqlx::AssertSqlSafe(migration))
+        .execute(&mut *tx)
+        .await
+        .expect("apply it again");
+    tx.rollback().await.expect("rollback");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
