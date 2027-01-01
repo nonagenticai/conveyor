@@ -123,26 +123,10 @@ class CapabilityManifestTests(unittest.TestCase):
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         self.assertEqual(receipt.get("project"), KEY)
-        # After the T0 delivery (#4339/#4338) the manifest declares the full behavioural
-        # check set, so the regenerated receipt is honestly red while the project's P2 gaps
-        # stay open; the capability gate (P1) is the check that passes.
+        self.assertEqual(receipt.get("verdict"), "green")
+        self.assertEqual(receipt.get("failures"), [])
         passed = {r["id"]: r["result"] for r in receipt.get("checks", [])}
         self.assertEqual(passed.get("BLOG-PROGRAMME-capability-gate"), "pass")
-        failing = [r["id"] for r in receipt.get("checks", []) if r.get("result") != "pass"]
-        # Exact: a new failure, or one that clears, must be read and re-pinned, never absorbed.
-        # At the 2026-12-30 record (snapshot 8d5494d8dd) the contract, review, WSJF, product,
-        # artefact-standard and rework checks pass; the missing demo credit and the new
-        # baseline outputs with no @verify scenario keep scope-coverage red.
-        self.assertEqual(
-            sorted(failing),
-            [
-                "BLOG-PROGRAMME-demo-credits",
-                "BLOG-PROGRAMME-scope-coverage",
-                "gate",
-            ],
-        )
-        self.assertEqual(receipt.get("verdict"), "red")
-        self.assertEqual(len(receipt.get("failures") or []), len(failing))
 
         verifier = load_verifier()
         required, detail = verifier.gate_problem(
@@ -219,7 +203,6 @@ class StatusTruthTests(unittest.TestCase):
         self.assertFalse(status_rule("active", False, False, gaps_recorded=False))
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
-        passed = {r["id"]: r["result"] for r in receipt.get("checks", [])}
         p1_pass = receipt.get("verdict") == "green"
         gap = json.loads(GAP.read_text(encoding="utf-8"))
         p2_pass = gap.get("state") == "CLOSED"

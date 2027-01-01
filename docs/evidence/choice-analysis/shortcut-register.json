@@ -1,17 +1,6 @@
 {
  "findings": [
   {
-   "detail": "a non-conformant review on contract 01a26100-44bd-70f7-bd43-3d1701600ed8 (live) with no active waiver",
-   "disposition": {
-    "determination": "superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a2c1cb-8cbe-7880-bc06-7a7a6025ac60 (#1476)",
-    "kind": "determination"
-   },
-   "id": "anomaly:non_conformant:01a2c1cb-8cbe-7880-bc06-7a7a6025ac60",
-   "kind": "record",
-   "severity": "P1",
-   "subject": "01a260f9-567f-7bf9-a803-d62df315f434"
-  },
-  {
    "detail": "a non-conformant review on contract 01a2028d-942b-759a-ad59-ab9c38629977 (superseded) with no active waiver",
    "disposition": {
     "determination": "superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a27f94-64ba-7b02-aec1-11e1e2fd59fa (#1476)",
@@ -43,6 +32,28 @@
    "kind": "record",
    "severity": "P1",
    "subject": "01a1d039-0d33-7282-b7b0-6dde32c38ab1"
+  },
+  {
+   "detail": "a draft architecture artefact: Requirements Catalog \u2014 T0 Model and contracts (Phase A)",
+   "disposition": {
+    "determination": "recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only",
+    "kind": "determination"
+   },
+   "id": "anomaly:draft_artefact:01a2b157-2b7f-7a0c-9854-8e48bff3e94d",
+   "kind": "record",
+   "severity": "P2",
+   "subject": "01a1d039-0d32-7734-98da-fb7f1e2386c7"
+  },
+  {
+   "detail": "a draft architecture artefact: Requirements Catalog \u2014 T12 One organisation loop (Phase A)",
+   "disposition": {
+    "determination": "recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only",
+    "kind": "determination"
+   },
+   "id": "anomaly:draft_artefact:01a2b154-9a5d-7358-8d88-273994db6f64",
+   "kind": "record",
+   "severity": "P2",
+   "subject": "01a1d039-0d36-7de8-891c-4d3dcf110cf5"
   },
   {
    "detail": "a draft architecture artefact: M2 \u2014 Capability map and coverage partition (matrix)",
@@ -89,15 +100,15 @@
    "subject": "01a260f9-567f-7bf9-a803-d62df315f434"
   },
   {
-   "detail": "a draft architecture artefact: CODING-DRILL \u2014 project context",
+   "detail": "a draft architecture artefact: T19 \u2014 Technology standards",
    "disposition": {
     "determination": "recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only",
     "kind": "determination"
    },
-   "id": "anomaly:draft_artefact:01a2c51d-200e-73fa-97ab-0cb64b43743b",
+   "id": "anomaly:draft_artefact:01a2b155-e591-7739-afc0-5f45dcf01ce0",
    "kind": "record",
    "severity": "P2",
-   "subject": "01a266e5-f94a-7efa-ac45-bea03042b9b0"
+   "subject": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1"
   },
   {
    "detail": "2 tranche reviews for one tranche",
@@ -157,22 +168,21 @@
    "subject": "project-dossier, tranche-summary"
   }
  ],
- "generated_at": "2026-12-31T09:40:06.297557+00:00",
+ "generated_at": "2026-12-28T06:57:53.467849+00:00",
  "metrics": {
-  "compliance_reviews": 204,
-  "documents": 2716,
-  "non_conformant": 4,
-  "projects": 87,
+  "compliance_reviews": 174,
+  "documents": 2261,
+  "non_conformant": 3,
+  "projects": 84,
   "projects_by_status": {
-   "active": 76,
+   "active": 79,
    "archived": 1,
-   "closed": 5,
-   "draft": 1,
-   "paused": 4
+   "draft": 2,
+   "paused": 2
   },
   "tranche_reviews": 18,
   "tranches": 18,
-  "waivers": 1
+  "waivers": 0
  },
  "schema": "conveyor-choice-analysis/v1"
 }

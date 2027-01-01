@@ -87,12 +87,12 @@ SID = sys.argv[2]
 
 PACK = "docs/evidence/rework/T10/2026-12-25-safet-tranches-15-17"
 CLOSURE_PACK = "docs/evidence/rework/T10/2026-12-25-closure-review"
-STUDY_DIR = "docs/evidence/study-snapshot-2026-12-31"
+STUDY_DIR = "docs/evidence/study-snapshot-2026-12-28"
 PIN = "docs/evidence/design-pack-snapshot-pin.json"
 BLOCKER = "docs/evidence/conformance-baseline-blocker.json"
 BASELINE = "docs/evidence/conformance-baseline.json"
 # The 2026-12-26 post-reset design-pack snapshot the receipts were re-run against.
-POST_RESET_SNAPSHOT_SHA = "8d5494d8dd919e56a472a8fb45180325251dfb4c"
+POST_RESET_SNAPSHOT_SHA = "0233ef455da561b144e34d4ec137709d4d5d0cf8"
 SUPERSEDED_T10_REVIEW = "01a2757e-eeed-771e-b6c5-3fbf5adb7311"
 TRANCHE_NUMBERS = (15, 16, 17)
 EXPECTED_NEW_OUTPUTS = (
@@ -109,9 +109,10 @@ FORBIDDEN_GAP_RULES = {
     "backlog_refinement_missing",
     "retro_lesson_missing",
 }
-# The accepted P0 set at the 2026-12-30 07:19Z record (bundle d93d77a9e1): the 36 P0 rework
-# packages the installed rework.json carries — the five ARCH wbs_accepted_without_verified_dod
-# findings and the tranche_exit_unmet / tranche_review_without_authorisation rows.
+# The accepted P0 set at the 2026-12-27 re-baseline snapshot (bundle ecc8e6052034): the 31
+# conformance-baseline P0 entries (tranche_exit_unmet and tranche_review_without_authorisation)
+# plus the 39 std-pmp-* P0 findings the re-baseline puts in scope through tranche 8
+# (change-control and project-baseline evidence for the projects reassigned into tranches 0-8).
 P0_ALLOWED = {
     "std-pmp-change-control-a1:A1",
     "std-pmp-change-control-asset:ASSET",
@@ -1385,8 +1386,8 @@ def check_safe4() -> str:
     require(section is not None, "study page has no §5 section")
     section_text = section.group(0)
     require(
-        "study-snapshot-2026-12-31" in section_text,
-        "study page §5 does not cite study-snapshot-2026-12-31",
+        "study-snapshot-2026-12-28" in section_text,
+        "study page §5 does not cite study-snapshot-2026-12-28",
     )
     require(
         formatted_count in section_text or str(outputs_count) in section_text,

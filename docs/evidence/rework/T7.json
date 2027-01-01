@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "21 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b63a-4ea8-7886-9f18-fe8062e69ecd: every value input is zero, 01a2b63a-4ec1-7689-8e34-4846327d30d1: every value input is zero, 01a2b63a-4edb-7df1-95a6-28bd6a653ce4: every value input is zero, 01a2b63a-4ef5-7637-ae15-f66d602f5d18: every value input is zero, 01a2b63a-4f0e-72a8-a801-1bafeb56f746: every value input is zero, 01a2b63a-4f2a-7dfb-b761-fe80f7baf07e: every value input is zero, 01a2b63a-4f51-76bf-b838-7a218c7175e7: every value input is zero, 01a2b63a-4f7b-765e-ae08-b71c6b7e43b9: every value input is zero, 01a2b63a-5080-78e0-8532-362e016b947e: every value input is zero",
       "id": "T7-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T7, project_started_before_prerequisite_done:T7",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T7",
       "id": "T7-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T7 (P1), project_started_before_prerequisite_done:T7 (P1), work_package_dor_unmet:T7 (P1)",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T7 (P1)",
       "id": "T7-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -142,10 +142,10 @@
     {
       "check": "scope_coverage",
       "description": "every T7 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "baseline benefit T7-B1: One incident lifecycle makes every destructive ops write gated, dry-run and dual-controlled maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-4ea8-7886-9f18-fe8062e69ecd: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-38c0-7a17-a82e-aec01e82ad4f: T7 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-5887-708f-a539-7d42179007d8: T7 \u2014 One service = one database = one database user (CON-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-6226-744f-afcf-c74f105301cd: T7 \u2014 Operations: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-7c12-7a5d-a4d9-f827622c7212: T7 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-4ec1-7689-8e34-4846327d30d1: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-42c4-71da-9e5b-81b14f57cbce: T7 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-912b-7fd7-b660-679a3bbc3943: T7 \u2014 No local Rust compilation (CON-08) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-4edb-7df1-95a6-28bd6a653ce4: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-4ef5-7637-ae15-f66d602f5d18: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-4f0e-72a8-a801-1bafeb56f746: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-4f2a-7dfb-b761-fe80f7baf07e: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-4f51-76bf-b838-7a218c7175e7: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-4f7b-765e-ae08-b71c6b7e43b9: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-5080-78e0-8532-362e016b947e: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+      "detail": "6 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-30.1, svc-30.2, svc-30.3, svc-30.4",
       "id": "T7-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -171,8 +171,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t7-ops-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-30T07:19:56.067332+00:00",
-          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
@@ -261,7 +261,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass; the gate check 'T7-scope-coverage' did not pass",
+      "detail": "the gate check 'T7-wsjf' did not pass; the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -269,21 +269,21 @@
     }
   ],
   "failures": [
-    "T7-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T7, project_started_before_prerequisite_done:T7",
-    "T7-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T7 (P1), project_started_before_prerequisite_done:T7 (P1), work_package_dor_unmet:T7 (P1)",
-    "T7-scope-coverage (P0): baseline benefit T7-B1: One incident lifecycle makes every destructive ops write gated, dry-run and dual-controlled maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-4ea8-7886-9f18-fe8062e69ecd: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-38c0-7a17-a82e-aec01e82ad4f: T7 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-5887-708f-a539-7d42179007d8: T7 \u2014 One service = one database = one database user (CON-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-6226-744f-afcf-c74f105301cd: T7 \u2014 Operations: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-7c12-7a5d-a4d9-f827622c7212: T7 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-4ec1-7689-8e34-4846327d30d1: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-42c4-71da-9e5b-81b14f57cbce: T7 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-912b-7fd7-b660-679a3bbc3943: T7 \u2014 No local Rust compilation (CON-08) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-4edb-7df1-95a6-28bd6a653ce4: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-4ef5-7637-ae15-f66d602f5d18: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-4f0e-72a8-a801-1bafeb56f746: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-4f2a-7dfb-b761-fe80f7baf07e: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-4f51-76bf-b838-7a218c7175e7: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-4f7b-765e-ae08-b71c6b7e43b9: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-5080-78e0-8532-362e016b947e: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
-    "gate (P0): the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass; the gate check 'T7-scope-coverage' did not pass"
+    "T7-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-4ea8-7886-9f18-fe8062e69ecd: every value input is zero, 01a2b63a-4ec1-7689-8e34-4846327d30d1: every value input is zero, 01a2b63a-4edb-7df1-95a6-28bd6a653ce4: every value input is zero, 01a2b63a-4ef5-7637-ae15-f66d602f5d18: every value input is zero, 01a2b63a-4f0e-72a8-a801-1bafeb56f746: every value input is zero, 01a2b63a-4f2a-7dfb-b761-fe80f7baf07e: every value input is zero, 01a2b63a-4f51-76bf-b838-7a218c7175e7: every value input is zero, 01a2b63a-4f7b-765e-ae08-b71c6b7e43b9: every value input is zero, 01a2b63a-5080-78e0-8532-362e016b947e: every value input is zero",
+    "T7-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T7",
+    "T7-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T7 (P1)",
+    "gate (P0): the gate check 'T7-wsjf' did not pass; the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass"
   ],
   "gate": "An injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable.",
-  "generated_at": "2026-12-31T09:43:40.863682+00:00",
+  "generated_at": "2026-12-28T18:56:03.906740+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T7.toml",
   "name": "Operations",
   "project": "T7",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-30T07:19:56.067332+00:00",
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

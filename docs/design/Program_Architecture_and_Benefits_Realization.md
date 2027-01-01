@@ -169,16 +169,15 @@ certification or full conformance; what is claimed is testable: the artefacts an
 organisation uses are rows, the process runs, and a deviation is a decision record rather than a
 silent fork.
 
-## 5. The buildout under its own capability — measured 2026-12-31
+## 5. The buildout under its own capability — measured 2026-12-28
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from the installed design-pack-data bundle **d93d77a9e1** (`docs/design/data/snapshot.js`) of the
-live programme at **2026-12-30** (the snapshot generated stamp is 2026-12-30T07:19:56.067332+00:00 and its git
-sha is `8d5494d8dd`; the bundle manifest carries generated_at 2026-12-30T07:19:56.067332+00:00 /
-git_sha `8d5494d8dd919e56a472a8fb45180325251dfb4c`, migration **332** `wbs dependency`, tenant
-`nonagentic`, carrying the rework register of 298 open packages derived from the same snapshot).
-The command, the transport and the sha256 of the four source projections are
-committed in `docs/evidence/study-snapshot-2026-12-31/figures.json`; no count below is typed from
+from the installed design-pack-data bundle **ecc8e60520** (`docs/design/data/snapshot.js`) of the
+live programme at **2026-12-27** (the snapshot generated stamp is 2026-12-27T08:55:44.640130+00:00 and its git
+sha is `0233ef455d`; the bundle manifest carries generated_at 2026-12-27T08:55:44.640130+00:00 /
+git_sha `0233ef455da561b144e34d4ec137709d4d5d0cf8`, migration **331** `tranche reopen`, tenant
+`nonagentic`). The command, the transport and the sha256 of the four source projections are
+committed in `docs/evidence/study-snapshot-2026-12-28/figures.json`; no count below is typed from
 memory. The 2026-12-16 re-measure answered the daily freshness check (#1708) and the
 bundle refresh: #1977 put the five guide-paired plans and their source document on the record
 (against the 15:12Z measure, documents moved 1,785→1,859, governed assets 277→283 and approved
@@ -267,86 +266,37 @@ unset 8→**9**); projects without a live contract 29→**30** (the live-only
 tranches 16 closed / 2 authorised → **14 planned / 4 retired**; benefit profiles, measurements,
 registers, iterations, dependencies and plan bindings unchanged, committed in
 `docs/evidence/study-snapshot-2026-12-28/figures.json`.
-**On 2026-12-29 the bundle e579cd6255** re-measured the live record after the T0 architecture
-work packages (#4338), the ADR register seed (`adr-0043` approved, `adr-0044` draft, migration
-332 `wbs dependency`), the Tranche 0 authorisation (2026-12-29T06:45Z) and the closure of the five
-`ARCH-*` projects (2026-12-29T07:24Z): documents 2,261→**2,281** (the five `ARCH-*` closure packs
-— brief, WBS, registers, closure-review); governed assets 319→**329** (the five `ARCH-*-CHARTER`
-and five `ARCH-*-CLOSURE-4` assets; the ADR rows are seeded in the live record, so the build's ADR
-carry adds none); contracts 406→**411** (155→**159** live, 170→**171** superseded; delivery
-contracts 170→**175**); compliance reviews 174→**181** (consistent 40→**47**; live contracts
-without one 104→**102**); projects 0 closed / 79 active → **5 closed / 74 active** (`ARCH-BIZ`,
-`ARCH-DATA`, `ARCH-MODEL`, `ARCH-PRELIM`, `ARCH-PRINCIPLES` closed); projects with a live contract
-54→**58**, without one 30→**26** (drops the same four); register rows: risks 156→**161** (146
-open), issues 137→**142** (101 open), assumptions 118→**123** (57 open), dependencies 112→**117**
-(79 open), changes 69→**75** (62 approved), benefits 129 unchanged; tranches 14 planned / 4
-retired → **1 authorised / 13 planned / 4 retired**; benefit profiles, measurements, streams,
-iterations, dependencies and plan bindings unchanged, committed in
-`docs/evidence/study-snapshot-2026-12-29/figures.json`.
-**On 2026-12-29 the bundle 0572b41fd0** re-measured the live record at 2026-12-29T11:45Z after the
-T0 delivery (#4423: DESIGN-PUBLISH, P0 and SPEC-V2 delivered, the P0 and DESIGN-PUBLISH
-retrospective closure-review documents replaced by the delivered closure reviews), the
-programme-remediation lane (owner decision OD-49 admitting the `REMED` project, project charters,
-26 draft benefit profiles, their baseline readings recorded) and the day's later live acts:
-documents 2,281→**2,279**; governed assets 329→**353** (24 project charters); projects 84→**85**
-(5 closed / 74→**75** active; `REMED` admitted, active; ADM phase G 58→**59**; programme stage
-unset 9→**10**; projects without a live contract 26→**27**, adding `REMED`); benefit profiles
-13→**39** (4 active, 5 realized, 30 draft; baselined 5→**31**; links 12→**15**; measurements
-35→**61**); contracts 406→**411** (155→**159** live, 170→**171** superseded; delivery contracts
-170→**175**); compliance reviews 174→**182** (consistent 40→**47**; non-conformant 3→**4**; live
-contracts without one 104→**101**); register rows: risks 156→**162** (147 open), issues
-137→**143** (102 open), assumptions 118→**124** (58 open), dependencies 112→**118** (80 open),
-changes 69→**82** (69 approved), benefits 129 unchanged; streams' unassigned 23→**24**; tranches
-14 planned / 4 retired → **1 authorised / 13 planned / 4 retired**; iterations, dependencies and
-plan bindings unchanged, committed in `docs/evidence/study-snapshot-2026-12-29/figures.json`.
-**On 2026-12-30 the bundle d93d77a9e1** re-measured the live record at 2026-12-30T07:19Z after the
-day's live delivery and governance acts (the two new active projects `PROMPT-PARTS` and
-`2013-THE-RESEARCHER-TOOL-SCHEMAS`, the expanded closure reviews, project charters and
-contracts): documents 2,279→**2,716** (all published); governed assets 353→**371** (charters
-81→**86**, closures 76→**89**); projects 85→**87** (active 75→**76**, paused 2→**4** — the two
-OPENPLANNER demo projects pause — draft 2→**1**); contracts 411→**435** (159→**180** live,
-171→**174** superseded; delivery contracts 175→**198**, statement of intent 101→**102**; 81 draft);
-compliance reviews 182→**204** (compliant 127→**149**); projects with a live contract 58→**78**,
-without one 27→**9**; benefit profiles 39→**44** (4→**14** active, 30→**23** draft, 5→**7**
-realized), links 15→**50**, measurements 61→**75**, transitions 13→**17** (realisation 31→**32**
-baselined, 8→**12** realised); register rows: risks 162→**199** (147→**184** open), issues 143→**195**
-(102→**151** open), assumptions 124→**155** (58→**87** open), dependencies 118→**150** (80→**112**
-open), changes 82→**152** (69→**138** approved), benefits 129→**145**; projects without a live
-contract 27→**9**; streams' unassigned 24→**26**; ADM phase G 59→**61**, programme stage unset
-10→**12**; tranches, iterations (165), benefit dependencies (4), plan bindings (9) and reviews
-unchanged, committed in `docs/evidence/study-snapshot-2026-12-31/figures.json`.
 
-- **The programme carries 87 projects**: 5 closed, 76 active, 4 paused (`M2`, under the owner's
-  2026-12-10 merqi pause, `M6`, and the two `OPENPLANNER-V2-DEMO-PACKAGE-ASSE` projects), 1 draft
-  (`M7`) and 1 archived (`S06a`). The five closed are `ARCH-BIZ`, `ARCH-DATA`, `ARCH-MODEL`,
-  `ARCH-PRELIM` and `ARCH-PRINCIPLES` (closed 2026-12-29 with their brief, WBS, registers and
-  closure-review outputs). `PROMPT-PARTS` and `2013-THE-RESEARCHER-TOOL-SCHEMAS` joined as active
-  projects on 2026-12-30. 61 are declared at ADM phase G, 8 at Preliminary, 12 at phase A, 1 at
-  phase B and 1 at phase C; 4 carry neither yet. The programme stage is the CHECK-constrained
-  `project.programme_stage` — delivery 42, capability 25, definition 8, and 12 unset; the 0142
+- **The programme carries 84 projects**: 0 closed, 79 active, 2 paused (`M2`, under the owner's
+  2026-12-10 merqi pause, and `M6`), 2 draft (`BLOG-PROGRAMME` and `M7`) and 1 archived
+  (`S06a`). 58 are declared at ADM phase G, 8 at Preliminary, 12 at phase A, 1 at phase B and 1 at
+  phase C; 4 carry neither yet. The programme stage is the CHECK-constrained
+  `project.programme_stage` — delivery 42, capability 25, definition 8, and 9 unset; the 0142
   repair removed the last legacy `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
-  `closure-review` closure outputs. **2,716 of 2,716 documents are published**, and the record
-  carries **371 governed assets** (all from the bundle; the ADR 0043 and ADR 0044 rows are seeded
-  in the live record).
-- **The 18 live tranches (numbers 0–17) are 1 authorised / 13 planned / 4 retired.** The 2026-12-27 record reset
+  `closure-review` closure outputs. **2,261 of 2,261 documents are published**, and the record
+  carries **319 governed assets** (318 from the bundle plus the carried ADR 0044 row).
+- **The 18 live tranches (numbers 0–17) are 14 planned / 4 retired.** The 2026-12-27 record reset
   (migration 331 `tranche reopen`) retired tranches 14–17 and reopened every tranche as planned;
-  Tranche 0 was authorised on 2026-12-29T06:45Z.
+  no tranche is authorised in this record.
   **18 reviews (15 continue, 1 pause, 1 stop, 1 close)** — the terminal close is the final tranche
-  review. The committed seed carries 17 tranches and **86 seed projects** (`RESEARCH` is
-  seed-only; the record adds the live-only `2013-THE-RESEARCHER-TOOL-SCHEMAS` and
-  `OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2`); the record carries **87 live projects**. This study
-  measures the record, not the seed.
-- **The benefit profiles are live.** Forty-four profiles (14 active, 7 realized, 23 draft), 50
-  benefits-map links, 75 measurements and 17 transitions; the realization projection reads 32
-  `baselined` and 12 `realised`. The unmeasured-baseline rule still refuses a
+  review. The committed
+  seed carries 17 tranches and **75 seed projects**; the record carries
+  **84 live projects** (the 75 seed rows plus nine live-only projects:
+  `BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING`, `ARCH-PRINCIPLES`,
+  `ARCH-DATA`, `ARCH-MODEL`, `ARCH-BIZ`, `PROCESS-FLOW-PROBE-2026-12-24`,
+  `OPENPLANNER-V2-DEMO-PACKAGE-ASSE` and `OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2`). This study measures
+  the record, not the seed.
+- **The benefit profiles are live.** Thirteen profiles (4 active, 5 realized, 4 draft), 12
+  benefits-map links, 35 measurements and 13 transitions; the realization projection reads 5
+  `baselined` and 8 `realised`. The unmeasured-baseline rule still refuses a
   claim without a reading; the record now carries both measured baselines and post-transition
   readings.
-- **435 architecture contracts: 180 live and 174 superseded** (and 81 draft). 78 of the 87 projects carry a live contract; the 9 without one are `A1`, `ASSET`, `C2`, `M6`, `M7`, `M8`, `OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2`, `S06a`, `W1`.
-  204 compliance reviews cover 78 of the 180 live contracts, so **102 live contracts carry no compliance review** — the Phase-G gap the #526 rework lane tracks.
-- **The six-kind register is live**: 199 risks (184 open, 10 archived, 3 mitigated, 2 accepted), 195 issues
-  (151 open, 21 accepted, 22 closed, 1 cancelled), 145 benefits, 155 assumptions, 150 dependencies
-  and 152 changes (138 approved).
+- **406 architecture contracts: 155 live and 170 superseded** (and 81 draft). 54 of the 84 projects carry a live contract; the 30 without one are `A1`, `ARCH-BIZ`, `ARCH-DATA`, `ARCH-MODEL`, `ARCH-PRINCIPLES`, `ASSET`, `BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING`, `BLOG-PROGRAMME`, `C1`, `C2`, `CODING-DRILL`, `CONTENT`, `M0`, `M1`, `M3`, `M4`, `M5A`, `M5B`, `M5C`, `M5T`, `M5V`, `M6`, `M7`, `M8`, `OPENPLANNER-V2-DEMO-PACKAGE-ASSE`, `OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2`, `PROCESS-FLOW-PROBE-2026-12-24`, `S06a`, `W1`, `WEBSITE-PROSPECTS`.
+  174 compliance reviews cover 51 of the 155 live contracts, so **104 live contracts carry no compliance review** — the Phase-G gap the #526 rework lane tracks.
+- **The six-kind register is live**: 156 risks (141 open, 10 archived, 3 mitigated, 2 accepted), 137 issues
+  (96 open, 21 accepted, 19 closed, 1 cancelled), 129 benefits, 118 assumptions, 112 dependencies
+  and 69 changes.
 - **Six plan kinds are live and approved** — the realization plan
   (`benefits_realization_plan_programme_definition`) and the five guide-paired plans
   (`information_plan_programme_definition`, `communications_plan_programme_definition`,
@@ -360,7 +310,7 @@ unchanged, committed in `docs/evidence/study-snapshot-2026-12-31/figures.json`.
   categories are in scope for the coverage gate (86 categories, **76** in scope), so the plan
   population is gated, not merely audited.
 - **Streams, iterations and benefit dependencies are measured, not assumed.** The stream × tranche
-  matrix (0140) reports **5 streams, 90 cells, 18 tranches and 26 unassigned projects**; the
+  matrix (0140) reports **5 streams, 90 cells, 18 tranches and 23 unassigned projects**; the
   architecture iterations (0141) carry **165** rows with
   **1,760** focus cells, and the benefit dependency edges (0136) number **4**. The public snapshot
   now carries all three
@@ -497,8 +447,8 @@ metamodel, a portfolio optimiser, a schedule solver or a benefit-forecasting mod
 replace the charging system: `billing_service` remains the charging authority, and the conveyor's
 reconciliation compares its own derived figures with that roll-up and opens an incident on a
 difference; the transport and its TLS policy belong to the platform's external-action path. And it
-does not claim that every programme benefit is yet realized: the 2026-12-30 record reads 12
-`realised` and 32 `baselined` profiles (44 benefit profiles in all), and a
+does not claim that every programme benefit is yet realized: the 2026-12-27 record reads 8
+`realised` and 5 `baselined` profiles (13 benefit profiles in all), and a
 baselined benefit is not promoted to realized without a post-transition reading — exactly what
 a benefits discipline is supposed to make visible.
 
@@ -512,18 +462,8 @@ a benefits discipline is supposed to make visible.
   declares (tranche, brief, ADM phase/plateau, benefits).
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
-- `docs/evidence/study-snapshot-2026-12-31/` — the measured figures behind §5 on the 2026-12-30
-  record, bundle d93d77a9e1 (2,716 documents, 371 governed assets, 1 authorised / 13 planned / 4
-  retired tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 86 seed / 87 live
-  projects, 5 closed / 76 active), the command, the transport and the sha256 of the source
-  projections.
-- `docs/evidence/study-snapshot-2026-12-29/` — the prior record on the 2026-12-29
-  bundle 0572b41fd0 (2,279 documents, 353 governed assets, 1 authorised / 13 planned / 4
-  retired tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 86 seed / 85 live
-  projects, 5 closed / 75 active), the command, the transport and the sha256 of the source
-  projections.
-- `docs/evidence/study-snapshot-2026-12-28/` — the prior record on the 2026-12-27
-  bundle ecc8e60520 (2,261 documents, 319 governed assets, 14 planned / 4 retired
+- `docs/evidence/study-snapshot-2026-12-28/` — the measured figures behind §5 on the 2026-12-27
+  record, bundle ecc8e60520 (2,261 documents, 319 governed assets, 14 planned / 4 retired
   tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 84 live projects),
   the command, the transport and the sha256 of the source projections.
 - `docs/evidence/study-snapshot-2026-12-26/` — the prior record on the 2026-12-25

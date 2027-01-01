@@ -70,10 +70,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "16 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b632-32f2-743c-8ae7-c6ea95ef6240: every value input is zero, 01a2b632-3310-7ad5-8861-38b22cb39b98: every value input is zero, 01a2b632-332e-7b47-81d3-e7c143533ab0: every value input is zero, 01a2b632-334c-7f7a-bdb1-97e2a4f76cb5: every value input is zero, 01a2b632-3366-702c-b462-c6142472382c: every value input is zero, 01a2b632-337f-74a0-a367-b03332f70184: every value input is zero, 01a2b632-3398-7b59-bccf-fecb787bd709: every value input is zero, 01a2b632-33b2-7383-8905-379b295082cd: every value input is zero, 01a2b632-33cb-7ab6-bd68-40cd56d3ef57: every value input is zero",
       "id": "DESIGN-PUBLISH-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -97,16 +97,16 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:DESIGN-PUBLISH",
       "id": "DESIGN-PUBLISH-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "2 unresolved P0/P1 package(s): scenario_unverified:DESIGN-PUBLISH#1 (P1), scenario_unverified:DESIGN-PUBLISH#2 (P1)",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:DESIGN-PUBLISH (P1)",
       "id": "DESIGN-PUBLISH-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -127,16 +127,16 @@
           "scripts/verify-project.py::gate_problem",
           "scripts/check-design-publish-gate.py::check_closure_gate"
         ],
-        "output_digest": "sha256:1fb1ba2b6eb0a58a89431a96be43d6c1515de5a76284c6c8c3fae248dcdc74ce",
+        "output_digest": "sha256:eb4b39f7f357ec768962c48724a22c603a7181746dd43ba3eb650b92994b4480",
         "schema": "gate-content/v1",
         "script": "scripts/check-design-publish-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-30T07:19:56.067332+00:00",
-          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
-          "docs/design/scripts/check-outputs.cjs": "sha256:5cfd5b4d3c06f0577e33a2ca070965b190e6c3145d2bd3a6b58fed8b1531c13f",
+          "docs/design/scripts/check-outputs.cjs": "sha256:d742854ba42a7f8341db594558bfc78a10bb2444bf004a4093846c47aa604b8f",
           "scripts/check-design-publish-gate.py": "sha256:8f2a3f7b522da3ed061139c92e25e9b927db4c6e68142c376c84eaee1e1c95ef",
           "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63"
         },
@@ -158,7 +158,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "check-design-publish-gate: PASS project=DESIGN-PUBLISH status=active closure_reviews=01a2c14a-7496-74a3-ac22-5d87133405ae closure_outputs=closure-review outputs=48 gate=01a1ff3f-cc40-7000-bce5-85f41c4c0b13\n"
+      "stdout": "check-design-publish-gate: PASS project=DESIGN-PUBLISH status=active closure_reviews=01a26648-ca56-77ce-9c2f-d2259f9f08eb,01a2757d-e2b4-7248-8931-31db7b9caea4 closure_outputs=closure-review outputs=49 gate=01a1ff3f-cc40-7000-bce5-85f41c4c0b13\n"
     },
     {
       "check": null,
@@ -176,16 +176,16 @@
     {
       "check": "scope_coverage",
       "description": "every DESIGN-PUBLISH baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "baseline benefit 01a22792-7b0a-7566-a013-0be528e1624a: Public collaboration: the studio design is publicly readable maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit 01a2275e-3264-7a27-9121-2200f241cf88: Programme-level benefit; no project-level measurement recorded maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-32f2-743c-8ae7-c6ea95ef6240: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-3310-7ad5-8861-38b22cb39b98: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c136-9811-79c7-8bbe-e33cac272b92: DESIGN-PUBLISH \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-332e-7b47-81d3-e7c143533ab0: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c136-aa5e-768e-b93e-76c57a58aefb: DESIGN-PUBLISH \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-334c-7f7a-bdb1-97e2a4f76cb5: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-3366-702c-b462-c6142472382c: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-337f-74a0-a367-b03332f70184: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-3398-7b59-bccf-fecb787bd709: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-33b2-7383-8905-379b295082cd: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-33cb-7ab6-bd68-40cd56d3ef57: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c616-5363-7c13-bfbe-091029f21be5: DESIGN-PUBLISH \u2014 Architecture and contract (ADM preliminary, psa) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c616-63ba-7eb0-85c8-52f0ff999f2c: DESIGN-PUBLISH \u2014 Publish the SPEC_V2 studio design pack, live: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c616-5b93-7a81-ba35-105b434276b5: DESIGN-PUBLISH \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c67a-7840-7e29-98a9-a046148adfe6: DESIGN-PUBLISH \u2014 The public design pack publishes card text only for reviewed card types and stays available maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 58c3504e49bac0a2c2c319685af42099c5f0515c for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for DESIGN-PUBLISH.1, DESIGN-PUBLISH.2, DESIGN-PUBLISH.3",
       "id": "DESIGN-PUBLISH-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'DESIGN-PUBLISH-rework' did not pass; the gate check 'DESIGN-PUBLISH-scope-coverage' did not pass",
+      "detail": "the gate check 'DESIGN-PUBLISH-wsjf' did not pass; the gate check 'DESIGN-PUBLISH-artefact-standard' did not pass; the gate check 'DESIGN-PUBLISH-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -193,20 +193,21 @@
     }
   ],
   "failures": [
-    "DESIGN-PUBLISH-rework (P0): 2 unresolved P0/P1 package(s): scenario_unverified:DESIGN-PUBLISH#1 (P1), scenario_unverified:DESIGN-PUBLISH#2 (P1)",
-    "DESIGN-PUBLISH-scope-coverage (P0): baseline benefit 01a22792-7b0a-7566-a013-0be528e1624a: Public collaboration: the studio design is publicly readable maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit 01a2275e-3264-7a27-9121-2200f241cf88: Programme-level benefit; no project-level measurement recorded maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-32f2-743c-8ae7-c6ea95ef6240: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-3310-7ad5-8861-38b22cb39b98: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c136-9811-79c7-8bbe-e33cac272b92: DESIGN-PUBLISH \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-332e-7b47-81d3-e7c143533ab0: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c136-aa5e-768e-b93e-76c57a58aefb: DESIGN-PUBLISH \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-334c-7f7a-bdb1-97e2a4f76cb5: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-3366-702c-b462-c6142472382c: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-337f-74a0-a367-b03332f70184: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-3398-7b59-bccf-fecb787bd709: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-33b2-7383-8905-379b295082cd: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-33cb-7ab6-bd68-40cd56d3ef57: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c616-5363-7c13-bfbe-091029f21be5: DESIGN-PUBLISH \u2014 Architecture and contract (ADM preliminary, psa) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c616-63ba-7eb0-85c8-52f0ff999f2c: DESIGN-PUBLISH \u2014 Publish the SPEC_V2 studio design pack, live: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c616-5b93-7a81-ba35-105b434276b5: DESIGN-PUBLISH \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c67a-7840-7e29-98a9-a046148adfe6: DESIGN-PUBLISH \u2014 The public design pack publishes card text only for reviewed card types and stays available maps to no @verify scenario (no matching [[scope]] row with scenarios)",
-    "gate (P0): the gate check 'DESIGN-PUBLISH-rework' did not pass; the gate check 'DESIGN-PUBLISH-scope-coverage' did not pass"
+    "DESIGN-PUBLISH-wsjf (P0): WBS nodes without WSJF inputs: 01a2b632-32f2-743c-8ae7-c6ea95ef6240: every value input is zero, 01a2b632-3310-7ad5-8861-38b22cb39b98: every value input is zero, 01a2b632-332e-7b47-81d3-e7c143533ab0: every value input is zero, 01a2b632-334c-7f7a-bdb1-97e2a4f76cb5: every value input is zero, 01a2b632-3366-702c-b462-c6142472382c: every value input is zero, 01a2b632-337f-74a0-a367-b03332f70184: every value input is zero, 01a2b632-3398-7b59-bccf-fecb787bd709: every value input is zero, 01a2b632-33b2-7383-8905-379b295082cd: every value input is zero, 01a2b632-33cb-7ab6-bd68-40cd56d3ef57: every value input is zero",
+    "DESIGN-PUBLISH-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:DESIGN-PUBLISH",
+    "DESIGN-PUBLISH-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:DESIGN-PUBLISH (P1)",
+    "gate (P0): the gate check 'DESIGN-PUBLISH-wsjf' did not pass; the gate check 'DESIGN-PUBLISH-artefact-standard' did not pass; the gate check 'DESIGN-PUBLISH-rework' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-31T09:48:57.558496+00:00",
+  "generated_at": "2026-12-29T07:49:32.241145+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
   "name": "Publish the SPEC_V2 studio design pack, live",
   "project": "DESIGN-PUBLISH",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-30T07:19:56.067332+00:00",
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

@@ -457,7 +457,7 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(meta.get("reopen_cost"))
             self.assertTrue(meta.get("reopen_decision_ref"))
             failures = " ".join(receipt.get("failures") or [])
-            self.assertIn("S14-wsjf", failures)
+            self.assertIn("S14-review", failures)
             self.assertIn(
                 "S14-cutover-gate",
                 {

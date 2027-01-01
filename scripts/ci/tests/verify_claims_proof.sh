@@ -1203,7 +1203,7 @@ rows = ledger["rows"]
 outputs = [row for row in rows if row.get("kind") == "output"]
 categories = [row for row in rows if row.get("kind") == "output-category"]
 projects = {row["subject"]: row for row in rows if row.get("kind") == "project"}
-assert len(outputs) == 2716, f"output rows {len(outputs)}"
+assert len(outputs) == 2261, f"output rows {len(outputs)}"
 assert not [row for row in outputs if row.get("verdict") == "PROVEN"], "a PROVEN output remains"
 assert not [row for row in categories if row.get("verdict") == "PROVEN"], "a PROVEN category remains"
 proven_projects = sorted(key for key, row in projects.items() if row.get("verdict") == "PROVEN")

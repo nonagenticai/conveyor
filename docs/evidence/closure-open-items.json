@@ -60,6 +60,37 @@
       ]
     },
     {
+      "review": "output-01a2660f-ecb1-74bf-8b3a-e26e9341d121",
+      "title": "T19 — Decision forums: closure review",
+      "items": [
+        {
+          "text": "The `meeting_type` authoring route (a policy change is a new version through a governance route) programme-architect a versioned follow-up unit; not part of D1–D8",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a2660f-ecb1-74bf-8b3a-e26e9341d121"
+        },
+        {
+          "text": "The T9 board / T10 cadence binding to meeting types programme-architect the plan's declared follow-up integration unit",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a2660f-ecb1-74bf-8b3a-e26e9341d121"
+        },
+        {
+          "text": "T19's wider MSP chain (charter, approved baseline, WBS/WSJF, SoAW + delivery contract, Phase-G review, demo credit) the #526 programme-rework lane recorded there under its own verdict; this closure does not claim it",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a2660f-ecb1-74bf-8b3a-e26e9341d121"
+        },
+        {
+          "text": "The homepage mirror of the design pack programme-manager a separate gated `make verify` + PR in the homepage repository",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a2660f-ecb1-74bf-8b3a-e26e9341d121"
+        },
+        {
+          "text": "The superseded approval `t19_live_gate_web` (the first request, made by the seat itself) programme-manager rejected with a note so the queue shows it was replaced by `t19_live_gate_web_v2`",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a2660f-ecb1-74bf-8b3a-e26e9341d121"
+        }
+      ]
+    },
+    {
       "review": "output-01a26610-490f-7013-8cfd-0b73bcd83ebc",
       "title": "T5 — Kata: closure review",
       "items": [
@@ -72,6 +103,27 @@
           "text": "No open delivery item is named by the issue record.",
           "carrier": "issue:3069",
           "evidence": "issue #3069's Document References name output-01a26610-490f-7013-8cfd-0b73bcd83ebc"
+        }
+      ]
+    },
+    {
+      "review": "output-01a26610-a2f5-7592-a957-4daa5053ce7d",
+      "title": "T6 — Development project: closure review",
+      "items": [
+        {
+          "text": "The tranche-11 authorisation is not claimed here: the tranche is `planned` and its authorisation is the #526 programme chain.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26610-a2f5-7592-a957-4daa5053ce7d"
+        },
+        {
+          "text": "The rollback evidence was not final at #658 and was corrected by #672; this review cites the corrected record.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26610-a2f5-7592-a957-4daa5053ce7d"
+        },
+        {
+          "text": "No production deploy applier is claimed; the record proves the refusals and the recorded steps.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26610-a2f5-7592-a957-4daa5053ce7d"
         }
       ]
     },
@@ -98,6 +150,32 @@
           "text": "The tranche-11 authorisation is not claimed here; it is the #526 programme chain's act.",
           "carrier": "issue:3069",
           "evidence": "issue #3069's Document References name output-01a26610-fc76-711e-9377-a35c99d36f42"
+        }
+      ]
+    },
+    {
+      "review": "output-01a26611-5602-7253-bd70-fa70d10a3a57",
+      "title": "T15 — Tool authoring and BYO: closure review",
+      "items": [
+        {
+          "text": "`/tools` is the V1 legacy surface; it is not evidence for T15 (`v2-coverage.md`).",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26611-5602-7253-bd70-fa70d10a3a57"
+        },
+        {
+          "text": "A promotion returns `requested`; it does not stamp a platform version — not claimed.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26611-5602-7253-bd70-fa70d10a3a57"
+        },
+        {
+          "text": "Caller-supplied URLs are refused by design; an archived-kag binding is not claimed.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26611-5602-7253-bd70-fa70d10a3a57"
+        },
+        {
+          "text": "The tranche-12 authorisation is not claimed here; it is the #526 programme chain's act.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26611-5602-7253-bd70-fa70d10a3a57"
         }
       ]
     },
@@ -159,7 +237,33 @@
         {
           "text": "The nine work packages under the two deliverables remain `open` as planning rows; they are the deliverables' decomposition, not outstanding scope. The v1 verdict's 36 absent slices are the programme's product backlog, not S04's, and are carried on the rework board.",
           "carrier": "historical:The nine work packages are planning rows, not outstanding scope; the v1 verdict's 36 absent slices are the programme's backlog, carried on the rework board (review text).",
-          "evidence": "the committed ledger row for this review carries this item; historical disposition retained"
+          "evidence": "the review's item texts match committed ledger row output-01a26612-ee67-7640-9904-546eed01a411; carrier reused (the review's item texts match committed ledger row output-01a26612-ee67-7640-9904-546eed01a411; carrier reused (the review's item texts match committed ledger row output-01a26612-ee67-7640-9904-546eed01a411; carrier reused (the review's item texts match committed ledger row output-01a26612-ee67-7640-9904-546eed01a411; carrier reused (the review's item texts match committed ledger row output-01a26612-ee67-7640-9904-546eed01a411; carrier reused (the review's item texts match committed ledger row output-01a26612-ee67-7640-9904-546eed01a411; carrier reused (the review's item texts match committed ledger row output-01a26612-ee67-7640-9904-546eed01a411; carrier reused (the review's item texts match committed ledger row output-01a26612-ee67-7640-9904-546eed01a411; carrier reused (the review's item texts match committed ledger row output-01a21a10-2c1d-72de-8de6-52a6b55bfb09; carrier reused (the review text records no actionable carrier)))))))))"
+        }
+      ]
+    },
+    {
+      "review": "output-01a26613-7476-748d-b3f7-b7632d690efd",
+      "title": "Closure review — T4 Kanban coach (retrospective, 2026-11-22)",
+      "items": [
+        {
+          "text": "`v1-p6-2` (P1) — the systemic path stops at a process-run id; no kata record, instrument, threshold, measurement or adoption gate. Owned by T4.",
+          "carrier": "issue:3066",
+          "evidence": "issue #3066's Document References name output-01a26613-7476-748d-b3f7-b7632d690efd"
+        },
+        {
+          "text": "`v1-p6-4` (P1) — the per-card cap and the live-run skip drop distinct signatures. Owned by T4.",
+          "carrier": "issue:3066",
+          "evidence": "issue #3066's Document References name output-01a26613-7476-748d-b3f7-b7632d690efd"
+        },
+        {
+          "text": "`v1-p6-5` (P1) — only failed runs produce interruptions. Owned by T4.",
+          "carrier": "issue:3066",
+          "evidence": "issue #3066's Document References name output-01a26613-7476-748d-b3f7-b7632d690efd"
+        },
+        {
+          "text": "`v1-p6-6` (P2) — `cards.create` can mint an orphan coach card. Owned by T4.",
+          "carrier": "issue:3066",
+          "evidence": "issue #3066's Document References name output-01a26613-7476-748d-b3f7-b7632d690efd"
         }
       ]
     },
@@ -170,32 +274,69 @@
         {
           "text": "v1-p81-4 (P1) — a draft Board can govern with an empty charter. Owned by T9.",
           "carrier": "historical:v1-p81-4 is delivered by commit fa0ba44ac and tested by crates/store/tests/architecture_board.rs::a_draft_board_cannot_decide_a_contract (docs/evidence/v1-conformance-findings.json resolved_by); the empty charter is tested by a_board_convenes_only_with_its_commission in the same file; #3067 tracked it",
-          "evidence": "the committed ledger row for this review carries this item; historical disposition retained"
+          "evidence": "issue #3067's Document References name output-01a26613-a5e8-7490-99f0-d92601ce3543"
         },
         {
           "text": "v1-p81-5 (P1) — untyped or unprojected artefacts and links with no tenant/project consistency. Owned by T9.",
           "carrier": "historical:v1-p81-5 is delivered by commit fa0ba44ac and tested by crates/actions/tests/togaf_artifact_requirements.rs::an_artefact_without_a_project_is_refused (docs/evidence/v1-conformance-findings.json resolved_by); #3067 tracked it",
-          "evidence": "the committed ledger row for this review carries this item; historical disposition retained"
+          "evidence": "issue #3067's Document References name output-01a26613-a5e8-7490-99f0-d92601ce3543"
         },
         {
           "text": "v1-p81-6 (P2) — Phase H enforces existence, not exactly one typed outcome; the plan's systemic-finding test is absent. Owned by T9.",
           "carrier": "historical:v1-p81-6 is delivered by commit fa0ba44ac and tested by crates/store/tests/architecture_board.rs::a_second_phase_h_outcome_is_refused_by_its_index (docs/evidence/v1-conformance-findings.json resolved_by); the systemic-finding test is crates/api/tests/togaf_h_change.rs::a_systemic_finding_produces_a_kata_candidate; #3067 tracked it",
-          "evidence": "the committed ledger row for this review carries this item; historical disposition retained"
+          "evidence": "issue #3067's Document References name output-01a26613-a5e8-7490-99f0-d92601ce3543"
         },
         {
           "text": "v1-w2a-3 (P1) — profile adoption accepts any UUID as its board decision. Owned by T9.",
           "carrier": "historical:v1-w2a-3 is delivered by commit fa0ba44ac and tested by crates/store/tests/architecture_board.rs::an_adopted_profile_needs_an_existing_board_decision (docs/evidence/v1-conformance-findings.json resolved_by); #3067 tracked it",
-          "evidence": "the committed ledger row for this review carries this item; historical disposition retained"
+          "evidence": "issue #3067's Document References name output-01a26613-a5e8-7490-99f0-d92601ce3543"
         },
         {
           "text": "v1-w2a-4 (P1) — `contracts_request` can retire another project's live contract. Owned by T9.",
           "carrier": "historical:v1-w2a-4 is delivered by commit fa0ba44ac and tested by crates/store/tests/architecture_board.rs::a_supersede_across_projects_is_refused_and_writes_neither_row (docs/evidence/v1-conformance-findings.json resolved_by); the kind and phase half of its acceptance is delivered by #4602 and tested by a_supersede_across_kinds_or_phases_is_refused_and_writes_neither_row in the same file; #3067 tracked it",
-          "evidence": "the committed ledger row for this review carries this item; historical disposition retained"
+          "evidence": "issue #3067's Document References name output-01a26613-a5e8-7490-99f0-d92601ce3543"
         },
         {
           "text": "v1-w2a-6 (P2) — `phase_progress` accepts draft artefacts and superseded contracts. Owned by T9.",
           "carrier": "historical:v1-w2a-6 is delivered by commit fa0ba44ac and tested by crates/store/tests/snapshot_measure.rs::only_approved_artefacts_and_live_contracts_evidence_a_phase (docs/evidence/v1-conformance-findings.json resolved_by); #3067 tracked it",
-          "evidence": "the committed ledger row for this review carries this item; historical disposition retained"
+          "evidence": "issue #3067's Document References name output-01a26613-a5e8-7490-99f0-d92601ce3543"
+        }
+      ]
+    },
+    {
+      "review": "output-01a26614-4545-7669-b75a-9c7d5679d484",
+      "title": "T13 — Closure review (rework, 2026-11-22)",
+      "items": [
+        {
+          "text": "`v1-w4a-6` — the BYO tool publication surface is T15's mechanism.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26614-4545-7669-b75a-9c7d5679d484"
+        },
+        {
+          "text": "`v1-p119-1`, kata half — the schema-drift kata is re-anchored to T5 by the programme approver: T5 must add a contract-test instrument class before it can open that kata.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26614-4545-7669-b75a-9c7d5679d484"
+        },
+        {
+          "text": "`v1-u5a-tool-idempotency-publish-1` and `v1-p118-2` — two P2s remain open.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26614-4545-7669-b75a-9c7d5679d484"
+        }
+      ]
+    },
+    {
+      "review": "output-01a26615-5671-744a-81e7-426f30e36f7c",
+      "title": "T16 — Closure review (record completed, 2026-11-23)",
+      "items": []
+    },
+    {
+      "review": "output-01a26615-ddcd-74f6-baaa-4ee8096f5b54",
+      "title": "T7 — Closure review (record completed, 2026-11-24)",
+      "items": [
+        {
+          "text": "The cluster live proof is deploy-bound: `scripts/ops-live-proof.sh` needs the operator CLI (`$HOME/.claude/skills/conveyor-api/scripts/conveyor-ctl`), which is absent on this box, and the deployed conveyor is digest `sha256:60898434…` (rollout 2026-11-21T04:38Z). `the_live_read_returns_the_pod_list` is skipped by its own harness env gate. Neither is claimed as executed.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26615-ddcd-74f6-baaa-4ee8096f5b54"
         }
       ]
     },
@@ -227,6 +368,17 @@
       ]
     },
     {
+      "review": "output-01a26616-c08a-74fc-87ab-abb67ff5abe7",
+      "title": "Closure review — T13 tool platform (retrospective, 2026-11-26)",
+      "items": [
+        {
+          "text": "v1-p116-1, the P1 package on the project receipt, is resolved at commit 68a38449a with `crates/actions/tests/sop_ingestion.rs::a_missing_operation_opens_a_tool_request_and_binds_once_published`: the missing operation opens a `tool_request` card naming the operation, the process and its steps, and a re-validation after a toolkit publication reports the pin with no open request. The following remain open and are not waived by this review: no production tool_binding writer (v1-p111-1); the storage round trip falling back to the in-memory store when no endpoint is configured (v1-p1110-1); the destructive execution path proved only for its refusal; the kag-era toolkit and V1 external-action migration recorded but not exercised by a live call; and the sub-features of v1-w4a-5, v1-p111-3, v1-p118-2 and v1-w4a-6. Each carries an owner in the registers and a review date of 2026-12-15, so the tranche-3 review sees them rather than a closure that hides them.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26616-c08a-74fc-87ab-abb67ff5abe7"
+        }
+      ]
+    },
+    {
       "review": "output-01a26616-ed22-70ab-b36f-e593ce42daa0",
       "title": "Closure review — T3 PM job (retrospective, 2026-11-26)",
       "items": [
@@ -245,6 +397,17 @@
           "text": "`scientific_processor` probe and one live call. Owner: the T14/T15 estate lane. Next step: publish the scientific toolkit, run its probe and one live call, scale it up and back, and record the result. 2. The four draft toolkits (`worker_management`, `billing`, `artifacts`, `retrieval`) remain drafts by design and are outside the published gate. 3. The 2026-11-26 receipts record the executed run's six-toolkit catalogue; the live closure re-measured four published toolkits, and the difference is the replay/live divergence this record now carries.",
           "carrier": "issue:3069",
           "evidence": "issue #3069's Document References name output-01a26617-7b79-7053-a82c-c5c20b5c6a14"
+        }
+      ]
+    },
+    {
+      "review": "output-01a26617-afd1-76be-9ccb-b576363da7ea",
+      "title": "Closure review — P0 programme definition (retrospective, 2026-11-26)",
+      "items": [
+        {
+          "text": "The mandatory artefact packages were red at the 2026-11-25 acceptance record: the eight E–H artefacts and the four Phase-E category documents did not exist. This content pack supplies them, but the packages clear only when the batch applies the pack and the acceptance record is regenerated. The benefit baselines are measured; no transition or post-transition measurement is claimed by this project.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26617-afd1-76be-9ccb-b576363da7ea"
         }
       ]
     },
@@ -316,6 +479,49 @@
       ]
     },
     {
+      "review": "output-01a26619-1d03-7732-8351-0ac202abaf1a",
+      "title": "Closure review — S09 Documents and integrations (retrospective, 2026-11-24)",
+      "items": [
+        {
+          "text": "Proving properties a to g on a recorded run is owned by the programme architect (conveyor-e2e) against acceptance/programme/S09.toml. The deployed MinIO endpoint, credentials and bucket policy are owned by operators; the live strata_ingest call behind documents.ingest is a follow-up with a live target, and documents.ingest remains the one unregistered action of 27. Reconciling plan status planned with measured_status built is owned by the plan owner. The nine linked issues are closed, but their acceptance is not re-verified here.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26619-1d03-7732-8351-0ac202abaf1a"
+        }
+      ]
+    },
+    {
+      "review": "output-01a26619-a6cd-734d-86be-ee889f695dc5",
+      "title": "T16 — Closure review (v4 retrospective, 2026-11-28)",
+      "items": [
+        {
+          "text": "Delivery contract. The live 2026-11-28 record carries no live delivery contract for T16. This retrospective raises the contract request; the approval is the Board's, not this session's.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26619-a6cd-734d-86be-ee889f695dc5"
+        },
+        {
+          "text": "Phase-G review. No Phase-G review was live for T16 on 2026-11-28. This retrospective records the Phase-G review under the standing delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26619-a6cd-734d-86be-ee889f695dc5"
+        },
+        {
+          "text": "Superseded claim. The 2026-11-23 review's statement that a delivery contract was live with its Board decision and that a compliant Phase-G review existed under delegation `01a1fb9f-ac2d-732d-b274-1079be3dd2b3` is named as superseded. It is not repeated and not edited in place; it stands as history.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26619-a6cd-734d-86be-ee889f695dc5"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2661a-b830-7113-8145-73f43f62af4c",
+      "title": "Closure review — T19 Decision forums (meetings) (retrospective, 2026-11-24)",
+      "items": [
+        {
+          "text": "No open P0 or P1 item is visible in the captured issue list: #605 and #606 are both CLOSED and the facts carry no unresolved rework package for T19. The eight meetings suites and meetings.spec.ts must still be run at a future rework head if a verdict above consistent is wanted, and the /meetings console, the T18 UI shell and the T9 governance_body and T10 programme_cadence bindings remain follow-up integration units owned by the programme, not conditions of this close.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a2661a-b830-7113-8145-73f43f62af4c"
+        }
+      ]
+    },
+    {
       "review": "output-01a2661c-1b46-7243-80e6-c243ae112b65",
       "title": "GEMBA-WALK — Closure review (GW-A9)",
       "items": [
@@ -337,6 +543,11 @@
       ]
     },
     {
+      "review": "output-01a2661c-74fb-72cf-b2e8-8b0637f94ca8",
+      "title": "Closure review — P0 programme definition (retrospective, 2026-11-26)",
+      "items": []
+    },
+    {
       "review": "output-01a2661d-00c9-7283-aa28-d5a9ee2bcf71",
       "title": "Closure review — S08 Governance, Modelling and Render (retrospective, 2026-11-27)",
       "items": [
@@ -344,6 +555,17 @@
           "text": "Two items remain open and are named rather than rounded up. First, the Archi 5.10 XMI round-trip is a manual check: the automated codec tests prove the canonical multiset and the unsupported[] reporting, but no third-party Archi import is recorded. Second, the profiles were derived from an empty RM modelling dataset, so consumer fit is argued from the registry, fr's render map and the standard; if RM's tables become populated, the three-consumer extract must be re-run. Neither item blocks the close; both are registers S08-R1 and S08-R2.",
           "carrier": "issue:3069",
           "evidence": "issue #3069's Document References name output-01a2661d-00c9-7283-aa28-d5a9ee2bcf71"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2661e-9060-7179-9a54-c21329f39ca8",
+      "title": "Closure review — T7 Operations (retrospective, 2026-11-27)",
+      "items": [
+        {
+          "text": "Two items remain open and are named rather than rounded up. First, the live cluster proof scripts/ops-live-proof.sh did not run: the operator CLI is absent on this box and the deployed image predated the lane, so the manifest's gate is the executed suite and the live clause awaits a deployment carrying ca155fada. Second, the residual v1-u5-copilot-gate-quorum finding (a copilot proposal gate ignoring the tenant quorum) remains open and owned by S10; it is not part of the T7 fix. Neither item blocks this close; both are recorded as T7-R1/T7-R2 and S10's ledger entry.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a2661e-9060-7179-9a54-c21329f39ca8"
         }
       ]
     },
@@ -446,6 +668,27 @@
       ]
     },
     {
+      "review": "output-01a26628-cf60-72aa-968f-fce764d18f5c",
+      "title": "Closure Review — T6 Development project (retrospective, 2026-11-28)",
+      "items": [
+        {
+          "text": "The live rollback was exercised through the deployment repository and the GitOps reconcile path, not through conveyor's own deploy applier; the applier gap stands and is another unit's scope.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26628-cf60-72aa-968f-fce764d18f5c"
+        },
+        {
+          "text": "The rollback proof covers one migration boundary; a destructive boundary has the refusal test but no live exercise.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26628-cf60-72aa-968f-fce764d18f5c"
+        },
+        {
+          "text": "The tranche-11 authorisation is not claimed here; it is the programme chain's act.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26628-cf60-72aa-968f-fce764d18f5c"
+        }
+      ]
+    },
+    {
       "review": "output-01a26629-82a6-763b-9da9-0e908eeb5345",
       "title": "Closure Review — T8 Organisational memory (retrospective, 2026-11-28)",
       "items": [
@@ -458,11 +701,17 @@
           "text": "`strata_rag` publishing and embeddings were never in T8's scope; #84's promotion rate and #82's retro authoring are separate units; the live loop is #88/T12.",
           "carrier": "issue:3069",
           "evidence": "issue #3069's Document References name output-01a26629-82a6-763b-9da9-0e908eeb5345"
-        },
+        }
+      ]
+    },
+    {
+      "review": "output-01a2662a-2f11-705a-b5ff-4fffab86d22d",
+      "title": "Closure Review — T15 Tool authoring and BYO (retrospective, 2026-11-28)",
+      "items": [
         {
-          "text": "The tranche-11 authorisation is not claimed here; it is the programme chain's act.",
+          "text": "The V1 `/tools` surface is the legacy surface and is not evidence for T15. A promotion returns `requested` and does not stamp a platform version, which is a design refusal. Caller-supplied URLs are refused and an archived-kag binding is not claimed. The design's dedicated 3.1 fixture (`crates/actions/tests/openapi31.rs`) was not created: the parse half is exercised by the 3.1 samples in `tool_authoring.rs`, the typed-refusal half is unproven, and risk T15-R1 remains open in the register. Tranche 12's authorisation is not claimed here; it is the #1044 programme chain's act, and the P0 package remains until that decision is recorded.",
           "carrier": "issue:3069",
-          "evidence": "issue #3069's Document References name output-01a26629-82a6-763b-9da9-0e908eeb5345"
+          "evidence": "issue #3069's Document References name output-01a2662a-2f11-705a-b5ff-4fffab86d22d"
         }
       ]
     },
@@ -519,6 +768,42 @@
       "items": []
     },
     {
+      "review": "output-01a26645-9ca3-727f-81af-a96da29f9fef",
+      "title": "T4 — Closure review",
+      "items": [
+        {
+          "text": "Class→remedy matrix. T4-AM-01 fixes 5×6 cells as default/allowed/refused; `coach_remedy` enforces closed-set membership and the confidence floor only, with a class-derived default. No cell is refused in code. Owner: a T4 follow-up; no issue, branch or PR verified.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26645-9ca3-727f-81af-a96da29f9fef"
+        },
+        {
+          "text": "Concurrency. The design's `coach_concurrent_signature` scenario has no test; `uq_coach_interruption_open` is the enforcement and the race is unproven. Owner: T4 follow-up.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26645-9ca3-727f-81af-a96da29f9fef"
+        },
+        {
+          "text": "Seed records disagree. `seed/organisation.json` (`kanban_coach.definition.grants`) lists `coach.remedy`, while the v2 process `allowed_actions` exclude it. The process list is the runtime gate; the two records should be reconciled by the seed release owner.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26645-9ca3-727f-81af-a96da29f9fef"
+        },
+        {
+          "text": "Design deviations. Migration name (`0057_coach.sql` vs `0052_t4_coach.sql`), column (`state`/`closed_at` vs `status`), card type (`coach` vs `coach_interruption`) and placement (interrupted card's lane, no parent, vs `waiting`-lane child). Recorded as decision Q1 in the migration, not as a §12 failure.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26645-9ca3-727f-81af-a96da29f9fef"
+        },
+        {
+          "text": "Flow/WIP exclusion. D-T4-3 relies on coach cards being excluded from flow and WIP reads; this review did not verify such a read predicate.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26645-9ca3-727f-81af-a96da29f9fef"
+        },
+        {
+          "text": "Kata boundary. The handoff starts `kata.open`; the six Gets are T5 and are not delivered here.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26645-9ca3-727f-81af-a96da29f9fef"
+        }
+      ]
+    },
+    {
       "review": "output-01a26646-2235-745a-972d-4c2189b99bd4",
       "title": "T10 — Closure review",
       "items": [
@@ -556,6 +841,47 @@
           "text": "`crates/actions/tests/cadence_t10.rs` — named by the design, absent at baseline.",
           "carrier": "issue:3069",
           "evidence": "issue #3069's Document References name output-01a26646-2235-745a-972d-4c2189b99bd4"
+        }
+      ]
+    },
+    {
+      "review": "output-01a26646-83d7-758b-9054-acd8e1a8bbaf",
+      "title": "T13 — Closure review",
+      "items": [
+        {
+          "text": "Catalogue actions: eleven of the design's twelve are unbuilt. No claim checked — `gh issue list`/`git ls-remote` were not run by this review. Candidate homes: T14 for import, T15 for authoring/publication; the design assigned them to T13.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26646-83d7-758b-9054-acd8e1a8bbaf"
+        },
+        {
+          "text": "The coding and kag-era toolkits as published rows with probes: absent; T14's row is the import wave.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26646-83d7-758b-9054-acd8e1a8bbaf"
+        },
+        {
+          "text": "Direct invocation of the external actions: still possible; decide whether the broker is the only job path or the externals remain engine actions. The guard covers handlers, not callers.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26646-83d7-758b-9054-acd8e1a8bbaf"
+        },
+        {
+          "text": "Credential-profile resolution from `secret` by alias and the `sealed-profile` auth adapter: unimplemented; `credential_alias` has no consumer.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26646-83d7-758b-9054-acd8e1a8bbaf"
+        },
+        {
+          "text": "Spend budget (`429 tool_budget_exceeded`) and `rate_limit_per_min`: unimplemented and unenforced.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26646-83d7-758b-9054-acd8e1a8bbaf"
+        },
+        {
+          "text": "Job-facing storage: no action or tool calls `JobStorage`; the round-trip is in-process (in-memory by default) and the prompt proof is a static compile.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26646-83d7-758b-9054-acd8e1a8bbaf"
+        },
+        {
+          "text": "`input_schema` need not be closed (`additionalProperties:false` unenforced by the migration); published-toolkit immutability has no trigger.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26646-83d7-758b-9054-acd8e1a8bbaf"
         }
       ]
     },
@@ -611,20 +937,114 @@
       ]
     },
     {
+      "review": "output-01a26648-735f-73bf-a84f-192fe7ecfa37",
+      "title": "Closure review — S01 UI spike",
+      "items": [
+        {
+          "text": "Metrics 5–7 are not recoverable : metric 5 was captured once for CSR and never for SSR; metric 6 was skipped by the time-box; metric 7's SSR set is two runs, stated not averaged. Re-running the spike would be a new project and is not claimed here.",
+          "carrier": "historical:Metrics 5-7 are not recoverable: metric 5 was captured once for CSR and never for SSR, metric 6 was skipped by the time-box, and metric 7's SSR set is stated, not averaged; re-running the spike would be a new project (review text).",
+          "evidence": "the review's item texts match committed ledger row output-01a26648-735f-73bf-a84f-192fe7ecfa37; carrier reused (the review's item texts match committed ledger row output-01a26648-735f-73bf-a84f-192fe7ecfa37; carrier reused (the review's item texts match committed ledger row output-01a26648-735f-73bf-a84f-192fe7ecfa37; carrier reused (the review's item texts match committed ledger row output-01a26648-735f-73bf-a84f-192fe7ecfa37; carrier reused (the review's item texts match committed ledger row output-01a26648-735f-73bf-a84f-192fe7ecfa37; carrier reused (the review's item texts match committed ledger row output-01a26648-735f-73bf-a84f-192fe7ecfa37; carrier reused (the review's item texts match committed ledger row output-01a26648-735f-73bf-a84f-192fe7ecfa37; carrier reused (the review's item texts match committed ledger row output-01a26648-735f-73bf-a84f-192fe7ecfa37; carrier reused (the review's item texts match committed ledger row output-01a1ff31-9ce6-76cb-8bfc-1812a99646e3; carrier reused (the review text records no actionable carrier)))))))))"
+        }
+      ]
+    },
+    {
       "review": "output-01a26648-a010-7711-8d9a-e533b85b15f8",
       "title": "Closure review — S00 usage inventory",
       "items": [
         {
           "text": "The samples are dated 2026-11-07/08 and the live sources have moved on; a re-measurement is not recoverable from the estate and is not claimed.",
           "carrier": "historical:The samples are dated 2026-11-07/08 and the live sources have moved on; a re-measurement is not recoverable from the estate and is not claimed (review text).",
-          "evidence": "the committed ledger row for this review carries this item; historical disposition retained"
+          "evidence": "the review's item texts match committed ledger row output-01a26648-a010-7711-8d9a-e533b85b15f8; carrier reused (the review's item texts match committed ledger row output-01a26648-a010-7711-8d9a-e533b85b15f8; carrier reused (the review's item texts match committed ledger row output-01a26648-a010-7711-8d9a-e533b85b15f8; carrier reused (the review's item texts match committed ledger row output-01a26648-a010-7711-8d9a-e533b85b15f8; carrier reused (the review's item texts match committed ledger row output-01a26648-a010-7711-8d9a-e533b85b15f8; carrier reused (the review's item texts match committed ledger row output-01a26648-a010-7711-8d9a-e533b85b15f8; carrier reused (the review's item texts match committed ledger row output-01a26648-a010-7711-8d9a-e533b85b15f8; carrier reused (the review's item texts match committed ledger row output-01a26648-a010-7711-8d9a-e533b85b15f8; carrier reused (the review's item texts match committed ledger row output-01a1ff39-b527-7056-a57f-300ed217f58d; carrier reused (the review text records no actionable carrier)))))))))"
+        }
+      ]
+    },
+    {
+      "review": "output-01a26648-ca56-77ce-9c2f-d2259f9f08eb",
+      "title": "Closure review — DESIGN-PUBLISH (retrospective, 2026-11-21)",
+      "items": [
+        {
+          "text": "The live window is narrower than the committed pack — 102 live outputs against 165 committed pages at 2026-11-21T17:36Z, and this project's `project-brief` (01a1e007-1347-7298-8987-ea4c3b739d02) 404s live. Owner: the tenant admin publisher with the design-pack unit. Next step: establish whether the brief was unpublished or the window was regenerated from a narrower row set, then republish or record the unpublish as a decision.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26648-ca56-77ce-9c2f-d2259f9f08eb"
+        },
+        {
+          "text": "The committed data lags the tree — the committed snapshot is generated at a33e6562 while origin/main is 7314a2d0 (2026-11-21); the issue-registry workflow regenerates it on a generated-data PR. Owner: design-pack unit. Next step: confirm the next generated PR carries the current registry.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26648-ca56-77ce-9c2f-d2259f9f08eb"
+        },
+        {
+          "text": "The study pages still read the snapshot, not the tenant rows — the project's own recorded gap, \"published by PR today; P4 makes it live from the tenant rows\". Owner: P4. Next step: P4's unit replaces the fixture path.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26648-ca56-77ce-9c2f-d2259f9f08eb"
+        },
+        {
+          "text": "B1's baseline is unmeasured — \"not measured - no instrument exists (recorded as a kata on the kata project)\", and the tranche-0 review names the BCM unstaffed. Owner: B1's owner job with the tranche-1 review. Next step: staff the BCM and take the first decision-row count from the action ledger.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26648-ca56-77ce-9c2f-d2259f9f08eb"
+        },
+        {
+          "text": "The assignment's `index/v2` path does not exist — no commit on any ref ever added a file under `docs/design/index/`; the tree carries `studio.html` (the entry) and `v2.js` / `v2.css` (the V2 study), which are the corresponding surfaces. Owner: the rework's content author. Next step: none in the pack; recorded as not recoverable.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26648-ca56-77ce-9c2f-d2259f9f08eb"
+        },
+        {
+          "text": "The first close's timestamp is not in the snapshot — the project row carries `updated_at` 2026-11-21T01:04:58Z and no closed-at field; the closure date is not recoverable from the pack.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26648-ca56-77ce-9c2f-d2259f9f08eb"
         }
       ]
     },
     {
       "review": "output-01a26648-f654-77eb-9192-6e4e1be15317",
-      "title": "SPEC-V2 — Closure review",
-      "items": []
+      "title": "Closure review — SPEC-V2 (retrospective, 2026-11-21)",
+      "items": [
+        {
+          "text": "§15.2 open questions: #6 the first job set; #14 the tenant-asset authoring first wave; #15 the w2v migration order; #16 programme shared-config keys; #18 the `mlx-api` consolidation; #20 the `discovery` :8807 build slice; #21 the runtime split until D61 is accepted.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26648-f654-77eb-9192-6e4e1be15317"
+        },
+        {
+          "text": "D61 is proposed, not accepted; D62 and D63 are proposed 2026-11-16. The document is complied against as written, including their status.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26648-f654-77eb-9192-6e4e1be15317"
+        },
+        {
+          "text": "B1's baseline is `not measured - no instrument exists (recorded as a kata on the kata project)`; the benefit profile's operational area is empty, and no improvement is claimed.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26648-f654-77eb-9192-6e4e1be15317"
+        },
+        {
+          "text": "Not recoverable: who closed the project on 2026-11-17 and why (no approval row or closure asset); the contemporaneous WSJF inputs; B1's baseline value; any contemporaneous Statement of Architecture Work or compliance review (neither was recorded).",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26648-f654-77eb-9192-6e4e1be15317"
+        }
+      ]
+    },
+    {
+      "review": "output-01a26649-20aa-70a7-9fde-bcba064f1993",
+      "title": "Closure review — T0 Model and contracts (retrospective, 2026-11-21)",
+      "items": [
+        {
+          "text": "Original governance record: not recoverable. No charter, statement of architecture work, delivery contract, Phase-G review or closure review was authored before the 2026-11-14 close. The contemporaneous record is the published evidence document and the git history; the records in this set are retrospective.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26649-20aa-70a7-9fde-bcba064f1993"
+        },
+        {
+          "text": "`project-brief` output: the expected output has no published document at this snapshot; the published evidence page links `output-01a1e008-0d4f-7170-8a5e-0e89861340fe`, which is absent from the published index. It remains an open item, not a T0 gate clause.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26649-20aa-70a7-9fde-bcba064f1993"
+        },
+        {
+          "text": "Execution behaviour: the `Executor` trait deliberately has no step-execution method in T0; T2 adds it so no second dispatch path can grow in the meantime. The decision-ladder tables likewise have no evaluation path until T2.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26649-20aa-70a7-9fde-bcba064f1993"
+        },
+        {
+          "text": "Two `job` concepts: V1's `job` work queue and `job_catalogue` the position are distinct by design. The next slice that touches either must not merge them.",
+          "carrier": "issue:3069",
+          "evidence": "issue #3069's Document References name output-01a26649-20aa-70a7-9fde-bcba064f1993"
+        }
+      ]
     },
     {
       "review": "output-01a26649-ce88-7023-b755-77dfc1ae430d",
@@ -705,8 +1125,18 @@
       ]
     },
     {
+      "review": "output-01a2757d-60ae-744b-b306-aea3143ad550",
+      "title": "T4 — Closure review",
+      "items": []
+    },
+    {
       "review": "output-01a2757d-7468-72ec-a06e-db1404728dee",
       "title": "T10 — Closure review",
+      "items": []
+    },
+    {
+      "review": "output-01a2757d-7bc3-7347-bb5b-13c05029643d",
+      "title": "T13 — Closure review",
       "items": []
     },
     {
@@ -715,8 +1145,18 @@
       "items": []
     },
     {
+      "review": "output-01a2757d-e2b4-7248-8931-31db7b9caea4",
+      "title": "Closure review — DESIGN-PUBLISH (retrospective, 2026-11-21)",
+      "items": []
+    },
+    {
       "review": "output-01a2757d-e40d-752d-a60d-2f6f8ee24200",
-      "title": "SPEC-V2 — Closure review",
+      "title": "Closure review — SPEC-V2 (retrospective, 2026-11-21)",
+      "items": []
+    },
+    {
+      "review": "output-01a2757d-e8ad-729f-ba72-ac937460bf03",
+      "title": "Closure review — T0 Model and contracts (retrospective, 2026-11-21)",
       "items": []
     },
     {
@@ -745,6 +1185,16 @@
       "items": []
     },
     {
+      "review": "output-01a2757e-a6a1-72b6-ae2b-09512a804836",
+      "title": "T19 — Decision forums: closure review",
+      "items": []
+    },
+    {
+      "review": "output-01a2757e-c18c-7119-9a0d-cd7e0740401e",
+      "title": "T6 — Development project: closure review",
+      "items": []
+    },
+    {
       "review": "output-01a2757e-c345-74e5-9618-3ba077290e3a",
       "title": "T5 — Kata: closure review",
       "items": []
@@ -755,13 +1205,28 @@
       "items": []
     },
     {
+      "review": "output-01a2757e-d90f-701a-81ed-e5b0b71c9ff4",
+      "title": "T15 — Tool authoring and BYO: closure review",
+      "items": []
+    },
+    {
       "review": "output-01a2757e-eeed-771e-b6c5-3fbf5adb7311",
       "title": "Closure review — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-22)",
       "items": []
     },
     {
+      "review": "output-01a2757f-018d-7508-a9d5-ebec8d01a335",
+      "title": "Closure review — T4 Kanban coach (retrospective, 2026-11-22)",
+      "items": []
+    },
+    {
       "review": "output-01a2757f-0299-722b-bb8b-2328b2ed904f",
       "title": "Closure review — T9 TOGAF ADM capability (retrospective, 2026-11-22)",
+      "items": []
+    },
+    {
+      "review": "output-01a2757f-2280-7649-b591-91eaf27a5f2c",
+      "title": "T13 — Closure review (rework, 2026-11-22)",
       "items": []
     },
     {
@@ -780,6 +1245,11 @@
       "items": []
     },
     {
+      "review": "output-01a27588-da9c-7408-9b5b-875e6cea6ccd",
+      "title": "Closure review — T13 tool platform (retrospective, 2026-11-26)",
+      "items": []
+    },
+    {
       "review": "output-01a27589-416b-77e3-9804-95e8ea3dd433",
       "title": "Closure Review — T14 Estate toolkits (retrospective, 2026-11-28)",
       "items": []
@@ -795,13 +1265,33 @@
       "items": []
     },
     {
+      "review": "output-01a2758b-4d67-754d-89bb-2135889585a5",
+      "title": "Closure review — T19 Decision forums (meetings) (retrospective, 2026-11-24)",
+      "items": []
+    },
+    {
       "review": "output-01a2758b-8b0b-756d-9cbc-7fbe7956a545",
       "title": "Closure review — S08 Governance, Modelling and Render (retrospective, 2026-11-27)",
       "items": []
     },
     {
+      "review": "output-01a2758b-cd37-7743-8141-154090d089c3",
+      "title": "Closure review — S09 Documents and integrations (retrospective, 2026-11-24)",
+      "items": []
+    },
+    {
       "review": "output-01a2758c-8b02-7562-903e-b28d56ea08bf",
       "title": "GEMBA-WALK — Closure review (GW-A9)",
+      "items": []
+    },
+    {
+      "review": "output-01a2758c-a1e8-7699-897e-1492e3b248b6",
+      "title": "T16 — Closure review (v4 retrospective, 2026-11-28)",
+      "items": []
+    },
+    {
+      "review": "output-01a2758d-0415-70a1-aebe-45fa47e7f874",
+      "title": "Closure review — T7 Operations (retrospective, 2026-11-27)",
       "items": []
     },
     {
@@ -840,6 +1330,11 @@
       "items": []
     },
     {
+      "review": "output-01a27594-2af1-7585-8fdd-8aefb703a120",
+      "title": "Closure review — P0 programme definition (retrospective, 2026-11-26)",
+      "items": []
+    },
+    {
       "review": "output-01a27597-0e01-7130-8c15-113047c81294",
       "title": "Closure Review — S20 Eval Hillclimb (retrospective, 2026-11-28)",
       "items": []
@@ -855,8 +1350,18 @@
       "items": []
     },
     {
+      "review": "output-01a27598-ca20-7331-a9f5-4a1695756b7d",
+      "title": "Closure Review — T6 Development project (retrospective, 2026-11-28)",
+      "items": []
+    },
+    {
       "review": "output-01a27599-0a2b-734a-a28a-6a94a952dab9",
       "title": "Closure Review — T8 Organisational memory (retrospective, 2026-11-28)",
+      "items": []
+    },
+    {
+      "review": "output-01a27599-5d15-761d-bb82-c6b3c3a43e26",
+      "title": "Closure Review — T15 Tool authoring and BYO (retrospective, 2026-11-28)",
       "items": []
     },
     {
@@ -876,7 +1381,7 @@
         {
           "text": "The review therefore leaves the dated samples as the recorded state of the inventory rather than claiming fresh counts against sources that have since changed. The closure records the dated samples and their 2026-11-07/08 provenance as the final measurement rather than presenting a later count.",
           "carrier": "historical:The review therefore leaves the dated samples as the recorded state of the inventory rather than claiming fresh counts against sources that have since changed.",
-          "evidence": "the committed ledger row for this review carries this item; historical disposition retained"
+          "evidence": "the review's item texts match committed ledger row output-01a275a9-f0c1-770e-9ac3-ecdc8a489491; carrier reused (the review's item texts match committed ledger row output-01a275a9-f0c1-770e-9ac3-ecdc8a489491; carrier reused (the committed ledger row for output-01a275a9-f0c1-770e-9ac3-ecdc8a489491 carries this item; carrier reused (the review's item texts match committed ledger row output-01a275a9-f0c1-770e-9ac3-ecdc8a489491; carrier reused (the review's item texts match committed ledger row output-01a275a9-f0c1-770e-9ac3-ecdc8a489491; carrier reused (the review's item texts match committed ledger row output-01a275a9-f0c1-770e-9ac3-ecdc8a489491; carrier reused (the review's item texts match committed ledger row output-01a275a9-f0c1-770e-9ac3-ecdc8a489491; carrier reused (the review's item texts match committed ledger row output-01a275a9-f0c1-770e-9ac3-ecdc8a489491; carrier reused (the review's item texts match committed ledger row output-01a275a9-f0c1-770e-9ac3-ecdc8a489491; carrier reused (the review text records no actionable carrier; authored closure-review explanatory text (#2414))))))))))"
         }
       ]
     },
@@ -893,6 +1398,22 @@
     {
       "review": "output-01a275aa-6e87-717f-b8c8-8f1d533af065",
       "title": "S04 — Closure review (2026-11-22)",
+      "items": []
+    },
+    {
+      "review": "output-01a275aa-ea6e-7400-8b57-d2c609ee08f2",
+      "title": "T16 — Closure review (record completed, 2026-11-23)",
+      "items": [
+        {
+          "text": "No further T16 work is pending at closure: the executed acceptance tests cover the lane head, and the tranche-4 review together with the programme-level benefits remain tracked outside this project. Both are tracked outside T16 and do not alter the closed state of the project.",
+          "carrier": "historical:No further T16 work is pending at closure: the executed acceptance tests cover the lane head, and the tranche-4 review together with the programme-level benefit",
+          "evidence": "the review's item texts match committed ledger row output-01a275aa-ea6e-7400-8b57-d2c609ee08f2; carrier reused (the review's item texts match committed ledger row output-01a275aa-ea6e-7400-8b57-d2c609ee08f2; carrier reused (the committed ledger row for output-01a275aa-ea6e-7400-8b57-d2c609ee08f2 carries this item; carrier reused (the review's item texts match committed ledger row output-01a275aa-ea6e-7400-8b57-d2c609ee08f2; carrier reused (the review's item texts match committed ledger row output-01a275aa-ea6e-7400-8b57-d2c609ee08f2; carrier reused (the review's item texts match committed ledger row output-01a275aa-ea6e-7400-8b57-d2c609ee08f2; carrier reused (the review's item texts match committed ledger row output-01a275aa-ea6e-7400-8b57-d2c609ee08f2; carrier reused (the review's item texts match committed ledger row output-01a275aa-ea6e-7400-8b57-d2c609ee08f2; carrier reused (the review's item texts match committed ledger row output-01a275aa-ea6e-7400-8b57-d2c609ee08f2; carrier reused (the review text records no actionable carrier; authored closure-review explanatory text (#2414))))))))))"
+        }
+      ]
+    },
+    {
+      "review": "output-01a275aa-ecc2-73d5-a9ec-9bda813bfe38",
+      "title": "T7 — Closure review (record completed, 2026-11-24)",
       "items": []
     },
     {
@@ -982,143 +1503,18 @@
         {
           "text": "The rollback exercise receipt does not record the command run and the production rollback exercise through the deployment repository and GitOps remains GATED — carried by #3136.",
           "carrier": "issue:3069",
-          "evidence": "the review's item texts match committed ledger row output-01a2936f-6c0c-75c1-938f-500d92eed3ac; carrier reused (re-homed to the open catch-all #3069 after #3136 closed on merging #3266)"
+          "evidence": "re-homed to the open catch-all #3069 after #3136 closed on merging #3266"
         },
         {
           "text": "The T12 benefit clause: the B-LOOP baseline is withdrawn (post 34.51 h against the 15 h target, benefit row draft) and the T12/BCM owners' acceptance verdict on the live benefit delta is not recorded — carried by #3134.",
           "carrier": "issue:3069",
-          "evidence": "the review's item texts match committed ledger row output-01a2936f-6c0c-75c1-938f-500d92eed3ac; carrier reused (re-homed to the open catch-all #3069 after #3134 closed on merging #3266)"
+          "evidence": "re-homed to the open catch-all #3069 after #3134 closed on merging #3266"
         }
       ]
     },
     {
       "review": "output-01a29733-6fdb-7671-be32-ff6023267143",
       "title": "T20 — Org charts, the chain of command and RACI: closure review",
-      "items": []
-    },
-    {
-      "review": "output-01a2a33d-e184-71f1-915b-ec870b7b4c62",
-      "title": "T20 — Org charts, the chain of command and RACI: closure review (reconciliation, 2026-12-23)",
-      "items": []
-    },
-    {
-      "review": "output-01a2a33e-6e40-7522-9d21-00a70d3f9b07",
-      "title": "Closure review — T14 Estate toolkits (acceptance reconciliation, 2026-12-23)",
-      "items": []
-    },
-    {
-      "review": "output-01a2a33e-bd23-75c0-9583-402d3c249a88",
-      "title": "Closure review — T13 Tool platform (reconciliation, 2026-12-23)",
-      "items": []
-    },
-    {
-      "review": "output-01a2a33f-123f-7147-a70c-e6eea8b1eba4",
-      "title": "Closure review — T15 Tool authoring and BYO (reconciliation, 2026-12-23)",
-      "items": []
-    },
-    {
-      "review": "output-01a2a343-fc40-7362-a7c5-62eaade011b3",
-      "title": "Closure review — T6 Development project (acceptance reconciliation, 2026-12-23)",
-      "items": []
-    },
-    {
-      "review": "output-01a2a344-84ab-767c-b26d-999a5583661d",
-      "title": "Closure review — T7 Operations (acceptance reconciliation, 2026-12-23)",
-      "items": []
-    },
-    {
-      "review": "output-01a2a75e-eb9d-761e-8c4f-fb848202a177",
-      "title": "Closure review — T14 Estate toolkits (residual closure, 2026-12-24)",
-      "items": []
-    },
-    {
-      "review": "output-01a2a75f-f0a0-7419-9e11-5d1f7edb3817",
-      "title": "Closure review — T16 SOP, RDF/OWL and process-document ingestion (residual closure, 2026-12-24)",
-      "items": []
-    },
-    {
-      "review": "output-01a2a760-4db5-72dd-98b4-7f382a1b2b94",
-      "title": "Closure review — T6 Development project (residual closure, 2026-12-24)",
-      "items": []
-    },
-    {
-      "review": "output-01a2a760-aae5-701a-9547-f572e7c90438",
-      "title": "Closure review — T13 Tool platform (residual closure, 2026-12-24)",
-      "items": []
-    },
-    {
-      "review": "output-01a2a8a6-afd1-73dc-a449-4c14c70c5d07",
-      "title": "Closure review — T14 Estate toolkits (jeveration published, 2026-12-24)",
-      "items": []
-    },
-    {
-      "review": "output-01a2acae-17ca-741d-b85c-4dfb44eeee5e",
-      "title": "Closure review — T10 SAFe cadence and MSP tranches (record reconciled, 2026-12-25)",
-      "items": []
-    },
-    {
-      "review": "output-01a2ae71-eb66-7113-8549-93fa1ab85827",
-      "title": "Closure review — T2 Decision ladder (record reconciled, 2026-12-25)",
-      "items": []
-    },
-    {
-      "review": "output-01a2ae72-ccfa-72aa-8633-388167925614",
-      "title": "Closure review — T1 Plan spine (record reconciled, 2026-12-25)",
-      "items": []
-    },
-    {
-      "review": "output-01a2c0a8-f406-725a-a427-503d66bbafee",
-      "title": "ARCH-BIZ — Closure review",
-      "items": []
-    },
-    {
-      "review": "output-01a2c0a9-4aac-73b0-89f0-136ff45eb712",
-      "title": "ARCH-DATA — Closure review",
-      "items": []
-    },
-    {
-      "review": "output-01a2c0a9-9f65-7265-924a-43aed963f0ca",
-      "title": "ARCH-MODEL — Closure review",
-      "items": []
-    },
-    {
-      "review": "output-01a2c0a9-f3ba-70f7-9130-4fce7a505ce2",
-      "title": "ARCH-PRELIM — closure review",
-      "items": []
-    },
-    {
-      "review": "output-01a2c0aa-4959-746a-a6ed-62af697bf74f",
-      "title": "ARCH-PRINCIPLES — Closure review",
-      "items": []
-    },
-    {
-      "review": "output-01a2c14a-7496-74a3-ac22-5d87133405ae",
-      "title": "DESIGN-PUBLISH — Closure review",
-      "items": []
-    },
-    {
-      "review": "output-01a2c14a-b0d7-7005-9aca-4f79d83a435e",
-      "title": "P0 — Closure review",
-      "items": []
-    },
-    {
-      "review": "output-01a2c241-df4e-7765-ba85-eed285cfaa57",
-      "title": "Closure review — T0 Model and contracts",
-      "items": []
-    },
-    {
-      "review": "output-01a2c243-772a-72eb-b0f1-89dcf0337bc2",
-      "title": "Closure review — T4 Kanban coach (superseding, 2026-12-29)",
-      "items": []
-    },
-    {
-      "review": "output-01a2c243-beed-7047-9354-d5df7e10877c",
-      "title": "Closure review — T19 Decision forums (meetings) (superseding, 2026-12-29)",
-      "items": []
-    },
-    {
-      "review": "output-01a2c243-f5c9-75b7-ace5-b6b6a9107e72",
-      "title": "Closure review — S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display (superseding, 2026-12-29)",
       "items": []
     }
   ]

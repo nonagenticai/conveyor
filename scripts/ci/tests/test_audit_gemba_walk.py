@@ -377,7 +377,7 @@ class GembaWalkAcceptance(unittest.TestCase):
         self.assertNotIn("scope-coverage-missing", failures)
         self.assertEqual(
             receipt.get("snapshot", {}).get("git_sha"),
-            "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+            "0233ef455da561b144e34d4ec137709d4d5d0cf8",
         )
         by_id = {check["id"]: check for check in receipt["checks"]}
         self.assertEqual(by_id["GEMBA-WALK-scope-coverage"].get("check"), "scope_coverage")

@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "PROCESS-FLOW-PROBE-2026-12-24",
   "snapshot": {
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
   },
   "runs": [
     {
@@ -33,8 +33,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-31T09:34:36Z",
-  "source_sha": "1017fb4db345831408a7609d206d94bc12c36b95",
+  "recorded_at": "2026-12-30T05:07:44Z",
+  "source_sha": "549bcc2329a04496116b90c5d65960572547c6be",
   "scenario_files": {
     "acceptance/programme/PROCESS-FLOW-PROBE-2026-12-24.toml": "sha256:723c6558631a16a82ad6d633ead36d932e68fe80ed2bca98da739dd1109a67cb",
     "scripts/ci/tests/process_flow_probe.sh": "sha256:550c720b1378485d73fdffae3f75ba7b8ac9f2a2f23a5e46564b605485e79453"

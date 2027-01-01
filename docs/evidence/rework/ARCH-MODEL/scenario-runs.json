@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "ARCH-MODEL",
   "snapshot": {
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
+    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
   },
   "runs": [
     {
@@ -60,8 +60,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-31T09:33:46Z",
-  "source_sha": "1017fb4db345831408a7609d206d94bc12c36b95",
+  "recorded_at": "2026-12-29T07:29:28Z",
+  "source_sha": "1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11",
   "scenario_files": {
     "acceptance/programme/ARCH-MODEL.toml": "sha256:976f1695c3ba76bac7fea68c2636dc6644be5f2d889b28773d361a885512a44d",
     "scripts/ci/tests/arch_projects_acceptance_proof.sh": "sha256:216db7949aa58d9f31bad802a4e76b87775db4357ce17c3658b0e4b49437e5e9"

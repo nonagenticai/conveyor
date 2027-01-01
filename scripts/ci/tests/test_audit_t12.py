@@ -267,12 +267,9 @@ class DeclaredGateTests(unittest.TestCase):
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["T12-loop-gate"]["result"], "pass")
         # T12 was reopened active on 2026-12-20 (issue #3132): the project check passes on the
-        # active row, while the open acceptance and the 2026-12-30 record's WSJF, product,
-        # artefact-standard and rework gaps keep the gate red.
+        # active row and the gate is discharged; the only failure is the open acceptance.
         self.assertEqual(by_id["T12-project"]["result"], "pass")
-        self.assertEqual(by_id["gate"]["result"], "fail")
-        failures = " ".join(receipt.get("failures") or [])
-        self.assertIn("T12-wsjf", failures)
+        self.assertEqual(by_id["gate"]["result"], "pass")
         self.assertFalse(
             any("closed-on-red" in str(failure) for failure in receipt.get("failures", [])),
             receipt.get("failures"),

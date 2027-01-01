@@ -16,16 +16,14 @@
   "artefacts": [
     "artefacts/conceptual_data.json",
     "artefacts/data_dissemination.json",
-    "artefacts/logical_data.json",
-    "artefacts/business_capability_map.json",
-    "artefacts/solution_concept.json"
+    "artefacts/logical_data.json"
   ],
   "processes": [],
   "notation": {
     "uml": {
       "required": false,
       "keys": [],
-      "reason": "The five approved ARCH-DATA diagram rows (the conceptual, logical and dissemination data views, the business capability map and the solution concept) are ArchiMate views; no UML subject is bound for this project.",
+      "reason": "The three approved ARCH-DATA diagram rows are ArchiMate data views; no UML subject is bound for this project.",
       "sources": [
         "docs/SPEC_V2.md §8.1 — the diagram types the standard binds"
       ]
@@ -33,7 +31,7 @@
     "bpmn": {
       "required": false,
       "keys": [],
-      "reason": "The five approved ARCH-DATA diagram rows name no process_flow; the data and capability views are ArchiMate views, not BPMN processes.",
+      "reason": "The three approved ARCH-DATA diagram rows name no process_flow.",
       "sources": [
         "docs/SPEC_V2.md §8.1 — the diagram types the standard binds"
       ]

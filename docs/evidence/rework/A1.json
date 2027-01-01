@@ -51,7 +51,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "OK: self-test \u2014 17 forbidden fixtures red, the tree green\nOK: the agent wiring is decided, granted and prompted\nok: CG-1.1 every repository-touching process agent declares tools.call and carries the coding grant\nok: CNB-P2.2 process prose names implemented coding checks only\nok: SEEDCLEAN.2.1 fixtures and tests name only served model aliases\nok: R7 every conversational role agent declares surfaces.show under a seeded read grant\nok: DFLIVE-1.2 a pending_live grant is allowed only while its published internal toolkit carries a dated serve-route receipt\n"
+      "stdout": "OK: self-test \u2014 16 forbidden fixtures red, the tree green\nOK: the agent wiring is decided, granted and prompted\nok: CG-1.1 every repository-touching process agent declares tools.call and carries the coding grant\nok: CNB-P2.2 process prose names implemented coding checks only\nok: SEEDCLEAN.2.1 fixtures and tests name only served model aliases\nok: R7 every conversational role agent declares surfaces.show under a seeded read grant\nok: DFLIVE-1.2 a pending_live grant is allowed only while its published internal toolkit carries a dated serve-route receipt\n"
     },
     {
       "check": null,
@@ -89,15 +89,15 @@
     "gate (P0): the gate check 'A1-review' did not pass; the gate check 'A1-plan' did not pass"
   ],
   "gate": "role prompts, the first tool grant and the wiring report are delivered and measured. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check.",
-  "generated_at": "2026-12-31T09:38:53.436981+00:00",
+  "generated_at": "2026-12-28T18:51:45.725635+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/A1.toml",
   "name": "Agent layer capability record",
   "project": "A1",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-30T07:19:56.067332+00:00",
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

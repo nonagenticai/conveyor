@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S11, project_started_before_prerequisite_done:S11",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S11",
       "id": "S11-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S11 (P1), project_started_before_prerequisite_done:S11 (P1), work_package_dor_unmet:S11 (P1)",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S11 (P1)",
       "id": "S11-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -170,8 +170,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s11-procedure-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-30T07:19:56.067332+00:00",
-          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
@@ -234,21 +234,21 @@
   ],
   "failures": [
     "S11-wsjf (P0): WBS nodes without WSJF inputs: 01a2b636-3380-7b28-9904-ce85dc9a3059: every value input is zero, 01a2b636-339a-76e4-8cc7-5d44ddf45af6: every value input is zero, 01a2b636-33b3-7dcc-8f10-4cf749928614: every value input is zero, 01a2b636-33cc-7ad8-928c-1b37c3ed1792: every value input is zero, 01a2b636-33e5-7999-8c0d-672edd52a42c: every value input is zero, 01a2b636-33ff-7241-bd96-946a08025fb3: every value input is zero, 01a2b636-3418-7082-8e93-6650da4c7eae: every value input is zero, 01a2b636-3430-7d2c-9e77-6718ea59aebc: every value input is zero, 01a2b636-3449-7fd8-bf6b-1da4d24b4337: every value input is zero",
-    "S11-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S11, project_started_before_prerequisite_done:S11",
-    "S11-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S11 (P1), project_started_before_prerequisite_done:S11 (P1), work_package_dor_unmet:S11 (P1)",
+    "S11-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S11",
+    "S11-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S11 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'S11-wsjf' did not pass; the gate check 'S11-artefact-standard' did not pass; the gate check 'S11-rework' did not pass"
   ],
   "gate": "S11's gate is author \u2192 publish \u2192 execute a procedure run; \u00a77 adds the gate, refusal, retry and publish-time proofs.",
-  "generated_at": "2026-12-31T09:40:30.253598+00:00",
+  "generated_at": "2026-12-28T18:53:18.346192+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S11.toml",
   "name": "Processes, steps and SOPs \u2014 executable documentation",
   "project": "S11",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-30T07:19:56.067332+00:00",
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

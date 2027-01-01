@@ -19,15 +19,14 @@
     "artefacts/business_footprint.json",
     "artefacts/actor_role_process.json",
     "artefacts/functional_decomposition.json",
-    "artefacts/value_stream_stages.json",
-    "artefacts/solution_concept.json"
+    "artefacts/value_stream_stages.json"
   ],
   "processes": [],
   "notation": {
     "uml": {
       "required": false,
       "keys": [],
-      "reason": "The five approved ARCH-BIZ diagram rows (the solution concept, business capability map, business footprint, functional decomposition and value-stream stages) are ArchiMate business views; no use-case, class or sequence subject is bound for this project.",
+      "reason": "The four approved Phase B diagram rows are ArchiMate business views; no use-case, class or sequence subject is bound for this project.",
       "sources": [
         "docs/SPEC_V2.md §8.1 — the diagram types the standard binds"
       ]
@@ -35,7 +34,7 @@
     "bpmn": {
       "required": false,
       "keys": [],
-      "reason": "The five approved ARCH-BIZ diagram rows name no process_flow; the solution concept and value-stream stages are ArchiMate views, not BPMN processes.",
+      "reason": "The approved Phase B diagram rows name no process_flow; value-stream stages are an ArchiMate view, not a BPMN process.",
       "sources": [
         "docs/SPEC_V2.md §8.1 — the diagram types the standard binds"
       ]

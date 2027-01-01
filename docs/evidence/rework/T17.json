@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T17, project_started_before_prerequisite_done:T17",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T17",
       "id": "T17-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T17 (P1), project_started_before_prerequisite_done:T17 (P1), work_package_dor_unmet:T17 (P1)",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T17 (P1)",
       "id": "T17-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -175,8 +175,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t17-authoring-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-30T07:19:56.067332+00:00",
-          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
@@ -242,21 +242,21 @@
   ],
   "failures": [
     "T17-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-fc04-79ff-8c9b-ad48c8b3d189: every value input is zero, 01a2b638-fc1f-77e4-ade2-2bb4f265a9ea: every value input is zero, 01a2b638-fc39-7927-ac9c-ee8bc7cc3c86: every value input is zero, 01a2b638-fc53-7a1e-a0c9-c738cee51154: every value input is zero, 01a2b638-fc6d-783b-988b-d8ad0aca414a: every value input is zero, 01a2b638-fc87-7806-9338-90191d027903: every value input is zero, 01a2b638-fca0-7f39-b6db-cad96607d2e7: every value input is zero, 01a2b638-fcb9-7bdd-a971-0a36f48d6d59: every value input is zero, 01a2b638-fcd3-7850-886f-7d7e14fd553e: every value input is zero",
-    "T17-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T17, project_started_before_prerequisite_done:T17",
-    "T17-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T17 (P1), project_started_before_prerequisite_done:T17 (P1), work_package_dor_unmet:T17 (P1)",
+    "T17-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T17",
+    "T17-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T17 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'T17-wsjf' did not pass; the gate check 'T17-artefact-standard' did not pass; the gate check 'T17-rework' did not pass"
   ],
   "gate": "A tenant supplies a short brief plus documents, and a reviewed catalogue of departments, jobs, procedures and policies is published; no asset can publish itself or widen a tool grant.",
-  "generated_at": "2026-12-31T09:41:25.815882+00:00",
+  "generated_at": "2026-12-28T18:54:06.428334+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T17.toml",
   "name": "Tenant asset authoring",
   "project": "T17",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-30T07:19:56.067332+00:00",
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

@@ -88,19 +88,19 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "17 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b638-ba9a-7980-911a-82d27bcfaac5: every value input is zero, 01a2b638-bab4-7655-9478-9f768f451ad2: every value input is zero, 01a2b638-bacd-7a9c-86a8-84c1f4139b70: every value input is zero, 01a2b638-bae7-70ae-89a7-4e362a1d432f: every value input is zero, 01a2b638-bb00-7606-9624-307f2b01d8f6: every value input is zero, 01a2b638-bb1a-782b-8713-0d5baf6c40a7: every value input is zero, 01a2b638-bb34-75ec-844a-70c95d6a270b: every value input is zero, 01a2b638-bb4e-7053-9bfc-a8beab812475: every value input is zero, 01a2b638-bb67-7fa4-9b3a-93a4e7a9f082: every value input is zero",
       "id": "T15-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "no accepted deliverable to demo",
+      "detail": "1 accepted deliverable(s), each with a demo credit",
       "id": "T15-demo-credits",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T15, project_started_before_prerequisite_done:T15 (2 not yet due: tranche planned)",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T15 (2 not yet due: tranche planned)",
       "id": "T15-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "5 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T15 (P1), project_started_before_prerequisite_done:T15 (P1), scenario_unverified:T15#1 (P1), scenario_unverified:T15#2 (P1), work_package_dor_unmet:T15 (P1) (2 not yet due: tranche planned)",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T15 (P1) (2 not yet due: tranche planned)",
       "id": "T15-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -171,8 +171,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t15-tool-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-30T07:19:56.067332+00:00",
-          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
@@ -222,10 +222,10 @@
     {
       "check": "scope_coverage",
       "description": "every T15 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "baseline output 01a2b638-ba9a-7980-911a-82d27bcfaac5: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-e9cb-7c6e-bb65-232ecfa3d027: T15 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-08f9-79d6-94c1-e1e75d53dfb8: T15 \u2014 One service = one database = one database user (CON-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-15b7-7d53-ba34-7546f2261652: T15 \u2014 Tool authoring and BYO: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-2e92-7b43-b494-acd86cead88c: T15 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-bab4-7655-9478-9f768f451ad2: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-f35b-79e3-8c28-d595fabe7b14: T15 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-6429-7bff-9654-b5ee3534b466: T15 \u2014 Fail closed on missing configuration (RQ-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-bacd-7a9c-86a8-84c1f4139b70: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c8c9-d4ec-7276-84b6-c81fa1cbcd7e: T15 \u2014 A tool is imported whole and published as it was approved maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-bae7-70ae-89a7-4e362a1d432f: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-bb00-7606-9624-307f2b01d8f6: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-bb1a-782b-8713-0d5baf6c40a7: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-bb34-75ec-844a-70c95d6a270b: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-bb4e-7053-9bfc-a8beab812475: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-bb67-7fa4-9b3a-93a4e7a9f082: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+      "detail": "3 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source a0abe2bb5ae518e5949d1616b1f5c7465346f720 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-26.1, svc-26.2, svc-26.3, svc-26.4",
       "id": "T15-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -283,7 +283,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T15-demo-credits' did not pass; the gate check 'T15-artefact-standard' did not pass; the gate check 'T15-rework' did not pass; the gate check 'T15-scope-coverage' did not pass",
+      "detail": "the gate check 'T15-wsjf' did not pass; the gate check 'T15-artefact-standard' did not pass; the gate check 'T15-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -291,22 +291,21 @@
     }
   ],
   "failures": [
-    "T15-demo-credits (P0): no accepted deliverable to demo",
-    "T15-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T15, project_started_before_prerequisite_done:T15 (2 not yet due: tranche planned)",
-    "T15-rework (P0): 5 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T15 (P1), project_started_before_prerequisite_done:T15 (P1), scenario_unverified:T15#1 (P1), scenario_unverified:T15#2 (P1), work_package_dor_unmet:T15 (P1) (2 not yet due: tranche planned)",
-    "T15-scope-coverage (P0): baseline output 01a2b638-ba9a-7980-911a-82d27bcfaac5: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-e9cb-7c6e-bb65-232ecfa3d027: T15 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-08f9-79d6-94c1-e1e75d53dfb8: T15 \u2014 One service = one database = one database user (CON-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-15b7-7d53-ba34-7546f2261652: T15 \u2014 Tool authoring and BYO: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-2e92-7b43-b494-acd86cead88c: T15 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-bab4-7655-9478-9f768f451ad2: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-f35b-79e3-8c28-d595fabe7b14: T15 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-6429-7bff-9654-b5ee3534b466: T15 \u2014 Fail closed on missing configuration (RQ-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-bacd-7a9c-86a8-84c1f4139b70: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c8c9-d4ec-7276-84b6-c81fa1cbcd7e: T15 \u2014 A tool is imported whole and published as it was approved maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-bae7-70ae-89a7-4e362a1d432f: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-bb00-7606-9624-307f2b01d8f6: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-bb1a-782b-8713-0d5baf6c40a7: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-bb34-75ec-844a-70c95d6a270b: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-bb4e-7053-9bfc-a8beab812475: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-bb67-7fa4-9b3a-93a4e7a9f082: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
-    "gate (P0): the gate check 'T15-demo-credits' did not pass; the gate check 'T15-artefact-standard' did not pass; the gate check 'T15-rework' did not pass; the gate check 'T15-scope-coverage' did not pass"
+    "T15-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-ba9a-7980-911a-82d27bcfaac5: every value input is zero, 01a2b638-bab4-7655-9478-9f768f451ad2: every value input is zero, 01a2b638-bacd-7a9c-86a8-84c1f4139b70: every value input is zero, 01a2b638-bae7-70ae-89a7-4e362a1d432f: every value input is zero, 01a2b638-bb00-7606-9624-307f2b01d8f6: every value input is zero, 01a2b638-bb1a-782b-8713-0d5baf6c40a7: every value input is zero, 01a2b638-bb34-75ec-844a-70c95d6a270b: every value input is zero, 01a2b638-bb4e-7053-9bfc-a8beab812475: every value input is zero, 01a2b638-bb67-7fa4-9b3a-93a4e7a9f082: every value input is zero",
+    "T15-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T15 (2 not yet due: tranche planned)",
+    "T15-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T15 (P1) (2 not yet due: tranche planned)",
+    "gate (P0): the gate check 'T15-wsjf' did not pass; the gate check 'T15-artefact-standard' did not pass; the gate check 'T15-rework' did not pass"
   ],
   "gate": "T15 is accepted on delivered evidence \u2014 `SPEC_V2` \u00a712: 'a tool generated from a spec is published and called by a job; publication approval defaults to a human and is tenant-configurable; a BYO MCP server is bound, narrowed and audited; a tenant cannot exceed its effect ceiling' \u2014 delivered by PR #666 (merge `a2ef9194eb2c`), with the published closure review `01a2a33f-123f-7147-a70c-e6eea8b1eba4` (superseding `01a27599-5d15-761d-bb82-c6b3c3a43e26`) reconciled 2026-12-23 under `docs/evidence/rework/T15/2026-12-23-reconcile/` (Open items: None.) and the record row measured built. Contract clauses (#3139): `tools.publish` refuses a draft with no passing recorded-replay `tool_authoring.test` result at the draft's content hash and refuses a call with no binding (`binding_required`), so the binding effect ceiling cannot be skipped. Reconciled open items: the OpenAPI 3.1 typed-refusal fixture `crates/actions/tests/openapi31.rs` (T15-R1), the promotion `platform_version` stamp (`TOOL.9`), and the BYO tenant-endpoint probe (`BYOPROBE.1-2`) are bound to existing tests.",
-  "generated_at": "2026-12-31T09:41:20.605966+00:00",
+  "generated_at": "2026-12-28T21:07:51.405188+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T15.toml",
   "name": "Tool authoring and BYO",
   "project": "T15",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-30T07:19:56.067332+00:00",
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

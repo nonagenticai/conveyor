@@ -1,20 +1,11 @@
 {
   "checks": [
     {
-      "check": "project_baseline",
-      "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "baseline 01a2c1ca-893f-7702-869a-545251d8d353 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1cf1e-09dd-7580-99cc-de395f3e86cc, snapshot frozen",
-      "id": "WEBSITE-PROSPECTS-baseline",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
       "check": null,
       "command": "python3 -I scripts/check-website-prospects-gate.py --self-test",
       "content": {
         "check_id": "WEBSITE-PROSPECTS-capability-gate",
-        "exit": 0,
+        "exit": 1,
         "filters": [
           "crates/actions/tests/crm_write_path.rs::a_crm_project_board_carries_the_five_lanes_and_admits_a_lead_move",
           "crates/actions/tests/crm_write_path.rs::a_captured_lead_records_its_source_email_and_company_name",
@@ -22,39 +13,33 @@
           "crates/actions/tests/crm_write_path.rs::the_licence_token_is_the_mcp_channel_for_app_conveyor",
           "crates/actions/tests/crm_write_path.rs::a_connector_creates_a_prospect_and_reads_it_back_once"
         ],
-        "output_digest": "sha256:ae92111226a2bb83a67fe8d9a414d287fc0ec0704ec9c5d36de79820eaa1ed78",
+        "output_digest": "sha256:bcdec5cb2e586aa6ed10048774abbd4df3d5b25c6e7f9e7c739a0f0fe59d3e8a",
         "schema": "gate-content/v1",
         "script": "scripts/check-website-prospects-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-30T07:19:56.067332+00:00",
-          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
           "crates/actions/tests/crm_write_path.rs": "sha256:c334f889811ae9a37a6c809943e3dc40225c475aac1bbca0e4c1977d51ebe4f0"
         },
-        "tests_passed": [
-          "crates/actions/tests/crm_write_path.rs::a_crm_project_board_carries_the_five_lanes_and_admits_a_lead_move",
-          "crates/actions/tests/crm_write_path.rs::a_captured_lead_records_its_source_email_and_company_name",
-          "crates/actions/tests/crm_write_path.rs::the_mcp_channel_admits_the_capture_grant_and_refuses_anything_wider",
-          "crates/actions/tests/crm_write_path.rs::the_licence_token_is_the_mcp_channel_for_app_conveyor",
-          "crates/actions/tests/crm_write_path.rs::a_connector_creates_a_prospect_and_reads_it_back_once"
-        ]
+        "tests_passed": []
       },
       "description": "the declared WEBSITE-PROSPECTS gate is discharged by five sha256-pinned non-ignored CRM capability tests, the declared CRM action names and crm_lead process type, the CRM snapshot row and its board's intake cards, the published prospect-pipeline epic and the accepted decision record",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: website-prospects-gate: WEBSITE-PROSPECTS tranche is 0, not 14",
+      "exit": 1,
       "id": "WEBSITE-PROSPECTS-capability-gate",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "ok: WEBSITE-PROSPECTS gate \u2014 3 clauses, 5 pinned capability tests (not ignored), 6 CRM action declarations, 17 intake cards, epic 01a2759c-7411-7649-a805-2b907fe2e422, accepted decision record\n"
+      "stderr": "website-prospects-gate: WEBSITE-PROSPECTS tranche is 0, not 14\n",
+      "stdout": ""
     },
     {
       "check": "scope_coverage",
       "description": "every WEBSITE-PROSPECTS baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "baseline output 01a2b63a-cd6a-7d7b-8f74-59e7bcd030b4: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-562f-7081-ac95-aed1385d2e5d: WEBSITE-PROSPECTS \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-8ad7-7566-99c4-198230a9b20c: WEBSITE-PROSPECTS \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-9489-788e-9339-e521668cbcde: WEBSITE-PROSPECTS \u2014 Website prospects: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83: WEBSITE-PROSPECTS \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a26f29-1abb-77ad-a014-ea26e2530068: Qualify inbound website prospects and record them in the CRM maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-cd84-7b3d-83ed-3a0816ffb532: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-75af-7e20-9764-487b787d71c8: WEBSITE-PROSPECTS \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-cd9e-72c8-9a2a-f73494405f43: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-cdb8-7080-b716-d2b28ed1776e: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-cdd1-7761-8f2d-b6b48f597c06: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-cdea-7974-be2c-3da0ca79903a: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-ce04-70ca-8b75-ab649dd22d71: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-ce1d-7255-a7bd-6114a0a94b16: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-ce36-7dda-9113-b44f3b8cccf1: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+      "detail": "no approved, frozen scope baseline exists for project WEBSITE-PROSPECTS (an approved baseline is required to measure scope coverage)",
       "id": "WEBSITE-PROSPECTS-scope-coverage",
       "kind": "snapshot",
       "result": "fail",
@@ -63,7 +48,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'WEBSITE-PROSPECTS-scope-coverage' did not pass",
+      "detail": "the gate check 'WEBSITE-PROSPECTS-capability-gate' did not pass; the gate check 'WEBSITE-PROSPECTS-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -71,19 +56,20 @@
     }
   ],
   "failures": [
-    "WEBSITE-PROSPECTS-scope-coverage (P0): baseline output 01a2b63a-cd6a-7d7b-8f74-59e7bcd030b4: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-562f-7081-ac95-aed1385d2e5d: WEBSITE-PROSPECTS \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-8ad7-7566-99c4-198230a9b20c: WEBSITE-PROSPECTS \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-9489-788e-9339-e521668cbcde: WEBSITE-PROSPECTS \u2014 Website prospects: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83: WEBSITE-PROSPECTS \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a26f29-1abb-77ad-a014-ea26e2530068: Qualify inbound website prospects and record them in the CRM maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-cd84-7b3d-83ed-3a0816ffb532: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-75af-7e20-9764-487b787d71c8: WEBSITE-PROSPECTS \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-cd9e-72c8-9a2a-f73494405f43: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-cdb8-7080-b716-d2b28ed1776e: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-cdd1-7761-8f2d-b6b48f597c06: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-cdea-7974-be2c-3da0ca79903a: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-ce04-70ca-8b75-ab649dd22d71: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-ce1d-7255-a7bd-6114a0a94b16: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-ce36-7dda-9113-b44f3b8cccf1: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
-    "gate (P0): the gate check 'WEBSITE-PROSPECTS-scope-coverage' did not pass"
+    "WEBSITE-PROSPECTS-capability-gate (P0): exit 1: website-prospects-gate: WEBSITE-PROSPECTS tranche is 0, not 14",
+    "WEBSITE-PROSPECTS-scope-coverage (P0): no approved, frozen scope baseline exists for project WEBSITE-PROSPECTS (an approved baseline is required to measure scope coverage)",
+    "gate (P0): the gate check 'WEBSITE-PROSPECTS-capability-gate' did not pass; the gate check 'WEBSITE-PROSPECTS-scope-coverage' did not pass"
   ],
   "gate": "The website-prospects CRM project holds its intake cards on its board; it publishes its prospect-pipeline epic; it carries its tranche-14 accepted decision record",
-  "generated_at": "2026-12-31T09:49:40.154526+00:00",
+  "generated_at": "2026-12-28T18:56:17.492568+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/WEBSITE-PROSPECTS.toml",
   "name": "Website prospects",
   "project": "WEBSITE-PROSPECTS",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-30T07:19:56.067332+00:00",
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

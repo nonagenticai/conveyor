@@ -246,7 +246,7 @@ class AuditS00(unittest.TestCase):
         evidence = json.loads(PROVENANCE.read_text(encoding="utf-8"))
         self.assertEqual(evidence.get("schema"), "s00-output-provenance/v1")
         rows = evidence.get("outputs") or []
-        self.assertEqual(len(rows), 39)
+        self.assertEqual(len(rows), 38)
         manifest_sha = evidence["pack"]["manifest_git_sha"]
         self.assertRegex(manifest_sha, r"^[0-9a-f]{40}$")
         for entry in rows:

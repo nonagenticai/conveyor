@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S06c, project_started_before_prerequisite_done:S06c (2 not yet due: tranche planned)",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S06c (2 not yet due: tranche planned)",
       "id": "S06c-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06c (P1), project_started_before_prerequisite_done:S06c (P1), work_package_dor_unmet:S06c (P1) (2 not yet due: tranche planned)",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06c (P1) (2 not yet due: tranche planned)",
       "id": "S06c-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -158,8 +158,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s06c-mcp-tasks-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-30T07:19:56.067332+00:00",
-          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
@@ -210,21 +210,21 @@
   ],
   "failures": [
     "S06c-wsjf (P0): WBS nodes without WSJF inputs: 01a2b635-6c02-7c51-aebe-1ae3fac468d1: every value input is zero, 01a2b635-6c1d-77f5-b0e6-53e60b4cb009: every value input is zero, 01a2b635-6c39-7723-b496-1828117759b1: every value input is zero, 01a2b635-6c53-737a-b791-6e5b39501dc6: every value input is zero, 01a2b635-6c6c-75e8-a92f-37eeb0f8447f: every value input is zero, 01a2b635-6c85-7301-951c-493787dc6601: every value input is zero, 01a2b635-6c9d-7fe1-8ba6-1e212dab18ed: every value input is zero, 01a2b635-6cb6-7c69-a757-5e4358477669: every value input is zero, 01a2b635-6cd0-7084-b963-fce4ad12b452: every value input is zero",
-    "S06c-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S06c, project_started_before_prerequisite_done:S06c (2 not yet due: tranche planned)",
-    "S06c-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06c (P1), project_started_before_prerequisite_done:S06c (P1), work_package_dor_unmet:S06c (P1) (2 not yet due: tranche planned)",
+    "S06c-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S06c (2 not yet due: tranche planned)",
+    "S06c-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06c (P1) (2 not yet due: tranche planned)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'S06c-wsjf' did not pass; the gate check 'S06c-artefact-standard' did not pass; the gate check 'S06c-rework' did not pass"
   ],
   "gate": "At the end, an MCP client that declares `io.modelcontextprotocol/tasks` calls `projects.execute`, receives `resultType:\"task\"`, polls `tasks/get` through a project that waits on an approval, answers it with `tasks/update`, and reads a terminal result \u2014 with no Python service in the path and no new table.",
-  "generated_at": "2026-12-31T09:40:15.970821+00:00",
+  "generated_at": "2026-12-28T18:53:05.585116+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06c.toml",
   "name": "MCP tasks \u2014 a long-running project asks for input",
   "project": "S06c",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-30T07:19:56.067332+00:00",
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

@@ -441,36 +441,6 @@ def check_mvdoc3():
     )
 
 
-STALE_PIN_RE = re.compile(
-    r"the CI evidence pin's head ([0-9a-f]{40}) is not the merge SHA ([0-9a-f]{40}): "
-    r"CI evidence at another commit does not prove this snapshot"
-)
-
-
-def stale_pin_reason(root, detail, receipt_sha):
-    """Whether a failed row states verify-project's stale-pin refusal, and states it truly.
-
-    The sentence alone proves nothing: the head it names must be the commit of the project's own
-    CI evidence pin, the merge SHA must be the receipt's snapshot, and the two must differ.
-    """
-    found = STALE_PIN_RE.search(detail)
-    if not found:
-        return False
-    try:
-        pin = json.loads(
-            (Path(root) / "docs/evidence/rework/M5V/ci-evidence.json").read_text(encoding="utf-8")
-        )
-    except (OSError, ValueError):
-        return False
-    head, merge = found.groups()
-    return (
-        isinstance(pin, dict)
-        and head == pin.get("commit")
-        and merge == receipt_sha
-        and head != merge
-    )
-
-
 def m5v_receipt_problems(root, receipt, snapshot, gate_checks):
     errs = []
     if not isinstance(receipt, dict):
@@ -560,7 +530,7 @@ def m5v_receipt_problems(root, receipt, snapshot, gate_checks):
                 if not any(
                     phrase in low
                     for phrase in ("not executed", "no ci evidence pin", "live-pending")
-                ) and not stale_pin_reason(root, detail, receipt_sha):
+                ):
                     errs.append(
                         f"{ident}: unpinned failure does not record why it could not run"
                     )
@@ -612,15 +582,8 @@ def check_mvdoc4():
     refused = []
     if isinstance(receipt, dict):
         # A design-pack refresh to a different valid snapshot sha is tolerated.
-        # A stale-pin reason names the snapshot it was refused for, so it moves with the sha.
         refreshed = copy.deepcopy(receipt)
         refreshed["snapshot"]["git_sha"] = "b" * 40
-        for row in refreshed["checks"]:
-            if isinstance(row.get("detail"), str):
-                row["detail"] = row["detail"].replace(
-                    f"is not the merge SHA {receipt['snapshot']['git_sha']}",
-                    f"is not the merge SHA {'b' * 40}",
-                )
         refreshed_problems = m5v_receipt_problems(ROOT, refreshed, snapshot, gate_checks)
         if refreshed_problems:
             errs.append(
@@ -681,45 +644,6 @@ def check_mvdoc4():
             refused,
             "empty detail",
         )
-        # The stale-pin reason is accepted on its facts, never on its wording.
-        pin_doc = read_json("docs/evidence/rework/M5V/ci-evidence.json")
-        pin_sha = pin_doc.get("commit") if isinstance(pin_doc, dict) else None
-        own_sha = receipt["snapshot"]["git_sha"]
-
-        def stale_row(detail, snapshot_sha=own_sha):
-            changed = copy.deepcopy(receipt)
-            changed["snapshot"]["git_sha"] = snapshot_sha
-            target = next(c for c in changed["checks"] if c.get("id") == "M5V.2")
-            target.update({"result": "fail", "exit": 1, "detail": detail})
-            target.pop("ci_evidence_pin", None)
-            target.pop("ci_evidence_pins", None)
-            return [
-                problem
-                for problem in m5v_receipt_problems(ROOT, changed, snapshot, gate_checks)
-                if problem.startswith("M5V.2: unpinned failure")
-            ]
-
-        def stale_text(head, merge):
-            return (
-                f"exit 1: the CI evidence pin's head {head} is not the merge SHA {merge}: "
-                "CI evidence at another commit does not prove this snapshot"
-            )
-
-        if pin_sha != own_sha and stale_row(stale_text(pin_sha, own_sha)):
-            errs.append("a truthful stale-pin reason should be accepted")
-        for name, detail, sha in (
-            ("stale pin without the refusal", "exit 1: stale pin", own_sha),
-            (
-                "stale pin naming a head the pin does not have",
-                stale_text("c" * 40, own_sha),
-                own_sha,
-            ),
-            ("stale pin naming another snapshot", stale_text(pin_sha, "c" * 40), own_sha),
-            ("a pin at the receipt's own commit", stale_text(pin_sha, pin_sha), pin_sha),
-        ):
-            expect_refused(
-                name, stale_row(detail, sha), refused, "does not record why it could not run"
-            )
         bad = copy.deepcopy(receipt)
         bad["verdict"] = "green"
         expect_refused(

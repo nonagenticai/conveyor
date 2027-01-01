@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "22 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b638-7abf-734c-90e6-97b7a5b56368: every value input is zero, 01a2b638-7ae2-79f7-8291-78ccb0c32e83: every value input is zero, 01a2b638-7b00-7ea5-877c-46d87fa94766: every value input is zero, 01a2b638-7b1f-7219-9408-c47afefc7d27: every value input is zero, 01a2b638-7b3d-7eac-b3d9-dced2300527a: every value input is zero, 01a2b638-7b57-7c20-a01e-6ab405a5d512: every value input is zero, 01a2b638-7b73-71c3-8987-9c3d591610bd: every value input is zero, 01a2b638-7b8d-70fb-bf01-e81ac8edade9: every value input is zero, 01a2b638-7ba8-7822-8046-3d84b0069d2f: every value input is zero",
       "id": "T13-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T13, project_started_before_prerequisite_done:T13",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T13",
       "id": "T13-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "5 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T13 (P1), project_started_before_prerequisite_done:T13 (P1), scenario_unverified:T13#1 (P1), scenario_unverified:T13#2 (P1), work_package_dor_unmet:T13 (P1)",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T13 (P1)",
       "id": "T13-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -167,8 +167,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t13-tool-platform-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-30T07:19:56.067332+00:00",
-          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {
           "crates/actions/src/broker.rs": "sha256:427b47eeb75af19ddf1f6a886d77fbd5ffb1a9c393820df29f0fa8fcb6ccf757",
@@ -225,10 +225,10 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "baseline benefit B-T13-02: Job bytes are tenant-separated without a compatibility shim maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit B-T13-01: A job reaches a backend only through one governed call path maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7abf-734c-90e6-97b7a5b56368: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-1b43-7b37-8695-4252df67a3ce: T13 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-3c51-7861-8c4e-eea88eb90af1: T13 \u2014 One service = one database = one database user (CON-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-4b43-7df5-8807-b6c46ede8d05: T13 \u2014 Tool platform: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-6e87-7c8a-ac2e-c1b989efc077: T13 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7ae2-79f7-8291-78ccb0c32e83: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-2493-73a9-9721-37aea784fe22: T13 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-a9fd-76c0-978a-3a3c3825239e: T13 \u2014 No local Rust compilation (CON-08) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7b00-7ea5-877c-46d87fa94766: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-db0f-7534-8037-5e76301cf57a: T13 \u2014 Fail closed on missing configuration (RQ-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7b1f-7219-9408-c47afefc7d27: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7b3d-7eac-b3d9-dced2300527a: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7b57-7c20-a01e-6ab405a5d512: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7b73-71c3-8987-9c3d591610bd: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7b8d-70fb-bf01-e81ac8edade9: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7ba8-7822-8046-3d84b0069d2f: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c8b3-dedd-7501-9028-f9ccb1b6900c: T13 \u2014 Callers choose a model tier and operators manage the models behind it maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c8b4-5fbf-771b-8919-28a30d65fdae: T13 \u2014 Registrations at the gateway reach strata maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2cab5-80b0-7429-816a-15043fa0b732: T13 \u2014 The router's classifier gate uses fixed rules first, answerable questions and a control comparison maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2cabe-85cb-7f9b-8673-da31e9b08e45: T13 \u2014 Paid-tier calls spend the licence's paid-only add-on while local models keep working maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+      "detail": "2 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source d42651b96bd2342223e32f47a276990c491e25c4 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T13P1.1, T13P1.2, T13P2.1, T13P2.2, T13P3.1, T13P3.2, T13P4.1, T13P4.2",
       "id": "T13-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -338,7 +338,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass; the gate check 'T13-scope-coverage' did not pass",
+      "detail": "the gate check 'T13-wsjf' did not pass; the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -346,21 +346,21 @@
     }
   ],
   "failures": [
-    "T13-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T13, project_started_before_prerequisite_done:T13",
-    "T13-rework (P0): 5 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T13 (P1), project_started_before_prerequisite_done:T13 (P1), scenario_unverified:T13#1 (P1), scenario_unverified:T13#2 (P1), work_package_dor_unmet:T13 (P1)",
-    "T13-scope-coverage (P0): baseline benefit B-T13-02: Job bytes are tenant-separated without a compatibility shim maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit B-T13-01: A job reaches a backend only through one governed call path maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7abf-734c-90e6-97b7a5b56368: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-1b43-7b37-8695-4252df67a3ce: T13 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-3c51-7861-8c4e-eea88eb90af1: T13 \u2014 One service = one database = one database user (CON-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-4b43-7df5-8807-b6c46ede8d05: T13 \u2014 Tool platform: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-6e87-7c8a-ac2e-c1b989efc077: T13 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7ae2-79f7-8291-78ccb0c32e83: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-2493-73a9-9721-37aea784fe22: T13 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-a9fd-76c0-978a-3a3c3825239e: T13 \u2014 No local Rust compilation (CON-08) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7b00-7ea5-877c-46d87fa94766: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-db0f-7534-8037-5e76301cf57a: T13 \u2014 Fail closed on missing configuration (RQ-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7b1f-7219-9408-c47afefc7d27: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7b3d-7eac-b3d9-dced2300527a: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7b57-7c20-a01e-6ab405a5d512: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7b73-71c3-8987-9c3d591610bd: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7b8d-70fb-bf01-e81ac8edade9: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-7ba8-7822-8046-3d84b0069d2f: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c8b3-dedd-7501-9028-f9ccb1b6900c: T13 \u2014 Callers choose a model tier and operators manage the models behind it maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c8b4-5fbf-771b-8919-28a30d65fdae: T13 \u2014 Registrations at the gateway reach strata maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2cab5-80b0-7429-816a-15043fa0b732: T13 \u2014 The router's classifier gate uses fixed rules first, answerable questions and a control comparison maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2cabe-85cb-7f9b-8673-da31e9b08e45: T13 \u2014 Paid-tier calls spend the licence's paid-only add-on while local models keep working maps to no @verify scenario (no matching [[scope]] row with scenarios)",
-    "gate (P0): the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass; the gate check 'T13-scope-coverage' did not pass"
+    "T13-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-7abf-734c-90e6-97b7a5b56368: every value input is zero, 01a2b638-7ae2-79f7-8291-78ccb0c32e83: every value input is zero, 01a2b638-7b00-7ea5-877c-46d87fa94766: every value input is zero, 01a2b638-7b1f-7219-9408-c47afefc7d27: every value input is zero, 01a2b638-7b3d-7eac-b3d9-dced2300527a: every value input is zero, 01a2b638-7b57-7c20-a01e-6ab405a5d512: every value input is zero, 01a2b638-7b73-71c3-8987-9c3d591610bd: every value input is zero, 01a2b638-7b8d-70fb-bf01-e81ac8edade9: every value input is zero, 01a2b638-7ba8-7822-8046-3d84b0069d2f: every value input is zero",
+    "T13-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T13",
+    "T13-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T13 (P1)",
+    "gate (P0): the gate check 'T13-wsjf' did not pass; the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass"
   ],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-31T09:49:48.035034+00:00",
+  "generated_at": "2026-12-29T02:39:43.811551+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",
   "project": "T13",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-30T07:19:56.067332+00:00",
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

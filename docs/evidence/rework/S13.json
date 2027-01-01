@@ -106,10 +106,10 @@
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "no accepted deliverable to demo",
+      "detail": "1 accepted deliverable(s), each with a demo credit",
       "id": "S13-demo-credits",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S13, project_started_before_prerequisite_done:S13",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S13",
       "id": "S13-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S13 (P1), project_started_before_prerequisite_done:S13 (P1), scenario_unverified:S13 (P1), work_package_dor_unmet:S13 (P1)",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S13 (P1)",
       "id": "S13-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -172,8 +172,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s13-process-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-30T07:19:56.067332+00:00",
-          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
@@ -186,7 +186,7 @@
           "crates/actions/tests/process_step.rs": "sha256:14bc07056fa25ece4770ffed5905fe4d47829ff95972547b5c316f8a3274c4f1",
           "crates/api/tests/computed_set.rs": "sha256:f3a9e57cbe0f59bbbcf4135045d58e41abc2c4fc82b396cc3ace8ff8270fd36a",
           "crates/api/tests/project_start.rs": "sha256:ce88869b3745743ba86d9555c5c6cad679cdb6e954b6465c33ca4e2ba41cbb69",
-          "crates/store/tests/process_seed.rs": "sha256:c10451e9b9098130bdbafb72a8cd8eeb6985ee75b8cd8d07fad4d75fc40cde34",
+          "crates/store/tests/process_seed.rs": "sha256:af1bc5b51eb2fe61dbf3766cb30a9d1e63575a85b5f9688fd7a25797fffba504",
           "crates/store/tests/process_tree.rs": "sha256:fa53bbd1652599d826ef65acd4fef6f43c41d89813e90600e16e745b4b468d98"
         },
         "tests_passed": [
@@ -235,7 +235,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S13-wsjf' did not pass; the gate check 'S13-demo-credits' did not pass; the gate check 'S13-artefact-standard' did not pass; the gate check 'S13-rework' did not pass",
+      "detail": "the gate check 'S13-wsjf' did not pass; the gate check 'S13-artefact-standard' did not pass; the gate check 'S13-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -244,22 +244,21 @@
   ],
   "failures": [
     "S13-wsjf (P0): WBS nodes without WSJF inputs: 01a2b636-7b74-7bdc-9eb2-c4c7cfef2146: every value input is zero, 01a2b636-7b8e-786a-a43d-3675eb53e844: every value input is zero, 01a2b636-7ba7-76f8-aacc-e5e827610837: every value input is zero, 01a2b636-7bc0-791d-b3ae-f97c4c8890d9: every value input is zero, 01a2b636-7bd9-7f29-807d-5981b02a8841: every value input is zero, 01a2b636-7bf3-7d71-af5e-bcdebcfc1b30: every value input is zero, 01a2b636-7c0d-7a81-b2a2-a1a234490664: every value input is zero, 01a2b636-7c28-721b-9b2f-562c047f6620: every value input is zero, 01a2b636-7c41-7f0b-a5fa-40f680f8a81d: every value input is zero",
-    "S13-demo-credits (P0): no accepted deliverable to demo",
-    "S13-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S13, project_started_before_prerequisite_done:S13",
-    "S13-rework (P0): 4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S13 (P1), project_started_before_prerequisite_done:S13 (P1), scenario_unverified:S13 (P1), work_package_dor_unmet:S13 (P1)",
+    "S13-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S13",
+    "S13-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S13 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'S13-wsjf' did not pass; the gate check 'S13-demo-credits' did not pass; the gate check 'S13-artefact-standard' did not pass; the gate check 'S13-rework' did not pass"
+    "gate (P0): the gate check 'S13-wsjf' did not pass; the gate check 'S13-artefact-standard' did not pass; the gate check 'S13-rework' did not pass"
   ],
   "gate": "Green when the process limb passes with the gate parked and resumed and the coach child proving the run tree; the judge proves accept, reject-rerun, the two-reject BLOCK and the outage wait; the bus proves duplicate idempotency, re-delivery after `FLUSHALL` and the DLQ; the default catalogue is exactly 280; the dispositions have no `delta:` row; and with Redis stopped the Postgres-only limb still passes.",
-  "generated_at": "2026-12-31T09:40:34.650995+00:00",
+  "generated_at": "2026-12-28T18:53:22.468720+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S13.toml",
   "name": "Process engine, judge, map and care-bus \u2014 the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored",
   "project": "S13",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-30T07:19:56.067332+00:00",
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

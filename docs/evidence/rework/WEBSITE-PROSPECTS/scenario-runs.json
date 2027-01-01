@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "WEBSITE-PROSPECTS",
   "snapshot": {
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
   },
   "runs": [
     {
@@ -96,8 +96,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-31T09:48:37Z",
-  "source_sha": "1017fb4db345831408a7609d206d94bc12c36b95",
+  "recorded_at": "2026-12-29T11:58:40Z",
+  "source_sha": "15b1ff9ccc3dc34dca8d4e63bb49cfc2c330eec5",
   "scenario_files": {
     "acceptance/programme/WEBSITE-PROSPECTS.toml": "sha256:b3e10f984c1ec6784743ee811eb5f8d74cd8023be4a6b49a5ac2e4043434abc4",
     "scripts/check-website-prospects-gate.py": "sha256:f15fd0ba7f0d6963ef3035874989e39da31c2eea21243a8e801e72206c1e4e3e",

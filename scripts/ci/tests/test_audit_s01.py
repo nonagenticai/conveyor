@@ -222,7 +222,7 @@ class AuditS01(unittest.TestCase):
         evidence = json.loads(PROVENANCE.read_text(encoding="utf-8"))
         self.assertEqual(evidence.get("schema"), "s01-output-provenance/v1")
         rows = evidence.get("outputs") or []
-        self.assertEqual(len(rows), 35)
+        self.assertEqual(len(rows), 34)
         manifest_sha = evidence["pack"]["manifest_git_sha"]
         for entry in rows:
             with self.subTest(output=entry["id"]):

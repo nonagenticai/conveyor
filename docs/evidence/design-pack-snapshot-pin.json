@@ -1,9 +1,1 @@
-{
-  "schema": "design-pack-snapshot-pin/v1",
-  "bundle_commit": "d93d77a9e1c328090da903cdc2de3097879631e2",
-  "bundle_manifest_sha256": "60df5797027877b48307f06df172b7fc11d82cbce2831bb36e0583829e478a14",
-  "bundle_ref": "refs/heads/design-pack-data",
-  "generated_at": "2026-12-30T07:19:56.067332+00:00",
-  "outputs": 2716,
-  "issue": "#4400"
-}
+{"schema":"design-pack-snapshot-pin/v1","bundle_commit":"d93d77a9e1c328090da903cdc2de3097879631e2","bundle_manifest_sha256":"60df5797027877b48307f06df172b7fc11d82cbce2831bb36e0583829e478a14","bundle_ref":"refs/heads/design-pack-data","generated_at":"2026-12-30T07:19:56.067332+00:00","outputs":2716,"issue":"#4400"}

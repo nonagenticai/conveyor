@@ -97,10 +97,10 @@
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "no accepted deliverable to demo",
+      "detail": "1 accepted deliverable(s), each with a demo credit",
       "id": "S15-demo-credits",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S15, project_started_before_prerequisite_done:S15",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S15",
       "id": "S15-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "5 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S15 (P1), project_started_before_prerequisite_done:S15 (P1), scenario_unverified:S15#1 (P1), scenario_unverified:S15#2 (P1), work_package_dor_unmet:S15 (P1)",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S15 (P1)",
       "id": "S15-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -167,8 +167,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s15-capability-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-30T07:19:56.067332+00:00",
-          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
@@ -225,7 +225,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S15-wsjf' did not pass; the gate check 'S15-demo-credits' did not pass; the gate check 'S15-artefact-standard' did not pass; the gate check 'S15-rework' did not pass",
+      "detail": "the gate check 'S15-wsjf' did not pass; the gate check 'S15-artefact-standard' did not pass; the gate check 'S15-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -234,22 +234,21 @@
   ],
   "failures": [
     "S15-wsjf (P0): WBS nodes without WSJF inputs: 01a2b636-bc9b-73d8-b12b-13b1bc6c2046: every value input is zero, 01a2b636-bcb5-72fb-9bc0-5891a1af5ef5: every value input is zero, 01a2b636-bcce-76a7-9f2b-323123e4c4f6: every value input is zero, 01a2b636-bce7-7f1a-be9b-8e6201dceea9: every value input is zero, 01a2b636-bd02-751d-b5ae-155b75612baa: every value input is zero, 01a2b636-bd22-7fff-901a-1dc63f20dcb6: every value input is zero, 01a2b636-bd3d-7d3b-9bba-1372fa9f216d: every value input is zero, 01a2b636-bd5a-7cb1-a28f-319a41c70589: every value input is zero, 01a2b636-bd74-7804-a2d7-c18914fec2c6: every value input is zero",
-    "S15-demo-credits (P0): no accepted deliverable to demo",
-    "S15-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S15, project_started_before_prerequisite_done:S15",
-    "S15-rework (P0): 5 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S15 (P1), project_started_before_prerequisite_done:S15 (P1), scenario_unverified:S15#1 (P1), scenario_unverified:S15#2 (P1), work_package_dor_unmet:S15 (P1)",
+    "S15-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S15",
+    "S15-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S15 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'S15-wsjf' did not pass; the gate check 'S15-demo-credits' did not pass; the gate check 'S15-artefact-standard' did not pass; the gate check 'S15-rework' did not pass"
+    "gate (P0): the gate check 'S15-wsjf' did not pass; the gate check 'S15-artefact-standard' did not pass; the gate check 'S15-rework' did not pass"
   ],
   "gate": "At the end, a card's run resolves its capability and executor, the capability's readiness is reported before the run starts, a cited passage is retrieved from a pinned `strata` pack, work-package memory is written, consolidated into `strata_rag`, and recalled by `source_id`.",
-  "generated_at": "2026-12-31T09:40:39.606082+00:00",
+  "generated_at": "2026-12-28T18:53:26.504754+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S15.toml",
   "name": "Capability, knowledge and memory",
   "project": "S15",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-30T07:19:56.067332+00:00",
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

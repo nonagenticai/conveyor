@@ -84,7 +84,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_class_outputs:ARCH-DATA",
+      "detail": "13 mandatory artefact package(s) open: closure_outputs_undeclared:ARCH-DATA, project_class_outputs:ARCH-DATA, project_decision_record:ARCH-DATA, std-togaf-architecture-artifact-arch-data:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4a-5699-7fa4-8dfc-f8917ac20810:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4a-be73-7b34-a93d-b22f40e467ea:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4b-27c4-7afa-960a-12ba0952b854:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4b-8eed-7063-910e-c3a939ed7148:ARCH-DATA, +5 more",
       "id": "ARCH-DATA-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -93,7 +93,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-DATA (P0)",
+      "detail": "8 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-DATA (P0), std-delivery-work-package-spec-01a29284-5a7d-7fad-a42b-d54f8e3a050e:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-6584-7acc-aa80-86a64a0e4789:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-6f19-7b4d-9fc4-a7f0e0ec851b:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-8255-7147-b997-09ab4fea2587:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-8ba1-7a8d-a38f-b95a82a91cb2:ARCH-DATA (P1), closure_outputs_undeclared:ARCH-DATA (P1), work_package_dor_unmet:ARCH-DATA (P1)",
       "id": "ARCH-DATA-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -102,7 +102,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "16 baseline item(s) map to 5 @verify scenario(s); 5 passing keyed scenario run(s) at source 1017fb4db345831408a7609d206d94bc12c36b95 for data snapshot 8d5494d8dd919e56a472a8fb45180325251dfb4c for ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5",
+      "detail": "16 baseline item(s) map to 5 @verify scenario(s); 5 passing keyed scenario run(s) at source 1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5",
       "id": "ARCH-DATA-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -129,21 +129,21 @@
   ],
   "failures": [
     "ARCH-DATA-product (P0): 1 open P0 package(s): wbs_accepted_without_verified_dod:ARCH-DATA",
-    "ARCH-DATA-artefact-standard (P1): 1 mandatory artefact package(s) open: project_class_outputs:ARCH-DATA",
-    "ARCH-DATA-rework (P0): 1 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-DATA (P0)",
+    "ARCH-DATA-artefact-standard (P1): 13 mandatory artefact package(s) open: closure_outputs_undeclared:ARCH-DATA, project_class_outputs:ARCH-DATA, project_decision_record:ARCH-DATA, std-togaf-architecture-artifact-arch-data:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4a-5699-7fa4-8dfc-f8917ac20810:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4a-be73-7b34-a93d-b22f40e467ea:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4b-27c4-7afa-960a-12ba0952b854:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4b-8eed-7063-910e-c3a939ed7148:ARCH-DATA, +5 more",
+    "ARCH-DATA-rework (P0): 8 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-DATA (P0), std-delivery-work-package-spec-01a29284-5a7d-7fad-a42b-d54f8e3a050e:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-6584-7acc-aa80-86a64a0e4789:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-6f19-7b4d-9fc4-a7f0e0ec851b:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-8255-7147-b997-09ab4fea2587:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-8ba1-7a8d-a38f-b95a82a91cb2:ARCH-DATA (P1), closure_outputs_undeclared:ARCH-DATA (P1), work_package_dor_unmet:ARCH-DATA (P1)",
     "gate (P0): the gate check 'ARCH-DATA-product' did not pass; the gate check 'ARCH-DATA-artefact-standard' did not pass; the gate check 'ARCH-DATA-rework' did not pass",
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "the data architecture review and governance cover every governed table, tenant provisioning creates the tenant, first user and licence token once, and a new tenant table carries RLS ENABLE+FORCE with a tenant_isolation policy",
-  "generated_at": "2026-12-31T09:38:53.888050+00:00",
+  "generated_at": "2026-12-29T07:39:43.952209+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-DATA.toml",
   "name": "ARCH-DATA \u2014 Capability catalogue, data truth & portfolio",
   "project": "ARCH-DATA",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-30T07:19:56.067332+00:00",
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "generated_at": "2026-12-29T07:24:36.496369+00:00",
+    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
     "path": "docs/design/data"
   },
   "verdict": "red",

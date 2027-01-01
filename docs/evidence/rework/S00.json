@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "16 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b634-4f2c-7731-927f-170b93ba3465: every value input is zero, 01a2b634-4f46-7c52-bbd9-cc7488363731: every value input is zero, 01a2b634-4f61-73dc-a55b-26d2e130b14d: every value input is zero, 01a2b634-4f7b-7852-af71-e17451b1a4c8: every value input is zero, 01a2b634-4f95-7070-959e-c7df38626a47: every value input is zero, 01a2b634-4fae-7a67-be54-fdc6c59c37bc: every value input is zero, 01a2b634-4fc8-7492-ae4f-8eddba850e28: every value input is zero, 01a2b634-4fe2-7251-99ff-eb1572272b2b: every value input is zero, 01a2b634-4ffb-7c28-95f8-d287472e0170: every value input is zero",
       "id": "S00-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -115,19 +115,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S00, std-safe-epic-s00:S00",
       "id": "S00-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S00 (P1), std-safe-epic-s00:S00 (P1)",
       "id": "S00-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -149,13 +149,13 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s00-parity-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-30T07:19:56.067332+00:00",
-          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
           "scripts/check-parity.py": "sha256:201086a1179e6ca64b687e345fe1d3c47f569e86fa70cc541ddbc4599e361226",
-          "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63"
+          "scripts/verify-project.py": "sha256:d7c131fdafe21348ef8a351a1077228cdb87d5f5865ccb4d46d6c7eb81864842"
         },
         "tests_passed": []
       },
@@ -172,16 +172,16 @@
     {
       "check": "scope_coverage",
       "description": "every S00 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "baseline benefit 01a22778-78ca-7b4d-b6be-0fc3a4f4ea23: Every planned feature enters the rebuild with a stable id and a named acceptance maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit 01a22778-6f31-76f8-8686-32f19f8c2347: Zero-usage surface is dropped rather than ported maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit 01a2275d-88b6-7b2b-a9bc-829aeadcaddc: Zero-usage surface dropped, one id source for every slice maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4f2c-7731-927f-170b93ba3465: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1a9-9723-76c8-8022-2af427ac5d97: S00 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1a9-b56e-759c-879f-6cf938ae78e7: S00 \u2014 SAFe Large Solution excluded (CON-06) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1a9-bf53-79ea-aa7e-0d13c3ab8d6f: S00 \u2014 Usage inventory \u2192 parity/parity.yaml: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1a9-d4fa-7fdf-8791-fb1ff8c52b53: S00 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4f46-7c52-bbd9-cc7488363731: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1a9-a063-7844-9522-7e5ef7a3c37c: S00 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1a9-ea71-767b-ba39-47496ce41f57: S00 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4f61-73dc-a55b-26d2e130b14d: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4f7b-7852-af71-e17451b1a4c8: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4f95-7070-959e-c7df38626a47: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4fae-7a67-be54-fdc6c59c37bc: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4fc8-7492-ae4f-8eddba850e28: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4fe2-7251-99ff-eb1572272b2b: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4ffb-7c28-95f8-d287472e0170: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source e3ec03e76dbc9e080670cb551493de7cbca8d807 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for S00.1, S00.2, S00.3",
       "id": "S00-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S00-scope-coverage' did not pass; the gate check 'S00-parity-gate' did not pass",
+      "detail": "the gate check 'S00-wsjf' did not pass; the gate check 'S00-artefact-standard' did not pass; the gate check 'S00-rework' did not pass; the gate check 'S00-parity-gate' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -189,20 +189,22 @@
     }
   ],
   "failures": [
+    "S00-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-4f2c-7731-927f-170b93ba3465: every value input is zero, 01a2b634-4f46-7c52-bbd9-cc7488363731: every value input is zero, 01a2b634-4f61-73dc-a55b-26d2e130b14d: every value input is zero, 01a2b634-4f7b-7852-af71-e17451b1a4c8: every value input is zero, 01a2b634-4f95-7070-959e-c7df38626a47: every value input is zero, 01a2b634-4fae-7a67-be54-fdc6c59c37bc: every value input is zero, 01a2b634-4fc8-7492-ae4f-8eddba850e28: every value input is zero, 01a2b634-4fe2-7251-99ff-eb1572272b2b: every value input is zero, 01a2b634-4ffb-7c28-95f8-d287472e0170: every value input is zero",
+    "S00-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S00, std-safe-epic-s00:S00",
+    "S00-rework (P0): 2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S00 (P1), std-safe-epic-s00:S00 (P1)",
     "S00-parity-gate (P0): exit 1: check-s00-parity-gate: S00 is 'active', not closed through its one gate",
-    "S00-scope-coverage (P0): baseline benefit 01a22778-78ca-7b4d-b6be-0fc3a4f4ea23: Every planned feature enters the rebuild with a stable id and a named acceptance maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit 01a22778-6f31-76f8-8686-32f19f8c2347: Zero-usage surface is dropped rather than ported maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit 01a2275d-88b6-7b2b-a9bc-829aeadcaddc: Zero-usage surface dropped, one id source for every slice maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4f2c-7731-927f-170b93ba3465: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1a9-9723-76c8-8022-2af427ac5d97: S00 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1a9-b56e-759c-879f-6cf938ae78e7: S00 \u2014 SAFe Large Solution excluded (CON-06) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1a9-bf53-79ea-aa7e-0d13c3ab8d6f: S00 \u2014 Usage inventory \u2192 parity/parity.yaml: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1a9-d4fa-7fdf-8791-fb1ff8c52b53: S00 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4f46-7c52-bbd9-cc7488363731: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1a9-a063-7844-9522-7e5ef7a3c37c: S00 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1a9-ea71-767b-ba39-47496ce41f57: S00 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4f61-73dc-a55b-26d2e130b14d: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4f7b-7852-af71-e17451b1a4c8: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4f95-7070-959e-c7df38626a47: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4fae-7a67-be54-fdc6c59c37bc: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4fc8-7492-ae4f-8eddba850e28: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4fe2-7251-99ff-eb1572272b2b: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-4ffb-7c28-95f8-d287472e0170: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
-    "gate (P0): the gate check 'S00-scope-coverage' did not pass; the gate check 'S00-parity-gate' did not pass"
+    "gate (P0): the gate check 'S00-wsjf' did not pass; the gate check 'S00-artefact-standard' did not pass; the gate check 'S00-rework' did not pass; the gate check 'S00-parity-gate' did not pass"
   ],
   "gate": "The A\u2013D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate.",
-  "generated_at": "2026-12-31T09:49:00.777270+00:00",
+  "generated_at": "2026-12-29T02:40:07.785733+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S00.toml",
   "name": "Usage inventory \u2192 parity/parity.yaml",
   "project": "S00",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-30T07:19:56.067332+00:00",
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",
