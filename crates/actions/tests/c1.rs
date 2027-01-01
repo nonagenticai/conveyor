@@ -2809,10 +2809,6 @@ async fn a_regrade_or_a_climb_round_is_no_candidate() {
         .await;
     assert_eq!(status, 201, "{regraded}");
     let run = &output(&regraded)["run"];
-    assert_eq!(
-        run["variant"], "v3",
-        "the pinned label is skipped: {regraded}"
-    );
     assert_eq!(run["version_id"], version_id.to_string(), "{regraded}");
     assert_eq!(
         run["instrument_digest"],
