@@ -448,7 +448,9 @@ pub enum ConfigError {
     InvalidBudgetGateMode(String),
     #[error("INFERENCE_ROUTER_PAID_ADDON_REQUIRED is not true or false: {0:?}")]
     InvalidPaidAddonRequired(String),
-    #[error("INFERENCE_ROUTER_PAID_SHUTDOWN_DRAIN_SECONDS is not a number of seconds: {0}")]
+    #[error(
+        "INFERENCE_ROUTER_PAID_SHUTDOWN_DRAIN_SECONDS is not a number of seconds above 0 and at most 840: {0}"
+    )]
     InvalidPaidShutdownDrain(String),
     #[error("INFERENCE_ROUTER_POLICY_MODE is not one of off/store/on: {0}")]
     InvalidPolicyMode(String),
@@ -797,6 +799,7 @@ impl Config {
                     .parse()
                     .ok()
                     .and_then(|seconds| std::time::Duration::try_from_secs_f64(seconds).ok())
+                    .filter(|drain| !drain.is_zero() && *drain <= crate::paid_calls::SHUTDOWN_DRAIN)
                     .ok_or(ConfigError::InvalidPaidShutdownDrain(raw))?,
                 None => crate::paid_calls::SHUTDOWN_DRAIN,
             };

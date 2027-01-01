@@ -65,10 +65,17 @@ There is no cross-replica limiter.
     or not, is a `no_active_budget`. A paid attempt whose provider had the request and reported no usage
     is settled at an estimate (four characters a token: the prompt plus what was generated) with
     `usage_extra.estimated: 1`. That covers a caller that left, an answer without figures, a
-    timeout, an unreadable or empty answer, any 5xx (a gateway can send one after the model worked),
+    timeout, an unreadable or empty answer, a 5xx (a gateway can send one after the model worked),
     an HTTP 408, and a connection that broke, before the first chunk of a stream or after it. Zero
-    is booked only when it is certain that nothing ran: any other 4xx, a refused connection, and a
-    call that never left the queue for a provider slot.
+    is booked only when it is certain that nothing ran: any other 4xx, a refused connection, a
+    call that never left the queue for a provider slot, and an overloaded provider.
+  - A provider is overloaded when its protocol says so: status 529, the error type
+    `overloaded_error` (Anthropic) or the error code `server_is_overloaded` (OpenAI), as an answer
+    or as an error event in a stream that has produced no output yet. Such an attempt is booked at
+    0 tokens with its reservation, and the ledger row of the paid call says status 529, whatever
+    the caller got. A bare 502 or 503 is not such a signal, also when its message says
+    "overloaded": it stays at the estimate. DeepSeek documents only a bare 503 for an overload, so
+    its overloads are charged at the estimate. After output, what is known is booked.
   - A licence has at most 16 paid calls open on a replica. The next one is refused with a 429
     `too_many_paid_calls` and a `Retry-After` of at most 60 seconds, before billing or a provider is
     asked; `/v1/messages` keeps both headers. The metrics count it as `paid_limit`, not as `budget`.
@@ -76,7 +83,8 @@ There is no cross-replica limiter.
     keeps its place until then. It makes no further attempt.
   - All provider attempts of a paid call together end 580 seconds after its reserve, whatever the
     provider's own timeout is, and a later hop gets only what is left. The caller gets a 504
-    `paid_call_out_of_time` or an error frame. As a last resort the call itself is cut short at 590
+    `paid_call_out_of_time` or an error frame. An attempt that this limit ends does not count
+    towards the provider's breaker. As a last resort the call itself is cut short at 590
     seconds. What is known by then is booked: the prompt, every attempt that had ended, and the
     part of a stream that arrived. Nothing of an unfinished non-streaming answer is known.
   - A paid call that ends before its answer has one ledger row: status 499 when its caller left, 503
@@ -87,12 +95,16 @@ There is no cross-replica limiter.
     `INFERENCE_ROUTER_BUDGET_GATE_RESERVE_TTL_SECONDS` says. No paid call outlives it. A call
     that ends before any provider is tried sends one event of 0 tokens that names its reservation,
     so that a billing service that releases on it frees the hold at once; another lets it lapse.
+    `usage_extra.hold_release: 1` marks it: it is not a request. Billing stores the mark but does
+    not read it yet. A call that the router stopped before a
+    provider was tried has a ledger row and keeps counting as a request.
     When billing's own answer never arrived, the router knows no reservation and the hold lapses.
   - At shutdown, paid calls whose caller left are ended and booked when the last connection closes.
     Paid calls with a waiting caller get `INFERENCE_ROUTER_PAID_SHUTDOWN_DRAIN_SECONDS` (default
-    840), then they are ended and booked and the caller gets a 503 or an error frame. Keep
-    `terminationGracePeriodSeconds` at least 60 seconds above it: a process that is killed earlier
-    books nothing.
+    840), then they are ended and booked and the caller gets a 503 or an error frame. The router does
+    not start with 0 or with more than 840: that is the deployment's `terminationGracePeriodSeconds`
+    of 900 less a minute to book the calls. Keep the grace period at least 60 seconds above the
+    setting: a process that is killed earlier books nothing.
 - `INFERENCE_ROUTER_LAYA_MIN_TOP_PROBABILITY` and `INFERENCE_ROUTER_LAYA_MIN_MARGIN` (default 0)
   make the shadow classifier record an abstain (metric plus `abstain_*` in the shadow row's error
   field) instead of a level. Routing never reads Laya.

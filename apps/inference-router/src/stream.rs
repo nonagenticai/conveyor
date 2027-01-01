@@ -74,6 +74,8 @@ pub struct StreamCapture {
     /// Every generated character relayed so far, reasoning and tool calls included and not capped,
     /// for the estimate of a stream whose usage never arrived.
     pub generated_chars: i64,
+    /// The stream ended because its provider was overloaded, before it generated anything.
+    pub overloaded: bool,
 }
 
 impl StreamCapture {
