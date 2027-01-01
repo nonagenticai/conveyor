@@ -7,12 +7,15 @@ pub fn is_open(status: &str) -> bool {
     matches!(status, "draft" | "active" | "paused")
 }
 
-/// The project's type in the index. An open project without one says so, one that was started
-/// included, and the search finds it.
+/// The rule before the change, asked about a project that was started.
 pub fn type_label(status: &str, code: Option<&str>) -> String {
+    old_type_label(status, code, "started")
+}
+
+fn old_type_label(status: &str, code: Option<&str>, start_state: &str) -> String {
     match code {
         Some(code) => code.to_owned(),
-        None if is_open(status) => "needs a type".to_owned(),
+        None if is_open(status) && start_state != "started" => "needs a type".to_owned(),
         None => "—".to_owned(),
     }
 }
