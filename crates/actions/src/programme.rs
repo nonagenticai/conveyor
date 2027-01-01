@@ -839,7 +839,7 @@ pub(crate) async fn assert_project_can_close(
         return Ok(());
     }
 
-    if crate::pm::approved_gate(&mut *tx, tenant, project_id, "charter")
+    if crate::pm::standing_charter_gate(&mut *tx, tenant, project_id)
         .await?
         .is_none()
     {

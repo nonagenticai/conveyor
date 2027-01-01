@@ -107,9 +107,9 @@ fn known_action(name: &str) -> Result<&'static crate::spec::ActionSpec, ActionEr
 /// (`review.waive`).
 ///
 /// Governed are the name of an action, compiled or imported by the tenant, a gate policy's name, a
-/// gate that can be given to an agent role, one that stays with a person, and every gate the tenant
-/// has stored a policy for. A gate keeps the name it was opened with, so the name is compared
-/// without the spaces around it and in lower case too.
+/// gate that can be given to an agent role, one that stays with a person, a board's gate, and every
+/// gate the tenant has stored a policy for. A gate keeps the name it was opened with, so the name is
+/// compared without the spaces around it and in lower case too.
 pub(crate) async fn is_governed_name_tx(
     conn: &mut PgConnection,
     tenant: store::TenantId,
@@ -122,6 +122,7 @@ pub(crate) async fn is_governed_name_tx(
             || is_gate_policy(name)
             || AGENT_ROLE_GATES.contains(&name)
             || always_person(name)
+            || store::approval::BOARD_GATES.contains(&name)
         {
             return Ok(true);
         }

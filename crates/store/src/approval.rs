@@ -33,6 +33,10 @@ use crate::version_of;
 /// The approval gate name a work package's close uses (SPEC_V2 §5.4, §5.8).
 pub const CARD_DONE_GATE: &str = "card_done";
 
+/// The gate names of a board's decision. They are governed names, and a reader that takes a
+/// board's decision by its gate name reads them here.
+pub const BOARD_GATES: [&str; 3] = ["architecture_board", "design_board", "board"];
+
 /// An approval to create.
 #[derive(Clone, Debug)]
 pub struct NewApproval {
@@ -2005,20 +2009,16 @@ pub async fn agent_decisions_stand_tx(
     .bind(approval_id)
     .fetch_all(&mut *conn)
     .await?;
-    let under_the_setting = |via: &Option<Value>| {
-        via.as_ref().is_some_and(|via| {
-            [AGENT_ROLE, AGENT_SETTING]
-                .iter()
-                .any(|key| via.get(key).is_some_and(|value| !value.is_null()))
-        })
-    };
-    if !decisions.iter().any(|(_, _, via)| under_the_setting(via)) {
+    if !decisions
+        .iter()
+        .any(|(_, _, via)| under_the_setting(via.as_ref()))
+    {
         return Ok(true);
     }
     let mut counted = 0i32;
     for (approver, kind, via) in &decisions {
         let counts = match approver {
-            _ if !under_the_setting(via) => true,
+            _ if !under_the_setting(via.as_ref()) => true,
             Some(approver) => {
                 counts_as_authorised_tx(&mut *conn, tenant, &gate, *approver, kind, via.as_ref())
                     .await?
@@ -2028,6 +2028,104 @@ pub async fn agent_decisions_stand_tx(
         counted += i32::from(counts);
     }
     Ok(counted >= required.max(1))
+}
+
+/// Whether a decision was taken under the tenant's autonomy setting: it carries the role it was
+/// judged as, or the setting itself.
+fn under_the_setting(via: Option<&Value>) -> bool {
+    via.is_some_and(|via| {
+        [AGENT_ROLE, AGENT_SETTING]
+            .iter()
+            .any(|key| via.get(key).is_some_and(|value| !value.is_null()))
+    })
+}
+
+/// Whether an approved approval rests on decisions that could decide its gate. **The reader's check
+/// where an approval is taken by its gate name or its project**, and not by a target it was asked
+/// for.
+///
+/// Admissible are a person's decision, one under the published delegation it names, one by a job's
+/// seat in a meeting (a row without an account), one of the kind the tenant's policy lets decide the
+/// gate, and one under the autonomy setting while that stands. There must be as many as the approval
+/// needs; a meeting decides by its own rule, so fewer approving decisions than that number must all
+/// be admissible.
+///
+/// `architecture.board_decide` records a person's act in the approval alone. An approval without any
+/// decision therefore rests on the account that recorded it, which must be a person's.
+pub async fn rests_on_admissible_decisions_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let approval: Option<(String, i32, Option<Uuid>)> = sqlx::query_as(
+        "SELECT gate, required_decisions, requested_by FROM approval
+          WHERE tenant_id = $1 AND id = $2 AND status = 'approved'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((gate, required, recorded_by)) = approval else {
+        return Ok(false);
+    };
+    let decisions: Vec<(Option<Uuid>, String, String, Option<Value>)> = sqlx::query_as(
+        "SELECT approver_id, decision, decided_by_kind, via FROM approval_decision
+          WHERE tenant_id = $1 AND approval_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    if decisions.is_empty() {
+        return match recorded_by {
+            Some(account) => account_is_person_tx(&mut *conn, account).await,
+            None => Ok(false),
+        };
+    }
+    let (mut approving, mut admissible) = (0i32, 0i32);
+    for (approver, decision, kind, via) in &decisions {
+        if decision != "approve" {
+            continue;
+        }
+        approving += 1;
+        let counts = match approver {
+            None => true,
+            Some(approver) => {
+                is_admissible_tx(&mut *conn, tenant, &gate, *approver, kind, via.as_ref()).await?
+            }
+        };
+        admissible += i32::from(counts);
+    }
+    Ok(approving > 0 && admissible >= required.max(1).min(approving))
+}
+
+/// Whether one account's approving decision could decide `gate`
+/// ([`rests_on_admissible_decisions_tx`]).
+async fn is_admissible_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    gate: &str,
+    approver_id: Uuid,
+    decided_by_kind: &str,
+    via: Option<&Value>,
+) -> Result<bool, sqlx::Error> {
+    if decided_by_kind == "human" || under_the_setting(via) {
+        return counts_as_authorised_tx(conn, tenant, gate, approver_id, decided_by_kind, via)
+            .await;
+    }
+    if via.is_some_and(|via| via.get("delegation_ref").is_some_and(Value::is_string)) {
+        return Ok(true);
+    }
+    // An agent decides in its own name under the setting only, which was read above.
+    let Some(kind) = DeciderKind::ALL
+        .into_iter()
+        .find(|kind| kind.as_str() == decided_by_kind && *kind != DeciderKind::Agent)
+    else {
+        return Ok(false);
+    };
+    approval_policy::allows_approver_kind(conn, tenant, gate, kind)
+        .await
+        .map_err(|error| sqlx::Error::Protocol(error.to_string()))
 }
 
 /// Whether an approval carries as many persons' decisions as it needs: approving ones, stored as a

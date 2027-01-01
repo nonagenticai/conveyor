@@ -514,30 +514,7 @@ pub(crate) async fn open_gate(
     Ok(record.id)
 }
 
-/// The id of the newest approved gate with this name on the project.
-pub(crate) async fn approved_gate(
-    conn: &mut PgConnection,
-    tenant: store::TenantId,
-    project_id: Uuid,
-    gate: &str,
-) -> Result<Option<Uuid>, ActionError> {
-    let id: Option<Uuid> = sqlx::query_scalar(
-        "SELECT id FROM approval WHERE tenant_id = $1 AND project_id = $2 AND gate = $3 \
-         AND status = 'approved' ORDER BY created_at DESC, id DESC LIMIT 1",
-    )
-    .bind(tenant.as_uuid())
-    .bind(project_id)
-    .bind(gate)
-    .fetch_optional(&mut *conn)
-    .await
-    .map_err(|error| {
-        tracing::error!(%error, "pm: read approved gate");
-        ActionError::internal()
-    })?;
-    Ok(id)
-}
-
-/// The newest approved charter gate of the project that carries its planning.
+/// The newest approved charter gate of the project that carries its planning and its closing.
 ///
 /// A gate that names its charter took effect when it was decided: the charter was approved then,
 /// and stays so. One that names none has its first effect here, so an agent role's decision on it

@@ -5729,7 +5729,15 @@ pub async fn record_review_tx(
                     .bind(new.project_id)
                     .fetch_one(&mut *conn)
                     .await?;
-                    if !approved {
+                    // The deferral names any approval of the project, so its decisions are read.
+                    if !approved
+                        || !crate::approval::rests_on_admissible_decisions_tx(
+                            &mut *conn,
+                            tenant,
+                            approval_id,
+                        )
+                        .await?
+                    {
                         return Err(ArchitectureStoreError::Illegal(
                             ArchitectureRule::KataDeferralNotApproved(approval_id),
                         ));
