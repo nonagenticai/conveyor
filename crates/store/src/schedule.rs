@@ -73,8 +73,9 @@ pub const DEFAULT_SCHEDULES: [(&str, &str); 30] = [
     // deadline must close. Each is a schedule row, never a timer (CONTRACT §7).
     ("card.lease_sweep", "* * * * *"),
     ("run.reap", "* * * * *"),
-    // S19: finalise the eval runs whose cases have all landed, and abandon the ones nothing
-    // has ticked. The reaper keys on `eval_run.last_polled_at`, never on case silence.
+    // S19: finalise the eval runs whose cases have all landed, and abandon the ones that cannot
+    // be polled. The reaper selects by `eval_run.last_polled_at`, never by case silence, and
+    // polls a selected run itself before it abandons it.
     ("eval.run.tick", "* * * * *"),
     ("eval.reap", "*/5 * * * *"),
     // S19 Part C: the eval transcript's 90-day retention (data-architecture §6).

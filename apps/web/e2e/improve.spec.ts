@@ -226,10 +226,9 @@ async function activeBinding(request: APIRequestContext, tenantId: string): Prom
   return binding.id;
 }
 
-/** A locked eval instrument in the kata tenant whose candidate improves on its baseline. */
+/** A locked eval instrument in the kata tenant with its baseline run. */
 function seedEvalInstrument(): {
   versionId: string;
-  candidateRunId: string;
   baselineRunId: string;
 } {
   const stamp = Date.now();
@@ -259,23 +258,10 @@ cases AS (
          AS v(ord, inp, split)
   RETURNING id, split
 ),
-cand AS (
-  INSERT INTO eval_run (tenant_id, eval_id, version_id, variant, reps, case_count, status)
-  SELECT tenant_id, eval_id, id, 'v1', 1, 4, 'complete' FROM ver
-  RETURNING id, tenant_id
-),
 base AS (
   INSERT INTO eval_run (tenant_id, eval_id, version_id, variant, reps, case_count, status)
   SELECT tenant_id, eval_id, id, 'baseline', 1, 4, 'complete' FROM ver
   RETURNING id, tenant_id
-),
-res_cand AS (
-  INSERT INTO eval_case_result (tenant_id, eval_run_id, case_id, rep, status, grade, model)
-  SELECT cand.tenant_id, cand.id, cases.id, 0, 'ok',
-         jsonb_build_object('pass', CASE WHEN cases.split = 'test' THEN 1.0 ELSE 0.0 END),
-         'fixture'
-  FROM cand, cases
-  RETURNING id
 ),
 res_base AS (
   INSERT INTO eval_case_result (tenant_id, eval_run_id, case_id, rep, status, grade, model)
@@ -285,18 +271,46 @@ res_base AS (
   FROM base, cases
   RETURNING id
 )
-SELECT (SELECT id FROM ver), (SELECT id FROM cand), (SELECT id FROM base);
+SELECT (SELECT id FROM ver), (SELECT id FROM base);
 `;
   const out = execFileSync(
     "psql",
     [PG_URL, "-v", "ON_ERROR_STOP=1", "-tAc", sql],
     { encoding: "utf8" },
   ).trim();
-  const [versionId, candidateRunId, baselineRunId] = out.split("|");
+  const [versionId, baselineRunId] = out.split("|");
   expect(versionId, "the instrument version row").toBeTruthy();
-  expect(candidateRunId, "the candidate run row").toBeTruthy();
   expect(baselineRunId, "the baseline run row").toBeTruthy();
-  return { versionId, candidateRunId, baselineRunId };
+  return { versionId, baselineRunId };
+}
+
+/** The candidate's complete run, which improves on the baseline. A hypothesis pins a label no run
+ * has used, so this comes after it. */
+function seedCandidateRun(versionId: string, variant: string): string {
+  const sql = `
+WITH cand AS (
+  INSERT INTO eval_run (tenant_id, eval_id, version_id, variant, reps, case_count, status)
+  SELECT tenant_id, eval_id, id, '${variant}', 1, 4, 'complete'
+  FROM eval_version WHERE id = '${versionId}'
+  RETURNING id, tenant_id, version_id
+),
+res AS (
+  INSERT INTO eval_case_result (tenant_id, eval_run_id, case_id, rep, status, grade, model)
+  SELECT cand.tenant_id, cand.id, c.id, 0, 'ok',
+         jsonb_build_object('pass', CASE WHEN c.split = 'test' THEN 1.0 ELSE 0.0 END),
+         'fixture'
+  FROM cand JOIN eval_case c ON c.version_id = cand.version_id
+  RETURNING id
+)
+SELECT id FROM cand;
+`;
+  const runId = execFileSync(
+    "psql",
+    [PG_URL, "-v", "ON_ERROR_STOP=1", "-tAc", sql],
+    { encoding: "utf8" },
+  ).trim();
+  expect(runId, "the candidate run row").toBeTruthy();
+  return runId;
 }
 
 test("[four-state][refusal] an unmeasurable kata is not opened", async ({ page, request }) => {
@@ -706,6 +720,8 @@ test("@verify=IMP1.1 [four-state][happy] the Six Gets render and an adopt decisi
         kata_id: kataId,
         prediction: "first-pass yield +10 pp",
         instrument_version_id: instrument.versionId,
+        baseline_run_id: instrument.baselineRunId,
+        candidate_variant: "v1",
       },
     ],
     [
@@ -715,12 +731,13 @@ test("@verify=IMP1.1 [four-state][happy] the Six Gets render and an adopt decisi
   ] as [string, Record<string, unknown>][]) {
     await invokeTenant(request, kataTenant, "fr-test", action, input);
   }
+  const candidateRunId = seedCandidateRun(instrument.versionId, "v1");
   const measured = await invokeTenant<{
     status: string;
     measurement: { verdict: string };
   }>(request, kataTenant, "fr-test", "kata.measure", {
     kata_id: kataId,
-    candidate_run_id: instrument.candidateRunId,
+    candidate_run_id: candidateRunId,
     baseline_run_id: instrument.baselineRunId,
   });
   expect(measured.status).toBe("measured");

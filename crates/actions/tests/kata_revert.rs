@@ -76,7 +76,7 @@ async fn a_measured_regression_reverts_the_candidate() {
     let kata_id = support::kata::proposed(
         &running,
         &anchor,
-        instrument.version_id,
+        &instrument,
         "regression-reverts",
         &baseline.to_string(),
         &candidate.to_string(),
@@ -144,7 +144,7 @@ async fn a_flat_or_incomparable_result_adopts_nothing() {
     let kata_id = support::kata::proposed(
         &running,
         &anchor,
-        flat.version_id,
+        &flat,
         "flat-rule",
         &baseline.to_string(),
         &candidate.to_string(),
@@ -182,7 +182,7 @@ async fn a_flat_or_incomparable_result_adopts_nothing() {
         "a flat result adopts nothing: the target surface is unchanged"
     );
 
-    // Not comparable: a run from a different instrument version is refused, and the surface
+    // Not comparable: the runs of a different instrument version are refused, and the surface
     // still keeps the candidate.
     let other = support::kata::instrument(
         &pg,
@@ -193,10 +193,17 @@ async fn a_flat_or_incomparable_result_adopts_nothing() {
         &[0.0, 0.0],
     )
     .await;
+    support::kata::run_candidate(&pg.owner, &anchor.seeded, &other).await;
+    // The first kata's run has the label `v1`.
+    let repeated = support::kata::Instrument {
+        candidate_run_id: Uuid::now_v7(),
+        candidate_variant: "v2".to_owned(),
+        ..flat.clone()
+    };
     let second = support::kata::proposed(
         &running,
         &anchor,
-        flat.version_id,
+        &repeated,
         "flat-rule-incomparable",
         &baseline.to_string(),
         &candidate.to_string(),
@@ -205,7 +212,7 @@ async fn a_flat_or_incomparable_result_adopts_nothing() {
     .await;
     let (status, body) = measure(&running, &anchor, &second, &other).await;
     assert_eq!(status, 409, "{body}");
-    assert_eq!(body["type"], "instrument_mismatch", "{body}");
+    assert_eq!(body["type"], "experiment_mismatch", "{body}");
     assert_eq!(
         procedure_statuses(&pg, &anchor.seeded, "flat-rule").await,
         vec![("retired".to_owned(), 1), ("published".to_owned(), 2)],

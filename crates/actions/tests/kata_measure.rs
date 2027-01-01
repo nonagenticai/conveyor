@@ -13,7 +13,7 @@ use serde_json::json;
 async fn open_and_propose(
     running: &support::Running,
     anchor: &support::kata::Anchor,
-    instrument_version: &str,
+    instrument: &support::kata::Instrument,
 ) -> String {
     let (status, body) = running
         .invoke(
@@ -26,7 +26,7 @@ async fn open_and_propose(
                 "target_surface": "procedure",
                 "target_ref": "process:kata-fixture",
                 "target_tenant_id": anchor.target_tenant_id,
-                "instrument_version_id": instrument_version,
+                "instrument_version_id": instrument.version_id,
                 "threshold": 0.1,
             }),
             None,
@@ -51,11 +51,10 @@ async fn open_and_propose(
         ),
         (
             "kata.hypothesise",
-            json!({
-                "kata_id": kata_id,
-                "prediction": "restoring v2's retry rule raises the held-out mean by at least 0.1",
-                "instrument_version_id": instrument_version,
-            }),
+            instrument.hypothesis(
+                &kata_id,
+                "restoring v2's retry rule raises the held-out mean by at least 0.1",
+            ),
         ),
         (
             "kata.propose",
@@ -85,7 +84,8 @@ async fn a_procedure_change_is_measured_on_the_held_out_split() {
     .await;
     let running = support::Running::start(&pg).await;
 
-    let kata_id = open_and_propose(&running, &anchor, &instrument.version_id.to_string()).await;
+    let kata_id = open_and_propose(&running, &anchor, &instrument).await;
+    support::kata::run_candidate(&pg.owner, &anchor.seeded, &instrument).await;
 
     let (status, body) = running
         .invoke(

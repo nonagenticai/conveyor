@@ -1161,13 +1161,13 @@ async fn measured_kata(h: &Harness, coach: &Coach) -> MeasuredKata {
         h,
         ALICE,
         "kata.hypothesise",
-        json!({
-            "kata_id": kata_id,
-            "prediction": "the candidate raises the held-out score above the baseline",
-            "instrument_version_id": instrument.version_id,
-        }),
+        instrument.hypothesis(
+            &kata_id.to_string(),
+            "the candidate raises the held-out score above the baseline",
+        ),
     )
     .await;
+    support::kata::run_candidate(&h.pg.owner, &anchor.seeded, instrument).await;
     ok(
         h,
         ALICE,
@@ -1363,11 +1363,7 @@ async fn measured_code_kata(h: &Harness) -> CodeKata {
         ),
         (
             "kata.hypothesise",
-            json!({
-                "kata_id": kata,
-                "prediction": "the patch raises the held-out score",
-                "instrument_version_id": instrument.version_id,
-            }),
+            instrument.hypothesis(&kata.to_string(), "the patch raises the held-out score"),
         ),
         (
             "kata.propose",
@@ -1376,6 +1372,7 @@ async fn measured_code_kata(h: &Harness) -> CodeKata {
     ] {
         ok(h, anchor.token, action, input).await;
     }
+    support::kata::run_candidate(&h.pg.owner, &anchor.seeded, &instrument).await;
     let measured = ok(
         h,
         anchor.token,
