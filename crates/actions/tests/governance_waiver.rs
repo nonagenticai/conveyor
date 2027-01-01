@@ -158,23 +158,21 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
     );
 
     // The owner renews with a new future reassessment date.
+    let renewed_until = arch::in_days(365);
     let (status, renewed) = arch::call_as(
         &f.running,
         arch::OWNER,
         "architecture.waivers_renew",
         json!({
             "id": waiver_id,
-            "reassessment_at": "2028-06-30T00:00:00Z",
+            "reassessment_at": renewed_until,
         }),
         Some("\"1\""),
     )
     .await;
     assert_eq!(status, 200, "{renewed}");
     assert_eq!(renewed["status"], "active", "{renewed}");
-    assert_eq!(
-        renewed["reassessment_at"], "2028-06-30T00:00:00Z",
-        "{renewed}"
-    );
+    assert_eq!(renewed["reassessment_at"], renewed_until, "{renewed}");
     assert_eq!(renewed["version"], 2, "{renewed}");
 
     // Renewal advances the review calendar to stage `check` with the new reassessment date.
@@ -188,7 +186,7 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
     assert_eq!(entry.version, 3, "{entry:?}");
     assert_eq!(
         entry.next_review_at.date_naive().to_string(),
-        "2028-06-30",
+        renewed_until[..10],
         "{entry:?}"
     );
     let checked = dashboard_for(&f, &project_id).await;

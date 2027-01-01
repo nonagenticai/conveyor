@@ -427,7 +427,7 @@ async fn phase_g_gate_checks() {
             "reason": "accepted for this delivery",
             "cost_impact": "none",
             "risk_impact": "low",
-            "reassessment_at": "2027-12-31T00:00:00Z",
+            "reassessment_at": arch::in_days(90),
         }),
         None,
     )
