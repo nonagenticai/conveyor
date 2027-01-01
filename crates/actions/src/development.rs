@@ -1023,11 +1023,7 @@ fn approved_by_an_agent<'a>(
 }
 
 /// Refuse to record a merge while the project's newest approved review is an agent's that does not
-/// count.
-///
-/// Later steps rely on the recorded merge for that review, and it is the one they read: they take
-/// the newest approved review too ([`find_gate`]), so an older one never counts through the merge.
-/// Without an approved review, or with a person's, the merge is recorded as before.
+/// count. The recorded merge is what later steps rely on, so both approvals stand when it is made.
 async fn refuse_a_lapsed_agent_review(
     tx: &mut PgConnection,
     tenant: conveyor_domain::TenantId,

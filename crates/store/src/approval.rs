@@ -1857,13 +1857,11 @@ pub async fn approval_counts_tx(
 /// Whether the recorded merge of a development project relied on this approval of its review or
 /// merge gate.
 ///
-/// The merge is where the two are used. Recording it needs a merge approval that counts then, and
-/// refuses while the newest approved review is an agent's that does not. Those two are also the ones
-/// a later step reads: it takes the newest approval of each gate, and one approved after the merge
-/// is judged as it is now. The merge row is written once and never changed, so what relied on them
-/// stays as it was: an agent's decision taken under the setting before the merge was recorded counts
-/// here, whatever became of the setting and the checks since. Everything else counts as in
-/// [`approval_counts_tx`]. `false` while no merge is recorded.
+/// The merge is where the two are used: recording it needs both to count then. The merge row is
+/// written once and never changed, so what relied on them stays as it was: an agent's decision taken
+/// under the setting before the merge was recorded counts here, whatever became of the setting and
+/// the checks since. Everything else counts as in [`approval_counts_tx`]. `false` while no merge is
+/// recorded.
 pub async fn counted_at_the_merge_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -2388,11 +2386,6 @@ async fn judged_projects_tx(
 
 /// Whether the account is the capability agent that the gate's own run, or a run on one of these
 /// projects, executed as.
-///
-/// Every run on the project counts, also one that only judged: the record does not say what a run
-/// was for. Its kind, process and inputs come from whoever started it, and no decision names the run
-/// it was taken in. An agent judges from outside the project's runs, with its own account or in a
-/// run on another project.
 async fn is_run_agent_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -2422,25 +2415,6 @@ async fn is_run_agent_tx(
             .iter()
             .any(|agent| subject == crate::identity::agent_subject(tenant, agent))
     }))
-}
-
-/// Whether the account started a run on one of these projects, as far as the record says so.
-async fn is_run_starter_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    projects: &[Uuid],
-    account: Uuid,
-) -> Result<bool, sqlx::Error> {
-    sqlx::query_scalar(
-        "SELECT EXISTS (
-            SELECT 1 FROM run
-             WHERE tenant_id = $1 AND project_id = ANY($2) AND started_by = $3)",
-    )
-    .bind(tenant.as_uuid())
-    .bind(projects)
-    .bind(account)
-    .fetch_one(&mut *conn)
-    .await
 }
 
 /// The tranche a review gate is about: the one its target names (`tranche/<id>/review`).
@@ -2527,64 +2501,6 @@ async fn judged_review_tx(
         Some(project) => latest_closure_review_document_tx(&mut *conn, tenant, project).await,
         None => Ok(None),
     }
-}
-
-/// Whether a recorded tranche review has this document already, when an agent role's decision is
-/// what the next review of it would rely on.
-///
-/// An agent's decision is about a document that no recorded review used, and two gates may name the
-/// same one while that holds. The document row is locked until the caller's transaction ends, so of
-/// two recordings at once the second sees the first one's review. `false`, without a lock, when no
-/// agent role decided: a person's decision is not judged here.
-///
-/// The tranche after the reviewed one is locked first, as the recording of a review does before it
-/// stores the document, so that every recording takes its locks in one order. The caller holds the
-/// lock on the reviewed tranche.
-pub async fn agent_review_document_used_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    approval_id: Uuid,
-    tranche: Uuid,
-    document: Uuid,
-) -> Result<bool, sqlx::Error> {
-    let by_an_agent: bool = sqlx::query_scalar(
-        "SELECT EXISTS (
-            SELECT 1 FROM approval_decision
-             WHERE tenant_id = $1 AND approval_id = $2 AND decision = 'approve'
-               AND via -> 'agent_setting' IS NOT NULL)",
-    )
-    .bind(tenant.as_uuid())
-    .bind(approval_id)
-    .fetch_one(&mut *conn)
-    .await?;
-    if !by_an_agent {
-        return Ok(false);
-    }
-    sqlx::query(
-        "SELECT successor.id FROM programme_tranche successor
-           JOIN programme_tranche t
-             ON t.tenant_id = successor.tenant_id AND t.programme_id = successor.programme_id
-            AND successor.number = t.number + 1
-          WHERE t.tenant_id = $1 AND t.id = $2
-            FOR UPDATE OF successor",
-    )
-    .bind(tenant.as_uuid())
-    .bind(tranche)
-    .execute(&mut *conn)
-    .await?;
-    sqlx::query("SELECT id FROM document WHERE tenant_id = $1 AND id = $2 FOR UPDATE")
-        .bind(tenant.as_uuid())
-        .bind(document)
-        .execute(&mut *conn)
-        .await?;
-    sqlx::query_scalar(
-        "SELECT EXISTS (
-            SELECT 1 FROM programme_tranche_review WHERE tenant_id = $1 AND document_id = $2)",
-    )
-    .bind(tenant.as_uuid())
-    .bind(document)
-    .fetch_one(&mut *conn)
-    .await
 }
 
 /// Why an agent's decision on a closing gate is not about the review that is used now, or `None`
@@ -2818,10 +2734,10 @@ enum RecordedMaker {
 /// Whether the record names this account as a maker of the work the gate judges.
 ///
 /// The makers it names are: who the gate's card, or its run's card, is assigned to and who created
-/// it; the agent its run, or a run on a project it judges, executed as; who started a run on a
-/// project it judges; who made the gate's own subject ([`subject_makers_tx`]); on a tranche's
-/// review, who wrote the document the gate names; and on a gate that closes a project, who wrote a
-/// closure review of it, who owns the closure asset and who its cards are assigned to.
+/// it; the agent its run, or a run on a project it judges, executed as; who made the gate's own
+/// subject ([`subject_makers_tx`]); on a tranche's review, who wrote the document the gate names; and
+/// on a gate that closes a project, who wrote a closure review of it, who owns the closure asset
+/// and who its cards are assigned to.
 ///
 /// A gate with a subject of its own needs that subject's maker on the record. A question judges no
 /// work the engine knows: there it is enough that a card, a run or whoever asked is named, so an
@@ -2829,8 +2745,7 @@ enum RecordedMaker {
 /// author of the review it is judged on now ([`judged_review_tx`]) or somebody on a card of the
 /// project it closes, besides who asked for it and who owns the closure asset: those two open the
 /// gate, and say nothing about who made what it closes. Nor does a replaced review, a card of
-/// another project, the agent a run executed as or who started one: they only keep those accounts
-/// from deciding.
+/// another project or the agent a run executed as: they only keep those accounts from deciding.
 ///
 /// The requester and every maker the record names are refused. An account the record does not
 /// name is not found here.
@@ -2900,9 +2815,7 @@ async fn recorded_maker_tx(
         &judged.meta,
     )
     .await?;
-    if is_run_agent_tx(&mut *conn, tenant, judged.run_id, &projects, account).await?
-        || is_run_starter_tx(&mut *conn, tenant, &projects, account).await?
-    {
+    if is_run_agent_tx(&mut *conn, tenant, judged.run_id, &projects, account).await? {
         return Ok(RecordedMaker::ThisAccount);
     }
     if !is_closure_gate(&judged.gate) {
