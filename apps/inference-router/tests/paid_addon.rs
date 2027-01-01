@@ -2401,7 +2401,7 @@ enum Open {
     Waiting,
     Abandoned,
     StreamBeforeTheHead,
-    StreamBeforeTheOpen,
+    StreamKeptAlive,
     StreamMidAnswer,
 }
 
@@ -2415,7 +2415,7 @@ async fn open_paid_calls_are_booked_when_the_router_stops() {
         Open::Waiting,
         Open::Abandoned,
         Open::StreamBeforeTheHead,
-        Open::StreamBeforeTheOpen,
+        Open::StreamKeptAlive,
         Open::StreamMidAnswer,
     ] {
         let case = format!("{open:?}");
@@ -2429,7 +2429,7 @@ async fn open_paid_calls_are_booked_when_the_router_stops() {
             ("INFERENCE_ROUTER_PROVIDER_SLOT_WAIT_TIMEOUT", "0.05"),
             ("INFERENCE_ROUTER_STREAM_KEEPALIVE_MS", "20"),
         ];
-        if open == Open::StreamBeforeTheOpen {
+        if open == Open::StreamKeptAlive {
             settings.push(("INFERENCE_ROUTER_STREAM_HEADERS_GRACE_MS", "50"));
         }
         let cost = Arc::new(CostWire::default());
@@ -2446,7 +2446,7 @@ async fn open_paid_calls_are_booked_when_the_router_stops() {
         reached(|| !fleet.large.models().is_empty()).await;
         match open {
             Open::Abandoned => call.abort(),
-            Open::StreamBeforeTheOpen | Open::StreamMidAnswer => {
+            Open::StreamKeptAlive | Open::StreamMidAnswer => {
                 tokio::time::sleep(Duration::from_millis(200)).await;
             }
             _ => {}
