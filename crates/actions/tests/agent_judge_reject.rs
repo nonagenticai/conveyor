@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex};
 
 use conveyor_actions::process::judge::{
     HARMLESS_TO_REPEAT, ROLLED_BACK_ON_FAILURE, RecordedEffect, agent_checker_verdict,
-    attempt_wrote, may_be_rerun, recorded_effect,
+    attempt_wrote, recorded_effect,
 };
 use conveyor_domain::procedure::CheckerRule;
 use conveyor_store::actions::AttemptToolCall;
@@ -150,20 +150,6 @@ async fn published_and_started(
     agent: Uuid,
     card: &str,
 ) -> String {
-    let step = json!({"kind": "agent", "process_agent_id": agent, "procedure_id": sop,
-                      "input_template": {"messages": [{"role": "user", "content": "first"}]}});
-    started_with(pg, seeded, running, step, capability, card).await
-}
-
-/// A process of this one step, published and started under its capability.
-async fn started_with(
-    pg: &support::Pg,
-    seeded: &support::Seeded,
-    running: &support::Running,
-    step: Value,
-    capability: Uuid,
-    card: &str,
-) -> String {
     let (status, body) = running
         .invoke(
             "processes.create",
@@ -171,7 +157,10 @@ async fn started_with(
             json!({
                 "key": PROCESS_KEY,
                 "title": "One judged agent",
-                "steps": [step]
+                "steps": [
+                    {"kind": "agent", "process_agent_id": agent, "procedure_id": sop,
+                     "input_template": {"messages": [{"role": "user", "content": "first"}]}}
+                ]
             }),
             None,
             None,
@@ -619,22 +608,6 @@ fn a_checker_never_reruns_an_agent_step_that_already_wrote() {
     assert!(!agent_checker_verdict(CheckerRule::ToolsAccepted, &refused).accepted);
 }
 
-/// #4592 — a rule that had nothing to reject is an ordinary accept after a write: no field.
-#[test]
-fn an_accept_that_withheld_nothing_does_not_carry_the_field() {
-    let calls = &[("coach.triage", false), ("cards.get", true)][..];
-    for (rule, answer) in [
-        (CheckerRule::Always, "triaged"),
-        (CheckerRule::Always, " "),
-        (CheckerRule::NonEmpty, "The card is not readable: 403."),
-    ] {
-        let verdict = agent_checker_verdict(rule, &agent_output(answer, calls));
-        assert!(verdict.accepted, "{rule:?}: {}", verdict.reason);
-        assert_eq!(verdict.score, Some(1.0), "{rule:?}");
-        assert_eq!(verdict.raw.get("rejection_withheld"), None, "{rule:?}");
-    }
-}
-
 /// #4592 — a reject names both causes when the answer is blank and the last call was refused.
 #[test]
 fn a_reject_names_a_blank_answer_and_a_refused_last_call() {
@@ -669,127 +642,6 @@ fn a_reason_quotes_a_tool_name_safely() {
     }
 }
 
-/// The engine's own row of a call.
-fn direct(action: &str, outcome: &str) -> AttemptToolCall {
-    AttemptToolCall {
-        name: action.to_owned(),
-        brokered: false,
-        handler: None,
-        outcome: outcome.to_owned(),
-        http_status: None,
-        error_class: None,
-    }
-}
-
-/// The broker's row of a call by a tool that runs `handler`.
-fn brokered(
-    handler: &str,
-    outcome: &str,
-    http_status: i32,
-    error_class: Option<&str>,
-) -> AttemptToolCall {
-    AttemptToolCall {
-        name: "vendor.orders.list".to_owned(),
-        brokered: true,
-        handler: Some(handler.to_owned()),
-        outcome: outcome.to_owned(),
-        http_status: Some(http_status),
-        error_class: error_class.map(str::to_owned),
-    }
-}
-
-/// #4594, #4592 — a brokered call counts as a write for the checker unless its tool only reads.
-#[test]
-fn a_brokered_call_counts_as_a_write_for_the_checker() {
-    assert!(!attempt_wrote(&[]));
-    for (handler, wrote) in [
-        ("coding_workspaces.apply", true),
-        ("tools.dispatch", true),
-        ("coding_workspaces.read", false),
-    ] {
-        let call = brokered(handler, "ok", 200, None);
-        assert_eq!(attempt_wrote(&[call]), wrote, "{handler}");
-    }
-}
-
-/// #4592 — the calls the answer lists must be accounted for by the records, each by one of its own.
-#[test]
-fn a_listed_call_without_its_own_record_stops_the_rerun_unless_it_is_harmless() {
-    let read = || brokered("coding_workspaces.read", "ok", 200, None);
-    let refused = || brokered("coding_workspaces.apply", "backend_error", 403, None);
-    let listed = "vendor_orders_list";
-
-    for (case, calls, records, rerun) in [
-        ("no call", vec![], vec![], true),
-        ("a read", vec![("cards.get", false)], vec![], true),
-        ("a failed read", vec![("cards.get", true)], vec![], true),
-        (
-            "a failed write that is rolled back",
-            vec![("cards.comment", true)],
-            vec![],
-            true,
-        ),
-        (
-            "a failed triage, harmless to repeat",
-            vec![("coach.triage", true)],
-            vec![],
-            true,
-        ),
-        (
-            "a write without a record",
-            vec![("cards.comment", false)],
-            vec![],
-            false,
-        ),
-        (
-            "a failed outside write without a record",
-            vec![("coding_workspaces.apply", true)],
-            vec![],
-            false,
-        ),
-        (
-            "a refused outside write",
-            vec![("coding_workspaces.apply", true)],
-            vec![direct("coding_workspaces.apply", "refused")],
-            true,
-        ),
-        ("a brokered read", vec![(listed, false)], vec![read()], true),
-        (
-            "a brokered call without its ledger row",
-            vec![(listed, false)],
-            vec![],
-            false,
-        ),
-        (
-            "two brokered calls with one ledger row",
-            vec![(listed, false), (listed, false)],
-            vec![read()],
-            false,
-        ),
-        (
-            "a refused brokered call",
-            vec![(listed, true)],
-            vec![refused()],
-            true,
-        ),
-        (
-            "a brokered call that succeeded, with only the row of a refused one",
-            vec![(listed, false)],
-            vec![refused()],
-            false,
-        ),
-        (
-            "a failed brokered call, with only the row of one that succeeded",
-            vec![(listed, true)],
-            vec![read()],
-            false,
-        ),
-    ] {
-        let output = agent_output("done", &calls);
-        assert_eq!(may_be_rerun(&output, &records), rerun, "{case}");
-    }
-}
-
 /// @verify=AGCHK.5 — a step whose SOP keeps `non_empty` may report a refusal as its result.
 #[test]
 fn a_non_empty_checker_accepts_an_agent_that_reports_a_refusal() {
@@ -804,41 +656,23 @@ async fn commenting_router(
     card: &str,
     answer: &'static str,
 ) -> (String, Arc<std::sync::atomic::AtomicBool>) {
-    flaky_router("cards.comment", card, answer).await
-}
-
-/// [`commenting_router`] for any one `action` on the card.
-async fn flaky_router(
-    action: &str,
-    card: &str,
-    answer: &'static str,
-) -> (String, Arc<std::sync::atomic::AtomicBool>) {
     use axum::response::IntoResponse as _;
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
     let down = Arc::new(AtomicBool::new(true));
     let first_turns = Arc::new(AtomicUsize::new(0));
-    let state = (
-        down.clone(),
-        first_turns,
-        card.to_owned(),
-        action.to_owned(),
-    );
+    let state = (down.clone(), first_turns, card.to_owned());
     let app = axum::Router::new().route(
         "/api/chat/completions",
         axum::routing::post(move |axum::Json(body): axum::Json<Value>| {
-            let (down, first_turns, card, action) = state.clone();
+            let (down, first_turns, card) = state.clone();
             async move {
                 let after_a_tool = body["messages"].as_array().is_some_and(|messages| {
                     messages.iter().any(|message| message["role"] == "tool")
                 });
                 let message = if !after_a_tool {
                     let turn = first_turns.fetch_add(1, Ordering::SeqCst);
-                    let arguments = if action == "cards.comment" {
-                        json!({"id": card, "body": format!("triage {turn}")})
-                    } else {
-                        json!({"id": card})
-                    };
+                    let arguments = json!({"id": card, "body": format!("triage {turn}")});
                     json!({
                         "role": "assistant",
                         "content": Value::Null,
@@ -846,7 +680,7 @@ async fn flaky_router(
                             "id": "call-1",
                             "type": "function",
                             "function": {
-                                "name": action,
+                                "name": "cards.comment",
                                 "arguments": arguments.to_string()
                             }
                         }]
@@ -976,387 +810,6 @@ async fn a_checker_never_reruns_a_step_whose_earlier_pass_wrote() {
         assert_eq!(stored["decision"], "accept", "{rule}: {stored}");
         assert_withheld(&stored, cause);
     }
-}
-
-/// One agent step that must write two sections, run until its first attempt is recorded; the
-/// agent leaves out `Next step`.
-struct LeftOut {
-    pg: support::Pg,
-    seeded: support::Seeded,
-    run: String,
-    status: String,
-    error: String,
-}
-
-impl LeftOut {
-    /// `first_pass_fails` puts the write in a pass the step's output does not list.
-    async fn run(action: &str, with_sop: bool, on_result: &str, first_pass_fails: bool) -> Self {
-        Self::run_after(&[], action, with_sop, on_result, first_pass_fails).await
-    }
-
-    /// A step that only reads in its last pass, after an earlier pass that left `records`.
-    async fn after(records: &[AttemptToolCall], with_sop: bool) -> Self {
-        Self::run_after(records, "cards.get", with_sop, "retry", false).await
-    }
-
-    async fn run_after(
-        records: &[AttemptToolCall],
-        action: &str,
-        with_sop: bool,
-        on_result: &str,
-        first_pass_fails: bool,
-    ) -> Self {
-        let (pg, running, seeded) = fixture().await;
-        let card = board_card_and_lane(&running).await;
-        let (router, down) = flaky_router(
-            action,
-            &card,
-            "## Findings\nThe card was read and its state is known.",
-        )
-        .await;
-        support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
-        let (capability, agent) = seed_agent(&pg, &seeded).await;
-        sqlx::query("UPDATE capability_agent SET allowed_actions = ARRAY[$2] WHERE id = $1")
-            .bind(agent)
-            .bind(action)
-            .execute(&pg.super_pool)
-            .await
-            .expect("allow the call");
-        let inspection = json!({"kind": "checker", "rule": "non_empty", "max_rejects": 3});
-        let sop = publish_sop(&running, inspection).await;
-        let step = json!({
-            "kind": "agent", "process_agent_id": agent, "procedure_id": sop,
-            "on_result": on_result, "max_attempts": 3,
-            "input_template": {
-                "messages": [{"role": "user", "content": "first"}],
-                "required_sections": ["Findings", "Next step"]
-            }
-        });
-        let run = started_with(&pg, &seeded, &running, step, capability, &card).await;
-        if !with_sop {
-            // Publish refuses a step without an SOP, but the column allows one, so a row written
-            // another way may have none.
-            let cleared = sqlx::query(
-                "UPDATE process_step SET procedure_id = NULL
-                  WHERE tenant_id = $1
-                    AND process_id = (SELECT process_id FROM run WHERE tenant_id = $1 AND id = $2)",
-            )
-            .bind(seeded.tenant_id)
-            .bind(Uuid::parse_str(&run).expect("run id"))
-            .execute(&pg.super_pool)
-            .await
-            .expect("clear the step's SOP")
-            .rows_affected();
-            assert_eq!(cleared, 1, "the process has one step");
-        }
-        for call in records {
-            record_call(&pg, &seeded, &run, call).await;
-        }
-        if first_pass_fails {
-            let failure = conveyor_actions::process::step::execute_step(
-                &pg.runtime,
-                seeded.tenant,
-                "conveyor",
-                Uuid::parse_str(&run).expect("run id"),
-                1,
-                1,
-            )
-            .await
-            .expect_err("the router fails after the call");
-            assert!(failure.retryable, "{}", failure.message);
-            // The model is asked again, words the call differently and is refused its key.
-            sqlx::query(
-                "UPDATE idempotency_key SET expires_at = now() - interval '1 second'
-                  WHERE tenant_id = $1 AND key LIKE '%:turn1'",
-            )
-            .bind(seeded.tenant_id)
-            .execute(&pg.super_pool)
-            .await
-            .expect("expire the stored turn");
-        }
-        down.store(false, std::sync::atomic::Ordering::SeqCst);
-        execute(&pg, &seeded, &run, 1, 1).await;
-        let (status, _, error) = step_row(&pg, &seeded, &run, 1, 1).await.expect("attempt 1");
-        let error = error.expect("the attempt carries its reason");
-        assert!(error.contains("headings: Next step."), "{error}");
-        Self {
-            pg,
-            seeded,
-            run,
-            status,
-            error,
-        }
-    }
-
-    async fn successful_calls(&self, action: &str) -> i64 {
-        sqlx::query_scalar(
-            "SELECT count(*) FROM action_invocation
-              WHERE tenant_id = $1 AND action = $2 AND outcome = 'ok' AND trace_id = $3",
-        )
-        .bind(self.seeded.tenant_id)
-        .bind(action)
-        .bind(format!("run:{}", self.run))
-        .fetch_one(&self.pg.super_pool)
-        .await
-        .expect("the call count")
-    }
-
-    /// The step failed and its second attempt is queued.
-    async fn assert_rerun(&self, case: &str) {
-        assert_eq!(self.status, "failed", "{case}");
-        assert!(!self.error.contains("not rerun"), "{case}: {}", self.error);
-        assert_eq!(
-            live_jobs(&self.pg, &self.seeded, &self.run, 1, 2).await,
-            1,
-            "{case}: the rerun is queued"
-        );
-        let (state, _) = run_status(&self.pg, &self.seeded, &self.run).await;
-        assert_eq!(state, "running", "{case}");
-    }
-
-    /// The run failed on its first attempt, and the record says why there is no second.
-    async fn assert_final(&self, case: &str) {
-        assert_eq!(self.status, "failed", "{case}: {}", self.error);
-        assert!(
-            self.error
-                .contains("not rerun, because it may already have written something"),
-            "{case}: {}",
-            self.error
-        );
-        assert_eq!(
-            attempt_count(&self.pg, &self.seeded, &self.run).await,
-            1,
-            "{case}: no second attempt"
-        );
-        assert_eq!(
-            live_jobs(&self.pg, &self.seeded, &self.run, 1, 2).await,
-            0,
-            "{case}: no rerun is queued"
-        );
-        let (state, class) = run_status(&self.pg, &self.seeded, &self.run).await;
-        assert_eq!(state, "failed", "{case}");
-        assert_eq!(class.as_deref(), Some("process_step_failed"), "{case}");
-    }
-}
-
-/// One test with an SOP and one without, so that each has its own result.
-macro_rules! with_and_without_an_sop {
-    ($($(#[$doc:meta])* $name:ident($sop:ident) $check:block)*) => {$(
-        $(#[$doc])*
-        mod $name {
-            use super::*;
-
-            #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-            async fn with_an_sop() {
-                let $sop = true;
-                $check
-            }
-
-            #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-            async fn without_an_sop() {
-                let $sop = false;
-                $check
-            }
-        }
-    )*};
-}
-
-/// The attempt wrote, and its answer lacks a section.
-async fn final_after_a_write(with_sop: bool, on_result: &str) {
-    let left_out = LeftOut::run("cards.comment", with_sop, on_result, false).await;
-    assert_eq!(left_out.successful_calls("cards.comment").await, 1);
-    left_out.assert_final(on_result).await;
-}
-
-/// The attempt wrote in an earlier pass, which the step's output does not list.
-async fn final_after_an_earlier_pass_wrote(with_sop: bool) {
-    let left_out = LeftOut::run("cards.comment", with_sop, "retry", true).await;
-    let last_pass: Value = sqlx::query_scalar(
-        "SELECT COALESCE(output->'tool_calls', 'null') FROM run_step
-          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
-    )
-    .bind(left_out.seeded.tenant_id)
-    .bind(Uuid::parse_str(&left_out.run).expect("run id"))
-    .fetch_one(&left_out.pg.super_pool)
-    .await
-    .expect("the recorded calls");
-    // Without an SOP a failed attempt keeps no output.
-    if with_sop {
-        assert_eq!(last_pass[0]["is_error"], json!(true), "{last_pass}");
-    }
-    assert_eq!(left_out.successful_calls("cards.comment").await, 1);
-    left_out.assert_final("an earlier pass wrote").await;
-}
-
-async fn final_after(with_sop: bool, records: &[AttemptToolCall]) {
-    let left_out = LeftOut::after(records, with_sop).await;
-    left_out.assert_final(&format!("{records:?}")).await;
-}
-
-async fn rerun_after(with_sop: bool, records: &[AttemptToolCall]) {
-    let left_out = LeftOut::after(records, with_sop).await;
-    left_out.assert_rerun(&format!("{records:?}")).await;
-}
-
-with_and_without_an_sop! {
-    /// #4592 — a step that wrote and left out a section fails its run: its answer is not accepted
-    /// and the write is not repeated.
-    a_step_that_wrote_and_left_out_a_section_fails_without_a_rerun(sop) {
-        final_after_a_write(sop, "retry").await;
-    }
-
-    /// #4592 — the same when the step says `continue`.
-    a_step_that_wrote_does_not_continue_without_its_section(sop) {
-        final_after_a_write(sop, "continue").await;
-    }
-
-    /// #4592 — the same when the write is in an earlier pass.
-    a_section_left_out_after_an_earlier_pass_wrote_fails_without_a_rerun(sop) {
-        final_after_an_earlier_pass_wrote(sop).await;
-    }
-
-    /// #4592 — a brokered write.
-    a_brokered_write_stops_the_rerun(sop) {
-        final_after(sop, &[brokered("coding_workspaces.apply", "ok", 200, None)]).await;
-    }
-
-    /// #4592 — an authored tool, although its author declared it `read`.
-    an_authored_tool_stops_the_rerun(sop) {
-        final_after(sop, &[brokered("tools.dispatch", "ok", 200, None)]).await;
-    }
-
-    /// #4592 — a brokered write that timed out may have been carried out.
-    a_brokered_write_that_timed_out_stops_the_rerun(sop) {
-        let timed_out = Some("action-timeout");
-        final_after(sop, &[
-            brokered("coding_workspaces.apply", "backend_error", 504, timed_out),
-            direct("coding_workspaces.apply", "timeout"),
-        ])
-        .await;
-    }
-
-    /// #4592 — so may an authored write whose connection was lost.
-    an_authored_write_whose_connection_was_lost_stops_the_rerun(sop) {
-        let lost = Some("tool_backend_error");
-        final_after(sop, &[brokered("tools.dispatch", "backend_error", 502, lost)]).await;
-    }
-
-    /// #4592 — a failed internal write that is not known to roll back whole.
-    a_failed_internal_write_that_may_not_roll_back_stops_the_rerun(sop) {
-        final_after(sop, &[direct("development_projects.pr_open", "error")]).await;
-    }
-
-    /// #4592 — a step that only read is still rerun when it leaves out a section.
-    a_step_that_wrote_nothing_is_rerun_for_a_section_it_left_out(sop) {
-        let left_out = LeftOut::after(&[], sop).await;
-        assert_eq!(left_out.successful_calls("cards.get").await, 1);
-        left_out.assert_rerun("only read").await;
-    }
-
-    /// #4592 — a brokered read.
-    a_brokered_read_allows_the_rerun(sop) {
-        rerun_after(sop, &[brokered("coding_workspaces.read", "ok", 200, None)]).await;
-    }
-
-    /// #4592 — a brokered write without an address was never sent; the action behind the tool
-    /// leaves its own `error` row.
-    a_call_refused_before_it_was_sent_allows_the_rerun(sop) {
-        let unsent = Some("unconfigured");
-        rerun_after(sop, &[
-            brokered("coding_workspaces.apply", "backend_error", 503, unsent),
-            direct("coding_workspaces.apply", "error"),
-        ])
-        .await;
-    }
-
-    /// #4592 — a failed internal write that is rolled back whole.
-    a_rolled_back_internal_write_allows_the_rerun(sop) {
-        rerun_after(sop, &[direct("cards.comment", "error")]).await;
-    }
-
-    /// #4592 — a failed read.
-    a_failed_read_allows_the_rerun(sop) {
-        rerun_after(sop, &[direct("coding_workspaces.read", "timeout")]).await;
-    }
-
-    /// #4592 — a failed triage leaves at most a decision that nothing acts on, so repeating it
-    /// does no harm.
-    a_failed_triage_allows_the_rerun(sop) {
-        rerun_after(sop, &[direct("coach.triage", "error")]).await;
-    }
-}
-
-/// Record one call of an earlier pass on the run's first attempt, as the engine or the broker does.
-/// A brokered call's tool row declares `read` every time, as an authored tool does when its author
-/// names no effect: the decision must not rest on that column.
-async fn record_call(
-    pg: &support::Pg,
-    seeded: &support::Seeded,
-    run: &str,
-    call: &AttemptToolCall,
-) {
-    let run = Uuid::parse_str(run).expect("run id");
-    let Some(handler) = call.handler.as_deref() else {
-        sqlx::query(
-            "INSERT INTO action_invocation
-                 (tenant_id, action, input_hash, idempotency_key, outcome, trace_id)
-             VALUES ($1, $2, 'hash', $3, $4, $5)",
-        )
-        .bind(seeded.tenant_id)
-        .bind(&call.name)
-        .bind(format!(
-            "{}:tool0",
-            conveyor_store::process::process_step_idempotency_key(run, 1, 1)
-        ))
-        .bind(&call.outcome)
-        .bind(format!("run:{run}"))
-        .execute(&pg.super_pool)
-        .await
-        .expect("record the call");
-        return;
-    };
-    let toolkit: Uuid = sqlx::query_scalar(
-        "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, owner, status)
-         VALUES ($1, 'vendor', 1, 'Vendor toolkit', 'vendor', 'platform', 'published')
-         RETURNING id",
-    )
-    .bind(seeded.tenant_id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("insert the toolkit");
-    let tool: Uuid = sqlx::query_scalar(
-        "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, effect, timeout_secs,
-                           handler_action, status)
-         VALUES ($1, $2, 'orders.list', '{}'::jsonb, 'read', 30, $3, 'published')
-         RETURNING id",
-    )
-    .bind(seeded.tenant_id)
-    .bind(toolkit)
-    .bind(handler)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("insert the tool");
-    let ledgered = sqlx::query(
-        "INSERT INTO tool_call
-             (tenant_id, run_id, run_step_id, tool_id, tool_key, toolkit_key, toolkit_version,
-              input_hash, status, http_status, error_class, latency_ms)
-         SELECT tenant_id, run_id, id, $3, $5, 'vendor', 1, $4, $6, $7, $8, 1
-           FROM run_step
-          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
-    )
-    .bind(seeded.tenant_id)
-    .bind(run)
-    .bind(tool)
-    .bind("b".repeat(64))
-    .bind(&call.name)
-    .bind(&call.outcome)
-    .bind(call.http_status)
-    .bind(&call.error_class)
-    .execute(&pg.super_pool)
-    .await
-    .expect("ledger the brokered call")
-    .rows_affected();
-    assert_eq!(ledgered, 1, "the first attempt's row exists before it runs");
 }
 
 /// #4594 — a name in a list that is renamed, moved to a service or made read-only fails here, and

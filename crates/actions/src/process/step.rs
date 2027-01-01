@@ -1134,30 +1134,18 @@ pub(crate) async fn judge_and_record(
     }
 
     // #4592: an answer without the sections its step declares is refused, whatever a judge scores.
-    let mut incomplete = (step.kind == "agent")
+    let incomplete = (step.kind == "agent")
         .then(|| judge::sections_missing(&row.input, &output))
         .flatten();
-    // A rerun would repeat what the attempt wrote, and the answer is still not a success. So the
-    // step is rerun only when no call it made may have changed something the rerun would repeat.
-    let may_have_written = incomplete.is_some()
-        && !judge::may_be_rerun(&output, &this_attempts_calls(pool, tenant, row).await?);
-    if let Some(reason) = incomplete.as_mut().filter(|_| may_have_written) {
-        reason.push_str(" The step was not rerun, because it may already have written something.");
-    }
 
     let Some(procedure_id) = step.procedure_id else {
         if let Some(reason) = incomplete {
-            // After a possible write neither `retry` nor `continue` applies: the run fails.
-            let mut step = step.clone();
-            if may_have_written {
-                step.on_result = "fail".to_owned();
-            }
             let mut tx = store::begin_scoped(pool, tenant).await.map_err(database)?;
             Box::pin(record_and_chain(
                 &mut tx,
                 tenant,
                 context,
-                &step,
+                step,
                 row,
                 Outcome::failed(format!("agent.sections_missing: {reason}")),
                 next_position,
@@ -1225,7 +1213,6 @@ pub(crate) async fn judge_and_record(
             raw: json!({
                 "rule": judge::REQUIRED_SECTIONS,
                 "accepted": false,
-                "may_have_written": may_have_written,
             }),
         };
         let decided = StepDecision {
@@ -1244,8 +1231,7 @@ pub(crate) async fn judge_and_record(
             output,
             verdict,
             &sop.acceptance_criteria,
-            // No rejects allowed means no rerun.
-            if may_have_written { 0 } else { max_rejects },
+            max_rejects,
             next_position,
             &decided,
         )
@@ -2759,15 +2745,22 @@ async fn settle(
     .await
 }
 
-/// The tool calls this attempt of an agent step recorded (#4594, #4592).
+/// The checker's verdict on an agent step, which does not reject an attempt whose record says that
+/// it may have written (#4594). [`judge::recorded_effect`] names the limit of that record.
 ///
 /// A 5xx reruns the agent inside one attempt and the output lists the last pass only, so a write
-/// in an earlier pass is read from the attempt's own records.
-async fn this_attempts_calls(
+/// in an earlier pass is read from the attempt's own records before a reject may rerun the step.
+async fn agent_checker_verdict(
     pool: &PgPool,
     tenant: TenantId,
     row: &RunStepRecord,
-) -> Result<Vec<store::actions::AttemptToolCall>, StepFailure> {
+    rule: conveyor_domain::procedure::CheckerRule,
+    output: &Value,
+) -> Result<judge::Verdict, StepFailure> {
+    let verdict = judge::agent_checker_verdict(rule, output);
+    if verdict.accepted {
+        return Ok(verdict);
+    }
     let mut tx = store::begin_scoped_read_only(pool, tenant)
         .await
         .map_err(database)?;
@@ -2781,24 +2774,8 @@ async fn this_attempts_calls(
     .await
     .map_err(database)?;
     tx.commit().await.map_err(database)?;
-    Ok(calls)
-}
-
-/// The checker's verdict on an agent step, which does not reject an attempt whose record says that
-/// it may have written (#4594). [`judge::recorded_effect`] names the limit of that record.
-async fn agent_checker_verdict(
-    pool: &PgPool,
-    tenant: TenantId,
-    row: &RunStepRecord,
-    rule: conveyor_domain::procedure::CheckerRule,
-    output: &Value,
-) -> Result<judge::Verdict, StepFailure> {
-    let verdict = judge::agent_checker_verdict(rule, output);
     // An output the rule itself refuses stays refused, as for every other kind of step.
-    if !verdict.accepted
-        && judge::checker_verdict(rule, output).accepted
-        && judge::attempt_wrote(&this_attempts_calls(pool, tenant, row).await?)
-    {
+    if judge::attempt_wrote(&calls) && judge::checker_verdict(rule, output).accepted {
         return Ok(judge::withheld_rejection(rule, &verdict.reason));
     }
     Ok(verdict)

@@ -429,18 +429,9 @@ fn only_reads(name: &str) -> bool {
         .is_some_and(|spec| spec.effect == crate::spec::Effect::Read)
 }
 
-/// The tool calls an `agent.run` output lists: those of the agent's last pass.
-fn output_calls(output: &Value) -> &[Value] {
-    output
-        .get("tool_calls")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or_default()
-}
-
 /// Whether an `agent.run` output records a call that may have changed something.
-fn output_wrote(output: &Value) -> bool {
-    output_calls(output).iter().any(|call| {
+fn agent_wrote(calls: &[Value]) -> bool {
+    calls.iter().any(|call| {
         let refused = call.get("is_error").and_then(Value::as_bool) == Some(true);
         let reads = call
             .get("name")
@@ -678,62 +669,11 @@ pub fn attempt_wrote(calls: &[conveyor_store::actions::AttemptToolCall]) -> bool
     })
 }
 
-/// Whether an attempt may be rerun for a section its answer left out: no call it made, in any pass,
-/// may have changed something that the rerun would repeat (#4592).
+/// The accept of a step that is not rejected only because it may already have written something
+/// (#4594).
 ///
-/// The records of all passes decide, by [`attempt_wrote`], within the limit that
-/// [`recorded_effect`] names. A failed call that is harmless to repeat
-/// does not stop the rerun, as it does not stop a checker's reject.
-///
-/// The output lists the calls of the last pass, and shows what a lost record hides: a call without
-/// an invocation row, or one the broker answered without writing its ledger row. Such a call allows
-/// the rerun only when [`recorded_effect`] would clear it on its name and result alone.
-pub fn may_be_rerun(output: &Value, calls: &[conveyor_store::actions::AttemptToolCall]) -> bool {
-    let listed: Vec<(&str, bool)> = output_calls(output)
-        .iter()
-        .map(|call| {
-            (
-                call.get("name").and_then(Value::as_str).unwrap_or_default(),
-                call.get("is_error").and_then(Value::as_bool) == Some(true),
-            )
-        })
-        .collect();
-    !attempt_wrote(calls)
-        && listed.iter().all(|&(name, failed)| {
-            let on_its_own = recorded_effect(&conveyor_store::actions::AttemptToolCall {
-                name: name.to_owned(),
-                brokered: false,
-                handler: None,
-                outcome: if failed { "error" } else { "ok" }.to_owned(),
-                http_status: None,
-                error_class: None,
-            });
-            if matches!(
-                on_its_own,
-                RecordedEffect::DidNotWrite | RecordedEffect::HarmlessToRepeat
-            ) {
-                return true;
-            }
-            // A failed or refused record does not account for a call that succeeded.
-            let times = listed.iter().filter(|other| **other == (name, failed));
-            let records = calls.iter().filter(|call| {
-                // The model sees a brokered `<toolkit>.<tool>` with underscores for dots.
-                let shown = if call.brokered {
-                    call.name.replace('.', "_")
-                } else {
-                    call.name.clone()
-                };
-                shown == name && (call.outcome != "ok") == failed
-            });
-            times.count() <= records.count()
-        })
-}
-
-/// The accept of a step that is not rejected only because it may already have written (#4594).
-///
-/// `cause` is why it would have been rejected. `raw.rejection_withheld` is on no other checker
-/// verdict, so these steps can be searched for; the stored answer of another kind of judge can
-/// contain anything. There is no score: the step did not pass the rule in full.
+/// `cause` is why it would have been rejected. `raw.rejection_withheld` is on no other verdict, so
+/// these steps can be searched for. There is no score: the step did not pass the rule in full.
 pub fn withheld_rejection(rule: CheckerRule, cause: &str) -> Verdict {
     Verdict {
         accepted: true,
@@ -779,11 +719,16 @@ pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
     if rule == CheckerRule::Always || !verdict.accepted {
         return verdict;
     }
+    let calls = output
+        .get("tool_calls")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
     let blank = output
         .get("output")
         .and_then(Value::as_str)
         .is_none_or(|answer| answer.trim().is_empty());
-    let stopped_on = output_calls(output).last().filter(|call| {
+    let stopped_on = calls.last().filter(|call| {
         rule == CheckerRule::ToolsAccepted
             && call.get("is_error").and_then(Value::as_bool) == Some(true)
     });
@@ -799,7 +744,7 @@ pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
         }
         (false, None) => return verdict,
     };
-    if output_wrote(output) {
+    if agent_wrote(calls) {
         return withheld_rejection(rule, &reason);
     }
     Verdict {
