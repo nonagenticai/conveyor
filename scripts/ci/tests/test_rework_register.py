@@ -358,6 +358,9 @@ class Producer(Fixture):
         keys = {row["key"] for row in derived["packages"]}
         self.assertLessEqual(keys, known)
         # The fixture carries no registry: that is reported, never read as zero open PRs.
+        # The baseline checks travel with the gaps (RWR.15); the fixed baseline has no header.
+        self.assertTrue(
+            any("header is missing" in text for text in report["baseline"]["findings"]), report)
         unmeasured = {gap["rule"] for gap in report["gaps"] if gap["disposition"] == "unprovable"}
         self.assertLessEqual(
             {"unsequenced_pr", "duplicate_work_package_pr", "task_pr_forbidden",
@@ -581,6 +584,19 @@ class Producer(Fixture):
                      f"sk-{secret}", f"Password = \"{secret}\""):
             self.assertNotIn(secret, self.producer.public_reason(ValueError(f"no {text} x")), text)
 
+    def test_rwr14_settle_replaces_what_a_stopped_producer_left(self) -> None:
+        path, script = self.data / "rework.json", self.data / "snapshot.js"
+        for reason, state in (("", None), ("the producer stopped (exit 137)", "not_calculated")):
+            self.write(path, register())
+            self.write(script, READER.SNAPSHOT_JS + json.dumps({"rework": register()}) + ";\n")
+            with contextlib.redirect_stderr(io.StringIO()):
+                settled = READER.settle(self.data, path, None, reason)
+            self.assertEqual(settled.get("state"), state)
+            self.assertEqual(json.loads(path.read_text()), settled)
+            # The console reads the register from here.
+            embedded = script.read_text()[len(READER.SNAPSHOT_JS):].rstrip(";\n")
+            self.assertEqual(json.loads(embedded)["rework"], settled)
+
     def test_rwr14_settle_quotes_nothing_from_an_unusable_file(self) -> None:
         mail = "someone" + "@example.org"
         for document in (register(schema=mail), "{" + mail, register(git_sha=mail)):
@@ -748,6 +764,8 @@ rows, args = Path(__file__).parent / "rows", sys.argv[2:]
 option = lambda name: args[args.index(name) + 1] if name in args else None
 out = Path(option("--out"))
 identity = json.loads((rows / "data/manifest.json").read_text())
+if option("--conformance") and (rows / "final.json").is_file():
+    identity = json.loads((rows / "final.json").read_text())
 if "--manifest-only" not in args:
     shutil.copytree(rows / "data", out, dirs_exist_ok=True)
     shutil.copytree(rows / "docs", out.parent / "docs", dirs_exist_ok=True)
@@ -967,6 +985,26 @@ class ReportOnly(Fixture):
     def test_rwr13_nothing_stops_the_live_publish(self) -> None:
         self.survives("live")
 
+    def test_rwr13_a_final_snapshot_of_another_time_says_so(self) -> None:
+        """The snapshot leaves the register out then; the pack must not stay silent about it."""
+        final = {**SNAPSHOT, "generated_at": "2026-12-30T10:00:00+00:00"}
+        self.write(self.stub / "rows/final.json", final)
+        pack, output = self.live()
+        document = json.loads((pack / "data/rework.json").read_text())
+        self.assertEqual(document["state"], "not_calculated")
+        self.assertEqual({name: document[name] for name in final}, final)
+        self.assertIn("NOT CALCULATED", output)
+        self.assertIn("NOT CALCULATED", self.checked())
+
+    def test_rwr14_a_pack_without_a_register_does_not_pass_its_check(self) -> None:
+        pack, _ = self.build()
+        self.checked()
+        (pack / "data/rework.json").unlink()
+        done = subprocess.run(["node", "docs/design/scripts/check-data.cjs"], cwd=self.root,
+                              capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("rework.json is absent", done.stdout + done.stderr)
+
     def test_rwr12_every_image_is_built_through_the_tested_command(self) -> None:
         for name, count in (("ci-public.yml", 1), ("release.yml", 2)):
             text = (ROOT / ".github/workflows" / name).read_text()
@@ -1019,6 +1057,15 @@ class ReportOnly(Fixture):
         )
         self.assertNotEqual(done.returncode, 0)
         self.assertNotIn("is cleared", done.stdout)
+
+
+class ClosingRules(Fixture):
+    def test_rwr14_an_accepted_package_still_blocks_closing(self) -> None:
+        """Accepting is not resolving (the closing rules of #4725)."""
+        for status in ("open", "waived", "accepted", "suppressed", "deferred"):
+            row = {**package("mandatory_artefacts:RED", "RED"), "status": status}
+            self.write(self.data / "rework.json", register(packages=[row]))
+            self.assertFalse(self.judge("check_rework_resolution", "RED")[0], status)
 
 
 class OtherReaders(Fixture):

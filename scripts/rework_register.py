@@ -287,7 +287,8 @@ def embed(register: dict[str, Any], snapshot: Path) -> None:
     if not text.startswith(SNAPSHOT_JS + "{"):
         return
     payload = json.loads(text[len(SNAPSHOT_JS):].rstrip().rstrip(";"))
-    payload["rework"] = register
+    # In the order of the file beside it: check-data.cjs compares the two as text.
+    payload["rework"] = json.loads(json.dumps(register, sort_keys=True))
     path.write_text(
         SNAPSHOT_JS + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n",
         encoding="utf-8",
