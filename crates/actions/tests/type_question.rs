@@ -1421,6 +1421,129 @@ async fn a_pause_withdraws_the_start_and_activating_asks_again() {
     trial.running.shutdown().await;
 }
 
+/// @verify=ASKTYPE.29 — an older project that cannot be activated now is not told to pause: its
+/// message names what it waits for, and that is what starts it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_project_that_cannot_be_activated_is_not_told_to_pause() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    support::publish_start_process(&trial.running, ALICE).await;
+    let (status, programme) = trial
+        .call("programmes.create", ALICE, json!({"name": "Programme"}))
+        .await;
+    assert_eq!(status, 201, "{programme}");
+    let programme = id(&programme);
+    let (status, tranche) = trial
+        .call(
+            "tranches.create",
+            ALICE,
+            json!({"programme_id": programme, "number": 1, "name": "First"}),
+        )
+        .await;
+    assert_eq!(status, 201, "{tranche}");
+    let tranche = id(&tranche);
+    let authorising: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche_review (tenant_id, tranche_id, decision, evidence,
+                                               reviewed_by)
+         VALUES ($1, $2::uuid, 'continue', '{\"acceptance\": \"fixture\"}'::jsonb, $3)
+         RETURNING id",
+    )
+    .bind(trial.seeded.tenant_id)
+    .bind(&tranche)
+    .bind(trial.seeded.user_id)
+    .fetch_one(&trial.pg.super_pool)
+    .await
+    .expect("the review that authorises the tranche");
+    let set_state = async |state: &str| {
+        sqlx::query(
+            "UPDATE programme_tranche
+                SET state = $2, authorisation_review_id = CASE WHEN $2 = 'planned' THEN NULL
+                                                               ELSE $3 END
+              WHERE id = $1::uuid",
+        )
+        .bind(&tranche)
+        .bind(state)
+        .bind(authorising)
+        .execute(&trial.pg.super_pool)
+        .await
+        .expect("set the tranche state");
+    };
+
+    let mut planned = String::new();
+    for (case, state, in_tranche, says) in [
+        ("planned", "planned", true, "once the tranche is authorised"),
+        (
+            "no tranche",
+            "authorised",
+            false,
+            "a tranche that is authorised",
+        ),
+        ("in review", "in_review", true, "being reviewed"),
+        ("blocked", "authorised", true, "waits for other projects"),
+    ] {
+        set_state(state).await;
+        let (project, _, _) = trial.failed_without_a_type(case).await;
+        sqlx::query(
+            "UPDATE project SET programme_id = $2::uuid,
+                    tranche_id = CASE WHEN $3 THEN $4::uuid END
+              WHERE id = $1::uuid",
+        )
+        .bind(&project)
+        .bind(&programme)
+        .bind(in_tranche)
+        .bind(&tranche)
+        .execute(&trial.pg.super_pool)
+        .await
+        .expect("it belongs to the programme");
+        if case == "blocked" {
+            sqlx::query(
+                "INSERT INTO project_dependency (tenant_id, programme_id, from_project, to_project,
+                                                 kind)
+                 VALUES ($1, $2::uuid, $3::uuid, $4::uuid, 'blocks')",
+            )
+            .bind(trial.seeded.tenant_id)
+            .bind(&programme)
+            .bind(&planned)
+            .bind(&project)
+            .execute(&trial.pg.super_pool)
+            .await
+            .expect("it waits for another project");
+        }
+        let (status, typed) = trial.set_type(&project, "delivery").await;
+        assert_eq!(status, 200, "{case}: {typed}");
+        let told = typed["output"]["project"]["meta"]["start_detail"]
+            .as_str()
+            .unwrap_or_default();
+        assert!(told.contains("is not started yet"), "{case}: {told}");
+        assert!(told.contains(says), "{case}: {told}");
+        assert!(!told.contains("To start it, pause it"), "{case}: {told}");
+        assert_eq!(trial.runs(&project).await, 1, "{case}");
+        if case == "planned" {
+            planned = project;
+        }
+    }
+
+    // What the first one says is true: with its tranche authorised, the tranche driver's own call
+    // starts it.
+    let start = async || {
+        conveyor_actions::board::projects::handoff_project_start(
+            &trial.pg.runtime,
+            "conveyor-test",
+            trial.seeded.tenant,
+            uuid(&planned),
+        )
+        .await
+        .expect("the driver's call")
+    };
+    set_state("planned").await;
+    start().await;
+    assert_eq!(trial.runs(&planned).await, 1);
+    set_state("authorised").await;
+    start().await;
+    assert_eq!(trial.runs(&planned).await, 2);
+    trial.running.shutdown().await;
+}
+
 /// @verify=ASKTYPE.21 — a meeting's seats, an agent's job seat among them, never answer a type
 /// question: the vote would close it without a type.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
