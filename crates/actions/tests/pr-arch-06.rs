@@ -475,7 +475,7 @@ async fn link_and_publish() {
     );
     let tranche: Option<Uuid> =
         sqlx::query_scalar("SELECT tranche_id FROM project WHERE tenant_id = $1 AND id = $2")
-            .bind(f.seeded.tenant)
+            .bind(f.seeded.tenant.as_uuid())
             .bind(fx.project.parse::<Uuid>().expect("a project id"))
             .fetch_one(&f.pg.super_pool)
             .await
