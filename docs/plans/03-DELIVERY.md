@@ -138,11 +138,17 @@ tool meets the same rule as one opened with `gh`.
 | Head | Admitted to `main` when | Refused as |
 |---|---|---|
 | `tranche/<n>-<slug>` | it carries `Rolls-up: tranche <n>` and the tranche is complete; it is a branch of this repository; its name is the tranche's name in the record (`Tranche 0` → `tranche/0-tranche-0`); each commit that `main` lacks comes from a merged project PR of this tranche or a merged `sync/<n>-main` (`tranche_commits.py`) | `rollup_marker_missing`, `tranche_incomplete`, `tranche_fork_forbidden`, `tranche_name_wrong`, `tranche_stray_commit`, `tranche_foreign_project` |
-| `issue/<n>-<slug>` | until that moment; after it, only as an urgent fix | `tranche_route_only` |
+| `issue/<n>-<slug>` | until that moment; after it, as an urgent fix, or once for the work that `scripts/ci/route_once.json` names, until the date in that file, when the body says `Reviewed-head: <full head commit id>` and `Reviewed-by: <agent role>, session <id>` | `tranche_route_only` |
 | `fix/<slug>` | it comes from the fork of a person who cannot write to this repository, or it is an urgent fix | `fix_branch_reserved` |
 | `publish/design-*` | never. The console's `publish.design` job makes it, but the pack is a build output that `publish-pack.yml` publishes from `main` | `publish_branch_retired` |
 | `automation/`, `dependabot/` | the bot that owns the prefix opened it. The route admits a registry refresh, but it changes only documentation, so `pr_contract.py` still refuses it (#4575) | `automation_head_forbidden`, `docs_only_pr` |
 
+- **The one-time list** (`scripts/ci/route_once.json`, owner decision of 2027-01-01). It waives two rules for the work it
+  names, and nothing else: the branch rule, and one PR per project. Listed work neither counts as its project's PR nor
+  waits for it. The PR comes from `issue/<listed number>-<slug>` in this repository and closes exactly the issues of its
+  entry; a second open PR for the same entry is refused, and a merged entry is used up. The end date is compared with
+  the moment of the check, in the PR and again in the queue. CI does not check the conditions of an entry; the reviewer
+  does. Adding an entry is a change of that file only.
 - **The time of the check counts, not the age of the work.** The start is `ROUTE_SINCE` in
   `scripts/ci/pr_facts.py`. A branch, an issue or a PR from before it gets no exception. Work that has
   not merged by then moves to its `project/<KEY>` branch.

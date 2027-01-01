@@ -153,7 +153,34 @@ def scenario_hbm1() -> bool:
             pr_guard, f"gh pr create --head issue/39-x --base main --body '{COMPLETE_BODY}'"
         )
         ok &= check("HBM.1", "second project PR via anchor refused", (not allowed) and "duplicate_work_package_pr" in why, why[:80])
-    return urgent_repairs() and ok
+    return all([urgent_repairs(), listed_work(), ok])
+
+
+def listed_work() -> bool:
+    """Work on the one-time list (`route_once.json`) is not its project's one PR (@verify=PRROUTE.8)."""
+    ok = True
+    rows = json.loads(Path("scripts/ci/route_once.json").read_text())["entries"]
+    listed, other = [row["issues"][0] for row in rows if row["ruling"] and len(row["issues"]) == 1 and not row.get("claims")][:2]
+    labels = {"labels": ["unit", "ALPHA"], "state": "OPEN", "body": ""}
+
+    def said(label, want, number, row, body=None):
+        nonlocal ok
+        with env_scope(CONVEYOR_PR_GATE=None, CONVEYOR_PR_ISSUES_JSON=json.dumps({str(n): labels for n in (listed, other, 39, 40)}),
+                       CONVEYOR_PR_OPEN_PRS_JSON=json.dumps([{"number": 71, "base_ref": "main", **row}])):
+            allowed, why = decide_allow(pr_guard, f"gh pr create --head issue/{number}-x --base main --body '{body or COMPLETE_BODY.replace('#39', f'#{number}')}'")
+        ok &= check("HBM.1", label, allowed if want else not allowed and "duplicate_work_package_pr" in why, why[:160])
+
+    # After the end of the list this case reads as an ordinary PR, so it is asked only while the list runs.
+    import datetime as clock
+    data = json.loads(Path("scripts/ci/route_once.json").read_text())
+    runs = clock.datetime.now(clock.timezone.utc) < clock.datetime.fromisoformat(data["until"])
+    project = {"head_ref": "project/ALPHA", "base_ref": "tranche/2-x"}
+    said("listed work beside the project PR", runs, listed, project)
+    said("listed work beside other listed work", runs, listed, {"head_ref": f"issue/{other}-y", "body": f"Closes #{other}"})
+    said("a second PR for the same listed work is refused", False, listed, {"head_ref": f"issue/{listed}-y", "body": f"Closes #{listed}"})
+    said("listed work that closes more is refused", False, listed, project, body=COMPLETE_BODY.replace("#39", f"#{listed}") + "\nCloses #40")
+    said("an ordinary PR beside the project PR is refused", False, 39, project)
+    return ok
 
 
 def urgent_repairs() -> bool:

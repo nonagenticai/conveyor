@@ -10,6 +10,7 @@
 @verify=PRROUTE.5 no name alone exempts a head from the rules
 @verify=PRROUTE.6 an urgent fix shows its undo and a reviewer at the exact head
 @verify=PRROUTE.7 who may agree to an urgent fix, with what GitHub really sends, and never its maker
+@verify=PRROUTE.8 work the owner named goes straight to main once, until the list ends, and nothing else does
 """
 
 import json
@@ -477,7 +478,70 @@ def scenario_5():
         check(f"{head} without its Rolls-up marker is refused", done.returncode == 1 and "rollup_marker_missing" in done.stdout, done.stdout)
 
 
-SCENARIOS = {f"PRROUTE.{n}": globals()[f"scenario_{n}"] for n in range(1, 8)}
+def scenario_8():
+    """The one-time list, in the pull request's own check and in the merge queue."""
+    data = json.loads((ROOT / "scripts/ci/route_once.json").read_text())
+    end = pr_facts.when(data["until"])
+    now = (end - pr_facts.dt.timedelta(seconds=1)).isoformat()
+    numbers = [number for row in data["entries"] for number in row["issues"]]
+    check("no issue is on the list twice", len(numbers) == len(set(numbers)), numbers)
+    check("every entry has its conditions, and a ruling or none yet", all(
+        row["conditions"] and (row["ruling"] is None or row["ruling"].startswith("owner decision of ")) for row in data["entries"]), data)
+    sent = {"state": "open", "state_reason": None}
+
+    proof = f"Reviewed-head: {SHA}\nReviewed-by: conveyor-reviewer, session 0a1b2c3d"
+
+    def both(name, code, word, head, closes, now=now, files=(), source=REPO, proof=proof, **change):
+        rows = [{**issue(n), **sent, **change} for n in closes]
+        facts = {"schema": pr_facts.SCHEMA, "repo": REPO, "changed_files": list(files), "closing_elsewhere": [], "commits": [],
+                 "closing_issues": rows, "author_permission": None, "urgent_review": None,
+                 "pull_request": {**pull(head=head, source=source, body=" ".join(f"Closes #{n}" for n in closes) + f"\n{proof}"), "changed_files": len(files)}}
+        (SB / "facts.json").write_text(json.dumps(facts))
+        done = subprocess.run([*script("pr_route", now), "--facts", str(SB / "facts.json")], capture_output=True, text=True)
+        out = done.stdout + done.stderr
+        check(name, done.returncode == code and word in out, f"exit {done.returncode}: {out}")
+        known = {f"repos/{REPO}/compare/main...{SHA}": {"total_commits": 1, "commits": [{"sha": SHA, "commit": {"message": "add: x (#50)"}}]},
+                 **reads(facts["pull_request"]), f"repos/{REPO}/pulls/50/files": "\n".join(json.dumps(path) for path in files),
+                 **{f"repos/{REPO}/issues/{row['number']}": row for row in rows}}
+        ref = f"refs/heads/gh-readonly-queue/main/pr-50-{'b' * 40}"
+        got, out, _ = stubbed("pr_route", ["--queue", "--repo", REPO, "--ref", ref, "--head", SHA], known, now)
+        check(f"{name}, in the queue", got == code and word in out, f"exit {got}: {out}")
+
+    for row in data["entries"]:
+        code, word = (0, "NOT checked here: " + row["conditions"]) if row["ruling"] else (1, "has not decided")
+        both(f"{row['issues']}: {'admitted, with its conditions' if row['ruling'] else 'refused without a ruling'}", code, word,
+             f"issue/{row['issues'][0]}-any-name", row["issues"])
+    # #4626 itself may change the list, so it is no example.
+    one = next(row["issues"] for row in data["entries"] if row["ruling"] and len(row["issues"]) == 1 and row["issues"] != [4626])
+    two = next(row["issues"] for row in data["entries"] if row["ruling"] and len(row["issues"]) == 2)
+    head = f"issue/{one[0]}-x"
+    no = "tranche_route_only"
+    both("work that is not on the list is refused", 1, no, "issue/12-x", [12])
+    both("a listed branch that closes other work is refused", 1, "must close exactly", head, [12])
+    both("a listed branch that closes more is refused", 1, "must close exactly", head, [*one, 12])
+    both("a listed branch that closes nothing is refused", 1, "must close exactly", head, [])
+    both("half of a pair is refused", 1, "must close exactly", f"issue/{two[0]}-x", two[:1])
+    both("other work that closes a listed issue is refused", 1, no, "issue/12-x", one)
+    both("a pull request that only refers to a listed part is refused", 1, no, "issue/4717-x", [])
+    both("a fork is refused", 1, "not in this repository", head, one, source="guest/conveyor")
+    both("an entry that landed is used up", 1, "used up", head, one, state="closed", state_reason="completed")
+    both("also when its issue is opened again", 1, "used up", head, one, state_reason="reopened")
+    both("from its end the list admits nothing", 1, "the list ended", head, one, now=end.isoformat())
+    both("nobody changes the list and uses it", 1, "changes the list", head, one, files=["scripts/ci/route_once.json"])
+    for name, text in (("no reviewed head", proof.split("\n")[1]), ("no reviewer", proof.split("\n")[0]),
+                       ("a head from before a push", proof.replace(SHA, "b" * 40)), ("an old head beside the new one", f"Reviewed-head: {'b' * 40}\n{proof}"),
+                       ("a short commit id", proof.replace(SHA, SHA[:12])), ("the lines in a comment", f"<!--\n{proof}\n-->")):
+        both(f"{name} is refused", 1, "the body does not say once", head, one, proof=text)
+    for other in (f"wp/A-11111111-{one[0]}", "project/ALPHA", f"fix/{one[0]}-x"):
+        both(f"{other} is refused", 1, "", other, one)
+
+    # Listed work is not its project's one pull request, and does not wait for it: that is `pr_contract.py`.
+    done = subprocess.run([sys.executable, "-I", "scripts/ci/tests/test_rollup_scenarios.py", "PRROUTE.8"], capture_output=True, text=True)
+    print(done.stdout.rstrip())
+    check("one PR per project: every case of listed work", done.returncode == 0 and "ok: PRROUTE.8" in done.stdout, done.stdout + done.stderr)
+
+
+SCENARIOS = {f"PRROUTE.{n}": globals()[f"scenario_{n}"] for n in range(1, 9)}
 wanted = sys.argv[1:] or list(SCENARIOS)
 if set(wanted) - set(SCENARIOS):
     sys.exit(f"unknown scenario: {wanted}")

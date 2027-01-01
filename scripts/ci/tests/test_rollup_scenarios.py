@@ -260,7 +260,18 @@ def attest(known, number, rec, results):
     return done.returncode, done.stdout + done.stderr
 
 
-def contract(row, issues, others=(), files=("scripts/ci/x.py",), known=None, rec=None, opened=(), agreed=None, tree=ROOT):
+# `pr_contract.py` with the clock of the runner set; the script takes no flag or variable for it.
+CLOCK = """import sys; sys.path.insert(0, "scripts/ci")
+import datetime as dt, types, pr_facts
+class Clock(dt.datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return dt.datetime.fromisoformat({0!r}).astimezone(tz)
+pr_facts.dt = types.SimpleNamespace(datetime=Clock, timezone=dt.timezone)
+import pr_contract; sys.exit(pr_contract.main())"""
+
+
+def contract(row, issues, others=(), files=("scripts/ci/x.py",), known=None, rec=None, opened=(), agreed=None, tree=ROOT, at=None):
     """Run `pr_contract.py` as the `pr-contract` job does."""
     known = dict(known or {})
     known[f"repos/{REPO}/pulls?state=open&per_page=100"] = list(opened)
@@ -271,7 +282,8 @@ def contract(row, issues, others=(), files=("scripts/ci/x.py",), known=None, rec
     (SB / "facts.json").write_text(json.dumps(facts), encoding="utf-8")
     (SB / "rec.json").write_text(json.dumps(rec or record(A2="open")), encoding="utf-8")
     (SB / "gh.json").write_text(json.dumps(known), encoding="utf-8")
-    done = subprocess.run([sys.executable, "scripts/ci/pr_contract.py", "--facts", SB / "facts.json", "--tree", tree,
+    script = ["scripts/ci/pr_contract.py"] if at is None else ["-c", CLOCK.format(at)]
+    done = subprocess.run([sys.executable, *script, "--facts", SB / "facts.json", "--tree", tree,
                            "--record", SB / "rec.json", "--sequencing-table", SB / "rec.json"], capture_output=True,
                           text=True, env={**os.environ, "PATH": f"{BIN}:{os.environ['PATH']}"})
     return done.returncode, done.stdout + done.stderr
@@ -897,6 +909,44 @@ def scenario_15():
         check(f"the project PR beside {name} is {'refused' if want else 'admitted'}", (dup in out) == want, out)
 
 
+def scenario_listed():
+    """PRROUTE.8: work on the one-time list is not its project's one PR, and does not wait for it."""
+    data = json.loads((ROOT / "scripts/ci/route_once.json").read_text(encoding="utf-8"))
+    one, two = [row["issues"][0] for row in data["entries"] if row["ruling"] and len(row["issues"]) == 1 and row["issues"] != [4626]][:2]
+    running, ended = "2027-01-04T08:00:00+01:00", data["until"]
+    dup = "duplicate_work_package_pr"
+    old = {**record(**WAITING), "projects": [], "wbs_nodes": [], "project_baselines": []}
+
+    def other(number, head, body="", base="main", source=REPO):
+        return pull(number, head, base, body, source=source, labels=[{"name": "ALPHA"}])
+
+    def said(name, want, number, opened, rec=None, at=running, source=REPO, head=None, body=None, base="main"):
+        """The PR of issue `number` beside one open PR: is it refused as a duplicate?"""
+        mine = ready_issue(number, 0, "", ("unit", "ALPHA", f"wp:{A2}"))
+        known = {f"repos/{REPO}/issues/{n}": ready_issue(n, 0, "", ("unit", "ALPHA")) for n in (one, two, 32, 33) if n != number}
+        known[f"repos/{REPO}/issues/{number}"] = mine
+        row = pull(50, head or f"issue/{number}-x", base, body or f"Closes #{number}", source=source)
+        code, out = contract(row, [mine], rec=rec or record(**WAITING), opened=[opened], known=known, tree=SMALL, at=at)
+        check(f"{name} is {'refused' if want else 'admitted'}", code == 1 and "unreadable" not in out and "a tagged test for" in out and (dup in out) == want, out)
+
+    project = other(51, "project/ALPHA", project_body(), "tranche/0-tranche-0")
+    listed, ordinary = other(53, f"issue/{two}-y", f"Closes #{two}"), other(53, "issue/32-y", "Closes #32")
+    for pack, rec in (("an old pack", old), ("a newer pack", None)):
+        said(f"listed work beside the project PR, {pack},", False, one, project, rec)
+        said(f"listed work beside a package PR, {pack},", False, one, other(52, wp_branch(A1), f"work package {A1}", "project/ALPHA"), rec)
+        said(f"listed work beside an ordinary PR of the project, {pack},", False, one, ordinary, rec)
+        said(f"listed work beside other listed work, {pack},", False, one, listed, rec)
+        said(f"a second PR for the same listed work, {pack},", True, one, other(53, f"issue/{one}-y", f"Closes #{one}"), rec)
+    said("an ordinary PR beside listed work", False, 33, listed)
+    said("the project PR beside listed work", False, 33, listed, head="project/ALPHA", base="tranche/0-tranche-0", body=project_body() + "\nCloses #33\n")
+    said("an ordinary PR beside the project PR", True, 33, project)
+    said("an ordinary PR beside an ordinary one", True, 33, ordinary)
+    said("listed work after the end of the list", True, one, project, at=ended)
+    said("listed work from a fork", True, one, project, source="guest/conveyor")
+    said("listed work that closes more", True, one, project, body=f"Closes #{one}\nCloses #33")
+    said("an ordinary PR beside a fork that names listed work", True, 33, other(53, f"issue/{two}-y", f"Closes #{two}", source="guest/conveyor"))
+
+
 def scenario_19():
     """A tranche closes the issues of its projects: GitHub closes them only from a PR into main."""
     done = {**merged(12, "project/ALPHA", "tranche/0-tranche-0", project_body() + "\nCloses #41\nCloses #42\n", "2" * 40)}
@@ -1095,10 +1145,10 @@ def scenario_18():
 def main():
     global failed
     any_failed = False
-    for name in sys.argv[1:] or [f"RSCN.{n}" for n in range(1, 20)]:
+    for name in sys.argv[1:] or [f"RSCN.{n}" for n in range(1, 20)] + ["PRROUTE.8"]:
         failed = False
         print(f"── {name}")
-        globals()[f"scenario_{name.split('.')[1]}"]()
+        globals()["scenario_listed" if name == "PRROUTE.8" else f"scenario_{name.split('.')[1]}"]()
         print(f"{'FAIL' if failed else 'ok'}: {name}")
         any_failed = any_failed or failed
     print("rollup_scenarios: " + ("FAILED" if any_failed else "all cases passed"))

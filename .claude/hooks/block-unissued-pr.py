@@ -775,6 +775,24 @@ def _repaired_issue(head: str, base: str, body: str) -> int | None:
     return None if route is None or info is None else route.urgent_repair(head, base, body, info["body"])
 
 
+def _list_entry(head: str, base: str, body: str) -> dict | None:
+    """The entry of the one-time list for this pull request, by the rule that CI uses, or None."""
+    route = _route()
+    try:
+        return None if route is None else route.on_list(head, base, body)
+    except Exception:  # noqa: BLE001 — a list that cannot be read admits nothing
+        return None
+
+
+def _listed_denial(entry: dict) -> str | None:
+    """A second open pull request for the same entry of the one-time list."""
+    for row in _open_prs() or []:
+        if _list_entry(row.get("head_ref"), row.get("base_ref") or DEFAULT_BASE, row.get("body")) == entry:
+            return (f"PR denied: PR #{row.get('number')} already brings this work of the one-time list "
+                    "(`duplicate_work_package_pr`); put this work on its branch.")
+    return None
+
+
 def _log_urgent(head: str, number: int, body: str) -> None:
     """One line per admitted repair, beside the logs of the overrides."""
     path = os.path.expanduser(os.environ.get("URGENT_FIX_AUDIT_LOG", "~/.claude/urgent-fix-audit.log"))
@@ -1041,10 +1059,12 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         # (another project/<KEY>, a wp/<KEY>-… sibling, or a transitional issue/<anchor> lane
         # of the same project) is refused before the roll-up early return so a project PR is
         # covered too.
-        # An urgent repair straight to main waits for no project PR.
+        # An urgent repair straight to main waits for no project PR, and neither does work that the
+        # one-time list names (`scripts/ci/route_once.json`).
         repaired = _repaired_issue(head, base, body or "")
-        duplicate_project = (_project_multiplicity_denial(head) if repaired is None
-                             else _urgent_denial(head, repaired, body or ""))
+        entry = None if repaired is not None else _list_entry(head, base, body or "")
+        duplicate_project = (_urgent_denial(head, repaired, body or "") if repaired is not None
+                             else _listed_denial(entry) if entry else _project_multiplicity_denial(head))
         if duplicate_project is not None:
             return False, duplicate_project
 

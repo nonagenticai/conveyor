@@ -23,6 +23,7 @@ WHICH BRANCH MAY TARGET MAIN
                        sessions are true. Sessions share one login, so this script cannot know it. Such a fix also
                        waits for no project PR and no tranche or package that comes first; the rest of the
                        issue's contract still applies.
+  issue/<n>-<slug>     once, for the work that `route_once.json` names, until the date in that file (`listed`)
   automation/, dependabot/   opened by the bot that owns the prefix
   publish/design-*     never: the console's old way to publish the design pack. publish-pack.yml publishes it
                        from main to `design-pack-live`, and the files of the pack are not kept on a branch
@@ -38,6 +39,7 @@ Exit 0 admitted, 1 refused, 2 unreadable input.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -50,6 +52,10 @@ AUTOMATION_AUTHORS = {
     "automation/": {"github-actions[bot]", "nonagenticai-ci-bot[bot]"},
     "dependabot/": {"dependabot[bot]"},
 }
+# The work that may still go straight to main, once. Only the pull request for `LIST_ISSUE` may change this file
+# and use it: nobody puts their own work on the list.
+LIST, LIST_ISSUE = "scripts/ci/route_once.json", 4626
+REVIEWED_HEAD_RE = re.compile(r"^[ \t]*Reviewed-head:[ \t]*([0-9a-f]{40})[ \t]*$", re.M)
 URGENT_RE = re.compile(r"^[ \t]*Urgent-fix:[ \t]*(\S.*?)[ \t]*$", re.I | re.M)
 MIN_REASON = 20
 URGENT_WAY = ("an urgent fix states `Urgent-fix: <reason>` in the PR body and in the issue it closes, with a `## Undo` "
@@ -192,6 +198,71 @@ def outside_author(facts: dict) -> bool:
     )
 
 
+def read_list() -> dict:
+    """`route_once.json`; no entries when the file is gone."""
+    file = Path(__file__).resolve().with_name(Path(LIST).name)
+    data = json.loads(file.read_text(encoding="utf-8")) if file.exists() else {"schema": "route-once/v1", "entries": []}
+    if data["schema"] != "route-once/v1":
+        raise ValueError(f"{LIST} is not `route-once/v1`")
+    return data
+
+
+def list_entry(ref: str | None) -> dict | None:
+    """The entry that names the issue of an `issue/<n>-` branch."""
+    named = ISSUE_HEAD_RE.match(ref or "")
+    return next((row for row in read_list()["entries"] if named and int(named[1]) in row["issues"]), None)
+
+
+def list_ended() -> bool:
+    return pr_facts.dt.datetime.now(pr_facts.dt.timezone.utc) >= pr_facts.when(read_list()["until"])
+
+
+def on_list(ref: str | None, base: str | None, body: str | None) -> dict | None:
+    """The entry of a pull request to main that closes exactly the issues of its entry, before the list ends.
+
+    Such a pull request is not its project's one pull request, and does not wait for it. This decides only which
+    pull requests are compared with each other (the hook and `pr_contract.py`); whether it may merge is `listed`.
+    """
+    entry = list_entry(ref)
+    if entry is None or not entry["ruling"] or base != pr_facts.DEFAULT_BRANCH or list_ended():
+        return None
+    closes = set(pr_facts.body_keywords(body or "", pr_facts.REPO))
+    return entry if closes == {(pr_facts.REPO, number) for number in entry["issues"]} else None
+
+
+def listed(facts: dict) -> tuple[dict | None, str]:
+    """The entry of `route_once.json` that admits this pull request, or why its entry does not.
+
+    An entry names issues. The pull request closes exactly those, from a branch of this repository named after one
+    of them, so the entry survives a push. It ends when its work lands: the merge closes the issues, and GitHub
+    marks an issue that is opened again. The body names the reviewed head and the reviewer, so a push needs a new
+    review. That the review took place, and the other conditions, are not checked: they are printed.
+    """
+    pull = facts["pull_request"]
+    entry = list_entry(pull["head"]["ref"])
+    if entry is None:
+        return None, ""
+    closes = {row["number"]: row for row in facts["closing_issues"]}
+    body, sha = pr_facts.live_text(pull.get("body")), pull["head"]["sha"]
+    gap = None
+    if not entry["ruling"]:
+        gap = "the owner has not decided on it yet"
+    elif list_ended():
+        gap = f"the list ended at {read_list()['until']}"
+    elif (pull["head"]["repo"] or {}).get("full_name") != facts["repo"]:
+        gap = "the branch is not in this repository"
+    elif LIST in facts["changed_files"] and entry["issues"] != [LIST_ISSUE]:
+        gap = "this pull request changes the list itself"
+    elif set(closes) != set(entry["issues"]) or facts["closing_elsewhere"]:
+        gap = "it must close exactly " + " and ".join(f"#{number}" for number in entry["issues"])
+    elif any(row.get("state") != "open" or row.get("state_reason") is not None for row in closes.values()):
+        gap = "its issue was closed before, so the entry is used up"
+    elif REVIEWED_HEAD_RE.findall(body) != [sha] or not REVIEWED_BY_RE.search(body):
+        gap = (f"the body does not say once `Reviewed-head: {sha}` (the current head; a push needs a new review) "
+               "and `Reviewed-by: <agent role>, session <id>`")
+    return (None, f"; `{LIST}` names this work, but {gap}") if gap else (entry, "")
+
+
 def route(facts: dict) -> tuple[list[str], list[str]]:
     """The one decision on which head branch may target `main`: refusals, and what to report."""
     pull = facts["pull_request"]
@@ -227,6 +298,10 @@ def route(facts: dict) -> tuple[list[str], list[str]]:
         ], []
     if not pr_facts.route_started():
         return [], []  # branch_model.py judges every other shape
+    entry, why = listed(facts)
+    if entry:
+        return [], [f"on the one-time list: {entry['what']}; {entry['ruling']}; waived: the branch rule and one PR per project; NOT checked here: {entry['conditions']}"]
+    said += why
     return [
         f"`tranche_route_only`: `{ref}` cannot target main; since {pr_facts.ROUTE_SINCE:%Y-%m-%d %H:%M %Z} "
         f"only finished tranches reach main, whatever the age of the branch; {way_in()}{said}"

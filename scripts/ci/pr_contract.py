@@ -1078,7 +1078,7 @@ def _fetch_open_prs(repo: str, query: str = "state=open") -> list[dict] | None:
         "--paginate",
         f"repos/{repo}/pulls?{query}&per_page=100",
         "--jq",
-        ".[] | {number, head_ref: .head.ref, base_ref: .base.ref, title, body, labels: [.labels[].name], "
+        ".[] | {number, head_ref: .head.ref, head_repo: .head.repo.full_name, base_ref: .base.ref, title, body, labels: [.labels[].name], "
         "state: .state, created_at: .created_at, merged_at: .merged_at}",
     ]
     try:
@@ -1364,6 +1364,13 @@ def _judge(args: argparse.Namespace, work: Path) -> int:
         return 0
 
     urgent = pr_route.urgent_fix(facts)[0]
+
+    def listed_work(ref: str, base: str, text: str | None, source: str | None) -> list[int] | None:
+        """The issues of the one-time list entry that a branch of this repository brings."""
+        entry = pr_route.on_list(ref, base, text) if source == facts["repo"] else None
+        return entry and entry["issues"]
+
+    listed_ref = listed_work(head_ref, base_ref, body, (pull["head"]["repo"] or {}).get("full_name"))
     args.pr_body = write("pr.md", body)
     args.changed_files = write("changed.txt", "\n".join(sorted(changed)))
     args.commit_shas = write("commits.txt", "\n".join(row["sha"] for row in facts["commits"]))
@@ -1371,6 +1378,7 @@ def _judge(args: argparse.Namespace, work: Path) -> int:
     args.pr_file = write("pr.json", json.dumps({
         **_pr_row(pull),
         "urgent": urgent,
+        "listed": listed_ref,
         "closes": [row["number"] for row in issues],
         "closes_open": [row["number"] for row in issues if row.get("state") == "open"],
     }))
@@ -1383,6 +1391,11 @@ def _judge(args: argparse.Namespace, work: Path) -> int:
         pr_gaps.append("`work_package_pr_list_unreadable`: the PR list is unreadable")
     else:
         _mark_repairs(args.repo, others)
+        for row in others:
+            row["listed"] = listed_work(row["head_ref"], row["base_ref"], row["body"], row.get("head_repo"))
+            if listed_ref and row["listed"] == listed_ref and row["number"] != pull["number"] and row["state"] == "open":
+                pr_gaps.append(f"`duplicate_work_package_pr`: PR #{row['number']} ({row['head_ref']}) already brings this work of the "
+                               "one-time list; put this work on its branch")
         enriched = _enrich_pr_wp_labels(args.repo, others, every_issue=every_issue)
         args.prs = write("prs.json", json.dumps(enriched))
 
