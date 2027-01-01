@@ -1311,6 +1311,8 @@ async fn reconciliation_reads_billing_through_its_service_and_holds_no_database_
     // The service is down: there is no other source to fall back on, and no zero.
     billing.answer(None);
     let (status, down) = billing_rollup(&running, &period).await;
+    // The address is process-wide: a test after this one in the same process must not see it.
+    support::unset_env("CONVEYOR_EXTERNAL_BILLING_SHIM_URL");
     assert_eq!(status, 502, "{down}");
     let (status, unavailable) = running
         .invoke(
