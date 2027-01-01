@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — REMED — The kata closure can be audited from the repository · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — REMED — The kata closure can be audited from the repository</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>REMED — The kata closure can be audited from the repository</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c8a8-0e4e-733c-a4ae-fee7fcff2d72:REMED</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As release engineer, I want the approver tool to decide one publish gate in one named tenant under a stated delegation, and the kata closure scripts and results to be in the repository, so that anyone can check from the repository what was decided, by whom and with what result.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 4 row(s)</p>
+<ul>
+<li>@verify=KRDUR.1 · KRDUR.1 a one-shot decide checks one publish gate and records the agent&#x27;s decision as rule · Given the approver tool loaded offline with a fake HTTP transport · When it is invoked with the approval id, gate documents.publish, target, note, delegation-ref, tenant kata and out · Then it reads the gate and refuses an own request, a missing requester, another gate name, kind or target, and a gate that is not pending; it refuses a document of category decision, or one it cannot read; it always refuses closure, projects.close and tranches.review; it POSTs approvals.decide once with the approval id, decision, note and delegation_ref, and never without the delegation_ref; the request carries X-Active-Tenant kata and the approver bearer token; the written receipt states that an AI agent decided, the tenant, approval id, decision, http status and recorded kind, without credential material; it exits non-zero when the gate is refused, needs a human, is still pending, is recorded as human, or the outcome is unknown</li>
+<li>@verify=KRDUR.2 · KRDUR.2 the existing receipt batch mode still works and the tenant header is wired · Given the decisions/v1 receipt fixtures used by the existing tests · When decide_batch runs with a fake client for dry-run, resume, limit and a live approve · Then the decisions/v1 receipt keeps its fields and gains `aborted`; the batch posts one decision at a time and stops after one that is misrecorded or unknown; LiveClient passes the configured tenant as X-Active-Tenant on list and decide requests; no receipt or token-mint helper leaks access_token, client_secret, refresh_token or the approver password field</li>
+<li>@verify=KRDUR.3 · KRDUR.3 the committed kata evidence scripts contain no host, IP, key path or secret literals and import offline · Given the repository at HEAD with docs/evidence/kata-closure-2026-12-29 committed · When the committed evidence scripts are scanned for literal host, IP, key paths and secret credentials; the scripts are imported with python3 -I with CONVEYOR_HOST and CONVEYOR_SSH_KEY unset · Then no literal estate host, IP, user key path or secret appears in any committed evidence file; kata.py, driver.py, bodies.py, verify.py and verify_tenant.py import without contacting the network; the driver refuses every decision action and stops until someone else has decided the gate; it accepts a closure only when a person other than the approver account approved it</li>
+<li>@verify=KRDUR.4 · KRDUR.4 the committed manifest and read-back record the measured kata closure counts · Given the committed read-back outputs and manifest under docs/evidence/kata-closure-2026-12-29 · When the manifest and verification outputs are parsed offline · Then the read-back records the measured counts re-verified on 2026-12-30: projects archived=53 active=0 closed=0, tranches T0..T12 closed and T13 authorised, 13 continue reviews, 238 published documents, status pending=2, decisions recorded as human=343 rule=13; README and SUMMARY state that an AI agent made 338 of those decisions, that the T11 and T12 reviews were outside the delegation, and that there was no independent acceptance; the manifest lists every committed evidence file with its sha256 and the acts summary without claiming unread counts</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · No open blocked-by: the issue states that there is no blocker, and the branch exists.</li>
+<li>negotiable · met · The outcomes in the scenarios are fixed; names, messages and refusal codes that no scenario states are settled at delivery.</li>
+<li>valuable · met · The so-that names the benefit: anyone can check from the repository what was decided, by whom and with what result.</li>
+<li>estimable · met · Baseline: branches issue/4577-sync-github-timeout at 19fd3653ae and issue/4581-kata-durable at bcfd38fd19, compared with main on 2026-12-30; #4632 was measured by its issue at main@4e18afdec9. The main files are listed here; the full list is the branch&#x27;s difference from main.</li>
+<li>small · met · One tool, its test and one evidence folder, one branch, no migration, one pull request.</li>
+<li>testable · met · 4 scenarios, each with its own @verify id and a named test in #4581.</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 4 row(s)</p>
+<ul>
+<li>krdur-1-a-one-shot-decide-checks-one-publish-gate-and-records-the-agent-s-decision-as-rule · open · no evidence</li>
+<li>krdur-2-the-existing-receipt-batch-mode-still-works-and-the-tenant-header-is-wired · open · no evidence</li>
+<li>krdur-3-the-committed-kata-evidence-scripts-contain-no-host-ip-key-path-or-secret-literals-and-import-offline · open · no evidence</li>
+<li>krdur-4-the-committed-manifest-and-read-back-record-the-measured-kata-closure-counts · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c8a8-0e4e-733c-a4ae-fee7fcff2d72:REMED</code>).</p>
+    </main>
+  </body>
+</html>

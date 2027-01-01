@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure Review — Measurement and improvement (the CMMI-5 loop) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="90754fd3657ff5e3da1caa0d83fbb5783a7aaf0479aaec466f8e2717196c2d01" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c201-21d7-7007-a7fa-7d748a85e808" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>90754fd3657ff5e3da1caa0d83fbb5783a7aaf0479aaec466f8e2717196c2d01</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c201-21d7-7007-a7fa-7d748a85e808</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Closure review — C1 Measurement and improvement (the CMMI-5 loop)</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The declared gate: a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence</p>
+<p>Live project row <code>01a27f47-3da5-794e-afe2-10fe9d88ae9e</code>: status <code>active</code>, measured_status <code>proposed</code>, tranche 2, phase g.</p>
+<p><code>acceptance/programme/C1.toml</code> binds gate_checks C1-project, C1-plan, C1-baseline-model, C1-baseline, C1-contract, C1-review, C1-waivers, C1-pi-cadence, C1-wsjf, C1-demo-credits, C1-product, C1-artefact-standard, C1-rework (13 checks):</p>
+<table><thead><tr><th>Check</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>C1-project</code></td><td>C1's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green</td></tr>
+<tr><td><code>C1-plan</code></td><td>docs/plans/maturity/C1-measurement-and-improvement.md carries the four CMMI-5 loop deliverables and the acceptance section</td></tr>
+<tr><td><code>C1-baseline-model</code></td><td>a standing process-performance baseline exists for the configuration subjects: the improvements.baseline_* actions and the improvement_baseline row named by C1-D1 (decision 0042, Option A — docs/decis</td></tr>
+<tr><td><code>C1-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td></tr>
+<tr><td><code>C1-contract</code></td><td>a live board-approved delivery contract exists</td></tr>
+<tr><td><code>C1-review</code></td><td>the Phase-G review cites a published standing delegation</td></tr>
+<tr><td><code>C1-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td></tr>
+<tr><td><code>C1-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td></tr>
+<tr><td><code>C1-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td></tr>
+<tr><td><code>C1-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td></tr>
+<tr><td><code>C1-product</code></td><td>no open P0 product finding remains for the project</td></tr>
+<tr><td><code>C1-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td></tr>
+<tr><td><code>C1-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td></tr>
+</tbody></table>
+<p>The receipt <code>docs/evidence/rework/C1.json</code> records verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:48:01.892830+00:00): 3 pass, 14 fail.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Project row <code>01a27f47-3da5-794e-afe2-10fe9d88ae9e</code> (key <code>C1</code>), status <code>active</code>, version 3.</li>
+<li>Baselines: scope <code>01a2c1cd-6aee-7e34-b683-8a827142fab4</code> (approved by conveyor-approver at 2026-12-29T12:36:34.119158+00:00); schedule <code>01a2c1cd-8a86-7f92-bd8e-cfdd649fc7c7</code> (approved by conveyor-approver at 2026-12-29T12:36:42.201426+00:00); cost <code>01a2c1cd-aaf4-7f94-b235-57b8abf91013</code> (approved by conveyor-approver at 2026-12-29T12:36:50.499314+00:00).</li>
+<li>Contracts: statement_of_intent <code>01a2b65b-081d-737e-a5ad-00be26f8e22d</code> (draft).</li>
+<li>Phase-G reviews: no Phase-G compliance review is recorded.</li>
+<li>WBS: 1 deliverable, 1 milestone, 11 phase, 4 work_package.</li>
+<li>Published outputs: 0 documents across 0 categories.</li>
+<li>Snapshot: <code>8098254717528539a201b79e0de1bae95d448602</code> generated 2026-12-29T11:45:22.347708+00:00.</li>
+<li>Acceptance manifest: <code>acceptance/programme/C1.toml</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/C1.json</code> (verdict red).</li>
+</ul>
+<h2>Open items</h2>
+<ul>
+<li>audit gap <code>mandatory_artefacts</code> (P1): missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards</li>
+<li>audit gap <code>project_in_unauthorised_tranche</code> (P1): project is active in tranche 2 whose state is 'planned'</li>
+<li>audit gap <code>project_started_before_prerequisite_done</code> (P1): project is active: needs prerequisite T11 is not FULLY DONE (status 'active')</li>
+<li>audit gap <code>unpublished_declared_output</code> (P1): declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-w</li>
+<li>audit gap <code>project_class_outputs</code> (P2): no output-standard class matches the project's facts</li>
+<li>audit gap <code>project_decision_record</code> (P2): no approved decision row names this project and no decision_record determination is recorded</li>
+<li>standards finding <code>std-pmp-change-control-c1</code> (P0, category change-control): missing Change requests, Impact, Decisions</li>
+<li>standards finding <code>std-delivery-work-package-spec-01a2c1aa-b261-7235-831e-b77383914ec4</code> (P1, category work-package-spec): missing User story, Acceptance criteria, Definition of ready, Definition of done</li>
+<li>standards finding <code>std-delivery-work-package-spec-01a2c1aa-d069-7358-8f66-a029299f1b80</code> (P1, category work-package-spec): missing User story, Acceptance criteria, Definition of ready, Definition of done</li>
+<li>standards finding <code>std-delivery-work-package-spec-01a2c1aa-e745-76b2-bce5-0447d1cc68c2</code> (P1, category work-package-spec): missing User story, Acceptance criteria, Definition of ready, Definition of done</li>
+<li>standards finding <code>std-delivery-work-package-spec-01a2c1aa-fc5f-7eaf-a8cc-a456104f1480</code> (P1, category work-package-spec): missing User story, Acceptance criteria, Definition of ready, Definition of done</li>
+<li>standards finding <code>std-pmp-closure-review-c1</code> (P1, category closure-review): missing Outcome vs acceptance, Evidence, Open items, Decision</li>
+<li>standards finding <code>std-safe-epic-c1</code> (P1, category epic): missing Epic, Features, Enablers, WSJF</li>
+<li>standards finding <code>std-togaf-delivery-contract-c1</code> (P1, category delivery-contract): missing Commitments, Compliance method, Approval</li>
+<li>standards finding <code>std-delivery-acceptance-criteria-c1</code> (P2, category acceptance-criteria): missing Scenarios, Verify commands, Results, Status</li>
+<li>standards finding <code>std-delivery-definition-of-done-c1</code> (P2, category definition-of-done): missing Acceptance criteria, Evidence at completion, Repo gate, Merge and closure</li>
+<li>standards finding <code>std-delivery-definition-of-ready-c1</code> (P2, category definition-of-ready): missing Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies</li>
+<li>standards finding <code>std-delivery-user-stories-c1</code> (P2, category user-stories): missing Personas, Stories, Scenarios, Verify</li>
+<li>standards finding <code>std-pmp-project-registers-c1</code> (P2, category project-registers): missing Risks, Issues, Assumptions, Dependencies, Changes</li>
+<li>standards finding <code>std-togaf-architecture-artifact-c1</code> (P2, category architecture-artifact): missing Metadata, Entries, Document</li>
+<li>standards finding <code>std-togaf-compliance-review-c1</code> (P2, category compliance-review): missing Relationship, Findings, Decision</li>
+<li>standards finding <code>std-togaf-phase-b-c1-b</code> (P2, category phase-b): missing Contract and gate</li>
+<li>standards finding <code>std-togaf-phase-c-c1-c</code> (P2, category phase-c): missing Contract and gate</li>
+<li>standards finding <code>std-togaf-phase-d-c1-d</code> (P2, category phase-d): missing Contract and gate</li>
+<li>WBS work_package <code>01a2c1aa-db7e-7a94-8b7b-4c12643e3d41</code> (open): C1 — architecture contract and scope baseline</li>
+<li>... and 4 further open item(s) in the gap register.</li>
+</ul>
+<h2>Decision</h2>
+<p>hold — the project row is <code>active</code> and the snapshot records 6 audit gap(s) (P1 4, P2 2) and 18 standards finding(s) (P0 1, P1 7, P2 10). The closure gate has not been approved and the project has not closed; the review recommends the project stays <code>active</code> until the open items are discharged.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Measurement and improvement (the CMMI-5 loop) · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
