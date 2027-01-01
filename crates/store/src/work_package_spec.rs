@@ -185,6 +185,8 @@ pub async fn upsert_tx(
 ///
 /// * **a completed attempt.** A `run_step` row is the attempt, so both the step and its run must
 ///   have `status = 'succeeded'`; a queued, running or failed attempt proves nothing.
+/// * **no undo.** A delivery run with `inputs.delivery.undo = true` succeeds by taking the code
+///   away, so neither it nor its steps are ever evidence (conveyor#4713).
 /// * **the pinned spec.** A run records `work_package_spec_version` at creation. Evidence counts
 ///   only while that pin equals the card's current `work_package_spec.version`; a later spec edit
 ///   bumps the version in place, so the old run's evidence is stale rather than silently judged
@@ -294,6 +296,8 @@ async fn specs_for_cards_tx(
 }
 
 /// Read the cited steps, runs and certificates in at most three set-based statements.
+///
+/// An undo run and its steps are not read, so citing one verifies nothing.
 async fn load_evidence_rows_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -308,7 +312,8 @@ async fn load_evidence_rows_tx(
                     r.status AS run_status, r.work_package_spec_version
                FROM run_step s
                JOIN run r ON r.tenant_id = s.tenant_id AND r.id = s.run_id
-              WHERE s.tenant_id = $1 AND s.id = ANY($2::uuid[])",
+              WHERE s.tenant_id = $1 AND s.id = ANY($2::uuid[])
+                AND (r.inputs #> '{delivery,undo}') IS DISTINCT FROM 'true'::jsonb",
         )
         .bind(tenant.as_uuid())
         .bind(ids)
@@ -325,7 +330,8 @@ async fn load_evidence_rows_tx(
         sqlx::query_as::<_, CitedRunRow>(
             "SELECT id, card_id, scenario_keys, status, work_package_spec_version
                FROM run
-              WHERE tenant_id = $1 AND id = ANY($2::uuid[])",
+              WHERE tenant_id = $1 AND id = ANY($2::uuid[])
+                AND (inputs #> '{delivery,undo}') IS DISTINCT FROM 'true'::jsonb",
         )
         .bind(tenant.as_uuid())
         .bind(ids)
@@ -568,7 +574,7 @@ pub struct SucceededStep {
 ///
 /// The predicates mirror [`evidence_on_card_tx`]: the step and its run succeeded, and the run's
 /// pinned spec version equals the card's current one. A queued, running, failed or stale run
-/// proves nothing; the caller decides how a step's declaration becomes evidence (a registered
+/// proves nothing, and neither does an undo; the caller decides how a step's declaration becomes evidence (a registered
 /// scenario executor's runner attempt is `executed`; a bound `internal_agent` step's recorded
 /// keys are `asserted`, SPEC_V2 §5.8 owner amendment 2026-12-15).
 pub async fn succeeded_steps_for_card_tx(
@@ -584,6 +590,7 @@ pub async fn succeeded_steps_for_card_tx(
            JOIN run r ON r.tenant_id = s.tenant_id AND r.id = s.run_id
           WHERE s.tenant_id = $1 AND r.card_id = $2
             AND s.status = 'succeeded' AND r.status = 'succeeded'
+            AND (r.inputs #> '{delivery,undo}') IS DISTINCT FROM 'true'::jsonb
             AND cardinality(s.scenario_keys) > 0
             AND r.work_package_spec_version = (
                 SELECT version FROM work_package_spec
