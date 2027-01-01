@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readCount } from "./catalogue";
+import { placement } from "./panel";
 import { t } from "./timeouts";
 
 // Issue #2395 (wave 7 of the GEMBA-WALK rollout): the portfolio and project screens. The
@@ -396,14 +397,14 @@ async function ensureVisible(page: Page, key: string): Promise<Rect> {
   const canvas = await page.locator("#walk-game-canvas").boundingBox();
   expect(canvas).not.toBeNull();
   for (let attempt = 0; attempt < 12; attempt++) {
-    const rect = await waitForKey(page, key);
+    const { rect, top: band } = await placement(page, key, { edge: 64, timeout: t(10_000) });
     const top = rect[1];
     const bottom = rect[1] + rect[3];
-    if (top >= 64 && bottom <= canvas!.height - 8) return rect;
+    if (top >= band && bottom <= canvas!.height - 8) return rect;
     const delta =
       bottom > canvas!.height - 8
         ? Math.min(bottom - (canvas!.height - 60), 360)
-        : -Math.min(64 - top + 40, 360);
+        : -Math.min(band - top + 40, 360);
     await page.mouse.move(canvas!.x + 40, canvas!.y + canvas!.height / 2);
     await page.mouse.wheel(0, delta);
     await page.waitForTimeout(t(120));

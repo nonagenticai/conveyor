@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockBackgroundReads } from "./fixtures";
+import { visibleTop } from "./panel";
 import { t } from "./timeouts";
 
 // #3676 — the Board flow panel on `/board/:board_id`:
@@ -20,6 +21,7 @@ type Ui = {
   frame: number;
   nodes: Record<string, Rect>;
   texts: Record<string, string>;
+  modal: string | null;
 };
 
 type Platform = { status: string; manifestCount: number };
@@ -316,8 +318,10 @@ async function clickVisible(page: Page, key: string): Promise<void> {
   const canvas = (await page.locator("#walk-game-canvas").boundingBox())!;
   for (let attempt = 0; attempt < 16; attempt += 1) {
     await waitNode(page, key);
-    const [x, y, width, height] = (await snapshot(page)).nodes[key];
-    if (y >= 64 && y + height <= canvas.height - 18) {
+    const shown = await snapshot(page);
+    const [x, y, width, height] = shown.nodes[key];
+    const top = visibleTop(shown, key, 64);
+    if (y >= top && y + height <= canvas.height - 18) {
       await page.mouse.move(canvas.x + x + width / 2, canvas.y + y + height / 2);
       await page.waitForTimeout(120);
       await page.mouse.down();
@@ -326,7 +330,7 @@ async function clickVisible(page: Page, key: string): Promise<void> {
       return;
     }
     await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
-    await page.mouse.wheel(0, y < 64 ? -320 : 320);
+    await page.mouse.wheel(0, y < top ? -320 : 320);
     await page.waitForTimeout(150);
   }
   throw new Error(`control is outside the visible panel: ${key}`);

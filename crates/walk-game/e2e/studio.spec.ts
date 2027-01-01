@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
+import { placement } from "./panel";
 import { t } from "./timeouts";
 
 // The game's studio destination (conveyor#1824, W2V-UI): the `/studio` census route opens the
@@ -188,14 +189,14 @@ async function ensureVisible(page: Page, key: string): Promise<Rect> {
   const canvas = await page.locator("#walk-game-canvas").boundingBox();
   expect(canvas).not.toBeNull();
   for (let attempt = 0; attempt < 12; attempt++) {
-    const rect = await waitForKey(page, key);
+    const { rect, top: band } = await placement(page, key, { edge: 64, timeout: t(10_000) });
     const top = rect[1];
     const bottom = rect[1] + rect[3];
-    if (top >= 64 && bottom <= canvas!.height - 8) return rect;
+    if (top >= band && bottom <= canvas!.height - 8) return rect;
     const delta =
       bottom > canvas!.height - 8
         ? Math.min(bottom - (canvas!.height - 60), 360)
-        : -Math.min(64 - top + 40, 360);
+        : -Math.min(band - top + 40, 360);
     await page.mouse.move(canvas!.x + 40, canvas!.y + canvas!.height / 2);
     await page.mouse.wheel(0, delta);
     await page.waitForTimeout(120);
