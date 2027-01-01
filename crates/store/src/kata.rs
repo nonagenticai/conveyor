@@ -676,25 +676,53 @@ pub async fn held_out_scores_tx(
         .collect())
 }
 
-/// How many held-out cases of a version have no score in a run, and how many there are.
+/// What a run still lacks on the held-out split, counted in planned results: one per held-out
+/// case and repetition.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, sqlx::FromRow)]
+pub struct HeldOutGap {
+    /// Planned results without a score of the metric.
+    pub missing: i64,
+    /// Those of `missing` that have the score and only wait for a person's label.
+    pub awaiting_label: i64,
+    /// The held-out cases of the version.
+    pub cases: i64,
+    /// The repetitions planned for each case.
+    pub repetitions: i64,
+}
+
+/// The planned held-out results of a run that have no score.
 ///
 /// A complete run can leave one out: it was started on part of the cases, or an answer was
-/// truncated or still waits for a person's label.
+/// truncated or still waits for a person's label. Starting a label again with fewer repetitions
+/// lowers `eval_run.reps`, so a repetition any case has a result for counts as planned too.
 pub async fn held_out_gap_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     version_id: Uuid,
     run_id: Uuid,
     metric_key: &str,
-) -> Result<(i64, i64), KataStoreError> {
+) -> Result<HeldOutGap, KataStoreError> {
     Ok(sqlx::query_as(
-        "SELECT count(*) FILTER (WHERE NOT EXISTS (
-                    SELECT 1 FROM eval_case_result c
-                     WHERE c.tenant_id = k.tenant_id AND c.case_id = k.id
-                       AND c.eval_run_id = $3 AND c.status = 'ok'
-                       AND jsonb_typeof(c.grade -> $4) = 'number')),
-                count(*)
-           FROM eval_case k
+        "WITH plan AS (
+             SELECT GREATEST(r.reps, (SELECT max(d.rep) + 1 FROM eval_case_result d
+                                       WHERE d.tenant_id = r.tenant_id
+                                         AND d.eval_run_id = r.id)) AS reps
+               FROM eval_run r
+              WHERE r.tenant_id = $1 AND r.id = $3)
+         SELECT count(*) FILTER (WHERE c.status IS DISTINCT FROM 'ok'
+                                    OR jsonb_typeof(c.grade -> $4) IS DISTINCT FROM 'number')
+                    AS missing,
+                count(*) FILTER (WHERE c.status = 'pending_label'
+                                   AND jsonb_typeof(c.grade -> $4) = 'number')
+                    AS awaiting_label,
+                count(DISTINCT k.id) AS cases,
+                COALESCE(max(plan.reps), 0)::bigint AS repetitions
+           FROM plan
+          CROSS JOIN eval_case k
+          CROSS JOIN LATERAL generate_series(0, plan.reps - 1) AS slot(rep)
+           LEFT JOIN eval_case_result c
+                  ON c.tenant_id = k.tenant_id AND c.case_id = k.id
+                 AND c.eval_run_id = $3 AND c.rep = slot.rep
           WHERE k.tenant_id = $1 AND k.version_id = $2 AND k.split = $5",
     )
     .bind(tenant.as_uuid())

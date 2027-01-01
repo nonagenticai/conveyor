@@ -522,6 +522,33 @@ fn kata_error(error: KataStoreError, action: &str) -> ActionError {
     }
 }
 
+/// Which held-out scores a run lacks, and how to get each of them.
+fn held_out_gap_sentence(run_id: Uuid, metric_key: &str, gap: store::kata::HeldOutGap) -> String {
+    let mut sentence = format!(
+        "kata.measure: run {run_id} has no `{metric_key}` score for {} of its {} planned held-out \
+         results (held-out cases: {}, repetitions: {}), so the two runs are not compared on the \
+         same work.",
+        gap.missing,
+        gap.cases * gap.repetitions,
+        gap.cases,
+        gap.repetitions,
+    );
+    if gap.awaiting_label > 0 {
+        sentence.push_str(&format!(
+            " Results that wait for a person's label: {}. Label them with `eval_results.label`.",
+            gap.awaiting_label
+        ));
+    }
+    if gap.missing > gap.awaiting_label {
+        sentence.push_str(&format!(
+            " Start its label again with `reps` {} and without `case_ids` to run what it never \
+             ran, or start a run under a label no run has used.",
+            gap.repetitions
+        ));
+    }
+    sentence
+}
+
 // ── inputs ───────────────────────────────────────────────────────────────────────────────
 
 /// `kata.open`.
@@ -1746,7 +1773,7 @@ async fn kata_measure(
     let candidate_scores = candidate_scores.map_err(|error| kata_error(error, "kata.measure"))?;
     let baseline_scores = baseline_scores.map_err(|error| kata_error(error, "kata.measure"))?;
     for run_id in [input.candidate_run_id, input.baseline_run_id] {
-        let (missing, cases) = store::kata::held_out_gap_tx(
+        let gap = store::kata::held_out_gap_tx(
             &mut *tx,
             ctx.tenant,
             instrument.version_id,
@@ -1755,17 +1782,11 @@ async fn kata_measure(
         )
         .await
         .map_err(|error| kata_error(error, "kata.measure"))?;
-        if missing > 0 {
+        if gap.missing > 0 {
             return Err(ActionError::new(
                 409,
                 "held_out_score_missing",
-                format!(
-                    "kata.measure: run {run_id} has no `{}` score for {missing} of the {cases} \
-                     held-out cases, so the two runs are not compared on the same cases. Start \
-                     its label again without `case_ids` to run the cases it never ran, or start a \
-                     run under a label no run has used",
-                    instrument.metric_key
-                ),
+                held_out_gap_sentence(run_id, &instrument.metric_key, gap),
             ));
         }
     }
