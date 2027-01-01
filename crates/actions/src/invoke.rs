@@ -5079,6 +5079,14 @@ async fn invoke_external(
                 }),
                 _ => None,
             };
+            // `refused` says that the destination did nothing (#4594). Only its own 4xx does; a
+            // redirect or a licence text in another answer came after the call was delivered.
+            let answered_otherwise =
+                matches!(refusal, Some((Some(status), _)) if !(400..=499).contains(&status));
+            let outcome = match error.outcome() {
+                "refused" if answered_otherwise => "error",
+                outcome => outcome,
+            };
             async move {
                 if breaker {
                     breaker_record_failure(ctx.tenant, call.name, Instant::now());
@@ -5090,7 +5098,7 @@ async fn invoke_external(
                     &failure_ctx,
                     &failure_hash,
                     request,
-                    error.outcome(),
+                    outcome,
                     error.audit_status(),
                     elapsed,
                     refusal_row.as_ref(),
@@ -5944,7 +5952,7 @@ async fn record_failure(
         // back, so the durable record belongs here with the invocation and the audit event.
         // The gate is the input's `gate` when it names one; otherwise the action itself is the
         // gate a destructive call was refused by.
-        if outcome == "refused" {
+        if audit_status == "refused" {
             let gate = request
                 .input
                 .get("gate")
