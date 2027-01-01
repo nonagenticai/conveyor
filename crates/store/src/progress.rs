@@ -19,15 +19,11 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use conveyor_domain::TenantId;
-use conveyor_domain::work_package_spec::{WorkPackageSpecIn, validate};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::{approval, work_package_spec};
-
-/// The approved gate that carries the work package's acceptance evidence (SPEC_V2 §5.8).
-const CARD_DONE_GATE: &str = "card_done";
+use crate::work_package_spec;
 
 /// The counts a level publishes.
 #[derive(Clone, Copy, Default)]
@@ -106,8 +102,9 @@ struct CardState {
 /// Build `work.progress` from the snapshot's already-filtered rows.
 ///
 /// The rows are the same JSON the snapshot publishes; this function adds nothing to them and
-/// reads no tenant row the snapshot excluded. It queries only the §5.8 spec and the approved
-/// `card_done` gate for the work-package cards.
+/// reads no tenant row the snapshot excluded. It reads the §5.8 specs, the latest approved
+/// `card_done` gate per card and the cited evidence of the work-package cards in at most five
+/// set-based statements.
 // The projection takes the snapshot's nine row sets as named slices; grouping them would only
 // re-spell the JSON section names at the call site.
 #[allow(clippy::too_many_arguments)]
@@ -190,6 +187,15 @@ pub async fn work_progress(
         delivery || wbs_work_packages.contains(&id)
     };
 
+    let work_package_ids: Vec<Uuid> = card_ids
+        .iter()
+        .copied()
+        .filter(|id| is_work_package(*id))
+        .collect();
+    let spec_results =
+        work_package_spec::work_package_progress_batch_tx(&mut *conn, tenant, &work_package_ids)
+            .await?;
+
     // Post-order over the card forest: the leaves read the §5.8 evidence, the parents read their
     // children. A card whose parent is outside the filtered card set is a root.
     let mut states: HashMap<Uuid, CardState> = HashMap::new();
@@ -221,7 +227,7 @@ pub async fn work_progress(
         let child_ids = children.get(&id).cloned().unwrap_or_default();
         let work_package = is_work_package(id);
         let (spec_authored, scenarios_total, scenarios_evidenced) = if work_package {
-            card_spec(conn, tenant, id).await?
+            spec_results.get(&id).copied().unwrap_or((false, 0, 0))
         } else {
             (false, 0, 0)
         };
@@ -253,12 +259,6 @@ pub async fn work_progress(
         };
         states.insert(id, state);
     }
-
-    let work_package_ids: Vec<Uuid> = card_ids
-        .iter()
-        .copied()
-        .filter(|id| is_work_package(*id))
-        .collect();
 
     let mut project_counts: HashMap<Uuid, Counts> = HashMap::new();
     let mut project_json: BTreeMap<String, Value> = BTreeMap::new();
@@ -391,51 +391,6 @@ pub async fn work_progress(
         "project": project_json,
         "card": card_json,
     }))
-}
-
-/// The card's §5.8 spec: whether it is authored and valid, and its (scenarios, evidenced).
-///
-/// A card with no spec has no evidence; a stored spec that no longer validates is treated the
-/// same way (the standard's read model never invents a scenario).
-async fn card_spec(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    card_id: Uuid,
-) -> Result<(bool, u64, u64), sqlx::Error> {
-    let Some(record) = work_package_spec::get_tx(conn, tenant, card_id)
-        .await
-        .map_err(|error| match error {
-            work_package_spec::WorkPackageSpecStoreError::Database(error) => error,
-            other => sqlx::Error::Protocol(format!("work_package_spec: {other}")),
-        })?
-    else {
-        return Ok((false, 0, 0));
-    };
-    let input = WorkPackageSpecIn {
-        story_persona: record.story_persona,
-        story_action: record.story_action,
-        story_benefit: record.story_benefit,
-        feature: record.feature,
-        dor: record.dor,
-    };
-    let scenarios = match validate(&input) {
-        Ok(scenarios) => scenarios,
-        Err(_) => return Ok((false, 0, 0)),
-    };
-    let meta = approval::approved_card_gate_meta_tx(conn, tenant, card_id, CARD_DONE_GATE).await?;
-    let evidence: Vec<Value> = meta
-        .as_ref()
-        .and_then(|meta| meta.get("evidence"))
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    let rows =
-        work_package_spec::verified_dod_tx(conn, tenant, card_id, &scenarios, &evidence).await?;
-    Ok((
-        true,
-        scenarios.len() as u64,
-        rows.iter().filter(|row| row.verified).count() as u64,
-    ))
 }
 
 fn array(value: &Value) -> &[Value] {
