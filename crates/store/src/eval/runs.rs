@@ -465,7 +465,8 @@ pub async fn in_flight_runs_tx(
 /// Runs nothing has polled since `cutoff` — the reaper's selection.
 ///
 /// A run that has never been polled is judged from its `created_at`, so a start whose tick never
-/// ran is still reaped. Terminal runs are never returned.
+/// ran is still reaped. Terminal runs are never returned, and neither is a `partial` run: its
+/// work is over, and voiding it would take its results out of every reading.
 pub async fn stale_runs_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -475,7 +476,7 @@ pub async fn stale_runs_tx(
         "SELECT {RUN_COLUMNS}
            FROM eval_run
           WHERE tenant_id = $1
-            AND status IN ('queued','running','partial')
+            AND status IN ('queued','running')
             AND COALESCE(last_polled_at, created_at) < $2
           ORDER BY created_at ASC, id ASC"
     );

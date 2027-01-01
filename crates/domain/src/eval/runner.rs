@@ -257,7 +257,8 @@ impl RunStatus {
         matches!(self, RunStatus::Complete | RunStatus::Partial)
     }
 
-    /// True while the tick is responsible for heartbeating this run.
+    /// True while the tick is responsible for this run: it polls and finalises `queued` and
+    /// `running`, and completes a `partial` run whose missing results landed late.
     pub fn is_in_flight(self) -> bool {
         matches!(
             self,
@@ -287,9 +288,10 @@ impl RunStatus {
                 to,
                 RunStatus::Partial | RunStatus::Complete | RunStatus::Cancelled | RunStatus::Void
             ),
+            // Never `void`: a partial run's results are kept.
             RunStatus::Partial => matches!(
                 to,
-                RunStatus::Running | RunStatus::Complete | RunStatus::Cancelled | RunStatus::Void
+                RunStatus::Running | RunStatus::Complete | RunStatus::Cancelled
             ),
             // A pilot's completion is superseded by a full start on the same row.
             RunStatus::Complete => matches!(to, RunStatus::Running | RunStatus::Cancelled),
@@ -611,7 +613,6 @@ mod tests {
             (Partial, Running),
             (Partial, Complete),
             (Partial, Cancelled),
-            (Partial, Void),
             (Complete, Running),
             (Complete, Cancelled),
         ];

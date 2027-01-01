@@ -23,7 +23,7 @@
 //! once against an eval's current instrument — is settled here, because an `inspection.kind =
 //! 'eval'` SOP has no case set to measure.
 
-use chrono::{Duration, Utc};
+use chrono::{DateTime, Duration, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::eval::RunStatus;
 use conveyor_store as store;
@@ -51,6 +51,8 @@ fn eval_db(error: store::eval::EvalStoreError) -> JobFailure {
 pub const STALE_AFTER: Duration = Duration::minutes(5);
 
 /// Finalise every in-flight run of one tenant and heartbeat the ones still working.
+///
+/// One run's error does not stop the others: without their heartbeat the reaper would void them.
 pub async fn tick(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
     let now = Utc::now();
     let runs = {
@@ -66,65 +68,83 @@ pub async fn tick(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
         runs
     };
 
-    for run in runs {
-        let mut tx = store::begin_scoped(pool, tenant)
-            .await
-            .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+    let mut first_error = None;
+    for run in &runs {
+        if let Err(error) = tick_run(pool, tenant, run, now).await {
+            tracing::warn!(run = %run.id, error = %error.message, "the tick could not handle an eval run");
+            first_error.get_or_insert(error);
+        }
+    }
+    // The job still fails, so the error stays visible and is retried.
+    first_error.map_or(Ok(()), Err)
+}
 
-        let counts = store::eval::slot_counts_tx(&mut tx, tenant, run.id)
-            .await
-            .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
-        let outstanding = store::eval::outstanding_jobs_tx(&mut tx, tenant, run.id)
-            .await
-            .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+/// Heartbeat or finalise one run, in its own transaction.
+async fn tick_run(
+    pool: &PgPool,
+    tenant: TenantId,
+    run: &store::eval::Run,
+    now: DateTime<Utc>,
+) -> Result<(), JobFailure> {
+    let mut tx = store::begin_scoped(pool, tenant)
+        .await
+        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
 
-        let next = if outstanding > 0 {
-            // Work remains: heartbeat, and mark it running once anything has landed.
-            store::eval::touch_polled_tx(&mut tx, tenant, run.id, now)
-                .await
-                .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
-            if counts.filled > 0 && run.status == RunStatus::Queued {
-                Some(RunStatus::Running)
-            } else {
-                None
-            }
-        } else if counts.is_full() {
-            Some(RunStatus::Complete)
-        } else if !counts.is_empty() {
-            Some(RunStatus::Partial)
-        } else if counts.expected == 0 {
-            Some(RunStatus::Void)
+    let counts = store::eval::slot_counts_tx(&mut tx, tenant, run.id)
+        .await
+        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+    let outstanding = store::eval::outstanding_jobs_tx(&mut tx, tenant, run.id)
+        .await
+        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+
+    let next = if outstanding > 0 {
+        // Work remains: heartbeat, and mark it running once anything has landed.
+        store::eval::touch_polled_tx(&mut tx, tenant, run.id, now)
+            .await
+            .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+        if counts.filled > 0 && run.status == RunStatus::Queued {
+            Some(RunStatus::Running)
         } else {
-            // Nothing outstanding, nothing measured: every case failed permanently. `partial`
-            // says "the work is over and the slots are empty", which is exactly the truth, and
-            // the errors stay readable.
-            Some(RunStatus::Partial)
-        };
+            None
+        }
+    } else if counts.is_full() {
+        Some(RunStatus::Complete)
+    } else if !counts.is_empty() {
+        Some(RunStatus::Partial)
+    } else if counts.expected == 0 {
+        Some(RunStatus::Void)
+    } else {
+        // Nothing outstanding, nothing measured: every case failed permanently. `partial`
+        // says "the work is over and the slots are empty", which is exactly the truth, and
+        // the errors stay readable.
+        Some(RunStatus::Partial)
+    };
 
-        if let Some(target) = next {
-            // ⛔ A run may not jump from `queued` to a terminal state: the domain's table admits
-            // `queued → running`, and the tick is what makes that step. Without it a fast run —
-            // every case landed before the first tick ever saw it — fails every tick it is given,
-            // for ever, because the migration it needs is the one it is refusing to make.
-            if run.status == RunStatus::Queued
-                && matches!(target, RunStatus::Partial | RunStatus::Complete)
-            {
-                store::eval::transition_run_tx(&mut tx, tenant, run.id, RunStatus::Running)
-                    .await
-                    .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
-            }
-            store::eval::transition_run_tx(&mut tx, tenant, run.id, target)
+    // A `partial` run that is still partial has nowhere to go: it waits for a late result or for
+    // a new start.
+    if let Some(target) = next.filter(|target| *target != run.status) {
+        // ⛔ A run may not jump from `queued` to a terminal state: the domain's table admits
+        // `queued → running`, and the tick is what makes that step. Without it a fast run —
+        // every case landed before the first tick ever saw it — fails every tick it is given,
+        // for ever, because the migration it needs is the one it is refusing to make.
+        if run.status == RunStatus::Queued
+            && matches!(target, RunStatus::Partial | RunStatus::Complete)
+        {
+            store::eval::transition_run_tx(&mut tx, tenant, run.id, RunStatus::Running)
                 .await
                 .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
         }
-        tx.commit()
+        store::eval::transition_run_tx(&mut tx, tenant, run.id, target)
             .await
             .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
     }
+    tx.commit()
+        .await
+        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
     Ok(())
 }
 
-/// Abandon every run nothing has polled since `now - STALE_AFTER`.
+/// Abandon every `queued` or `running` run nothing has polled since `now - STALE_AFTER`.
 pub async fn reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
     let cutoff = Utc::now() - STALE_AFTER;
     let mut tx = store::begin_scoped(pool, tenant)
