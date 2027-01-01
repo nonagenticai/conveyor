@@ -6,7 +6,8 @@ therefore runs in `docs/design/scripts/push-pack-data.sh`, before the push. The 
 run it again before they write.
 
 LOST  values that an earlier pack has and the bundle has not, counted per kind. A kind is a file
-      and the place of a field in it. A value that is gone, empty or replaced by a mark is lost. The
+      and the place of a field in it. A value that is gone, empty or replaced by a mark is lost, and
+      so is a page without visible text; a page that is much shorter is only reported. The
       bundle is compared with the last published pack and with the accepted reference, so that small
       losses cannot add up unseen. The limits are for a new bundle; the published one stays valid.
 NEW   text that the last published pack does not have is scanned for private data. When that pack
@@ -93,6 +94,9 @@ NOT_PUBLISHED = {
 # The values of these are not counted: the build adds the conformance files, and the manifest lists
 # the other files. Their text is scanned like every other text.
 DERIVED = NOT_PUBLISHED | {"conformance.json", "conformance.md", "manifest.json"}
+
+# Their values are not counted, but a pack that has them does not go on without them.
+SCRIPTS = (DATA + "snapshot.js", DATA + "register.js", DOCS + "outputs.js")
 
 # What the build renews in an ADR row from its source (docs/design/scripts/publish-standards.sh).
 RENEWED = {"meta", "status", "title", "updated_at"}
@@ -312,6 +316,36 @@ def added_by_build(row: Any) -> bool:
     return bool(row.get("id") == str(made))
 
 
+def page_text(raw: bytes) -> str:
+    """The text that a reader sees in the main part of a page, or in a page without that part."""
+    page = raw.decode("utf-8", "replace")
+    page = re.sub(r"(?is)<!--.*?-->|<(script|style|head|template)\b.*?</\1\s*>", " ", page)
+    main = re.search(r"(?is)<main\b[^>]*>(.*)</main\s*>", page)
+    text = public_text.decoded(public_text.TAG.sub(" ", main[1] if main else page))
+    return " ".join(text.split())
+
+
+def shorter_pages(before: dict[str, bytes], after: dict[str, bytes]) -> list[str]:
+    """The pages that have some text left, but less than half of it."""
+    return [
+        path
+        for path in sorted(before.keys() & after.keys())
+        if is_page(path)
+        and before[path] != after[path]
+        and 0 < 2 * len(page_text(after[path])) < len(page_text(before[path]))
+    ]
+
+
+def scripts_gone(before: dict[str, bytes], after: dict[str, bytes]) -> list[str]:
+    """The script files with content that are missing or empty in the other pack."""
+
+    def has_content(files: dict[str, bytes], path: str) -> bool:
+        content = parse(path, files.get(path, b""))
+        return any(value is not None and value != "" for _, _, value in leaves(content))
+
+    return [path for path in SCRIPTS if has_content(before, path) and not has_content(after, path)]
+
+
 def package_key(package: Any) -> str:
     return str(package.get("key", "")) if isinstance(package, dict) else ""
 
@@ -341,8 +375,8 @@ def values(files: dict[str, bytes]) -> Counter[tuple[str, str]]:
                 and not (isinstance(value, str) and value in MARKS)
             ):
                 found[name + place, row] += 1
-    for path in files:
-        if is_page(path):
+    for path, raw in files.items():
+        if is_page(path) and page_text(raw):
             found["page", path[len(DOCS) :]] += 1
     return found
 
@@ -647,7 +681,7 @@ def same_bundle(
     half = content("artefacts.json", new)
     stamp = half.get("generated_at") if isinstance(half, dict) else None
     changing = {"artefacts.json", "snapshot.js", "manifest.json"} | NOT_PUBLISHED
-    if not owned(old).keys() <= owned(new).keys():
+    if scripts_gone(old, new) or not owned(old).keys() <= owned(new).keys():
         return False
     for path, raw in new.items():
         if old.get(path) != raw and path.removeprefix(DATA) not in changing:
@@ -737,6 +771,9 @@ def run(args: argparse.Namespace, root: Path) -> int:
             print(f"pack-publication: {len(unpublished)} file(s) of it never reach a pack")
     elif not names_rule(new):
         stops.append("the manifest does not name the publication rule and its version")
+    for path in scripts_gone(old, new):
+        name = path.rsplit("/", 1)[1]
+        stops.append(f"a script file of the published pack is missing or empty: {name}")
 
     after = values(new)
     lost: dict[str, Counter[str]] = {}
@@ -749,6 +786,10 @@ def run(args: argparse.Namespace, root: Path) -> int:
         public = shown(root, lists, lost[name], scanner)
         for kind, number in sorted(lost[name].items(), key=lambda item: (-item[1], item[0])):
             print(f"  {number} {public[kind]}")
+        shorter = shorter_pages(files, new)
+        number = len(shorter)
+        print(f"pack-publication: against {name}: {number} page(s) with less than half of the text")
+        private += [f"shorter | {name} | {path}" for path in shorter]
         for kind, ids in rows.items():
             private.append(f"checksum of the rows | {name} | {kind} | {ids_checksum(ids)}")
             private += [f"lost | {name} | {kind} | {row}" for row in sorted(set(ids))]

@@ -708,6 +708,7 @@ def new_decisions_stay_green(box):
     box.publish(live)
     passed(box.check(bundle, names=False), "already published", "nothing new to scan")
     fresh = with_text("a new text")  # a new bundle did not lose the rows either
+    fresh["data"]["snapshot.js"] = script_file(fresh)
     passed(box.check(fresh), "against published: lost 0 value(s)")
     short = without(8, base=bundle)  # published after a verdict; the reference is an older pack
     short["data"]["snapshot.js"] = script_file(short)
@@ -840,6 +841,58 @@ def register_counts(box):
     stopped(result, "names not checked")
     assert "already published" not in result[1]
     stopped(box.check(with_register(pack(rule=None), update)), "the manifest does not name the publication rule")
+
+
+def emptied_pages(box):
+    """A page without visible text is lost; a page that is much shorter is only reported."""
+    def page(text):
+        return (f"<html><head><title>A page</title></head><body><header>The site</header><main>{text}</main>"
+                "<footer>The end</footer></body></html>\n")
+
+    def with_pages(number, text):
+        new = pack()
+        new["docs"] = {f"output-{n}.html": page(text if n < number else f"<p>{'word ' * 40}{n}</p>") for n in range(8)}
+        return new
+
+    box.publish(with_pages(0, ""))
+    for empty in ("", " \n", "<p>&nbsp;</p>", "<p>&#8203;</p>", "<!-- a text --><script>let a = 1;</script>"):
+        stopped(box.check(with_pages(5, empty)), "lost 5 value(s) in 1 kind(s)", "5 page", "STOP the loss reaches")
+    for raw in ("", "<p></p>\n"):  # a page without a main part
+        new = with_pages(0, "")
+        new["docs"].update({f"output-{n}.html": raw for n in range(5)})
+        stopped(box.check(new), "5 page", "STOP the loss reaches")
+    passed(box.check(with_pages(4, "")), "4 page")
+    passed(box.check(with_pages(6, f"<p>{'word ' * 10}</p>")), "against published: lost 0 value(s)",
+           "against published: 6 page(s) with less than half of the text")
+    passed(box.check(with_pages(6, f"<p>{'word ' * 30}</p>")), "against published: 0 page(s) with less than half")
+
+
+def scripts_stay(box):
+    """A script file that the published pack has is in the bundle too, and it has content."""
+    def scripts(new):
+        new["data"]["snapshot.js"] = script_file(new)
+        new["data"]["register.js"] = 'window.REGISTER = {"rows": [{"id": "r1", "text": "a"}]};\n'
+        new["docs"]["outputs.js"] = 'window.OUTPUTS = [{"id": "o1", "text": "a"}];\n'
+        return new
+
+    published = scripts(pack())
+    box.publish(stamped(box, published))
+    passed(box.check(stamped(box, published), names=False), "already published")
+    passed(box.check(scripts(with_text("a new text"))), "pack-publication: passed")
+    for half, name in (("data", "snapshot.js"), ("data", "register.js"), ("docs", "outputs.js")):
+        for raw in (None, "", " \n", "window.A = {};\n", "window.A = [];\n", "window.A = null;\n", 'window.A = {"rows": []};\n'):
+            for base in (published, scripts(with_text("a new text"))):  # equal apart from this, and not
+                new = copy.deepcopy(base)
+                new[half][name] = raw
+                if raw is None:
+                    del new[half][name]
+                result = box.check(stamped(box, new))
+                stopped(result, f"STOP a script file of the published pack is missing or empty: {name}")
+                assert "already published" not in result[1], name
+    del new["docs"]["outputs.js"]
+    stopped(box.push(new), "nothing was pushed")
+    box.publish(pack())  # a pack without them does not ask for them
+    passed(box.check(pack()), "pack-publication: passed")
 
 
 def leaf_values(value, place=""):
@@ -1123,7 +1176,7 @@ def list_changed(box):
 
 
 SCENARIOS = {
-    1: (loss_limits, hidden_kinds, register_counts), 2: expected_withdrawals, 3: cannot_compare, 4: (hits_stop, old_page_text), 5: (spelling, other_writings),
+    1: (loss_limits, hidden_kinds, register_counts, emptied_pages, scripts_stay), 2: expected_withdrawals, 3: cannot_compare, 4: (hits_stop, old_page_text), 5: (spelling, other_writings),
     6: no_name_list, 7: harmless, 8: not_covered, 9: only_checked_content, 10: direct_push,
     12: every_mode, 13: second_look, 14: (nothing_new, new_decisions_stay_green, nothing_rides_along), 15: verdict_lifts, 16: verdict_limits,
     17: small_losses_add_up, 18: full_scan_once, 20: rule_required, 21: list_changed,
