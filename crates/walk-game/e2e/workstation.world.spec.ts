@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page, type Response, type TestInfo } from "@playwright/test";
+import { mockProjectsPage } from "./fixtures";
 import { t } from "./timeouts";
 
 const CANVAS = "#walk-game-canvas";
@@ -879,6 +880,7 @@ test.describe("compact agent visit", () => {
     const docs = [note];
     const saveKeys: string[] = [];
     await page.context().addCookies([{ name: "conveyor_dev", value: "field-fixture", url: "http://127.0.0.1:8977" }]);
+    await mockProjectsPage(page);
     await page.route("**/config.json", route => route.fulfill({ json: { dev_auth: true } }));
     await page.route("**/api/me", route => route.fulfill({ json: { principal, memberships: [tenant], active_tenant: tenant } }));
     await page.route("**/api/actions", route => route.fulfill({ json: {
@@ -1056,6 +1058,7 @@ test.describe("compact agent visit", () => {
       const principal = { id: "walker", display_name: "Walker", subject: "dev:walker" };
       const reads: unknown[] = [];
       await page.context().addCookies([{ name: "conveyor_dev", value: "visit-fixture", url: "http://127.0.0.1:8977" }]);
+      await mockProjectsPage(page);
       await page.route("**/config.json", route => route.fulfill({ json: { dev_auth: true } }));
       await page.route("**/api/me", route => route.fulfill({ json: { principal, memberships: [tenant], active_tenant: tenant } }));
       await page.route("**/api/actions", route => route.fulfill({ json: {

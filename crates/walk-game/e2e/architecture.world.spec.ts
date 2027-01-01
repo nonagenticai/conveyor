@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mockProjectsPage } from "./fixtures";
 import { t } from "./timeouts";
 
 // #3665: the Architecture wall at /design/adm (Architecture Board station) and /architecture
@@ -178,6 +179,7 @@ async function architectureFixture(
   await page.context().addCookies([
     { name: "conveyor_dev", value: "architecture-fixture", url: "http://127.0.0.1:8977" },
   ]);
+  await mockProjectsPage(page);
   await page.route("**/config.json", (route) =>
     route.fulfill({ json: { client_id: "conveyor-game", dev_auth: true, issuer: "" } }),
   );

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mockProjectsPage } from "./fixtures";
 import { t } from "./timeouts";
 
 type Game = {
@@ -230,6 +231,7 @@ async function openJobsFixture(page: Page) {
   const tenant = { tenant_id: "visit-tenant", slug: "visit", name: "Visit", role: "member" };
   const principal = { id: "walker", display_name: "Walker", subject: "dev:walker" };
   await page.context().addCookies([{ name: "conveyor_dev", value: "visit-fixture", url: "http://127.0.0.1:8977" }]);
+  await mockProjectsPage(page);
   await page.route("**/config.json", route => route.fulfill({ json: { dev_auth: true } }));
   await page.route("**/api/me", route => route.fulfill({ json: { principal, memberships: [tenant], active_tenant: tenant } }));
   await page.route("**/api/actions", route => route.fulfill({ json: {

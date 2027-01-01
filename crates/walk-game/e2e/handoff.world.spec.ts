@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mockProjectsPage } from "./fixtures";
 import { t } from "./timeouts";
 
 // #3639: the work-package review handoff — approval gates with reviewer decisions and
@@ -231,6 +232,7 @@ async function handoffFixture(
   await page.context().addCookies([
     { name: "conveyor_dev", value: "handoff-fixture", url: "http://127.0.0.1:8977" },
   ]);
+  await mockProjectsPage(page);
   await page.route("**/config.json", (route) =>
     route.fulfill({ json: { client_id: "conveyor-game", dev_auth: true, issuer: "" } }),
   );

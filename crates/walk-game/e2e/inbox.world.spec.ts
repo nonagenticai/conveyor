@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mockProjectsPage } from "./fixtures";
 import { t } from "./timeouts";
 
 type Rect = [number, number, number, number];
@@ -22,12 +23,25 @@ async function ready(page: Page) {
   await page.locator("#walk-game-canvas").focus();
 }
 
+// The dialog is centred and as tall as its content, so a rebuilt body moves every control, the
+// tabs included. The pointer follows the control until two successive reads agree; the button
+// goes down directly after the second one.
 async function click(page: Page, key: string) {
   await expect.poll(async () => (await ui(page)).nodes[key]).toBeDefined();
-  const [x, y, width, height] = (await ui(page)).nodes[key];
   const canvas = (await page.locator("#walk-game-canvas").boundingBox())!;
-  await page.mouse.move(canvas.x + x + width / 2, canvas.y + y + height / 2);
-  await page.waitForTimeout(120);
+  let aimed: Rect | undefined;
+  await expect.poll(async () => {
+    const rect = (await ui(page)).nodes[key];
+    if (rect !== undefined && aimed !== undefined && rect.every((value, index) => value === aimed![index])) {
+      return true;
+    }
+    aimed = rect;
+    if (rect !== undefined) {
+      const [x, y, width, height] = rect;
+      await page.mouse.move(canvas.x + x + width / 2, canvas.y + y + height / 2);
+    }
+    return false;
+  }, { message: `${key} holds still`, intervals: [t(120)] }).toBe(true);
   await page.mouse.down();
   await page.waitForTimeout(120);
   await page.mouse.up();
@@ -42,6 +56,12 @@ async function show(page: Page, key: string, value: string) {
 // panel's own button (the dev cookie, then the reload) exactly like board.spec.ts::signedIn.
 async function signIn(page: Page) {
   await ready(page);
+  // The boot can still be reading the session at the first frames. Wait for its answer: a fixture
+  // that is already signed in never draws the sign-in button.
+  await page.waitForFunction(() => {
+    const status = (window as unknown as {__walkGame?: {platform?: () => {status: string}}}).__walkGame?.platform?.().status;
+    return status !== undefined && status !== "booting";
+  }, undefined, { timeout: t(30_000) });
   const status = await page.evaluate(
     () => (window as unknown as {__walkGame?: {platform?: () => {status: string; manifestCount: number}}})
       .__walkGame?.platform?.().status ?? "signed-out",
@@ -71,6 +91,7 @@ async function fixture(page: Page, writable: boolean, approvals: unknown[] = [qu
   await page.context().addCookies([{
     name: "conveyor_dev", value: "inbox-contract-fixture", url: "http://127.0.0.1:8977",
   }]);
+  await mockProjectsPage(page);
   await page.route("**/config.json", route => // The wire shape platform.js reads: client_id / dev_auth / issuer (snake_case).
   // A camelCase devAuth here reads as false and the sign-in click falls through
   // to the OIDC branch with an empty client id — a 404 the specs cannot recover from.
@@ -137,6 +158,8 @@ test("the inbox receives a decision question and sends real-shaped replies as th
   await page.keyboard.type("Use the signed candidate.");
   await click(page, "inbox.approve");
   await show(page, "inbox.feedback", "Response recorded.");
+  // The answered request leaves the list with the next read, and the dialog shrinks.
+  await expect.poll(async () => (await ui(page)).nodes["inbox.list.row.0"]).toBeUndefined();
   await click(page, "inbox.messages");
   await click(page, "inbox.list.row.0");
   await show(page, "inbox.body", "Which release should I verify?");
