@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — Video editing studio — the multi-track NLE · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="ae2f1404c424b68bed540b64185770fb8df5da982136cf0731ee08be9822d7a0" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-d5f9-7830-8de4-894fddd4d032" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ae2f1404c424b68bed540b64185770fb8df5da982136cf0731ee08be9822d7a0</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-d5f9-7830-8de4-894fddd4d032</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Acceptance criteria — M5V Video editing studio — the multi-track NLE</h1>
+<h2>Scenarios</h2>
+<p>The declared gate: M5V is accepted when a video project opens with a timeline and a media bin, a multi-track edit persists with exact undo/redo, the preview composes at a requested time, narration/music/captions mix to the loudness contract, an AI proposal is an ordinary human-accepted revision, a one-clip change re-renders only the affected segments, a stale save is refused and rebased, generated media uses the tenant's service and sealed token, a named version restores exactly, and a 60-second multi-track deliverable is produced. The checks below are exactly the brief's ten Verify lines (docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md, Acceptance)</p>
+<ul>
+<li><code>M5V.1</code> (P0): a video project opens with one timeline document and a media bin, and a second tenant reads neither: crates/actions/tests/studio_media.rs.</li>
+<li><code>M5V.2</code> (P0): a multi-track edit is persisted with its operation record and undo/redo restore the exact bodies: crates/actions/tests/studio_timeline.rs.</li>
+<li><code>M5V.3</code> (P0): the preview composes two clips and an overlay at a requested time: apps/media/tests/render_frame.rs and apps/web/e2e/studio.spec.ts.</li>
+<li><code>M5V.4</code> (P0): narration, music and word-timed captions mix under the loudness contract with ducking and an SRT export: apps/media/tests/render_timeline.rs.</li>
+<li><code>M5V.5</code> (P0): an accepted AI proposal writes a normal human-attributed revision and a rejected one writes nothing: crates/actions/tests/studio_proposals.rs.</li>
+<li><code>M5V.6</code> (P0): editing one clip reuses the unchanged segment artefacts and re-renders only the affected segment: apps/media/tests/render_timeline.rs.</li>
+<li><code>M5V.7</code> (P0): a stale save is refused with a conflict and a diff, then rebased, and presence and comments are visible: crates/actions/tests/studio_collab.rs.</li>
+<li><code>M5V.8</code> (P0): generated narration, stills and clips use the tenant's destination and sealed credential, with no credential in a response, event or log: crates/actions/tests/studio_generate.rs.</li>
+<li><code>M5V.9</code> (P0): a named version restores exactly after later edits and the restore is recorded as a new revision: crates/actions/tests/studio_timeline.rs.</li>
+<li><code>M5V.10</code> (P0): a 60-second multi-track deliverable is produced from brief to export with every phase resolved to a registered action: apps/web/e2e/studio-end-to-end.spec.ts.</li>
+<li><code>MVDOC.4</code> (P0): merqi #3346: docs/evidence/rework/M5V.json records all ten M5V gate checks at the receipt snapshot with no fabricated pass or pin: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.4.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project M5V</code> (manifest <code>acceptance/programme/M5V.toml</code>, gate_checks: M5V.1, M5V.2, M5V.3, M5V.4, M5V.5, M5V.6, M5V.7, M5V.8, M5V.9, M5V.10).</li>
+<li><code>M5V.1</code>: a video project opens with one timeline document and a media bin, and a second tenant reads neither: crates/actions/tests/studio_media.rs</li>
+<li><code>M5V.2</code>: a multi-track edit is persisted with its operation record and undo/redo restore the exact bodies: crates/actions/tests/studio_timeline.rs</li>
+<li><code>M5V.3</code>: the preview composes two clips and an overlay at a requested time: apps/media/tests/render_frame.rs and apps/web/e2e/studio.spec.ts</li>
+<li><code>M5V.4</code>: narration, music and word-timed captions mix under the loudness contract with ducking and an SRT export: apps/media/tests/render_timeline.rs</li>
+<li><code>M5V.5</code>: an accepted AI proposal writes a normal human-attributed revision and a rejected one writes nothing: crates/actions/tests/studio_proposals.rs</li>
+<li><code>M5V.6</code>: editing one clip reuses the unchanged segment artefacts and re-renders only the affected segment: apps/media/tests/render_timeline.rs</li>
+<li><code>M5V.7</code>: a stale save is refused with a conflict and a diff, then rebased, and presence and comments are visible: crates/actions/tests/studio_collab.rs</li>
+<li><code>M5V.8</code>: generated narration, stills and clips use the tenant's destination and sealed credential, with no credential in a response, event or log: crates/actions/tests/studio_generate.rs</li>
+<li><code>M5V.9</code>: a named version restores exactly after later edits and the restore is recorded as a new revision: crates/actions/tests/studio_timeline.rs</li>
+<li><code>M5V.10</code>: a 60-second multi-track deliverable is produced from brief to export with every phase resolved to a registered action: apps/web/e2e/studio-end-to-end.spec.ts</li>
+<li><code>MVDOC.4</code>: merqi #3346: docs/evidence/rework/M5V.json records all ten M5V gate checks at the receipt snapshot with no fabricated pass or pin: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.4</li>
+</ul>
+<h2>Results</h2>
+<ul>
+<li>Receipt <code>docs/evidence/rework/M5V.json</code>: verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:50:06.989052+00:00): 1 pass, 12 fail.</li>
+<li>fail: M5V.1 (P0): exit 1: M5V.1 crates/actions/tests/studio_media.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V</li>
+<li>fail: M5V.2 (P0): exit 1: M5V.2 crates/actions/tests/studio_timeline.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V</li>
+<li>fail: M5V.3 (P0): exit 1: M5V.3 apps/media/tests/render_frame.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V</li>
+<li>fail: M5V.4 (P0): exit 1: M5V.4 apps/media/tests/render_timeline.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V</li>
+<li>fail: M5V.5 (P0): exit 1: M5V.5 crates/actions/tests/studio_proposals.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V</li>
+<li>fail: M5V.6 (P0): exit 1: M5V.6 apps/media/tests/render_timeline.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V</li>
+<li>fail: M5V.7 (P0): exit 1: M5V.7 crates/actions/tests/studio_collab.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V</li>
+<li>fail: M5V.8 (P0): exit 1: M5V.8 crates/actions/tests/studio_generate.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V</li>
+<li>fail: M5V.9 (P0): exit 1: M5V.9 crates/actions/tests/studio_timeline.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V</li>
+<li>fail: M5V.10 (P0): exit 1: M5V.10 apps/web/e2e/studio-end-to-end.spec.ts: not executed — the web e2e needs the browser lease and a served studio, and no web-gate evidence pin is recorded for M5V</li>
+<li>fail: scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run</li>
+<li>fail: gate (P0): the gate check 'M5V.1' did not pass; the gate check 'M5V.2' did not pass; the gate check 'M5V.3' did not pass; the gate check 'M5V.4' did not pass; the gate check 'M5V.5' did not pass; the gate check 'M5V.6' did not pass; the gate check 'M5V.7' did not pass; the gate check 'M5V.8' did not pass; the gate check 'M5V.9' did not pass; the gate check 'M5V.10' did not pass</li>
+</ul>
+<h2>Status</h2>
+<p>not met — the recorded receipt verdict is <code>red</code> (12 failing check(s)).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Video editing studio — the multi-track NLE · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

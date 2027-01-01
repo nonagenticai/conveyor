@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Artifact — A1 Agent layer capability record · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact" data-provenance-version="1" data-provenance-hash="87aa4dedba699224056f71f2acb0b4638dd775d0b0cbf2b71ca06b05452d0a28" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c285-72b1-788e-9cbf-e9e72917ed78" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-artifact</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>87aa4dedba699224056f71f2acb0b4638dd775d0b0cbf2b71ca06b05452d0a28</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c285-72b1-788e-9cbf-e9e72917ed78</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Architecture artefact — A1 Agent layer capability record</h1>
+<h2>Metadata</h2>
+<ul>
+<li>Project <code>A1</code> (<code>01a27f47-3fd4-78c2-bd0c-0ed18c679408</code>) — Agent layer capability record. ADM phase <code>g</code>, tranche 4, status <code>active</code>.</li>
+<li>Architecture artefacts recorded: 7.
+<ul>
+<li><code>01a2c24f-d046-79db-ae4d-ffb45a5ae159</code> 'A1 — driver goal objective' — type driver_goal_objective (01a1f2c1-1406-747c-a7e8-b30353a58eaf), kind catalog, phase a, plateau psa, status approved, document <code>01a2c24f-8152-733b-884d-d317e30ce682</code></li>
+<li><code>01a2c24f-e064-7c80-95bf-74c7a5b97105</code> 'A1 — requirements catalog' — type requirements_catalog (01a1f2c1-1421-7aa2-9f15-39948d9a84ab), kind catalog, phase a, plateau psa, status approved, document <code>01a2c24f-8152-733b-884d-d317e30ce682</code></li>
+<li><code>01a2c24f-f425-7230-a424-43fa7b9e2d07</code> 'A1 — solution concept' — type solution_concept (01a1f2c1-143c-73a5-8820-83771e8602ca), kind diagram, phase a, plateau psa, status approved, document <code>01a2c24f-8152-733b-884d-d317e30ce682</code></li>
+<li><code>01a2c250-0578-78d8-a256-3ff02feb7845</code> 'A1 — stakeholder map' — type stakeholder_map (01a1f2c1-13ea-7764-afc8-4f6322e0ad3e), kind matrix, phase a, plateau psa, status approved, document <code>01a2c24f-8152-733b-884d-d317e30ce682</code></li>
+<li><code>01a2c24f-aec5-7c5f-9fc6-83534bf4e78f</code> 'A1 — business capability map' — type business_capability_map (01a1f2c1-1456-7505-bb5b-5b8656aa8a1b), kind diagram, phase b, plateau hld, status approved, document <code>01a2c24f-8152-733b-884d-d317e30ce682</code></li>
+<li><code>01a2c24f-beed-7ee8-b11e-b7899caf462f</code> 'A1 — data entity catalog' — type data_entity_catalog (01a1f2c1-1470-71d6-a5a8-2e7d0d615178), kind catalog, phase c, plateau hld, status approved, document <code>01a2c24f-8152-733b-884d-d317e30ce682</code></li>
+<li><code>01a2c250-1790-7093-bf56-72dd43d693dd</code> 'A1 — technology standards' — type technology_standards (01a1f2c1-148a-7b2a-8f3e-77e7d910fcc2), kind catalog, phase d, plateau hld, status approved, document <code>01a2c24f-8152-733b-884d-d317e30ce682</code></li>
+</ul>
+</li>
+</ul>
+<h2>Entries</h2>
+<ul>
+<li><code>01a2c24f-d046-79db-ae4d-ffb45a5ae159</code> 'A1 — driver goal objective': 5 entry/entries
+<ul>
+<li>axis_a <code>DR-01</code> axis_b ``: {"kind": "driver", "source": "benefit_profile/01a27f47-48ff-7731-8531-75c4fb1eac5c.description", "statement": "One governed integration boundary for the agent p</li>
+<li>axis_a <code>GO-01</code> axis_b ``: {"kind": "goal", "source": "benefit_profile/01a27f47-48ff-7731-8531-75c4fb1eac5c.objectives", "statement": "the agent platform and its product application reach</li>
+<li>axis_a <code>OB-01</code> axis_b ``: {"kind": "objective", "source": "benefit_profile/01a27f47-48ff-7731-8531-75c4fb1eac5c.observable_outcome", "statement": "a live wiring check names each bound ro</li>
+<li>axis_a <code>DR-02</code> axis_b ``: {"kind": "driver", "source": "project/01a27f47-3fd4-78c2-bd0c-0ed18c679408.description", "statement": "Capability record (plan: docs/plans/inception/agent-layer</li>
+<li>axis_a <code>GO-90</code> axis_b ``: {"kind": "goal", "source": "project/01a27f47-3fd4-78c2-bd0c-0ed18c679408.meta.gate", "statement": "role prompts, the first tool grant and the wiring report are</li>
+</ul>
+</li>
+<li><code>01a2c24f-e064-7c80-95bf-74c7a5b97105</code> 'A1 — requirements catalog': 23 entry/entries
+<ul>
+<li>axis_a <code>KPI-01</code> axis_b ``: {"kpi": "bound roles named by the wiring report", "source": "benefit_profile/01a27f47-48ff-7731-8531-75c4fb1eac5c.kpis", "target": "the agent platform and its p</li>
+<li>axis_a <code>KPI-02</code> axis_b ``: {"kpi": "surfaces declared in SPEC_V2 section 0.3 reconciled against the served registry", "source": "benefit_profile/01a27f47-48ff-7731-8531-75c4fb1eac5c.kpis"</li>
+<li>axis_a <code>KPI-03</code> axis_b ``: {"kpi": "unserved models or zero-authority rows refused", "source": "benefit_profile/01a27f47-48ff-7731-8531-75c4fb1eac5c.kpis", "target": "the agent platform a</li>
+<li>axis_a <code>MEASURE</code> axis_b ``: {"method": "A1's wiring report and gate: one repo-level check plus a live drill that names each bound role and refuses an unserved model or zero authority rows,</li>
+<li>axis_a <code>GATE</code> axis_b ``: {"source": "project/01a27f47-3fd4-78c2-bd0c-0ed18c679408.meta.gate", "statement": "role prompts, the first tool grant and the wiring report are delivered and me</li>
+<li>... and 18 further entries.</li>
+</ul>
+</li>
+<li><code>01a2c24f-f425-7230-a424-43fa7b9e2d07</code> 'A1 — solution concept': 6 entry/entries
+<ul>
+<li>axis_a <code>CAP-01</code> axis_b ``: {"kind": "capability", "name": "the /mcp surface and action registry", "source": "benefit_profile/01a27f47-48ff-7731-8531-75c4fb1eac5c.capabilities"}</li>
+<li>axis_a <code>CAP-02</code> axis_b ``: {"kind": "capability", "name": "the agent wiring gate (scripts/ci/tests/agent_wiring.sh)", "source": "benefit_profile/01a27f47-48ff-7731-8531-75c4fb1eac5c.capab</li>
+<li>axis_a <code>CAP-03</code> axis_b ``: {"kind": "capability", "name": "the first tool grant on the agent layer's durable wiring (#1921)", "source": "benefit_profile/01a27f47-48ff-7731-8531-75c4fb1eac</li>
+<li>axis_a <code>OUTCOME</code> axis_b ``: {"kind": "outcome", "source": "benefit_profile/01a27f47-48ff-7731-8531-75c4fb1eac5c.observable_outcome", "statement": "a live wiring check names each bound role</li>
+<li>axis_a <code>CON-01</code> axis_b ``: {"kind": "statement_of_intent", "source": "architecture_contract/01a2b65a-642a-7d08-aba3-8cac89af8cf9", "status": "draft", "title": "Architecture contract \u201</li>
+<li>... and 1 further entries.</li>
+</ul>
+</li>
+<li><code>01a2c250-0578-78d8-a256-3ff02feb7845</code> 'A1 — stakeholder map': 3 entry/entries
+<ul>
+<li>axis_a <code>bcm</code> axis_b <code>owns the benefit</code>: {"name": "Business Change Manager", "role": "benefit_owner", "source": "benefit_profile/01a27f47-48ff-7731-8531-75c4fb1eac5c.benefit_owner_job_id"}</li>
+<li>axis_a <code>programme-manager</code> axis_b <code>owns the register</code>: {"role": "programme_manager", "source": "register rows meta.owner"}</li>
+<li>axis_a <code>Architecture Board</code> axis_b <code>governs</code>: {"role": "architecture_board", "source": "architecture.board_decisions"}</li>
+</ul>
+</li>
+<li><code>01a2c24f-aec5-7c5f-9fc6-83534bf4e78f</code> 'A1 — business capability map': 4 entry/entries
+<ul>
+<li>axis_a <code>C-01</code> axis_b ``: {"capability": "the /mcp surface and action registry", "source": "benefit_profile/01a27f47-48ff-7731-8531-75c4fb1eac5c.capabilities"}</li>
+<li>axis_a <code>C-02</code> axis_b ``: {"capability": "the agent wiring gate (scripts/ci/tests/agent_wiring.sh)", "source": "benefit_profile/01a27f47-48ff-7731-8531-75c4fb1eac5c.capabilities"}</li>
+<li>axis_a <code>C-03</code> axis_b ``: {"capability": "the first tool grant on the agent layer's durable wiring (#1921)", "source": "benefit_profile/01a27f47-48ff-7731-8531-75c4fb1eac5c.capabilities"</li>
+<li>axis_a <code>AREA</code> axis_b ``: {"operational_area": "programme benefit", "source": "benefit_profile/01a27f47-48ff-7731-8531-75c4fb1eac5c.operational_area"}</li>
+</ul>
+</li>
+<li><code>01a2c24f-beed-7ee8-b11e-b7899caf462f</code> 'A1 — data entity catalog': 9 entry/entries
+<ul>
+<li>axis_a <code>project</code> axis_b ``: {"rows": 1, "source": "live snapshot 2026-12-29 (project 01a27f47-3fd4-78c2-bd0c-0ed18c679408)"}</li>
+<li>axis_a <code>wbs_node</code> axis_b ``: {"rows": 9, "source": "live snapshot 2026-12-29 (project 01a27f47-3fd4-78c2-bd0c-0ed18c679408)"}</li>
+<li>axis_a <code>architecture_contract</code> axis_b ``: {"rows": 1, "source": "live snapshot 2026-12-29 (project 01a27f47-3fd4-78c2-bd0c-0ed18c679408)"}</li>
+<li>axis_a <code>document</code> axis_b ``: {"rows": 6, "source": "live snapshot 2026-12-29 (project 01a27f47-3fd4-78c2-bd0c-0ed18c679408)"}</li>
+<li>axis_a <code>project_baseline</code> axis_b ``: {"rows": 3, "source": "live snapshot 2026-12-29 (project 01a27f47-3fd4-78c2-bd0c-0ed18c679408)"}</li>
+<li>... and 4 further entries.</li>
+</ul>
+</li>
+<li><code>01a2c250-1790-7093-bf56-72dd43d693dd</code> 'A1 — technology standards': 20 entry/entries
+<ul>
+<li>axis_a <code>TS-01</code> axis_b ``: {"category": "language-toolchain", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-01", "standard": "Rust toolchain</li>
+<li>axis_a <code>TS-02</code> axis_b ``: {"category": "server-runtime", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-02", "standard": "Axum on Tokio", "st</li>
+<li>axis_a <code>TS-03</code> axis_b ``: {"category": "database", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-03", "standard": "PostgreSQL 19 with pgvect</li>
+<li>axis_a <code>TS-04</code> axis_b ``: {"category": "pooling", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-04", "standard": "PgBouncer v1.26.1-p0 trans</li>
+<li>axis_a <code>TS-05</code> axis_b ``: {"category": "event-bus", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-05", "standard": "Redis 8.10.1-alpine nudg</li>
+<li>... and 15 further entries.</li>
+</ul>
+</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li><code>01a2c250-0578-78d8-a256-3ff02feb7845</code> -&gt; <code>01a2c24f-e064-7c80-95bf-74c7a5b97105</code> (dependency)</li>
+<li><code>01a2c24f-aec5-7c5f-9fc6-83534bf4e78f</code> -&gt; <code>01a2c24f-f425-7230-a424-43fa7b9e2d07</code> (derivation)</li>
+<li><code>01a2c24f-beed-7ee8-b11e-b7899caf462f</code> -&gt; <code>01a2c24f-aec5-7c5f-9fc6-83534bf4e78f</code> (derivation)</li>
+<li><code>01a2c24f-d046-79db-ae4d-ffb45a5ae159</code> -&gt; <code>01a2c24f-e064-7c80-95bf-74c7a5b97105</code> (derivation)</li>
+<li><code>01a2c24f-e064-7c80-95bf-74c7a5b97105</code> -&gt; <code>01a2c24f-f425-7230-a424-43fa7b9e2d07</code> (derivation)</li>
+<li><code>01a2c24f-f425-7230-a424-43fa7b9e2d07</code> -&gt; <code>01a2c24f-aec5-7c5f-9fc6-83534bf4e78f</code> (derivation)</li>
+<li><code>01a2c250-1790-7093-bf56-72dd43d693dd</code> -&gt; <code>01a2c24f-beed-7ee8-b11e-b7899caf462f</code> (derivation)</li>
+<li><code>01a2c24f-f425-7230-a424-43fa7b9e2d07</code> -&gt; <code>01a2c24f-e064-7c80-95bf-74c7a5b97105</code> (realization)</li>
+</ul>
+<h2>Document</h2>
+<ul>
+<li><code>01a2c24f-8152-733b-884d-d317e30ce682</code> (architecture-artifact-instance, published 2026-12-29T14:58:49.177698+00:00): 'Architecture artefacts — A1 — Agent layer capability record'</li>
+<li>artefact <code>01a2c24f-d046-79db-ae4d-ffb45a5ae159</code> document_id <code>01a2c24f-8152-733b-884d-d317e30ce682</code></li>
+<li>artefact <code>01a2c24f-e064-7c80-95bf-74c7a5b97105</code> document_id <code>01a2c24f-8152-733b-884d-d317e30ce682</code></li>
+<li>artefact <code>01a2c24f-f425-7230-a424-43fa7b9e2d07</code> document_id <code>01a2c24f-8152-733b-884d-d317e30ce682</code></li>
+<li>artefact <code>01a2c250-0578-78d8-a256-3ff02feb7845</code> document_id <code>01a2c24f-8152-733b-884d-d317e30ce682</code></li>
+<li>artefact <code>01a2c24f-aec5-7c5f-9fc6-83534bf4e78f</code> document_id <code>01a2c24f-8152-733b-884d-d317e30ce682</code></li>
+<li>artefact <code>01a2c24f-beed-7ee8-b11e-b7899caf462f</code> document_id <code>01a2c24f-8152-733b-884d-d317e30ce682</code></li>
+<li>artefact <code>01a2c250-1790-7093-bf56-72dd43d693dd</code> document_id <code>01a2c24f-8152-733b-884d-d317e30ce682</code></li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Agent layer capability record · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — Decision ladder · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="e5587af91ab3360526388901f9b0b231f89740a54d7e1b82a443cd66d9fa67a4" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c200-eaf9-745a-932d-1d81ee210335" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e5587af91ab3360526388901f9b0b231f89740a54d7e1b82a443cd66d9fa67a4</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c200-eaf9-745a-932d-1d81ee210335</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Epic — T2 Decision ladder</h1>
+<h2>Epic</h2>
+<p>SPEC_V2 slice T2 (docs/SPEC_V2.md §12). The declared gate: a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card.</p>
+<p>The live project row <code>01a1d039-0d33-7282-b7b0-6dde32c38ab1</code> is <code>active</code> at version 18 (tranche 2, phase g, track v2, measured_status built).</p>
+<h2>Features</h2>
+<table><thead><tr><th>Clause</th><th>Acceptance</th><th>Evidence</th></tr></thead><tbody>
+<tr><td><code>T2-project</code></td><td>T2 is active in the live record (reopened by the 2026-12-27 record reset)</td><td>project check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td><td>project_baseline check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-charter</code></td><td>the charter asset exists and the charter gate is approved</td><td>command check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-contract</code></td><td>a live board-approved delivery contract exists</td><td>contract check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-review</code></td><td>the Phase-G review cites a published standing delegation</td><td>review check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td><td>waivers check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td><td>pi_cadence check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-pi-plan</code></td><td>the project tranche's PI plan is published</td><td>pi_plan check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-pi-objectives</code></td><td>the project tranche's PI objectives are published</td><td>pi_objectives check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td><td>wsjf check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td><td>demo_credits check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-lessons</code></td><td>the tranche retro produced at least one lesson</td><td>lessons check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-product</code></td><td>no open P0 product finding remains for the project</td><td>product_findings check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td><td>artefact_standard check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td><td>rework_resolution check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-decision-ladder-gate</code></td><td>the named decision-ladder tests exercise the declared gate: a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card</td><td>command check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-benefit-baseline</code></td><td>the programme's benefit baselines are structured measured values</td><td>benefit_baseline check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-scope-coverage</code></td><td>every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA</td><td>scope_coverage check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-declared-rules-RULESP4.1</code></td><td>the RULESP4.1 declared-rule harness scenario passes: the default decision policies and option sets are seeded</td><td>command check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-declared-rules-RULESP4.2</code></td><td>the RULESP4.2 declared-rule harness scenario passes: mandatory decisions are laya decisions with pins and fail policy</td><td>command check in <code>acceptance/programme/T2.toml</code></td></tr>
+<tr><td><code>T2-declared-rules-RULESP4.3</code></td><td>the RULESP4.3 declared-rule harness scenario passes: the gate pre-check never skips laya</td><td>command check in <code>acceptance/programme/T2.toml</code></td></tr>
+</tbody></table>
+<p>WBS work packages and deliverables recorded for the project:</p>
+<table><thead><tr><th>Node</th><th>Kind</th><th>Status</th><th>Acceptance</th></tr></thead><tbody>
+<tr><td><code>01a2c1ad-7e89-7456-a76b-c97323e0ca59</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ad-0d70-7a90-9f2d-45c869b991d7</code></td><td>deliverable</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ad-4d22-778a-8ac1-633cc100a953</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ad-94ab-76fd-9812-69a8ef49c3fb</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ad-a8ce-71df-8d1e-cba413c50151</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2005c-5973-782b-b582-e8934bde20b8</code></td><td>deliverable</td><td>accepted</td><td>not yet recorded</td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>Acceptance manifest: <code>acceptance/programme/T2.toml</code> (21 checks, gate_checks: T2-project, T2-baseline, T2-charter, T2-contract, T2-review, T2-waivers, T2-pi-cadence, T2-pi-plan, T2-pi-objectives, T2-wsjf, T2-demo-credits, T2-lessons, T2-product, T2-artefact-standard, T2-rework, T2-scope-coverage, T2-declared-rules-RULESP4.1, T2-declared-rules-RULESP4.2, T2-declared-rules-RULESP4.3, T2-decision-ladder-gate, T2-benefit-baseline).</li>
+<li>Baselines: scope <code>01a2005c-5a4f-7eb5-a004-ccb5545eb6fb</code> (approved by conveyor-approver at 2026-11-21T23:06:21.585567+00:00); schedule <code>01a2c1d0-2ca2-7737-aeb0-dd893a8b6918</code> (approved by conveyor-approver at 2026-12-29T12:39:34.745566+00:00); cost <code>01a2c1d0-4ea5-7a6d-8a02-0519dca0d02a</code> (approved by conveyor-approver at 2026-12-29T12:39:43.419272+00:00).</li>
+<li>Contracts: statement_of_architecture_work <code>01a2005a-7886-7f2d-9b49-53d174544ee9</code> (superseded); statement_of_architecture_work <code>01a23ac1-e3ff-73d2-9cac-04a95a0d60dc</code> (live); statement_of_intent <code>01a23f96-86f6-77cc-a589-8dc6afc9525d</code> (live); delivery_contract <code>01a2005c-18e4-75a7-9c20-2d83728194e0</code> (superseded); delivery_contract <code>01a2009a-7bce-7a8f-96fd-f5159286a09e</code> (superseded); delivery_contract <code>01a23ac8-20de-7bcd-b542-097a0bc12072</code> (superseded); delivery_contract <code>01a27f92-dd32-7827-9e2b-fd56f4cc884f</code> (live); statement_of_intent <code>01a2b660-2b78-7842-8bda-346f3692ae11</code> (draft); review <code>01a27f93-cea3-7c16-89f0-f0898e2db366</code> (level compliant, contract <code>01a27f92-dd32-7827-9e2b-fd56f4cc884f</code>); review <code>01a23ac8-3257-707e-bea1-82c6817a95bf</code> (level compliant, contract <code>01a23ac8-20de-7bcd-b542-097a0bc12072</code>); review <code>01a22212-348f-7e7f-b8b0-8c04b537cec0</code> (level compliant, contract <code>01a2005a-7886-7f2d-9b49-53d174544ee9</code>); review <code>01a2009b-0768-72c1-bba1-2a8a3a8dae59</code> (level compliant, contract <code>01a2009a-7bce-7a8f-96fd-f5159286a09e</code>); review <code>01a2005d-20eb-72af-a5de-4606c0b16008</code> (level non_conformant, contract <code>01a2005c-18e4-75a7-9c20-2d83728194e0</code>).</li>
+<li>Published record: 35 outputs across 22 categories.</li>
+<li>Plan: <code>docs/SPEC_V2.md#12</code>.</li>
+<li>Declared outputs: project-brief, evidence, inception-analysis, architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>WBS node</th><th>Business value</th><th>Time criticality</th><th>Risk reduction</th><th>Job size</th><th>WSJF</th></tr></thead><tbody>
+<tr><td>T2 — architecture contract and scope baseline</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>T2 — Decision ladder: declared outputs and accepted evidence</td><td>8</td><td>6</td><td>5</td><td>3</td><td>(8 + 6 + 5) / 3 = 6.3</td></tr>
+<tr><td>T2 — Delivery-item standard (D69) (RQ-01)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>T2 — Decision ladder enforcement (RQ-05)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>T2 — Three interaction surfaces only (RQ-11)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>T2 — Architecture and contract (ADM g, hld)</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+<tr><td>The decision ladder — four rungs, the laya contract and the draft gate</td><td>8</td><td>8</td><td>8</td><td>8</td><td>(8 + 8 + 8) / 8 = 3.0</td></tr>
+<tr><td>T2 — Delivery and closure</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+</tbody></table>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision ladder · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

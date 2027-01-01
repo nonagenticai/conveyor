@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Candidate Solutions — T6 Development project (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="candidate-solutions" data-provenance-version="1" data-provenance-hash="8f5a5b7574a718cbab3368788b71baf7cc6121988b148dfc043d84b9890cbdf8" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c290-db43-73d8-8e04-434ec9030662" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>candidate-solutions</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>8f5a5b7574a718cbab3368788b71baf7cc6121988b148dfc043d84b9890cbdf8</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c290-db43-73d8-8e04-434ec9030662</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Candidate Solutions Catalog — T6 Development project (Phase E)</h1>
+<h2>Candidates</h2>
+<ul>
+<li><em><em>OPT-01 The governed development_projects.</em> chain on one row.</em>* One development_project row (migrations/0068_development_project.sql) with the development_projects.* action family recording lane, PR, CI, review, merge, deploy and live verify. Capabilities: Governed self-development, Auditable delivery. Work package: deliverable 01a22ba6-172b-734b-847a-669bf28f86ba. Criteria: gate: pass — every clause named by a test; one record: pass — one typed row per delivery; separation: pass — distinct approver on every gate. Sources: requirements_catalog 01a22ba3-3762-7b74-a310-1a6f99b4bfbe R1, architecture-design 01a2757d-3a2d-726b-9460-c5f4fe19d779 (D1).</li>
+<li><strong>OPT-02 The production deploy applier inside the project.</strong> development_projects.deploy, .live_verify and .rollback in crates/actions/src/development.rs, with a protocol-level Kubernetes fixture and a real HTTP /health probe. Capabilities: Deploy by digest, Live verification, Tested rollback. Work package: deliverable 01a22ba6-172b-734b-847a-669bf28f86ba; issue #3136 P2. Criteria: digest: pass — the deployed digest answers /health 200; rollback: pass — prior digest restored and re-probed; receipt: pass — docs/evidence/t6/production-deploy-rollback.json 2026-12-21. Sources: requirements_catalog 01a22ba3-3762-7b74-a310-1a6f99b4bfbe R4, R6, closure review 01a2a760-4db5-72dd-98b4-7f382a1b2b94.</li>
+<li><strong>OPT-03 Reuse the existing primitives.</strong> Reuse the GitHub client for repositories and PRs, the PM gate approval primitive, the existing CI pipeline (preflight, ci-public) and the merge queue; build only the chain, the gate protection and the release record. Capabilities: Governed self-development, Auditable delivery. Work package: deliverable 01a22ba6-172b-734b-847a-669bf28f86ba. Criteria: no second client: pass — one GitHub client owns the token boundary; no new CI: pass — the estate workflow is reused unchanged; approval: pass — the approval primitive's distinct-approver rule. Sources: architecture-design 01a2757d-3a2d-726b-9460-c5f4fe19d779, technology_standards 01a22ba4-010a-7487-afa8-c81a356026b7.</li>
+</ul>
+<h2>Criteria</h2>
+<ul>
+<li>a real feature lands: lane → PR → CI → review → merge → deploy → live verify on one row</li>
+<li>a red CI run refuses the merge gate; the implementer cannot decide the gates that judge it</li>
+<li>the project cannot change its own gates; auto-merge is off unless the tenant policy arms it</li>
+<li>a deploy without a tested rollback is refused; an exercised rollback records both digests and the schema generation</li>
+<li>the gate clauses proved by crates/actions/tests/development_project.rs and the 2026-12-21 production receipt</li>
+</ul>
+<h2>Options rejected</h2>
+<ul>
+<li><strong>OPT-REJ-01 A checklist and a human promise.</strong> A checklist and a human promise that the steps were followed — rejected: cannot refuse a merge (Architecture Analysis — T6, 01a27598-c238-76e1-b55b-db58f57e8cfb). Source: architecture-analysis 01a27598-c238-76e1-b55b-db58f57e8cfb.</li>
+<li><strong>OPT-REJ-02 A second CI system for conveyor's own repo.</strong> A second CI system dedicated to conveyor's own repository — rejected: duplicates the estate's gate and splits the record (Architecture Analysis — T6). Source: architecture-analysis 01a27598-c238-76e1-b55b-db58f57e8cfb.</li>
+<li><strong>OPT-REJ-03 Direct git or cluster writes from a dev job.</strong> The conveyor drives git and applies the deploy manifest itself — rejected: the project proposes a deploy; it does not apply one; a dev job performs no cluster write (D6, I9). Source: architecture-design 01a2757d-3a2d-726b-9460-c5f4fe19d779 (D6).</li>
+<li><strong>OPT-REJ-04 Green CI as approval / one merge-and-deploy gate.</strong> Treat a green CI run as approval or fold merge and deploy into one decision — rejected: merge and deploy are separate approvals; green CI never authorises a deploy (D4). Source: architecture-design 01a2757d-3a2d-726b-9460-c5f4fe19d779 (D4).</li>
+</ul>
+<p>Sources: requirements_catalog <code>01a22ba3-3762-7b74-a310-1a6f99b4bfbe</code>; driver_goal_objective <code>01a22ba3-0493-7540-b2d0-a8ffdac6bc78</code>; architecture-analysis <code>01a27598-c238-76e1-b55b-db58f57e8cfb</code>; architecture-design <code>01a2757d-3a2d-726b-9460-c5f4fe19d779</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Development project · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

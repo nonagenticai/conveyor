@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure Review — Programme registration — merqi consolidation increment · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="2" data-provenance-hash="fe2da4f80e85164a51b28bd34cc97e9ee8514f3247c2415a588125460e29ed80" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c201-5b21-725c-bfc1-4bda6076f902" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>fe2da4f80e85164a51b28bd34cc97e9ee8514f3247c2415a588125460e29ed80</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c201-5b21-725c-bfc1-4bda6076f902</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Closure review — M0 Programme registration — merqi consolidation increment</h1>
+<p>Position on 2026-12-30. It replaces the review of 2026-12-29, which was written before the delivery contract and the Phase-G review were recorded.</p>
+<h2>Outcome vs acceptance</h2>
+<p>The declared gate: the definition set is published and adopted at the tranche-14 review; no M1–M7 unit is claimed before it.</p>
+<p>The definition set and the decision register D1–D10 are on main, and the tranche-14 review <code>01a27956-49c7-70ef-96a9-f24b3e79e6a3</code> decided <code>continue</code> on 2026-12-15. <strong>M0 is not accepted:</strong> no work package and no deliverable is accepted, and the acceptance receipt on main is red.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Project <code>01a249bc-6ac5-7a1d-afc3-1dca46207ebf</code>: active, tranche 0, measured_status built.</li>
+<li>Baselines: scope <code>01a2c1c7-2b2a-7664-9119-338958b35567</code>, schedule <code>01a2c1c7-4ae3-734a-b952-45beb653b16f</code>, cost <code>01a2c1c7-6c21-786e-ad74-d1cafd263ae3</code>, approved 2026-12-29.</li>
+<li>Delivery contract <code>01a2c217-438c-761f-9e14-048b06fea77d</code>: live.</li>
+<li>Phase-G review <code>01a2c217-6d72-7894-ab18-c4401d065656</code>: level compliant, with the open work packages and receipt failures recorded as deviations.</li>
+<li>The baselines, contract and review were decided by an AI agent (Claude) using the conveyor-approver account under delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>. No second person reviewed them.</li>
+<li>Scenario commands M0.1, M0.2 and M0.3 each exited 0 at main commit <code>319d1518d3399eda53ca700e7596d9f72dfc899c</code> on 2026-12-30. Details are in the evidence document <code>01a2c52b-f725-7106-8c1c-abd2a1410c96</code>.</li>
+<li>Acceptance receipt on main, <code>docs/evidence/rework/M0.json</code>: red, 3 of 3 checks failed, 2026-12-28. It is older than the baselines, contract and review above.</li>
+</ul>
+<h2>Open items</h2>
+<ul>
+<li>Work packages <code>01a2c1ab-4665-7e20-bb66-918f5a8def61</code> (architecture contract and scope baseline), <code>01a2c1ab-327b-7493-82fc-c7b323d4e172</code> (SAFe Large Solution excluded, CON-06) and <code>01a2c1ab-5d02-7cf9-ad56-c97aeea0e2f8</code> (campaign as an MSP programme, RQ-13) are open. All three carry the same scenarios M0.1 to M0.3, and none of those tests the package's own subject.</li>
+<li>The <code>card_done</code> gates of those three packages were approved on 2026-12-30 by an AI agent through a test login. The owner ruled that the approvals stand. The runs behind them have no executed step, so they do not support acceptance.</li>
+<li>Work package <code>01a26f28-ba7b-73a3-86ab-d510cd46c441</code> (definition set and decision register) was cancelled by mistake and reopened on 2026-12-30. Its third criterion, a D2 <code>Scope::granted_to</code> correction, has no evidence.</li>
+<li>Deliverable <code>01a2c1ab-1d2c-7a8d-9e84-a65732057bb9</code> is open.</li>
+<li>Benefit B-M0 has a baseline of 0 of 3 work packages accepted and no later measurement.</li>
+<li>No CI-evidence pin for M0 is on main.</li>
+<li>The acceptance receipt has not been measured again on a fresh snapshot.</li>
+</ul>
+<h2>Decision</h2>
+<p>Hold. The project stays active until the open items are discharged. No closure gate has been requested.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
