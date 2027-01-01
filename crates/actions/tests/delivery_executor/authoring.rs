@@ -84,6 +84,8 @@ struct World {
     /// The tokens every model answer reports, and the model that served it.
     completion_tokens: i64,
     served: Option<String>,
+    /// Answer this many model calls with 502: nobody learns what they cost.
+    lose_model_answers: u32,
     /// What the failing check's log says.
     log: String,
 }
@@ -514,8 +516,16 @@ fn on_the_lane(stub: &Stub, op: &str, body: &Value) -> Answer {
 }
 
 async fn model(State(stub): State<Arc<Stub>>, axum::Json(body): axum::Json<Value>) -> Answer {
+    stub.world().prompts.push(body);
+    stub.hold("model").await;
     let mut world = stub.world();
-    world.prompts.push(body);
+    if world.lose_model_answers > 0 {
+        world.lose_model_answers -= 1;
+        return (
+            StatusCode::BAD_GATEWAY,
+            axum::Json(json!({"error": "lost"})),
+        );
+    }
     let message = world
         .replies
         .pop_front()
@@ -1846,6 +1856,71 @@ async fn the_spending_limit_cannot_be_passed() {
     a.h.execute(run).await.expect("run.execute");
     a.assert_stopped(run, "delivery_model_unpriced").await;
     assert_eq!(a.stub.world().prompts.len(), 2, "no call");
+}
+
+/// @verify=AUTHOR.16
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_model_call_without_a_known_cost_counts_at_its_highest() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+    // One answer may cost 8.192 USD and costs 1. The first answer is lost: 8.192 + 1 + 8.192 does
+    // not fit in 17, which 1 + 8.192 would.
+    a.price("0", "1000").await;
+    a.stub.world().completion_tokens = 1000;
+    a.stub.world().lose_model_answers = 1;
+    a.script([write("src/two.rs", "two\n"), done()]);
+    let run = a.start_limited(authoring_grants(), 17).await;
+    let failure = a.h.execute(run).await.expect_err("the answer was lost");
+    assert!(failure.retryable, "{}", failure.detail);
+    a.h.execute(run).await.expect("run.execute");
+    a.assert_stopped(run, "delivery_budget_reached").await;
+    assert_eq!(a.stub.world().prompts.len(), 2);
+
+    // The process ends while the model answers, so not even the call is recorded.
+    a.stub.world().prompts.clear();
+    a.stub.world().replies.clear();
+    a.script([write("src/two.rs", "two\n"), done()]);
+    a.stub.world().hold = Some("model");
+    let run = a.start_limited(authoring_grants(), 17).await;
+    tokio::select! {
+        ended = a.h.execute(run) => panic!("the model still answers: {ended:?}"),
+        () = a.stub.reached.notified() => {}
+    }
+    // The abandoned call gives its key back in the background.
+    let mut ended = a.h.execute(run).await;
+    for _ in 0..50 {
+        match &ended {
+            Err(failure) if failure.deferred => {
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                ended = a.h.execute(run).await;
+            }
+            _ => break,
+        }
+    }
+    ended.expect("run.execute");
+    a.assert_stopped(run, "delivery_budget_reached").await;
+    assert_eq!(a.stub.world().prompts.len(), 2);
+
+    // With room for it the run goes on, and the finished round still shows what is not known.
+    a.stub.world().replies.clear();
+    a.stub.world().lose_model_answers = 1;
+    a.script([write("src/two.rs", "two\n"), done()]);
+    let run = a.start_limited(authoring_grants(), 26).await;
+    a.h.execute(run).await.expect_err("the answer was lost");
+    a.h.execute(run).await.expect("run.execute");
+    assert_eq!(a.h.run_row(run).await.0, "waiting_approval");
+    let open: Vec<Value> = sqlx::query_scalar(
+        "SELECT call.value
+           FROM run_step s, jsonb_each(s.output->'open_calls') call
+          WHERE s.run_id = $1 AND s.action = 'agent.run' AND s.status = 'succeeded'",
+    )
+    .bind(run)
+    .fetch_all(&a.h.pg.super_pool)
+    .await
+    .expect("the open calls");
+    assert_eq!(open.len(), 1);
+    assert_eq!(open[0].as_f64(), Some(8.192));
 }
 
 /// @verify=AUTHOR.17

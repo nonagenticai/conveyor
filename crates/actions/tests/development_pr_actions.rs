@@ -1120,6 +1120,22 @@ async fn the_previous_release_cannot_pair_two_attempts() {
         .map(|step| step["step"].as_str().expect("a name"))
         .collect();
     assert_eq!(steps, ["branch", "pull_request", "ci", "merge"]);
+    let listed = ok(
+        &fx.pg,
+        fx.tenant,
+        fx.admin,
+        "development_projects.list",
+        json!({"repo": REPO_SLUG}),
+    )
+    .await;
+    let latest: Vec<&Value> = listed
+        .as_array()
+        .expect("a list")
+        .iter()
+        .filter(|unit| unit["id"] == json!(dev))
+        .map(|unit| &unit["latest_step"])
+        .collect();
+    assert_eq!(latest, [&json!("merge")], "the list names the step only");
 
     // The undo says loudly that a second attempt exists, and changes nothing.
     let undo = repository_file(UNDO);
