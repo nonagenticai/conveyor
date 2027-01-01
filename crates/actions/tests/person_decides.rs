@@ -6,6 +6,7 @@
 //! that person's decision; the tenant's setting that gives a kind of gate to an agent role is
 //! `agent_autonomy.rs` (#4717).
 
+use crate::agent_autonomy::{closing_gate, review_author, reviewed_by_another};
 use crate::arch;
 use crate::support;
 
@@ -346,7 +347,8 @@ async fn a_closure_is_decided_by_a_person() {
         // The tenant gives the gate to an agent role: the agent's decision is stored as such.
         role_given(&pg, &seeded, gate_name).await;
         register(&pg, support::REVIEWER, "agent").await;
-        let gate = pending_gate(&pg, &seeded, gate_name).await;
+        let author = review_author(&pg).await;
+        let gate = closing_gate(&pg, &seeded, gate_name, Some(author)).await;
         let (status, body) = decide(&running, gate, None).await;
         assert_eq!(status, 200, "{gate_name} given to an agent role: {body}");
         assert_eq!(
@@ -1562,6 +1564,7 @@ async fn an_agent_operated_accounts_decision_is_never_a_persons() {
 
     // The tenant's setting admits it, and its decision is stored as the agent's.
     role_given(&pg, &seeded, "closure").await;
+    reviewed_by_another(&pg, &project).await;
     let (status, body) = decide_as(&running, agent_login, gate, None).await;
     assert_eq!(status, 200, "the tenant gave the closure to a role: {body}");
     let rows = decision_rows(&pg, gate).await;

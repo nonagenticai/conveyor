@@ -9,7 +9,7 @@
 //! writing.
 
 use crate::agent_autonomy::{
-    CHANGES_TO_THE_SETTING, change_the_setting, restore_the_setting, role_chosen,
+    CHANGES_TO_THE_SETTING, change_the_setting, restore_the_setting, review_author, role_chosen,
 };
 use crate::person_decides::register;
 use crate::support;
@@ -2167,6 +2167,14 @@ async fn a_review_by_an_agent_role_counts_while_its_setting_stands() {
     )
     .await;
     role_chosen(&pg, &seeded, "tranches.review", "quality").await;
+    // The review is written by an account that neither asks for the gate nor decides it.
+    let authored = sqlx::query("UPDATE document SET created_by = $2 WHERE id = $1::uuid")
+        .bind(input["document_id"].as_str().expect("the review document"))
+        .bind(review_author(&pg).await)
+        .execute(&pg.super_pool)
+        .await
+        .expect("record the author of the tranche review");
+    assert_eq!(authored.rows_affected(), 1);
     register(&pg, support::REVIEWER, "agent").await;
     let gate = support::review_gate(&running, "dev:alice", &input).await;
 

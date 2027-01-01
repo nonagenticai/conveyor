@@ -3445,6 +3445,20 @@ async fn seed_promotion_fixture(pg: &support::Pg, ctx: &Ctx) -> (Uuid, Uuid) {
     (toolkit, development)
 }
 
+/// How often `action` was executed in the tenant. The record of an execution commits in one
+/// transaction with what the action wrote; a refusal is recorded as refused.
+async fn executions(pg: &support::Pg, ctx: &Ctx, action: &str) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM audit_event
+          WHERE tenant_id = $1 AND action = $2 AND status = 'ok'",
+    )
+    .bind(ctx.tenant_id)
+    .bind(action)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the executions")
+}
+
 async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
     match sample.name {
         // ── #1725 P7 (S9): delivery reads a fresh active document each round ────────────
@@ -12734,14 +12748,16 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
             sample.name
         );
 
-        // Round B: MCP executes, HTTP replays. `/mcp` carries no approval id, so on a gate that
-        // stays with a person this round compares the refusal without an approval.
+        // Round B: MCP executes, HTTP replays. An action on a gate that stays with a person cannot
+        // be executed over MCP with an approval: the `/mcp` envelope carries no approval id. For
+        // those this round compares the refusal without an approval, which writes nothing.
         if sample.prepare {
             prepare(&sample, &pg, &ctx).await;
         }
         let input = (sample.input)(&ctx);
         let precondition = sample.precondition(&ctx);
         let key_b = format!("parity-b-{index}-{}", sample.name);
+        let executed_before = executions(&pg, &ctx, sample.name).await;
         let result_b = mcp
             .call(
                 &tool,
@@ -12764,6 +12780,17 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
             assert_eq!(status_b, 403, "{} without an approval: {http_b}", sample.name);
             assert_eq!(http_b["type"], "approval_required", "{}: {http_b}", sample.name);
             assert_eq!(result_b["isError"], true, "{}: {result_b}", sample.name);
+            assert_eq!(
+                structured_b["type"], "approval_required",
+                "{} over MCP: {result_b}",
+                sample.name
+            );
+            assert_eq!(
+                executions(&pg, &ctx, sample.name).await,
+                executed_before,
+                "{} wrote nothing in either call",
+                sample.name
+            );
         } else {
             assert_outcome(&sample, status_b, &result_b, &http_b);
         }

@@ -195,6 +195,92 @@ async fn a_person_decides_and_the_agent_does_not(
     assert_eq!(rows[0]["via"]["agent_role"], Value::Null, "{rows:?}");
 }
 
+/// An account of its own that asks for no gate and decides none: the author of a review.
+pub(crate) async fn review_author(pg: &support::Pg) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, display_name, kind)
+         VALUES ($1, 'Review author', 'human') RETURNING id",
+    )
+    .bind(format!("dev:author-{}", Uuid::now_v7().simple()))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the author's account")
+}
+
+/// Record an account of its own as the author of the project's closure review.
+pub(crate) async fn reviewed_by_another(pg: &support::Pg, project: &str) {
+    let author = review_author(pg).await;
+    let authored = sqlx::query(
+        "UPDATE document SET created_by = $2
+          WHERE project_id = $1::uuid AND category = 'closure-review'",
+    )
+    .bind(project)
+    .bind(author)
+    .execute(&pg.super_pool)
+    .await
+    .expect("record the author of the closure review");
+    assert!(authored.rows_affected() > 0, "the project has a review");
+}
+
+/// A pending closing gate asked for by `seeded`, on a project or a tranche of its own. Its review
+/// is written by `author`; without one there is no review, and the record names no maker.
+pub(crate) async fn closing_gate(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    gate: &str,
+    author: Option<Uuid>,
+) -> Uuid {
+    let programme: Uuid =
+        sqlx::query_scalar("INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id")
+            .bind(seeded.tenant_id)
+            .bind(format!("Closing {}", Uuid::now_v7().simple()))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("insert the programme");
+    let tranche: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number)
+         VALUES ($1, $2, 1) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the tranche");
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id)
+         VALUES ($1, $2, 'Closing work', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("CLOSING-{}", Uuid::now_v7().simple()))
+    .bind(programme)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the project");
+    let (category, project_id, target) = if gate == "tranches.review" {
+        ("tranche-review", None, format!("tranche/{tranche}/review"))
+    } else {
+        (
+            "closure-review",
+            Some(project),
+            format!("project/{project}/close"),
+        )
+    };
+    if let Some(author) = author {
+        sqlx::query(
+            "INSERT INTO document (tenant_id, project_id, title, category, body, created_by)
+             VALUES ($1, $2, 'The review', $3, 'The review.', $4)",
+        )
+        .bind(seeded.tenant_id)
+        .bind(project)
+        .bind(category)
+        .bind(author)
+        .execute(&pg.super_pool)
+        .await
+        .expect("insert the review");
+    }
+    gate_about(pg, seeded, gate, project_id, &json!({"target": target})).await
+}
+
 /// Put the project's closure gate back to pending, without its decision.
 async fn reopen_closure_gate(pg: &support::Pg, project: &str) -> Uuid {
     let gate = closure_gate(pg, project).await;
@@ -438,7 +524,7 @@ async fn the_tenant_chooses_an_agent_role_for_a_gate_kind() {
     .expect("read when it was set");
     assert!(set_at >= before, "{set_at} is not after {before}");
 
-    let approval = gate_for(&pg, &seeded, "closure", seeded.user_id, None).await;
+    let approval = closing_gate(&pg, &seeded, "closure", Some(review_author(&pg).await)).await;
     let (status, body) = decide(&running, &agent, approval, None).await;
     assert_eq!(status, 200, "the chosen gate kind: {body}");
     assert_eq!(gate_status(&pg, approval).await, "approved");
@@ -489,6 +575,7 @@ async fn an_agent_role_other_than_requester_and_maker_may_decide() {
         let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
         let (agent_id, agent) = agent_account(&pg, &seeded, "role-agent").await;
         role_chosen(&pg, &seeded, "closure", "quality").await;
+        reviewed_by_another(&pg, &project).await;
         let gate = reopen_closure_gate(&pg, &project).await;
 
         let delegation = delegated.then_some(delegation.as_str());
@@ -702,10 +789,11 @@ async fn the_decision_records_the_role_that_judged() {
     let (pg, running, seeded) = fixture().await;
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let (agent_id, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    let author = review_author(&pg).await;
     for role in ROLES {
         role_chosen(&pg, &seeded, "tranches.review", role).await;
         for (delegation, kind) in [(None, "agent"), (Some(delegation.as_str()), "rule")] {
-            let gate = gate_for(&pg, &seeded, "tranches.review", seeded.user_id, None).await;
+            let gate = closing_gate(&pg, &seeded, "tranches.review", Some(author)).await;
             let (status, body) = decide(&running, &agent, gate, delegation).await;
             assert_eq!(status, 200, "{role} as {kind}: {body}");
             let rows = decision_rows(&pg, gate).await;
@@ -765,7 +853,7 @@ async fn an_unreadable_or_unknown_setting_leaves_the_decision_with_a_person() {
 
     // The same gate with a readable setting: the refusals above came from the setting.
     role_chosen(&pg, &seeded, "closure", "quality").await;
-    let gate = gate_for(&pg, &seeded, "closure", seeded.user_id, None).await;
+    let gate = closing_gate(&pg, &seeded, "closure", Some(review_author(&pg).await)).await;
     let (status, body) = decide(&running, &agent, gate, None).await;
     assert_eq!(status, 200, "{body}");
 }
@@ -1380,17 +1468,15 @@ async fn the_recorded_maker_of_a_gates_subject_does_not_decide() {
         .await;
 
         // A gate whose record names no maker leaves the decision with a person.
-        if !store::approval::is_closure_gate(gate) {
-            a_person_decides_and_the_agent_does_not(
-                &pg,
-                &running,
-                &seeded,
-                &judge,
-                gate,
-                "without a recorded maker",
-            )
-            .await;
-        }
+        a_person_decides_and_the_agent_does_not(
+            &pg,
+            &running,
+            &seeded,
+            &judge,
+            gate,
+            "without a recorded maker",
+        )
+        .await;
     }
 }
 
@@ -1844,7 +1930,7 @@ async fn an_agent_role_decides_until_the_end_date_of_the_setting() {
     let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
     let (status, body) = ask_for_the_setting(&running, "closure").await;
     assert_eq!(status, 200, "{body}");
-    let gate = gate_for(&pg, &seeded, "closure", seeded.user_id, None).await;
+    let gate = closing_gate(&pg, &seeded, "closure", Some(review_author(&pg).await)).await;
     let (status, body) = decide(&running, &agent, gate, None).await;
     assert_eq!(status, 200, "the setting stands: {body}");
 
@@ -1943,6 +2029,7 @@ async fn a_closing_gate_given_to_an_agent_role_is_approved_and_rejected_by_it() 
     let (pg, running, seeded) = fixture().await;
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let (agent_id, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    let author = review_author(&pg).await;
     for gate_name in store::approval::CLOSURE_GATES {
         for given in [false, true] {
             if given {
@@ -1951,7 +2038,7 @@ async fn a_closing_gate_given_to_an_agent_role_is_approved_and_rejected_by_it() 
             for (delegated, kind) in [(false, "agent"), (true, "rule")] {
                 for (decision, outcome) in [("approve", "approved"), ("reject", "rejected")] {
                     let what = format!("{decision} {gate_name} as {kind}, given: {given}");
-                    let gate = gate_for(&pg, &seeded, gate_name, seeded.user_id, None).await;
+                    let gate = closing_gate(&pg, &seeded, gate_name, Some(author)).await;
                     let mut input = json!({
                         "approval_id": gate, "decision": decision, "note": "the evidence was read",
                     });
@@ -1980,12 +2067,143 @@ async fn a_closing_gate_given_to_an_agent_role_is_approved_and_rejected_by_it() 
     }
 }
 
+/// An agent role decides a closing gate only when the record names a maker of the work besides who
+/// asked for it and who owns the closure asset. The refusal says that, and a person decides.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_closing_gate_whose_record_names_no_maker_is_a_persons() {
+    let (pg, running, seeded) = fixture().await;
+    let delegation = support::delegation_ref(&running, TOKEN).await;
+    let (agent_id, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    let owner = review_author(&pg).await;
+    for gate_name in store::approval::CLOSURE_GATES {
+        role_chosen(&pg, &seeded, gate_name, "quality").await;
+        for (what, author, owner) in [
+            ("nobody", None, None),
+            ("only the requester", Some(seeded.user_id), None),
+            ("only the owner of the closure asset", None, Some(owner)),
+        ] {
+            let what = format!("{gate_name}, the record names {what}");
+            let gate = closing_gate(&pg, &seeded, gate_name, author).await;
+            if owner.is_some() {
+                let closure = asset(&pg, &seeded, "closure", "draft", None, owner, None).await;
+                sqlx::query(
+                    "UPDATE approval
+                        SET meta = meta || jsonb_build_object('closure_asset_id', $2::text)
+                      WHERE id = $1",
+                )
+                .bind(gate)
+                .bind(closure.to_string())
+                .execute(&pg.super_pool)
+                .await
+                .expect("name the closure asset");
+            }
+            for decision in ["approve", "reject"] {
+                for delegated in [false, true] {
+                    let mut input = json!({
+                        "approval_id": gate, "decision": decision, "note": "the evidence was read",
+                    });
+                    if delegated {
+                        input["delegation_ref"] = json!(delegation);
+                    }
+                    let (status, body) = running
+                        .invoke("approvals.decide", &agent, input, None, None, None)
+                        .await;
+                    assert_eq!(status, 403, "{what}, {decision}: {body}");
+                    assert_eq!(body["type"], "human_only_gate", "{what}: {body}");
+                    assert!(
+                        body.to_string().contains("names no maker of the work"),
+                        "{what}: {body}"
+                    );
+                    still_pending(&pg, gate, &what).await;
+                }
+            }
+            let (status, body) = decide(&running, REVIEWER, gate, None).await;
+            assert_eq!(status, 200, "a person, {what}: {body}");
+            let rows = decision_rows(&pg, gate).await;
+            assert_eq!(rows.len(), 1, "{what}: {rows:?}");
+            assert_eq!(rows[0]["decided_by_kind"], "human", "{what}: {rows:?}");
+        }
+
+        // The same gate with a review by another account.
+        let gate = closing_gate(&pg, &seeded, gate_name, Some(owner)).await;
+        let (status, body) = decide(&running, &agent, gate, None).await;
+        assert_eq!(status, 200, "{gate_name}, a review by another: {body}");
+        let rows = decision_rows(&pg, gate).await;
+        assert_eq!(rows[0]["approver_id"], agent_id.to_string(), "{rows:?}");
+        assert_eq!(rows[0]["decided_by_kind"], "agent", "{rows:?}");
+    }
+}
+
+/// A standalone project closes on the `projects.close` approval alone. Without a closure review a
+/// person gives it; with a review by another account the agent role the tenant chose may.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_standalone_close_needs_a_review_before_an_agent_role_may_decide_it() {
+    let (pg, running, seeded) = fixture().await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    role_chosen(&pg, &seeded, "projects.close", "quality").await;
+    for reviewed in [false, true] {
+        let (status, body) = running
+            .invoke(
+                "projects.create",
+                TOKEN,
+                json!({"title": "Standalone", "project_type_code": "delivery"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{body}");
+        let project = text(output(&body), "id");
+        if reviewed {
+            publish_closure_review(&pg, seeded.tenant, &running, &project, "None.").await;
+            reviewed_by_another(&pg, &project).await;
+        }
+        let (status, body) = running
+            .invoke(
+                "approvals.request",
+                TOKEN,
+                json!({
+                    "gate": "projects.close",
+                    "kind": "action",
+                    "action": "projects.close",
+                    "input": {"id": project},
+                    "evidence_waiver_reason": "the subject is the target",
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "ask for the close: {body}");
+        let gate: Uuid = text(output(&body), "id").parse().expect("the gate's id");
+
+        let (status, body) = decide(&running, &agent, gate, None).await;
+        if reviewed {
+            assert_eq!(status, 200, "a review by another account: {body}");
+        } else {
+            assert_eq!(status, 403, "without a review: {body}");
+            assert_eq!(body["type"], "human_only_gate", "{body}");
+            assert!(
+                body.to_string().contains("names no maker of the work"),
+                "{body}"
+            );
+            still_pending(&pg, gate, "without a review").await;
+            let (status, body) = decide(&running, REVIEWER, gate, None).await;
+            assert_eq!(status, 200, "a person: {body}");
+        }
+        let (status, body) = close_with(&running, &project, gate).await;
+        assert_eq!(status, 200, "reviewed: {reviewed}: {body}");
+        assert_eq!(project_status(&running, &project).await, "closed");
+    }
+}
+
 /// A decision keeps the setting it relied on: the gate, the role, who set it, when, and whether and
 /// when it ends. A later change or withdrawal does not touch it, and a caller cannot supply it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_decision_keeps_the_setting_it_relied_on() {
     let (pg, running, seeded) = fixture().await;
     let (agent_id, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    let author = review_author(&pg).await;
     for dated in [false, true] {
         restore_the_setting(&pg, &seeded, "closure").await;
         if dated {
@@ -2025,7 +2243,7 @@ async fn a_decision_keeps_the_setting_it_relied_on() {
             expected["expires_at"] = json!(time(ends));
         }
 
-        let gate = gate_for(&pg, &seeded, "closure", seeded.user_id, None).await;
+        let gate = closing_gate(&pg, &seeded, "closure", Some(author)).await;
         let (status, body) = decide(&running, &agent, gate, None).await;
         assert_eq!(status, 200, "{body}");
         for change in CHANGES_TO_THE_SETTING {
@@ -2050,7 +2268,7 @@ async fn a_decision_keeps_the_setting_it_relied_on() {
         (agent_id, DeciderKind::Agent),
         (support::reviewer_id(&pg).await, DeciderKind::Human),
     ] {
-        let gate = gate_for(&pg, &seeded, "closure", seeded.user_id, None).await;
+        let gate = closing_gate(&pg, &seeded, "closure", Some(author)).await;
         let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
             .await
             .expect("scope the decision");
@@ -2144,6 +2362,7 @@ async fn a_close_relies_on_an_agents_decision_while_its_setting_stands() {
         let project = closable_project(&pg, &running, &seeded).await;
         let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
         role_chosen(&pg, &seeded, gate_name, "quality").await;
+        reviewed_by_another(&pg, &project).await;
         let (judged, approval) = if gate_name == "closure" {
             let approval = close_approval(&pg, &running, &seeded, &project).await;
             (reopen_closure_gate(&pg, &project).await, approval)
