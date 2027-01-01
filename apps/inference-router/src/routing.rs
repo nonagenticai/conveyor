@@ -3270,6 +3270,7 @@ mod tests {
                         "queue" => Err(UpstreamError::QueueRejected {
                             provider: self.name.clone(),
                         }),
+                        "hangs" => std::future::pending().await,
                         _ => Err(UpstreamError::Empty {
                             provider: self.name.clone(),
                             body: (*message).to_owned(),
@@ -3408,6 +3409,30 @@ default_chain: [pgx-local, deepseek]
             }),
         );
         service_from_parts(catalog, providers)
+    }
+
+    /// An attempt that the limit of its paid call ends says nothing about the provider. One that
+    /// the chain's deadline ends still counts.
+    #[tokio::test]
+    async fn the_limit_of_a_paid_call_does_not_open_the_breaker() {
+        const LIMIT: Duration = Duration::from_millis(30);
+        for (of_the_call, opens) in [(true, false), (false, true)] {
+            let mut service = service(Err(("hangs", "")));
+            service.chain_deadline = (!of_the_call).then_some(LIMIT);
+            service.chain_min_hop = Duration::ZERO;
+            for _ in 0..SchedulerConfig::default().failure_threshold {
+                let mut progress = provider::progress::Progress::default();
+                progress.attempts_end = of_the_call.then(|| tokio::time::Instant::now() + LIMIT);
+                let outcome = provider::progress::record(
+                    tokio::sync::watch::Sender::new(progress),
+                    service.complete(&request("local-llm"), None, None),
+                )
+                .await;
+                assert!(outcome.response.is_err());
+                assert_eq!(outcome.attempts.len(), 1);
+            }
+            assert_eq!(service.scheduler.is_open("pgx-local"), opens);
+        }
     }
 
     fn header<'a>(refusal: &'a Refusal, name: &str) -> Option<&'a str> {

@@ -1905,11 +1905,12 @@ mod tests {
     fn the_paid_shutdown_drain_is_a_number_of_seconds() {
         const KEY: &str = "INFERENCE_ROUTER_PAID_SHUTDOWN_DRAIN_SECONDS";
         let drain = |raw| parse(&[(KEY, raw)]).map(|config| config.paid_shutdown_drain);
-        for (raw, seconds) in [("", 840), ("0", 0), ("1200", 1200)] {
+        for (raw, seconds) in [("", 840), ("1", 1), ("840", 840)] {
             let expected = std::time::Duration::from_secs(seconds);
             assert_eq!(drain(raw).expect("parses"), expected, "{raw:?}");
         }
-        for raw in ["soon", "-1", "inf", "NaN"] {
+        // 0 would cut every open call at once, and above 840 a process is killed before it booked.
+        for raw in ["soon", "-1", "inf", "NaN", "0", "0.0", "841"] {
             assert!(drain(raw).is_err(), "{raw}");
         }
     }
