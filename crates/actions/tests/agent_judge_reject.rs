@@ -991,18 +991,32 @@ impl LeftOut {
             .execute(&pg.super_pool)
             .await
             .expect("allow the call");
-        let mut step = json!({
-            "kind": "agent", "process_agent_id": agent, "on_result": on_result, "max_attempts": 3,
+        let inspection = json!({"kind": "checker", "rule": "non_empty", "max_rejects": 3});
+        let sop = publish_sop(&running, inspection).await;
+        let step = json!({
+            "kind": "agent", "process_agent_id": agent, "procedure_id": sop,
+            "on_result": on_result, "max_attempts": 3,
             "input_template": {
                 "messages": [{"role": "user", "content": "first"}],
                 "required_sections": ["Findings", "Next step"]
             }
         });
-        if with_sop {
-            let inspection = json!({"kind": "checker", "rule": "non_empty", "max_rejects": 3});
-            step["procedure_id"] = json!(publish_sop(&running, inspection).await);
-        }
         let run = started_with(&pg, &seeded, &running, step, capability, &card).await;
+        if !with_sop {
+            // Publish refuses a step without an SOP; a process published before that check has one.
+            let cleared = sqlx::query(
+                "UPDATE process_step SET procedure_id = NULL
+                  WHERE tenant_id = $1
+                    AND process_id = (SELECT process_id FROM run WHERE tenant_id = $1 AND id = $2)",
+            )
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&run).expect("run id"))
+            .execute(&pg.super_pool)
+            .await
+            .expect("clear the step's SOP")
+            .rows_affected();
+            assert_eq!(cleared, 1, "the process has one step");
+        }
         if let Some(handler) = handler {
             ledger_brokered_call(&pg, &seeded, &run, handler).await;
         }
