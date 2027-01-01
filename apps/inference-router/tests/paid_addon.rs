@@ -2424,7 +2424,11 @@ async fn open_paid_calls_are_booked_when_the_router_stops() {
             Open::StreamMidAnswer => start_unending_provider(Duration::ZERO).await,
             _ => start_unending_provider(Duration::from_secs(60)).await,
         };
-        let mut settings = vec![REQUIRED, ("INFERENCE_ROUTER_STREAM_KEEPALIVE_MS", "20")];
+        let mut settings = vec![
+            REQUIRED,
+            ("INFERENCE_ROUTER_PROVIDER_SLOT_WAIT_TIMEOUT", "0.05"),
+            ("INFERENCE_ROUTER_STREAM_KEEPALIVE_MS", "20"),
+        ];
         if open == Open::StreamBeforeTheOpen {
             settings.push(("INFERENCE_ROUTER_STREAM_HEADERS_GRACE_MS", "50"));
         }

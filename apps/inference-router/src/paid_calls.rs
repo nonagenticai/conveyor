@@ -127,12 +127,12 @@ mod tests {
 
     /// A call at a provider whose caller left.
     fn abandoned() -> watch::Sender<Progress> {
-        watch::channel(Progress {
-            contacted: true,
-            abandoned: true,
-            ..Progress::default()
-        })
-        .0
+        let progress = watch::channel(Progress::default()).0;
+        progress.send_modify(|progress| {
+            progress.contacted = true;
+            progress.abandoned = true;
+        });
+        progress
     }
 
     async fn stops<F: Future<Output = ()>>(call: F) -> bool {
