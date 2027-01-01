@@ -4,8 +4,8 @@
 `crates/store/src/public_card_text.rs` decides which cards the pack describes, and
 `crates/store/src/public_card_types.txt` lists the reviewed types. This check applies what can be
 seen from the outside to files that already exist: the pack names the rule it was made with, a card
-with text has a reviewed type and a known origin, a withheld card is a structural row, and
-`ops.incidents` follows `work.cards`. A card of unknown origin has text only when
+with text has a listed type and a known origin, a withheld card is a structural row, and
+`ops.incidents` follows `work.cards`. A card of another type or of unknown origin has text only when
 `crates/store/src/public_reviewed_cards.txt` names it; when such a card changed, was withheld or is
 gone, the check fails until somebody reviews it again. A pack from an older binary does not name the
 rule, so the check fails on it.
@@ -20,20 +20,23 @@ unreadable is a failure, not a zero.
 
 from __future__ import annotations
 
-import argparse
 import collections
 import hashlib
 import json
 import re
 import sys
-import urllib.request
 from pathlib import Path
 from typing import Any
+
+sys.dont_write_bytecode = True  # a check leaves nothing in the work tree
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import public_pack  # noqa: E402
+from public_pack import rows  # noqa: E402
 
 LIST = Path(__file__).resolve().parents[2] / "crates/store/src/public_card_types.txt"
 REVIEWED = LIST.with_name("public_reviewed_cards.txt")
 RULE = "card-text/v1"
-FILES = ("work.json", "ops.json", "msp.json", "snapshot.js")
+SECTIONS = ("work", "ops", "msp")
 #: A withheld card is exactly these keys; `scenarios_withheld` is a number, on a card with a spec.
 STRUCTURE = {
     "id", "board_id", "list_id", "card_type_id", "parent_card_id", "archived_at", "name",
@@ -94,13 +97,6 @@ def card_checksum(card: dict[str, Any], incident: dict[str, Any] | None) -> str 
     return text_checksum(text)
 
 
-def rows(section: Any, key: str) -> list[dict[str, Any]]:
-    value = section.get(key) if isinstance(section, dict) else None
-    if not isinstance(value, list) or not all(isinstance(row, dict) for row in value):
-        raise ValueError(f"{key} is not a list of rows")
-    return value
-
-
 def is_structural(row: dict[str, Any]) -> bool:
     count = row.get("scenarios_withheld", 0)
     return (
@@ -112,7 +108,9 @@ def is_structural(row: dict[str, Any]) -> bool:
     )
 
 
-def check_work(work: Any, types: set[str], found: collections.Counter[str]) -> set[str]:
+def check_work(
+    work: Any, types: set[str], reviewed: dict[str, str], found: collections.Counter[str]
+) -> set[str]:
     """Check `work` and return the ids of the cards it describes."""
     if not isinstance(work, dict) or work.get("card_text_rule") != RULE:
         found["the pack does not name the card rule"] += 1
@@ -124,7 +122,7 @@ def check_work(work: Any, types: set[str], found: collections.Counter[str]) -> s
                 found["a withheld card with more than its structure"] += 1
             elif card["card_type_id"] is not None and codes.get(card["card_type_id"]) not in types:
                 found["a withheld card that names an unreviewed type"] += 1
-        elif codes.get(card.get("card_type_id")) not in types:
+        elif codes.get(card.get("card_type_id")) not in types and card.get("id") not in reviewed:
             found["a card of an unreviewed type with text"] += 1
         else:
             described.add(str(card.get("id")))
@@ -169,24 +167,19 @@ def check_ops(ops: Any, described: set[str], found: collections.Counter[str]) ->
             found["an incident of a withheld card with text"] += 1
 
 
-def fetch(base: str, name: str) -> str:
-    class NoRedirect(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self, *_args: Any, **_kwargs: Any) -> None:
-            return None
-
-    request = urllib.request.Request(
-        f"{base.rstrip('/')}/design/data/{name}",
-        headers={"User-Agent": "public-pack-check", "Cache-Control": "no-cache"},
-    )
-    with urllib.request.build_opener(NoRedirect).open(request, timeout=120) as response:
-        return response.read().decode("utf-8")
+def check(
+    sections: public_pack.Sections, types: set[str], reviewed: dict[str, str],
+    found: collections.Counter[str],
+) -> str:
+    work, ops, msp = (sections.get(name) for name in SECTIONS)
+    described = check_work(work, types, reviewed, found)
+    check_ops(ops, described, found)
+    check_origins(work, ops, msp, described, reviewed, found)
+    return f"{len(described)} described, {len(rows(work, 'cards')) - len(described)} withheld"
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--pack", type=Path, help="a pack directory")
-    source.add_argument("--base-url", help="the public origin, read without credentials")
+    parser = public_pack.parser(__doc__)
     parser.add_argument("--review", nargs="+", metavar="ID", help="print id and checksum")
     args = parser.parse_args()
     try:
@@ -195,57 +188,17 @@ def main() -> int:
     except (OSError, ValueError) as error:
         print(f"public-cards: the reviewed list cannot be read: {error}", file=sys.stderr)
         return 2
-
-    documents: dict[str, Any] = {}
-    failed = False
-    for name in FILES:
-        try:
-            text = (
-                (args.pack / name).read_text(encoding="utf-8")
-                if args.pack
-                else fetch(args.base_url, name)
-            )
-            if name == "snapshot.js":
-                match = re.fullmatch(r"\s*window\.CONVEYOR_SNAPSHOT\s*=\s*(.*?);?\s*", text, re.S)
-                if match is None:
-                    raise ValueError("not a snapshot script")
-                text = match[1]
-            documents[name] = json.loads(text)
-        except (OSError, ValueError, RecursionError) as error:
-            failed = True
-            print(f"FAIL {name}: cannot be read ({type(error).__name__})")
+    source = public_pack.Source(args.pack, args.base_url)
     if args.review:
-        cards = {row.get("id"): row for row in rows(documents.get("work.json"), "cards")}
-        incidents = {row.get("id"): row for row in rows(documents.get("ops.json"), "incidents")}
+        cards = {row.get("id"): row for row in rows(source.content("work.json"), "cards")}
+        incidents = {row.get("id"): row for row in rows(source.content("ops.json"), "incidents")}
         for card in args.review:
             checksum = card_checksum(cards[card], incidents.get(card)) if card in cards else None
             print(card, checksum or "cannot be reviewed: it is absent or has other text")
-        return 1 if failed else 0
-    sections = [
-        ("the files", *(documents.get(name) for name in ("work.json", "ops.json", "msp.json"))),
-    ]
-    bundle = documents.get("snapshot.js")
-    if isinstance(bundle, dict):
-        sections.append(("snapshot.js", *(bundle.get(key) for key in ("work", "ops", "msp"))))
-    elif "snapshot.js" in documents:
-        failed = True
-        print("FAIL snapshot.js: not an object")
-    for name, work, ops, msp in sections:
-        found: collections.Counter[str] = collections.Counter()
-        described: set[str] = set()
-        try:
-            described = check_work(work, types, found)
-            check_ops(ops, described, found)
-            check_origins(work, ops, msp, described, reviewed, found)
-        except (TypeError, ValueError) as error:
-            found[f"unreadable rows ({type(error).__name__})"] += 1
-        if found:
-            failed = True
-            print(f"FAIL {name}: " + "; ".join(f"{kind} x{n}" for kind, n in sorted(found.items())))
-        else:
-            total = len(rows(work, "cards"))
-            print(f"ok   {name}: {len(described)} described, {total - len(described)} withheld")
-    return 1 if failed else 0
+        return 0
+    return public_pack.report(
+        source, SECTIONS, lambda sections, found: check(sections, types, reviewed, found)
+    )
 
 
 if __name__ == "__main__":
