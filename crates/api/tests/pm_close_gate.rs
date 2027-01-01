@@ -813,7 +813,7 @@ async fn pm_close_refuses_a_malformed_reopening_time() {
 
 /// conveyor#4616: by default an approval made under an account that is registered as an agent now
 /// closes nothing, neither as the closure gate nor as the approval `pm.close` names.
-/// @verify=PERSON.3
+/// Also proves PERSON.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_closure_gate_decided_by_an_agent_account_does_not_close_by_default() {
     let (pg, running, seeded, bindings) = fixture().await;

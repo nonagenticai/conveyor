@@ -964,7 +964,7 @@ async fn record_closure(pg: &support::Pg, project: &str, gate: Uuid, case: &Clos
 
 /// The engine and the nine-gate evaluator answer the same stored closures the same way: both read
 /// `fixtures/closure_decision_cases.json` (`scripts/ci/tests/nine_gate_evaluator.sh` NINEGATE.7).
-/// @verify=PERSON.7
+/// Also proves PERSON.7
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_engine_answers_the_shared_closure_cases() {
     #[derive(serde::Deserialize)]

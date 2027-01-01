@@ -170,7 +170,7 @@ async fn an_unmet_exit_set_blocks_the_review() {
 
 /// conveyor#4616: a tranche review relies on a person's decision. A gate whose stored decision is a
 /// rule's, an agent's or a service's records no review; the same gate decided by a person does.
-/// @verify=PERSON.3
+/// Also proves PERSON.3
 #[tokio::test(flavor = "multi_thread")]
 async fn a_tranche_review_relies_on_a_persons_decision() {
     let (pg, running, seeded) = fixture().await;

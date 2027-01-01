@@ -128,7 +128,7 @@ async fn a_named_actor_creates_as_itself_and_a_stranger_is_refused() {
     );
 
     // conveyor#4616: a command that needs a person takes a member registered as a person.
-    // @verify=PERSON.1
+    // Also proves PERSON.1
     assert!(
         ActionCaller::human_as(pool, tenant, "conveyor", Some(second))
             .await

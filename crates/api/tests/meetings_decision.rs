@@ -583,7 +583,7 @@ async fn close_and_read(
 }
 
 /// conveyor#4616: a seat counts as a person's only when its account is registered as a person.
-/// @verify=PERSON.1
+/// Also proves PERSON.1
 #[tokio::test(flavor = "multi_thread")]
 async fn an_agent_accounts_seat_is_not_a_persons_decision() {
     let f = meetings::fixture().await;
@@ -620,7 +620,7 @@ async fn an_agent_accounts_seat_is_not_a_persons_decision() {
 
 /// conveyor#4616: on a gate a person votes for themselves; a delegate does not, whatever kind of
 /// account it is.
-/// @verify=PERSON.1
+/// Also proves PERSON.1
 #[tokio::test(flavor = "multi_thread")]
 async fn nobody_votes_on_another_persons_seat_on_a_gate() {
     let f = meetings::fixture().await;

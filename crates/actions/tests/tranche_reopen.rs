@@ -2094,7 +2094,7 @@ async fn a_used_reopen_gate_does_not_reopen_the_tranche_again() {
 
 /// conveyor#4616: a tranche is authorised on a person's decision. A rule's decision under a
 /// published delegation returns it to the plan, and does not authorise it.
-/// @verify=PERSON.3
+/// Also proves PERSON.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_tranche_is_authorised_on_a_persons_decision() {
     let (pg, seeded) = fixture().await;
@@ -2134,7 +2134,7 @@ async fn a_tranche_is_authorised_on_a_persons_decision() {
 
 /// conveyor#4616: the repair of a missing authorisation relies on the same person's decision as
 /// the review it repairs.
-/// @verify=PERSON.3
+/// Also proves PERSON.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_review_no_person_decided_authorises_no_successor() {
     let (pg, running, seeded, programme, delegation) = review_fixture().await;
