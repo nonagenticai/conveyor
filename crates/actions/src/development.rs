@@ -971,7 +971,8 @@ async fn ensure_predecessors(
     ))
 }
 
-/// The newest development gate for `(project, gate)`: a pending one first, then an approved one.
+/// The development gate that stands for `(project, gate)`: a pending one first, then the newest
+/// approved one, unless a later decision rejected it.
 ///
 /// `pub(crate)` because the unit facts builder (`crate::proof::facts`) derives the same gate
 /// observations the close path resolves; there is one gate reader, not a second one.
@@ -999,14 +1000,14 @@ fn gate_judges(record: &ApprovalRecord, ci: &DevelopmentStepRow) -> bool {
     }
 }
 
-/// [`find_gate`], counting only the gates on the commit `ci` judged when it is given.
-async fn find_gate_on(
+/// The project's gates of one name, on the commit `ci` judged when it is given.
+async fn gates_on(
     tx: &mut PgConnection,
     tenant: conveyor_domain::TenantId,
     project_id: Uuid,
     gate: &str,
     ci: Option<&DevelopmentStepRow>,
-) -> Result<Option<ApprovalRecord>, ActionError> {
+) -> Result<Vec<ApprovalRecord>, ActionError> {
     let rows = store::approval::list_approvals_tx(
         &mut *tx,
         tenant,
@@ -1023,23 +1024,56 @@ async fn find_gate_on(
         tracing::error!(%error, gate, "list the project's development gates");
         ActionError::internal()
     })?;
-    let matching: Vec<ApprovalRecord> = rows
+    Ok(rows
         .into_iter()
         .filter(|row| row.approval.gate == gate && row.approval.kind == GATE_KIND)
         .filter(|row| ci.is_none_or(|ci| gate_judges(row, ci)))
-        .collect();
-    // A pending gate is the current one; otherwise the newest approved gate is the resolved
-    // decision. A rejected gate is history, not a gate the caller can still use.
+        .collect())
+}
+
+/// The ids of the rejected gates among `gates`.
+fn rejected_gates(gates: &[ApprovalRecord]) -> Vec<Uuid> {
+    gates
+        .iter()
+        .filter(|row| row.approval.status == conveyor_domain::ApprovalStatus::Rejected)
+        .map(|row| row.approval.id)
+        .collect()
+}
+
+/// [`find_gate`], counting only the gates on the commit `ci` judged when it is given.
+async fn find_gate_on(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    project_id: Uuid,
+    gate: &str,
+    ci: Option<&DevelopmentStepRow>,
+) -> Result<Option<ApprovalRecord>, ActionError> {
+    let matching = gates_on(&mut *tx, tenant, project_id, gate, ci).await?;
+    // A pending gate is the current one. Otherwise the latest decision counts: an approval stands
+    // only when its gate was opened after the last rejection, so whoever gave it could know of
+    // that rejection. Two decisions that cross each other are a rejection.
     if let Some(pending) = matching
         .iter()
         .find(|row| row.approval.status == conveyor_domain::ApprovalStatus::Pending)
     {
         return Ok(Some(pending.clone()));
     }
-    Ok(matching
+    let rejected = rejected_gates(&matching);
+    let Some(approved) = matching
         .into_iter()
         .filter(|row| row.approval.status == conveyor_domain::ApprovalStatus::Approved)
-        .max_by_key(|row| row.created_at))
+        .max_by_key(|row| row.approval.id)
+    else {
+        return Ok(None);
+    };
+    let outranked =
+        store::approval::rejected_since_tx(&mut *tx, tenant, approved.approval.id, &rejected)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, gate, "compare the gate's decisions");
+                ActionError::internal()
+            })?;
+    Ok((!outranked).then_some(approved))
 }
 
 /// Request a development gate, or return the existing pending/approved one.
@@ -3129,6 +3163,21 @@ async fn merge_gate_policy(
         gate_policy
             .reasons
             .push("the auto-merge policy has expired".to_owned());
+    }
+    // A rule never overrules a person: after a rejection a person decides about this commit.
+    let merges = gates_on(
+        &mut *tx,
+        ctx.tenant,
+        project.project_id,
+        MERGE_GATE,
+        Some(ci),
+    )
+    .await?;
+    if !rejected_gates(&merges).is_empty() {
+        gate_policy.auto_merge = false;
+        gate_policy
+            .reasons
+            .push("the merge of this commit was rejected: a person decides again".to_owned());
     }
     Ok(gate_policy)
 }

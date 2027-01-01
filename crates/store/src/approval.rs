@@ -929,6 +929,33 @@ pub async fn list_approvals_tx(
         .collect()
 }
 
+/// Whether one of the `rejected` gates was decided after the gate `approved` was opened.
+///
+/// The ids order the two: both are `uuidv7()`, taken from the clock when the row is written.
+/// `created_at` is the start of the transaction and can put two close decisions in the wrong order.
+pub async fn rejected_since_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approved: Uuid,
+    rejected: &[Uuid],
+) -> Result<bool, ApprovalStoreError> {
+    if rejected.is_empty() {
+        return Ok(false);
+    }
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM approval a
+               LEFT JOIN approval_decision d
+                 ON d.tenant_id = a.tenant_id AND d.approval_id = a.id AND d.decision = 'reject'
+              WHERE a.tenant_id = $1 AND a.id = ANY($3) AND COALESCE(d.id, a.id) > $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approved)
+    .bind(rejected)
+    .fetch_one(&mut *conn)
+    .await?)
+}
+
 /// One gate by id, in the same read projection as the list.
 ///
 /// A writer that must return the row it just created needs this: the domain value carries no
