@@ -8,7 +8,7 @@
 //! it from two derived counts, never from a stored counter that a lost driver could leave stale.
 //!
 //! **The heartbeat and the reaper key on `last_polled_at`, never on case silence.** A run whose
-//! cases are quiet is a run whose cases are slow; only a run nothing has ticked is abandoned.
+//! cases are quiet is a run whose cases are slow; only a run nothing can poll is abandoned.
 //! That distinction is the S17 lesson, and it is why the tick writes `last_polled_at` on every
 //! pass that finds work outstanding.
 //!
@@ -46,8 +46,8 @@ fn eval_db(error: store::eval::EvalStoreError) -> JobFailure {
 
 /// How long a run may go unpolled before the reaper abandons it.
 ///
-/// Five minutes of tick at `* * * * *` leaves twelve missed passes; a run that quiet is not slow,
-/// it is unattended.
+/// The tick runs every minute, so that is five missed passes: the run is not slow, it is
+/// unattended.
 pub const STALE_AFTER: Duration = Duration::minutes(5);
 
 /// Finalise every in-flight run of one tenant and heartbeat the ones still working.
@@ -70,7 +70,7 @@ pub async fn tick(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
 
     let mut first_error = None;
     for run in &runs {
-        if let Err(error) = tick_run(pool, tenant, run, now).await {
+        if let Err(error) = tick_run(pool, tenant, run.id, now).await {
             tracing::warn!(run = %run.id, error = %error.message, "the tick could not handle an eval run");
             first_error.get_or_insert(error);
         }
@@ -80,15 +80,23 @@ pub async fn tick(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
 }
 
 /// Heartbeat or finalise one run, in its own transaction.
+///
+/// The run is read again under its row lock: the tick and the reaper can hold the same run.
 async fn tick_run(
     pool: &PgPool,
     tenant: TenantId,
-    run: &store::eval::Run,
+    run_id: Uuid,
     now: DateTime<Utc>,
 ) -> Result<(), JobFailure> {
     let mut tx = store::begin_scoped(pool, tenant)
         .await
         .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+    let run = store::eval::lock_run_tx(&mut tx, tenant, run_id)
+        .await
+        .map_err(eval_db)?;
+    if !run.status.is_in_flight() {
+        return Ok(());
+    }
 
     let counts = store::eval::slot_counts_tx(&mut tx, tenant, run.id)
         .await
@@ -145,32 +153,37 @@ async fn tick_run(
 }
 
 /// Abandon every `queued` or `running` run nothing has polled since `now - STALE_AFTER`.
+///
+/// After a worker outage every run is that old, and this job can run before the tick. So the
+/// reaper polls a stale run itself first, and voids only a run that cannot be polled.
 pub async fn reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
-    let cutoff = Utc::now() - STALE_AFTER;
-    let mut tx = store::begin_scoped(pool, tenant)
-        .await
-        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+    let now = Utc::now();
+    let cutoff = now - STALE_AFTER;
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(db)?;
     let stale = store::eval::stale_runs_tx(&mut tx, tenant, cutoff)
         .await
-        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
-    tx.commit()
-        .await
-        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+        .map_err(eval_db)?;
+    tx.commit().await.map_err(db)?;
 
     for run in stale {
-        let mut tx = store::begin_scoped(pool, tenant)
-            .await
-            .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
-        match store::eval::transition_run_tx(&mut tx, tenant, run.id, RunStatus::Void).await {
-            Ok(row) => {
-                tracing::warn!(run = %row.id, "an eval run was abandoned: nothing polled it");
-                tx.commit()
-                    .await
-                    .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+        let Err(poll_error) = tick_run(pool, tenant, run.id, now).await else {
+            continue;
+        };
+        let mut tx = store::begin_scoped(pool, tenant).await.map_err(db)?;
+        match store::eval::void_stale_run_tx(&mut tx, tenant, run.id, cutoff).await {
+            Ok(Some(row)) => {
+                tx.commit().await.map_err(db)?;
+                tracing::warn!(
+                    run = %row.id,
+                    error = %poll_error.message,
+                    "an eval run was abandoned: it could not be polled"
+                );
+            }
+            Ok(None) => {
+                tracing::debug!(run = %run.id, "the eval run was polled or finished meanwhile");
             }
             Err(error) => {
-                // The run moved underneath us (a tick finalised it); nothing to do.
-                tracing::debug!(run = %run.id, %error, "the eval run left the in-flight set");
+                tracing::warn!(run = %run.id, %error, "the reaper could not void an eval run");
             }
         }
     }

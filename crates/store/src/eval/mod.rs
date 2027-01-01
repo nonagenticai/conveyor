@@ -78,8 +78,8 @@ pub use results::{
 };
 pub use runs::{
     NewRun, Run, SlotCounts, find_regrade_tx, find_run_tx, get_run_tx, in_flight_runs_tx,
-    insert_run_tx, list_runs_tx, outstanding_jobs_tx, slot_counts_tx, stale_runs_tx,
-    touch_polled_tx, transition_run_tx, widen_run_tx,
+    insert_run_tx, list_runs_tx, lock_run_tx, outstanding_jobs_tx, slot_counts_tx, stale_runs_tx,
+    touch_polled_tx, transition_run_tx, void_stale_run_tx, widen_run_tx,
 };
 pub use traces::{NewTrace, Trace, get_trace_tx, insert_trace_tx};
 

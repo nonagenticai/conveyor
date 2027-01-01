@@ -15,7 +15,7 @@
 //!   failed finalises `void` with the evidence in `eval_attempt_error` rather than sitting
 //!   `running` forever.
 //! - **`last_polled_at` is the reaper's key, never case silence.** [`stale_runs_tx`] selects on
-//!   it, so a run whose cases are quiet is running, and only a run nothing has ticked is void.
+//!   it, so a run whose cases are quiet is running, and only a run nothing can poll is void.
 //!
 //! `eval_run_variant_unique` is `(tenant_id, eval_id, variant)`: a second `start` on the same
 //! variant **resumes** the row ([`widen_run_tx`] widens a pilot into a full pass), it does not
@@ -559,7 +559,29 @@ pub async fn outstanding_jobs_tx(
     Ok(count)
 }
 
-async fn lock_run_tx(
+/// Void a run nothing has polled since `cutoff`, or return `None` when that is no longer so.
+///
+/// The row is locked before it is judged, so a heartbeat that committed after
+/// [`stale_runs_tx`] selected the run wins.
+pub async fn void_stale_run_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    cutoff: DateTime<Utc>,
+) -> Result<Option<Run>, EvalStoreError> {
+    let run = lock_run_tx(&mut *conn, tenant, run_id).await?;
+    let abandoned = matches!(run.status, RunStatus::Queued | RunStatus::Running)
+        && run.last_polled_at.unwrap_or(run.created_at) < cutoff;
+    if !abandoned {
+        return Ok(None);
+    }
+    transition_run_tx(conn, tenant, run_id, RunStatus::Void)
+        .await
+        .map(Some)
+}
+
+/// Read a run and lock its row until the transaction ends.
+pub async fn lock_run_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     run_id: Uuid,
