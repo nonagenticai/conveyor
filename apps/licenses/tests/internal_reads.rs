@@ -13,7 +13,7 @@ use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use axum::routing::get as route_get;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Duration, Utc};
 use conveyor_licenses::auth::{JwtVerifier, UnavailableJwks, User};
 use conveyor_licenses::config::Config;
 use conveyor_licenses::db;
@@ -271,7 +271,7 @@ async fn seeded() -> common::TestDb {
             app: APP_A,
             plan: PLAN_A,
             status: "active",
-            starts_at: "2026-01-01T00:00:00Z",
+            starts_at: at("2026-01-01T00:00:00Z"),
             expires_at: None,
             created_at: "2026-01-02T00:00:00Z",
             metadata: Some(json!({"source": "billing"})),
@@ -292,7 +292,7 @@ async fn seeded() -> common::TestDb {
             app: APP_B,
             plan: PLAN_B,
             status: "active",
-            starts_at: "2027-01-01T00:00:00Z",
+            starts_at: Utc::now() + Duration::days(365),
             expires_at: None,
             created_at: "2026-01-03T00:00:00Z",
             metadata: None,
@@ -313,7 +313,7 @@ async fn seeded() -> common::TestDb {
             app: APP_A,
             plan: PLAN_A,
             status: "active",
-            starts_at: "2026-01-01T00:00:00Z",
+            starts_at: at("2026-01-01T00:00:00Z"),
             expires_at: Some("2026-02-01T00:00:00Z"),
             created_at: "2026-01-04T00:00:00Z",
             metadata: None,
@@ -334,7 +334,7 @@ async fn seeded() -> common::TestDb {
             app: APP_A,
             plan: PLAN_A,
             status: "revoked",
-            starts_at: "2026-01-01T00:00:00Z",
+            starts_at: at("2026-01-01T00:00:00Z"),
             expires_at: None,
             created_at: "2026-01-05T00:00:00Z",
             metadata: None,
@@ -355,7 +355,7 @@ async fn seeded() -> common::TestDb {
             app: APP_A,
             plan: PLAN_A,
             status: "revoked",
-            starts_at: "2026-01-01T00:00:00Z",
+            starts_at: at("2026-01-01T00:00:00Z"),
             expires_at: None,
             created_at: "2026-01-06T00:00:00Z",
             metadata: None,
@@ -378,7 +378,7 @@ struct Licence {
     app: Uuid,
     plan: Uuid,
     status: &'static str,
-    starts_at: &'static str,
+    starts_at: DateTime<Utc>,
     expires_at: Option<&'static str>,
     created_at: &'static str,
     metadata: Option<Value>,
@@ -403,7 +403,7 @@ async fn licence(db: &common::TestDb, row: Licence) {
     .bind(row.plan)
     .bind(row.tenant)
     .bind(row.status)
-    .bind(at(row.starts_at))
+    .bind(row.starts_at)
     .bind(row.expires_at.map(at))
     .bind(at(row.created_at))
     .bind(row.metadata)
