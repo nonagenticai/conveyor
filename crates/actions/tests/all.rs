@@ -603,6 +603,8 @@ mod ladder_laya;
 mod large_solution_exclusion;
 #[path = "lead_capture.rs"]
 mod lead_capture;
+#[path = "lead_erasure.rs"]
+mod lead_erasure;
 #[path = "lead_qualification_handover.rs"]
 mod lead_qualification_handover;
 #[path = "lead_retention.rs"]

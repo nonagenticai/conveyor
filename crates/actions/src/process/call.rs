@@ -322,6 +322,7 @@ fn service_ctx(
         policy: Default::default(),
         channel: None,
         surface: None,
+        engine: true,
         pool: None,
         request_id: None,
         depth: 0,

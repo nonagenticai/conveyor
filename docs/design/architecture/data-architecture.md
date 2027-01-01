@@ -277,7 +277,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-423 tables in 13 bounded contexts; 5315 columns; 28 core entities.
+427 tables in 13 bounded contexts; 5343 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -653,6 +653,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `demand_sequence_step` | work | force | append-only | 11 | `0254_demand_sequences.sql` |
 | `demand_sequence_step_execution` | work | force | append-only | 14 | `0254_demand_sequences.sql` |
 | `discovery_record` | work | force | append-only | 12 | `0261_campaign_performance_discovery.sql` |
+| `erased_address_fingerprint` | work | force | append-only | 5 | `0349_lead_erasure.sql` |
 | `gtm_cadence` | work | force | mutable | 13 | `0249_gtm_engine.sql` |
 | `gtm_measurement` | work | force | append-only | 13 | `0249_gtm_engine.sql` |
 | `gtm_plan` | work | force | mutable | 14 | `0249_gtm_engine.sql` |
@@ -665,6 +666,9 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `label` | work | force | mutable | 9 | `0004_board.sql` |
 | `lead` | work | force | mutable | 14 | `0208_campaign_lead_sales.sql` |
 | `lead_capture` | work | force | append-only | 8 | `0192_lead_capture.sql` |
+| `lead_erasure` | work | force | append-only | 10 | `0349_lead_erasure.sql` |
+| `lead_erasure_followup` | work | force | mutable | 8 | `0349_lead_erasure.sql` |
+| `lead_erasure_item` | work | force | append-only | 5 | `0349_lead_erasure.sql` |
 | `lead_handover` | work | force | append-only | 15 | `0212_lead_qualification_handover.sql` |
 | `lead_held_enquiry` | work | force | mutable | 13 | `0340_lead_held_enquiry.sql` |
 | `lead_link` | work | force | append-only | 9 | `0256_crm_typed_links.sql` |

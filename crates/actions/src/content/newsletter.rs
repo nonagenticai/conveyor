@@ -1003,11 +1003,10 @@ fn newsletter_recipient_idempotency_key(
     issue_id: Uuid,
     issue_version: u64,
     plan_sha: &str,
-    recipient: &str,
+    record_id: Uuid,
 ) -> String {
-    let digest = common::content_hash(&json!(recipient));
     format!(
-        "content.newsletter_send:{issue_id}:{issue_version}:{}:{digest}",
+        "content.newsletter_send:{issue_id}:{issue_version}:{}:{record_id}",
         &plan_sha[..plan_sha.len().min(16)]
     )
 }
@@ -1412,6 +1411,35 @@ async fn recipient_has_stored_consent_tx(
     Ok(false)
 }
 
+/// The oldest stored record with this address. It names the recipient in ids that are kept for a
+/// long time, where neither the address nor a plain hash of it may stand. A withdrawn consent or
+/// a newer record does not change it, so a repeated send finds the messages that already went out.
+async fn recipient_record_id_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    address: &str,
+) -> Result<Uuid, ActionError> {
+    sqlx::query_scalar(
+        "SELECT id FROM (
+             SELECT id, created_at FROM lead
+              WHERE tenant_id = $1 AND lower(btrim(email)) = $2
+             UNION ALL
+             SELECT id, created_at FROM lead_qualification
+              WHERE tenant_id = $1 AND address = $2
+         ) AS record
+         ORDER BY created_at, id
+         LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(address)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "content.newsletter_send: read the recipient's record");
+        ActionError::internal()
+    })
+}
+
 async fn require_newsletter_approval_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1705,24 +1733,18 @@ async fn content_newsletter_send(
 
     // Server-side suppression pre-check: any suppressed recipient refuses the whole send with
     // zero network calls and zero send rows.
-    for address in &recipients {
-        let suppressed: Option<String> = sqlx::query_scalar(
-            "SELECT reason FROM email_suppression WHERE tenant_id = $1 AND address = $2",
-        )
-        .bind(ctx.tenant.as_uuid())
-        .bind(address)
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, action, "content.newsletter_send: check suppression");
-            ActionError::internal()
-        })?;
+    // (`email_suppression`, and the people erased on request, #4773.)
+    for (index, address) in recipients.iter().enumerate() {
+        let suppressed = store::suppression::reason_tx(&mut *tx, ctx.tenant, address)
+            .await
+            .map_err(|error| crate::board::store_error(error, action))?;
         if let Some(reason) = suppressed {
             return Err(ActionError::new(
                 422,
                 "recipient_suppressed",
                 format!(
-                    "{address} is on the tenant's suppression list ({reason}); message not sent"
+                    "recipient {} of the set may not be contacted ({reason}); message not sent",
+                    index + 1
                 ),
             ));
         }
@@ -1735,8 +1757,11 @@ async fn content_newsletter_send(
     let pool = ctx.pool.as_ref().ok_or_else(ActionError::internal)?.clone();
     let mut sends: Vec<NewsletterSendResult> = Vec::with_capacity(recipients.len());
     for recipient in &recipients {
+        // The record stands for the address in everything that outlives the person's data: the
+        // audit trail keeps request ids for good.
+        let record_id = recipient_record_id_tx(&mut *tx, ctx.tenant, recipient).await?;
         let idempotency_key =
-            newsletter_recipient_idempotency_key(document.id, issue_version, &plan_sha, recipient);
+            newsletter_recipient_idempotency_key(document.id, issue_version, &plan_sha, record_id);
         let mut email_input = json!({
             "to": recipient,
             "subject": issue.subject,
@@ -1763,7 +1788,7 @@ async fn content_newsletter_send(
             policy: ctx.policy.clone(),
             authority: Authority::Internal,
             request_id: Some(format!(
-                "content.newsletter_send:{}:{recipient}",
+                "content.newsletter_send:{}:{record_id}",
                 document.id
             )),
             trace_id: None,
@@ -1778,7 +1803,7 @@ async fn content_newsletter_send(
                 .inspect_err(|error| {
                     tracing::warn!(
                         action,
-                        recipient,
+                        %record_id,
                         status = error.status,
                         code = error.code,
                         "content.newsletter_send: email.send refused"
@@ -1810,7 +1835,7 @@ async fn content_newsletter_send(
                 "issue_version": issue_version,
                 "issue_plan_sha": plan_sha,
                 "approval_id": approval_id,
-                "recipient": recipient,
+                "recipient_record_id": record_id,
                 "email_send_id": email_send_id,
                 "idempotency_key": idempotency_key,
                 "transport": EMAIL_SEND_ACTION,
@@ -1837,8 +1862,8 @@ async fn content_newsletter_send(
             "issue_version": issue_version,
             "issue_plan_sha": plan_sha,
             "approval_id": approval_id,
-            "recipients": recipients,
-            "sends": sends,
+            "recipient_count": recipients.len(),
+            "email_send_ids": sends.iter().map(|send| &send.email_send_id).collect::<Vec<_>>(),
             "transport": EMAIL_SEND_ACTION,
         }),
     )

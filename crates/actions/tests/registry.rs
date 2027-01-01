@@ -204,7 +204,7 @@ use serde_json::{Value, json};
 /// #2377's capability/domain, site, lead, email and book actions at the 2026-12-15 merge.
 // 1,036 &str entries exceed clippy's large_const_arrays threshold; this is a test fixture table.
 #[allow(clippy::large_const_arrays)]
-const EXPECTED: [&str; 1550] = [
+const EXPECTED: [&str; 1552] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -957,6 +957,8 @@ const EXPECTED: [&str; 1550] = [
     "laya_configs.create",
     "laya_configs.list",
     "lead.capture",
+    "lead.erase",
+    "lead.erasure_preview",
     "lead.handover",
     "lead.handover_get",
     "lead.handover_list",
@@ -2447,6 +2449,8 @@ fn no_eval_signoff_or_answer_key_action_is_machine_reachable() {
         // #4595: a stranger's unreviewed text, and the decision about it.
         "lead.held_list",
         "lead.held_decide",
+        // #4773: erasing a person's data is never a connector's.
+        "lead.erase",
         "secrets.get",
         "tenants.update_settings",
         "schedules.upsert",

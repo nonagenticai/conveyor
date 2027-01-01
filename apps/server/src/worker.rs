@@ -41,6 +41,8 @@
 //! request or acked.
 //! #4618 adds `lead.held.sweep`, which erases held website enquiries nobody decided in 90 days and
 //! tells people that new ones wait.
+//! #4773 adds `lead.erase.finish`, which removes an erased prospect's files, knowledge-service copy
+//! and event-stream entries, and stores the receipt outside the database.
 //! An unknown kind is a permanent failure: a job of a kind no build handles would otherwise
 //! retry forever.
 //!
@@ -785,6 +787,7 @@ async fn dispatch(
         | "project_request.timeout"
         | "copilot.proposal.sweep"
         | "lead.held.sweep"
+        | store::lead_erasure::FINISH_KIND
         | "book.coaching.reap" => dispatch_group_3(pool, config, tenant, kind, payload).await?,
         "validation.prune"
         | "licence.sync"
@@ -827,7 +830,7 @@ async fn dispatch(
                  copilot.proposal.execute, benchmark.run.poll, benchmark.reap, \
                  eval.case.run, eval.regrade, eval.grade, eval.run.tick, eval.reap, \
                  document.purge, publish.design, procedure.ingest, youtube.upload, \
-                 tranche.advance, lead.held.sweep and memory.consolidate"
+                 tranche.advance, lead.held.sweep, lead.erase.finish and memory.consolidate"
             )));
         }
     }
@@ -1000,7 +1003,11 @@ async fn dispatch_group_3(
             let deleted = store::prune::idempotency_sweep(pool, tenant, store::prune::PRUNE_BATCH)
                 .await
                 .map_err(db)?;
-            tracing::info!(tenant = %tenant, deleted, "idempotency.sweep");
+            // Complete replies of asynchronous calls, which live as long (#4773).
+            let replies = store::async_invocation::sweep(pool, tenant, store::prune::PRUNE_BATCH)
+                .await
+                .map_err(db)?;
+            tracing::info!(tenant = %tenant, deleted, replies, "idempotency.sweep");
         }
         "process.step" => process_step(pool, tenant, &config.app_key, payload).await?,
         // S19 Part B: one `(case, rep)` of one eval run, and the two supervisors that finalise
@@ -1032,6 +1039,9 @@ async fn dispatch_group_3(
         "project_request.timeout" => project_request_timeout(pool, tenant).await?,
         "copilot.proposal.sweep" => copilot_proposal_sweep(pool, tenant).await?,
         "lead.held.sweep" => lead_held_sweep(pool, tenant, config.lead_retention_apply).await?,
+        store::lead_erasure::FINISH_KIND => {
+            Box::pin(crate::lead_erasure::finish(pool, tenant, payload)).await?
+        }
         "book.coaching.reap" => {
             invoke_scheduled_action(
                 pool,
@@ -1165,85 +1175,7 @@ async fn dispatch_group_5(
         // The purge half of `documents.delete`: the action writes the tombstone and enqueues this; the job
         // removes the object and clears the pointer. Split this way, a bucket outage cannot make a delete
         // fail — it makes the purge retry.
-        "document.purge" => {
-            let document_id = payload
-                .get("document_id")
-                .and_then(Value::as_str)
-                .and_then(|raw| uuid::Uuid::parse_str(raw).ok())
-                .ok_or_else(|| JobFailure::permanent("document.purge needs a document_id"))?;
-            let mut tx = store::begin_scoped(pool, tenant).await.map_err(db)?;
-            let record = store::document::get_document_tx(&mut tx, tenant, document_id)
-                .await
-                .map_err(|error| match error {
-                    store::document::DocumentStoreError::Database(error) => db(error),
-                    other => JobFailure::permanent(format!("document.purge: {other}")),
-                })?;
-            // A row that is gone (tenant deleted, database restored) is not a failure: there are no bytes to
-            // remove that anything still names.
-            //
-            // ⚠️ The `status == "deleted"` guard is load-bearing and was added after the test caught its
-            // absence: a job payload naming a LIVE document must not remove its bytes. Without the guard the
-            // object is deleted first and only then does `clear_object_tx` refuse the row, leaving an active
-            // document pointing at nothing.
-            if let Some(record) = record
-                && record.status == "deleted"
-            {
-                let had_object = record.object_key.is_some();
-                let had_body = record.body.is_some();
-                if had_object || had_body {
-                    // A text output has no object; only an object-backed document needs the store.
-                    if let Some(key) = record.object_key.clone() {
-                        let objects = conveyor_actions::integrations::objects::Objects::from_env()
-                            .ok_or_else(|| {
-                                JobFailure::permanent("object storage is not configured")
-                            })?;
-                        objects.delete(&key).await.map_err(|error| {
-                            JobFailure::retryable(format!("object storage: {error}"))
-                        })?;
-                    }
-                    store::document::clear_object_tx(&mut tx, tenant, document_id)
-                        .await
-                        .map_err(|error| {
-                            JobFailure::retryable(format!("clear the document content: {error}"))
-                        })?;
-                    // The revisions hold the same content; a purge removes them with the body.
-                    let revisions =
-                        store::document::delete_revisions_tx(&mut tx, tenant, document_id)
-                            .await
-                            .map_err(|error| {
-                                JobFailure::retryable(format!(
-                                    "remove the document history: {error}"
-                                ))
-                            })?;
-                    let mut changed = Vec::new();
-                    if had_object {
-                        changed.push("object_key");
-                    }
-                    if had_body {
-                        changed.push("body");
-                    }
-                    if revisions > 0 {
-                        changed.push("revisions");
-                    }
-                    let event = store::NewEvent {
-                        topic: format!("document:{document_id}"),
-                        event_type: "document.updated".to_owned(),
-                        aggregate_type: "document".to_owned(),
-                        aggregate_id: document_id,
-                        payload: serde_json::json!({"id": document_id, "changed": changed}),
-                        correlation_id: None,
-                        causation_id: None,
-                    };
-                    store::outbox::append(&mut tx, tenant, &event)
-                        .await
-                        .map_err(|error| {
-                            JobFailure::retryable(format!("append the purge event: {error}"))
-                        })?;
-                    tracing::info!(tenant = %tenant, document = %document_id, "document.purge");
-                }
-            }
-            tx.commit().await.map_err(db)?;
-        }
+        "document.purge" => document_purge(pool, tenant, payload).await?,
         "upstream_token.refresh" => {
             // #1768: the licences mint caps a token at 60 minutes, so this job re-mints the
             // tenant's existing minted rows every 15 minutes. A missing minter is a deployment
@@ -3387,6 +3319,90 @@ async fn copilot_turn_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFai
     if reaped > 0 {
         tracing::info!(reaped, "copilot: streaming turns marked interrupted");
     }
+    Ok(())
+}
+
+/// `document.purge`: remove the file and the history of a deleted document.
+pub(crate) async fn document_purge(
+    pool: &PgPool,
+    tenant: TenantId,
+    payload: &serde_json::Value,
+) -> Result<(), JobFailure> {
+    use serde_json::Value;
+    let db = |error: sqlx::Error| JobFailure::retryable(format!("database: {error}"));
+    let document_id = payload
+        .get("document_id")
+        .and_then(Value::as_str)
+        .and_then(|raw| uuid::Uuid::parse_str(raw).ok())
+        .ok_or_else(|| JobFailure::permanent("document.purge needs a document_id"))?;
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(db)?;
+    let record = store::document::get_document_tx(&mut tx, tenant, document_id)
+        .await
+        .map_err(|error| match error {
+            store::document::DocumentStoreError::Database(error) => db(error),
+            other => JobFailure::permanent(format!("document.purge: {other}")),
+        })?;
+    // A row that is gone (tenant deleted, database restored) is not a failure: there are no bytes to
+    // remove that anything still names.
+    //
+    // ⚠️ The `status == "deleted"` guard is load-bearing and was added after the test caught its
+    // absence: a job payload naming a LIVE document must not remove its bytes. Without the guard the
+    // object is deleted first and only then does `clear_object_tx` refuse the row, leaving an active
+    // document pointing at nothing.
+    if let Some(record) = record
+        && record.status == "deleted"
+    {
+        let had_object = record.object_key.is_some();
+        let had_body = record.body.is_some();
+        if had_object || had_body {
+            // A text output has no object; only an object-backed document needs the store.
+            if let Some(key) = record.object_key.clone() {
+                let objects = conveyor_actions::integrations::objects::Objects::from_env()
+                    .ok_or_else(|| JobFailure::permanent("object storage is not configured"))?;
+                objects
+                    .delete(&key)
+                    .await
+                    .map_err(|error| JobFailure::retryable(format!("object storage: {error}")))?;
+            }
+            store::document::clear_object_tx(&mut tx, tenant, document_id)
+                .await
+                .map_err(|error| {
+                    JobFailure::retryable(format!("clear the document content: {error}"))
+                })?;
+            // The revisions hold the same content; a purge removes them with the body.
+            let revisions = store::document::delete_revisions_tx(&mut tx, tenant, document_id)
+                .await
+                .map_err(|error| {
+                    JobFailure::retryable(format!("remove the document history: {error}"))
+                })?;
+            let mut changed = Vec::new();
+            if had_object {
+                changed.push("object_key");
+            }
+            if had_body {
+                changed.push("body");
+            }
+            if revisions > 0 {
+                changed.push("revisions");
+            }
+            let event = store::NewEvent {
+                topic: format!("document:{document_id}"),
+                event_type: "document.updated".to_owned(),
+                aggregate_type: "document".to_owned(),
+                aggregate_id: document_id,
+                payload: serde_json::json!({"id": document_id, "changed": changed}),
+                correlation_id: None,
+                causation_id: None,
+            };
+            store::outbox::append(&mut tx, tenant, &event)
+                .await
+                .map_err(|error| {
+                    JobFailure::retryable(format!("append the purge event: {error}"))
+                })?;
+            tracing::info!(tenant = %tenant, document = %document_id, "document.purge");
+        }
+    }
+    tx.commit().await.map_err(db)?;
     Ok(())
 }
 

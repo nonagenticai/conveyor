@@ -34,7 +34,8 @@ pub async fn unpublished_tx(
         "SELECT {EVENT_COLUMNS} FROM event
           WHERE tenant_id = $1 AND published_at IS NULL
           ORDER BY seq
-          LIMIT $2"
+          LIMIT $2
+            FOR UPDATE"
     );
     sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())

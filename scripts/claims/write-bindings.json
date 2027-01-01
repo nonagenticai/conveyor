@@ -1177,6 +1177,10 @@
       "class": "write",
       "target": "crates/actions/tests/decision_ladder.rs::a_laya_config_defaults_to_fifteen_hundred_ms"
     },
+    "lead.erase": {
+      "class": "destructive",
+      "target": "crates/actions/tests/lead_erasure.rs::an_erased_prospect_is_found_in_no_store"
+    },
     "lead.handover": {
       "class": "write",
       "target": "crates/actions/tests/lead_qualification_handover.rs::handover_writes_one_record_and_card_evidence"

@@ -409,18 +409,19 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_gaps() {
 /// from 0340); 0345_campaign_anchor_guard.sql guards the campaign anchors (#4143, renumbered from
 /// 0340). 343 is unused and 344 is the abandoned owner_chat migration: both are permanent
 /// gaps. 339 (telegram bot identity, PR #4692) and 341 (register_agent_account) are in-flight
-/// gaps held by other lanes. 346 is taken by #4713, so 347 is the next free number.
+/// gaps held by other lanes. 346 is taken by #4713, and 347 and 348 by other lanes;
+/// 0349_lead_erasure.sql erases a prospect on request (#4773), so 350 is the next free number.
 const RESERVED_GAPS: [i64; 12] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262, 343, 344];
 
 /// Numbers held by another in-flight lane on this branch alone. Main's `0267`–`0272`
 /// (self-development, #3501, #3532 and #3538, plus the 0272 slot sync secret trigger) were kept
 /// and the architecture-buildout lane's block became `0280`–`0289` at the 2026-12-24 third
 /// merge; the lane's `0239`–`0266` and `0280`–`0289` are in the tree, so every number from 1 to
-/// 338 ships except the reserved gaps above, and 340, 342 and 345 ship on this branch. 339 is the
+/// 338 ships except the reserved gaps above, and 340, 342, 345 and 349 ship on this branch. 339 is the
 /// telegram bot identity migration in flight in PR #4692 and 341 is the register_agent_account
-/// migration in flight in #4616; both are in-flight gaps here; when either lands on main, merge
+/// migration in flight in #4616; 346 (#4713), 347 and 348 are held by other lanes; all are in-flight gaps here; when either lands on main, merge
 /// main and remove it from this list.
-const IN_FLIGHT_GAPS: [i64; 2] = [339, 341];
+const IN_FLIGHT_GAPS: [i64; 5] = [339, 341, 346, 347, 348];
 
 /// The highest version this test knows when it was written. A migration above it needs no edit
 /// here — but every known version below it must exist, so deleting the highest migration file

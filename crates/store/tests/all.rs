@@ -76,6 +76,8 @@ mod identity_agent_actor;
 mod inference_;
 #[path = "jobs.rs"]
 mod jobs;
+#[path = "lead_erasure_coverage.rs"]
+mod lead_erasure_coverage;
 #[path = "lesson.rs"]
 mod lesson;
 #[path = "materialise_race.rs"]

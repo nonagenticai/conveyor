@@ -1,0 +1,453 @@
+# Every text, JSON, array and binary column of the schema, and what an erasure of a website
+# prospect (#4773) does with it. `lead_erasure_coverage.rs` fails when a column is missing here.
+#
+#   erased    replaced by a neutral value, emptied, or deleted with its row
+#   code      a status, key, hash or reference in a table whose personal columns are erased
+#   kept      a commercial record or the record of a decision; the receipt lists the rows
+#   separate  book downloads, coaching, sign-ups and accounts: not written by an enquiry (#4775)
+#   outside   not written from an enquiry; free text that somebody typed there is not searched
+
+_sqlx_migrations | outside | description, checksum
+action_invocation | outside | action, input_hash, idempotency_key, outcome, trace_id
+action_registry | outside | name, kind, service, spec, schema_hash
+adm_profile | outside | key, name, phase_set, artifact_requirements, contract_kinds, status
+andon_state | outside | reason, scope_kind
+app_capture | outside | app_identifier, media_type, created_by
+app_licence | outside | app_key, status, raw
+app_review | outside | status, scores, findings, created_by
+app_user | separate | oidc_subject, email, display_name, kind, status
+approval | code | status, gate, kind
+approval | kept | callback_url, meta
+approval_decision | kept | decision, note, item_decisions, decided_by_kind, via, participant_kind
+approval_policy | outside | action, approval, self_approval, approver_kind, conditions, meta
+architecture_artifact | outside | phase_code, plateau, artifact_kind, title, status, change_initiative, purpose, stakeholders, scope, meta
+architecture_artifact_entry | outside | axis_a, axis_b, value
+architecture_artifact_link | outside | kind
+architecture_compliance_review | outside | level, findings, evidence, outcome
+architecture_contract | outside | kind, phase_code, title, body, status, enacting_actions, terminal_reason, purpose, scope
+architecture_iteration | outside | kind, title
+architecture_iteration_focus | outside | focus
+architecture_maturity | outside | stage, dimension, evidence, owner_role
+architecture_review_calendar | outside | pdca_stage, cadence, status
+architecture_skill_assessment | outside | role, job_key, category, evidence, owner_role
+architecture_waiver | outside | reason, cost_impact, risk_impact, status, closure_evidence
+artifact_type | outside | key, name, artifact_kind, phase_code, plateau, chart_extent
+asset_template | outside | key, project_type_code, title, payload, status
+async_invocation | erased | action, input_hash, idempotency_key, status, response_body
+audit_event | kept | actor_kind, action, status, resource_type, request_id, details
+authoring_artifact | outside | filename, mime, state, topic_keys, passages, error
+authoring_asset | outside | kind, key, payload, depends_on, status, published_target_table, meta
+authoring_intake | outside | brief, sources, status
+authoring_question | outside | field, prompt, state, answer
+authoring_suggestion | outside | field_path, value, source, evidence
+benchmark_case | outside | instance_id, produce_status, patch, patch_sha256, verdict, sandbox_ref, detail, session_ref, produce_note
+benchmark_instance | outside | instance_id, repo, base_commit, image, problem_statement, oracle_files, gold_patch, test_patch, fail_to_pass, pass_to_pass, eval_script, parser
+benchmark_run | outside | arm, subject_kind, label, model, status, counts, error, environment, options, improvement_verdict, improvement_note
+benchmark_suite | outside | slug, dataset, dataset_revision, seed_sha256, image_lock_sha256, swebench_version, parser_version
+benefit_link | outside | output_ref, capability_ref, operational_outcome, strategic_objective, kind, meta
+benefit_measurement | outside | kind, unit, method, evidence
+benefit_profile | outside | reference, description, category, objectives, observable_outcome, kpis, baseline, target, measurement_method, financial_value, cost, capabilities, preconditions, risks, operational_area, status, retired_reason
+benefit_transition | outside | readiness, evidence
+blog_artefact | outside | kind, ref, note
+blog_article_evidence | outside | article_slug, beat
+blog_claim | outside | dossier_id, dossier_slug, dossier_sha256, stable_id, claim_text, source_id, chapters, pages, quote
+blog_open_question | outside | dossier_id, dossier_slug, dossier_sha256, stable_id, question_text, status
+blog_review | outside | dossier_id, dossier_slug, article_slug, checklist_version, dossier_sha256, reviewer, verdict, findings
+board | outside | name, settings
+board_membership | outside | role
+book_asset_import | separate | product_key, language, asset_kind, source_bucket, source_key, content_sha256
+book_audio_download | separate | product_key, language, country
+book_coaching_conversation | separate | product_key, reader_ref
+book_coaching_session | separate | product_key, reader_ref, language, status, summary, analysis, turn_lock_owner
+book_download_token | separate | token, product_key, language, state, country
+book_edition | separate | product_key, language, label, native, flag, dir, cta, bucket_key
+book_email_log | separate | kind, error_text, dedupe_key
+book_interview_token | separate | token, state
+book_request | separate | product_key, email, language, source, ip_hash, minted_by
+campaign | outside | name, brief, status, lifecycle_status
+campaign_budget_approval | outside | trigger_kind, target
+campaign_diagnostic | outside | action, input_hash, outcome, measures, summary
+campaign_member | outside | role
+campaign_performance_report | outside | payload
+campaign_target | outside | target_kind, target_ref, label, source
+campaign_transition | outside | from_status, to_status, action, reason, meta
+capability | outside | code, label, description, status, meta, kind, action_patterns
+capability_agent | outside | key, status, model_ref, prompt_ref, params, allowed_actions, role, process_key
+capability_autonomy | outside | ceiling
+capability_domain | outside | code, label
+capability_knowledge | outside | pack_key
+capability_relation | outside | kind
+card | erased | name, description, meta
+card_ledger | erased | body, source, verdict
+card_ledger | code | kind
+card_type | outside | code, label, definition
+catalogue_entry | outside | kind, code, label, meta
+channel_action_grant | outside | channel_kind, action
+channel_binding | outside | channel_kind, route_key, config
+channel_preference | outside | channel_kind, quiet_hours
+coach_interruption | outside | signature, signature_parts, triage_class, narrative, state, trigger_kind
+coach_remedy | outside | remedy_class, detail
+collaboration_request | outside | kind, subject_kind, verdict, meta
+comment | erased | body
+commercial_price | outside | model, equivalent, source, unit
+company | outside | name, domain, website, attributes
+compliance_assessment | outside | criteria, status
+compliance_capa_action | outside | description, status, evidence
+compliance_control | outside | title, description, test_frequency, implementation_notes, evidence, status
+compliance_control_test | outside | result, evidence_ref, evidence_notes
+compliance_exception | outside | reason, compensating_control, risk_level, status, closure_evidence
+compliance_finding | outside | title, description, severity, status, root_cause, closure_evidence
+compliance_obligation | outside | framework, clause, source_ref, title, statement, status
+contact | erased | name, email, title, attributes
+contact_company_link | erased | role_title
+contact_company_link | code | relation
+conversation | erased | title, status, external_id, external_customer_ref, meta
+conversation | code | channel, subject_kind
+conversation_turn | erased | body, meta, client_msg_id, client_turn_id, request_hash
+conversation_turn | code | role, trace_id
+custom_field | outside | group_name, name, kind, options
+custom_field_value | erased | content
+data_asset_ownership | outside | scope_kind, scope_name, owner, steward, approval_state, approved_by
+data_classification | outside | table_name, column_name, classification, approval_state, approved_by
+data_classification_class | outside | code, label, description
+data_incident | outside | kind, title, detail, owner, severity, status, evidence, resolution
+data_quality_rule | outside | key, kind, target_table, target_column, owner, description
+data_quality_threshold | outside | comparison, note
+data_retention_class | outside | code, label, description
+data_retention_policy | outside | policy, subject_kind, subject_name, retention_class, enforcing_path, evidence, approval_state, approved_by
+deal | erased | note
+deal | code | status, currency
+decision | erased | question, meta, answer
+decision | code | kind, input_hash, probabilities, outcome, rung, actor_kind, laya_request_hash, laya_response_hash, option_set_hash, option_refinement_hashes
+decision_option | outside | key, label, payload, criteria
+decision_option_entry | outside | key, label, payload, criteria
+decision_option_refinement | outside | label, criteria, base_hash
+decision_option_set | outside | kind, gate, origin, status
+decision_policy | outside | kind, gate, fail_policy, action, meta, fire_when
+decision_policy_refinement | outside | rule_override, fail_action, base_hash
+delivery | erased | channel_kind, recipient_ref, state, last_error
+demand_sequence | outside | name, status
+demand_sequence_enrollment | erased | email, state
+demand_sequence_step | outside | step_kind, email_template_ref, action_name, step_input
+demand_sequence_step_execution | erased | detail
+demand_sequence_step_execution | code | outcome, outcome_code, action_name
+department | outside | name, archetype
+dependency_registry | outside | name, kind, endpoint, health_path, role
+dev_gate_set | outside | protected_paths, required_checks
+development_closure | outside | lane, pr_url, ci_run_id, ci_verdict, merge_sha, deployed_digest, live_check, closure
+development_project | outside | repo, lane, gate_set, instrument_ref, acceptance_command, status, issue_ref
+development_step | outside | step, evidence
+discovery_record | erased | payload
+document | erased | title, status, content_hash, external_ref, meta, body
+document | code | kind, object_key, category, unit
+email_send | erased | to_address, subject, body_text, body_html, provider_message_id, metadata
+email_send | code | alignment
+email_sender | outside | provider, from_address, from_name, reply_to, sending_domain, api_base
+email_suppression | erased | address, reason
+epic | outside | key, name, description, state, meta, horizon, business_case, funding_state
+erased_address_fingerprint | code | fingerprint, key_id
+erp_commitment | outside | title, lines, currency, status, extra
+erp_contract | kept | title, status, extra
+erp_delivery | outside | title, status, notes, extra
+erp_invoice | kept | direction, currency, status, extra
+erp_party | kept | kind, name, contact_name, contact_email, master_entity_id, extra
+erp_payment | outside | direction, currency, status, method, reference, extra
+eval | outside | name, purpose, subject_kind, entry_action, model_ref, prompt_ref, inputs_schema, trace_source, status
+eval_attempt_error | outside | failure_class, model, usage, message
+eval_audit | outside | status, summary, error
+eval_audit_finding | outside | section, item, severity, evidence, suggestion, status
+eval_case | outside | input, tags, expected, attachments, source, gold_provenance, gold_model, split, meta
+eval_case_result | outside | status, stop_reason, grade, explanation, model, usage, judge_model, judge_usage
+eval_climb | outside | goal, direction, stopping, off_limits, status, narrative_md
+eval_grade | outside | output_hash, status, grade, detail, reason, error
+eval_metric | outside | key, role, kind, better, label, unit, grader_kind, grader, rubric
+eval_run | outside | variant, mode, status, change_md, change_patch, summary, narrative_md, environment, instrument_digest
+eval_trace | outside | turns, sha256
+eval_version | outside | digest, split_sha256, prices, harness_paths
+event | erased | topic, type, aggregate_type, payload, bus_stream_id, idempotency_key
+feature | outside | key, name, description, enabler_kind, status, meta
+feedback | outside | kind, title, body, route, status, note
+gate_kind | outside | key, boundary, description
+gate_refusal | outside | gate, action, reason
+github_branch_fact | outside | name, head_sha
+github_check_run_fact | outside | head_sha, name, status, conclusion
+github_fact_history | outside | fact_kind, fact_key, previous, current
+github_issue_fact | outside | title, state, html_url
+github_merge_fact | outside | merge_sha, head_sha, base_ref
+github_pull_request_fact | outside | title, body, state, head_ref, head_sha, base_ref, merge_commit_sha, html_url
+governance_body | outside | kind, key, name, charter, commissioning_authority, decision_limits, members, status, meeting_type_key
+governed_asset | outside | kind, key, title, body, status, phase_code, acceptance, links, lens, meta
+gtm_cadence | outside | name, cron
+gtm_measurement | outside | action, input_hash, outcome, metric, note
+gtm_plan | outside | subject, title, status
+gtm_run | erased | error_message
+gtm_run | code | procedure_key, status, current_stage, error_class
+gtm_run_step | outside | stage, action, input_hash, outcome, ref_kind
+host_registry | outside | name, address, role, mechanism, agent_user, host_key, units
+i18n_catalogue | outside | locale_code, catalogue_key, page_route, title, required_keys, status
+i18n_catalogue_entry | outside | key, value
+i18n_locale | outside | code, name, direction
+icp_persona | outside | name, role_title, needs, pains, triggers, source_ref
+icp_profile | outside | name, summary, firmographics, criteria, source_ref
+icp_segment | outside | name, description, criteria, source_ref
+idempotency_key | erased | response
+idempotency_key | code | scope, key, request_hash
+identity_crosswalk | outside | entity, record_id, system, external_id, source, match_rule, approval_state, approved_by, merged_into
+improvement_baseline | outside | subject_kind, subject_ref, instrument_kind, instrument_version, split_digest, pinned_refs, threshold_level, reasoning, source_evidence
+industry | outside | key, name, status, meta
+inference_call | outside | trace_id, correlation_id, caller_kind, prompt_ref, prompt_version, prompt_sha256, model, served_model, cache_status, outcome, usage_unit, cause, call_role
+interaction_dispatch | outside | channel_kind, recipient_ref
+invite | separate | email, role, status
+job | erased | kind, dedupe_key, status, payload, last_error
+job_authority | outside | meta_role, action, updated_by
+job_binding | outside | release_hash, release_snapshot, executor_kind, status, meta
+job_catalogue | outside | job_key, family, title, status, definition, meta
+job_release | outside | release_hash, release_snapshot, status, withdrawn_reason
+kata | outside | release_hash, signature, title, target_surface, target_ref, status, prediction, instrument_kind, instrument_version, split, split_sha256, prediction_payload, base_ref, observations, problem, outcome, outcome_reason, restored_ref, threshold_text
+kata_adoption | outside | note
+kata_candidate | outside | title, rationale, target_ref, prediction, status
+kata_get | outside | get_key, content
+kata_measurement | outside | split, metric_key, result, instrument_kind, instrument_version, split_sha256, metric, noise_band
+kata_propagation | outside | target_ref, status
+kata_revert | outside | reason, evidence
+knowledge_retrieval_leaf | outside | pack_key
+label | outside | name, color
+laya_inference_config | outside | model_ref, params
+lead | erased | name, email, qualification
+lead | code | source
+lead_capture | erased | address, content_sha256
+lead_capture | code | source
+lead_erasure | code | plan_code, erased, kept
+lead_erasure_followup | code | kind, ref, state
+lead_erasure_item | code | place, outcome
+lead_handover | erased | criteria, evidence, address, note
+lead_handover | code | band, source
+lead_held_enquiry | erased | status, address, content, content_sha256
+lead_held_enquiry | code | source, reason
+lead_link | outside | relation
+lead_qualification | erased | criteria, evidence, address
+lead_qualification | code | band, source
+lesson | outside | finding_key, statement, evidence, state, source, meta, fingerprint, proposer_kind, review_note
+list | outside | name, kind, color
+master_entity | outside | entity, family, record_table, canonical_key, natural_key, system_of_record, owner, description
+meeting | outside | convener_kind, status
+meeting_agenda_item | outside | resolved_kind, participating_departments, evidence_refs, outcome, defer_reason
+meeting_attendance | outside | participant_kind, seat, invitation_state, response_state
+meeting_position | outside | participant_kind, stance, rationale, conditions, commitment, surface
+meeting_type | outside | key, name, purpose, agenda_sources, required_participation, decision_rule, allowed_outcomes, convener_authority, status, meta
+membership | outside | role, knowledge_areas, meta
+memory_record_exclusion | outside | record_kind, reason
+message | erased | channel_kind, kind, body, meta, intent
+message_thread | outside | subject_kind, status, resolution_kind, meta
+metric_reconciliation | outside | state, upstream_error
+metric_threshold | outside | level, metrics, note
+model | outside | language, language_version, title, description, meta
+model_element | outside | kind, name, documentation, meta
+model_relationship | outside | kind, meta
+model_validation_run | outside | ruleset, ruleset_version, status, findings, content_hash
+model_view | outside | kind, name, meta
+music_attachment | outside | attestation
+music_track | outside | title, attestation, sound_id, category, description, content_type, format
+narration_cast_pin | outside | scope, scope_key, voice
+narration_direction | outside | scope, scope_key, voice_acting, acting_granularity
+narration_lexicon | outside | term, pronunciation
+narration_phrase | outside | kind, scope, scope_key, text
+narration_phrase_event | outside | track, state, stage, evidence
+narration_pronunciation_proposal | outside | chapter, term, pronunciation, status
+nonfunctional_requirement | outside | key, name, description, quality_attribute, target, measurement, status, meta
+opportunity | erased | source, next_action, attributes
+opportunity | code | stage, currency
+organisation_layer | outside | level, kind, value
+organisation_layer_setting | outside | layer, archetype, kind, value, meta
+pi_confidence_vote | outside | meta
+pi_objective | outside | key, name, status, meta
+pi_risk | outside | key, description, roam, mitigation, meta
+portfolio | outside | key, name, status, meta
+portfolio_recommendation | outside | kind, subject_kind, subject_ids, evidence, status, accepted_ref, note, extra, evidence_fingerprint
+position | outside | chain, scope_kind, title, status, meta
+position_authority | outside | action, decision_class, max_effect
+position_delegation | outside | authority_class
+pricing_basis | outside | title, currency, status, notes
+principle_conflict | outside | verdict
+procedure | outside | key, title, description, status, definition_of_ready, definition_of_done, acceptance_criteria, inspection, outputs, action_text, knowledge_pack_ref
+process | outside | key, title, description, status, list_kind, outputs, knowledge_pack_ref, converter_version, pddl_domain, pddl_init
+process_map | outside | key, title, status, definition
+process_step | outside | action, input_template, gate_kind, on_result, outputs, kind, actor, child_process_key, action_text, pddl_preconditions, pddl_effects, routing
+produce_qc_result | outside | action, request_id, verdict, findings, evidence, decks
+programme | outside | name, status, shared_config, autonomy_ceiling
+programme_baseline | outside | kind, snapshot
+programme_cadence | outside | kind, period, state, meta, meeting_type_key
+programme_demo_credit | outside | evidence
+programme_stream | outside | code, title
+programme_tranche | outside | state, entry_criteria, exit_criteria, retired_reason, name
+programme_tranche_review | outside | decision, evidence
+project | outside | key, name, description, status, project_type_code, phase_code, repo_url, meta, programme_stage, autonomy_ceiling
+project_baseline | outside | kind, snapshot
+project_deliverable | outside | name, kind, status, description, meta
+project_dependency | outside | kind, status, meta
+project_register_item | outside | kind, code, title, body, status, severity, probability, links, meta, response, probability_after, response_category, residual_note, category, resolution, lessons
+project_repository | outside | role
+project_request | outside | external_ref, external_origin, payload, status, repository_url, objective, size_estimate, complexity, autonomy, outputs, stage, scope_kind
+project_stakeholder | separate | name, email, role
+prompt | outside | key, status, title, deprecation_note, prepare
+prompt_audit | outside | scope, target_model, prompt_ref, status, error
+prompt_audit_finding | outside | location, evidence, pattern, why_obsolete, confidence, action, replacement, status, prompt_key, section_sha256
+prompt_section | outside | source_kind, template, selector
+proof | outside | subject_type, spec_name, spec_sha256, facts_canonical, facts_sha256, lean_source, theorem, trust, verdict, prover_identity, idempotency_key, certificate_sha256, link_grade, link
+proof_policy | outside | spec_name, spec_sha256, required_link_grade
+quality_evaluation | outside | entity_type, criteria, evaluator_kind
+raci_assignment | outside | subject_kind, letter, meta
+record_page | outside | path, content, sha256
+record_refresh | outside | error
+record_snapshot | outside | source_sha, json
+repository | outside | provider, url, default_branch, installation_ref
+research_analysis_run | outside | executor_kind, engine, engine_version, tolerances, invocation_ids, result_hash, manifest, manifest_hash, use_mode
+research_analysis_spec | outside | method, estimand, parameters, inputs, tolerance, canonical_hash, use_mode
+research_appraisal_draft | outside | target_kind, framework, judgements, rationale, method, model, prompt_version, created_by_kind, classification, alternatives, validation_issues
+research_appraisal_judgement | outside | decision, note
+research_claim | outside | kind, statement, assertion_basis, basis_text, interpretation_state, content_hash, state, proposed_by_kind, rejection_reason, meta
+research_claim_evidence | outside | relation, note
+research_corpus | outside | key, title, description, status, meta
+research_corpus_member | outside | content_hash, note, meta
+research_corpus_version | outside | status, member_hashes, content_hash
+research_dedupe_cluster | outside | cluster_key
+research_dedupe_member | outside | matched_on
+research_dedupe_resolution | outside | resolution, rationale
+research_dedupe_run | outside | config, config_hash, created_by_kind
+research_diagnostic_decision | outside | decision, note
+research_evidence | outside | locator, selector, quote, content_hash, rights, meta
+research_evidence_snapshot | outside | manifest, content_hash, created_by_kind
+research_export | outside | bundle_manifest, bundle_hash, created_by_kind
+research_extraction_acceptance | outside | decision, note
+research_extraction_proposal | outside | schema_key, fields, spans, method, model, prompt_version, input_hash, created_by_kind, classification, alternatives, validation_issues
+research_field_provenance | outside | target_kind, field_path, presence, absence_reason, completeness, locator, note, created_by_kind
+research_guideline | outside | title, issuer, jurisdiction, authority_type, canonicity, meta
+research_import_batch | outside | source_system, created_by_kind
+research_import_record | outside | status, quarantine_reason, raw_payload, record_hash
+research_object | outside | title, description, meta, created_by_kind
+research_object_member | outside | role, note
+research_observation | outside | subject, field, value, content_hash, state, proposed_by_kind, rejection_reason, meta
+research_output | outside | claim_ids, observation_ids, analysis_run_ids, snapshot, snapshot_hash, template_name, template_content_hash, status, documents, artifact_hash, manifest, manifest_hash, created_by_kind, withdraw_reason
+research_pack | outside | key, name, description, definition
+research_profile | outside | key, name, description, status, meta
+research_profile_version | outside | definition, content_hash, status
+research_protocol | outside | key, title, description, status, meta
+research_protocol_version | outside | definition, content_hash, status
+research_rights_grant | outside | subject_kind, action, use_basis, territory, attribution, note
+research_screening_adjudication | outside | decision, reason_code, rationale
+research_screening_assignment | outside | stage, status
+research_screening_conflict | outside | stage, status, unblinding_reason
+research_screening_decision | outside | stage, decision, reason_code, rationale, decided_by_kind
+research_screening_policy | outside | status, validation_set, error_thresholds, monitoring, verification_policy
+research_screening_result | outside | flow, content_hash
+research_screening_score | outside | stage, scorer, rationale, features, proposed_by_kind
+research_search_run | outside | status, results, input_hash
+research_search_strategy | outside | name, databases, queries, hit_counts, notes
+research_source | outside | kind, title, authors, meta, rights, origin, content_hash, authority_level
+research_surveillance_check | outside | outcome, etag, last_modified, content_hash, previous_hash, detail, checked_by_kind
+research_terminology_mapping | outside | from_vocabulary, from_code, from_label, to_vocabulary, to_code, to_label, relation, method, notes, licence_class, display_class, from_system, from_release, to_system, to_release
+research_verification_run | outside | items, evidence_ids, evidence_set_hash, created_by_kind
+review_item | erased | dismiss_reason
+review_item | code | requested_by, state, dismissed_by
+revision | erased | content, content_hash
+revision | code | entity_type, label, status
+run | erased | error_message, external_ref, inputs
+run | code | status, error_class, release_hash, executor_kind, kind, scenario_keys
+run_annotation | erased | body, dismiss_reason
+run_annotation | code | state, resolution_ref
+run_context_call | erased | eligible_sources, eligible_memory, entries, missing
+run_context_call | code | action, prompt_ref, prompt_version, prompt_sha256, model_ref, policy, budget
+run_nudge | erased | message
+run_nudge | code | status
+run_step | erased | input, output, error, judge, pddl_state_before, pddl_state_after
+run_step | code | action, status, node_id, input_hash, output_hash, scenario_keys, prompt_sha256, model_ref
+run_step_gate | erased | reason
+run_step_gate | code | verdict, gate_ref
+runner_artefact | erased | name, sha256, content_type, object_key
+runner_run | erased | image, namespace, job_name, instruction, status, progress, result
+sales_contract | erased | title
+sales_contract | kept | sent_to
+sales_contract | code | currency, status
+sales_contract_acceptance | kept | accepted_by_kind, accepted_by_role, terms_snapshot, content_hash, note
+sales_document_template | outside | template_key, template_kind, title, body_template, content_hash
+sales_pipeline | outside | name, procedure_key, stages, status
+sales_proposal | erased | title
+sales_proposal | kept | sent_to
+sales_proposal | code | currency, status
+sales_proposal_acceptance | kept | accepted_by_kind, accepted_by_role, terms_snapshot, content_hash, note
+sales_proposal_line | outside | description
+sales_quote | kept | title, currency, content_hash
+sales_quote_line | kept | description
+sales_step | erased | evidence
+sales_step | code | stage, status, usage_subject
+sales_transition | erased | evidence
+sales_transition | code | process_key, step_action, step_gate, from_state, to_state
+schedule | outside | kind, cron, timezone, payload, name, catch_up_policy
+sdr_conversation_export | erased | content_hash, payload
+sdr_conversation_export | code | format
+sdr_handover | erased | note
+sdr_policy | outside | policy_key, allowed_channels, required_criteria
+sdr_qualification | erased | criteria, evidence
+sdr_qualification | code | band
+secret | outside | name, ciphertext, key_id, scope
+signup_approvals | separate | email, name, company, message, locale, source, intake_client, status, decided_by, decided_via, decider_actor, tenant_name, tenant_slug, steps, reject_repair, removal
+site_publish | outside | site, plan_sha, base, branch, commit_sha, pr_url, files
+slot_sync_outbox | outside | service, status, last_error, skip_reason
+slot_sync_outbox_history | outside | kind, detail
+slot_sync_state | outside | service, pushed_token_fpr, pushed_base_url, pushed_dialect, pushed_model
+source | outside | key, title, kind, media_type, origin, licence, verifier, extraction_state, extraction_error, meta
+source_of_truth_matrix | outside | concern, entity, system_of_record, consumer, note
+source_pack | outside | pack_key, status, meta
+source_passage | outside | locator, content, extract_state, review_state, meta
+stakeholder_profile | separate | name, concerns, sensitivities, importance, influence, interest, exposure, support_level, support_trend, engagement_target, benefits, disbenefits
+storyboard | outside | key, title, status, verbatim_items, approved_by, created_by
+storyboard_asset | outside | kind, key, name, description, storyboard_key
+storyboard_branch | outside | name, created_by
+storyboard_event | outside | storyboard_key, subject_kind, event_type, actor_id, detail
+storyboard_merge | outside | status, conflicting_panels, created_by
+storyboard_panel | outside | action_description, dialogue, vo_text, shot_number, shot_size, angle, movement, transition_out, characters, props, approved_by
+storyboard_panel_image | outside | prompt, content_type, created_by
+storyboard_scene | outside | title, synopsis
+storyboard_snapshot | outside | storyboard_key, name, payload, created_by
+storyboard_vo_line | outside | text, voice_pack
+strategic_theme | outside | key, name, description, status, meta
+strategy_artefact | outside | category, title, structure
+strategy_brand_fact | outside | brand_facts, provenance
+strategy_brand_fact_research | outside | relation
+strategy_brand_identity | outside | name, voice, visuals, narrative, perceived_value_index, status
+strategy_claim | outside | text, source_ref, status
+strategy_claim_research | outside | relation
+strategy_set | outside | subject, title, positioning, icp, personas, messaging
+surface_action_nonce | outside | surface_id, component_id, nonce
+task | erased | name, blocker
+task | code | status
+task_list | erased | name
+team | outside | key, name, status, meta
+tenant | outside | slug, name, status, settings
+tenant_halt | outside | reason
+tenant_role_scope | outside | role, scope
+tenant_service_endpoint | outside | service, destination_url, settings, provider, api_format, model
+tool | outside | key, summary, input_schema, output_schema, effect, idempotency, redact, handler_action, status, destination, meta, verify, timeout_class, scope_echo
+tool_binding | outside | effect_ceiling, credential_alias, meta, tool_keys
+tool_call | erased | error_message, resume_token, input
+tool_call | code | tool_key, toolkit_key, input_hash, status, error_class
+tool_credential_health | outside | credential_alias, credential_source
+tool_drop_entry | outside | toolkit_key, probe_result, status, absence_result
+tool_promotion | outside | status, meta
+tool_request | outside | key, tool_key, toolkit_key, effect_class, justification, status, payload
+tool_source | outside | key, title, kind, base_url, auth_adapter, credential_alias, egress, status, meta
+toolkit | outside | key, title, service, auth_adapter, licence_app, owner, status, meta
+toolkit_probe | outside | toolkit_key, probe, detail
+trace_link | outside | from_type, to_type, kind, meta
+usage_event | outside | kind, subject
+value_stream | outside | key, name, status, meta
+value_stream_budget | outside | label, meta
+view_connection | outside | bendpoints, style
+view_object | outside | kind, bounds, style, label
+wbs_dependency | outside | kind, meta
+wbs_node | outside | kind, title, body, status, acceptance, evidence, meta
+webhook_subscription | outside | url, secret_ciphertext, events, excluded_events, secret_key_id
+work_package_memory | erased | kind, source, body, meta, supersedes_reason, client_key
+work_package_spec | erased | story_persona, story_action, story_benefit, feature, dor
+worker_heartbeat | outside | worker
+workflow | outside | key, title, status, definition

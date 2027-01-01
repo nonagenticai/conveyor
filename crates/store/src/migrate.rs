@@ -1317,6 +1317,9 @@ mod tests {
                 // be removed; rows from before 0281 stay usable
                 // (0345_campaign_anchor_guard.sql; renumbered from 0340).
                 (345, "campaign anchor guard".to_owned()),
+                // conveyor#4773: erase one website prospect's personal data on request
+                // (0349_lead_erasure.sql; 0346-0348 belong to other lanes).
+                (349, "lead erasure".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

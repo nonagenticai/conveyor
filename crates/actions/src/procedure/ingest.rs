@@ -2226,6 +2226,7 @@ fn ingest_job_ctx(tenant: TenantId, actor_id: Uuid, actor_kind: &str) -> Handler
         policy: Default::default(),
         channel: None,
         surface: None,
+        engine: true,
         pool: None,
         request_id: None,
         depth: 0,

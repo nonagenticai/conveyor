@@ -653,7 +653,6 @@ async fn approval_gated_send_no_transport() {
         0
     );
 
-    // Lift the suppression: the approved send calls the existing email.send once per recipient.
     sqlx::query(
         "DELETE FROM email_suppression WHERE tenant_id = $1 AND address = 'bob@example.com'",
     )
@@ -661,6 +660,33 @@ async fn approval_gated_send_no_transport() {
     .execute(&pg.super_pool)
     .await
     .expect("delete suppression");
+
+    // So is a person who was erased on request (#4773), and the refusal does not name them.
+    support::remember_erased(&pg, seeded.tenant, "Bob@Example.com").await;
+    let (status, refused) = running
+        .invoke(
+            "content.newsletter_send",
+            TOKEN,
+            input.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "erased recipient refused: {refused}");
+    assert_eq!(refused["type"], json!("recipient_suppressed"));
+    assert!(!refused.to_string().contains("bob@"), "{refused}");
+    assert!(
+        seen.lock().expect("seen").is_empty(),
+        "no network call for an erased recipient"
+    );
+    sqlx::query("DELETE FROM erased_address_fingerprint")
+        .execute(&pg.super_pool)
+        .await
+        .expect("forget the erased address");
+
+    // Without either, the approved send calls the existing email.send once per recipient.
+    let repeat = input.clone();
     let (status, sent) = running
         .invoke("content.newsletter_send", TOKEN, input, None, None, None)
         .await;
@@ -734,6 +760,34 @@ async fn approval_gated_send_no_transport() {
             .iter()
             .all(|(kind, _, quantity)| kind == "email_send" && *quantity == 1)
     );
+
+    // #4773: the audit trail and the events never name a recipient, and the id that stands for one
+    // is the same when the send is repeated, so nobody gets the issue twice.
+    let request_ids: Vec<String> = sqlx::query_scalar(
+        "SELECT DISTINCT request_id FROM audit_event
+          WHERE request_id LIKE 'content.newsletter_send:%' ORDER BY request_id",
+    )
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the request ids");
+    assert_eq!(request_ids.len(), 2, "{request_ids:?}");
+    assert!(
+        request_ids.iter().all(|id| !id.contains('@')),
+        "{request_ids:?}"
+    );
+    let events: String = sqlx::query_scalar(
+        "SELECT coalesce(string_agg(payload::text, ' '), '') FROM event
+          WHERE type LIKE '%newsletter%'",
+    )
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the newsletter events");
+    assert!(!events.contains("@example.com"), "{events}");
+    let (status, again) = running
+        .invoke("content.newsletter_send", TOKEN, repeat, None, None, None)
+        .await;
+    assert_eq!(status, 200, "a repeated send: {again}");
+    assert_eq!(seen.lock().expect("seen").len(), 2, "no second message");
 
     // No new transport and no bulk/automatic send action exists for the channel.
     let names: Vec<&str> = conveyor_actions::registry::registry()

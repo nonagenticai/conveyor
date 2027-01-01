@@ -1073,6 +1073,25 @@ async fn wve_3_3_send_honours_email_send_and_suppression() {
         seen.lock().expect("stub lock").is_empty(),
         "a suppressed recipient makes no transport call"
     );
+    // So is a person who was erased on request (#4773).
+    support::remember_erased(&pg, seeded.tenant, "erased@example.test").await;
+    let (status, refused) = call(
+        &running,
+        "proposal.send",
+        TOKEN,
+        json!({"proposal_id": proposal_id, "to": "Erased@Example.Test"}),
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "recipient_suppressed",
+        "{refused}"
+    );
+    assert!(
+        seen.lock().expect("stub lock").is_empty(),
+        "nothing is sent"
+    );
 
     // The approved proposal sends through email.send and records the send linkage.
     let (status, sent) = call(

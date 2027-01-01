@@ -277,6 +277,7 @@ REPOSP3.1` fails when a code variable is missing here or a row is incomplete.
 | `CONVEYOR_DEPLOYED_DIGEST` | Serving image digest injected by the deployment | — | no |
 | `CONVEYOR_DESIGN_PACK_ROOT` | Git-synced design-pack root the committed issue-registry fallback reads before the image site root | — (image root) | no |
 | `CONVEYOR_DEV_AUTH` | Development bearer auth dev:<login>; refused outside development APP_ENV | false | no |
+| `CONVEYOR_ERASURE_FINGERPRINT_KEY` | Base64 32-byte key that recognises erased prospects; keep older keys after a comma; erasure is refused without it | — (erasure refused) | no |
 | `CONVEYOR_EXTERNAL_ASR_URL` | Transcription host base URL when the tenant has no service_endpoint row | — (transcription refuses 503) | no |
 | `CONVEYOR_EXTERNAL_CODING_URL` | Coding service base URL for coding_jobs calls | — (coding calls refuse 503) | no |
 | `CONVEYOR_EXTERNAL_TTS_URL` | Speech host base URL when the tenant has no service_endpoint row | — (speech refuses 503) | no |

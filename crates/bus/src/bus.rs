@@ -579,6 +579,68 @@ impl Bus {
             })
             .unwrap_or_default())
     }
+
+    /// Delete every entry of a stream that `erased` names, and return how many went (#4773).
+    ///
+    /// `erased` reads the entry's `envelope`, or the `raw` text of an entry that was never a valid
+    /// envelope. The stream is read in pages up to the entry that was newest at the start, so a
+    /// busy stream cannot keep this running.
+    pub async fn delete_matching(
+        &self,
+        stream: &str,
+        erased: impl Fn(&str) -> bool + Send,
+    ) -> Result<u64, BusError> {
+        let mut conn = self.conn.clone();
+        let newest: StreamRangeReply = redis::cmd("XREVRANGE")
+            .arg(stream)
+            .arg("+")
+            .arg("-")
+            .arg("COUNT")
+            .arg(1)
+            .query_async(&mut conn)
+            .await?;
+        let Some(end) = newest.ids.first().map(|entry| entry.id.clone()) else {
+            return Ok(0);
+        };
+        let mut start = "-".to_owned();
+        let mut deleted = 0;
+        loop {
+            let page: StreamRangeReply = redis::cmd("XRANGE")
+                .arg(stream)
+                .arg(&start)
+                .arg(&end)
+                .arg("COUNT")
+                .arg(PENDING_PAGE)
+                .query_async(&mut conn)
+                .await?;
+            let Some(last) = page.ids.last().map(|entry| entry.id.clone()) else {
+                return Ok(deleted);
+            };
+            let gone: Vec<&str> = page
+                .ids
+                .iter()
+                .filter(|entry| {
+                    ["envelope", "raw"]
+                        .iter()
+                        .filter_map(|field| entry.get::<String>(field))
+                        .any(|text| erased(&text))
+                })
+                .map(|entry| entry.id.as_str())
+                .collect();
+            if !gone.is_empty() {
+                let count: u64 = redis::cmd("XDEL")
+                    .arg(stream)
+                    .arg(&gone)
+                    .query_async(&mut conn)
+                    .await?;
+                deleted += count;
+            }
+            if last == end {
+                return Ok(deleted);
+            }
+            start = format!("({last}");
+        }
+    }
 }
 
 /// The idempotency marker key of one source entry's dead letter.

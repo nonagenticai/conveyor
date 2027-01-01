@@ -75,10 +75,13 @@ pub const MEMORY_RECORDED: &str = "memory.recorded";
 /// A capability's knowledge binding changed (`capabilities.bind_knowledge`).
 pub const KNOWLEDGE_BOUND: &str = "knowledge.bound";
 
+/// A prospect's data was erased on request (`lead.erase`); ids only.
+pub const LEAD_ERASED: &str = "lead.erased";
+
 /// Every event type a webhook subscription may name. S05's board emitters plus the slices
 /// that append their own outbox types (S19's eval events); the vocabulary is the register,
 /// so `list.changed` or a `project.*` spelling cannot be stored.
-pub const S05_EVENT_TYPES: [&str; 31] = [
+pub const S05_EVENT_TYPES: [&str; 32] = [
     CARD_CREATED,
     CARD_UPDATED,
     CARD_MOVED,
@@ -110,6 +113,7 @@ pub const S05_EVENT_TYPES: [&str; 31] = [
     MEMORY_RECORDED,
     KNOWLEDGE_BOUND,
     CARD_LEDGER_APPENDED,
+    LEAD_ERASED,
 ];
 
 /// One board event, ready to append.

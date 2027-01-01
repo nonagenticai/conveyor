@@ -63,7 +63,7 @@ async fn start_graph_stub() -> (Seen, String) {
     (seen, format!("http://{addr}"))
 }
 
-async fn seed_sender(
+pub async fn seed_sender(
     pg: &support::Pg,
     seeded: &support::Seeded,
     api_base: &str,

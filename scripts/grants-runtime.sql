@@ -196,7 +196,10 @@ BEGIN
         -- append-only facts.
         'research_object', 'research_object_member',
         -- R20-K of the research capability (0289): a surveillance check is an append-only fact.
-        'research_surveillance_check'
+        'research_surveillance_check',
+        -- #4773 (0349): an erasure's receipt, its plan and the fingerprint of an erased address are
+        -- append-only facts; `lead_erasure_apply_locked` alone marks the receipt as applied.
+        'lead_erasure', 'lead_erasure_item', 'erased_address_fingerprint'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(

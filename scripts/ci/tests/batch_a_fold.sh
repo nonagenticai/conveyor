@@ -61,6 +61,7 @@ expected = {
     "0340_lead_held_enquiry.sql",
     "0342_lead_held_enquiry_expiry.sql",
     "0345_campaign_anchor_guard.sql",
+    "0349_lead_erasure.sql",
 }
 files = sorted(p.name for p in mig.glob("*.sql"))
 versions = [int(name[:4]) for name in files]
@@ -74,10 +75,10 @@ for old in ("0332_surface_action_nonce.sql", "0333_portfolio_recommendation_trut
             "0336_capability_agent_timeout_bound_1560.sql"):
     if old in files:
         problems.append(f"old-numbered migration still present: {old}")
-if files and max(versions) != 345:
-    problems.append(f"highest migration version is {max(versions)}, expected 345")
-if len(files) != 336:
-    problems.append(f"expected 336 migration files, found {len(files)}")
+if files and max(versions) != 349:
+    problems.append(f"highest migration version is {max(versions)}, expected 349")
+if len(files) != 337:
+    problems.append(f"expected 337 migration files, found {len(files)}")
 migrate = (root / "crates/store/src/migrate.rs").read_text()
 for version, name in (
     (332, "wbs dependency"), (333, "surface action nonce"),
@@ -85,13 +86,13 @@ for version, name in (
     (336, "slot sync replay"), (337, "capability agent timeout bound 1560"),
     (338, "run started by"), (340, "lead held enquiry"),
     (342, "lead held enquiry expiry"),
-    (345, "campaign anchor guard"),
+    (345, "campaign anchor guard"), (349, "lead erasure"),
 ):
     if not re.search(rf'\(\s*{version},\s*"{re.escape(name)}"', migrate):
         problems.append(f"migrate.rs lacks ({version}, {name!r})")
 readme = (root / "migrations/README.md").read_text()
-if "0345_campaign_anchor_guard.sql" not in readme or "0347" not in readme:
-    problems.append("migrations/README.md does not name the tail and next free 0347")
+if "0345_campaign_anchor_guard.sql" not in readme or "0350" not in readme:
+    problems.append("migrations/README.md does not name the tail and next free 0350")
 folded = [
     "apps/web/tests/surface_action_caps.rs",
     "crates/actions/src/service_endpoint/attribution.rs",
@@ -119,16 +120,16 @@ for path in list(root.glob("crates/**/*.rs")) + list(root.glob("scripts/**/*.sh"
         problems.append(f"conflict marker in {path.relative_to(root)}")
 actions = json.loads((root / "docs/design/data/actions.json").read_text())["actions"]
 families = {name.split(".", 1)[0] for name in actions}
-if len(actions) != 1550 or len(families) != 224:
-    problems.append(f"actions.json is {len(actions)} actions / {len(families)} families, expected 1550 / 224")
+if len(actions) != 1552 or len(families) != 224:
+    problems.append(f"actions.json is {len(actions)} actions / {len(families)} families, expected 1552 / 224")
 registry = (root / "crates/actions/tests/registry.rs").read_text()
-if 'const EXPECTED: [&str; 1550] = [' not in registry:
-    problems.append("registry.rs EXPECTED count is not 1550")
+if 'const EXPECTED: [&str; 1552] = [' not in registry:
+    problems.append("registry.rs EXPECTED count is not 1552")
 if 'assert_eq!((internal, external), (1445, 105));' not in registry:
     problems.append("registry.rs internal/external split is not 1445/105")
 api = (root / "crates/api/src/lib.rs").read_text()
-if "registry.len(),\n            1550," not in api:
-    problems.append("crates/api/src/lib.rs registry count is not 1550")
+if "registry.len(),\n            1552," not in api:
+    problems.append("crates/api/src/lib.rs registry count is not 1552")
 if problems:
     for problem in problems:
         print("batch_a_fold:", problem, file=sys.stderr)
@@ -212,15 +213,15 @@ def manifest(count):
         "x-action-count": count,
     }
 expected = hashlib.sha256(
-    json.dumps(manifest(1550), sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    json.dumps(manifest(1552), sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 ).hexdigest()
 lock = json.loads((root / "served-spec.lock.json").read_text())["operations"]
 if lock.get("GET /api/actions") != expected:
-    print("batch_a_fold: served-spec.lock GET /api/actions does not hold the 1,550-action hash", file=sys.stderr)
+    print("batch_a_fold: served-spec.lock GET /api/actions does not hold the 1,552-action hash", file=sys.stderr)
     sys.exit(1)
 claims = json.loads((root / "docs/evidence/claims.json").read_text())
-if len(claims.get("rows", [])) != 4002:
-    print(f"batch_a_fold: claims ledger has {len(claims.get('rows', []))} rows, expected 4002", file=sys.stderr)
+if len(claims.get("rows", [])) != 4004:
+    print(f"batch_a_fold: claims ledger has {len(claims.get('rows', []))} rows, expected 4004", file=sys.stderr)
     sys.exit(1)
 rows = {row["id"]: row for row in claims["rows"]}
 for action in ("authoring.promote_source", "tenant_services.slot_sync_list",

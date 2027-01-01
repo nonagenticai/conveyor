@@ -166,6 +166,7 @@ pub mod jobs;
 pub mod kata;
 // T8 (SPEC_V2 §7.6, §10.3, §10.4, §12 T8, D36; issue #79): the lesson lifecycle — independent
 // evidence, a person's review and promotion to a governed-asset source draft.
+pub mod lead_erasure;
 pub mod lead_handover;
 pub mod lesson;
 // conveyor#2784 (C2/H2): the master entity register, source-of-truth matrix and identity crosswalk.
@@ -346,6 +347,7 @@ pub mod search;
 pub mod secret;
 pub mod seed;
 pub mod sequence;
+pub mod suppression;
 // Session 23 (2026-12-22 local build-out): artifact_type chart extent validation.
 pub mod artifact_type_extent;
 // Session 23: pricing quotes/templates/acceptance, campaign performance, discovery, QC read,

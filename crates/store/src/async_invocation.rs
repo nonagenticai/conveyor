@@ -136,11 +136,31 @@ pub async fn read(
     Ok(row)
 }
 
-/// Delete every invocation past its TTL. Returns how many went.
-pub async fn sweep(pool: &PgPool) -> Result<u64, sqlx::Error> {
-    let deleted = sqlx::query("DELETE FROM async_invocation WHERE expires_at <= now()")
-        .execute(pool)
+/// Delete this tenant's invocations past their TTL, batched. Returns how many went.
+///
+/// The `idempotency.sweep` job runs it. The rows hold complete replies, so what a caller was told
+/// about a person stays no longer than the 24 hours it is promised for.
+pub async fn sweep(pool: &PgPool, tenant: TenantId, batch: i64) -> Result<u64, sqlx::Error> {
+    let batch = batch.max(1);
+    let mut total = 0u64;
+    loop {
+        let mut tx = begin_scoped(pool, tenant).await?;
+        let deleted = sqlx::query(
+            "DELETE FROM async_invocation
+              WHERE tenant_id = $1 AND id IN (
+                    SELECT id FROM async_invocation
+                     WHERE tenant_id = $1 AND expires_at <= now()
+                     LIMIT $2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(batch)
+        .execute(&mut *tx)
         .await?
         .rows_affected();
-    Ok(deleted)
+        tx.commit().await?;
+        total += deleted;
+        if deleted < batch as u64 {
+            return Ok(total);
+        }
+    }
 }

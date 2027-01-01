@@ -526,6 +526,7 @@ fn handler_ctx(tenant: TenantId, app_key: &str) -> HandlerCtx {
         policy: Default::default(),
         channel: None,
         surface: None,
+        engine: true,
         pool: None,
         request_id: None,
         depth: 0,

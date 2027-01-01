@@ -172,6 +172,16 @@ async fn approvals_decide(
     if let Some(reference) = delegation {
         via["delegation_ref"] = serde_json::Value::String(reference.to_string());
     }
+    // A step of a run, an agent's tool call, the operator command or the chat assistant decides in
+    // a person's name here, not the person. A gate that only a person may decide reads this.
+    if ctx.engine
+        || ctx
+            .usage
+            .as_ref()
+            .is_some_and(|usage| usage.caller_kind != conveyor_domain::inference::CallerKind::Other)
+    {
+        via["automated"] = serde_json::Value::Bool(true);
+    }
     // #2181: the row's decision column carries the quorum value (rework stores as the rejection
     // it resolves to, delegate as the approval it counts towards); `via.decision` keeps the
     // exact choice the panel offered, so the audit never loses it.

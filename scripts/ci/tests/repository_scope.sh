@@ -284,6 +284,7 @@ def config_variable_names() -> set[str]:
     names |= {
         "REDIS_URL",
         "CONVEYOR_SECRET_KEK",
+        "CONVEYOR_ERASURE_FINGERPRINT_KEY",
         "CONVEYOR_EXTERNAL_CODING_URL",
         "CONVEYOR_EXTERNAL_TTS_URL",
         "CONVEYOR_EXTERNAL_ASR_URL",

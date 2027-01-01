@@ -12187,6 +12187,108 @@
       "definition": "SHA-256 checksum of an enquiry's address, source and content, used to recognise an identical resend.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "erased_address_fingerprint",
+      "definition": "The `erased_address_fingerprint` table holds the keyed fingerprint of each erased address, so that the person is not contacted again (#4773).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "address_fingerprint",
+      "definition": "Keyed hash of an erased address.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "fingerprint_key_id",
+      "definition": "Identifier of the key that made an address fingerprint.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "erasure_id",
+      "definition": "Identifier of an erasure receipt.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "lead_erasure",
+      "definition": "The `lead_erasure` table holds one receipt per approved erasure of a prospect, as ids, counts and times (#4773).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "erasure_subject",
+      "definition": "Card or held enquiry an erasure was asked for.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "erasure_plan_code",
+      "definition": "SHA-256 code of the exact rows an erasure erases and keeps.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "erasure_executor",
+      "definition": "Person who ran an approved erasure.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "erasure_counts",
+      "definition": "Rows erased per place.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "erasure_kept",
+      "definition": "Ids of the rows an erasure kept, per place.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "lead_erasure_followup",
+      "definition": "The `lead_erasure_followup` table holds the work outside the database that follows an erasure (#4773).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "erasure_followup_ref",
+      "definition": "Reference to a copy outside the database.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "done_at",
+      "definition": "Time a piece of work was done.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "lead_erasure_item",
+      "definition": "The `lead_erasure_item` table holds the approved plan of an erasure: which row in which place is erased or kept (#4773).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "erasure_place",
+      "definition": "Table or store that held a prospect's data.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "erasure_row_id",
+      "definition": "Identifier of a row an erasure planned for.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "erasure_outcome",
+      "definition": "Whether an erasure erases or keeps a row.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     }
   ],
   "external_stores": [
@@ -37704,6 +37806,98 @@
       ]
     },
     {
+      "table": "erased_address_fingerprint",
+      "context": "work",
+      "created_in": "0349_lead_erasure.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The `erased_address_fingerprint` table holds the keyed fingerprint of each erased address, so that the person is not contacted again (#4773).",
+      "glossary_term": "erased_address_fingerprint",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "lead_erasure",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "primary key",
+            "references lead_erasure(tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "fingerprint",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (fingerprint ~ '^[0-9a-f]{64}$')",
+            "primary key"
+          ],
+          "definition": "Keyed hash of the address; it cannot be read back.",
+          "glossary_term": "address_fingerprint",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "key_id",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (key_id ~ '^[0-9a-f]{16}$')"
+          ],
+          "definition": "Which fingerprint key made it.",
+          "glossary_term": "fingerprint_key_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "erasure_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references lead_erasure(tenant_id, id)"
+          ],
+          "definition": "The erasure this row belongs to.",
+          "glossary_term": "erasure_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the row was written.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
       "table": "erp_commitment",
       "context": "delivery",
       "created_in": "0243_erp_register.sql",
@@ -51780,6 +51974,401 @@
           ],
           "definition": "The held enquiry this capture was released from.",
           "glossary_term": "held_enquiry_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "lead_erasure",
+      "context": "work",
+      "created_in": "0349_lead_erasure.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The `lead_erasure` table holds one receipt per approved erasure of a prospect, as ids, counts and times (#4773).",
+      "glossary_term": "lead_erasure",
+      "owner": "conveyor-work-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references approval(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, approval_id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, plan_code)"
+          ],
+          "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "subject_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "The card or held enquiry the erasure was asked for.",
+          "glossary_term": "erasure_subject",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "plan_code",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (plan_code ~ '^[0-9a-f]{64}$')",
+            "unique (tenant_id, plan_code)"
+          ],
+          "definition": "SHA-256 code of the plan that was approved.",
+          "glossary_term": "erasure_plan_code",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references approval(tenant_id, id)",
+            "unique (tenant_id, approval_id)"
+          ],
+          "definition": "The second person's approval, which is used once.",
+          "glossary_term": "approval_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "executed_by",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "The administrator who ran the erasure.",
+          "glossary_term": "erasure_executor",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "erased",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(erased) = 'object')"
+          ],
+          "definition": "How many rows were erased, per place.",
+          "glossary_term": "erasure_counts",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "kept",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(kept) = 'object')"
+          ],
+          "definition": "The ids of the rows that were kept, per place.",
+          "glossary_term": "erasure_kept",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the row was written.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "applied_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "When the erasure was applied; set once by its database function.",
+          "glossary_term": "applied_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "lead_erasure_followup",
+      "context": "work",
+      "created_in": "0349_lead_erasure.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `lead_erasure_followup` table holds the work outside the database that follows an erasure (#4773).",
+      "glossary_term": "lead_erasure_followup",
+      "owner": "conveyor-work-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "lead_erasure",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references lead_erasure(tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "erasure_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references lead_erasure(tenant_id, id)",
+            "unique (erasure_id, kind, ref)"
+          ],
+          "definition": "The erasure this row belongs to.",
+          "glossary_term": "erasure_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (kind IN ('file', 'knowledge', 'knowledge_document', 'event_stream', 'receipt_copy'))",
+            "unique (erasure_id, kind, ref)"
+          ],
+          "definition": "file, knowledge, knowledge_document, event_stream or receipt_copy.",
+          "glossary_term": "kind",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "ref",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(ref) <> '')",
+            "unique (erasure_id, kind, ref)"
+          ],
+          "definition": "Which file, knowledge source or stream entry; never a name or an address.",
+          "glossary_term": "erasure_followup_ref",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "default": "'open'",
+          "constraints": [
+            "check: ((state = 'done') = (done_at IS NOT NULL))",
+            "check: (state IN ('open', 'done'))"
+          ],
+          "definition": "open or done.",
+          "glossary_term": "state",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "done_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ((state = 'done') = (done_at IS NOT NULL))"
+          ],
+          "definition": "When the follow-up work was done.",
+          "glossary_term": "done_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the row was written.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "lead_erasure_item",
+      "context": "work",
+      "created_in": "0349_lead_erasure.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The `lead_erasure_item` table holds the approved plan of an erasure: which row in which place is erased or kept (#4773).",
+      "glossary_term": "lead_erasure_item",
+      "owner": "conveyor-work-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "lead_erasure",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references lead_erasure(tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "erasure_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "primary key",
+            "references lead_erasure(tenant_id, id)"
+          ],
+          "definition": "The erasure this row belongs to.",
+          "glossary_term": "erasure_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "place",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (place ~ '^[a-z][a-z_]{1,62}$')",
+            "primary key"
+          ],
+          "definition": "The table or store the row is in.",
+          "glossary_term": "erasure_place",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "row_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Identifier of the row in that place.",
+          "glossary_term": "erasure_row_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "outcome",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (outcome IN ('erase', 'keep'))"
+          ],
+          "definition": "erase or keep.",
+          "glossary_term": "erasure_outcome",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

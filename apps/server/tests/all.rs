@@ -70,6 +70,8 @@ mod jobs_kill;
 mod jobs_lease_two_workers;
 #[path = "keybind_gap_wave2_closures_tokens.rs"]
 mod keybind_gap_wave2_closures_tokens;
+#[path = "lead_erasure_finish.rs"]
+mod lead_erasure_finish;
 #[path = "lease_sweep.rs"]
 mod lease_sweep;
 #[path = "media_discovery_backfill.rs"]

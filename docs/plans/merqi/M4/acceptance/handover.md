@@ -52,11 +52,10 @@ Source: `docs/plans/merqi/M0/briefs/M4-marketing-capability.md` (M4.3) and
   field and not in `opportunity`. When the visitor gave no name, the address is also the card's name
   and so the lead's name. Change events, webhook jobs and stored replies hold it too, until the
   scheduled clean-up of old rows (`crates/store/src/prune.rs`).
-  **Removal:** the two erasures that exist, a dismissal and the 90-day expiry, work on a held
+  **Removal:** a dismissal and the 90-day expiry work on a held
   enquiry. That one has no card yet, so it never has a `lead` row either. Once an enquiry is a card,
-  nothing erases its address from `meta`, `lead_capture`, `lead_qualification`, `lead_handover` or
-  `lead`; a person can only delete the comment or rename the card. A suppressed address stays stored
-  and is refused for sending.
+  `lead.erase` erases the person from every place above, with the approval of a second person
+  (#4773, `../enquiry-limits.md`). An erased person is refused for sending like a suppressed address.
 - **The card decides who may be contacted, and where (#4769).** The `lead` row and the qualification
   are copies from an earlier moment. `sequence.enroll`, `sequence.run_step`, `messages.send` (for a
   lead card) and `content.newsletter_send` therefore share one check,

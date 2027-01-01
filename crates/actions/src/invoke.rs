@@ -363,6 +363,9 @@ pub struct HandlerCtx {
     /// separately from the machine [`Self::channel`] authority. It is attribution only: the
     /// call is authorized through the caller's role/policy.
     pub surface: Option<conveyor_auth::ChannelAuthority>,
+    /// The engine makes this call itself ([`Authority::Internal`]): a step of a run, a tool call
+    /// of an agent, the operator command. `actor_kind` may still name the person it acts for.
+    pub engine: bool,
     /// The serving pool, when the invocation came through the engine. A handler that must run
     /// another action through the real engine (a pre-commit side evaluation) uses this seam;
     /// direct/manual handler contexts carry `None`.
@@ -2856,6 +2859,7 @@ pub async fn invoke_with_timeout(
             Authority::Surface(authority) => Some(authority.clone()),
             Authority::Role | Authority::Channel(_) | Authority::Internal => None,
         },
+        engine: matches!(request.authority, Authority::Internal),
         pool: Some(pool.clone()),
         request_id: request.request_id.clone(),
         depth: request.depth,

@@ -2865,6 +2865,20 @@
       "surface": "lead.capture"
     },
     {
+      "disposition": "exempt",
+      "expires": "2027-03-30",
+      "reason": "administrator-only: an administrator erases a prospect over the API with a second person's approval (#4773); the walk has no data-protection room",
+      "signer": "conveyor#4773 delivery author",
+      "surface": "lead.erase"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-30",
+      "reason": "administrator-only: an administrator erases a prospect over the API with a second person's approval (#4773); the walk has no data-protection room",
+      "signer": "conveyor#4773 delivery author",
+      "surface": "lead.erasure_preview"
+    },
+    {
       "disposition": "plan",
       "expires": "2027-03-16",
       "reason": "manual sales handover is recorded on the card comment/meta and read through the action API (M4 Wave D D4, ruling 26); no new walk room is opened for it",

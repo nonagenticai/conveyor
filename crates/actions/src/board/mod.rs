@@ -61,6 +61,17 @@ pub(crate) fn store_error(error: sqlx::Error, action: &str) -> ActionError {
             format!("{action:?} would create a duplicate row in this tenant"),
         );
     }
+    if store::suppression::KeyUnavailable::is_in(&error) {
+        tracing::error!(action, "the erasure fingerprint key is not available");
+        return ActionError::new(
+            503,
+            "erasure_key_unavailable",
+            format!(
+                "{} is not configured, so an erased person cannot be recognised",
+                store::suppression::FINGERPRINT_KEY_ENV
+            ),
+        );
+    }
     tracing::error!(%error, action, "store failure");
     ActionError::internal()
 }

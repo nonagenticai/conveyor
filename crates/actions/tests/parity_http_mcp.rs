@@ -5693,6 +5693,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("jobs.retire", json!({}), None),
         plain("jobs.update", json!({}), None),
         plain("lead.capture", json!({}), None),
+        plain("lead.erase", json!({}), None),
+        plain("lead.erasure_preview", json!({}), None),
         plain("lead.handover", json!({}), None),
         plain("lead.handover_get", json!({}), None),
         plain("lead.handover_list", json!({}), None),

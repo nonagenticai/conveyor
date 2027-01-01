@@ -220,3 +220,52 @@ async fn a_broken_mirror_never_fails_a_publish() {
         .expect("XREADGROUP");
     assert_eq!(batch.entries.len(), 3);
 }
+
+/// @verify=LEADERASE.16
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn only_the_named_entries_leave_a_stream() {
+    let bus = bus().await;
+    let stream = format!("erase-test:{}", Uuid::now_v7());
+    let client = redis::Client::open(url().await).expect("a client");
+    let mut conn = client
+        .get_multiplexed_async_connection()
+        .await
+        .expect("connect");
+    // More than one page, with an entry that never was an envelope.
+    for number in 0..1200 {
+        let text = if number % 400 == 7 {
+            "erase me"
+        } else {
+            "keep me"
+        };
+        let field = if number == 7 { "raw" } else { "envelope" };
+        let _: String = redis::cmd("XADD")
+            .arg(&stream)
+            .arg("*")
+            .arg(field)
+            .arg(text)
+            .query_async(&mut conn)
+            .await
+            .expect("add an entry");
+    }
+    let gone = bus
+        .delete_matching(&stream, |text| text.contains("erase"))
+        .await
+        .expect("delete");
+    assert_eq!(gone, 3);
+    let left: u64 = redis::cmd("XLEN")
+        .arg(&stream)
+        .query_async(&mut conn)
+        .await
+        .expect("count");
+    assert_eq!(left, 1197);
+    let again = bus
+        .delete_matching(&stream, |text| text.contains("erase"))
+        .await;
+    assert_eq!(again.expect("a second time"), 0);
+    let _: u64 = redis::cmd("DEL")
+        .arg(&stream)
+        .query_async(&mut conn)
+        .await
+        .expect("remove the stream");
+}

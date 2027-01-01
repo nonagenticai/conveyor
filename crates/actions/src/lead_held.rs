@@ -847,6 +847,32 @@ pub async fn expire_held_tx(tx: &mut PgConnection, tenant: TenantId) -> Result<u
     Ok(expired)
 }
 
+/// Dismiss the named enquiries as part of an approved erasure (#4773). The caller holds the intake
+/// lock.
+pub(crate) async fn dismiss_for_erasure_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    decided_by: Uuid,
+    ids: &[Uuid],
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE lead_held_enquiry
+            SET status = 'dismissed', decided_by = $3, decided_at = now(),
+                address = NULL, content = NULL, content_sha256 = NULL
+          WHERE tenant_id = $1 AND id = ANY($2) AND status = 'held'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(ids)
+    .bind(decided_by)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query("DELETE FROM idempotency_key WHERE tenant_id = $1 AND scope = 'lead.held_list'")
+        .bind(tenant.as_uuid())
+        .execute(&mut *tx)
+        .await?;
+    Ok(())
+}
+
 /// Delete the stored replies of `lead.held_list`: a list read with an idempotency key (the copilot
 /// always sends one) is kept for replay with the addresses and messages in it. The caller holds
 /// the intake lock, which makes every such copy visible here.

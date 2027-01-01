@@ -2026,6 +2026,25 @@ pub async fn record_decision_tx(
     {
         return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });
     }
+    // #4773: an erasure cannot be undone. A person other than the requester decides it, in the
+    // application itself; no policy, delegation or autonomy setting changes that.
+    if gate == crate::lead_erasure::GATE {
+        if requester_is_approver {
+            return Err(ApprovalStoreError::Illegal(
+                ApprovalError::RequesterCannotDecide,
+            ));
+        }
+        if !crate::lead_erasure::is_persons_decision_tx(
+            &mut *conn,
+            decision.approver_id,
+            decider_kind(decision.decided_by_kind),
+            decision.via.as_ref(),
+        )
+        .await?
+        {
+            return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });
+        }
+    }
     let approval = row.into_approval(prior)?;
     let required = approval.required_decisions;
     let next = if card_done_advisory {
@@ -2214,6 +2233,9 @@ pub async fn record_meeting_decisions_tx(
     // `approvals.decide` is the only one.
     if row.kind == "development" {
         return Err(ApprovalStoreError::DevelopmentGateMeetingUnsupported);
+    }
+    if row.gate == crate::lead_erasure::GATE {
+        return Err(ApprovalStoreError::HumanOnlyGate { gate: row.gate });
     }
     for seat in rows {
         sqlx::query(

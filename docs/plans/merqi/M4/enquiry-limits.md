@@ -25,8 +25,9 @@ newest earlier card from that address. A person decides whether they belong toge
 
 A lead card that is qualified becomes a `crm_lead`: the same card, with its reference and message
 (`acceptance/handover.md`). After its handover to a named owner it can become a sales opportunity.
-The handover stores the address once more, in the typed `lead` row. Nothing erases the stored address
-of an enquiry that became a card; the dismissal and the expiry below only reach held enquiries.
+The handover stores the address once more, in the typed `lead` row. The dismissal and the expiry below
+only reach held enquiries. `lead.erase` erases a person whose enquiry became a card (#4773, see "Erasing
+a person on request").
 
 A name is one line: line breaks and control characters become a space, so a name cannot imitate
 another field.
@@ -149,6 +150,31 @@ no-date notice otherwise, so switching the variable changes the screen without a
 A restored dump brings back enquiries that were erased after it was made. The job erases them again
 at its next run, or after a new notice if the dump is from before their notice. A dismissal made
 after the dump is lost: that enquiry waits for a decision again.
+
+**Erasing a person on request (#4773).**
+
+1. An administrator runs `lead.erasure_preview` with the id of the card or held enquiry. It shows
+   what is erased, what stays and what cannot be reached, and a plan code. Open the listed cards:
+   addresses are not verified, so they may belong to somebody else.
+2. Ask for an approval (`approvals.request` with gate and action `lead.erase` and its input). An agent
+   may do steps 1 and 2.
+3. Another person approves it, signed in to the application. Nothing else counts: not an agent, a
+   service account, a delegation, a rule, a meeting, the chat assistant, a chat channel or a policy.
+4. The administrator runs `lead.erase` with the plan code and the approval. All of it happens or
+   nothing. `erasure_plan_changed` means that something was added since: start again.
+5. Read the receipt again later with `lead.erasure_preview`. It lists files and copies that are still
+   open, and what a person must do elsewhere.
+
+- **Kept:** sent proposals and contracts, quotes, acceptances, contracts and invoices, records of
+  decisions, and the audit trail.
+- **Not contacted again:** the address is replaced by a fingerprint made with
+  `CONVEYOR_ERASURE_FINGERPRINT_KEY`. Without that key nobody can be erased, and no mail is sent for a
+  tenant that has fingerprints. To replace the key, put the new one first and keep the old one after
+  a comma; the address is gone, so an old fingerprint cannot be made again.
+- **After restoring a backup** the data of people erased since is back, and so is the right to
+  contact them. Before the service opens again, compare the receipt copies in object storage
+  (`lead-erasures/<tenant>/<receipt>.json`, ids and times only) with the table `lead_erasure`, and erase
+  every `subject_id` that is missing there, each with a new approval.
 
 **Rollback of #4618.** Its migration widens one constraint and adds one nullable column, so the
 previous release can serve the same database (`backward_compatible: true`).

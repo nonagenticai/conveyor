@@ -2615,6 +2615,9 @@ pub fn strip_transport(mut body: Value) -> Value {
 /// The environment variable the fixtures service reads.
 pub const STUB_ENV: &str = "CONVEYOR_EXTERNAL_FIXTURES_URL";
 
+/// 32 bytes of 7: a key for tests only.
+pub const TEST_FINGERPRINT_KEY: &str = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=";
+
 /// The test KEK: 32 zero bytes, base64. Not a secret — it exists so the sealing path runs in tests.
 pub const TEST_KEK: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 
@@ -2626,6 +2629,7 @@ pub const TEST_KEK: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 /// same key scheme as S3, without requiring a MinIO image this box cannot pull.
 pub fn init_s09_env() {
     set_env("CONVEYOR_SECRET_KEK", TEST_KEK);
+    set_env("CONVEYOR_ERASURE_FINGERPRINT_KEY", TEST_FINGERPRINT_KEY);
     // Every integration test's Postgres stub is loopback, and the service, webhook, media-ingest
     // and blog-verify policies all share this destination-guard hatch, compiled only into
     // test/local (debug) builds. Tests that prove the strict refusal unset it after `Pg::fresh`.
@@ -2633,6 +2637,22 @@ pub fn init_s09_env() {
     if std::env::var("CONVEYOR_S3_ENDPOINT").is_err() {
         set_env("CONVEYOR_S3_BACKEND", "memory");
     }
+}
+
+/// Remember an address as erased on request, without the erasure that normally does it (#4773).
+pub async fn remember_erased(pg: &Pg, tenant: TenantId, address: &str) {
+    let print = conveyor_store::suppression::keyring()
+        .and_then(|keys| keys.current(tenant, address))
+        .expect("the test fingerprint key");
+    let mut tx = pg.super_pool.begin().await.expect("begin");
+    sqlx::query("SET LOCAL session_replication_role = replica")
+        .execute(&mut *tx)
+        .await
+        .expect("no foreign keys for this row");
+    conveyor_store::suppression::remember_tx(&mut tx, tenant, Uuid::now_v7(), &print)
+        .await
+        .expect("remember the address");
+    tx.commit().await.expect("commit");
 }
 
 /// Register a tenant service destination row pointing at a test stub.

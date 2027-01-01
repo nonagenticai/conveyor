@@ -442,22 +442,15 @@ async fn email_send(
             .map(str::to_owned),
     };
 
-    let suppressed: Option<String> = sqlx::query_scalar(
-        "SELECT reason FROM email_suppression WHERE tenant_id = $1 AND address = $2",
-    )
-    .bind(ctx.tenant.as_uuid())
-    .bind(&to)
-    .fetch_optional(&mut *tx)
-    .await
-    .map_err(|error| {
-        tracing::error!(%error, action, "email.send: check suppression");
-        ActionError::internal()
-    })?;
+    // `email_suppression` and the people erased on request (#4773).
+    let suppressed = store::suppression::reason_tx(&mut *tx, ctx.tenant, &to)
+        .await
+        .map_err(|error| crate::board::store_error(error, action))?;
     if let Some(reason) = suppressed {
         return Err(ActionError::new(
             422,
             "recipient_suppressed",
-            format!("{to} is on the tenant's suppression list ({reason}); message not sent"),
+            format!("the recipient may not be contacted ({reason}); message not sent"),
         ));
     }
 

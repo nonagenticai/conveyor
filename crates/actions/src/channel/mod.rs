@@ -145,7 +145,7 @@ pub const MACHINE_DENIED_RESOURCES: [&str; 14] = [
 
 /// Actions closed to every machine for a reason the scope rule cannot express: the held-out
 /// reads declare `evals:read`, and opening an eval sign-off gate is kept a person's act too.
-pub const MACHINE_DENIED_ACTIONS: [&str; 6] = [
+pub const MACHINE_DENIED_ACTIONS: [&str; 7] = [
     // A held-out read and an eval sign-off gate are a person's.
     "eval_results.get",
     "eval_runs.export",
@@ -156,6 +156,9 @@ pub const MACHINE_DENIED_ACTIONS: [&str; 6] = [
     // by it what to release or erase.
     "lead.held_list",
     "lead.held_decide",
+    // Erasing a person's data cannot be undone (#4773): one person runs it, another one approves.
+    // An agent may be granted the preview, which holds record ids and counts only.
+    "lead.erase",
 ];
 
 /// The scopes whose presence makes an action a person's act (CONTRACT §20, D36). Granted to a

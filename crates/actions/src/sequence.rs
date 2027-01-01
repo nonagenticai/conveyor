@@ -1270,10 +1270,7 @@ async fn sequence_run_step(
             let error = ActionError::new(
                 422,
                 "recipient_suppressed",
-                format!(
-                    "{recipient} or the enrolled address is on the tenant's suppression list; \
-                     step refused and nothing sent"
-                ),
+                "the lead may not be contacted (suppression list); step refused and nothing sent",
             );
             return Err(refuse_step(&ctx, sequence.id, enrollment.id, &step, error).await);
         }

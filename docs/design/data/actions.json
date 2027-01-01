@@ -752,6 +752,8 @@
     "laya_configs.create",
     "laya_configs.list",
     "lead.capture",
+    "lead.erase",
+    "lead.erasure_preview",
     "lead.handover",
     "lead.handover_get",
     "lead.handover_list",

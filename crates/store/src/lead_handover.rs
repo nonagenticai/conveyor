@@ -283,21 +283,15 @@ pub async fn lead_contact_tx(
     }))
 }
 
-/// Whether a normalised address is on the tenant's suppression list.
+/// Whether a normalised address may not be contacted ([`crate::suppression::reason_tx`]).
 pub async fn is_suppressed_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     address: &str,
 ) -> Result<bool, sqlx::Error> {
-    sqlx::query_scalar(
-        "SELECT EXISTS(
-            SELECT 1 FROM email_suppression WHERE tenant_id = $1 AND address = $2
-         )",
-    )
-    .bind(tenant.as_uuid())
-    .bind(address)
-    .fetch_one(&mut *conn)
-    .await
+    Ok(crate::suppression::reason_tx(conn, tenant, address)
+        .await?
+        .is_some())
 }
 
 /// Whether a user is an active member of this tenant.

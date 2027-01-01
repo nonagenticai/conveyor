@@ -726,6 +726,29 @@ async fn seq_2_suppressed_email_is_refused_recorded_and_never_sent() {
     .await
     .expect("read enrollment state");
     assert_eq!(state, ("active".to_owned(), 0));
+
+    // A person who was erased on request (#4773) is refused the same way.
+    sqlx::query("DELETE FROM email_suppression")
+        .execute(&pg.super_pool)
+        .await
+        .expect("lift the suppression");
+    support::remember_erased(&pg, seeded.tenant, "suppressed@example.com").await;
+    let refused = call(
+        &pg,
+        &seeded,
+        "sequence.run_step",
+        json!({"enrollment_id": enrollment_id}),
+    )
+    .await
+    .expect_err("erased recipient");
+    assert_eq!(
+        (refused.status, refused.code),
+        (422, "recipient_suppressed")
+    );
+    assert!(
+        seen.lock().expect("stub lock").is_empty(),
+        "nothing is sent"
+    );
 }
 
 /// @verify=SEQ.2
