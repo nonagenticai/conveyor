@@ -25,6 +25,7 @@ use conveyor_inference_router::billing::{
 use conveyor_inference_router::catalog::{Catalog, Protocol};
 use conveyor_inference_router::config::{Config, GateMode};
 use conveyor_inference_router::metering::{CostEvent, CostSink, NoopCostSink};
+use conveyor_inference_router::paid_calls::{CALLS_PER_LICENCE, PaidCalls};
 use conveyor_inference_router::platform_model::PlatformModel;
 use conveyor_inference_router::policy::PolicyStore;
 use conveyor_inference_router::provider::{self, BoxFuture};
@@ -42,6 +43,8 @@ const TOKEN_B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const TENANT: &str = "00000000-0000-4000-8000-0000000000a1";
 const LICENSE_A: &str = "00000000-0000-4000-8000-0000000000c1";
 const LICENSE_B: &str = "00000000-0000-4000-8000-0000000000c2";
+/// Longer than any test takes.
+const LONG: Duration = Duration::from_secs(300);
 
 /// The upstream model each stub provider received.
 type Seen = Arc<Mutex<Vec<String>>>;
@@ -257,9 +260,56 @@ impl BudgetGate for RecordingGate {
     }
 }
 
+/// A gate that lets every paid call through, after a while.
+struct SlowGate {
+    after: Duration,
+    asked: std::sync::atomic::AtomicUsize,
+}
+
+impl SlowGate {
+    fn after(after: Duration) -> Self {
+        Self {
+            after,
+            asked: Default::default(),
+        }
+    }
+
+    fn asked(&self) -> bool {
+        self.asked.load(std::sync::atomic::Ordering::SeqCst) > 0
+    }
+}
+
+impl BudgetGate for SlowGate {
+    fn reserve<'a>(&'a self, _: &'a str, _: i64) -> BoxFuture<'a, GateDecision> {
+        unreachable!("a paid call")
+    }
+
+    fn reserve_paid<'a>(
+        &'a self,
+        _: &'a str,
+        _: i64,
+        _: PaidScope<'a>,
+    ) -> BoxFuture<'a, GateDecision> {
+        Box::pin(async {
+            self.asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            tokio::time::sleep(self.after).await;
+            GateDecision {
+                reason: GateReason::Ok,
+                reservation_id: Some("00000000-0000-4000-8000-0000000000d1".to_owned()),
+                remaining_tokens: Some(1000),
+                cap_tokens: Some(5000),
+            }
+        })
+    }
+}
+
 /// The four tiers on four providers, as in `tier_routing.rs`. Every provider also answers to the
 /// alias `house` and sits in the default chain, so a local request has a paid provider to spill to.
 fn catalog(fleet: &Fleet) -> Catalog {
+    Catalog::from_yaml(&catalog_yaml(fleet)).expect("tier catalog")
+}
+
+fn catalog_yaml(fleet: &Fleet) -> String {
     let paid = fleet.paid_enabled;
     let large_options = fleet.large_options;
     // An alias is only shared while two enabled providers declare it.
@@ -284,7 +334,7 @@ fn catalog(fleet: &Fleet) -> Catalog {
         ),
         None => (String::new(), ""),
     };
-    Catalog::from_yaml(&format!(
+    format!(
         r#"
 providers:
   - name: small-host
@@ -333,8 +383,7 @@ shared_aliases: [{shared}]
 default_chain: [pgx-local, vendor-flash, vendor-pro{chained}]
 "#,
         fleet.small.address, fleet.medium.address, fleet.large.address, fleet.extra_large.address
-    ))
-    .expect("tier catalog")
+    )
 }
 
 /// The setting that makes paid tiers need the add-on.
@@ -352,6 +401,8 @@ struct Fleet {
     /// More catalog lines for the `large` provider.
     large_options: &'static str,
     slot_wait: Duration,
+    /// What a later policy hop must have left of the time to be tried.
+    min_hop: Duration,
     /// A database, for the call ledger and the tenant policies.
     pool: Option<sqlx::PgPool>,
 }
@@ -367,6 +418,7 @@ impl Fleet {
             commercial: None,
             large_options: "",
             slot_wait: Duration::from_millis(50),
+            min_hop: Duration::from_secs(60),
             pool: None,
         }
     }
@@ -398,7 +450,13 @@ impl Fleet {
             _ => settings.get(key).map(|value| (*value).to_owned()),
         })
         .expect("config");
-        let router = RouterService::new(catalog(self), self.slot_wait).expect("router");
+        let router = RouterService::with_chain_budget(
+            catalog(self),
+            self.slot_wait,
+            Some(Duration::from_secs(300)),
+            self.min_hop,
+        )
+        .expect("router");
         let admin = Arc::new(AdminVerifier::from_config(&config, Arc::new(SlotJwks)));
         let deps = AppDeps {
             budget,
@@ -2226,23 +2284,42 @@ async fn start_failing_provider(fails: Fails) -> Stub {
 /// shared budget every failure still books zero.
 #[tokio::test]
 async fn a_paid_failure_the_provider_may_charge_for_is_booked_at_an_estimate() {
-    let licences = two_licences().await;
-    for (fails, charged) in [
+    check_failures(&[
         (Fails::TimesOut, true),
         (Fails::Breaks, true),
         (Fails::AnswersNonsense, true),
-        (Fails::Status(408), true),
         (Fails::Status(500), true),
-        (Fails::Status(502), true),
-        (Fails::Status(503), true),
-        (Fails::Status(504), true),
-        (Fails::Status(524), true),
         (Fails::Status(400), false),
         (Fails::Status(401), false),
         (Fails::Status(422), false),
         (Fails::Status(429), false),
         (Fails::Unreachable, false),
-    ] {
+    ])
+    .await;
+}
+
+macro_rules! charged_status {
+    ($($name:ident: $status:literal,)*) => {$(
+        #[tokio::test]
+        async fn $name() {
+            check_failures(&[(Fails::Status($status), true)]).await;
+        }
+    )*};
+}
+
+// One test for each status a gateway may send after the model worked.
+charged_status! {
+    a_paid_408_is_booked_at_an_estimate: 408,
+    a_paid_502_is_booked_at_an_estimate: 502,
+    a_paid_503_is_booked_at_an_estimate: 503,
+    a_paid_504_is_booked_at_an_estimate: 504,
+    a_paid_524_is_booked_at_an_estimate: 524,
+}
+
+/// Make a paid and a shared call, streamed and not, to a provider that fails each of these ways.
+async fn check_failures(failures: &[(Fails, bool)]) {
+    let licences = two_licences().await;
+    for &(fails, charged) in failures {
         for settings in [vec![REQUIRED], vec![]] {
             for stream in [true, false] {
                 let case = format!("{fails:?} settings={settings:?} stream={stream}");
@@ -2347,15 +2424,28 @@ async fn a_caller_that_left_gets_no_second_paid_call() {
     }
 }
 
-/// Every paid call that was let in runs to its end and is booked at the provider's own figures,
-/// however many its licence left behind. While that is the limit or more, the licence's next paid
-/// call is refused before billing or a provider hears of it. Another tenant's licence and the local
-/// models notice nothing, and every event spends the add-on of the licence that made the call.
-#[tokio::test]
-async fn a_licence_with_too_many_abandoned_paid_calls_gets_no_new_one() {
-    use conveyor_inference_router::paid_calls::ABANDONED_PER_LICENCE;
+/// The value of one counter series in the scrape.
+async fn counted(series: &str) -> f64 {
+    let response = conveyor_inference_router::metrics::metrics().await;
+    let bytes = axum::body::to_bytes(response.into_body(), 1 << 24)
+        .await
+        .expect("metrics");
+    String::from_utf8_lossy(&bytes)
+        .lines()
+        .filter_map(|line| line.strip_prefix(series))
+        .filter_map(|value| value.trim().parse::<f64>().ok())
+        .sum()
+}
 
+/// A licence has only so many paid calls open on a replica, whether their callers wait or left.
+/// Of more that arrive at the same moment exactly the free places are let in; the rest is refused
+/// before billing or a provider hears of it, in either protocol, and is told when to come back.
+/// Another licence and the local models notice nothing, and every call that was let in is booked
+/// at its provider's own figures.
+#[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+async fn a_licence_gets_no_more_paid_calls_at_once_than_its_limit() {
     const OTHER_TENANT: &str = "00000000-0000-4000-8000-0000000000a2";
+    const TOO_MANY: usize = 24;
     let payload = |tenant, licence| {
         licence_payload(
             tenant,
@@ -2364,47 +2454,91 @@ async fn a_licence_with_too_many_abandoned_paid_calls_gets_no_new_one() {
             json!([paid_addon(5000, 1000, true)]),
         )
     };
+    // Building it installs the recorder.
+    let _ = conveyor_inference_router::metrics::router();
     let licences = start_licences(vec![
         (TOKEN_A.to_owned(), payload(TENANT, LICENSE_A)),
         (TOKEN_B.to_owned(), payload(OTHER_TENANT, LICENSE_B)),
     ])
     .await;
     let mut fleet = Fleet::start().await;
-    fleet.large = start_late_provider(Duration::from_secs(3), true).await;
+    fleet.large = start_late_provider(Duration::from_secs(6), true).await;
     let cost = Arc::new(CostWire::default());
     let gate = Arc::new(RecordingGate::new());
     let state = fleet.state_with(licences, gate.clone(), cost.clone(), &[REQUIRED]);
-    let tasks = state.stream_tasks();
-    let dialled = |calls: usize| fleet.large.models().len() == calls;
-    let left = ABANDONED_PER_LICENCE + 1;
+    let by_limit = "inference_router_requests_unrouted_total{reason=\"paid_limit\"}";
+    let counted_before = counted(by_limit).await;
 
-    // One short of the limit still lets a call in.
-    for call in 1..ABANDONED_PER_LICENCE {
-        hang_up_when(&state, false, || dialled(call)).await;
+    let together = Arc::new(tokio::sync::Barrier::new(CALLS_PER_LICENCE + TOO_MANY));
+    let (answer, mut answers) = tokio::sync::mpsc::unbounded_channel();
+    let calls: Vec<_> = (0..CALLS_PER_LICENCE + TOO_MANY)
+        .map(|_| {
+            let (state, together, answer) = (state.clone(), together.clone(), answer.clone());
+            tokio::spawn(async move {
+                together.wait().await;
+                let response = call_large(&state, false).await;
+                let _ = answer.send((response.status(), response.headers().clone()));
+            })
+        })
+        .collect();
+    for _ in 0..TOO_MANY {
+        let (status, headers) = answers.recv().await.expect("an answer");
+        assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+        assert_eq!(headers[CLASSIFICATION_HEADER], "too_many_paid_calls");
+        assert_eq!(headers["retry-after"], "60");
     }
-    // Two at once: both were let in before either was left.
-    let both = || dialled(left);
-    futures_util::future::join(
-        hang_up_when(&state, false, both),
-        hang_up_when(&state, false, both),
-    )
-    .await;
-    tokio::time::sleep(Duration::from_millis(100)).await;
-    assert_eq!(tasks.pending(), left);
-    assert!(cost.take().is_empty());
+    reached(|| fleet.large.models().len() == CALLS_PER_LICENCE).await;
+    assert_eq!(gate.paid_calls().len(), CALLS_PER_LICENCE);
+    assert_eq!(state.paid_calls().open_calls(LICENSE_A), CALLS_PER_LICENCE);
 
-    let reserved = gate.calls().len();
+    // Every caller leaves. The calls go on, so the places stay taken.
+    for call in calls {
+        call.abort();
+        let _ = call.await;
+    }
+    assert!(answers.try_recv().is_err());
     for stream in [false, true] {
         let refused = call_large(&state, stream).await;
         assert_eq!(refused.status(), StatusCode::TOO_MANY_REQUESTS);
-        assert!(refused.headers().contains_key("retry-after"));
+        let refused = conveyor_inference_router::router::router(state.clone())
+            .oneshot(
+                Request::post("/v1/messages")
+                    .header("content-type", "application/json")
+                    .header("x-api-key", TOKEN_A)
+                    .body(Body::from(
+                        json!({
+                            "model": "large",
+                            "max_tokens": 8,
+                            "messages": [{"role": "user", "content": "hi"}],
+                            "stream": stream
+                        })
+                        .to_string(),
+                    ))
+                    .expect("request"),
+            )
+            .await
+            .expect("router answers");
+        assert_eq!(refused.status(), StatusCode::TOO_MANY_REQUESTS);
         assert_eq!(
             refused.headers()[CLASSIFICATION_HEADER],
-            "too_many_abandoned_calls"
+            "too_many_paid_calls"
+        );
+        assert_eq!(refused.headers()["retry-after"], "60");
+        let bytes = axum::body::to_bytes(refused.into_body(), 1 << 20)
+            .await
+            .expect("body");
+        let body: Value = serde_json::from_slice(&bytes).expect("json");
+        assert_eq!(body["type"], "error");
+        assert_eq!(body["error"]["type"], "rate_limit_error");
+        let message = body["error"]["message"].as_str().expect("message");
+        assert!(
+            message.contains(&format!("{CALLS_PER_LICENCE} paid calls open")),
+            "{message}"
         );
     }
-    assert_eq!(gate.calls().len(), reserved);
-    assert!(dialled(left));
+    assert_eq!(gate.paid_calls().len(), CALLS_PER_LICENCE);
+    let refused = counted(by_limit).await - counted_before;
+    assert!((refused - (TOO_MANY + 4) as f64).abs() < 0.5, "{refused}");
 
     let local = ask(&state, TOKEN_A, "medium").await;
     assert_eq!(local.status, StatusCode::OK, "{}", local.text);
@@ -2413,17 +2547,23 @@ async fn a_licence_with_too_many_abandoned_paid_calls_gets_no_new_one() {
     assert_eq!(events.len(), 1);
     assert!(!events[0].contains_key("budget_scope"));
 
-    hang_up_as(&state, &caller(TOKEN_B), false, || dialled(left + 1)).await;
-    assert!(tasks.wait_idle(Duration::from_secs(10)).await);
+    hang_up_as(&state, &caller(TOKEN_B), false, || {
+        fleet.large.models().len() == CALLS_PER_LICENCE + 1
+    })
+    .await;
+    let tasks = state.stream_tasks();
+    assert!(tasks.wait_idle(Duration::from_secs(20)).await);
     let events = cost.take();
-    assert_eq!(events.len(), left + 1);
     for event in &events {
         assert_eq!(event["input_tokens"], "7");
         assert_eq!(event["output_tokens"], "3");
         assert!(!event["usage_extra"].contains("estimated"));
         assert_eq!(event["budget_scope"], "paid_only");
     }
-    for (tenant, licence, calls) in [(TENANT, LICENSE_A, left), (OTHER_TENANT, LICENSE_B, 1)] {
+    for (tenant, licence, calls) in [
+        (TENANT, LICENSE_A, CALLS_PER_LICENCE),
+        (OTHER_TENANT, LICENSE_B, 1),
+    ] {
         let own = events
             .iter()
             .filter(|event| event["license_id"] == licence && event["tenant_id"] == tenant);
@@ -2435,43 +2575,229 @@ async fn a_licence_with_too_many_abandoned_paid_calls_gets_no_new_one() {
     assert_eq!(served.status(), StatusCode::OK);
 }
 
+/// A paid call gives its place back however it ends: refused by billing, failed, answered, or left
+/// by its caller before, during or after the reserve.
+#[tokio::test]
+async fn a_paid_call_gives_its_place_back_however_it_ends() {
+    use futures_util::StreamExt;
+
+    let licences = two_licences().await;
+    let settings = [REQUIRED];
+    for stream in [false, true] {
+        for ends in ["refused", "failed", "answered", "left", "left mid-answer"] {
+            if ends == "left mid-answer" && !stream {
+                continue;
+            }
+            let case = format!("{ends} stream={stream}");
+            let mut fleet = Fleet::start().await;
+            fleet.large = match ends {
+                "failed" => start_failing_provider(Fails::Status(500)).await,
+                "left" => start_late_provider(Duration::from_millis(300), true).await,
+                "left mid-answer" => start_unending_provider(Duration::ZERO).await,
+                _ => start_late_provider(Duration::from_millis(50), true).await,
+            };
+            let gate = Arc::new(match ends {
+                "refused" => RecordingGate::exhausted(LICENSE_A),
+                _ => RecordingGate::new(),
+            });
+            let state = fleet.state_with(licences, gate, Arc::new(CostWire::default()), &settings);
+            let open = || state.paid_calls().open_calls(LICENSE_A);
+            match ends {
+                "left" => {
+                    hang_up_when(&state, stream, || {
+                        let dialled = !fleet.large.models().is_empty();
+                        assert!(!dialled || open() == 1, "{case}");
+                        dialled
+                    })
+                    .await;
+                }
+                "left mid-answer" => {
+                    let response = call_large(&state, stream).await;
+                    let mut frames = response.into_body().into_data_stream();
+                    frames.next().await.expect("a frame").expect("bytes");
+                    assert_eq!(open(), 1, "{case}");
+                }
+                _ => {
+                    let response = call_large(&state, stream).await;
+                    let answered = response.status() == StatusCode::OK;
+                    assert_eq!(answered, ends == "answered", "{case}");
+                    let _ = axum::body::to_bytes(response.into_body(), 1 << 20).await;
+                }
+            }
+            assert!(
+                state.stream_tasks().wait_idle(Duration::from_secs(5)).await,
+                "{case}"
+            );
+            reached(|| open() == 0).await;
+        }
+    }
+}
+
+/// A reserve that no attempt ever uses is given back by one event of 0 tokens that names it: when
+/// the route is refused after the reserve, and when the caller leaves or the router stops while
+/// billing is still asked. Billing held nothing for a call it refused, so that one sends none.
+#[tokio::test]
+async fn a_paid_reserve_without_an_attempt_is_given_back_once() {
+    let licences = two_licences().await;
+    for stream in [false, true] {
+        for ends in [
+            "unknown provider",
+            "caller leaves",
+            "router stops",
+            "over budget",
+        ] {
+            let case = format!("{ends} stream={stream}");
+            let fleet = Fleet::start().await;
+            let cost = Arc::new(CostWire::default());
+            let slow = Arc::new(SlowGate::after(Duration::from_millis(300)));
+            let gate: Arc<dyn BudgetGate> = match ends {
+                "over budget" => Arc::new(RecordingGate::exhausted(LICENSE_A)),
+                _ => slow.clone(),
+            };
+            let state = fleet.state_with(licences, gate, cost.clone(), &[REQUIRED]);
+            let mut headers = caller(TOKEN_A);
+            if ends == "unknown provider" {
+                headers.push(("x-provider", "ghost".to_owned()));
+            }
+            if ends == "caller leaves" {
+                hang_up_when(&state, stream, || slow.asked()).await;
+            } else {
+                let call = ask_ten_tokens(&state, &headers, stream);
+                let stop = async {
+                    if ends == "router stops" {
+                        reached(|| slow.asked()).await;
+                        state.paid_calls().close();
+                    }
+                };
+                let (answer, ()) = futures_util::future::join(call, stop).await;
+                let status = match ends {
+                    "unknown provider" => StatusCode::BAD_REQUEST,
+                    "router stops" => StatusCode::SERVICE_UNAVAILABLE,
+                    _ => StatusCode::TOO_MANY_REQUESTS,
+                };
+                assert_eq!(answer.status, status, "{case}: {}", answer.text);
+            }
+            reached(|| state.paid_calls().open_calls(LICENSE_A) == 0).await;
+            assert!(
+                state.stream_tasks().wait_idle(Duration::from_secs(5)).await,
+                "{case}"
+            );
+            assert!(fleet.large.models().is_empty(), "{case}");
+            let events = cost.take();
+            if ends == "over budget" {
+                assert!(events.is_empty(), "{case}: {events:?}");
+                continue;
+            }
+            assert_eq!(events.len(), 1, "{case}: {events:?}");
+            let event = &events[0];
+            assert_eq!(
+                event["reservation_id"], "00000000-0000-4000-8000-0000000000d1",
+                "{case}"
+            );
+            assert_eq!(event["budget_scope"], "paid_only", "{case}");
+            assert_eq!(event["license_id"], LICENSE_A, "{case}");
+            assert_eq!(event["tenant_id"], TENANT, "{case}");
+            assert_eq!(event["input_tokens"], "0", "{case}");
+            assert_eq!(event["output_tokens"], "0", "{case}");
+            assert_eq!(event["cost_usd"], "0.00000000", "{case}");
+        }
+    }
+}
+
+/// No provider attempt outlives its paid call, whatever the provider's own timeout is. The caller
+/// that still waits is told so, and what was generated until then is booked.
+#[tokio::test]
+async fn a_paid_call_that_takes_too_long_ends_with_a_clear_error() {
+    let licences = two_licences().await;
+    for (stream, delay, grace, output) in [
+        (false, Duration::from_secs(60), "0", "0"),
+        (true, Duration::from_secs(60), "0", "0"),
+        (true, Duration::from_secs(60), "100", "0"),
+        (true, Duration::ZERO, "0", "11"),
+    ] {
+        let case = format!("stream={stream} delay={delay:?} grace={grace}");
+        let mut fleet = Fleet::start().await;
+        fleet.large = start_unending_provider(delay).await;
+        let settings = [
+            REQUIRED,
+            ("INFERENCE_ROUTER_PROVIDER_SLOT_WAIT_TIMEOUT", "0.05"),
+            ("INFERENCE_ROUTER_STREAM_HEADERS_GRACE_MS", grace),
+        ];
+        let cost = Arc::new(CostWire::default());
+        let gate = Arc::new(RecordingGate::new());
+        let state = fleet
+            .state_with(licences, gate, cost.clone(), &settings)
+            .with_paid_calls(PaidCalls::with_limits(Duration::from_secs(1), LONG));
+        let answer = tokio::time::timeout(
+            Duration::from_secs(10),
+            ask_ten_tokens(&state, &caller(TOKEN_A), stream),
+        )
+        .await
+        .unwrap_or_else(|_| panic!("the call outlived its limit: {case}"));
+        assert!(
+            answer
+                .text
+                .contains("took longer than the router allows one to take"),
+            "{case}: {}",
+            answer.text
+        );
+        if answer.status == StatusCode::OK {
+            assert!(
+                output != "0" || grace != "0",
+                "{case}: the head was not due"
+            );
+            assert!(!answer.text.contains("[DONE]") || output == "0", "{case}");
+        } else {
+            assert_eq!(answer.status, StatusCode::GATEWAY_TIMEOUT, "{case}");
+            assert_eq!(
+                answer.classification.as_deref(),
+                Some("paid_call_out_of_time"),
+                "{case}"
+            );
+        }
+        assert!(
+            state.stream_tasks().wait_idle(Duration::from_secs(5)).await,
+            "{case}"
+        );
+        assert_eq!(
+            only_paid_event(&cost, &case),
+            figures("10", output, true),
+            "{case}"
+        );
+    }
+}
+
+async fn ask_ten_tokens(
+    state: &AppState,
+    headers: &[(&'static str, String)],
+    stream: bool,
+) -> Answer {
+    send(
+        state,
+        Method::POST,
+        "/api/chat/completions",
+        headers,
+        Some(large_body(stream)),
+    )
+    .await
+}
+
 /// Billing counts a hold from its reserve, and so does the life of an abandoned call: a slow
 /// reserve shortens it.
 #[tokio::test]
 async fn an_abandoned_call_lives_from_its_reserve() {
-    use conveyor_inference_router::paid_calls::PaidCalls;
-
-    /// Answers a paid reserve after a second and a half.
-    struct SlowGate;
-    impl BudgetGate for SlowGate {
-        fn reserve<'a>(&'a self, _: &'a str, _: i64) -> BoxFuture<'a, GateDecision> {
-            unreachable!("a paid call")
-        }
-        fn reserve_paid<'a>(
-            &'a self,
-            _: &'a str,
-            _: i64,
-            _: PaidScope<'a>,
-        ) -> BoxFuture<'a, GateDecision> {
-            Box::pin(async {
-                tokio::time::sleep(Duration::from_millis(1500)).await;
-                GateDecision {
-                    reason: GateReason::Ok,
-                    reservation_id: Some("00000000-0000-4000-8000-0000000000d1".to_owned()),
-                    remaining_tokens: Some(1000),
-                    cap_tokens: Some(5000),
-                }
-            })
-        }
-    }
-
     let licences = two_licences().await;
     let mut fleet = Fleet::start().await;
     fleet.large = start_late_provider(Duration::from_secs(60), true).await;
     let cost = Arc::new(CostWire::default());
     let state = fleet
-        .state_with(licences, Arc::new(SlowGate), cost.clone(), &[REQUIRED])
-        .with_paid_calls(PaidCalls::with_lifetime(Duration::from_millis(2500)));
+        .state_with(
+            licences,
+            Arc::new(SlowGate::after(Duration::from_millis(1500))),
+            cost.clone(),
+            &[REQUIRED],
+        )
+        .with_paid_calls(PaidCalls::with_limits(Duration::from_millis(2500), LONG));
     let asked = std::time::Instant::now();
     hang_up_when(&state, false, || !fleet.large.models().is_empty()).await;
     assert!(
@@ -2593,11 +2919,9 @@ async fn aborted_attempts(provider: &str) -> f64 {
 }
 
 /// A paid call that ends before its answer leaves what every other call leaves: one ledger row and
-/// one counted attempt. The row says whether the caller left or the router stopped.
+/// one counted attempt. The row says why the call ended.
 #[tokio::test]
 async fn a_stopped_paid_call_has_a_ledger_row_and_a_counted_attempt() {
-    use conveyor_inference_router::paid_calls::PaidCalls;
-
     // Building it installs the recorder.
     let _ = conveyor_inference_router::metrics::router();
     let licences = two_licences().await;
@@ -2613,7 +2937,7 @@ async fn a_stopped_paid_call_has_a_ledger_row_and_a_counted_attempt() {
             let gate = Arc::new(RecordingGate::new());
             let state = fleet
                 .state_with(licences, gate, cost.clone(), &[REQUIRED])
-                .with_paid_calls(PaidCalls::with_lifetime(Duration::from_secs(1)));
+                .with_paid_calls(PaidCalls::with_limits(LONG, Duration::from_secs(1)));
             let before = aborted_attempts("vendor-solo").await;
             let dialled = reached(|| !fleet.commercial.as_ref().expect("stub").models().is_empty());
             let call = call_model(&state, &headers, "solo-name", stream);
@@ -2640,7 +2964,13 @@ async fn a_stopped_paid_call_has_a_ledger_row_and_a_counted_attempt() {
                 .await
                 .expect("rows");
             assert_eq!(rows.len(), 1, "{case}");
-            let status = if router_stops { "503" } else { "499" };
+            // Nobody reads a stream whose caller left, so it ends then. A whole answer is waited
+            // for until the call's time is up.
+            let status = match (router_stops, stream) {
+                (true, _) => "503",
+                (false, true) => "499",
+                (false, false) => "504",
+            };
             assert_eq!(rows[0]["status"], status, "{case}");
             assert_eq!(rows[0]["tenant_id"], TENANT, "{case}");
             assert_eq!(rows[0]["licence_id"], LICENSE_A, "{case}");
@@ -2653,7 +2983,8 @@ async fn a_stopped_paid_call_has_a_ledger_row_and_a_counted_attempt() {
 }
 
 /// A tenant policy with two hops on one provider: each attempt is booked under its own hop, no hop
-/// follows once the caller left, and nothing of it reaches another budget.
+/// follows once the caller left, and nothing of it reaches another budget. The hops share the time
+/// of the call: one that is still working when it is up ends, and the caller is told.
 #[tokio::test]
 async fn a_policy_failover_books_each_paid_hop_as_its_own() {
     /// Refuses the first model with a 500 and never answers for the second.
@@ -2680,6 +3011,7 @@ async fn a_policy_failover_books_each_paid_hop_as_its_own() {
         seen: Arc::clone(&seen),
     };
     fleet.pool = Some(db.pool.clone());
+    fleet.min_hop = Duration::from_millis(10);
     let tenants = [
         (
             "00000000-0000-4000-8000-0000000000a3",
@@ -2757,11 +3089,7 @@ async fn a_policy_failover_books_each_paid_hop_as_its_own() {
                 cost.clone(),
                 &settings,
             )
-            .with_paid_calls(
-                conveyor_inference_router::paid_calls::PaidCalls::with_lifetime(
-                    Duration::from_secs(1),
-                ),
-            );
+            .with_paid_calls(PaidCalls::with_limits(LONG, Duration::from_secs(1)));
         hang_up_as(&state, &caller(TOKEN_A), stream, || {
             seen.lock().expect("seen").len() == 2
         })
@@ -2783,55 +3111,106 @@ async fn a_policy_failover_books_each_paid_hop_as_its_own() {
         tokio::time::sleep(Duration::from_millis(400)).await;
         assert_eq!(seen.lock().expect("seen").as_slice(), ["late-model"]);
         assert_eq!(hops(&cost.take()), [booked(0, "first")], "stream={stream}");
+
+        // The caller waits: the second hop gets what the first left of the time.
+        seen.lock().expect("seen").clear();
+        let state = fleet
+            .state_with(
+                licences,
+                Arc::new(RecordingGate::new()),
+                cost.clone(),
+                &settings,
+            )
+            .with_paid_calls(PaidCalls::with_limits(Duration::from_secs(1), LONG));
+        let asked = std::time::Instant::now();
+        let answer = tokio::time::timeout(
+            Duration::from_secs(10),
+            ask_ten_tokens(&state, &caller(TOKEN_B), stream),
+        )
+        .await
+        .expect("the hops end with the call");
+        assert!(asked.elapsed() < Duration::from_secs(3));
+        assert_eq!(
+            answer.status,
+            StatusCode::GATEWAY_TIMEOUT,
+            "{}",
+            answer.text
+        );
+        assert_eq!(
+            answer.classification.as_deref(),
+            Some("paid_call_out_of_time")
+        );
+        assert_eq!(
+            seen.lock().expect("seen").as_slice(),
+            ["late-model", "second-model"]
+        );
+        assert!(state.stream_tasks().wait_idle(Duration::from_secs(5)).await);
+        assert_eq!(
+            hops(&cost.take()),
+            [booked(0, "first"), booked(1, "failover_error")],
+            "stream={stream}"
+        );
     }
+}
+
+#[tokio::test]
+async fn an_anthropic_call_that_times_out_is_booked_at_an_estimate() {
+    check_anthropic(Fails::TimesOut, figures("10", "0", true)).await;
+}
+
+#[tokio::test]
+async fn an_anthropic_overload_is_booked_at_an_estimate() {
+    check_anthropic(Fails::Status(529), figures("10", "0", true)).await;
+}
+
+#[tokio::test]
+async fn an_anthropic_rate_limit_is_booked_at_zero() {
+    check_anthropic(Fails::Status(429), figures("0", "0", false)).await;
+}
+
+#[tokio::test]
+async fn an_unreachable_anthropic_provider_is_booked_at_zero() {
+    check_anthropic(Fails::Unreachable, figures("0", "0", false)).await;
 }
 
 /// The Anthropic protocol follows the same rule: an estimate when the provider had the call, zero
 /// when the connection was refused or the provider turned it down.
-#[tokio::test]
-async fn an_anthropic_provider_is_charged_by_the_same_rule() {
+async fn check_anthropic(fails: Fails, expected: (String, String, bool)) {
     let licences = two_licences().await;
-    for (fails, expected) in [
-        (Fails::TimesOut, figures("10", "0", true)),
-        (Fails::Status(529), figures("10", "0", true)),
-        (Fails::Status(429), figures("0", "0", false)),
-        (Fails::Unreachable, figures("0", "0", false)),
-    ] {
-        for stream in [false, true] {
-            let case = format!("{fails:?} stream={stream}");
-            let mut fleet = Fleet::start().await;
-            fleet.large = start_failing_provider(fails).await;
-            // The selection takes the time limit from the entry with a key for the same host.
-            fleet.large_options = "    timeout: 0.3\n    api_key_env: PAID_ADDON_TEST_NO_KEY\n";
-            let cost = Arc::new(CostWire::default());
-            let gate = Arc::new(RecordingGate::new());
-            let state = fleet.state_with(licences, gate, cost.clone(), &[REQUIRED]);
-            // A catalog entry speaks openai; the operator's selection brings this protocol in.
-            provider::allow_loopback_targets_for_tests();
-            let outcome = state.router().apply_platform_models(vec![PlatformModel {
-                tier: PaidTier::Large,
-                provider: "acme".to_owned(),
-                protocol: Protocol::Anthropic,
-                base_url: format!("http://{}/v1", fleet.large.address),
-                model: "acme-model".to_owned(),
-                api_key: Some("test-key".to_owned()),
-                cost_input_per_1m: 1.0,
-                cost_cached_input_per_1m: None,
-                cost_output_per_1m: 2.0,
-                usable: true,
-            }]);
-            assert!(matches!(outcome, ReloadOutcome::Applied { .. }), "{case}");
-            let response = call_large(&state, stream).await;
-            assert!(!response.status().is_success(), "{case}");
-            assert!(
-                state.stream_tasks().wait_idle(Duration::from_secs(5)).await,
-                "{case}"
-            );
-            let booked = only_paid_event_of("acme-large", &cost, &case);
-            assert_eq!(booked, expected, "{case}");
-            let dialled = usize::from(fails != Fails::Unreachable);
-            assert_eq!(fleet.large.models().len(), dialled, "{case}");
-        }
+    for stream in [false, true] {
+        let case = format!("{fails:?} stream={stream}");
+        let mut fleet = Fleet::start().await;
+        fleet.large = start_failing_provider(fails).await;
+        // The selection takes the time limit from the entry with a key for the same host.
+        fleet.large_options = "    timeout: 0.3\n    api_key_env: PAID_ADDON_TEST_NO_KEY\n";
+        let cost = Arc::new(CostWire::default());
+        let gate = Arc::new(RecordingGate::new());
+        let state = fleet.state_with(licences, gate, cost.clone(), &[REQUIRED]);
+        // A catalog entry speaks openai; the operator's selection brings this protocol in.
+        provider::allow_loopback_targets_for_tests();
+        let outcome = state.router().apply_platform_models(vec![PlatformModel {
+            tier: PaidTier::Large,
+            provider: "acme".to_owned(),
+            protocol: Protocol::Anthropic,
+            base_url: format!("http://{}/v1", fleet.large.address),
+            model: "acme-model".to_owned(),
+            api_key: Some("test-key".to_owned()),
+            cost_input_per_1m: 1.0,
+            cost_cached_input_per_1m: None,
+            cost_output_per_1m: 2.0,
+            usable: true,
+        }]);
+        assert!(matches!(outcome, ReloadOutcome::Applied { .. }), "{case}");
+        let response = call_large(&state, stream).await;
+        assert!(!response.status().is_success(), "{case}");
+        assert!(
+            state.stream_tasks().wait_idle(Duration::from_secs(5)).await,
+            "{case}"
+        );
+        let booked = only_paid_event_of("acme-large", &cost, &case);
+        assert_eq!(booked, expected, "{case}");
+        let dialled = usize::from(fails != Fails::Unreachable);
+        assert_eq!(fleet.large.models().len(), dialled, "{case}");
     }
 }
 
@@ -3024,4 +3403,136 @@ fn post_large(
         let status = response.status().as_u16();
         (status, response.text().await.unwrap_or_default())
     }
+}
+
+/// The built binary, stopped as a deployment stops it: after the configured drain the paid calls
+/// that are still open are booked in the ledger and on the cost stream, their callers are told,
+/// and the process ends by itself.
+#[tokio::test]
+async fn the_binary_books_its_open_paid_calls_on_sigterm() {
+    async fn reserve(Json(body): Json<Value>) -> Json<Value> {
+        Json(json!({"data": {
+            "allowed": true,
+            "scope": body["scope"],
+            "remaining_tokens": 1000,
+            "cap_tokens": 5000,
+            "reservation_id": "00000000-0000-4000-8000-0000000000d1"
+        }}))
+    }
+    let redis_url = std::env::var("REDIS_URL").expect("REDIS_URL names a Redis for this test");
+    let db = migrated().await;
+    let licences = two_licences().await;
+    let billing = serve(Router::new().route("/api/budget/reserve", post(reserve))).await;
+    let mut fleet = Fleet::start().await;
+    fleet.large = start_unending_provider(Duration::ZERO).await;
+    let run = uuid::Uuid::now_v7();
+    let providers = std::env::temp_dir().join(format!("router-{run}.yaml"));
+    std::fs::write(&providers, catalog_yaml(&fleet)).expect("the catalog file");
+    let costs = format!("test:costs:{run}");
+    let address = {
+        let free = std::net::TcpListener::bind("127.0.0.1:0").expect("a free port");
+        free.local_addr().expect("address").to_string()
+    };
+    let mut router = tokio::process::Command::new(env!("CARGO_BIN_EXE_conveyor-inference-router"))
+        .env_clear()
+        .env("BIND_ADDR", &address)
+        .env("INFERENCE_ROUTER_DATABASE_URL", &db.url)
+        .env("INFERENCE_ROUTER_PROVIDERS_CONFIG_PATH", &providers)
+        .env("INFERENCE_ROUTER_INTROSPECT_MODE", "enforce")
+        .env(
+            "INFERENCE_ROUTER_LICENSE_INTROSPECT_URL",
+            format!("http://{licences}/license/introspect"),
+        )
+        .env(
+            "INFERENCE_ROUTER_BUDGET_GATE_BILLING_BASE_URL",
+            format!("http://{billing}"),
+        )
+        .env("INFERENCE_ROUTER_BUDGET_GATE_TIMEOUT_SECONDS", "5")
+        .env("INFERENCE_ROUTER_METERING_REDIS_URL", &redis_url)
+        .env("INFERENCE_ROUTER_METERING_COSTS_ENABLED", "true")
+        .env("INFERENCE_ROUTER_METERING_COSTS_STREAM", &costs)
+        .env("INFERENCE_ROUTER_PAID_ADDON_REQUIRED", "true")
+        .env("INFERENCE_ROUTER_PAID_SHUTDOWN_DRAIN_SECONDS", "1")
+        // Its log would end up inside the test harness's own output.
+        .stdout(std::process::Stdio::null())
+        .kill_on_drop(true)
+        .spawn()
+        .expect("the binary starts");
+    let client = reqwest::Client::new();
+    let up = tokio::time::timeout(Duration::from_secs(30), async {
+        while client
+            .get(format!("http://{address}/health/live"))
+            .send()
+            .await
+            .is_err()
+        {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    });
+    up.await.expect("the binary serves");
+
+    let url = format!("http://{address}/api/chat/completions");
+    let buffered = tokio::spawn(post_large(&client, &url, false));
+    let streamed = tokio::spawn(post_large(&client, &url, true));
+    reached(|| fleet.large.models().len() == 2).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+
+    let stopped = std::time::Instant::now();
+    let signalled = tokio::process::Command::new("kill")
+        .args(["-TERM", &router.id().expect("it runs").to_string()])
+        .status()
+        .await
+        .expect("kill");
+    assert!(signalled.success());
+    let ended = tokio::time::timeout(Duration::from_secs(20), router.wait())
+        .await
+        .expect("the binary ends after its drain")
+        .expect("wait");
+    assert!(ended.success(), "{ended}");
+    assert!(stopped.elapsed() >= Duration::from_secs(1));
+    std::fs::remove_file(&providers).expect("remove the catalog file");
+
+    let (status, text) = buffered.await.expect("join");
+    assert_eq!(status, 503, "{text}");
+    assert!(text.contains("shutting down"), "{text}");
+    let (status, text) = streamed.await.expect("join");
+    assert_eq!(status, 200, "{text}");
+    assert!(text.contains("shutting down"), "{text}");
+
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM inference_call")
+        .fetch_one(&db.pool)
+        .await
+        .expect("rows");
+    assert_eq!(rows, 2);
+    let mut redis = redis::Client::open(redis_url)
+        .expect("redis url")
+        .get_multiplexed_async_connection()
+        .await
+        .expect("redis");
+    let events: redis::streams::StreamRangeReply = redis::cmd("XRANGE")
+        .arg(&costs)
+        .arg("-")
+        .arg("+")
+        .query_async(&mut redis)
+        .await
+        .expect("the cost stream");
+    let _: i64 = redis::cmd("DEL")
+        .arg(&costs)
+        .query_async(&mut redis)
+        .await
+        .expect("remove the cost stream");
+    let mut booked: Vec<_> = events
+        .ids
+        .iter()
+        .map(|event| {
+            let field = |name: &str| event.get::<String>(name).unwrap_or_default();
+            assert_eq!(field("budget_scope"), "paid_only");
+            assert_eq!(field("license_id"), LICENSE_A);
+            assert!(field("usage_extra").contains("\"estimated\":1"));
+            (field("input_tokens"), field("output_tokens"))
+        })
+        .collect();
+    booked.sort();
+    let tokens = |output: &str| ("10".to_owned(), output.to_owned());
+    assert_eq!(booked, [tokens("0"), tokens("11")]);
 }

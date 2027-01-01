@@ -69,23 +69,30 @@ There is no cross-replica limiter.
     an HTTP 408, and a connection that broke, before the first chunk of a stream or after it. Zero
     is booked only when it is certain that nothing ran: any other 4xx, a refused connection, and a
     call that never left the queue for a provider slot.
-  - A paid non-streaming call runs on after its caller left, to book the provider's figures. It
-    makes no further attempt. While 4 such calls of one licence run on a replica, that replica
-    refuses the licence's next paid call with a 429 `too_many_abandoned_calls` and a `Retry-After`,
-    before billing or a provider is asked. Calls that were already let in are not cut short. As a
-    last resort an abandoned call ends 590 seconds after its reserve; it is booked at the prompt
-    estimate, because nothing of an unfinished non-streaming answer is known.
-  - A paid call that ends before its answer has one ledger row, with status 499 when its caller left
-    and 503 when the router stopped, and counts as an `aborted` attempt. Once a stream's head went
-    out its row says `client_disconnect` in both cases.
+  - A licence has at most 16 paid calls open on a replica. The next one is refused with a 429
+    `too_many_paid_calls` and a `Retry-After` of at most 60 seconds, before billing or a provider is
+    asked; `/v1/messages` keeps both headers. The metrics count it as `paid_limit`, not as `budget`.
+  - A paid non-streaming call runs on after its caller left, to book the provider's figures, and
+    keeps its place until then. It makes no further attempt.
+  - All provider attempts of a paid call together end 580 seconds after its reserve, whatever the
+    provider's own timeout is, and a later hop gets only what is left. The caller gets a 504
+    `paid_call_out_of_time` or an error frame. As a last resort the call itself is cut short at 590
+    seconds. What is known by then is booked: the prompt, every attempt that had ended, and the
+    part of a stream that arrived. Nothing of an unfinished non-streaming answer is known.
+  - A paid call that ends before its answer has one ledger row: status 499 when its caller left, 503
+    when the router stopped and 504 when it ran out of time. An attempt that was cut short counts
+    as `aborted`, one that reached its own time limit as `error`. Once a stream's head went out its
+    row says `client_disconnect` when the router cut it.
   - A paid reserve asks billing for a 600 second hold, the longest billing accepts, whatever
-    `INFERENCE_ROUTER_BUDGET_GATE_RESERVE_TTL_SECONDS` says. A call whose caller keeps waiting
-    longer than that outlives its hold. A booking of 0 tokens does not release the hold in billing;
-    it lapses by itself.
+    `INFERENCE_ROUTER_BUDGET_GATE_RESERVE_TTL_SECONDS` says. No paid call outlives it. A call
+    that ends before any provider is tried sends one event of 0 tokens that names its reservation,
+    so that a billing service that releases on it frees the hold at once; another lets it lapse.
+    When billing's own answer never arrived, the router knows no reservation and the hold lapses.
   - At shutdown, paid calls whose caller left are ended and booked when the last connection closes.
-    Paid calls with a waiting caller get 840 seconds, then they are ended and booked and the caller
-    gets a 503 or an error frame. Keep `terminationGracePeriodSeconds` at 900 or more: a process
-    that is killed earlier books nothing.
+    Paid calls with a waiting caller get `INFERENCE_ROUTER_PAID_SHUTDOWN_DRAIN_SECONDS` (default
+    840), then they are ended and booked and the caller gets a 503 or an error frame. Keep
+    `terminationGracePeriodSeconds` at least 60 seconds above it: a process that is killed earlier
+    books nothing.
 - `INFERENCE_ROUTER_LAYA_MIN_TOP_PROBABILITY` and `INFERENCE_ROUTER_LAYA_MIN_MARGIN` (default 0)
   make the shadow classifier record an abstain (metric plus `abstain_*` in the shadow row's error
   field) instead of a level. Routing never reads Laya.

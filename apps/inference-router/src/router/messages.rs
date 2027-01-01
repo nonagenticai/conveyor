@@ -31,7 +31,7 @@ use std::time::Duration;
 use axum::Json;
 use axum::body::{Body, Bytes};
 use axum::extract::State;
-use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use futures_util::StreamExt;
 use serde::Deserialize;
@@ -43,6 +43,7 @@ use crate::contract::schemas::{
     ChatCompletionRequest, ChatCompletionResponse, ChatMessage, Role, ToolCall, ToolCallFunction,
     ToolFunctionSpec, ToolSpec,
 };
+use crate::routing::CLASSIFICATION_HEADER;
 use crate::state::AppState;
 
 /// The largest body this route accepts. Claude Code sends the whole conversation on every turn;
@@ -343,9 +344,12 @@ fn bearer_from_api_key(mut headers: HeaderMap) -> HeaderMap {
 }
 
 /// Put the upstream's own status and message inside the Anthropic error envelope, so the client
-/// prints the reason it already knows how to print instead of a parse failure.
+/// prints the reason it already knows how to print instead of a parse failure. The envelope has no
+/// place for the router's own reason or for how long to wait, so those stay the headers they were.
 async fn relay_error(response: Response) -> Response {
     let status = response.status();
+    let kept = [header::RETRY_AFTER.as_str(), CLASSIFICATION_HEADER]
+        .map(|name| (name, response.headers().get(name).cloned()));
     let bytes = axum::body::to_bytes(response.into_body(), MAX_BODY)
         .await
         .unwrap_or_default();
@@ -358,7 +362,13 @@ async fn relay_error(response: Response) -> Response {
             })
         })
         .unwrap_or_else(|| String::from_utf8_lossy(&bytes).trim().to_owned());
-    anthropic_error(status, error_type(status), &message)
+    let mut relayed = anthropic_error(status, error_type(status), &message);
+    for (name, value) in kept {
+        if let (Ok(name), Some(value)) = (HeaderName::try_from(name), value) {
+            relayed.headers_mut().insert(name, value);
+        }
+    }
+    relayed
 }
 
 fn anthropic_error(status: StatusCode, kind: &str, message: &str) -> Response {

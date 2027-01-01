@@ -104,6 +104,10 @@ pub struct Config {
     /// Otherwise a paid call spends the shared budget. It grants nothing: the tier's plan
     /// entitlement is required either way.
     pub paid_addon_required: bool,
+    /// `INFERENCE_ROUTER_PAID_SHUTDOWN_DRAIN_SECONDS` — how long open paid calls may go on after
+    /// the stop signal before they are ended and booked; default 840. The deployment's termination
+    /// grace period must be longer.
+    pub paid_shutdown_drain: std::time::Duration,
     /// `INFERENCE_ROUTER_POLICY_MODE` — `store` runs the store and admin API but routes globally.
     pub policy_mode: PolicyMode,
     /// `INFERENCE_ROUTER_POLICY_CACHE_TTL_SECONDS` — bounds staleness with the epoch poll.
@@ -444,6 +448,8 @@ pub enum ConfigError {
     InvalidBudgetGateMode(String),
     #[error("INFERENCE_ROUTER_PAID_ADDON_REQUIRED is not true or false: {0:?}")]
     InvalidPaidAddonRequired(String),
+    #[error("INFERENCE_ROUTER_PAID_SHUTDOWN_DRAIN_SECONDS is not a number of seconds: {0}")]
+    InvalidPaidShutdownDrain(String),
     #[error("INFERENCE_ROUTER_POLICY_MODE is not one of off/store/on: {0}")]
     InvalidPolicyMode(String),
     #[error("INFERENCE_ROUTER_ROUTE_HINT is not one of off/shadow/enforce: {0}")]
@@ -784,6 +790,16 @@ impl Config {
             Some(raw) if raw.eq_ignore_ascii_case("false") => false,
             Some(raw) => return Err(ConfigError::InvalidPaidAddonRequired(raw)),
         };
+
+        let paid_shutdown_drain =
+            match non_empty(lookup("INFERENCE_ROUTER_PAID_SHUTDOWN_DRAIN_SECONDS")) {
+                Some(raw) => raw
+                    .parse()
+                    .ok()
+                    .and_then(|seconds| std::time::Duration::try_from_secs_f64(seconds).ok())
+                    .ok_or(ConfigError::InvalidPaidShutdownDrain(raw))?,
+                None => crate::paid_calls::SHUTDOWN_DRAIN,
+            };
 
         let budget_gate_breaker_threshold: u32 =
             match non_empty(lookup("INFERENCE_ROUTER_BUDGET_GATE_BREAKER_THRESHOLD")) {
@@ -1261,6 +1277,7 @@ impl Config {
             budget_gate_breaker_threshold,
             budget_gate_breaker_cooldown_seconds,
             paid_addon_required,
+            paid_shutdown_drain,
             policy_mode,
             policy_cache_ttl_seconds,
             policy_epoch_poll_seconds,
@@ -1881,6 +1898,19 @@ mod tests {
                 error,
                 format!("INFERENCE_ROUTER_PAID_ADDON_REQUIRED is not true or false: {raw:?}")
             );
+        }
+    }
+
+    #[test]
+    fn the_paid_shutdown_drain_is_a_number_of_seconds() {
+        const KEY: &str = "INFERENCE_ROUTER_PAID_SHUTDOWN_DRAIN_SECONDS";
+        let drain = |raw| parse(&[(KEY, raw)]).map(|config| config.paid_shutdown_drain);
+        for (raw, seconds) in [("", 840), ("0", 0), ("1200", 1200)] {
+            let expected = std::time::Duration::from_secs(seconds);
+            assert_eq!(drain(raw).expect("parses"), expected, "{raw:?}");
+        }
+        for raw in ["soon", "-1", "inf", "NaN"] {
+            assert!(drain(raw).is_err(), "{raw}");
         }
     }
 

@@ -18,7 +18,7 @@
 //! That is correct, but it used to be *invisible*: over 7 days the router served 296 requests and
 //! made 257 attempts, and nothing in the scrape could see the ~39 that made none. Every
 //! zero-attempt ending now increments
-//! `inference_router_requests_unrouted_total{reason="budget|policy|route"}` (see
+//! `inference_router_requests_unrouted_total{reason="budget|paid_limit|policy|route"}` (see
 //! [`crate::metrics::record_unrouted`]), so "no cost event" is a stated, counted outcome rather
 //! than an unexplained absence.
 

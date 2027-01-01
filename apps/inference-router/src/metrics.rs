@@ -830,7 +830,7 @@ pub fn router() -> Router {
 /// Measured 2026-12-06 over 7 days: `requests_received_total` 296 vs `provider_attempts_total` 257
 /// — about 39 requests (13%) made no attempt at all, and nothing in the scrape could see them.
 /// They owe no cost event (the contract in `metering.rs` is one event per provider ATTEMPT), so
-/// this family is their only record. `reason` is a closed three-value set, never a caller header.
+/// this family is their only record. `reason` is a closed four-value set, never a caller header.
 pub fn record_unrouted(reason: &'static str) {
     counter!("inference_router_requests_unrouted_total", "reason" => reason).increment(1);
 }
@@ -891,8 +891,8 @@ pub fn record_provider_attempt_duration(
 
 /// Observe the router's pre-dispatch stage (parse, policy, budget, route) on a completion.
 ///
-/// `path` is `buffered` or `stream`; `outcome` is `admitted`, `policy_refused` or
-/// `budget_refused`.
+/// `path` is `buffered` or `stream`; `outcome` is `admitted`, `policy_refused`, `access_refused`,
+/// `budget_refused` or `paid_limit_refused`.
 pub fn record_router_pre_dispatch(path: &str, outcome: &str, elapsed: Duration) {
     histogram!(
         "inference_router_router_pre_dispatch_seconds",

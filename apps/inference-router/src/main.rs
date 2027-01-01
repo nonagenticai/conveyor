@@ -326,6 +326,7 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
     );
     let laya_cancel = laya_workers.cancel_handle();
     let stream_tasks = state.stream_tasks();
+    let paid_shutdown_drain = state.config().paid_shutdown_drain;
     let listener = tokio::net::TcpListener::bind(state.config().bind).await?;
     // Connect info is what /api/whoami rate-limits on: the CLIENT HOST, never the token.
     // SIGTERM cancels the Laya background loops IMMEDIATELY, concurrently with the HTTP server's
@@ -338,7 +339,7 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
             shutdown_signal().await;
             laya_cancel.cancel();
         },
-        conveyor_inference_router::paid_calls::SHUTDOWN_DRAIN,
+        paid_shutdown_drain,
     )
     .await;
     // Stop the Laya background loops and let them release their leases before the pool drains.

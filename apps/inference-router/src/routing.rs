@@ -285,6 +285,14 @@ impl Refusal {
         self
     }
 
+    /// The reason the caller is given in the classification header.
+    pub fn classification(&self) -> Option<&str> {
+        self.headers
+            .iter()
+            .find(|(name, _)| *name == CLASSIFICATION_HEADER)
+            .map(|(_, value)| value.as_str())
+    }
+
     /// Log this refusal once, carrying what an operator needs and never the request body.
     ///
     /// `attempt` is the last failed provider attempt, when there was one: it names the provider
@@ -293,10 +301,7 @@ impl Refusal {
     pub fn log(&self, model: &str, tenant: Option<&str>, attempt: Option<&ProviderAttempt>) {
         let failure = attempt.and_then(|attempt| attempt.failure.as_ref());
         let classification = self
-            .headers
-            .iter()
-            .find(|(name, _)| *name == CLASSIFICATION_HEADER)
-            .map(|(_, value)| value.as_str())
+            .classification()
             .or_else(|| failure.map(|failure| failure.classification))
             .unwrap_or("unclassified");
         let tenant = tenant.unwrap_or("unattributed");
@@ -596,8 +601,13 @@ struct ChainClock {
 }
 
 impl ChainClock {
+    /// A clock over `budget`, or over what is left of the paid call when that is less.
     fn new(budget: Option<Duration>, min_hop: Duration) -> Self {
         let start = Instant::now();
+        let budget = budget
+            .into_iter()
+            .chain(provider::progress::time_left())
+            .min();
         Self {
             start,
             deadline: budget.map(|budget| start + budget),
@@ -2478,8 +2488,14 @@ impl RouterService {
         let mut blank_retried = false;
         loop {
             let started = Instant::now();
-            provider::progress::begin(name).await;
-            let result = provider.complete(request, model_override).await;
+            let result = dispatch_complete(
+                name,
+                provider,
+                request,
+                model_override,
+                AttemptOptions::default(),
+            )
+            .await;
             attempts.push(attempt_of(
                 name,
                 PATH_PINNED,
@@ -2996,6 +3012,23 @@ fn routed_provider_model(
         .or_else(|| (!entry.model.is_empty()).then(|| entry.model.clone()))
 }
 
+/// The options of an attempt at `name`, held to what is left of the paid call. With nothing left
+/// the attempt is not made.
+fn within_call(name: &str, options: AttemptOptions) -> Result<AttemptOptions, UpstreamError> {
+    let Some(left) = provider::progress::time_left() else {
+        return Ok(options);
+    };
+    if left.is_zero() {
+        return Err(UpstreamError::Timeout {
+            provider: name.to_owned(),
+        });
+    }
+    Ok(AttemptOptions {
+        budget: Some(options.budget.map_or(left, |budget| budget.min(left))),
+        ..options
+    })
+}
+
 /// Run one non-streaming provider attempt under its attempt budget with an absolute timer.
 ///
 /// The timer is independent of the provider implementation, so deadline enforcement holds for
@@ -3008,6 +3041,7 @@ async fn dispatch_complete(
     options: AttemptOptions,
 ) -> Result<provider::UpstreamResponse, UpstreamError> {
     provider::progress::begin(name).await;
+    let options = within_call(name, options)?;
     let future = provider.complete_attempt(request, model_override, options);
     match options.budget {
         Some(budget) => {
@@ -3084,6 +3118,7 @@ async fn open_stream(
     options: AttemptOptions,
 ) -> Result<ServedStream, UpstreamError> {
     provider::progress::begin(name).await;
+    let options = within_call(name, options)?;
     let future = async move {
         let mut chunks = provider
             .stream_attempt(request, model_override, options)
