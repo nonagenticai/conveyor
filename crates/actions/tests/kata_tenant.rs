@@ -152,14 +152,7 @@ async fn the_kata_pins_its_target_tenant_and_writes_no_target_row() {
         .to_owned();
 
     // Advance the kata through the Gets the loop records after the open.
-    support::kata::to_proposed(
-        &running,
-        &anchor,
-        &kata,
-        instrument.version_id,
-        "process:delivery:v2",
-    )
-    .await;
+    support::kata::to_proposed(&running, &anchor, &kata, &instrument, "process:delivery:v2").await;
 
     // The kata's own rows are all in the kata tenant...
     let in_kata = kata_rows_in(&pg, anchor.seeded.tenant).await;

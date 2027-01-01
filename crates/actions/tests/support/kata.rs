@@ -4,9 +4,9 @@
 //! The kata is an ordinary job on the V2 spine, so its fixture is the same one
 //! `apps/server/tests/organisation_gate.rs` builds: an industry, its primary department, a job,
 //! a published release and an ACTIVE binding. The instrument is an `eval`/`eval_version` with a
-//! locked split, one `pass` quality metric and two complete runs whose graded cases are opposite
-//! on the train and test sides — so a measurement that reads the wrong side produces a different
-//! number, not a passing test.
+//! locked split, one `pass` quality metric, a complete baseline run and the scores its candidate run
+//! will get once the hypothesis is recorded. Graded cases are opposite on the train and test sides —
+//! so a measurement that reads the wrong side produces a different number, not a passing test.
 
 use conveyor_domain::TenantId;
 use conveyor_domain::eval::{CaseSplit, split_sha256};
@@ -18,7 +18,8 @@ use conveyor_store::organisation::{
     NewBinding, NewIndustry, NewJob, PlacementIn, industry_create_tx, job_binding_create_tx,
     job_create_tx, job_release_publish_tx,
 };
-use serde_json::json;
+use serde_json::{Value, json};
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{Pg, Running, Seeded, seed};
@@ -257,17 +258,85 @@ pub async fn spine(pg: &Pg, seeded: &Seeded) -> Spine {
     }
 }
 
-/// A locked eval instrument plus two complete runs.
+/// A locked eval instrument with a complete baseline run, and the candidate run to come.
+#[derive(Clone)]
 pub struct Instrument {
     pub eval_id: Uuid,
     pub version_id: Uuid,
     pub metric_key: String,
+    /// The id and the label [`run_candidate`] gives the candidate run.
     pub candidate_run_id: Uuid,
+    pub candidate_variant: String,
+    pub candidate_scores: Vec<(Uuid, f64)>,
     pub baseline_run_id: Uuid,
     /// Distinct held-out cases on each side.
     pub held_out_cases: usize,
     /// The hash the version's split is locked with.
     pub split_sha256: String,
+}
+
+impl Instrument {
+    /// The `kata.hypothesise` input that pins this instrument's experiment.
+    pub fn hypothesis(&self, kata_id: &str, prediction: &str) -> Value {
+        json!({
+            "kata_id": kata_id,
+            "prediction": prediction,
+            "instrument_version_id": self.version_id,
+            "baseline_run_id": self.baseline_run_id,
+            "candidate_variant": self.candidate_variant,
+            "metric_key": self.metric_key,
+        })
+    }
+}
+
+/// Run the candidate to its end. A hypothesis refuses a label that has a run, so this comes after
+/// it.
+pub async fn run_candidate(pool: &PgPool, seeded: &Seeded, instrument: &Instrument) {
+    let mut tx = begin_scoped(pool, seeded.tenant).await.expect("scope");
+    sqlx::query(
+        "INSERT INTO eval_run
+             (id, tenant_id, eval_id, version_id, variant, reps, case_count, status)
+         VALUES ($1, $2, $3, $4, $5, 1, $6, 'complete')",
+    )
+    .bind(instrument.candidate_run_id)
+    .bind(seeded.tenant_id)
+    .bind(instrument.eval_id)
+    .bind(instrument.version_id)
+    .bind(&instrument.candidate_variant)
+    .bind(instrument.candidate_scores.len() as i32)
+    .execute(&mut *tx)
+    .await
+    .expect("candidate run");
+    grade_cases(
+        &mut tx,
+        seeded,
+        instrument.candidate_run_id,
+        &instrument.candidate_scores,
+    )
+    .await;
+    tx.commit().await.expect("commit the candidate run");
+}
+
+async fn grade_cases(
+    conn: &mut PgConnection,
+    seeded: &Seeded,
+    run_id: Uuid,
+    scores: &[(Uuid, f64)],
+) {
+    for (case_id, score) in scores {
+        sqlx::query(
+            "INSERT INTO eval_case_result
+                 (tenant_id, eval_run_id, case_id, rep, status, grade, model)
+             VALUES ($1, $2, $3, 0, 'ok', $4, 'fixture')",
+        )
+        .bind(seeded.tenant_id)
+        .bind(run_id)
+        .bind(case_id)
+        .bind(json!({ "pass": score }))
+        .execute(&mut *conn)
+        .await
+        .expect("case result");
+    }
 }
 
 /// Seed a locked instrument whose candidate and baseline grade the train/test sides
@@ -356,18 +425,6 @@ pub async fn instrument(
         .await
         .expect("lock the split the cases have");
 
-    let candidate_run_id: Uuid = sqlx::query_scalar(
-        "INSERT INTO eval_run
-             (tenant_id, eval_id, version_id, variant, reps, case_count, status)
-         VALUES ($1, $2, $3, 'v1', 1, $4, 'complete') RETURNING id",
-    )
-    .bind(seeded.tenant_id)
-    .bind(eval_id)
-    .bind(version_id)
-    .bind(case_count)
-    .fetch_one(&mut *tx)
-    .await
-    .expect("candidate run");
     let baseline_run_id: Uuid = sqlx::query_scalar(
         "INSERT INTO eval_run
              (tenant_id, eval_id, version_id, variant, reps, case_count, status)
@@ -381,35 +438,22 @@ pub async fn instrument(
     .await
     .expect("baseline run");
 
-    for (run_id, test_scores, train_scores) in [
-        (candidate_run_id, candidate_test, candidate_train),
-        (baseline_run_id, baseline_test, baseline_train),
-    ] {
-        for (case_id, score) in test_ids
-            .iter()
-            .zip(test_scores.iter())
-            .chain(train_ids.iter().zip(train_scores.iter()))
-        {
-            sqlx::query(
-                "INSERT INTO eval_case_result
-                     (tenant_id, eval_run_id, case_id, rep, status, grade, model)
-                 VALUES ($1, $2, $3, 0, 'ok', $4, 'fixture')",
-            )
-            .bind(seeded.tenant_id)
-            .bind(run_id)
-            .bind(case_id)
-            .bind(json!({ "pass": score }))
-            .execute(&mut *tx)
-            .await
-            .expect("case result");
-        }
-    }
+    let scored = |test_scores: &[f64], train_scores: &[f64]| -> Vec<(Uuid, f64)> {
+        let test = test_ids.iter().zip(test_scores);
+        let train = train_ids.iter().zip(train_scores);
+        test.chain(train).map(|(id, score)| (*id, *score)).collect()
+    };
+    let baseline_scores = scored(baseline_test, baseline_train);
+    grade_cases(&mut tx, seeded, baseline_run_id, &baseline_scores).await;
+    let candidate_scores = scored(candidate_test, candidate_train);
     tx.commit().await.expect("commit the instrument");
     Instrument {
         eval_id,
         version_id,
         metric_key: "pass".to_owned(),
-        candidate_run_id,
+        candidate_run_id: Uuid::now_v7(),
+        candidate_variant: "v1".to_owned(),
+        candidate_scores,
         baseline_run_id,
         held_out_cases: test_ids.len(),
         split_sha256,
@@ -497,12 +541,26 @@ pub async fn open(
         .to_owned()
 }
 
-/// Record the first four Gets, in the procedure's order.
+/// Record the first four Gets, in the procedure's order, and run the candidate the third one
+/// pinned.
 pub async fn to_proposed(
     running: &Running,
     anchor: &Anchor,
     kata_id: &str,
-    instrument_version: Uuid,
+    instrument: &Instrument,
+    candidate_ref: &str,
+) {
+    let hypothesis = instrument.hypothesis(kata_id, "the candidate raises the held-out mean");
+    record_gets(running, anchor, kata_id, hypothesis, candidate_ref).await;
+    run_candidate(&running.state.pool, &anchor.seeded, instrument).await;
+}
+
+/// Record the first four Gets with the given `kata.hypothesise` input.
+pub async fn record_gets(
+    running: &Running,
+    anchor: &Anchor,
+    kata_id: &str,
+    hypothesis: Value,
     candidate_ref: &str,
 ) {
     for (action, input) in [
@@ -514,14 +572,7 @@ pub async fn to_proposed(
             "kata.analyse",
             json!({"kata_id": kata_id, "problem_statement": "the problem, with data"}),
         ),
-        (
-            "kata.hypothesise",
-            json!({
-                "kata_id": kata_id,
-                "prediction": "the candidate raises the held-out mean",
-                "instrument_version_id": instrument_version,
-            }),
-        ),
+        ("kata.hypothesise", hypothesis),
         (
             "kata.propose",
             json!({"kata_id": kata_id, "candidate_ref": candidate_ref}),
@@ -538,7 +589,7 @@ pub async fn to_proposed(
 pub async fn proposed(
     running: &Running,
     anchor: &Anchor,
-    instrument_version: Uuid,
+    instrument: &Instrument,
     signature: &str,
     target_ref: &str,
     candidate_ref: &str,
@@ -547,12 +598,12 @@ pub async fn proposed(
     let kata_id = open(
         running,
         anchor,
-        instrument_version,
+        instrument.version_id,
         signature,
         target_ref,
         threshold,
     )
     .await;
-    to_proposed(running, anchor, &kata_id, instrument_version, candidate_ref).await;
+    to_proposed(running, anchor, &kata_id, instrument, candidate_ref).await;
     kata_id
 }

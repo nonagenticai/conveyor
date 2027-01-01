@@ -535,6 +535,31 @@ async fn the_reaper_leaves_healthy_runs_when_it_runs_first_after_an_outage() {
     assert_eq!(waiting.status, "queued");
 }
 
+/// A run whose case job was lost has no work left. The reaper that meets it first ends it as
+/// `partial` and does not void it: its results are kept and the missing case can still be run.
+// @verify=T11-RQ09.31
+#[tokio::test]
+async fn the_reaper_ends_a_run_whose_case_job_was_lost_as_partial() {
+    let db = common::TestDb::fresh().await;
+    let _ = fx::stub_base();
+    let fixture = fx::fixture(&db, &["classify: one", "classify: two"]).await;
+    let half_done = fixture.run_id;
+    run_case(&db, fixture.tenant, half_done, fixture.cases[0]).await;
+    let untouched = insert_later_run(&db, &fixture, "v1").await;
+    backdate_runs(&db, fixture.tenant).await;
+
+    run_kind(&db, fixture.tenant, "eval.reap").await;
+    for run in [half_done, untouched] {
+        let ended = read_run(&db, fixture.tenant, run).await;
+        assert_eq!(ended.status, "partial", "nothing is left to wait for");
+    }
+
+    run_case(&db, fixture.tenant, half_done, fixture.cases[1]).await;
+    run_kind(&db, fixture.tenant, "eval.run.tick").await;
+    let done = read_run(&db, fixture.tenant, half_done).await;
+    assert_eq!(done.status, "complete", "the first result was kept");
+}
+
 /// A heartbeat that commits after the reaper selected the run wins, also when the reaper's own
 /// poll fails.
 // @verify=T11-RQ09.24
