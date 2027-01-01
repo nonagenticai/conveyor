@@ -147,7 +147,7 @@ impl Drop for Abandoned {
 mod tests {
     use super::*;
 
-    /// A call at a provider whose caller left.
+    /// A call at a provider whose caller left. It goes on for as long as this is held.
     fn abandoned() -> watch::Sender<Progress> {
         let progress = watch::channel(Progress::default()).0;
         progress.send_modify(|progress| {
@@ -166,7 +166,8 @@ mod tests {
     #[tokio::test]
     async fn an_abandoned_call_ends_with_its_hold_and_a_waited_for_one_does_not() {
         let calls = PaidCalls::with_lifetime(Duration::from_millis(20));
-        let call = calls.must_stop("a", abandoned().subscribe(), Instant::now());
+        let left = abandoned();
+        let call = calls.must_stop("a", left.subscribe(), Instant::now());
         assert_eq!(stops(call).await, Some(Stopped::CallerLeft));
 
         let waited_for = watch::channel(Progress::default()).0;
@@ -187,7 +188,8 @@ mod tests {
         assert!(calls.at_limit("a"));
         assert!(!calls.at_limit("b"));
         // One that was let in before still runs on.
-        let call = calls.must_stop("a", abandoned().subscribe(), Instant::now());
+        let left = abandoned();
+        let call = calls.must_stop("a", left.subscribe(), Instant::now());
         assert_eq!(stops(call).await, None);
 
         drop(running);
