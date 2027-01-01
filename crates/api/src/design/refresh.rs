@@ -878,11 +878,11 @@ mod tests {
         assert_eq!((*view, fake.builds()), (2, 3));
     }
 
-    /// @verify=DFRESH.21 — the pause after a failed build holds for a wanted view too.
+    /// @verify=DFRESH.21 — a refresh of changed data fails: the pause after it holds for a reader who
+    /// wants a newer view too.
     #[tokio::test]
     async fn a_wanted_view_waits_after_a_failed_build() {
         let slow = Pace {
-            min_interval: Duration::from_secs(600),
             retry_after: Duration::from_secs(600),
             ..pace()
         };
@@ -893,8 +893,8 @@ mod tests {
             .await
             .expect("the first view");
         fake.build_fails.store(true, Ordering::SeqCst);
-        refresher.want(Instant::now());
-        until("the early build failed", || {
+        fake.marker.store(2, Ordering::SeqCst);
+        until("the refresh failed", || {
             refresher.slot.borrow().failure.is_some()
         })
         .await;

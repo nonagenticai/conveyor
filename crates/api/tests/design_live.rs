@@ -192,6 +192,7 @@ async fn published_attachments_are_served_safely_and_leave_with_the_parent() {
             .contains("sandbox"),
         "every attachment is sandboxed"
     );
+    assert_eq!(response.headers()["cache-control"], "private, no-cache");
     let etag = format!("\"{hash}\"");
     assert_eq!(
         response
