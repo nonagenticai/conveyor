@@ -776,7 +776,7 @@
     "POST /api/actions/kata.list/invocations": "a8502f7aac42cb0e30b95be27c5b8f95f675f6bbbdd93c73eb58c21471342de2",
     "POST /api/actions/kata.measure/invocations": "de9c5f146370deb0e136426b04637673d9988a2c6f14146ae1b015124e3b3ada",
     "POST /api/actions/kata.observe/invocations": "2891dd4e7918813848ee7add2b91028c1af7df01c87d136d35691d0bcb20fcab",
-    "POST /api/actions/kata.open/invocations": "c63af9dbcae1c773468ef13f861a5bc983c93f6080254abd900c7555c7d69b92",
+    "POST /api/actions/kata.open/invocations": "8ec960f6ce7031861dc76a60397fbe98219f5f8b0329f67655f206b35d78a84b",
     "POST /api/actions/kata.propagate/invocations": "9810b13fd2bac50241e7e65c435efa221620cf7bf04299d5e7db8214d8840a65",
     "POST /api/actions/kata.propose/invocations": "070c1adc83350dbfd16c18f2a47a0ee23da861dbff096f6ccc8cdfad1f38bc22",
     "POST /api/actions/kata.standardise/invocations": "cf3f13b0e62dd4bd3acdc6955011ca370249b4284cb87183e3fb2a004e73d7f7",

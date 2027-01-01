@@ -234,6 +234,37 @@ function psql(sql: string): string {
   }).trim();
 }
 
+/** JSON with sorted keys and no spaces: the form the domain's `canonical_json` hashes. */
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    const fields = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1));
+    return `{${fields.map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/** The digest of a version's content (`instrument_digest` in the domain), which a worker records
+ * on every result. */
+function versionDigest(versionId: string): string {
+  const material = psql(`
+SELECT json_build_object(
+  'prices', v.prices,
+  'harness_paths', to_json(v.harness_paths),
+  'cases', (SELECT json_agg(json_build_object(
+      'ordinal', ordinal, 'input', input, 'tags', tags, 'expected', expected,
+      'attachments', attachments, 'source', source, 'gold_provenance', gold_provenance,
+      'gold_model', gold_model, 'meta', meta) ORDER BY ordinal)
+    FROM eval_case WHERE version_id = v.id),
+  'metrics', (SELECT json_agg(json_build_object(
+      'key', key, 'role', role, 'kind', kind, 'better', better, 'label', label, 'unit', unit,
+      'grader_kind', grader_kind, 'grader', grader, 'rubric', rubric, 'ordinal', ordinal)
+      ORDER BY ordinal)
+    FROM eval_metric WHERE version_id = v.id))
+FROM eval_version v WHERE v.id = '${versionId}'`);
+  return createHash("sha256").update(canonicalJson(JSON.parse(material))).digest("hex");
+}
+
 /** A locked eval instrument in the kata tenant with its baseline run. */
 function seedEvalInstrument(): {
   versionId: string;
@@ -288,6 +319,9 @@ SELECT (SELECT id FROM ver), (SELECT id FROM base),
     .update(JSON.stringify(JSON.parse(sides)))
     .digest("hex");
   psql(`UPDATE eval_version SET split_sha256 = '${locked}' WHERE id = '${versionId}'`);
+  psql(
+    `UPDATE eval_case_result SET instrument_digest = '${versionDigest(versionId)}' WHERE eval_run_id = '${baselineRunId}'`,
+  );
   expect(versionId, "the instrument version row").toBeTruthy();
   expect(baselineRunId, "the baseline run row").toBeTruthy();
   return { versionId, baselineRunId };
@@ -304,10 +338,11 @@ WITH cand AS (
   RETURNING id, tenant_id, version_id
 ),
 res AS (
-  INSERT INTO eval_case_result (tenant_id, eval_run_id, case_id, rep, status, grade, model)
+  INSERT INTO eval_case_result (tenant_id, eval_run_id, case_id, rep, status, grade, model,
+                                instrument_digest)
   SELECT cand.tenant_id, cand.id, c.id, 0, 'ok',
          jsonb_build_object('pass', CASE WHEN c.split = 'test' THEN 1.0 ELSE 0.0 END),
-         'fixture'
+         'fixture', '${versionDigest(versionId)}'
   FROM cand JOIN eval_case c ON c.version_id = cand.version_id
   RETURNING id
 )

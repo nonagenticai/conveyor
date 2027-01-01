@@ -83,6 +83,8 @@ migration file, and records the block's files here.
 | `issue/3772-slot-sync-replay` | `0336`–`0336` | `0336_slot_sync_replay.sql` (operator replay history, attribution and failed partial index for `slot_sync_outbox`, conveyor#3772; renumbered from 0335) |
 | `issue/3769-router-judge` | `0337`–`0337` | `0337_capability_agent_timeout_bound_1560.sql` (`capability_agent.timeout_secs` bound raised 1,500 s → 1,560 s, conveyor#3769 P6; renumbered from 0336) |
 | `lane/c1-delivery-charter-workspace` | `0338`–`0338` | `0338_run_started_by.sql` (`run.started_by`, the run's starter so a run-scoped delivery gate refuses their decision, conveyor#4371 Batch B finding 3; reserved above Batch A's `0333`–`0337`) |
+| `wp/T11-7daeb977-t11-result-digest` | `0350`–`0350` | `0350_eval_case_result_instrument_digest.sql` (`eval_case_result.instrument_digest`, the instrument each result was produced with, conveyor#4067; `0339` is on main and `0340`–`0349` are allocated to other lanes) |
 
-Merged through `0331_tranche_reopen.sql`. The latest migration is `0338_run_started_by.sql`;
-the next free number is `0339`.
+Merged through `0331_tranche_reopen.sql`.
+The latest migration is `0350_eval_case_result_instrument_digest.sql`;
+the next free number is `0351`.

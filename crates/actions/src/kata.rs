@@ -38,7 +38,8 @@ use conveyor_domain::kata::{
 use conveyor_store as store;
 use conveyor_store::kata::{
     Experiment, KataAdoptionRow, KataGetRow, KataMeasurementRow, KataRevertRow, KataRow,
-    KataStoreError, NewKata, NewMeasurement, NewRevert, recorded_noise_band, usable_noise_band,
+    KataStoreError, NewKata, NewMeasurement, NewRevert, needs_noise_band, recorded_noise_band,
+    usable_noise_band,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -508,6 +509,14 @@ fn check_predicted_band(payload: Option<&Value>) -> Result<(), ActionError> {
     })
 }
 
+/// Whether the payload predicts anything. Every ordinary kata records its noise band there at
+/// open; a band alone is not a prediction.
+fn predicts(payload: Option<&Value>) -> bool {
+    payload
+        .and_then(Value::as_object)
+        .is_some_and(|object| object.keys().any(|key| key != "noise_band"))
+}
+
 // ── errors ───────────────────────────────────────────────────────────────────────────────
 
 fn kata_error(error: KataStoreError, action: &str) -> ActionError {
@@ -721,7 +730,10 @@ pub struct KataOpenIn {
     /// The pre-registered prediction payload (the lane's record; an object).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prediction: Option<Value>,
-    /// The baseline's noise band (C1-D1), recorded in `prediction_payload`.
+    /// The baseline's noise band (C1-D1): how far the score moves between runs of the unchanged
+    /// version. A kata on an eval version does not open without one, here or in
+    /// `prediction.noise_band`; a benchmark or contract kata needs none. Recorded in
+    /// `prediction_payload`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub noise_band: Option<f64>,
     /// The `metric_threshold` version the baseline read (C1-D1), recorded in `prediction_payload`.
@@ -949,9 +961,9 @@ async fn kata_open(
         ));
     }
 
-    // P4: a kata that cannot name an instrument and a success threshold is not opened. The
-    // refusal names every missing piece, because "unmeasurable" is the whole answer. Two
-    // instrument shapes exist (D-T5-2): an eval version (main's) and a benchmark suite (the
+    // P4: a kata that cannot name an instrument and a success threshold is not opened, nor is one
+    // judged by a noise band that nobody recorded. The refusal names every missing piece, because
+    // "unmeasurable" is the whole answer. Two instrument shapes exist (D-T5-2): an eval version (main's) and a benchmark suite (the
     // union's), and each carries its own pre-registration.
     let kind = input.instrument_kind.as_deref().unwrap_or("eval");
     let mut benchmark: Option<(Uuid, String, String, String, Value)> = None;
@@ -968,13 +980,19 @@ async fn kata_open(
             if input.threshold.is_none() {
                 missing.push("threshold (the success threshold)");
             }
+            let predicted_band = recorded_noise_band(input.prediction.as_ref());
+            if input.noise_band.is_none() && matches!(predicted_band, Ok(None)) {
+                missing.push(
+                    "noise_band (how far the score moves between runs of the unchanged version)",
+                );
+            }
             if !missing.is_empty() {
                 return Err(ActionError::new(
                     422,
                     "kata_not_measurable",
                     format!(
-                        "kata.open: a kata opens only with a named instrument and a success \
-                         threshold; missing {}",
+                        "kata.open: a kata opens only with a named instrument, a success \
+                         threshold and a noise band; missing {}",
                         missing.join(" and ")
                     ),
                 ));
@@ -1985,7 +2003,7 @@ async fn kata_measure(
     // the lane's payload (the coach pre-registers the object at open).
     let Some(version_id) = kata
         .instrument_version_id
-        .filter(|_| kata.prediction.is_some() || kata.prediction_payload.is_some())
+        .filter(|_| kata.prediction.is_some() || predicts(kata.prediction_payload.as_ref()))
     else {
         return Err(ActionError::new(
             409,
@@ -2910,10 +2928,8 @@ async fn kata_adopt(
     // RQ-09, AP-04: the noise band recorded at open decides what counts as an improvement. A
     // benchmark kata has one judge, the improvement job's exact comparison (`benchmark_measure`),
     // which already accounts for noise; a band it records is information, not a second rule.
-    let recorded_band = if kata.instrument_kind.as_deref() == Some("benchmark") {
-        None
-    } else {
-        recorded_noise_band(kata.prediction_payload.as_ref()).map_err(|band| {
+    if needs_noise_band(kata.instrument_kind.as_deref()) {
+        let band = recorded_noise_band(kata.prediction_payload.as_ref()).map_err(|band| {
             ActionError::new(
                 409,
                 "noise_band_unusable",
@@ -2923,9 +2939,19 @@ async fn kata_adopt(
                      open another with a usable band"
                 ),
             )
-        })?
-    };
-    if let Some(band) = recorded_band {
+        })?;
+        let Some(band) = band else {
+            return Err(ActionError::new(
+                409,
+                "noise_band_missing",
+                format!(
+                    "kata.adopt: kata {} was opened without a noise band, so nothing shows that \
+                     the measured improvement is more than chance; close this kata and open \
+                     another with a noise band",
+                    kata.id
+                ),
+            ));
+        };
         let directed_delta = measurement
             .result
             .get("directed_delta")

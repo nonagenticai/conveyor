@@ -661,8 +661,7 @@ pub async fn insert_tx(
             }
         }
     };
-    open_kata_candidate_tx(&mut *conn, tenant, row.id, &new.meta).await?;
-    Ok(row)
+    open_kata_candidate_tx(&mut *conn, tenant, row, &new.meta).await
 }
 
 /// Open the kata candidate a systemic lesson carries (LIFE.13; GAP-2090-12).
@@ -673,14 +672,17 @@ pub async fn insert_tx(
 /// emitted; when all are present the store opens exactly one `proposed` candidate through the
 /// same writer the retro close uses ([`crate::kata::open_retro_candidate_tx`]). This is the
 /// lesson→kata bridge only — measurement stays `kata.open`'s six-Gets flow.
+///
+/// A prediction without a noise band opens no kata: the lesson keeps the candidate and says why
+/// ([`keep_unopened_candidate_tx`]).
 pub async fn open_kata_candidate_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
-    lesson_id: Uuid,
+    mut lesson: LessonRow,
     meta: &Value,
-) -> Result<(), LessonStoreError> {
+) -> Result<LessonRow, LessonStoreError> {
     let Some(kata) = meta.get("kata_candidate").filter(|value| value.is_object()) else {
-        return Ok(());
+        return Ok(lesson);
     };
     let signature = kata
         .get("signature")
@@ -708,13 +710,13 @@ pub async fn open_kata_candidate_tx(
             .as_object()
             .is_some_and(|object| !object.is_empty()),
     ) else {
-        return Ok(());
+        return Ok(lesson);
     };
     if signature.is_empty() || title.is_empty() || !target_ref.is_object() {
-        return Ok(());
+        return Ok(lesson);
     }
     let threshold = prediction.get("threshold").and_then(Value::as_f64);
-    crate::kata::open_retro_candidate_tx(
+    let opened = crate::kata::open_retro_candidate_tx(
         &mut *conn,
         tenant,
         signature,
@@ -729,11 +731,40 @@ pub async fn open_kata_candidate_tx(
     .map_err(|error| match error {
         crate::kata::KataStoreError::NoiseBandUnusable => LessonStoreError::KataNoiseBand,
         error => {
-            tracing::error!(?error, %lesson_id, "open the lesson's kata candidate");
+            tracing::error!(?error, lesson_id = %lesson.id, "open the lesson's kata candidate");
             LessonStoreError::KataCandidate
         }
     })?;
-    Ok(())
+    if opened.is_none() {
+        lesson.meta = keep_unopened_candidate_tx(&mut *conn, tenant, lesson.id, binding_id).await?;
+    }
+    Ok(lesson)
+}
+
+/// Record on a lesson's `meta.kata_candidate` that no kata was opened for want of a noise band,
+/// with the binding it named, so that a person can open the kata from the lesson. Returns the
+/// lesson's new metadata.
+pub(crate) async fn keep_unopened_candidate_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    lesson_id: Uuid,
+    job_binding_id: Uuid,
+) -> Result<Value, sqlx::Error> {
+    sqlx::query_scalar(
+        "UPDATE lesson
+            SET meta = jsonb_set(meta, '{kata_candidate}', (meta->'kata_candidate') || $3)
+          WHERE tenant_id = $1 AND id = $2
+          RETURNING meta",
+    )
+    .bind(tenant.as_uuid())
+    .bind(lesson_id)
+    .bind(json!({
+        "job_binding_id": job_binding_id,
+        "not_opened": "no kata was opened, because the prediction records no noise band; \
+                       measure it on the unchanged version and open the kata with kata.open",
+    }))
+    .fetch_one(&mut *conn)
+    .await
 }
 
 /// Reopen a rejected lesson when — and only when — the caller supplies a new independent
@@ -1269,8 +1300,7 @@ pub async fn record_execution_tx(
             .await?
             .ok_or_else(|| LessonStoreError::Database(sqlx::Error::RowNotFound));
     };
-    open_kata_candidate_tx(&mut *conn, tenant, row.id, &meta).await?;
-    Ok(row)
+    open_kata_candidate_tx(&mut *conn, tenant, row, &meta).await
 }
 
 /// The governed asset's title: the statement, whitespace-collapsed and bounded.

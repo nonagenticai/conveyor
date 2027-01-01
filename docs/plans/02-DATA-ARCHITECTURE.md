@@ -1146,6 +1146,7 @@ CREATE TABLE eval_case_result (
     judge_model          text,
     judge_usage          jsonb,
     human_score          numeric,                       -- the judge-calibration label
+    instrument_digest    text,                          -- the instrument it was produced with; NULL = not recorded (0350)
     created_at           timestamptz NOT NULL DEFAULT now(),
     -- ONE row per slot, and a failed attempt never writes here (see eval_attempt_error)
     CONSTRAINT eval_case_result_slot UNIQUE (tenant_id, eval_run_id, case_id, rep),

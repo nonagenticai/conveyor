@@ -6677,8 +6677,9 @@ pub async fn close_retro_tx(
             // names the binding the kata would run on and a pre-registered prediction, the close
             // emits the typed candidate — one kata, one `proposed` candidate row — in this
             // transaction, AFTER the lesson insert succeeds so a duplicate close cannot leave an
-            // orphan candidate behind. A marker without them stays the lesson's note; `kata.open`
-            // remains the only path that makes a kata measurable.
+            // orphan candidate behind. A marker without them stays the lesson's note, and so does
+            // one whose prediction records no noise band; `kata.open` remains the only path that
+            // makes a kata measurable.
             let kata = finding.get("kata").cloned().unwrap_or(Value::Null);
             let signature = kata
                 .get("signature")
@@ -6755,14 +6756,14 @@ pub async fn close_retro_tx(
         .bind(&fingerprint)
         .fetch_optional(&mut *conn)
         .await?;
-        if inserted_lesson.is_none() {
+        let Some(lesson_id) = inserted_lesson else {
             return Err(PlanStoreError::Conflict {
                 what: "lesson",
                 why: "the statement or finding key is already stored",
             });
-        }
+        };
         if let Some(kata) = pending_kata {
-            crate::kata::open_retro_candidate_tx(
+            let opened = crate::kata::open_retro_candidate_tx(
                 &mut *conn,
                 tenant,
                 &kata.signature,
@@ -6787,6 +6788,15 @@ pub async fn close_retro_tx(
                     PlanStoreError::Illegal(PlanError::RetroFindingIncomplete(key))
                 }
             })?;
+            if opened.is_none() {
+                crate::lesson::keep_unopened_candidate_tx(
+                    &mut *conn,
+                    tenant,
+                    lesson_id,
+                    kata.binding_id,
+                )
+                .await?;
+            }
         }
     }
     sqlx::query(

@@ -378,6 +378,27 @@ async fn seed_regrade_run(
     (run.id, case_id)
 }
 
+/// The content each result of a run says it was produced with, in case order.
+async fn recorded_digests(db: &common::TestDb, run_id: Uuid) -> Vec<Option<String>> {
+    sqlx::query_scalar(
+        "SELECT instrument_digest FROM eval_case_result WHERE eval_run_id = $1 ORDER BY case_id",
+    )
+    .bind(run_id)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("the results' digests")
+}
+
+/// The digest of the content a version has now.
+async fn version_digest(db: &common::TestDb, fixture: &fx::Fixture, version_id: Uuid) -> String {
+    let mut tx = begin_scoped(&db.owner, fixture.tenant)
+        .await
+        .expect("scope");
+    store::eval::version_digest_tx(&mut tx, fixture.tenant, version_id)
+        .await
+        .expect("the version's digest")
+}
+
 /// The stored row's provenance: `(model, usage, latency_ms, action_invocation_id)`.
 async fn provenance(
     db: &common::TestDb,
@@ -400,6 +421,114 @@ async fn provenance(
     .expect("read the result");
     tx.commit().await.expect("commit");
     row
+}
+
+/// A result records the content its case was run and graded with, and a regrade's result the
+/// content it was graded with.
+// @verify=T11-RQ09.49
+#[tokio::test]
+async fn a_result_records_the_instrument_that_produced_it() {
+    let db = common::TestDb::fresh().await;
+    let _ = fx::stub_base();
+    let fixture = fx::fixture(&db, &["classify: refund"]).await;
+    let case = fixture.cases[0];
+    run_case(
+        &db.runtime,
+        "conveyor",
+        fixture.tenant,
+        fixture.run_id,
+        case,
+        0,
+    )
+    .await
+    .expect("the source measurement");
+    let source = version_digest(&db, &fixture, fixture.version_id).await;
+    assert_eq!(
+        recorded_digests(&db, fixture.run_id).await,
+        [Some(source.clone())]
+    );
+
+    let version_id = second_version_asking_for_refund(&db, &fixture).await;
+    let (run_id, target_case) =
+        seed_regrade_run(&db, &fixture, version_id, fixture.run_id, case).await;
+    conveyor_server::eval_runner::regrade_case(
+        &db.runtime,
+        "conveyor",
+        fixture.tenant,
+        run_id,
+        target_case,
+        0,
+        fixture.run_id,
+        case,
+    )
+    .await
+    .expect("the regrade");
+    let graded_with = version_digest(&db, &fixture, version_id).await;
+    assert_ne!(graded_with, source);
+    assert_eq!(recorded_digests(&db, run_id).await, [Some(graded_with)]);
+}
+
+/// The answer key is replaced while the subject is answering. That attempt would grade an answer
+/// to the old question with the new key, so it stores nothing; the retry reads the new content.
+// @verify=T11-RQ09.48
+#[tokio::test]
+async fn an_edit_between_the_question_and_the_grading_fails_the_attempt() {
+    let db = common::TestDb::fresh().await;
+    let _ = fx::stub_base();
+    let fixture = fx::fixture(&db, &["classify: refund"]).await;
+    let case = fixture.cases[0];
+    // The subject call records its invocation after the case was read and before it is graded.
+    for statement in [
+        "CREATE FUNCTION edit_the_answer_key() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+             SET search_path = public AS $$
+         BEGIN
+             UPDATE eval_case SET expected = '\"refund\"' WHERE expected = '\"billing\"';
+             RETURN NULL;
+         END $$",
+        "CREATE TRIGGER edit_the_answer_key AFTER INSERT ON action_invocation
+             FOR EACH ROW EXECUTE FUNCTION edit_the_answer_key()",
+    ] {
+        sqlx::query(statement)
+            .execute(&db.super_pool)
+            .await
+            .expect("an edit during the subject call");
+    }
+
+    let failure = run_case(
+        &db.runtime,
+        "conveyor",
+        fixture.tenant,
+        fixture.run_id,
+        case,
+        0,
+    )
+    .await
+    .expect_err("the question and its grading belong to different content");
+    assert!(!failure.permanent, "the next attempt can pass: {failure:?}");
+    assert!(fx::results(&db, &fixture).await.is_empty());
+    let errors = fx::attempt_errors(&db, &fixture).await;
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert_eq!(errors[0].1, "harness", "{errors:?}");
+
+    run_case(
+        &db.runtime,
+        "conveyor",
+        fixture.tenant,
+        fixture.run_id,
+        case,
+        0,
+    )
+    .await
+    .expect("the retry reads the new content twice");
+    let rows = fx::results(&db, &fixture).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0].grade["label_accuracy"], 0.0, "{rows:?}");
+    assert_eq!(
+        recorded_digests(&db, fixture.run_id).await,
+        [Some(
+            version_digest(&db, &fixture, fixture.version_id).await
+        )]
+    );
 }
 
 #[tokio::test]
