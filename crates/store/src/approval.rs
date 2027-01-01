@@ -11,7 +11,7 @@
 //! decision row for the caller to roll back). The `(approval_id, approver_id)` unique index
 //! is what stops one approver satisfying dual control twice.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::str::FromStr;
 use std::sync::OnceLock;
 
@@ -1104,6 +1104,34 @@ pub async fn approved_card_gate_meta_tx(
     .await
 }
 
+/// The `meta` of the latest approved gate named `gate` on each of `card_ids` (one statement).
+///
+/// Same selection as [`approved_card_gate_meta_tx`]: per card, the approved row ordered by
+/// `created_at DESC, id DESC` with `LIMIT 1`.
+pub(crate) async fn approved_card_gate_metas_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    gate: &str,
+    card_ids: &[Uuid],
+) -> Result<HashMap<Uuid, Value>, sqlx::Error> {
+    if card_ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let rows: Vec<(Uuid, Value)> = sqlx::query_as(
+        "SELECT DISTINCT ON (card_id) card_id, meta
+           FROM approval
+          WHERE tenant_id = $1 AND card_id = ANY($2::uuid[]) AND gate = $3
+            AND status = 'approved'
+          ORDER BY card_id, created_at DESC, id DESC",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_ids.to_vec())
+    .bind(gate)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows.into_iter().collect())
+}
+
 /// The latest approved gate named `gate` on `card`, with the identity and quorum the work-package
 /// `card_done` chain reads.
 #[derive(Clone, Debug)]
@@ -1630,9 +1658,10 @@ pub struct AppUserPrincipal {
     pub active: bool,
 }
 
-/// The gates that close a project or a tranche. By default a project's `closure` gate needs a
-/// person's approval; a tenant may give that kind of gate to an agent role
-/// (`approved_for_closure_tx`). The gate set itself is the closure route.
+/// The gates that close a project or a tranche. By default a person decides each of them
+/// ([`record_decision_tx`]) and the approval is read again when it is used
+/// ([`approved_for_closure_tx`]); a tenant may give a kind of gate to an agent role (#4717). The
+/// gate set itself is the closure route.
 pub const CLOSURE_GATES: [&str; 4] = ["closure", "projects.close", "pm.close", "tranches.review"];
 
 /// The gate that carries a project's closure decision.
@@ -2785,6 +2814,11 @@ pub async fn record_decision_tx(
     };
     let prior = u16::try_from(prior).unwrap_or(u16::MAX);
     let gate = row.gate.clone();
+    // conveyor#4616: by default, until the tenant setting of #4717 exists, a person decides a
+    // closure. Neither a policy row nor a delegation admits another decider, approving or not.
+    if is_closure_gate(&gate) && decision.decided_by_kind != DeciderKind::Human {
+        return Err(ApprovalStoreError::HumanOnlyGate { gate });
+    }
     // M8 (#2779 P3): the strategy claim and brand-identity gates are person-only, unconditionally.
     // A policy row or a delegation authorisation never admits a machine decision on either gate.
     // D8 (conveyor#3326): a repository gate-set change is a governance change with its own

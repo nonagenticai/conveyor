@@ -482,6 +482,11 @@ fn assert_stale_by_reopening(
     );
 }
 
+fn assert_no_persons(status: u16, body: &serde_json::Value) {
+    assert_eq!(status, 403, "{body}");
+    assert_eq!(body["type"], "closure_person_required", "{body}");
+}
+
 fn assert_stale(status: u16, body: &serde_json::Value, approval: &str, baseline: &str) {
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], "closure_approval_stale", "{body}");
@@ -743,8 +748,8 @@ async fn an_approval_used_before_a_reopening_does_not_close_again() {
     assert_eq!(project_status(&running, &project).await, "closed");
 }
 
-/// The age of an approval counts whoever decided it: one stored as a rule's or an agent's does not
-/// close after a newer scope baseline or a reopening either.
+/// An approval stored as a rule's or an agent's does not close after a newer scope baseline or a
+/// reopening either. By default it is refused as no person's before its age is read (PERSON.3).
 /// @verify=STALECLOSE.2
 /// @verify=STALECLOSE.12
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -760,22 +765,23 @@ async fn an_older_approval_by_a_rule_or_an_agent_does_not_close() {
                 .execute(&pg.super_pool)
                 .await
                 .expect("store the decision under that kind");
-        assert_eq!(stored.rows_affected(), 1);
+        // `projects.close` asks for two approvals; both are stored under that kind.
+        assert_eq!(stored.rows_affected(), 2);
 
-        let baseline = rebaseline(&pg, &running, &seeded, &project).await;
+        rebaseline(&pg, &running, &seeded, &project).await;
         let gate = close_request(&running, &project, &delegation).await;
         approve(&running, &gate).await;
         let (status, body) = close_with(&running, &project, old).await;
-        assert_stale(status, &body, &old.to_string(), &baseline);
+        assert_no_persons(status, &body);
 
         let fresh = close_approval(&pg, &running, &seeded, &project).await;
         let (status, body) = close_with(&running, &project, fresh).await;
         assert_eq!(status, 200, "{kind}: {body}");
-        let reopened_at = reopen(&pg, &running, &seeded, &project).await;
+        reopen(&pg, &running, &seeded, &project).await;
         let gate = close_request(&running, &project, &delegation).await;
         approve(&running, &gate).await;
         let (status, body) = close_with(&running, &project, old).await;
-        assert_stale_by_reopening(status, &body, old, reopened_at);
+        assert_no_persons(status, &body);
         assert_eq!(project_status(&running, &project).await, "active");
     }
 }

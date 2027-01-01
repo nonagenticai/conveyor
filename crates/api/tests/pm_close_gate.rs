@@ -363,6 +363,15 @@ async fn a_project_closes_only_after_the_closure_gate() {
     let baseline_id = baselined(&pg, &running, bindings.pm, project_id).await;
 
     // ── the general route opens no closure gate, whoever asks ────────────────────────────
+    // An account registered as an agent acts through the `mcp` grant set, over HTTP too. The
+    // grant lets its call reach the rule under test.
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the grant");
+    store::rbac::set_channel_policy_tx(&mut tx, seeded.tenant, "mcp", &[("pm.route_gate", true)])
+        .await
+        .expect("grant pm.route_gate");
+    tx.commit().await.expect("commit the grant");
     for kind in ["human", "agent"] {
         register(&pg, PM, kind).await;
         let (status, body) = running
@@ -802,8 +811,8 @@ async fn pm_close_refuses_a_malformed_reopening_time() {
     running.shutdown().await;
 }
 
-/// conveyor#4616: by default a closure whose gate was decided by an account registered as an agent
-/// now closes nothing. The named `pm.close` approval itself is not person-only.
+/// conveyor#4616: by default an approval made under an account that is registered as an agent now
+/// closes nothing, neither as the closure gate nor as the approval `pm.close` names.
 /// @verify=PERSON.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_closure_gate_decided_by_an_agent_account_does_not_close_by_default() {
@@ -862,9 +871,24 @@ async fn a_closure_gate_decided_by_an_agent_account_does_not_close_by_default() 
         .await
         .expect("move the named approval's decision");
     let (status, body) = running
+        .invoke_approved("pm.close", PM, input.clone(), None, approval)
+        .await;
+    assert_eq!(status, 403, "{body}");
+    assert_eq!(body["type"], "closure_person_required", "{body}");
+    assert!(
+        project_events(&pg, seeded.tenant_id, project_id)
+            .await
+            .is_empty(),
+        "a refused pm.close appended a project event"
+    );
+
+    record_under(approval, recorded, reviewer)
+        .await
+        .expect("move the named approval's decision back");
+    let (status, body) = running
         .invoke_approved("pm.close", PM, input, None, approval)
         .await;
-    assert_eq!(status, 201, "the named approval is not person-only: {body}");
+    assert_eq!(status, 201, "persons' decisions close: {body}");
     assert!(
         !project_events(&pg, seeded.tenant_id, project_id)
             .await

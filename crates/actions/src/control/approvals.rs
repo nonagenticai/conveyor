@@ -2207,6 +2207,20 @@ pub async fn require_approval_tx(
             ),
         ));
     }
+    // conveyor#4616: a project or tranche closure rests on persons' decisions. Read when the
+    // approval is used, so an approval decided earlier is judged by it too.
+    if store::approval::is_closure_gate(action)
+        && !store::approval::approved_for_closure_tx(&mut *tx, ctx.tenant, id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "approvals: read who approved the closure");
+                ActionError::internal()
+            })?
+    {
+        return Err(closure_person_required(format!(
+            "approval {id} carries too few decisions by a person; {action} needs a person's approval"
+        )));
+    }
     // The tenant's policy row is the ONLY floor for this action (owner ruling 2026-12-04: the
     // former hard-coded two-human quorum was never approved and is removed). A policy that
     // requires more decisions still binds, because the floor is read live here; an absent row
@@ -2426,7 +2440,11 @@ pub async fn enforce_destructive_gate(
             tracing::error!(%error, action = %spec.name, "read approval policy");
             ActionError::internal()
         })?;
-    if waived {
+    // A policy row may waive the approval for a person. A machine still carries out a person's
+    // approval when it closes a project (conveyor#4616).
+    let closure_by_machine = store::approval::is_closure_gate(spec.static_name())
+        && decider_kind_tx(&mut *tx, ctx).await? != DeciderKind::Human;
+    if waived && !closure_by_machine {
         return Ok(());
     }
     let approval_id =
@@ -2508,6 +2526,11 @@ pub(crate) async fn decider_kind_tx(
 /// The refusal of an act that only a person may do, under the decision writer's own code.
 pub(crate) fn person_only(action: &str, why: &str) -> ActionError {
     ActionError::new(403, "human_only_gate", format!("{action:?}: {why}"))
+}
+
+/// The refusal of a close that no person decided.
+pub(crate) fn closure_person_required(detail: String) -> ActionError {
+    ActionError::new(403, "closure_person_required", detail)
 }
 
 /// A store failure on the decide path.
