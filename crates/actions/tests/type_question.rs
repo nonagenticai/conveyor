@@ -303,6 +303,15 @@ impl Trial {
         assert!(told.contains("pause it and then activate it"), "{meta}");
     }
 
+    /// After a start that no person asked for: a type starts nothing, nobody was asked, and a person
+    /// can start it.
+    async fn only_a_person_starts(&self, project: &str) {
+        self.type_starts_nothing(project).await;
+        assert!(self.questions(project).await.is_empty(), "it asked");
+        self.pause_and_activate(project).await;
+        assert_eq!(self.runs(project).await, 2, "a person starts it");
+    }
+
     /// What the project says a person can do, done: it is paused and activated.
     async fn pause_and_activate(&self, project: &str) {
         for action in ["projects.pause", "projects.activate"] {
@@ -939,6 +948,7 @@ async fn projects_that_wait_for_a_type_are_visible() {
     };
     sqlx::query(
         "UPDATE project SET meta = meta - 'start_state' - 'start_reason' - 'start_detail'
+                                        - 'start_asked'
           WHERE id = $1::uuid",
     )
     .bind(&old)
@@ -1327,9 +1337,25 @@ async fn no_way_to_start_passes_over_a_missing_type() {
 }
 
 /// @verify=ASKTYPE.27 — an agent is no person: what it starts asks nobody, and the type that
-/// somebody fills in afterwards starts nothing.
+/// somebody fills in afterwards starts nothing. The coach's retry by an agent is the next test.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_start_that_an_agent_tried_is_not_continued_by_a_type() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    support::publish_start_process(&trial.running, ALICE).await;
+    let (project, _, _) = trial.failed_without_a_type("By an agent").await;
+    let refused = trial
+        .call_as("agent", "projects.execute", json!({"project_id": project}))
+        .await
+        .expect_err("a start without a type");
+    assert_eq!(refused.code, "project_type_required", "{refused:?}");
+    trial.only_a_person_starts(&project).await;
+    trial.running.shutdown().await;
+}
+
+/// The same for the coach's retry, when its agent applies it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_retry_by_the_coachs_agent_is_not_continued_by_a_type() {
     let _guard = STUBS.lock().await;
     let trial = Trial::unsure("improvement").await;
     support::publish_start_process(&trial.running, ALICE).await;
@@ -1337,37 +1363,17 @@ async fn a_start_that_an_agent_tried_is_not_continued_by_a_type() {
         .execute(&trial.pg.super_pool)
         .await
         .expect("the coach takes the remedy of its table");
-
-    for by_coach in [false, true] {
-        let (project, card, run) = trial
-            .failed_without_a_type(if by_coach {
-                "By the coach"
-            } else {
-                "By an agent"
-            })
-            .await;
-        if by_coach {
-            let case = trial.coach_case(card, run).await;
-            let remedied = trial.coach_remedies("agent", case).await;
-            assert_eq!(remedied["remedy_class"], "retry", "{remedied}");
-        } else {
-            let refused = trial
-                .call_as("agent", "projects.execute", json!({"project_id": project}))
-                .await
-                .expect_err("a start without a type");
-            assert_eq!(refused.code, "project_type_required", "{refused:?}");
-        }
-        trial.type_starts_nothing(&project).await;
-        assert!(trial.questions(&project).await.is_empty(), "it asked");
-        trial.pause_and_activate(&project).await;
-        assert_eq!(trial.runs(&project).await, 2, "a person starts it");
-    }
+    let (project, card, run) = trial.failed_without_a_type("By the coach").await;
+    let case = trial.coach_case(card, run).await;
+    let remedied = trial.coach_remedies("agent", case).await;
+    assert_eq!(remedied["remedy_class"], "retry", "{remedied}");
+    trial.only_a_person_starts(&project).await;
     trial.running.shutdown().await;
 }
 
-/// @verify=ASKTYPE.28 — who declines the question or pauses the project withdraws the start that
-/// was asked for, so a type starts nothing until somebody starts the project again. Cancelling an
-/// MCP task does the same: `mcp_tasks.rs`, in the API.
+/// @verify=ASKTYPE.28 — who declines the question withdraws the start that was asked for, so a type
+/// starts nothing until somebody starts the project again. Pausing the project does the same (the
+/// next test), and so does cancelling an MCP task (`mcp_tasks.rs`, in the API).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_withdrawn_start_is_not_continued_by_a_type() {
     let _guard = STUBS.lock().await;
@@ -1387,7 +1393,15 @@ async fn a_withdrawn_start_is_not_continued_by_a_type() {
     trial.type_starts_nothing(&project).await;
     trial.pause_and_activate(&project).await;
     assert_eq!(trial.runs(&project).await, 1, "a person starts it");
+    trial.running.shutdown().await;
+}
 
+/// Pausing withdraws the request for the start, and activating the project is a new one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pause_withdraws_the_start_and_activating_asks_again() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    support::publish_start_process(&trial.running, ALICE).await;
     let (_, created) = trial
         .call("projects.create", ALICE, json!({"title": "Paused"}))
         .await;
