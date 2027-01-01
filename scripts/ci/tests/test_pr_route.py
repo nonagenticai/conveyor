@@ -491,11 +491,12 @@ def scenario_8():
 
     proof = f"Reviewed-head: {SHA}\nReviewed-by: conveyor-reviewer, session 0a1b2c3d"
 
-    def both(name, code, word, head, closes, now=now, files=(), source=REPO, proof=proof, **change):
+    def both(name, code, word, head, closes, now=now, files=(), source=REPO, proof=proof, elsewhere=(), **change):
         rows = [{**issue(n), **sent, **change} for n in closes]
-        facts = {"schema": pr_facts.SCHEMA, "repo": REPO, "changed_files": list(files), "closing_elsewhere": [], "commits": [],
+        body = " ".join(f"Closes #{n}" for n in closes) + "".join(f" Closes {where}" for where in elsewhere) + f"\n{proof}"
+        facts = {"schema": pr_facts.SCHEMA, "repo": REPO, "changed_files": list(files), "closing_elsewhere": list(elsewhere), "commits": [],
                  "closing_issues": rows, "author_permission": None, "urgent_review": None,
-                 "pull_request": {**pull(head=head, source=source, body=" ".join(f"Closes #{n}" for n in closes) + f"\n{proof}"), "changed_files": len(files)}}
+                 "pull_request": {**pull(head=head, source=source, body=body), "changed_files": len(files)}}
         (SB / "facts.json").write_text(json.dumps(facts))
         done = subprocess.run([*script("pr_route", now), "--facts", str(SB / "facts.json")], capture_output=True, text=True)
         out = done.stdout + done.stderr
@@ -519,6 +520,8 @@ def scenario_8():
     both("work that is not on the list is refused", 1, no, "issue/12-x", [12])
     both("a listed branch that closes other work is refused", 1, "must close exactly", head, [12])
     both("a listed branch that closes more is refused", 1, "must close exactly", head, [*one, 12])
+    both("a listed branch that closes its issue in another repository is refused", 1, "must close exactly", head, one,
+         elsewhere=["other/repo#12"])
     both("a listed branch that closes nothing is refused", 1, "must close exactly", head, [])
     both("half of a pair is refused", 1, "must close exactly", f"issue/{two[0]}-x", two[:1])
     both("other work that closes a listed issue is refused", 1, no, "issue/12-x", one)

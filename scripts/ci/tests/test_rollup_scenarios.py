@@ -271,7 +271,17 @@ pr_facts.dt = types.SimpleNamespace(datetime=Clock, timezone=dt.timezone)
 import pr_contract; sys.exit(pr_contract.main())"""
 
 
-def contract(row, issues, others=(), files=("scripts/ci/x.py",), known=None, rec=None, opened=(), agreed=None, tree=ROOT, at=None):
+def pack(rec):
+    """A tree with this case's own design-pack snapshot: `msp.json` is git-ignored, absent in CI."""
+    tree = Path(tempfile.mkdtemp(dir=SB))
+    (tree / "docs/design/data").mkdir(parents=True)
+    (tree / "docs/design/data/msp.json").write_text(json.dumps(rec), encoding="utf-8")
+    (tree / "docs/design/data/programme.json").write_text("{}", encoding="utf-8")
+    return tree
+
+
+def contract(row, issues, others=(), files=("scripts/ci/x.py",), known=None, rec=None, opened=(), agreed=None, tree=ROOT, at=None,
+             tranche_table=None):
     """Run `pr_contract.py` as the `pr-contract` job does."""
     known = dict(known or {})
     known[f"repos/{REPO}/pulls?state=open&per_page=100"] = list(opened)
@@ -283,8 +293,9 @@ def contract(row, issues, others=(), files=("scripts/ci/x.py",), known=None, rec
     (SB / "rec.json").write_text(json.dumps(rec or record(A2="open")), encoding="utf-8")
     (SB / "gh.json").write_text(json.dumps(known), encoding="utf-8")
     script = ["scripts/ci/pr_contract.py"] if at is None else ["-c", CLOCK.format(at)]
+    extra = ["--tranche-table", str(tranche_table)] if tranche_table else []
     done = subprocess.run([sys.executable, *script, "--facts", SB / "facts.json", "--tree", tree,
-                           "--record", SB / "rec.json", "--sequencing-table", SB / "rec.json"], capture_output=True,
+                           "--record", SB / "rec.json", "--sequencing-table", SB / "rec.json", *extra], capture_output=True,
                           text=True, env={**os.environ, "PATH": f"{BIN}:{os.environ['PATH']}"})
     return done.returncode, done.stdout + done.stderr
 
@@ -917,26 +928,31 @@ def scenario_listed():
     dup = "duplicate_work_package_pr"
     old = {**record(**WAITING), "projects": [], "wbs_nodes": [], "project_baselines": []}
 
-    def other(number, head, body="", base="main", source=REPO):
-        return pull(number, head, base, body, source=source, labels=[{"name": "ALPHA"}])
+    def other(number, head, body="", base="main", source=REPO, labels=("ALPHA",)):
+        return pull(number, head, base, body, source=source, labels=[{"name": name} for name in labels])
 
-    def said(name, want, number, opened, rec=None, at=running, source=REPO, head=None, body=None, base="main"):
+    def said(name, want, number, opened, rec=None, at=running, source=REPO, head=None, body=None, base="main", wp=True):
         """The PR of issue `number` beside one open PR: is it refused as a duplicate?"""
-        mine = ready_issue(number, 0, "", ("unit", "ALPHA", f"wp:{A2}"))
+        rec = rec or record(**WAITING)
+        tree = pack(rec)
+        mine = ready_issue(number, 0, "", ("unit", "ALPHA", f"wp:{A2}") if wp else ("unit",))
         known = {f"repos/{REPO}/issues/{n}": ready_issue(n, 0, "", ("unit", "ALPHA")) for n in (one, two, 32, 33) if n != number}
         known[f"repos/{REPO}/issues/{number}"] = mine
         row = pull(50, head or f"issue/{number}-x", base, body or f"Closes #{number}", source=source)
-        code, out = contract(row, [mine], rec=rec or record(**WAITING), opened=[opened], known=known, tree=SMALL, at=at)
+        code, out = contract(row, [mine], rec=rec, opened=[opened], known=known, tree=tree, at=at,
+                             tranche_table=tree / "docs/design/data/msp.json")
         check(f"{name} is {'refused' if want else 'admitted'}", code == 1 and "unreadable" not in out and "a tagged test for" in out and (dup in out) == want, out)
 
     project = other(51, "project/ALPHA", project_body(), "tranche/0-tranche-0")
     listed, ordinary = other(53, f"issue/{two}-y", f"Closes #{two}"), other(53, "issue/32-y", "Closes #32")
-    for pack, rec in (("an old pack", old), ("a newer pack", None)):
-        said(f"listed work beside the project PR, {pack},", False, one, project, rec)
-        said(f"listed work beside a package PR, {pack},", False, one, other(52, wp_branch(A1), f"work package {A1}", "project/ALPHA"), rec)
-        said(f"listed work beside an ordinary PR of the project, {pack},", False, one, ordinary, rec)
-        said(f"listed work beside other listed work, {pack},", False, one, listed, rec)
-        said(f"a second PR for the same listed work, {pack},", True, one, other(53, f"issue/{one}-y", f"Closes #{one}"), rec)
+    for pack_name, rec in (("an old pack", old), ("a newer pack", None)):
+        said(f"listed work beside the project PR, {pack_name},", False, one, project, rec)
+        said(f"listed work beside a package PR, {pack_name},", False, one, other(52, wp_branch(A1), f"work package {A1}", "project/ALPHA"), rec)
+        said(f"listed work beside an ordinary PR of the project, {pack_name},", False, one, ordinary, rec)
+        said(f"listed work beside other listed work, {pack_name},", False, one, listed, rec)
+        said(f"a second PR for the same listed work, {pack_name},", True, one, other(53, f"issue/{one}-y", f"Closes #{one}"), rec)
+        said(f"a second PR for the same listed work without a work package, {pack_name},", True, one,
+             other(53, f"issue/{one}-y", f"Closes #{one}", labels=()), rec, wp=False)
     said("an ordinary PR beside listed work", False, 33, listed)
     said("the project PR beside listed work", False, 33, listed, head="project/ALPHA", base="tranche/0-tranche-0", body=project_body() + "\nCloses #33\n")
     said("an ordinary PR beside the project PR", True, 33, project)
