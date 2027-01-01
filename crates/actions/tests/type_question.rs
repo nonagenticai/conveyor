@@ -28,6 +28,14 @@ struct Trial {
     stub: support::LayaStub,
 }
 
+/// The ways to withdraw the start that a person asked for.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Withdrawal {
+    Decline,
+    Cancel,
+    Pause,
+}
+
 /// One approval as the database holds it.
 #[derive(sqlx::FromRow)]
 struct Question {
@@ -320,6 +328,171 @@ impl Trial {
         }
     }
 
+    /// An agent starts a project that has no type.
+    async fn an_agents_start(&self) {
+        let (project, _, _) = self.failed_without_a_type("By an agent").await;
+        let refused = self
+            .call_as("agent", "projects.execute", json!({"project_id": project}))
+            .await
+            .expect_err("a start without a type");
+        assert_eq!(refused.code, "project_type_required", "{refused:?}");
+        self.only_a_person_starts(&project).await;
+    }
+
+    /// An agent applies the coach's retry to a project that has no type.
+    async fn an_agents_retry(&self) {
+        let (project, card, run) = self.failed_without_a_type("By the coach").await;
+        let case = self.coach_case(card, run).await;
+        let remedied = self.coach_remedies("agent", case).await;
+        assert_eq!(remedied["remedy_class"], "retry", "{remedied}");
+        self.only_a_person_starts(&project).await;
+    }
+
+    /// A project whose start a person asked for and that waits for its type.
+    async fn waits_for_its_type(&self, title: &str) -> String {
+        let (status, created) = self
+            .call("projects.create", ALICE, json!({"title": title}))
+            .await;
+        assert_eq!(status, 201, "{created}");
+        let project = id(&created);
+        let meta = self.project(&project).await["meta"].clone();
+        assert_eq!(meta["start_asked"], true, "{meta}");
+        assert_eq!(self.only_question(&project).await.status, "pending");
+        project
+    }
+
+    /// Somebody withdraws the start of a new project that waits for its type.
+    async fn withdrawn(&self, withdrawal: Withdrawal, title: &str) -> String {
+        match withdrawal {
+            Withdrawal::Decline => {
+                let project = self.waits_for_its_type(title).await;
+                let question = self.only_question(&project).await.id;
+                let (status, declined) = self.answer(ALICE, question, "reject", "Later").await;
+                assert_eq!(status, 200, "{declined}");
+                project
+            }
+            Withdrawal::Pause => {
+                let project = self.waits_for_its_type(title).await;
+                let (status, paused) = self
+                    .call("projects.pause", ALICE, json!({"id": project}))
+                    .await;
+                assert_eq!(status, 200, "{paused}");
+                project
+            }
+            Withdrawal::Cancel => self.cancelled(title).await,
+        }
+    }
+
+    /// The task of a project is cancelled while the project waits for its type. A task exists only
+    /// for a run that goes on, so the project loses its type after that run began.
+    async fn cancelled(&self, title: &str) -> String {
+        let (status, created) = self
+            .call(
+                "projects.create",
+                ALICE,
+                json!({"title": title, "project_type_code": "delivery"}),
+            )
+            .await;
+        assert_eq!(status, 201, "{created}");
+        let project = id(&created);
+        let mut mcp = support::Mcp::connect_with_capabilities(
+            &self.running,
+            ALICE,
+            json!({"extensions": {"io.modelcontextprotocol/tasks": {}}}),
+        )
+        .await;
+        let task = mcp
+            .call("projects_execute", json!({"project_id": project}), None)
+            .await["taskId"]
+            .as_str()
+            .expect("a task id")
+            .to_owned();
+        sqlx::query(
+            "UPDATE project
+                SET project_type_code = NULL,
+                    meta = meta || jsonb_build_object('start_state', 'pending',
+                        'start_reason', 'project_type_required',
+                        'start_detail', 'Answer the question under Approvals.',
+                        'start_asked', true)
+              WHERE id = $1::uuid",
+        )
+        .bind(&project)
+        .execute(&self.pg.super_pool)
+        .await
+        .expect("the project waits for its type");
+        let mut tx = conveyor_store::begin_scoped(&self.pg.owner, self.seeded.tenant)
+            .await
+            .expect("scoped tx");
+        open_tx(
+            &mut tx,
+            self.seeded.tenant,
+            Subject::Project(uuid(&project)),
+            None,
+            "What is it?",
+            &json!({}),
+            &json!([]),
+        )
+        .await
+        .expect("open the question");
+        tx.commit().await.expect("commit the question");
+        let cancel = mcp.raw("tasks/cancel", json!({"taskId": task})).await;
+        assert!(cancel.get("result").is_some(), "{cancel}");
+        assert_eq!(self.only_question(&project).await.status, "voided");
+        project
+    }
+
+    /// After a withdrawn start a type starts nothing, and activating the project asks again.
+    async fn a_withdrawn_start(&self, withdrawal: Withdrawal) {
+        // The type comes later: it starts nothing, and a person can start the project. A paused
+        // project is active again here, but no person asked for that.
+        let project = self.withdrawn(withdrawal, "The type comes later").await;
+        if withdrawal == Withdrawal::Pause {
+            self.call_as("agent", "projects.activate", json!({"id": project}))
+                .await
+                .expect("an agent activates it");
+        }
+        let meta = self.project(&project).await["meta"].clone();
+        let told = meta["start_detail"].as_str().expect("a reason");
+        let runs = self.runs(&project).await;
+        self.type_starts_nothing(&project).await;
+        // The question of a paused project stays open, and its answer does continue the project.
+        if withdrawal != Withdrawal::Pause {
+            assert!(!told.contains("by itself"), "{withdrawal:?}: {told}");
+        }
+        self.pause_and_activate(&project).await;
+        assert_eq!(
+            self.runs(&project).await,
+            runs + 1,
+            "{withdrawal:?}: a person starts it"
+        );
+
+        // The project is activated first: that asks for its start again, so the type starts it.
+        let project = self.withdrawn(withdrawal, "Activated first").await;
+        let runs = self.runs(&project).await;
+        if withdrawal == Withdrawal::Pause {
+            let (status, active) = self
+                .call("projects.activate", ALICE, json!({"id": project}))
+                .await;
+            assert_eq!(status, 200, "{active}");
+        } else {
+            self.pause_and_activate(&project).await;
+        }
+        assert_eq!(self.runs(&project).await, runs, "it has no type yet");
+        let asked = self.questions(&project).await;
+        assert_eq!(
+            asked.last().expect("a question").status,
+            "pending",
+            "{withdrawal:?}: activating asks again"
+        );
+        let (status, typed) = self.set_type(&project, "delivery").await;
+        assert_eq!(status, 200, "{typed}");
+        assert_eq!(
+            self.runs(&project).await,
+            runs + 1,
+            "{withdrawal:?}: the type continues the new request"
+        );
+    }
+
     async fn request(&self, external_ref: &str, objective: &str) -> Value {
         let (status, request) = self
             .call(
@@ -599,7 +772,8 @@ async fn an_answer_outside_the_choices_keeps_the_question_open() {
     trial.running.shutdown().await;
 }
 
-/// @verify=ASKTYPE.6 — the expiry of a request is `project_request_timeout.rs`, in the worker.
+/// @verify=ASKTYPE.6 — the sweep that expires a request is the one the worker runs; that the worker
+/// runs it is `project_request_timeout.rs`, in the server.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unanswered_question_is_never_a_dead_end() {
     let _guard = STUBS.lock().await;
@@ -678,6 +852,32 @@ async fn an_unanswered_question_is_never_a_dead_end() {
         .await;
     assert_eq!(status, 200, "{rejected}");
     assert_eq!(trial.only_question(&request).await.status, "voided");
+
+    // The request expires: its question goes with it, takes no late answer, and the same wish sent
+    // again is asked about like a new one. A request that is not due keeps its question.
+    let stale = id(&trial.request("ask-6-stale", IDEA).await);
+    let fresh = id(&trial.request("ask-6-fresh", IDEA).await);
+    sqlx::query(
+        "UPDATE project_request SET created_at = now() - interval '25 hours' WHERE id = $1::uuid",
+    )
+    .bind(&stale)
+    .execute(&trial.pg.super_pool)
+    .await
+    .expect("nobody answers for 25 hours");
+    conveyor_actions::governance::requests::expire_stale(
+        &trial.pg.runtime,
+        "conveyor-test",
+        trial.seeded.tenant,
+    )
+    .await
+    .expect("the worker's sweep");
+    let question = trial.only_question(&stale).await;
+    assert_eq!(question.status, "voided", "the request expired");
+    let (status, late) = trial.answer(ALICE, question.id, "approve", "1").await;
+    assert_eq!(status, 409, "{late}");
+    assert_eq!(trial.only_question(&fresh).await.status, "pending");
+    let again = id(&trial.request("ask-6-again", IDEA).await);
+    assert_eq!(trial.only_question(&again).await.status, "pending");
     trial.running.shutdown().await;
 }
 
@@ -1336,26 +1536,10 @@ async fn no_way_to_start_passes_over_a_missing_type() {
     trial.running.shutdown().await;
 }
 
-/// @verify=ASKTYPE.27 — an agent is no person: what it starts asks nobody, and the type that
-/// somebody fills in afterwards starts nothing. The coach's retry by an agent is the next test.
+/// @verify=ASKTYPE.27 — an agent is no person: what it starts, and the coach's retry that it
+/// applies, asks nobody, and the type that somebody fills in afterwards starts nothing.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_start_that_an_agent_tried_is_not_continued_by_a_type() {
-    let _guard = STUBS.lock().await;
-    let trial = Trial::unsure("improvement").await;
-    support::publish_start_process(&trial.running, ALICE).await;
-    let (project, _, _) = trial.failed_without_a_type("By an agent").await;
-    let refused = trial
-        .call_as("agent", "projects.execute", json!({"project_id": project}))
-        .await
-        .expect_err("a start without a type");
-    assert_eq!(refused.code, "project_type_required", "{refused:?}");
-    trial.only_a_person_starts(&project).await;
-    trial.running.shutdown().await;
-}
-
-/// The same for the coach's retry, when its agent applies it.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_retry_by_the_coachs_agent_is_not_continued_by_a_type() {
     let _guard = STUBS.lock().await;
     let trial = Trial::unsure("improvement").await;
     support::publish_start_process(&trial.running, ALICE).await;
@@ -1363,61 +1547,22 @@ async fn a_retry_by_the_coachs_agent_is_not_continued_by_a_type() {
         .execute(&trial.pg.super_pool)
         .await
         .expect("the coach takes the remedy of its table");
-    let (project, card, run) = trial.failed_without_a_type("By the coach").await;
-    let case = trial.coach_case(card, run).await;
-    let remedied = trial.coach_remedies("agent", case).await;
-    assert_eq!(remedied["remedy_class"], "retry", "{remedied}");
-    trial.only_a_person_starts(&project).await;
+    trial.an_agents_start().await;
+    trial.an_agents_retry().await;
     trial.running.shutdown().await;
 }
 
-/// @verify=ASKTYPE.28 — who declines the question withdraws the start that was asked for, so a type
-/// starts nothing until somebody starts the project again. Pausing the project does the same (the
-/// next test), and so does cancelling an MCP task (`mcp_tasks.rs`, in the API).
+/// @verify=ASKTYPE.28 — who declines the question, cancels the task or pauses the project withdraws
+/// the start that was asked for: a type starts nothing, and activating the project is a new request.
+/// That a cancellation waits for the project's row is `mcp_tasks.rs`, in the API.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_withdrawn_start_is_not_continued_by_a_type() {
     let _guard = STUBS.lock().await;
     let trial = Trial::unsure("improvement").await;
     support::publish_start_process(&trial.running, ALICE).await;
-
-    let (_, created) = trial
-        .call("projects.create", ALICE, json!({"title": "Declined"}))
-        .await;
-    let project = id(&created);
-    let question = trial.only_question(&project).await.id;
-    let (status, declined) = trial.answer(ALICE, question, "reject", "Later").await;
-    assert_eq!(status, 200, "{declined}");
-    let meta = trial.project(&project).await["meta"].clone();
-    let told = meta["start_detail"].as_str().expect("a reason");
-    assert!(!told.contains("by itself"), "{told}");
-    trial.type_starts_nothing(&project).await;
-    trial.pause_and_activate(&project).await;
-    assert_eq!(trial.runs(&project).await, 1, "a person starts it");
-    trial.running.shutdown().await;
-}
-
-/// Pausing withdraws the request for the start, and activating the project is a new one.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_pause_withdraws_the_start_and_activating_asks_again() {
-    let _guard = STUBS.lock().await;
-    let trial = Trial::unsure("improvement").await;
-    support::publish_start_process(&trial.running, ALICE).await;
-    let (_, created) = trial
-        .call("projects.create", ALICE, json!({"title": "Paused"}))
-        .await;
-    let project = id(&created);
-    let (status, paused) = trial
-        .call("projects.pause", ALICE, json!({"id": project}))
-        .await;
-    assert_eq!(status, 200, "{paused}");
-    let meta = paused["project"]["meta"].clone();
-    assert_eq!(meta.get("start_asked"), None, "{meta}");
-    let (status, active) = trial
-        .call("projects.activate", ALICE, json!({"id": project}))
-        .await;
-    assert_eq!(status, 200, "{active}");
-    let meta = active["project"]["meta"].clone();
-    assert_eq!(meta["start_asked"], true, "activating asks again: {meta}");
+    for withdrawal in [Withdrawal::Decline, Withdrawal::Cancel, Withdrawal::Pause] {
+        trial.a_withdrawn_start(withdrawal).await;
+    }
     trial.running.shutdown().await;
 }
 

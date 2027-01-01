@@ -1026,7 +1026,7 @@ async fn dispatch_group_3(
         }
         // S07 §5.4: a `draft` intake still unresolved after the 24 h window is expired in
         // place and announced on its own topic (S06 §5.3's `project_request.timeout`).
-        "project_request.timeout" => project_request_timeout(pool, tenant).await?,
+        "project_request.timeout" => project_request_timeout(pool, &config.app_key, tenant).await?,
         "copilot.proposal.sweep" => copilot_proposal_sweep(pool, tenant).await?,
         "book.coaching.reap" => {
             invoke_scheduled_action(
@@ -2251,50 +2251,14 @@ async fn approval_expire(pool: &PgPool, tenant: TenantId, app_key: &str) -> Resu
 /// The sweep only matches `draft`, so a second run expires nothing and writes no second
 /// event: the row's status is the idempotency witness, not a separate marker. Each expired
 /// row is announced once on `project_request:<id>` in the same transaction as the update.
-async fn project_request_timeout(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
-    let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
-    let cutoff = Utc::now() - chrono::Duration::hours(store::project_request::TIMEOUT_HOURS);
-    let expired = store::project_request::expire_stale_project_requests_tx(&mut tx, tenant, cutoff)
+async fn project_request_timeout(
+    pool: &PgPool,
+    app_key: &str,
+    tenant: TenantId,
+) -> Result<(), JobFailure> {
+    conveyor_actions::governance::requests::expire_stale(pool, app_key, tenant)
         .await
-        .map_err(retryable)?;
-    for record in &expired {
-        emit_event(
-            &mut tx,
-            tenant,
-            &format!("project_request:{}", record.id),
-            "project_request",
-            record.id,
-            "project_request.expired",
-            serde_json::json!({
-                "id": record.id,
-                "external_ref": record.external_ref,
-                "status": record.status,
-            }),
-        )
-        .await?;
-        // An expired request takes no answer, so its open type question goes with it.
-        let voided = store::type_question::void_pending_tx(
-            &mut tx,
-            tenant,
-            store::type_question::Subject::Request(record.id),
-        )
-        .await
-        .map_err(retryable)?;
-        for approval_id in voided {
-            emit_event(
-                &mut tx,
-                tenant,
-                &format!("approval:{approval_id}"),
-                "approval",
-                approval_id,
-                "approval.voided",
-                serde_json::json!({ "approval_id": approval_id }),
-            )
-            .await?;
-        }
-    }
-    tx.commit().await.map_err(retryable)?;
-    Ok(())
+        .map_err(|error| JobFailure::retryable(format!("project_request.timeout: {error}")))
 }
 
 // ── S06-2: comms and notifications ──────────────────────────────────────────────────────

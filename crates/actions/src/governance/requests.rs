@@ -38,7 +38,7 @@ use conveyor_store::type_question::Subject;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sqlx::PgConnection;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::board::events::{RawEvent, append_raw_event};
@@ -255,6 +255,53 @@ async fn emit_request_event(
         },
     )
     .await
+}
+
+/// Expire every draft request that nobody settled within its window (`project_request.timeout`, in
+/// the worker). An expired request takes no answer, so the open question about its type goes with it.
+pub async fn expire_stale(
+    pool: &PgPool,
+    app_key: &str,
+    tenant: TenantId,
+) -> Result<(), ActionError> {
+    let action = "project_request.timeout";
+    let ctx = crate::executor::service_ctx(tenant, None, app_key, action);
+    let mut tx = store::begin_scoped(pool, tenant)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let cutoff =
+        chrono::Utc::now() - chrono::Duration::hours(store::project_request::TIMEOUT_HOURS);
+    let expired = store::project_request::expire_stale_project_requests_tx(&mut tx, tenant, cutoff)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    for record in expired {
+        store::outbox::append(
+            &mut tx,
+            tenant,
+            &store::outbox::NewEvent {
+                topic: format!("project_request:{}", record.id),
+                event_type: "project_request.expired".to_owned(),
+                aggregate_type: "project_request".to_owned(),
+                aggregate_id: record.id,
+                payload: serde_json::json!({
+                    "id": record.id,
+                    "external_ref": record.external_ref,
+                    "status": record.status,
+                }),
+                correlation_id: None,
+                causation_id: None,
+            },
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "project_request.timeout: append the expiry event");
+            ActionError::internal()
+        })?;
+        type_question::withdraw_tx(&mut tx, &ctx, Subject::Request(record.id)).await?;
+    }
+    tx.commit()
+        .await
+        .map_err(|error| store_error(error, action))
 }
 
 /// Read one request, or `404` when it does not exist in this tenant.
