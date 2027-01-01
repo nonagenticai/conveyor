@@ -27,7 +27,7 @@ use crate::github_channel::merge_reached_branch_tx;
 use crate::spine::{
     BENEFIT_COLUMNS, BenefitRecord, PlanStoreError, RegisterRecord, StandingDeclarationRecord,
     TrancheRecord, WbsRecord, active_standing_declaration_tx, benefit_baseline_complete,
-    get_transition_tx, list_register_tx, list_wbs_tx,
+    get_transition_tx, list_register_tx, list_wbs_tx, tranche_gate_floor_tx,
 };
 
 /// The marker of a verdict this gate wrote into a review's evidence.
@@ -47,6 +47,9 @@ struct ExitSnapshot {
     merged_at: DateTime<Utc>,
     /// The title of the merged pull request, when it was synced.
     title: Option<String>,
+    /// Whether the tranche is judged for a request, and not for the record of a review.
+    #[sqlx(default)]
+    for_request: bool,
 }
 
 /// A project the gate judges: a member of the tranche, or something the tranche depends on.
@@ -80,12 +83,42 @@ pub async fn tranche_exit_gate_tx(
     floor: Option<DateTime<Utc>>,
     evidence: &Value,
 ) -> Result<Value, PlanStoreError> {
+    judge_tranche_tx(&mut *conn, tenant, tranche, floor, evidence, false).await
+}
+
+/// Judge whether the end of a tranche may be requested: the same gate at the same commit, and no
+/// accepted package of a standing project may have been merged after that commit.
+///
+/// The second rule holds for a request only. Work that is finished between the request and the
+/// review does not void the approval.
+pub async fn tranche_request_gate_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    tranche: &TrancheRecord,
+    evidence: &Value,
+) -> Result<(), PlanStoreError> {
+    let floor = tranche_gate_floor_tx(&mut *conn, tenant, tranche.id).await?;
+    judge_tranche_tx(&mut *conn, tenant, tranche, floor, evidence, true)
+        .await
+        .map(|_verdict| ())
+}
+
+async fn judge_tranche_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    tranche: &TrancheRecord,
+    floor: Option<DateTime<Utc>>,
+    evidence: &Value,
+    for_request: bool,
+) -> Result<Value, PlanStoreError> {
     let sha = evidence
         .get("snapshot_sha")
         .and_then(Value::as_str)
         .map(str::to_ascii_lowercase)
         .ok_or_else(|| exit_refused("the review names no snapshot commit"))?;
-    let snapshot = exit_snapshot_tx(&mut *conn, tenant, tranche.programme_id, &sha, floor).await?;
+    let mut snapshot =
+        exit_snapshot_tx(&mut *conn, tenant, tranche.programme_id, &sha, floor).await?;
+    snapshot.for_request = for_request;
     // Share-locked, so a member cannot reopen between this read and the review's commit.
     let members: Vec<ExitProject> = sqlx::query_as(
         "SELECT id, key, status, meta FROM project
@@ -495,6 +528,13 @@ async fn standing_packages_tx(
         if package.status == "accepted" {
             if package_delivered_tx(&mut *conn, tenant, package, snapshot).await? {
                 delivered.push(package.id);
+            } else if snapshot.for_request
+                && merged_later_tx(&mut *conn, tenant, package, snapshot).await?
+            {
+                problems.push(format!(
+                    "work package {:?} ({}) was merged after the judged commit",
+                    package.title, package.id
+                ));
             }
         } else if !ongoing.contains(&package.id) {
             problems.push(format!(
@@ -543,6 +583,51 @@ async fn package_delivered_tx(
         &merge_sha,
         &snapshot.default_branch,
         snapshot.merged_at,
+    )
+    .await?)
+}
+
+/// Whether an accepted package names a merge that the record dates after the judged commit: the
+/// merge itself, or its arrival on the default branch. Without such a merge on record nothing is
+/// known to be later.
+async fn merged_later_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    package: &WbsRecord,
+    snapshot: &ExitSnapshot,
+) -> Result<bool, PlanStoreError> {
+    let Some(merge_sha) = package
+        .evidence
+        .pointer("/evidence/merge_sha")
+        .and_then(Value::as_str)
+        .map(|sha| sha.trim().to_ascii_lowercase())
+    else {
+        return Ok(false);
+    };
+    let later: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM github_merge_fact
+                         WHERE tenant_id = $1 AND merge_sha = $2 AND merged_at > $3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(&merge_sha)
+    .bind(snapshot.merged_at)
+    .fetch_one(&mut *conn)
+    .await?;
+    if later {
+        return Ok(true);
+    }
+    let (repository, branch) = (snapshot.repository_id, snapshot.default_branch.as_str());
+    let by_then = snapshot.merged_at;
+    if merge_reached_branch_tx(&mut *conn, tenant, repository, &merge_sha, branch, by_then).await? {
+        return Ok(false);
+    }
+    Ok(merge_reached_branch_tx(
+        &mut *conn,
+        tenant,
+        repository,
+        &merge_sha,
+        branch,
+        Utc::now(),
     )
     .await?)
 }

@@ -1430,6 +1430,8 @@ async fn a_tranche_review_without_evidence_is_refused() {
     // An approval names the commit (#4597), so the gate is requested for a review that has one.
     let mut requested = input.clone();
     requested["evidence"] = json!({"snapshot_sha": support::SNAPSHOT_SHA});
+    let tranche_id = uuid::Uuid::parse_str(&id).expect("tranche id");
+    support::finish_tranche(&pg, &seeded, tranche_id).await;
     let gate = support::review_gate(&running, "dev:alice", &requested).await;
     let (status, refused) = running
         .invoke_approved("tranches.review", "dev:alice", input, None, gate)

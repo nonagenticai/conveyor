@@ -248,8 +248,28 @@ async fn tranche_states(
     .expect("read the tranches")
 }
 
-/// Record the review under a gate that a person approved for exactly this review.
+/// Request the review. A tranche that does not pass the exit gate is refused here.
+async fn request(running: &support::Running, input: &Value) -> (u16, Value) {
+    running
+        .invoke(
+            "approvals.request",
+            "dev:alice",
+            json!({"gate": "tranches.review", "kind": "action", "action": "tranches.review",
+                   "input": input}),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+/// Record the review under a gate that a person approved for exactly this review; a refused
+/// request is the answer.
 async fn review(running: &support::Running, input: &Value) -> (u16, Value) {
+    let asked = request(running, input).await;
+    if asked.0 != 200 {
+        return asked;
+    }
     let gate = support::review_gate(running, "dev:alice", input).await;
     running
         .invoke_approved("tranches.review", "dev:alice", input.clone(), None, gate)
@@ -301,22 +321,15 @@ async fn close_and_continue_reviews_are_refused_until_the_engine_exit_gate_exist
         Value::Null,
     )
     .await;
-    let by_rule: Uuid = sqlx::query_scalar(
-        "INSERT INTO approval (tenant_id, gate, kind, status, requested_by, meta)
-         VALUES ($1, $2, 'action', 'approved', $3, jsonb_build_object('target', $4::text))
-         RETURNING id",
-    )
-    .bind(seeded.tenant_id)
-    .bind(conveyor_actions::spine::TRANCHE_REVIEW_GATE)
-    .bind(seeded.user_id)
-    .bind(format!(
-        "{} close at commit {}",
-        conveyor_actions::spine::tranche_review_target(only),
-        support::SNAPSHOT_SHA
-    ))
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("insert the approval");
+    let (status, asked) = request(&running, &input).await;
+    assert_eq!(status, 200, "{asked}");
+    let by_rule: Uuid = serde_json::from_value(output(&asked)["id"].clone()).expect("an id");
+    sqlx::query("UPDATE approval SET status = 'approved' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(by_rule)
+        .execute(&pg.super_pool)
+        .await
+        .expect("approve the request");
     sqlx::query(
         "INSERT INTO approval_decision
              (tenant_id, approval_id, approver_id, decision, decided_by_kind)

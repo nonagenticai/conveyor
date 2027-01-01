@@ -8,8 +8,8 @@
 use crate::support;
 
 use conveyor_actions::spine::{
-    TRANCHE_RESUME_GATE, TRANCHE_REVIEW_GATE, tranche_review_approval_holds_tx,
-    tranche_review_request_current_tx, tranche_review_target,
+    REVIEW_REQUEST_JUDGED, TRANCHE_RESUME_GATE, TRANCHE_REVIEW_GATE,
+    tranche_review_approval_holds_tx, tranche_review_request_current_tx, tranche_review_target,
 };
 use conveyor_actions::{ActionError, Authority, InvokeRequest};
 use conveyor_auth::{ChannelAuthority, Role};
@@ -526,9 +526,15 @@ impl World {
             .await
     }
 
-    /// Record the review `input` under a gate requested and approved for exactly that review.
+    /// Request, approve and record the review `input`. A tranche that does not pass the gate is
+    /// refused at the request, and that refusal is the answer.
     async fn review(&self, input: &Value) -> (u16, Value) {
-        let gate = self.gate(TRANCHE_REVIEW_GATE, input).await;
+        let (status, body) = self.request(TRANCHE_REVIEW_GATE, input).await;
+        if status != 200 {
+            return (status, body);
+        }
+        let gate = uuid_of(&output(&body)["id"]);
+        self.decide(gate, "approve").await;
         self.under(TRANCHE_REVIEW_GATE, input, gate).await
     }
 
@@ -547,31 +553,38 @@ impl World {
         .fetch_one(&self.pg.super_pool)
         .await
         .expect("insert the approval");
+        self.decided(id, approver, decided_by).await;
+        id
+    }
+
+    /// A real request for `input`'s review, with a decision written straight into the record:
+    /// `approver` decided it as `decided_by`.
+    async fn review_gate_by(&self, input: &Value, approver: Uuid, decided_by: &str) -> Uuid {
+        let (status, body) = self.request(TRANCHE_REVIEW_GATE, input).await;
+        assert_eq!(status, 200, "{body}");
+        let id = uuid_of(&output(&body)["id"]);
+        self.execute(
+            "UPDATE approval SET status = 'approved' WHERE tenant_id = $1 AND id = $2",
+            id,
+        )
+        .await;
+        self.decided(id, approver, decided_by).await;
+        id
+    }
+
+    async fn decided(&self, approval: Uuid, approver: Uuid, decided_by: &str) {
         sqlx::query(
             "INSERT INTO approval_decision
                  (tenant_id, approval_id, approver_id, decision, decided_by_kind)
              VALUES ($1, $2, $3, 'approve', $4)",
         )
         .bind(self.seeded.tenant_id)
-        .bind(id)
+        .bind(approval)
         .bind(approver)
         .bind(decided_by)
         .execute(&self.pg.super_pool)
         .await
         .expect("insert the decision");
-        id
-    }
-
-    /// An approval of `input`'s review that `approver` decided as `decided_by`.
-    async fn review_gate_by(&self, input: &Value, approver: Uuid, decided_by: &str) -> Uuid {
-        let target = format!(
-            "{} {} at commit {}",
-            tranche_review_target(uuid_of(&input["id"])),
-            input["decision"].as_str().expect("a decision"),
-            support::SNAPSHOT_SHA,
-        );
-        self.raw_gate(TRANCHE_REVIEW_GATE, &target, approver, decided_by)
-            .await
     }
 
     /// The tenant's own setting: an agent decides tranche reviews.
@@ -1358,7 +1371,10 @@ async fn a_member_declared_standing_after_the_request_makes_the_approval_stale()
         .running_project(&programme, Some(tranche), "SERVICE")
         .await;
     let mut input = w.input(&programme, tranche, "close").await;
+    // Closed when the review is requested, then reopened and declared standing.
+    w.close_project(project).await;
     let early = w.gate(TRANCHE_REVIEW_GATE, &input).await;
+    w.set_project_status(project, "active").await;
     let declared = w.declare(project, &[], &[]).await;
     pin(&mut input, declared, 1);
     assert_refused(
@@ -1501,8 +1517,8 @@ async fn tranches_approved_together_close_in_every_order() {
     }
 }
 
-/// A tranche approved before its work was finished does not close on that approval: the decision
-/// that closed its member is later than the commit the approval names.
+/// The end of a tranche cannot be requested before its work is finished, and an approval whose
+/// request the engine did not judge does not count either.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_approval_from_before_the_tranche_was_finished_does_not_count() {
     let w = World::new().await;
@@ -1511,25 +1527,131 @@ async fn an_approval_from_before_the_tranche_was_finished_does_not_count() {
     let member = w
         .project(&programme, Some(tranche), "MEMBER", "active")
         .await;
-    let mut input = w.input(&programme, tranche, "close").await;
-    input["evidence"]["snapshot_sha"] = json!(OTHER_SHA);
-    w.merge_now(member, OTHER_SHA).await;
-    let early = w.gate(TRANCHE_REVIEW_GATE, &input).await;
-
-    // The last work is merged and the member closes.
-    w.close_project(member).await;
-    let last = "5555555555555555555555555555555555555555";
-    w.merge_now(member, last).await;
+    let input = w.input(&programme, tranche, "close").await;
     assert_refused(
-        &w.under(TRANCHE_REVIEW_GATE, &input, early).await,
+        &w.request(TRANCHE_REVIEW_GATE, &input).await,
         409,
         "tranche_exit_gate_refused",
-        &["MEMBER", "after the judged commit"],
+        &["MEMBER", "the project is active, not closed"],
+    );
+    let target = format!(
+        "{} close at commit {}",
+        tranche_review_target(tranche),
+        support::SNAPSHOT_SHA
+    );
+    let reviewer = support::reviewer_id(&w.pg).await;
+    let unjudged = w
+        .raw_gate(TRANCHE_REVIEW_GATE, &target, reviewer, "human")
+        .await;
+
+    w.close_project(member).await;
+    assert_refused(
+        &w.under(TRANCHE_REVIEW_GATE, &input, unjudged).await,
+        409,
+        "tranche_review_request_not_judged",
+        &["request it again"],
     );
     assert!(w.reviews(tranche).await.is_empty());
-
-    input["evidence"]["snapshot_sha"] = json!(last);
     assert_ended(&w.review(&input).await);
+}
+
+/// Nothing a caller writes in a request is the engine's own mark.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_caller_cannot_write_the_mark_of_a_judged_request() {
+    let w = World::new().await;
+    let programme = w.programme().await;
+    let tranche = w.tranche(&programme, 0, "authorised").await;
+    w.project(&programme, Some(tranche), "MEMBER", "active")
+        .await;
+    let mut input = w.input(&programme, tranche, "close").await;
+    let mark = json!({
+        "schema": "tranche-review-request/v1",
+        "target": format!("{} close at commit {}", tranche_review_target(tranche),
+                          support::SNAPSHOT_SHA),
+        "snapshot_sha": support::SNAPSHOT_SHA,
+    });
+    input["evidence"][REVIEW_REQUEST_JUDGED] = mark.clone();
+    assert_refused(
+        &w.request(TRANCHE_REVIEW_GATE, &input).await,
+        409,
+        "tranche_exit_gate_refused",
+        &["MEMBER"],
+    );
+    // A pause is not judged, so its approval has no mark, whatever the caller sends along.
+    let mut pause = input.clone();
+    pause["decision"] = json!("pause");
+    let (status, body) = w
+        .running
+        .invoke(
+            "approvals.request",
+            ALICE,
+            json!({"gate": TRANCHE_REVIEW_GATE, "kind": "action", "action": TRANCHE_REVIEW_GATE,
+                   "input": pause, "proposed_input": {REVIEW_REQUEST_JUDGED: mark}}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let gate = uuid_of(&output(&body)["id"]);
+    let meta = w.approval_meta(gate).await;
+    assert!(meta.get(REVIEW_REQUEST_JUDGED).is_none(), "{meta}");
+}
+
+/// What got worse after an approved request still refuses when the review is recorded.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_prerequisite_reopened_after_the_request_refuses_the_review() {
+    let w = World::new().await;
+    let programme = w.programme().await;
+    let tranche = w.tranche(&programme, 0, "authorised").await;
+    let member = support::closed_member(&w.pg, &w.seeded, programme.id, tranche).await;
+    let (service, package) = w.running_project(&programme, None, "SERVICE").await;
+    w.declare(service, &[], &[]).await;
+    w.project_dependency(member, service, "needs").await;
+    let input = w.input(&programme, tranche, "close").await;
+    let gate = w.gate(TRANCHE_REVIEW_GATE, &input).await;
+    w.execute(
+        "UPDATE wbs_node SET status = 'open' WHERE tenant_id = $1 AND id = $2",
+        package,
+    )
+    .await;
+    assert_refused(
+        &w.under(TRANCHE_REVIEW_GATE, &input, gate).await,
+        409,
+        "tranche_dependency_open",
+        &["standing project SERVICE is unfinished", "is open"],
+    );
+    assert!(w.reviews(tranche).await.is_empty());
+}
+
+/// An accepted package merged after the judged commit refuses the request, and a package finished
+/// after the request does not void the approval. Without a merge on record nothing is later.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_package_merged_after_the_commit_refuses_the_request_only() {
+    let w = World::new().await;
+    let programme = w.programme().await;
+    let tranche = w.tranche(&programme, 0, "authorised").await;
+    let member = support::closed_member(&w.pg, &w.seeded, programme.id, tranche).await;
+    let (service, _) = w.running_project(&programme, None, "SERVICE").await;
+    w.declare(service, &[], &[]).await;
+    w.project_dependency(member, service, "needs").await;
+    w.package(service, "Without a merge on record", "accepted")
+        .await;
+    let input = w.input(&programme, tranche, "close").await;
+    let gate = w.gate(TRANCHE_REVIEW_GATE, &input).await;
+
+    let extra = w.package(service, "Finished later", "open").await;
+    let record = json!({"evidence": {"merge_sha": OTHER_SHA}});
+    w.set_package(extra, "accepted", record).await;
+    let when = "2100-06-01T00:00:00Z";
+    support::merge_commit(&w.pg, &w.seeded, service, OTHER_SHA, "main", when).await;
+    assert_refused(
+        &w.request(TRANCHE_REVIEW_GATE, &input).await,
+        409,
+        "tranche_dependency_open",
+        &["Finished later", "was merged after the judged commit"],
+    );
+    assert_ended(&w.under(TRANCHE_REVIEW_GATE, &input, gate).await);
 }
 
 /// A refusal names everything that is not met, of the members and of what they depend on. Only an
@@ -1819,42 +1941,6 @@ async fn a_tranche_returned_to_the_plan_keeps_its_new_approval_when_its_neighbou
     assert_eq!(w.reviews(second).await.len(), 2);
 }
 
-/// A tranche approved before its work was finished does not close on that approval: the decision
-/// that closed its member is later than the commit the approval names.
-#[tokio::test(flavor = "multi_thread")]
-async fn an_early_approval_does_not_count_when_a_neighbour_authorises_the_tranche() {
-    let w = World::new().await;
-    let programme = w.programme().await;
-    let first = w.tranche(&programme, 0, "planned").await;
-    let second = w.tranche(&programme, 1, "planned").await;
-    let member = w
-        .project(&programme, Some(second), "MEMBER", "active")
-        .await;
-    let mut input = w.input(&programme, second, "close").await;
-    input["evidence"]["snapshot_sha"] = json!(OTHER_SHA);
-    w.merge_now(member, OTHER_SHA).await;
-    let early = w.gate(TRANCHE_REVIEW_GATE, &input).await;
-
-    let neighbour = w.input(&programme, first, "continue").await;
-    assert_ended(&w.review(&neighbour).await);
-    assert_eq!(w.state(second).await, "authorised");
-
-    // The last work is merged and the member closes.
-    w.close_project(member).await;
-    let last = "5555555555555555555555555555555555555555";
-    w.merge_now(member, last).await;
-    assert_refused(
-        &w.under(TRANCHE_REVIEW_GATE, &input, early).await,
-        409,
-        "tranche_exit_gate_refused",
-        &["MEMBER", "after the judged commit"],
-    );
-    assert!(w.reviews(second).await.is_empty());
-
-    input["evidence"]["snapshot_sha"] = json!(last);
-    assert_ended(&w.review(&input).await);
-}
-
 /// A `continue` review that carries no verdict of the gate never passed it, so it authorises no
 /// next tranche.
 #[tokio::test(flavor = "multi_thread")]
@@ -2074,7 +2160,9 @@ async fn exit_gate_is_judged_at_the_accepted_snapshots_commit() {
 
     // An approval of another commit, or of none.
     let reviewer = support::reviewer_id(&w.pg).await;
-    let other_commit = w.gate(TRANCHE_REVIEW_GATE, &at(PACKAGE_SHA)).await;
+    let tip = "4444444444444444444444444444444444444444";
+    merged(tip, "main", "2100-06-01T00:00:00Z").await;
+    let other_commit = w.gate(TRANCHE_REVIEW_GATE, &at(tip)).await;
     let no_commit = w
         .raw_gate(
             TRANCHE_REVIEW_GATE,
@@ -2139,13 +2227,23 @@ async fn exit_gate_is_judged_at_the_accepted_snapshots_commit() {
         assert!(refused.to_string().contains("snapshot_sha"), "{refused}");
     }
 
-    // The request tells the person deciding which merge it is, or that there is none on record.
-    let unknown = w.gate(TRANCHE_REVIEW_GATE, &at(UNKNOWN_SHA)).await;
-    assert_eq!(
-        w.approval_meta(unknown).await["description"],
-        "Judged at commit 3333333333, which the record does not hold as merged; the review will \
-         be refused until it does."
+    // The request tells the person deciding which merge it is. Without one on record there is
+    // nothing to decide, and a refused request opens no approval.
+    let approvals = async || -> i64 {
+        sqlx::query_scalar("SELECT count(*) FROM approval WHERE tenant_id = $1")
+            .bind(w.seeded.tenant_id)
+            .fetch_one(&w.pg.super_pool)
+            .await
+            .expect("count the approvals")
+    };
+    let before = approvals().await;
+    assert_refused(
+        &w.request(TRANCHE_REVIEW_GATE, &at(UNKNOWN_SHA)).await,
+        409,
+        "tranche_exit_gate_refused",
+        &[UNKNOWN_SHA, "is on the default branch is unknown"],
     );
+    assert_eq!(approvals().await, before);
     let gate = w.gate(TRANCHE_REVIEW_GATE, &close).await;
     let description = w.approval_meta(gate).await["description"]
         .as_str()
@@ -2170,9 +2268,7 @@ async fn exit_gate_is_judged_at_the_accepted_snapshots_commit() {
     w.set_project_status(member, "closed").await;
     assert!(w.reviews(tranche).await.is_empty());
 
-    // A later merge is the tip now, and the approved commit still passes.
-    let tip = "4444444444444444444444444444444444444444";
-    merged(tip, "main", "2100-06-01T00:00:00Z").await;
+    // A later merge is the tip, and the approved commit still passes.
     assert_ended(&w.under(TRANCHE_REVIEW_GATE, &close, gate).await);
 }
 

@@ -1413,31 +1413,64 @@ pub fn tranche_review_approval_target(
     Ok(format!("{target} at commit {}", sha.to_ascii_lowercase()))
 }
 
-/// The line about the judged commit that an approval request for this action shows the person
-/// deciding it; `None` for any other request.
-pub(crate) async fn review_request_note_tx(
+/// The key of an approval's `meta` under which the engine records that it judged the request.
+pub const REVIEW_REQUEST_JUDGED: &str = "tranche_review_judged";
+const REVIEW_REQUEST_SCHEMA: &str = "tranche-review-request/v1";
+
+/// A request to end a tranche that the exit gate passed.
+pub struct JudgedReviewRequest {
+    /// The line about the judged commit, for the person deciding.
+    pub note: String,
+    /// What the approval's `meta` carries under [`REVIEW_REQUEST_JUDGED`].
+    pub mark: Value,
+}
+
+/// Judge a request for an approval of `action` with this `input`. A request to continue or close a
+/// tranche is refused with the exit gate's reasons unless the tranche passes at the named commit;
+/// `None` for any other request.
+///
+/// Whatever opens a [`TRANCHE_REVIEW_GATE`] approval calls this and stores the mark: a review does
+/// not accept an approval without it.
+pub async fn judge_review_request_tx(
     tx: &mut PgConnection,
-    ctx: &HandlerCtx,
+    tenant: TenantId,
     action: Option<&str>,
     input: Option<&Value>,
-) -> Result<Option<String>, ActionError> {
+) -> Result<Option<JudgedReviewRequest>, ActionError> {
     let (Some(TRANCHE_REVIEW_GATE), Some(input)) = (action, input) else {
         return Ok(None);
     };
     let input: TrancheReviewIn = serde_json::from_value(input.clone())
         .map_err(|error| invalid("input", "invalid_value", error.to_string()))?;
-    let Some(sha) = review_snapshot_sha(&input.evidence).filter(|_| ends_tranche(&input.decision))
-    else {
+    if !ends_tranche(&input.decision) {
         return Ok(None);
-    };
-    let tranche = store::spine::get_tranche_tx(&mut *tx, ctx.tenant, input.id)
+    }
+    let target =
+        target_tranches_review(&input).map_err(|detail| invalid("input", "missing", &detail))?;
+    let sha = review_snapshot_sha(&input.evidence).unwrap_or_default();
+    let refused = |error| spine_error(error, TRANCHE_REVIEW_GATE);
+    let tranche = store::spine::get_tranche_tx(&mut *tx, tenant, input.id)
         .await
-        .map_err(|error| spine_error(error, ctx.action))?
+        .map_err(refused)?
         .ok_or_else(|| ActionError::resource_not_found("tranche"))?;
-    store::tranche_exit::describe_snapshot_tx(&mut *tx, ctx.tenant, &tranche, &sha)
+    let mut evidence = input.evidence;
+    evidence["snapshot_sha"] = Value::String(sha.clone());
+    store::tranche_exit::tranche_request_gate_tx(&mut *tx, tenant, &tranche, &evidence)
         .await
-        .map(Some)
-        .map_err(|error| spine_error(error, ctx.action))
+        .map_err(refused)?;
+    let note = store::tranche_exit::describe_snapshot_tx(&mut *tx, tenant, &tranche, &sha)
+        .await
+        .map_err(refused)?;
+    let mark = review_request_mark(&target, &sha);
+    Ok(Some(JudgedReviewRequest { note, mark }))
+}
+
+fn review_request_mark(target: &str, sha: &str) -> Value {
+    serde_json::json!({
+        "schema": REVIEW_REQUEST_SCHEMA,
+        "target": target,
+        "snapshot_sha": sha,
+    })
 }
 
 /// The approval target of one review outcome, without its commit.
@@ -5055,8 +5088,8 @@ pub async fn tranche_review_approval_holds_tx(
 /// Whether the request `approval_id`, whatever its status, is still the one for the review
 /// `decision` of a tranche at commit `sha`, with the reason when it is not. It writes nothing.
 ///
-/// Current means: it names this outcome at this commit, it was made in the current review round,
-/// and no member was declared standing after it. Whether it was approved, and by whom, is what
+/// Current means: it names this outcome at this commit, the engine judged it when it was made, it
+/// was made in the current review round, and no member was declared standing after it. Whether it was approved, and by whom, is what
 /// [`tranche_review_approval_holds_tx`] adds. A refusal with status 500 means a read failed.
 pub async fn tranche_review_request_current_tx(
     tx: &mut PgConnection,
@@ -5089,6 +5122,7 @@ pub async fn tranche_review_request_current_tx(
         .await
         .unwrap_or_else(|other| other));
     }
+    assert_request_was_judged(&mut *tx, tenant, approval_id, decision, &target, sha).await?;
     let ends_tranche = ends_tranche(decision);
     assert_review_gate_current(&mut *tx, tenant, tranche, ends_tranche, approval_id).await
 }
@@ -5116,7 +5150,11 @@ async fn require_review_approval_tx(
     )
     .await
     {
-        Ok(approval_id) => return Ok(approval_id),
+        Ok(approval_id) => {
+            assert_request_was_judged(&mut *tx, tenant, approval_id, decision, &target, sha)
+                .await?;
+            return Ok(approval_id);
+        }
         Err(refused) => refused,
     };
     Err(explain_review_target_tx(
@@ -5185,6 +5223,42 @@ async fn explain_review_target_tx(
         format!(
             "approval {approval_id} is for {approved:?} and this review is for {target:?}; a \
              review needs a {TRANCHE_REVIEW_GATE} approval that names the same {what}"
+        ),
+    ))
+}
+
+/// Refuse the approval of a tranche's end whose request the exit gate did not judge.
+async fn assert_request_was_judged(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+    decision: &str,
+    target: &str,
+    sha: Option<&str>,
+) -> Result<(), ActionError> {
+    let Some(sha) = sha.filter(|_| ends_tranche(decision)) else {
+        return Ok(());
+    };
+    let mark = review_request_mark(target, &sha.to_ascii_lowercase());
+    let meta = store::approval::approval_meta_tx(&mut *tx, tenant, approval_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "tranches.review: read the approved request");
+            ActionError::internal()
+        })?;
+    if meta
+        .as_ref()
+        .and_then(|meta| meta.get(REVIEW_REQUEST_JUDGED))
+        == Some(&mark)
+    {
+        return Ok(());
+    }
+    Err(ActionError::new(
+        409,
+        "tranche_review_request_not_judged",
+        format!(
+            "approval {approval_id} was requested without the engine judging the tranche; request \
+             it again with approvals.request"
         ),
     ))
 }

@@ -789,15 +789,18 @@ async fn approvals_request(
         }
     }
 
-    // A review that ends a tranche is decided at one commit; the engine says in the request which
-    // merge that is, so the person deciding does not have to read a hash.
-    let note = crate::spine::review_request_note_tx(
+    // A review that ends a tranche is requested only when the tranche passes the exit gate at the
+    // named commit. The engine records that, and says which merge the commit is, so the person
+    // deciding does not have to read a hash.
+    let (note, judged) = crate::spine::judge_review_request_tx(
         &mut *tx,
-        &ctx,
+        ctx.tenant,
         input.action.as_deref(),
         input.input.as_ref(),
     )
-    .await?;
+    .await?
+    .map(|judged| (judged.note, judged.mark))
+    .unzip();
     let description = match (description, note) {
         (Some(description), Some(note)) => Some(format!("{description}\n\n{note}")),
         (description, note) => description.or(note),
@@ -818,6 +821,9 @@ async fn approvals_request(
         if let Some(value) = value {
             meta.insert(key.to_owned(), Value::String(value));
         }
+    }
+    if let Some(mark) = judged {
+        meta.insert(crate::spine::REVIEW_REQUEST_JUDGED.to_owned(), mark);
     }
     if let Some(allowed) = input.allowed_decisions {
         // #2181 P3: the panel may only be offered decisions the server accepts. The vocabulary

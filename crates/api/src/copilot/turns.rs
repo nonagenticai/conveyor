@@ -756,7 +756,7 @@ async fn finish_turn(
 
     // One transaction: the terminal meta, the proposal (if any) and the event.
     let mut tx = begin_with(&ctx.pool, tenant).await?;
-    let (mut meta, body, draft) = end.into_terminal();
+    let (mut meta, mut body, draft) = end.into_terminal();
     let mut proposal_id = None;
     if let Some(draft) = draft {
         let approval = proposal::create_tx(
@@ -778,13 +778,27 @@ async fn finish_turn(
                 expires_at: None,
             },
         )
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "creating a copilot proposal");
-            ApiError::internal("the proposal could not be recorded")
-        })?;
-        meta.approval_id = Some(approval.id);
-        proposal_id = Some(approval.id);
+        .await;
+        match approval {
+            Ok(approval) => {
+                meta.approval_id = Some(approval.id);
+                proposal_id = Some(approval.id);
+            }
+            // The engine's refusal is the answer: nothing was proposed, and the person reads why.
+            Err(proposal::ProposalError::Refused(refused)) if refused.status < 500 => {
+                meta.status = TurnStatus::Refused;
+                meta.error = Some(TurnError {
+                    kind: "/problems/copilot-refused".to_owned(),
+                    status: refused.status,
+                    detail: refused.detail.clone(),
+                });
+                body = refused.detail;
+            }
+            Err(error) => {
+                tracing::error!(%error, "creating a copilot proposal");
+                return Err(ApiError::internal("the proposal could not be recorded"));
+            }
+        }
     }
     // §6.9: the assistant turn is attributed to the conversation's position seat, when it has one.
     let position_id: Option<Option<Uuid>> =

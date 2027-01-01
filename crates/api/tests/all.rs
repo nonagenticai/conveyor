@@ -96,6 +96,8 @@ mod copilot_session;
 mod copilot_surface;
 #[path = "copilot_surface_transport.rs"]
 mod copilot_surface_transport;
+#[path = "copilot_tranche_review.rs"]
+mod copilot_tranche_review;
 #[path = "copilot_truncated.rs"]
 mod copilot_truncated;
 #[path = "copilot_turn.rs"]

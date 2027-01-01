@@ -63,6 +63,9 @@ pub enum ProposalError {
         /// What the action's own target function said.
         detail: String,
     },
+    /// The engine judged what the proposal asks for and refused it.
+    #[error("{}", .0.detail)]
+    Refused(ActionError),
 }
 
 /// How long a claim on one proposal holds before another worker may retry it. The idempotency key
@@ -254,6 +257,20 @@ pub async fn create_tx(
     new.requested_by = Some(request.proposer_id);
     new.expires_at = request.expires_at;
     new.meta = meta_document(tenant, request)?;
+    // The same judgement `approvals.request` makes: an approval of the end of a tranche counts
+    // only when its request passed the exit gate.
+    if let Some(judged) = conveyor_actions::spine::judge_review_request_tx(
+        &mut *conn,
+        tenant,
+        Some(request.spec.name.as_ref()),
+        Some(&request.input),
+    )
+    .await
+    .map_err(ProposalError::Refused)?
+    {
+        new.meta["description"] = Value::String(judged.note);
+        new.meta[conveyor_actions::spine::REVIEW_REQUEST_JUDGED] = judged.mark;
+    }
     insert_approval_tx(conn, tenant, &new)
         .await
         .map_err(ProposalError::from)
