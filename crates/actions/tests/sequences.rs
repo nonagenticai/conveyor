@@ -1416,3 +1416,152 @@ async fn seq_2_run_step_retry_replays_nested_send_and_records_execution() {
     .expect("read enrollment after retry");
     assert_eq!(state, ("completed".to_owned(), 1, 2));
 }
+
+/// Call an action that must succeed, and return its output.
+async fn done(pg: &support::Pg, seeded: &support::Seeded, action: &str, input: Value) -> Value {
+    let outcome = call(pg, seeded, action, input)
+        .await
+        .unwrap_or_else(|error| panic!("{action} refused: {} — {}", error.code, error.detail));
+    assert!(outcome.status < 300, "{action}: {}", outcome.body);
+    output(&outcome).clone()
+}
+
+/// Set a named field of a card, as a person does on the board.
+async fn set_field(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    card: Uuid,
+    name: &str,
+    content: Value,
+) {
+    let field: Uuid = sqlx::query_scalar(
+        "SELECT f.id
+           FROM custom_field f
+           JOIN card c ON c.tenant_id = f.tenant_id AND c.board_id = f.board_id
+          WHERE c.id = $1 AND f.name = $2",
+    )
+    .bind(card)
+    .bind(name)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the board has the field");
+    let input = json!({"card_id": card, "custom_field_id": field, "content": content});
+    done(pg, seeded, "custom_fields.set_value", input).await;
+}
+
+/// Qualify a lead card and hand it over.
+async fn hand_over(pg: &support::Pg, seeded: &support::Seeded, card: Uuid) {
+    let rule = json!({
+        "card_id": card,
+        "criteria": [{"key": "budget", "weight": 100, "passed": true, "evidence": "asked"}],
+        "threshold": 60,
+    });
+    done(pg, seeded, "lead.qualify", rule).await;
+    let input = json!({"card_id": card, "owner_id": seeded.user_id});
+    done(pg, seeded, "lead.handover", input).await;
+}
+
+/// The card decides, whatever the typed `lead` row still says: a withdrawal stops every step and
+/// a new address replaces the old one, for a website, a campaign and a hand-made lead.
+///
+/// @verify=LEADOPP.8
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_withdrawal_or_new_address_on_the_card_wins_over_the_typed_lead() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (seen, base) = start_graph_stub().await;
+    seed_sender(&pg, &seeded, &base).await;
+    insert_email_template(&pg, &seeded, "hello", "Hello", "Hello there.").await;
+    let mut sequences = Vec::new();
+    for name in ["First", "Second"] {
+        let id = create_sequence(&pg, &seeded, name, json!({})).await;
+        let step = json!({
+            "sequence_id": id, "step_kind": "email", "email_template_ref": "hello",
+        });
+        add_step(&pg, &seeded, step).await.expect("add step");
+        activate(&pg, &seeded, id).await;
+        sequences.push(id);
+    }
+
+    let website = capture_lead(&pg, &seeded, "website@example.com", true).await;
+    hand_over(&pg, &seeded, website).await;
+    let (board, list): (Uuid, Uuid) =
+        sqlx::query_as("SELECT board_id, list_id FROM card WHERE id = $1")
+            .bind(website)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the board of the lead");
+    let intake = json!({
+        "name": "Campaign lead", "email": "campaign@example.com", "board_id": board,
+        "list_id": list, "accountable_seat": seeded.user_id, "consent_to_contact": true,
+        "qualification": {"qualified": true},
+    });
+    let campaign = uuid_of(&done(&pg, &seeded, "lead.intake", intake).await, "card_id");
+    let card = json!({
+        "board_id": board, "list_id": list, "name": "Hand-made lead",
+        "card_type_code": "crm_lead",
+    });
+    let hand_made = uuid_of(&done(&pg, &seeded, "cards.create", card).await, "id");
+    set_field(&pg, &seeded, hand_made, "email", json!("hand@example.com")).await;
+    set_field(&pg, &seeded, hand_made, "consent_to_contact", json!(true)).await;
+    hand_over(&pg, &seeded, hand_made).await;
+
+    for (origin, card) in [
+        ("website", website),
+        ("campaign", campaign),
+        ("hand", hand_made),
+    ] {
+        let before = seen.lock().expect("seen").len();
+        let input = json!({"sequence_id": sequences[0], "card_id": card});
+        let enrolled = done(&pg, &seeded, "sequence.enroll", input).await;
+        let enrollment = json!({"enrollment_id": uuid_of(&enrolled, "id")});
+
+        set_field(&pg, &seeded, card, "consent_to_contact", json!(false)).await;
+        let message = json!({
+            "recipients": [seeded.user_id], "channel_kind": "web", "body": "Call this lead",
+            "lead_card_id": card,
+        });
+        let lead: Uuid = sqlx::query_scalar("SELECT id FROM lead WHERE card_id = $1")
+            .bind(card)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the typed lead");
+        for (action, input, code) in [
+            (
+                "sequence.run_step",
+                enrollment.clone(),
+                "lead_consent_required",
+            ),
+            (
+                "sequence.enroll",
+                json!({"sequence_id": sequences[1], "card_id": card}),
+                "lead_consent_required",
+            ),
+            (
+                "sequence.enroll",
+                json!({"sequence_id": sequences[1], "lead_id": lead}),
+                "lead_consent_required",
+            ),
+            ("messages.send", message.clone(), "lead_not_consented"),
+        ] {
+            let refused = call(&pg, &seeded, action, input).await;
+            let refused = refused.expect_err(&format!("{origin}: {action} after a withdrawal"));
+            assert_eq!(refused.code, code, "{origin}: {action}");
+        }
+        assert_eq!(seen.lock().expect("seen").len(), before, "{origin}: sent");
+
+        // Consent given again, and a new address: the next step goes there and nowhere else.
+        set_field(&pg, &seeded, card, "consent_to_contact", json!(true)).await;
+        done(&pg, &seeded, "messages.send", message).await;
+        let address = format!("new-{origin}@example.com");
+        set_field(&pg, &seeded, card, "email", json!(address)).await;
+        done(&pg, &seeded, "sequence.run_step", enrollment).await;
+        let input = json!({"sequence_id": sequences[1], "lead_id": lead});
+        let second = done(&pg, &seeded, "sequence.enroll", input).await;
+        assert_eq!(second["email"], json!(address), "{origin}");
+        let sent = seen.lock().expect("seen")[before..].to_vec();
+        assert_eq!(sent.len(), 1, "{origin}");
+        let to = &sent[0].body["message"]["toRecipients"];
+        assert_eq!(to[0]["emailAddress"]["address"], json!(address), "{origin}");
+    }
+}

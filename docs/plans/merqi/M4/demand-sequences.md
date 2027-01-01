@@ -26,7 +26,8 @@ run and no live writes are claimed; every live clause stays live-pending.
   the enrollment advisory lock.
 - `crates/actions/src/sequence.rs`: `sequence.create`, `sequence.get`, `sequence.list`,
   `sequence.add_step`, `sequence.enroll`, `sequence.run_step`, `sequence.status`.
-  `sequence.run_step` re-checks live consent, checks `email_suppression` and dispatches the
+  `sequence.run_step` re-checks live consent and sends to the card's current address (see "The card
+  decides" in `acceptance/handover.md`), checks `email_suppression` and dispatches the
   step through the existing `invoke_with_build` action seam (`email.send` for an email step, the
   named registered action for an action step); caps and delays refuse with named codes
   (`sequence_max_steps_exceeded`, `sequence_enrollment_send_cap`, `sequence_daily_send_cap`,

@@ -17,11 +17,11 @@
 //!   it, so a qualified `lead` card becomes a `crm_lead` card here too.
 //! * `sdr.handover` — the conversation→handover procedure: reuses the `lead.handover`
 //!   behaviour (qualified band, recorded consent, unsuppressed address, active owner, one
-//!   immutable `lead_handover` row per card, card meta/comment/event) and links it to the
-//!   conversation in one `sdr_handover` record. It fails closed on a missing policy, an
-//!   unqualified lead, missing consent or a suppressed address, and refuses a machine/agent
-//!   principal naming itself as the handover owner (`sdr_self_approval`). No `approval` row is
-//!   written or decided here and no outbound send is issued.
+//!   immutable `lead_handover` row per card, a typed `lead` row that opens the sales path, card
+//!   meta/comment/event) and links it to the conversation in one `sdr_handover` record. It fails
+//!   closed on a missing policy, an unqualified lead, missing consent or a suppressed address, and
+//!   refuses a machine/agent principal naming itself as the handover owner (`sdr_self_approval`).
+//!   No `approval` row is written or decided here and no outbound send is issued.
 
 use std::collections::BTreeSet;
 
@@ -41,7 +41,8 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::lead::normalize_address;
 use crate::lead_handover::{
     DEFAULT_THRESHOLD, LEAD_CARD_TYPES, MAX_CRITERIA, MAX_EVIDENCE, MAX_KEY, MAX_NOTE,
-    QualificationCriterionIn, ScoredRule, record_qualification_tx,
+    QualificationCriterionIn, ScoredRule, complete_handover_tx, ensure_typed_lead_tx,
+    record_qualification_tx,
 };
 use crate::spec::HandlerOutput;
 
@@ -1169,6 +1170,16 @@ async fn sdr_handover(
         .await
         .map_err(|error| store_error(error, action))?
         .ok_or_else(ActionError::internal)?;
+        complete_handover_tx(
+            &mut *tx,
+            &ctx,
+            &card,
+            &existing_lead,
+            &address,
+            &source,
+            action,
+        )
+        .await?;
         return Ok(HandlerOutput::ok(handover_out(
             &existing_sdr,
             &existing_lead,
@@ -1209,6 +1220,16 @@ async fn sdr_handover(
         )
         .await
         .map_err(|error| store_error(error, action))?;
+        complete_handover_tx(
+            &mut *tx,
+            &ctx,
+            &card,
+            &existing_lead,
+            &address,
+            &source,
+            action,
+        )
+        .await?;
         return Ok(HandlerOutput::ok(handover_out(
             &linked,
             &existing_lead,
@@ -1253,6 +1274,8 @@ async fn sdr_handover(
     )
     .await
     .map_err(|error| store_error(error, action))?;
+
+    ensure_typed_lead_tx(&mut *tx, &ctx, &card, &handover, &address, &source, action).await?;
 
     let mut meta = card.meta.clone();
     let object = meta.as_object_mut().ok_or_else(ActionError::internal)?;

@@ -24,9 +24,9 @@ has its own card and its own `card.created` event, and the card's `earlier_lead_
 newest earlier card from that address. A person decides whether they belong together.
 
 A lead card that is qualified becomes a `crm_lead`: the same card, with its reference and message
-(`acceptance/handover.md`). It cannot become a sales opportunity today, even after a handover:
-`opportunity.create` also needs a typed `lead` row with an accountable seat, and no action adds that
-row to an existing card.
+(`acceptance/handover.md`). After its handover to a named owner it can become a sales opportunity.
+The handover stores the address once more, in the typed `lead` row. Nothing erases the stored address
+of an enquiry that became a card; the dismissal and the expiry below only reach held enquiries.
 
 A name is one line: line breaks and control characters become a space, so a name cannot imitate
 another field.

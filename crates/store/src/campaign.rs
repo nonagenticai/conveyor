@@ -691,11 +691,15 @@ pub async fn insert_lead_card_tx(
 }
 
 /// Ensure every typed lead custom field exists on the board, returning their ids by name.
+///
+/// Takes the board lock first. A caller that created the fields and then waited for the board
+/// could meet another that holds the board and waits for the fields' unique names.
 pub async fn ensure_lead_fields_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     board_id: Uuid,
 ) -> Result<HashMap<String, Uuid>, CampaignStoreError> {
+    position::lock_board_tx(&mut *conn, tenant, board_id).await?;
     let existing = board::list_custom_fields_tx(&mut *conn, tenant, board_id).await?;
     let mut fields: HashMap<String, Uuid> = existing
         .into_iter()

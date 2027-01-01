@@ -13,7 +13,8 @@
 //!   `sequence.*` action is refused as a step (no recursion).
 //! * `sequence.enroll` — enrolls a lead card (from a `lead` row or a `lead`/`crm_lead` card) into
 //!   an active sequence. A lead without recorded consent is refused `422 lead_consent_required`
-//!   and writes no enrollment row; the email address is normalised and required.
+//!   and writes no enrollment row; the email address is normalised and required. Consent and
+//!   address are the card's, by `store::lead_handover::lead_contact_tx`.
 //! * `sequence.run_step` — executes the next pending step for an enrollment. Every outbound
 //!   step re-checks the lead's live consent, checks `email_suppression` server-side, enforces
 //!   the sequence caps (`max_sends_per_enrollment`, `max_sends_per_day`,
@@ -406,28 +407,17 @@ fn nested_authority(ctx: &HandlerCtx) -> Authority {
     }
 }
 
-async fn current_lead_consent_tx(
+/// Whether the lead on a card may be contacted now, and at which address.
+async fn lead_contact_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
-    enrollment: &store::sequence::SequenceEnrollmentRecord,
+    card_id: Uuid,
     action: &str,
-) -> Result<bool, ActionError> {
-    if let Some(lead_id) = enrollment.lead_id {
-        let lead = store::sequence::get_lead_for_enrollment_tx(&mut *conn, tenant, lead_id)
-            .await
-            .map_err(|error| store_error(error, action))?;
-        return Ok(lead.map(|row| row.consent_to_contact).unwrap_or(false));
-    }
-    if let Some(lead) = store::campaign::get_lead_by_card_tx(&mut *conn, tenant, enrollment.card_id)
+) -> Result<store::lead_handover::LeadContact, ActionError> {
+    store::lead_handover::lead_contact_tx(&mut *conn, tenant, card_id)
         .await
         .map_err(|error| store_error(error, action))?
-    {
-        return Ok(lead.consent_to_contact);
-    }
-    let facts = store::lead_handover::lead_facts_tx(&mut *conn, tenant, enrollment.card_id)
-        .await
-        .map_err(|error| store_error(error, action))?;
-    Ok(facts.map(|row| row.consent_to_contact).unwrap_or(false))
+        .ok_or_else(|| ActionError::resource_not_found("such card"))
 }
 
 async fn dispatch_nested_action(
@@ -1011,7 +1001,7 @@ async fn sequence_enroll(
             ),
         ));
     }
-    let (lead_id, card_id, email_raw, consent) = match (input.lead_id, input.card_id) {
+    let (lead_id, card_id) = match (input.lead_id, input.card_id) {
         (Some(lead_id), None) => {
             let lead = store::sequence::get_lead_for_enrollment_tx(&mut *tx, ctx.tenant, lead_id)
                 .await
@@ -1024,12 +1014,7 @@ async fn sequence_enroll(
             {
                 return Err(ActionError::resource_not_found("such card"));
             }
-            (
-                Some(lead.id),
-                lead.card_id,
-                lead.email.unwrap_or_default(),
-                lead.consent_to_contact,
-            )
+            (Some(lead.id), lead.card_id)
         }
         (None, Some(card_id)) => {
             let card = store::card::get_card_record_tx(&mut *tx, ctx.tenant, card_id)
@@ -1043,28 +1028,10 @@ async fn sequence_enroll(
                     "the card must be of type lead or crm_lead",
                 ));
             }
-            if let Some(lead) = store::campaign::get_lead_by_card_tx(&mut *tx, ctx.tenant, card_id)
+            let lead = store::campaign::get_lead_by_card_tx(&mut *tx, ctx.tenant, card_id)
                 .await
-                .map_err(|error| store_error(error, action))?
-            {
-                (
-                    Some(lead.id),
-                    card_id,
-                    lead.email.unwrap_or_default(),
-                    lead.consent_to_contact,
-                )
-            } else {
-                let facts = store::lead_handover::lead_facts_tx(&mut *tx, ctx.tenant, card_id)
-                    .await
-                    .map_err(|error| store_error(error, action))?
-                    .ok_or_else(|| ActionError::resource_not_found("such card"))?;
-                (
-                    None,
-                    card_id,
-                    facts.address.unwrap_or_default(),
-                    facts.consent_to_contact,
-                )
-            }
+                .map_err(|error| store_error(error, action))?;
+            (lead.map(|lead| lead.id), card_id)
         }
         _ => {
             return Err(invalid(
@@ -1074,13 +1041,15 @@ async fn sequence_enroll(
             ));
         }
     };
-    if !consent {
+    let contact = lead_contact_tx(&mut *tx, ctx.tenant, card_id, action).await?;
+    if !contact.consent {
         return Err(ActionError::new(
             422,
             "lead_consent_required",
             "the lead has no recorded consent to contact; enrollment refused and no row written",
         ));
     }
+    let email_raw = contact.address.unwrap_or_default();
     if email_raw.trim().is_empty() {
         return Err(ActionError::new(
             422,
@@ -1261,8 +1230,8 @@ async fn sequence_run_step(
     }
 
     // Consent is re-checked live before any step runs (a withdrawn consent stops the sequence).
-    let consent = current_lead_consent_tx(&mut *tx, ctx.tenant, &enrollment, action).await?;
-    if !consent {
+    let contact = lead_contact_tx(&mut *tx, ctx.tenant, enrollment.card_id, action).await?;
+    if !contact.consent {
         let error = ActionError::new(
             422,
             "lead_consent_required",
@@ -1280,16 +1249,30 @@ async fn sequence_run_step(
     };
 
     let (dispatched_action, dispatch_input, is_email_step) = if step.step_kind == "email" {
-        if store::lead_handover::is_suppressed_tx(&mut *tx, ctx.tenant, &enrollment.email)
+        // The address may have changed since the enrollment: the card's address is used, and a
+        // suppression of either one stops the step.
+        let Ok(recipient) = normalize_address(contact.address.as_deref().unwrap_or_default())
+        else {
+            let error = ActionError::new(
+                422,
+                "lead_email_required",
+                "the lead has no valid email address now; the sequence step is refused",
+            );
+            return Err(refuse_step(&ctx, sequence.id, enrollment.id, &step, error).await);
+        };
+        if store::lead_handover::is_suppressed_tx(&mut *tx, ctx.tenant, &recipient)
             .await
             .map_err(|error| store_error(error, action))?
+            || store::lead_handover::is_suppressed_tx(&mut *tx, ctx.tenant, &enrollment.email)
+                .await
+                .map_err(|error| store_error(error, action))?
         {
             let error = ActionError::new(
                 422,
                 "recipient_suppressed",
                 format!(
-                    "{} is on the tenant's suppression list; step refused and nothing sent",
-                    enrollment.email
+                    "{recipient} or the enrolled address is on the tenant's suppression list; \
+                     step refused and nothing sent"
                 ),
             );
             return Err(refuse_step(&ctx, sequence.id, enrollment.id, &step, error).await);
@@ -1320,7 +1303,7 @@ async fn sequence_run_step(
             return Err(refuse_step(&ctx, sequence.id, enrollment.id, &step, error).await);
         }
         let input = json!({
-            "to": enrollment.email,
+            "to": recipient,
             "subject": subject,
             "body": body,
             "html_body": template.html_body,

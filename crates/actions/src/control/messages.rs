@@ -110,10 +110,10 @@ async fn messages_send(
         let lead = store::campaign::get_lead_by_card_tx(&mut *tx, ctx.tenant, lead_card_id)
             .await
             .map_err(|error| store_error(error, action))?;
-        let consented = lead
-            .as_ref()
-            .is_some_and(|lead| lead.consent_to_contact && lead.consent_recorded_at.is_some());
-        if !consented {
+        let contact = store::lead_handover::lead_contact_tx(&mut *tx, ctx.tenant, lead_card_id)
+            .await
+            .map_err(|error| store_error(error, action))?;
+        if lead.is_none() || !contact.is_some_and(|contact| contact.consent) {
             return Err(ActionError::new(
                 409,
                 "lead_not_consented",

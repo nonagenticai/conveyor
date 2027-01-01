@@ -170,11 +170,12 @@ fn value_bool(value: &Value) -> Option<bool> {
     }
 }
 
-/// Read a lead card's facts from its meta, then from its custom fields.
+/// Read a lead card's facts from its meta and its custom fields.
 ///
-/// `None` means the card does not exist in this tenant. A `lead` card stores `address`,
-/// `source` and `consent_to_contact` in its meta; a `crm_lead` card carries `email`, `source`
-/// and `consent_to_contact` in custom fields. Meta always wins when both are present.
+/// `None` means the card does not exist in this tenant. `lead.capture` stores `address`, `source`
+/// and `consent_to_contact` in the meta, which no action edits. People edit the custom fields, so
+/// an `email` field replaces the address of the meta, also when it was made blank. Consent needs a
+/// yes, and a no in either place wins: a withdrawal counts wherever it was recorded.
 pub async fn lead_facts_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -190,48 +191,96 @@ pub async fn lead_facts_tx(
         return Ok(None);
     };
     let mut facts = LeadFacts::default();
-    let mut meta_consent = false;
+    let mut consents: Vec<bool> = Vec::new();
     if let Value::Object(map) = &meta {
         facts.address = map
             .get("address")
             .and_then(value_string)
             .or_else(|| map.get("email").and_then(value_string));
         facts.source = map.get("source").and_then(value_string);
-        if let Some(value) = map.get("consent_to_contact").and_then(value_bool) {
-            facts.consent_to_contact = value;
-            meta_consent = true;
-        }
+        consents.extend(map.get("consent_to_contact").and_then(recorded_consent));
     }
 
+    // `email` sorts before `address`, and the first of the two decides.
     let rows: Vec<(String, Value)> = sqlx::query_as(
         "SELECT f.name, v.content
            FROM custom_field_value v
            JOIN custom_field f
              ON f.tenant_id = v.tenant_id AND f.id = v.custom_field_id
           WHERE v.tenant_id = $1 AND v.card_id = $2
-            AND f.name IN ('email', 'address', 'source', 'consent_to_contact')",
+            AND f.name IN ('email', 'address', 'source', 'consent_to_contact')
+          ORDER BY f.name DESC",
     )
     .bind(tenant.as_uuid())
     .bind(card_id)
     .fetch_all(&mut *conn)
     .await?;
+    let mut address_from_field = false;
     for (name, content) in rows {
         match name.as_str() {
-            "email" | "address" if facts.address.is_none() => {
+            "email" | "address" if !address_from_field && !content.is_null() => {
                 facts.address = value_string(&content);
+                address_from_field = true;
             }
             "source" if facts.source.is_none() => {
                 facts.source = value_string(&content);
             }
-            "consent_to_contact" if !meta_consent => {
-                if let Some(value) = value_bool(&content) {
-                    facts.consent_to_contact = value;
-                }
-            }
+            "consent_to_contact" => consents.extend(recorded_consent(&content)),
             _ => {}
         }
     }
+    facts.consent_to_contact = !consents.is_empty() && !consents.contains(&false);
     Ok(Some(facts))
+}
+
+/// What one place says about consent. Nothing is recorded in a null; a value that is not
+/// readable as a yes is a no.
+fn recorded_consent(value: &Value) -> Option<bool> {
+    (!value.is_null()).then(|| value_bool(value).unwrap_or(false))
+}
+
+/// Whether a lead may be contacted now, and where.
+#[derive(Clone, Debug)]
+pub struct LeadContact {
+    /// The address on the card now, as recorded.
+    pub address: Option<String>,
+    /// Consent: the card says yes, and neither its typed `lead` row nor its latest qualification
+    /// says no.
+    pub consent: bool,
+}
+
+/// The one check before anybody contacts a lead; `None` when the card does not exist.
+///
+/// The card is the record people change. The typed `lead` row and the qualifications are copies
+/// from an earlier moment: they can hold consent back, but never grant it, and their address is
+/// never used for sending.
+pub async fn lead_contact_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Option<LeadContact>, sqlx::Error> {
+    let Some(facts) = lead_facts_tx(&mut *conn, tenant, card_id).await? else {
+        return Ok(None);
+    };
+    let held_back: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM lead
+             WHERE tenant_id = $1 AND card_id = $2 AND NOT consent_to_contact
+         ) OR coalesce((
+            SELECT NOT consent_to_contact FROM lead_qualification
+             WHERE tenant_id = $1 AND card_id = $2
+             ORDER BY created_at DESC, id DESC
+             LIMIT 1
+         ), false)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(Some(LeadContact {
+        address: facts.address,
+        consent: facts.consent_to_contact && !held_back,
+    }))
 }
 
 /// Whether a normalised address is on the tenant's suppression list.
