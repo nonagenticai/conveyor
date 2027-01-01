@@ -24,7 +24,7 @@ use leptos::prelude::*;
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
-use crate::api::InvokeOptions;
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::error_text;
 use crate::components::{Empty, StatusPill, short_id};
 use crate::screens::v2_data::read_all_rows;
@@ -86,6 +86,17 @@ const TRIAGE_CLASSES: [&str; 5] = [
     "external",
 ];
 
+/// What a hypothesis on an eval version can pin, read from that version.
+#[derive(Clone, Debug, Default)]
+struct ExperimentChoices {
+    /// The version's finished runs, as `(run id, label)`.
+    baselines: Vec<(String, String)>,
+    /// The quality metrics a grader scores, in the version's order.
+    metrics: Vec<String>,
+    /// The first `v<N>` after the eval's runs that no open kata has pinned.
+    next_label: String,
+}
+
 #[derive(Clone, Copy)]
 struct Form {
     kata_id: RwSignal<String>,
@@ -98,6 +109,7 @@ struct Form {
     instrument_kind: RwSignal<String>,
     instrument: RwSignal<String>,
     threshold: RwSignal<String>,
+    noise_band: RwSignal<String>,
     suite_id: RwSignal<String>,
     instrument_version: RwSignal<String>,
     split_sha256: RwSignal<String>,
@@ -121,6 +133,15 @@ struct Form {
     problem_statement: RwSignal<String>,
     hypothesis_prediction: RwSignal<String>,
     hypothesis_instrument: RwSignal<String>,
+    hypothesis_baseline: RwSignal<String>,
+    candidate_variant: RwSignal<String>,
+    hypothesis_metric: RwSignal<String>,
+    choices: RwSignal<ExperimentChoices>,
+    choices_error: RwSignal<Option<String>>,
+    /// The kata and version `choices` were read for.
+    choices_for: RwSignal<String>,
+    /// The pin the measure fields were filled from.
+    measure_for: RwSignal<String>,
     candidate_ref: RwSignal<String>,
     candidate_description: RwSignal<String>,
     candidate_run_id: RwSignal<String>,
@@ -152,6 +173,7 @@ impl Form {
             instrument_kind: RwSignal::new("eval".to_owned()),
             instrument: RwSignal::new(String::new()),
             threshold: RwSignal::new(String::new()),
+            noise_band: RwSignal::new(String::new()),
             suite_id: RwSignal::new(String::new()),
             instrument_version: RwSignal::new(String::new()),
             split_sha256: RwSignal::new(String::new()),
@@ -174,6 +196,13 @@ impl Form {
             problem_statement: RwSignal::new(String::new()),
             hypothesis_prediction: RwSignal::new(String::new()),
             hypothesis_instrument: RwSignal::new(String::new()),
+            hypothesis_baseline: RwSignal::new(String::new()),
+            candidate_variant: RwSignal::new(String::new()),
+            hypothesis_metric: RwSignal::new(String::new()),
+            choices: RwSignal::new(ExperimentChoices::default()),
+            choices_error: RwSignal::new(None),
+            choices_for: RwSignal::new(String::new()),
+            measure_for: RwSignal::new(String::new()),
             candidate_ref: RwSignal::new(String::new()),
             candidate_description: RwSignal::new(String::new()),
             candidate_run_id: RwSignal::new(String::new()),
@@ -234,6 +263,19 @@ fn numeric_threshold(raw: &str) -> Result<Option<f64>, String> {
     raw.parse::<f64>()
         .map(Some)
         .map_err(|_| "The threshold is not a number".to_owned())
+}
+
+/// Parse the optional noise band by the server's rule, which JSON cannot carry for a non-number.
+fn noise_band(raw: &str) -> Result<Option<f64>, String> {
+    let raw = raw.trim();
+    if raw.is_empty() {
+        return Ok(None);
+    }
+    raw.parse::<f64>()
+        .ok()
+        .filter(|band| band.is_finite() && *band >= 0.0)
+        .map(Some)
+        .ok_or_else(|| "The noise band must be a finite number >= 0".to_owned())
 }
 
 fn text(row: &Value, key: &str) -> String {
@@ -302,6 +344,106 @@ fn get_record(kata: &Value, key: &str) -> Option<Value> {
     })
 }
 
+/// A field of the experiment the kata's hypothesis pinned; empty when it pinned none.
+fn pinned(kata: &Value, key: &str) -> String {
+    get_record(kata, "hypothesis")
+        .as_ref()
+        .and_then(|get| get.pointer("/content/experiment")?.get(key)?.as_str())
+        .unwrap_or_default()
+        .to_owned()
+}
+
+/// The eval version a hypothesis still to be recorded on this kata will pin.
+fn version_to_pin(kata: &Value, typed: &str) -> Option<String> {
+    if !matches!(
+        text(kata, "status").as_str(),
+        "open" | "observed" | "analysed"
+    ) || is_benchmark(kata)
+    {
+        return None;
+    }
+    kata.get("instrument_version_id")
+        .and_then(Value::as_str)
+        .or_else(|| Some(typed.trim()).filter(|typed| typed.len() == 36))
+        .map(str::to_owned)
+}
+
+fn is_benchmark(kata: &Value) -> bool {
+    kata.get("instrument_kind").and_then(Value::as_str) == Some("benchmark")
+}
+
+async fn read_experiment_choices(
+    ctx: AppCtx,
+    version_id: &str,
+) -> Result<ExperimentChoices, String> {
+    let client = ctx.client();
+    let refused =
+        |action: &str, error: ApiError| format!("{action} refused: {}", error_text(&error));
+    let version = client
+        .invoke(
+            "eval_versions.get",
+            json!({ "id": version_id }),
+            InvokeOptions::default(),
+        )
+        .await
+        .map_err(|error| refused("eval_versions.get", error))?
+        .output;
+    let on_eval = json!({ "eval_id": text(&version, "eval_id") });
+    let versions = read_all_rows(&client, "eval_versions.list", on_eval.clone())
+        .await
+        .map_err(|error| refused("eval_versions.list", error))?;
+    let runs = read_all_rows(&client, "eval_runs.list", on_eval)
+        .await
+        .map_err(|error| refused("eval_runs.list", error))?;
+    let katas = client
+        .invoke("kata.list", json!({}), InvokeOptions::default())
+        .await
+        .map_err(|error| refused("kata.list", error))?
+        .output;
+
+    let version_ids: Vec<String> = versions.iter().map(|row| text(row, "id")).collect();
+    let taken: Vec<String> = katas
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|kata| {
+            matches!(text(kata, "status").as_str(), "hypothesised" | "proposed")
+                && version_ids.contains(&text(kata, "instrument_version_id"))
+        })
+        .map(|kata| pinned(kata, "candidate_variant"))
+        .collect();
+    let mut next = runs
+        .iter()
+        .filter_map(|run| text(run, "variant").strip_prefix('v')?.parse::<u32>().ok())
+        .max()
+        .unwrap_or(0)
+        .saturating_add(1);
+    while taken.contains(&format!("v{next}")) {
+        next += 1;
+    }
+    Ok(ExperimentChoices {
+        baselines: runs
+            .iter()
+            .filter(|run| {
+                text(run, "status") == "complete" && text(run, "version_id") == text(&version, "id")
+            })
+            .map(|run| (text(run, "id"), text(run, "variant")))
+            .collect(),
+        metrics: version
+            .get("metrics")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter(|metric| {
+                text(metric, "role") == "quality"
+                    && !matches!(text(metric, "grader_kind").as_str(), "human" | "none")
+            })
+            .map(|metric| text(metric, "key"))
+            .collect(),
+        next_label: format!("v{next}"),
+    })
+}
+
 /// A Get's recorded content as readable text (its fields, not raw JSON).
 fn get_content_text(record: &Value) -> String {
     let Some(content) = record.get("content") else {
@@ -332,6 +474,44 @@ fn measurement_summary(measurement: &Value) -> String {
         .map(|value| format!("{value:+.3}"))
         .unwrap_or_else(|| "—".to_owned());
     format!("{verdict} · Δ {delta}")
+}
+
+/// What was tried on the eval beside the two measured runs; `None` when nothing else was.
+fn earlier_attempts(measurement: &Value) -> Option<String> {
+    let attempts = measurement
+        .get("earlier_attempts")
+        .filter(|attempts| !attempts.is_null())?;
+    let names = |list: &str, name: fn(&Value) -> String| {
+        attempts
+            .get(list)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .map(name)
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let tried: Vec<String> = [
+        (
+            "katas with this signature closed without a measurement",
+            names("unmeasured_katas", |kata| {
+                short_id(Some(&text(kata, "kata_id")))
+            }),
+        ),
+        (
+            "other finished baseline runs",
+            names("other_baselines", |run| text(run, "variant")),
+        ),
+        (
+            "runs under other labels",
+            names("other_candidates", |run| text(run, "variant")),
+        ),
+    ]
+    .into_iter()
+    .filter(|(_, names)| !names.is_empty())
+    .map(|(what, names)| format!("{what}: {names}"))
+    .collect();
+    (!tried.is_empty()).then(|| format!("Also tried: {}", tried.join("; ")))
 }
 
 fn adoption_gate(adoption: &Value, revert: &Value) -> String {
@@ -612,8 +792,16 @@ fn kata_panel(
                 insert_optional(&mut payload, "threshold_text", form.threshold_text.get());
             }
             _ => {
-                // eval — the pre-#1187 payload, byte for byte: the server defaults the kind.
+                // eval — the pre-#1187 payload plus the optional band: the server defaults the kind.
                 insert_optional(&mut payload, "instrument_version_id", form.instrument.get());
+                match noise_band(&form.noise_band.get()) {
+                    Ok(Some(value)) => payload["noise_band"] = json!(value),
+                    Ok(None) => {}
+                    Err(message) => {
+                        notice.set(Some(message));
+                        return;
+                    }
+                }
                 match numeric_threshold(&form.threshold.get()) {
                     Ok(Some(value)) => payload["threshold"] = json!(value),
                     Ok(None) => {}
@@ -733,6 +921,9 @@ fn kata_panel(
                                 <input class="inp" aria-label="Threshold" prop:value=move || form.threshold.get()
                                     on:input=move |event| form.threshold.set(input_value(&event))/></label>
                         </div>
+                        <label class="field"><span>"Noise band (optional) — a gain inside it cannot be adopted"</span>
+                            <input class="inp" aria-label="Noise band" prop:value=move || form.noise_band.get()
+                                on:input=move |event| form.noise_band.set(input_value(&event))/></label>
                     }.into_any(),
                 }}
                 {(ctx.has_action("kata.open")).then(|| view! {
@@ -1092,6 +1283,59 @@ fn six_gets_panel(
             }
         });
     };
+    let hypothesis_on = Memo::new(move |_| {
+        let row = effective_kata(kata, katas)?;
+        let version = version_to_pin(&row, &form.hypothesis_instrument.get())?;
+        Some((kata_id(&row), version))
+    });
+    Effect::new(move |_| {
+        let Some((id, version)) = hypothesis_on.get() else {
+            return;
+        };
+        let key = format!("{id}/{version}");
+        if form.choices_for.get_untracked() != key {
+            form.choices_for.set(key.clone());
+            form.choices.set(ExperimentChoices::default());
+            form.choices_error.set(None);
+            form.hypothesis_baseline.set(String::new());
+            form.candidate_variant.set(String::new());
+            form.hypothesis_metric.set(String::new());
+        }
+        leptos::task::spawn_local(async move {
+            let read = read_experiment_choices(ctx, &version).await;
+            if form.choices_for.get_untracked() != key {
+                return;
+            }
+            match read {
+                Ok(choices) => {
+                    if form.candidate_variant.get_untracked().is_empty() {
+                        form.candidate_variant.set(choices.next_label.clone());
+                    }
+                    if form.hypothesis_metric.get_untracked().is_empty() {
+                        let first = choices.metrics.first().cloned().unwrap_or_default();
+                        form.hypothesis_metric.set(first);
+                    }
+                    form.choices.set(choices);
+                    form.choices_error.set(None);
+                }
+                Err(error) => form.choices_error.set(Some(error)),
+            }
+        });
+    });
+    Effect::new(move |_| {
+        let Some(row) = effective_kata(kata, katas) else {
+            return;
+        };
+        let baseline = pinned(&row, "baseline_run_id");
+        let key = format!("{}/{baseline}", kata_id(&row));
+        if form.measure_for.get_untracked() != key {
+            form.measure_for.set(key);
+            form.baseline_run_id.set(baseline);
+            form.metric_key.set(pinned(&row, "metric_key"));
+        }
+    });
+    let pins_experiment =
+        Memo::new(move |_| !effective_kata(kata, katas).is_some_and(|row| is_benchmark(&row)));
     let observe = move |_event: web_sys::MouseEvent| {
         let id = effective_kata_id(kata, katas);
         let observation = form.observation.get().trim().to_owned();
@@ -1143,6 +1387,15 @@ fn six_gets_panel(
             "instrument_version_id",
             form.hypothesis_instrument.get(),
         );
+        if pins_experiment.get() {
+            for (key, value) in [
+                ("baseline_run_id", form.hypothesis_baseline),
+                ("candidate_variant", form.candidate_variant),
+                ("metric_key", form.hypothesis_metric),
+            ] {
+                insert_optional(&mut payload, key, value.get());
+            }
+        }
         run_action(
             ctx,
             "kata.hypothesise",
@@ -1384,6 +1637,7 @@ fn six_gets_panel(
                         <input class="inp" aria-label="Hypothesis instrument version id" prop:value=move || form.hypothesis_instrument.get()
                             on:input=move |event| form.hypothesis_instrument.set(input_value(&event))/></label>
                 </div>
+                {move || pins_experiment.get().then(|| experiment_fields(form))}
                 {(ctx.has_action("kata.hypothesise")).then(|| view! {
                     <button class="btn small" on:click=hypothesise>"Pre-register the hypothesis"</button>
                 })}
@@ -1450,6 +1704,71 @@ fn six_gets_panel(
                 </p>
             </section>
         </div>
+    }
+    .into_any()
+}
+
+/// The three fields that pin a hypothesis's experiment. Without the version's runs and metrics the
+/// baseline and the metric are typed, and the server judges them.
+fn experiment_fields(form: Form) -> AnyView {
+    let typed = move |label: &'static str, field: RwSignal<String>| {
+        view! {
+            <input class="inp" aria-label=label prop:value=move || field.get()
+                on:input=move |event| field.set(input_value(&event))/>
+        }
+    };
+    let chosen = move |label: &'static str,
+                       field: RwSignal<String>,
+                       options: Vec<(String, String)>| {
+        view! {
+            <select aria-label=label on:change=move |event| field.set(select_value(&event))>
+                <option value="" prop:selected=move || field.get().is_empty()>"Choose one"</option>
+                {options.into_iter().map(|(value, shown)| {
+                    let own = value.clone();
+                    view! { <option value=value prop:selected=move || field.get() == own>{shown}</option> }
+                }).collect_view()}
+            </select>
+        }
+    };
+    let choices = form.choices.get();
+    let error = form.choices_error.get();
+    let (baseline, metric) = if error.is_some() {
+        (
+            typed("Hypothesis baseline run", form.hypothesis_baseline).into_any(),
+            typed("Hypothesis metric", form.hypothesis_metric).into_any(),
+        )
+    } else {
+        let baselines = choices
+            .baselines
+            .into_iter()
+            .map(|(id, label)| {
+                let shown = format!("{label} · {}", short_id(Some(&id)));
+                (id, shown)
+            })
+            .collect();
+        let metrics = choices
+            .metrics
+            .into_iter()
+            .map(|key| (key.clone(), key))
+            .collect();
+        (
+            chosen(
+                "Hypothesis baseline run",
+                form.hypothesis_baseline,
+                baselines,
+            )
+            .into_any(),
+            chosen("Hypothesis metric", form.hypothesis_metric, metrics).into_any(),
+        )
+    };
+    view! {
+        <div class="grid-2">
+            <label class="field"><span>"Baseline run — a finished run of the version"</span>{baseline}</label>
+            <label class="field"><span>"Candidate label — start the candidate run under it"</span>
+                {typed("Candidate label", form.candidate_variant)}</label>
+        </div>
+        <label class="field"><span>"Metric that decides"</span>{metric}</label>
+        {error.map(|error| view! { <p class="muted" role="note" data-testid="experiment-choices-error">{error}</p> })}
     }
     .into_any()
 }
@@ -1567,7 +1886,12 @@ fn adoption_panel(
                                         <tr>
                                             <td><span class="mono">{short_id(Some(&id))}</span> <span>{text(&row, "title")}</span></td>
                                             <td>{text(&row, "target_ref")}</td>
-                                            <td>{measurement_summary(&measurement)}</td>
+                                            <td>
+                                                {measurement_summary(&measurement)}
+                                                {earlier_attempts(&measurement).map(|tried| view! {
+                                                    <div class="muted" data-testid="earlier-attempts">{tried}</div>
+                                                })}
+                                            </td>
                                             <td>{adoption_gate(&adoption, &revert)}</td>
                                             <td><StatusPill status=state/></td>
                                         </tr>

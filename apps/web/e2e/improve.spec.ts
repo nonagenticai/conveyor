@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
 
@@ -226,6 +227,13 @@ async function activeBinding(request: APIRequestContext, tenantId: string): Prom
   return binding.id;
 }
 
+/** One statement against the e2e database, as `psql` prints its single row. */
+function psql(sql: string): string {
+  return execFileSync("psql", [PG_URL, "-v", "ON_ERROR_STOP=1", "-qtAc", sql], {
+    encoding: "utf8",
+  }).trim();
+}
+
 /** A locked eval instrument in the kata tenant with its baseline run. */
 function seedEvalInstrument(): {
   versionId: string;
@@ -271,14 +279,15 @@ res_base AS (
   FROM base, cases
   RETURNING id
 )
-SELECT (SELECT id FROM ver), (SELECT id FROM base);
+SELECT (SELECT id FROM ver), (SELECT id FROM base),
+       (SELECT json_agg(json_build_array(id, split) ORDER BY id) FROM cases);
 `;
-  const out = execFileSync(
-    "psql",
-    [PG_URL, "-v", "ON_ERROR_STOP=1", "-tAc", sql],
-    { encoding: "utf8" },
-  ).trim();
-  const [versionId, baselineRunId] = out.split("|");
+  const [versionId, baselineRunId, sides] = psql(sql).split("|");
+  // A measurement recomputes the hash the split was locked with (`split_sha256` in the domain).
+  const locked = createHash("sha256")
+    .update(JSON.stringify(JSON.parse(sides)))
+    .digest("hex");
+  psql(`UPDATE eval_version SET split_sha256 = '${locked}' WHERE id = '${versionId}'`);
   expect(versionId, "the instrument version row").toBeTruthy();
   expect(baselineRunId, "the baseline run row").toBeTruthy();
   return { versionId, baselineRunId };
@@ -304,11 +313,7 @@ res AS (
 )
 SELECT id FROM cand;
 `;
-  const runId = execFileSync(
-    "psql",
-    [PG_URL, "-v", "ON_ERROR_STOP=1", "-tAc", sql],
-    { encoding: "utf8" },
-  ).trim();
+  const runId = psql(sql);
   expect(runId, "the candidate run row").toBeTruthy();
   return runId;
 }
@@ -854,4 +859,156 @@ test("the adoption controls are gated by the manifest: without kata.adopt no ado
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Adopt the kata" })).toHaveCount(0);
   await expect(page.getByTestId("adoption-table")).toContainText("improved");
+});
+
+/** Open a kata on the instrument and record its first two Gets. */
+async function analysedKata(
+  request: APIRequestContext,
+  tenants: { kata: string; coached: string },
+  bindingId: string,
+  versionId: string,
+): Promise<string> {
+  const opened = await invokeTenant<{ id: string }>(
+    request,
+    tenants.kata,
+    "fr-test",
+    "kata.open",
+    {
+      job_binding_id: bindingId,
+      signature: unique("e2e-improve-pin"),
+      title: unique("e2e improve pin"),
+      target_surface: "procedure",
+      target_ref: "process:e2e-improve:pin",
+      target_tenant_id: tenants.coached,
+      instrument_version_id: versionId,
+      threshold: 0.05,
+    },
+  );
+  for (const [action, input] of [
+    ["kata.observe", { observation: "the pass rate fell" }],
+    ["kata.analyse", { problem_statement: "the rule is unclear" }],
+  ] as [string, Record<string, unknown>][]) {
+    await invokeTenant(request, tenants.kata, "fr-test", action, {
+      kata_id: opened.id,
+      ...input,
+    });
+  }
+  return opened.id;
+}
+
+async function kataTenants(
+  request: APIRequestContext,
+): Promise<{ kata: string; coached: string }> {
+  const members = await memberships(request);
+  const tenant = (slug: string) => {
+    const member = members.find((membership) => membership.slug === slug);
+    expect(member, `the dev seed gives fr-test the tenant ${slug}`).toBeTruthy();
+    return member!.tenant_id;
+  };
+  return { kata: tenant("kata"), coached: tenant("execution") };
+}
+
+test("@verify=T11-RQ09.39 the hypothesis form offers the version's runs, labels and metrics, and the measure form keeps the pin", async ({
+  page,
+  request,
+}) => {
+  test.skip(!isDevAuth(), "the binding fixture needs a distinct human approver");
+  const tenants = await kataTenants(request);
+  const bindingId = await activeBinding(request, tenants.kata);
+  const { versionId, baselineRunId } = seedEvalInstrument();
+  psql(`
+INSERT INTO eval_metric (tenant_id, version_id, key, role, kind, better, label, grader_kind, ordinal)
+SELECT tenant_id, id, 'tone', 'quality', 'binary', 'higher', 'tone', 'human', 1
+  FROM eval_version WHERE id = '${versionId}'`);
+  const trialRunId = seedCandidateRun(versionId, "v1");
+  const holder = await analysedKata(request, tenants, bindingId, versionId);
+  await invokeTenant(request, tenants.kata, "fr-test", "kata.hypothesise", {
+    kata_id: holder,
+    prediction: "it rises",
+    baseline_run_id: baselineRunId,
+    candidate_variant: "v2",
+  });
+  const kataId = await analysedKata(request, tenants, bindingId, versionId);
+
+  await improveAsKataAdmin(page, request);
+  await page.getByRole("tab", { name: "Six Gets" }).click();
+  await page.getByLabel("Kata id").fill(kataId);
+  await page.getByRole("button", { name: "Read the kata" }).click();
+
+  // v1 has a run and v2 is pinned by the other kata; a person scores `tone`.
+  const label = page.getByLabel("Candidate label");
+  await expect(label).toHaveValue("v3");
+  const baseline = page.getByLabel("Hypothesis baseline run");
+  const offered = await baseline
+    .locator("option")
+    .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+  expect(offered.filter(Boolean).sort()).toEqual([baselineRunId, trialRunId].sort());
+  const metric = page.getByLabel("Hypothesis metric");
+  await expect(metric).toHaveValue("pass");
+  await expect(metric.locator("option")).toHaveText(["Choose one", "pass"]);
+
+  await page.getByLabel("Hypothesis prediction").fill("the held-out mean rises");
+  await baseline.selectOption(baselineRunId);
+  await label.fill("v2");
+  const notice = page.getByTestId("improve-notice");
+  const record = page.getByRole("button", { name: "Pre-register the hypothesis" });
+  await record.click();
+  await expect(notice).toContainText(
+    `kata.hypothesise: kata ${holder} has pinned the label \`v2\` and is not measured yet, and ` +
+      "one run cannot be the candidate of two katas. Name another label, or close that kata first",
+  );
+  await label.fill("v3");
+  await record.click();
+  await expect(notice).toContainText("Hypothesis pre-registered.");
+
+  await expect(page.getByLabel("Baseline run id")).toHaveValue(baselineRunId);
+  await expect(page.getByLabel("Metric key")).toHaveValue("pass");
+  await page.getByLabel("Candidate reference").fill("process:e2e-improve:pin-2");
+  await page.getByRole("button", { name: "Propose the candidate" }).click();
+  await expect(notice).toContainText("Candidate proposed.");
+  await page.getByLabel("Candidate run id").fill(seedCandidateRun(versionId, "v3"));
+  await page.getByRole("button", { name: "Measure the candidate" }).click();
+  await expect(notice).toContainText("Measurement recorded on the held-out split.");
+
+  await page.getByRole("tab", { name: "Adoption" }).click();
+  await expect(
+    page.getByTestId("earlier-attempts").filter({ hasText: "runs under other labels: v1" }).first(),
+  ).toBeVisible();
+});
+
+test("@verify=T11-RQ09.40 the noise band is an optional number of the open form", async ({
+  page,
+  request,
+}) => {
+  test.skip(!isDevAuth(), "the binding fixture needs a distinct human approver");
+  const tenants = await kataTenants(request);
+  const bindingId = await activeBinding(request, tenants.kata);
+  const { versionId } = seedEvalInstrument();
+  await improveAsKataAdmin(page, request);
+  await fillBase(page, tenants.coached);
+  await page.getByLabel("Job binding id").fill(bindingId);
+  await page.getByLabel("Instrument version id").fill(versionId);
+  await page.getByLabel("Threshold").fill("0.05");
+  const open = page.getByRole("button", { name: "Open the kata" });
+  const notice = page.getByTestId("improve-notice");
+  for (const unusable of ["-0.1", "wide", "inf"]) {
+    await page.getByLabel("Noise band").fill(unusable);
+    await open.click();
+    await expect(notice).toContainText("The noise band must be a finite number >= 0");
+    await expect(page.getByTestId("kata-view")).toHaveCount(0);
+    await page.getByLabel("Noise band").fill("");
+  }
+
+  await page.getByLabel("Noise band").fill("0.02");
+  const sent = page.waitForResponse("**/api/actions/kata.open/invocations");
+  await open.click();
+  const opened = (await (await sent).json()) as { output: { noise_band?: number } };
+  expect(opened.output.noise_band).toBe(0.02);
+
+  await page.getByLabel("Signature").fill(unique("e2e-no-band"));
+  await page.getByLabel("Noise band").fill("");
+  const without = page.waitForRequest("**/api/actions/kata.open/invocations");
+  await open.click();
+  const payload = (await without).postDataJSON() as { input: Record<string, unknown> };
+  expect(payload.input).not.toHaveProperty("noise_band");
 });
