@@ -18,7 +18,7 @@ use conveyor_store::spine::{
     active_standing_declaration_tx, get_tranche_tx, list_standing_declarations_tx,
     tranche_ending_decision_tx,
 };
-use conveyor_store::tranche_exit::open_package_prerequisites_tx;
+use conveyor_store::tranche_exit::{open_package_prerequisites_tx, tranche_exit_gate_tx};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -1659,6 +1659,113 @@ async fn a_package_merged_after_the_commit_refuses_the_request_only() {
         &["Finished later", "was merged after the judged commit"],
     );
     assert_ended(&w.under(TRANCHE_REVIEW_GATE, &input, gate).await);
+}
+
+/// A package added after an approved request is judged when the review is recorded, like every
+/// other one: as work of a standing project, and through its `needs` and `blocks` rows. Once it is
+/// settled, the same approval ends the tranche.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_package_added_after_the_request_is_judged_at_the_review() {
+    let w = World::new().await;
+    let programme = w.programme().await;
+    let tranche = w.tranche(&programme, 0, "authorised").await;
+    let member = w
+        .project(&programme, Some(tranche), "MEMBER", "active")
+        .await;
+    w.close_project(member).await;
+    let (service, _) = w.running_project(&programme, None, "SERVICE").await;
+    w.declare(service, &[], &[]).await;
+    w.project_dependency(member, service, "needs").await;
+    let input = w.input(&programme, tranche, "close").await;
+    let gate = w.gate(TRANCHE_REVIEW_GATE, &input).await;
+    let refuses = async |named: &[&str]| {
+        assert_refused(
+            &w.under(TRANCHE_REVIEW_GATE, &input, gate).await,
+            409,
+            "tranche_dependency_open",
+            named,
+        );
+        assert!(w.reviews(tranche).await.is_empty());
+    };
+
+    let added = w.package(service, "Added work", "open").await;
+    refuses(&[
+        "standing project SERVICE is unfinished",
+        "\"Added work\"",
+        "is open and not declared ongoing",
+    ])
+    .await;
+    w.set_package(added, "accepted", json!({})).await;
+
+    let outside = w.project(&programme, None, "OUTSIDE", "active").await;
+    let unfinished = w.package(outside, "Outside work", "open").await;
+    let ours = w.package(member, "Our added work", "accepted").await;
+    let row = w.package_dependency(ours, unfinished, "needs").await;
+    refuses(&[
+        "work package \"Outside work\" of OUTSIDE is open, not accepted",
+        &format!("needed by MEMBER Our added work, dependency {row}"),
+    ])
+    .await;
+    w.drop_package_dependency(row).await;
+    for (from, to) in [(ours, unfinished), (unfinished, ours)] {
+        let row = w.package_dependency(from, to, "blocks").await;
+        refuses(&[&format!("`blocks` dependency {row}"), "is not settled"]).await;
+        w.drop_package_dependency(row).await;
+    }
+    assert_ended(&w.under(TRANCHE_REVIEW_GATE, &input, gate).await);
+}
+
+/// The same for a package added to a standing member. The gate is called directly: a request for a
+/// tranche with a standing member is refused on its receipt until the record stores receipts
+/// (conveyor#4755).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_standing_members_added_package_and_its_needs_are_judged() {
+    let w = World::new().await;
+    let programme = w.programme().await;
+    let tranche = w.tranche(&programme, 0, "authorised").await;
+    let (service, _) = w
+        .running_project(&programme, Some(tranche), "SERVICE")
+        .await;
+    let declared = w.declare(service, &[], &[]).await;
+    let mut input = w.input(&programme, tranche, "close").await;
+    pin(&mut input, declared, 1);
+    let judge = async || -> String {
+        let mut tx = begin_scoped(&w.pg.runtime, w.seeded.tenant)
+            .await
+            .expect("open a transaction");
+        let row = get_tranche_tx(&mut tx, w.seeded.tenant, tranche)
+            .await
+            .expect("read the tranche")
+            .expect("the tranche");
+        tranche_exit_gate_tx(&mut tx, w.seeded.tenant, &row, None, &input["evidence"])
+            .await
+            .expect_err("the receipt is missing")
+            .to_string()
+    };
+    let refused = judge().await;
+    assert!(
+        refused.ends_with("SERVICE: receipt not stored for project SERVICE"),
+        "{refused}"
+    );
+
+    let added = w.package(service, "Added work", "open").await;
+    let outside = w.project(&programme, None, "OUTSIDE", "active").await;
+    let unfinished = w.package(outside, "Outside work", "open").await;
+    let needs = w.package_dependency(added, unfinished, "needs").await;
+    let outgoing = w.package_dependency(added, unfinished, "blocks").await;
+    let incoming = w.package_dependency(unfinished, added, "blocks").await;
+    let refused = judge().await;
+    for named in [
+        format!("\"Added work\" ({added}) is open and not declared ongoing"),
+        format!("needed by SERVICE Added work, dependency {needs}"),
+        format!("`blocks` dependency {outgoing}"),
+        format!("`blocks` dependency {incoming}"),
+    ] {
+        assert!(
+            refused.contains(&named),
+            "{named:?} is not named in: {refused}"
+        );
+    }
 }
 
 /// A refusal names everything that is not met, of the members and of what they depend on. Only an
