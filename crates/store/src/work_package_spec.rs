@@ -11,7 +11,9 @@
 //! The card is resolved in the caller's tenant before the write (CONTRACT §2): the FK alone is a
 //! single-column reference and does not enforce tenancy.
 
-use conveyor_domain::work_package_spec::{DodRow, Scenario};
+use std::collections::{HashMap, HashSet};
+
+use conveyor_domain::work_package_spec::{DodRow, Scenario, WorkPackageSpecIn, validate};
 use conveyor_domain::{IdError, TenantId};
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -199,104 +201,238 @@ pub async fn evidence_on_card_tx(
     if proof_id.is_some() && (run_id.is_some() || step_id.is_some()) {
         return Ok(false);
     }
-    if let Some(proof_id) = proof_id {
-        return proof_verifies_scenario_tx(conn, tenant, card_id, scenario, proof_id).await;
-    }
-    if run_id.is_none() && step_id.is_none() {
+    if run_id.is_none() && step_id.is_none() && proof_id.is_none() {
         return Ok(false);
     }
-    // A cited STEP is authoritative: when the evidence names a step, that step's own keys must
-    // carry the scenario. A step that verifies nothing is not evidence for the scenario it is
-    // cited for (SPEC_V2 §5.8). Only a run-only citation resolves against the run's plan.
-    if let Some(step_id) = step_id {
-        return sqlx::query_scalar(
-            "SELECT EXISTS (
-                        SELECT 1
-                          FROM run_step s
-                          JOIN run r ON r.tenant_id = s.tenant_id AND r.id = s.run_id
-                         WHERE s.tenant_id = $1 AND s.id = $2 AND r.card_id = $3
-                           AND $4 = ANY(s.scenario_keys)
-                           AND s.status = 'succeeded' AND r.status = 'succeeded'
-                           AND r.work_package_spec_version = (
-                               SELECT version FROM work_package_spec
-                                WHERE tenant_id = $1 AND card_id = $3
-                           )
-                    )",
+    let mut cited = CitedIds::default();
+    if let Some(proof_id) = proof_id {
+        cited.proofs.insert(proof_id);
+    } else if let Some(step_id) = step_id {
+        cited.steps.insert(step_id);
+    } else if let Some(run_id) = run_id {
+        cited.runs.insert(run_id);
+    }
+    let specs = specs_for_cards_tx(&mut *conn, tenant, &[card_id]).await?;
+    let rows = load_evidence_rows_tx(&mut *conn, tenant, &cited).await?;
+    Ok(evidence_verifies(
+        &rows, &specs, card_id, scenario, run_id, step_id, proof_id,
+    ))
+}
+
+/// The cited ids of one card set, one set per evidence row kind.
+#[derive(Default)]
+struct CitedIds {
+    steps: HashSet<Uuid>,
+    runs: HashSet<Uuid>,
+    proofs: HashSet<Uuid>,
+}
+
+impl CitedIds {
+    fn is_empty(&self) -> bool {
+        self.steps.is_empty() && self.runs.is_empty() && self.proofs.is_empty()
+    }
+
+    fn extend(&mut self, other: CitedIds) {
+        self.steps.extend(other.steps);
+        self.runs.extend(other.runs);
+        self.proofs.extend(other.proofs);
+    }
+}
+
+/// One cited step row with its run's ownership facts.
+#[derive(Debug, sqlx::FromRow)]
+struct CitedStepRow {
+    id: Uuid,
+    scenario_keys: Vec<String>,
+    status: String,
+    card_id: Option<Uuid>,
+    run_status: String,
+    work_package_spec_version: Option<i64>,
+}
+
+/// One cited run row.
+#[derive(Debug, sqlx::FromRow)]
+struct CitedRunRow {
+    id: Uuid,
+    card_id: Option<Uuid>,
+    scenario_keys: Vec<String>,
+    status: String,
+    work_package_spec_version: Option<i64>,
+}
+
+/// The rows the evidence rule reads, loaded once per set of cited ids.
+struct EvidenceRows {
+    steps: HashMap<Uuid, CitedStepRow>,
+    runs: HashMap<Uuid, CitedRunRow>,
+    proofs: HashMap<Uuid, crate::proof::Proof>,
+}
+
+/// Read the specs of several cards inside the caller's scoped transaction (one statement).
+async fn specs_for_cards_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_ids: &[Uuid],
+) -> Result<HashMap<Uuid, WorkPackageSpecRecord>, sqlx::Error> {
+    if card_ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let sql = format!(
+        "SELECT {COLUMNS} FROM work_package_spec WHERE tenant_id = $1 AND card_id = ANY($2::uuid[])"
+    );
+    let rows: Vec<WorkPackageSpecRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(card_ids.to_vec())
+        .fetch_all(&mut *conn)
+        .await?;
+    let mut by_card = HashMap::with_capacity(rows.len());
+    for row in rows {
+        let record = WorkPackageSpecRecord::try_from(row)
+            .map_err(|error| sqlx::Error::Protocol(format!("work_package_spec: {error}")))?;
+        by_card.insert(record.card_id, record);
+    }
+    Ok(by_card)
+}
+
+/// Read the cited steps, runs and certificates in at most three set-based statements.
+async fn load_evidence_rows_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    cited: &CitedIds,
+) -> Result<EvidenceRows, sqlx::Error> {
+    let steps = if cited.steps.is_empty() {
+        HashMap::new()
+    } else {
+        let ids: Vec<Uuid> = cited.steps.iter().copied().collect();
+        sqlx::query_as::<_, CitedStepRow>(
+            "SELECT s.id, s.scenario_keys, s.status, r.card_id,
+                    r.status AS run_status, r.work_package_spec_version
+               FROM run_step s
+               JOIN run r ON r.tenant_id = s.tenant_id AND r.id = s.run_id
+              WHERE s.tenant_id = $1 AND s.id = ANY($2::uuid[])",
         )
         .bind(tenant.as_uuid())
-        .bind(step_id)
-        .bind(card_id)
-        .bind(scenario)
-        .fetch_one(&mut *conn)
-        .await;
-    }
-    let Some(run_id) = run_id else {
-        return Ok(false);
+        .bind(ids)
+        .fetch_all(&mut *conn)
+        .await?
+        .into_iter()
+        .map(|row| (row.id, row))
+        .collect()
     };
-    sqlx::query_scalar(
-        "SELECT EXISTS (
-                    SELECT 1 FROM run
-                     WHERE tenant_id = $1 AND id = $2 AND card_id = $3
-                       AND $4 = ANY(scenario_keys)
-                       AND status = 'succeeded'
-                       AND work_package_spec_version = (
-                           SELECT version FROM work_package_spec
-                            WHERE tenant_id = $1 AND card_id = $3
-                       )
-                )",
-    )
-    .bind(tenant.as_uuid())
-    .bind(run_id)
-    .bind(card_id)
-    .bind(scenario)
-    .fetch_one(&mut *conn)
-    .await
+    let runs = if cited.runs.is_empty() {
+        HashMap::new()
+    } else {
+        let ids: Vec<Uuid> = cited.runs.iter().copied().collect();
+        sqlx::query_as::<_, CitedRunRow>(
+            "SELECT id, card_id, scenario_keys, status, work_package_spec_version
+               FROM run
+              WHERE tenant_id = $1 AND id = ANY($2::uuid[])",
+        )
+        .bind(tenant.as_uuid())
+        .bind(ids)
+        .fetch_all(&mut *conn)
+        .await?
+        .into_iter()
+        .map(|row| (row.id, row))
+        .collect()
+    };
+    let proofs = if cited.proofs.is_empty() {
+        HashMap::new()
+    } else {
+        let ids: Vec<Uuid> = cited.proofs.iter().copied().collect();
+        crate::proof::get_many_tx(&mut *conn, tenant, &ids)
+            .await
+            .map_err(|error| match error {
+                crate::proof::ProofStoreError::Database(error) => error,
+                other => sqlx::Error::Protocol(format!("proof: {other}")),
+            })?
+    };
+    Ok(EvidenceRows {
+        steps,
+        runs,
+        proofs,
+    })
+}
+
+/// Whether a cited step and its run satisfy the §5.8 rule for `card_id` and `scenario`.
+fn step_verifies(
+    rows: &EvidenceRows,
+    specs: &HashMap<Uuid, WorkPackageSpecRecord>,
+    card_id: Uuid,
+    scenario: &str,
+    step_id: Uuid,
+) -> bool {
+    let Some(step) = rows.steps.get(&step_id) else {
+        return false;
+    };
+    let Some(version) = specs.get(&card_id).map(|spec| spec.version) else {
+        return false;
+    };
+    step.card_id == Some(card_id)
+        && step.status == "succeeded"
+        && step.run_status == "succeeded"
+        && step.scenario_keys.iter().any(|key| key == scenario)
+        && step.work_package_spec_version == Some(version)
+}
+
+/// Whether a cited run satisfies the §5.8 rule for `card_id` and `scenario`.
+fn run_verifies(
+    rows: &EvidenceRows,
+    specs: &HashMap<Uuid, WorkPackageSpecRecord>,
+    card_id: Uuid,
+    scenario: &str,
+    run_id: Uuid,
+) -> bool {
+    let Some(run) = rows.runs.get(&run_id) else {
+        return false;
+    };
+    let Some(version) = specs.get(&card_id).map(|spec| spec.version) else {
+        return false;
+    };
+    run.card_id == Some(card_id)
+        && run.status == "succeeded"
+        && run.scenario_keys.iter().any(|key| key == scenario)
+        && run.work_package_spec_version == Some(version)
 }
 
 /// Whether `proof_id` is a proven scenario-contract certificate for this card and scenario.
-async fn proof_verifies_scenario_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
+fn proof_verifies(
+    rows: &EvidenceRows,
+    specs: &HashMap<Uuid, WorkPackageSpecRecord>,
     card_id: Uuid,
     scenario: &str,
     proof_id: Uuid,
-) -> Result<bool, sqlx::Error> {
-    let proof = match crate::proof::get_tx(&mut *conn, tenant, proof_id).await {
-        Ok(Some(proof)) => proof,
-        Ok(None) => return Ok(false),
-        Err(crate::proof::ProofStoreError::Database(error)) => return Err(error),
-        Err(crate::proof::ProofStoreError::NotFound(_)) => return Ok(false),
+) -> bool {
+    let Some(proof) = rows.proofs.get(&proof_id) else {
+        return false;
     };
     if proof.subject_type != "card" || proof.subject_id != card_id {
-        return Ok(false);
+        return false;
     }
     if !proof.is_proven() || !proof.digest_matches() || !proof.facts_match() {
-        return Ok(false);
+        return false;
     }
     if crate::proof::LinkGrade::parse(&proof.link_grade) != Some(crate::proof::LinkGrade::Assumed) {
-        return Ok(false);
+        return false;
     }
     let Ok(facts) = serde_json::from_str::<Value>(&proof.facts_canonical) else {
-        return Ok(false);
+        return false;
     };
     if facts.get("kind").and_then(Value::as_str) != Some("scenario_contract") {
-        return Ok(false);
+        return false;
     }
     let covered = facts
         .get("scenarios")
         .and_then(Value::as_array)
-        .is_some_and(|rows| {
-            rows.iter()
+        .is_some_and(|scenario_rows| {
+            scenario_rows
+                .iter()
                 .any(|row| row.get("key").and_then(Value::as_str) == Some(scenario))
         });
     if !covered {
-        return Ok(false);
+        return false;
     }
-    let spec = match get_tx(&mut *conn, tenant, card_id).await {
-        Ok(Some(spec)) => spec,
-        Ok(None) => return Ok(false),
-        Err(WorkPackageSpecStoreError::Database(error)) => return Err(error),
-        Err(other) => return Err(sqlx::Error::Protocol(format!("work_package_spec: {other}"))),
+    let Some(spec) = specs.get(&card_id) else {
+        return false;
     };
     let pinned = conveyor_domain::work_package_spec::spec_sha256(
         &spec.story_persona,
@@ -306,12 +442,109 @@ async fn proof_verifies_scenario_tx(
         &spec.dor,
     );
     if proof.spec_sha256 != pinned {
-        return Ok(false);
+        return false;
     }
     if facts.get("spec_sha256").and_then(Value::as_str) != Some(pinned.as_str()) {
-        return Ok(false);
+        return false;
     }
-    Ok(true)
+    true
+}
+
+/// Whether one evidence citation verifies `scenario` for `card_id`.
+fn evidence_verifies(
+    rows: &EvidenceRows,
+    specs: &HashMap<Uuid, WorkPackageSpecRecord>,
+    card_id: Uuid,
+    scenario: &str,
+    run_id: Option<Uuid>,
+    step_id: Option<Uuid>,
+    proof_id: Option<Uuid>,
+) -> bool {
+    if proof_id.is_some() && (run_id.is_some() || step_id.is_some()) {
+        return false;
+    }
+    if let Some(proof_id) = proof_id {
+        return proof_verifies(rows, specs, card_id, scenario, proof_id);
+    }
+    if run_id.is_none() && step_id.is_none() {
+        return false;
+    }
+    if let Some(step_id) = step_id {
+        return step_verifies(rows, specs, card_id, scenario, step_id);
+    }
+    let Some(run_id) = run_id else {
+        return false;
+    };
+    run_verifies(rows, specs, card_id, scenario, run_id)
+}
+
+fn cited_evidence_ids(scenarios: &[Scenario], evidence: &[Value]) -> CitedIds {
+    let mut cited = CitedIds::default();
+    for item in evidence {
+        let Some(cited_scenario) = evidence_scenario(item) else {
+            continue;
+        };
+        if !scenarios
+            .iter()
+            .any(|scenario| cited_scenario == scenario.key || cited_scenario == scenario.verify)
+        {
+            continue;
+        }
+        let (run_id, step_id, proof_id) = evidence_verification(item);
+        if proof_id.is_some() && (run_id.is_some() || step_id.is_some()) {
+            continue;
+        }
+        if let Some(proof_id) = proof_id {
+            cited.proofs.insert(proof_id);
+        } else if let Some(step_id) = step_id {
+            cited.steps.insert(step_id);
+        } else if let Some(run_id) = run_id {
+            cited.runs.insert(run_id);
+        }
+    }
+    cited
+}
+
+fn dod_rows_for_card(
+    specs: &HashMap<Uuid, WorkPackageSpecRecord>,
+    rows: &EvidenceRows,
+    card_id: Uuid,
+    scenarios: &[Scenario],
+    evidence: &[Value],
+) -> Vec<DodRow> {
+    let mut out = Vec::with_capacity(scenarios.len());
+    for scenario in scenarios {
+        let mut matched = Vec::new();
+        for item in evidence {
+            let Some(cited_scenario) = evidence_scenario(item) else {
+                continue;
+            };
+            if cited_scenario != scenario.key && cited_scenario != scenario.verify {
+                continue;
+            }
+            let (run_id, step_id, proof_id) = evidence_verification(item);
+            if run_id.is_none() && step_id.is_none() && proof_id.is_none() {
+                continue;
+            }
+            if evidence_verifies(
+                rows,
+                specs,
+                card_id,
+                &scenario.key,
+                run_id,
+                step_id,
+                proof_id,
+            ) {
+                matched.push(item.clone());
+            }
+        }
+        out.push(DodRow {
+            scenario: scenario.key.clone(),
+            verified: !matched.is_empty(),
+            evidence: matched,
+        });
+    }
+    out
 }
 
 /// One succeeded step of a card's current-spec runs, with what it declared and recorded.
@@ -411,43 +644,93 @@ pub async fn verified_dod_tx(
     scenarios: &[Scenario],
     evidence: &[Value],
 ) -> Result<Vec<DodRow>, sqlx::Error> {
-    let mut rows = Vec::with_capacity(scenarios.len());
-    for scenario in scenarios {
-        let mut matched = Vec::new();
-        for item in evidence {
-            let Some(cited) = evidence_scenario(item) else {
-                continue;
-            };
-            // The `@verify` id is a citation alias, never the stored key: run and step plans
-            // record the scenario-name slug, so the ownership check below still asks for it.
-            if cited != scenario.key && cited != scenario.verify {
-                continue;
-            }
-            let (run_id, step_id, proof_id) = evidence_verification(item);
-            if run_id.is_none() && step_id.is_none() && proof_id.is_none() {
-                continue;
-            }
-            if evidence_on_card_tx(
-                &mut *conn,
-                tenant,
-                card_id,
-                &scenario.key,
-                run_id,
-                step_id,
-                proof_id,
-            )
-            .await?
-            {
-                matched.push(item.clone());
-            }
-        }
-        rows.push(DodRow {
-            scenario: scenario.key.clone(),
-            verified: !matched.is_empty(),
-            evidence: matched,
-        });
+    if scenarios.is_empty() {
+        return Ok(Vec::new());
     }
-    Ok(rows)
+    let cited = cited_evidence_ids(scenarios, evidence);
+    if cited.is_empty() {
+        return Ok(scenarios
+            .iter()
+            .map(|scenario| DodRow {
+                scenario: scenario.key.clone(),
+                verified: false,
+                evidence: Vec::new(),
+            })
+            .collect());
+    }
+    let specs = specs_for_cards_tx(&mut *conn, tenant, &[card_id]).await?;
+    let rows = load_evidence_rows_tx(&mut *conn, tenant, &cited).await?;
+    Ok(dod_rows_for_card(
+        &specs, &rows, card_id, scenarios, evidence,
+    ))
+}
+
+/// Derive each work package's `(authored, scenarios, evidenced)` for the progress read model.
+///
+/// Reads the specs, the latest approved `card_done` gates and the cited evidence rows in at most
+/// five set-based statements, whatever the number of cards, and validates each stored spec in
+/// Rust exactly as [`verified_dod_tx`] does. A card with no spec or a spec that does not
+/// validate is `(false, 0, 0)` and its gate and evidence are not read.
+pub(crate) async fn work_package_progress_batch_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_ids: &[Uuid],
+) -> Result<HashMap<Uuid, (bool, u64, u64)>, sqlx::Error> {
+    let mut out: HashMap<Uuid, (bool, u64, u64)> = card_ids
+        .iter()
+        .map(|card_id| (*card_id, (false, 0, 0)))
+        .collect();
+    if card_ids.is_empty() {
+        return Ok(out);
+    }
+    let specs = specs_for_cards_tx(&mut *conn, tenant, card_ids).await?;
+    let mut scenarios_by_card: HashMap<Uuid, Vec<Scenario>> = HashMap::new();
+    for (card_id, spec) in &specs {
+        let input = WorkPackageSpecIn {
+            story_persona: spec.story_persona.clone(),
+            story_action: spec.story_action.clone(),
+            story_benefit: spec.story_benefit.clone(),
+            feature: spec.feature.clone(),
+            dor: spec.dor.clone(),
+        };
+        if let Ok(scenarios) = validate(&input) {
+            scenarios_by_card.insert(*card_id, scenarios);
+        }
+    }
+    if scenarios_by_card.is_empty() {
+        return Ok(out);
+    }
+    let valid_ids: Vec<Uuid> = scenarios_by_card.keys().copied().collect();
+    let metas = crate::approval::approved_card_gate_metas_tx(
+        &mut *conn,
+        tenant,
+        crate::approval::CARD_DONE_GATE,
+        &valid_ids,
+    )
+    .await?;
+    let mut evidence_by_card: HashMap<Uuid, Vec<Value>> = HashMap::new();
+    let mut cited = CitedIds::default();
+    for (card_id, scenarios) in &scenarios_by_card {
+        let evidence: Vec<Value> = metas
+            .get(card_id)
+            .and_then(|meta| meta.get("evidence"))
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        cited.extend(cited_evidence_ids(scenarios, &evidence));
+        evidence_by_card.insert(*card_id, evidence);
+    }
+    let rows = load_evidence_rows_tx(&mut *conn, tenant, &cited).await?;
+    for (card_id, scenarios) in &scenarios_by_card {
+        let evidence = evidence_by_card
+            .get(card_id)
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        let dod = dod_rows_for_card(&specs, &rows, *card_id, scenarios, evidence);
+        let evidenced = dod.iter().filter(|row| row.verified).count() as u64;
+        out.insert(*card_id, (true, scenarios.len() as u64, evidenced));
+    }
+    Ok(out)
 }
 
 /// The scenario key an evidence object names, in `scenario` or `scenario_id`; a non-string names
