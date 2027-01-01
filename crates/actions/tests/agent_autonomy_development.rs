@@ -793,7 +793,7 @@ async fn a_delivered_project_closes_on_a_persons_new_approvals() {
     let mut earlier = Vec::new();
     for (gate, action, _) in gates {
         if gate == DEPLOY {
-            work.merged(&head_sha()).await;
+            work.merged(&work.head).await;
         }
         let approval = work.gate(action).await;
         work.person_approves(approval).await;
