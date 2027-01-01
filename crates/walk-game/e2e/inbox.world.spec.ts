@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mockProjectsPage } from "./fixtures";
+import { mockBackgroundReads } from "./fixtures";
 import { t } from "./timeouts";
 
 type Rect = [number, number, number, number];
@@ -91,7 +91,7 @@ async function fixture(page: Page, writable: boolean, approvals: unknown[] = [qu
   await page.context().addCookies([{
     name: "conveyor_dev", value: "inbox-contract-fixture", url: "http://127.0.0.1:8977",
   }]);
-  await mockProjectsPage(page);
+  await mockBackgroundReads(page);
   await page.route("**/config.json", route => // The wire shape platform.js reads: client_id / dev_auth / issuer (snake_case).
   // A camelCase devAuth here reads as false and the sign-in click falls through
   // to the OIDC branch with an empty client id — a 404 the specs cannot recover from.

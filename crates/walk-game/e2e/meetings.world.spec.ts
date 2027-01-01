@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mockProjectsPage } from "./fixtures";
+import { mockBackgroundReads } from "./fixtures";
 import { t } from "./timeouts";
 
 const tenant = { tenant_id: "a1", slug: "meeting-test", name: "Meeting test", role: "member" };
@@ -95,7 +95,7 @@ async function fixture(page: Page, { mayWrite = true, ownSeat = true, seat = "ch
   await page.context().addCookies([{
     name: "conveyor_dev", value: "meeting-contract-fixture", url: "http://127.0.0.1:8977",
   }]);
-  await mockProjectsPage(page);
+  await mockBackgroundReads(page);
   if (board) {
     // The board screen reads through REST (screens.json declares the two GETs), so the fixture
     // answers them: one lane, no cards — a lane whose action list names `meetings.schedule`.

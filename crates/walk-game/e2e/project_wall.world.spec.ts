@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mockProjectsPage } from "./fixtures";
+import { mockBackgroundReads } from "./fixtures";
 import { t } from "./timeouts";
 
 // #3677: the project wall on /projects/:project_id. The suite drives the real wasm app through
@@ -162,7 +162,7 @@ async function projectFixture(
   await page.context().addCookies([
     { name: "conveyor_dev", value: "project-wall-fixture", url: "http://127.0.0.1:8977" },
   ]);
-  await mockProjectsPage(page);
+  await mockBackgroundReads(page);
   await page.route("**/config.json", (route) =>
     route.fulfill({ json: { client_id: "conveyor-game", dev_auth: true, issuer: "" } }),
   );

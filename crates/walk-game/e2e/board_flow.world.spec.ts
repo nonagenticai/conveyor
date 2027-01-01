@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mockProjectsPage } from "./fixtures";
+import { mockBackgroundReads } from "./fixtures";
 import { t } from "./timeouts";
 
 // #3676 — the Board flow panel on `/board/:board_id`:
@@ -216,7 +216,7 @@ async function fixture(
   await page.context().addCookies([
     { name: "conveyor_dev", value: "board-flow-fixture", url: "http://127.0.0.1:8977" },
   ]);
-  await mockProjectsPage(page);
+  await mockBackgroundReads(page);
   await page.route("**/config.json", (route) =>
     route.fulfill({ json: { client_id: "conveyor-game", dev_auth: true, issuer: "" } }),
   );
