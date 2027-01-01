@@ -226,3 +226,90 @@ async fn usage_counts_only_the_reading_tenants_rows() {
         }
     }
 }
+
+/// A half-hour meeting on the tenant's card that closed just now, with `seats` accepted seats,
+/// one observer and one declined invitation. Returns the meeting.
+async fn closed_meeting(db: &support::TestDb, seeded: &support::Seeded, seats: usize) -> Uuid {
+    let meeting: Uuid = sqlx::query_scalar(
+        "WITH kind AS (
+             INSERT INTO meeting_type (tenant_id, key, name) VALUES ($1, 'metered', 'Metered')
+             RETURNING id
+         )
+         INSERT INTO meeting
+             (tenant_id, card_id, convener_kind, convener_id, meeting_type_id,
+              meeting_type_version, status, opens_at, closed_at)
+         SELECT $1, $2, 'app_user', $3, id, 1, 'closed', now() - interval '30 minutes', now()
+           FROM kind
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.card)
+    .bind(seeded.user)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed meeting");
+    for _ in 0..seats {
+        seat(db, seeded.tenant, meeting, "member", "accepted").await;
+    }
+    seat(db, seeded.tenant, meeting, "observer", "accepted").await;
+    seat(db, seeded.tenant, meeting, "member", "declined").await;
+    meeting
+}
+
+async fn seat(db: &support::TestDb, tenant: Uuid, meeting: Uuid, seat: &str, response: &str) {
+    sqlx::query(
+        "INSERT INTO meeting_attendance
+             (tenant_id, meeting_id, participant_kind, participant_id, seat, response_state)
+         VALUES ($1, $2, 'app_user', uuidv7(), $3, $4)",
+    )
+    .bind(tenant)
+    .bind(meeting)
+    .bind(seat)
+    .bind(response)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed attendance");
+}
+
+/// Meeting hours are metering rows too: each tenant reads its own seats only, with and without
+/// row-level security, even when another tenant's attendance row points at its meeting.
+// @verify=T11-SVC20.4.2
+#[tokio::test]
+async fn meeting_hours_count_only_the_reading_tenants_seats() {
+    let db = support::TestDb::fresh().await;
+    let one = support::seed_tenant(&db.super_pool, "t11-hours-one").await;
+    let two = support::seed_tenant(&db.super_pool, "t11-hours-two").await;
+    let one_meeting = closed_meeting(&db, &one, 1).await;
+    closed_meeting(&db, &two, 3).await;
+    seat(&db, two.tenant, one_meeting, "member", "accepted").await;
+
+    let now = Utc::now();
+    let (since, until) = (now - Duration::hours(1), now + Duration::hours(1));
+    for (pool, binding) in [(&db.runtime, "runtime"), (&db.super_pool, "unbound")] {
+        for (seeded, hours) in [(&one, 0.5), (&two, 1.5)] {
+            let tenant = TenantId::from_uuid(seeded.tenant).expect("non-nil");
+            let mut tx = begin_scoped(pool, tenant).await.expect("scope");
+            for (level, key) in [
+                (MeteringLevel::Tenant, "tenant".to_owned()),
+                (MeteringLevel::Programme, seeded.programme.to_string()),
+                (MeteringLevel::Project, seeded.project.to_string()),
+            ] {
+                let rows = metrics::usage_by_level_tx(&mut tx, tenant, level, since, until, None)
+                    .await
+                    .expect("metrics usage");
+                let context = format!("{binding} {level:?}: {rows:?}");
+                let metered: Vec<_> = rows
+                    .iter()
+                    .filter(|row| row.participant_hours > 0.0)
+                    .collect();
+                assert_eq!(metered.len(), 1, "only this tenant's key: {context}");
+                assert_eq!(metered[0].key, key, "{context}");
+                assert!(
+                    (metered[0].participant_hours - hours).abs() < 1e-6,
+                    "{context}"
+                );
+            }
+            tx.rollback().await.expect("roll back");
+        }
+    }
+}

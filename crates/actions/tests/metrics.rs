@@ -2241,9 +2241,7 @@ async fn a_very_small_minimum_is_unchanged_after_storage() {
 
 /// No threshold row means no configured level: the ladder has no value in code to fall back on,
 /// and another tenant's rows are not a default. The first row the tenant writes takes effect.
-///
-/// This records that the platform default D50 asks for is missing. It is no proof of D50.
-// @verify=T11-RQ10.3
+// @verify=T11-RQ10.7
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_tenant_without_threshold_rows_has_no_level_until_it_writes_one() {
     let (pg, running, seeded) = fixture().await;
@@ -2283,4 +2281,250 @@ async fn a_tenant_without_threshold_rows_has_no_level_until_it_writes_one() {
     let configured = maturity(&running).await;
     assert_eq!(configured["level"], "C0", "{configured}");
     assert_eq!(configured["threshold_version"], 1, "{configured}");
+}
+
+/// Default thresholds for these tests. The values are invented here; the platform document
+/// ships none until they are calibrated.
+fn test_defaults() -> Vec<conveyor_store::seed_thresholds::DefaultThreshold> {
+    conveyor_store::seed_thresholds::parse_thresholds(
+        &json!({"version": 1, "levels": [
+            {"level": "C0", "metrics": {"runs.total": 0}, "source": "test calibration"},
+            {"level": "C1", "metrics": {"runs.total": 2, "approvals.approval_rate": 0.5},
+             "source": "test calibration"},
+        ]})
+        .to_string(),
+    )
+    .expect("usable defaults")
+}
+
+/// Install [`test_defaults`] for one tenant and return the number of rows created.
+async fn install_defaults(pg: &support::Pg, seeded: &support::Seeded) -> usize {
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope");
+    let created = conveyor_store::seed_thresholds::seed_thresholds_tx(
+        &mut tx,
+        seeded.tenant,
+        &test_defaults(),
+    )
+    .await
+    .expect("install the defaults");
+    tx.commit().await.expect("commit");
+    created
+}
+
+/// A tenant that receives its catalogue starts with the platform default as its own stored
+/// version 1: both reads name it, no other tenant gets it, and a second install adds nothing.
+// @verify=T11-RQ10.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_new_tenant_starts_with_the_platform_default_thresholds() {
+    let (pg, running, seeded) = fixture().await;
+    let other = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    for round in ["first", "second"] {
+        conveyor_store::seed::install_tenant_catalogue_with(
+            &pg.owner,
+            seeded.tenant,
+            &test_defaults(),
+        )
+        .await
+        .unwrap_or_else(|error| panic!("{round} install: {error}"));
+        assert_eq!(
+            stored_thresholds(&pg, &seeded, "C0").await,
+            vec![(1, json!({"runs.total": 0.0}))],
+            "{round} install"
+        );
+        assert_eq!(
+            stored_thresholds(&pg, &seeded, "C1").await,
+            vec![(
+                1,
+                json!({"runs.total": 2.0, "approvals.approval_rate": 0.5})
+            )],
+            "{round} install"
+        );
+    }
+    assert!(stored_thresholds(&pg, &other, "C0").await.is_empty());
+
+    let (status, configured) = running
+        .invoke("metrics.threshold_get", TOKEN, json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{configured}");
+    let levels = output(&configured)["levels"].as_array().expect("levels");
+    assert_eq!(levels.len(), 2, "{configured}");
+    for level in levels {
+        assert_eq!(level["version"], 1, "{configured}");
+        assert_eq!(
+            level["note"], "platform default: test calibration",
+            "a default names itself and its source: {configured}"
+        );
+    }
+    let computed = maturity(&running).await;
+    assert_eq!(computed["level"], "C0", "{computed}");
+    assert_eq!(computed["threshold_version"], 1, "{computed}");
+}
+
+/// The evidence rule holds from the first change after a default: a minimum without a
+/// measurement can be kept, but not added, changed or removed, and installing again does not
+/// bring an older value back.
+// @verify=T11-RQ10.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_platform_default_is_no_way_around_the_evidence_rule() {
+    let (pg, running, seeded) = fixture().await;
+    assert_eq!(install_defaults(&pg, &seeded).await, 2);
+
+    let rate = "approvals.approval_rate";
+    for changed in [
+        json!({"runs.total": 2, rate: 0.4}),
+        json!({"runs.total": 2, rate: 0.6}),
+        json!({"runs.total": 2}),
+    ] {
+        unmeasured(&running, "C1", changed, rate).await;
+    }
+    unmeasured(
+        &running,
+        "C1",
+        json!({"runs.total": 2, rate: 0.5, "approvals.decided": 1}),
+        "approvals.decided",
+    )
+    .await;
+    assert_eq!(stored_thresholds(&pg, &seeded, "C1").await.len(), 1);
+
+    let kept = threshold(&running, "C1", json!({"runs.total": 3, rate: 0.5})).await;
+    assert_eq!(kept["version"], 2, "{kept}");
+    assert_eq!(install_defaults(&pg, &seeded).await, 0);
+    let stored = stored_thresholds(&pg, &seeded, "C1").await;
+    assert_eq!(stored.len(), 2, "{stored:?}");
+    assert_eq!(stored[1].1, json!({"runs.total": 3.0, rate: 0.5}));
+}
+
+/// A tenant with thresholds of its own keeps exactly those: no default replaces a value, and
+/// none fills a level the tenant left out.
+// @verify=T11-RQ10.5
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_platform_default_leaves_a_tenants_own_thresholds_alone() {
+    let (pg, running, seeded) = fixture().await;
+    threshold(&running, "C0", json!({"runs.total": 7})).await;
+    assert_eq!(install_defaults(&pg, &seeded).await, 0);
+    assert_eq!(
+        stored_thresholds(&pg, &seeded, "C0").await,
+        vec![(1, json!({"runs.total": 7.0}))]
+    );
+    assert!(stored_thresholds(&pg, &seeded, "C1").await.is_empty());
+}
+
+/// A default without a source, or one the ladder cannot use, never reaches a tenant.
+// @verify=T11-RQ10.6
+#[test]
+fn an_unusable_platform_default_is_refused() {
+    use conveyor_store::seed_thresholds::{parse_thresholds, platform_thresholds};
+    platform_thresholds().expect("the shipped document is usable");
+
+    let level = |level: &str, metrics: Value, source: &str| json!({"level": level, "metrics": metrics, "source": source});
+    let runs = json!({"runs.total": 1});
+    for (case, version, levels) in [
+        ("no source", 1, json!([level("C0", runs.clone(), " ")])),
+        ("no metric", 1, json!([level("C0", json!({}), "test")])),
+        (
+            "unknown metric",
+            1,
+            json!([level("C0", json!({"runs.invented": 1}), "test")]),
+        ),
+        (
+            "negative minimum",
+            1,
+            json!([level("C0", json!({"runs.total": -1}), "test")]),
+        ),
+        (
+            "unknown level",
+            1,
+            json!([level("C9", runs.clone(), "test")]),
+        ),
+        (
+            "a level twice",
+            1,
+            json!([
+                level("C0", runs.clone(), "test"),
+                level("C0", runs.clone(), "test")
+            ]),
+        ),
+        (
+            "a level skipped",
+            1,
+            json!([
+                level("C0", runs.clone(), "test"),
+                level("C2", runs.clone(), "test")
+            ]),
+        ),
+        (
+            "unknown format",
+            2,
+            json!([level("C0", runs.clone(), "test")]),
+        ),
+    ] {
+        let document = json!({"version": version, "levels": levels}).to_string();
+        assert!(parse_thresholds(&document).is_err(), "{case}: {document}");
+    }
+}
+
+/// The `metrics.*` and `billing.*` names a design text puts in backticks.
+fn named_actions(text: &str) -> std::collections::BTreeSet<String> {
+    text.split('`')
+        .skip(1)
+        .step_by(2)
+        .filter(|name| {
+            (name.starts_with("metrics.") || name.starts_with("billing."))
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c == '_' || c == '.')
+        })
+        .map(str::to_owned)
+        .collect()
+}
+
+/// The designed action family and tables are the built ones, in both directions. AS-20 designs
+/// the service's actions, the C2 design adds `metrics.data_maturity`, and the T11 model names
+/// the tables.
+// @verify=T11-SCOPE.1
+#[tokio::test]
+async fn the_metrics_design_names_the_actions_and_tables_the_code_has() {
+    let service =
+        include_str!("../../../docs/plans/architecture/services/AS-20-metrics-and-metering.md");
+    let family: String = service
+        .lines()
+        .filter(|line| line.starts_with("| `metrics.") || line.starts_with("| `billing."))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut designed = named_actions(&family);
+    assert!(!designed.is_empty(), "AS-20 has its action table");
+    let data_design = include_str!("../../../docs/plans/inception/C2/02-architecture-design.md");
+    designed.extend(named_actions(data_design));
+    let built: std::collections::BTreeSet<String> = conveyor_actions::registry()
+        .names()
+        .into_iter()
+        .filter(|name| name.starts_with("metrics.") || name.starts_with("billing."))
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(designed, built, "designed actions, built actions");
+
+    let model: Value = serde_json::from_str(include_str!(
+        "../../../docs/architecture/t11/models/a_psa.archimate.json"
+    ))
+    .expect("the T11 model");
+    let mut designed_tables: Vec<&str> = model["elements"]
+        .as_array()
+        .expect("elements")
+        .iter()
+        .filter_map(|element| element["name"].as_str()?.split_whitespace().next())
+        .filter(|name| name.starts_with("metric_"))
+        .collect();
+    designed_tables.sort_unstable();
+    designed_tables.dedup();
+    let pg = support::Pg::fresh().await;
+    let built_tables: Vec<String> = sqlx::query_scalar(
+        "SELECT tablename::text FROM pg_tables
+          WHERE schemaname = 'public' AND tablename LIKE 'metric\\_%' ORDER BY tablename",
+    )
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the tables");
+    assert_eq!(designed_tables, built_tables, "designed, built tables");
 }

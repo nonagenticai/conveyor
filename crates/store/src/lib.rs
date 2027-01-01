@@ -224,6 +224,8 @@ pub mod safe_levels;
 pub mod safe_work_items;
 /// SPEC_V2 §7.3: the seeded default decision policies and option sets.
 pub mod seed_ladder;
+/// SPEC_V2 D37/D50: the platform's default C0–C5 thresholds.
+pub mod seed_thresholds;
 // conveyor#2671: sources, extracted passages and the seven-state transformation chain.
 pub mod source;
 // T1 (SPEC_V2 §5.1, §5.3–§5.5, §8.3): the plan spine and the MSP rows.

@@ -179,6 +179,9 @@ pub enum SeedError {
     /// The embedded decision-policy seed document or an inserted policy was refused.
     #[error("decision policy seed: {0}")]
     DecisionPolicies(String),
+    /// The embedded default thresholds (`seed/metric-thresholds.json`) are not usable.
+    #[error("the embedded metric threshold seed is not usable: {0}")]
+    MetricThresholds(String),
 }
 
 /// Insert the development tenants, users, memberships and licence rows. Refused by the
@@ -2383,6 +2386,17 @@ pub async fn install_tenant_catalogue(
     pool: &PgPool,
     tenant: TenantId,
 ) -> Result<crate::process_seed::SeedCounts, SeedError> {
+    let thresholds = crate::seed_thresholds::platform_thresholds()?;
+    install_tenant_catalogue_with(pool, tenant, &thresholds).await
+}
+
+/// [`install_tenant_catalogue`] with the default thresholds passed in, so a test can install
+/// values the shipped document does not hold.
+pub async fn install_tenant_catalogue_with(
+    pool: &PgPool,
+    tenant: TenantId,
+    thresholds: &[crate::seed_thresholds::DefaultThreshold],
+) -> Result<crate::process_seed::SeedCounts, SeedError> {
     let slug: Option<String> = sqlx::query_scalar("SELECT slug FROM tenant WHERE id = $1")
         .bind(tenant.as_uuid())
         .fetch_optional(pool)
@@ -2390,6 +2404,9 @@ pub async fn install_tenant_catalogue(
     let slug = slug.ok_or_else(|| SeedError::UnknownTenant(tenant.as_uuid().to_string()))?;
     seed_catalogue(pool, Some(&slug)).await?;
     crate::seed_ladder::seed_decision_policies(pool, Some(&slug)).await?;
+    let mut tx = begin_scoped(pool, tenant).await?;
+    crate::seed_thresholds::seed_thresholds_tx(&mut tx, tenant, thresholds).await?;
+    tx.commit().await?;
     crate::process_seed::apply_all(pool, tenant)
         .await
         .map_err(|error| SeedError::Catalogue(format!("seed/processes: {error}")))

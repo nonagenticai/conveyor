@@ -1091,3 +1091,266 @@ async fn c1_adoption_has_before_after_and_gate() {
 
     running.shutdown().await;
 }
+
+/// The instrument digest as the version's rows stand now.
+async fn digest_now(pg: &support::Pg, anchor: &support::kata::Anchor, version_id: Uuid) -> String {
+    let mut tx = begin_scoped(&pg.owner, anchor.seeded.tenant)
+        .await
+        .expect("scope");
+    let digest = conveyor_store::eval::version_digest_tx(&mut tx, anchor.seeded.tenant, version_id)
+        .await
+        .expect("digest");
+    tx.commit().await.expect("commit");
+    digest
+}
+
+/// Replace the input of one held-out case through its action.
+async fn edit_case(running: &support::Running, token: &str, case_id: Uuid, input: &str) {
+    let (status, body) = running
+        .invoke(
+            "eval_cases.update",
+            token,
+            json!({
+                "id": case_id,
+                "input": input,
+                "tags": [],
+                "attachments": [],
+                "source": "handwritten",
+                "gold_provenance": "human_written",
+                "meta": {},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+}
+
+/// Adopt a measured kata behind a gate another person approved.
+async fn adopt_approved(
+    running: &support::Running,
+    anchor: &support::kata::Anchor,
+    kata_id: &str,
+) -> (u16, Value) {
+    let gate = request_adoption_gate(running, anchor.token, kata_id).await;
+    decide_gate(running, support::kata::KATA_REVIEWER, gate).await;
+    running
+        .invoke_approved(
+            "kata.adopt",
+            support::kata::KATA_REVIEWER,
+            json!({"kata_id": kata_id, "note": "worth keeping"}),
+            None,
+            gate,
+        )
+        .await
+}
+
+/// The kata's status and adoption as `kata.get` serves them.
+async fn adoption_state(
+    running: &support::Running,
+    anchor: &support::kata::Anchor,
+    kata_id: &str,
+) -> (Value, Value) {
+    let (status, body) = running
+        .invoke(
+            "kata.get",
+            anchor.token,
+            json!({"id": kata_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let kata = output(&body);
+    (kata["status"].clone(), kata["adoption"].clone())
+}
+
+/// A run records the instrument it measured. Once a case is edited, its numbers are no longer
+/// this instrument's, and the kata measures nothing until the instrument is the same again.
+// @verify=T11-RQ09.1
+#[tokio::test]
+async fn an_instrument_edited_after_its_runs_measures_nothing() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    let held_out = [0.9, 0.9];
+    let instrument = support::kata::instrument(
+        &pg,
+        &anchor.seeded,
+        &held_out,
+        &[0.0, 0.0],
+        &[0.4, 0.4],
+        &[0.0, 0.0],
+    )
+    .await;
+    let frozen = digest_now(&pg, &anchor, instrument.version_id).await;
+    // The fixture inserts its runs directly; `eval_runs.start` records this digest.
+    sqlx::query("UPDATE eval_run SET instrument_digest = $2 WHERE version_id = $1")
+        .bind(instrument.version_id)
+        .bind(&frozen)
+        .execute(&pg.super_pool)
+        .await
+        .expect("pin the runs");
+    let (case_id, original): (Uuid, String) = sqlx::query_as(
+        "SELECT id, input FROM eval_case
+          WHERE version_id = $1 AND split = 'test' ORDER BY ordinal LIMIT 1",
+    )
+    .bind(instrument.version_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("a held-out case");
+
+    let running = support::Running::start(&pg).await;
+    let kata_id = open_change(
+        &running,
+        &anchor,
+        instrument.version_id,
+        "rq09-frozen",
+        "process:frozen",
+        0.1,
+    )
+    .await;
+    walk_to_proposed(
+        &running,
+        &anchor,
+        &kata_id,
+        instrument.version_id,
+        "process:frozen:v2",
+    )
+    .await;
+
+    edit_case(&running, anchor.token, case_id, "an easier question").await;
+    assert_ne!(
+        digest_now(&pg, &anchor, instrument.version_id).await,
+        frozen
+    );
+    let (status, refused) = measure(&running, &anchor, &kata_id, &instrument).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "instrument_changed", "{refused}");
+    assert_eq!(
+        adoption_state(&running, &anchor, &kata_id).await.0,
+        "proposed"
+    );
+
+    edit_case(&running, anchor.token, case_id, &original).await;
+    assert_eq!(
+        digest_now(&pg, &anchor, instrument.version_id).await,
+        frozen
+    );
+    let (status, measured) = measure(&running, &anchor, &kata_id, &instrument).await;
+    assert_eq!(status, 200, "{measured}");
+    assert_eq!(output(&measured)["status"], "measured", "{measured}");
+    running.shutdown().await;
+}
+
+/// A gain on the cases the change was tuned on is no gain: with the held-out cases unmoved the
+/// result is flat, and even an approved gate adopts nothing.
+// @verify=T11-RQ09.2
+#[tokio::test]
+async fn a_gain_outside_the_held_out_cases_is_not_adopted() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    support::kata::reviewer(&pg).await;
+    let instrument = support::kata::instrument(
+        &pg,
+        &anchor.seeded,
+        &[0.5, 0.5],
+        &[1.0, 1.0],
+        &[0.5, 0.5],
+        &[0.0, 0.0],
+    )
+    .await;
+    let running = support::Running::start(&pg).await;
+    let kata_id = open_change(
+        &running,
+        &anchor,
+        instrument.version_id,
+        "rq09-held-out",
+        "process:held-out",
+        0.1,
+    )
+    .await;
+    walk_to_proposed(
+        &running,
+        &anchor,
+        &kata_id,
+        instrument.version_id,
+        "process:held-out:v2",
+    )
+    .await;
+    let (status, measured) = measure(&running, &anchor, &kata_id, &instrument).await;
+    assert_eq!(status, 200, "{measured}");
+    let measurement = &output(&measured)["measurement"];
+    assert_eq!(measurement["split"], "test", "{measured}");
+    assert_eq!(measurement["verdict"], "flat", "{measured}");
+    assert_eq!(
+        measurement["candidate_cases"], instrument.held_out_cases,
+        "{measured}"
+    );
+
+    let (status, refused) = adopt_approved(&running, &anchor, &kata_id).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "kata_not_adoptable", "{refused}");
+    assert_eq!(
+        adoption_state(&running, &anchor, &kata_id).await,
+        (json!("measured"), Value::Null)
+    );
+    running.shutdown().await;
+}
+
+/// The noise band a change recorded at open decides what counts as a gain: a movement inside it
+/// is not adopted, one beyond it is.
+// @verify=T11-RQ09.3
+#[tokio::test]
+async fn a_gain_inside_the_recorded_noise_band_is_not_adopted() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    support::kata::reviewer(&pg).await;
+    let running = support::Running::start(&pg).await;
+    // `open_change` records a band of 0.25.
+    for (signature, candidate, adopted) in [("rq09-inside", 0.6, false), ("rq09-beyond", 0.9, true)]
+    {
+        let instrument = support::kata::instrument(
+            &pg,
+            &anchor.seeded,
+            &[candidate, candidate],
+            &[0.0, 0.0],
+            &[0.4, 0.4],
+            &[0.0, 0.0],
+        )
+        .await;
+        let target = format!("process:{signature}");
+        let kata_id = open_change(
+            &running,
+            &anchor,
+            instrument.version_id,
+            signature,
+            &target,
+            0.1,
+        )
+        .await;
+        walk_to_proposed(
+            &running,
+            &anchor,
+            &kata_id,
+            instrument.version_id,
+            &format!("{target}:v2"),
+        )
+        .await;
+        let (status, measured) = measure(&running, &anchor, &kata_id, &instrument).await;
+        assert_eq!(status, 200, "{measured}");
+
+        let (status, body) = adopt_approved(&running, &anchor, &kata_id).await;
+        let (state, adoption) = adoption_state(&running, &anchor, &kata_id).await;
+        if adopted {
+            assert_eq!(status, 201, "{body}");
+            assert_eq!(state, "adopted");
+        } else {
+            assert_eq!(status, 409, "{body}");
+            assert_eq!(body["type"], "kata_within_noise_band", "{body}");
+            assert_eq!((state, adoption), (json!("measured"), Value::Null));
+        }
+    }
+    running.shutdown().await;
+}
