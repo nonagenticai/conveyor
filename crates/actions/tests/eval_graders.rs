@@ -229,6 +229,7 @@ async fn a_human_metric_parks_its_result_and_the_queue_is_the_list() {
                 judge_model: None,
                 judge_usage: None,
                 human_score: None,
+                instrument_digest: None,
             },
         )
         .await

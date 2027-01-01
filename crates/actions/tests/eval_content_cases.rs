@@ -481,6 +481,7 @@ async fn seed_run(
                 judge_model: None,
                 judge_usage: None,
                 human_score: None,
+                instrument_digest: None,
             },
         )
         .await
@@ -532,6 +533,7 @@ async fn fill_run(pg: &support::Pg, tenant: TenantId, version_id: &str, run_id: 
                 judge_model: None,
                 judge_usage: None,
                 human_score: None,
+                instrument_digest: None,
             },
         )
         .await

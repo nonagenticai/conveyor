@@ -14,6 +14,7 @@ use conveyor_domain::executor::{ExecutorKind, Registry};
 use conveyor_domain::organisation::BindingStatus;
 use conveyor_store::actions::{NewDepartment, department_create};
 use conveyor_store::begin_scoped;
+use conveyor_store::eval::version_digest_tx;
 use conveyor_store::organisation::{
     NewBinding, NewIndustry, NewJob, PlacementIn, industry_create_tx, job_binding_create_tx,
     job_create_tx, job_release_publish_tx,
@@ -310,6 +311,7 @@ pub async fn run_candidate(pool: &PgPool, seeded: &Seeded, instrument: &Instrume
     grade_cases(
         &mut tx,
         seeded,
+        instrument.version_id,
         instrument.candidate_run_id,
         &instrument.candidate_scores,
     )
@@ -320,19 +322,24 @@ pub async fn run_candidate(pool: &PgPool, seeded: &Seeded, instrument: &Instrume
 async fn grade_cases(
     conn: &mut PgConnection,
     seeded: &Seeded,
+    version_id: Uuid,
     run_id: Uuid,
     scores: &[(Uuid, f64)],
 ) {
+    let digest = version_digest_tx(&mut *conn, seeded.tenant, version_id)
+        .await
+        .expect("the content the run is graded with");
     for (case_id, score) in scores {
         sqlx::query(
             "INSERT INTO eval_case_result
-                 (tenant_id, eval_run_id, case_id, rep, status, grade, model)
-             VALUES ($1, $2, $3, 0, 'ok', $4, 'fixture')",
+                 (tenant_id, eval_run_id, case_id, rep, status, grade, model, instrument_digest)
+             VALUES ($1, $2, $3, 0, 'ok', $4, 'fixture', $5)",
         )
         .bind(seeded.tenant_id)
         .bind(run_id)
         .bind(case_id)
         .bind(json!({ "pass": score }))
+        .bind(&digest)
         .execute(&mut *conn)
         .await
         .expect("case result");
@@ -444,7 +451,14 @@ pub async fn instrument(
         test.chain(train).map(|(id, score)| (*id, *score)).collect()
     };
     let baseline_scores = scored(baseline_test, baseline_train);
-    grade_cases(&mut tx, seeded, baseline_run_id, &baseline_scores).await;
+    grade_cases(
+        &mut tx,
+        seeded,
+        version_id,
+        baseline_run_id,
+        &baseline_scores,
+    )
+    .await;
     let candidate_scores = scored(candidate_test, candidate_train);
     tx.commit().await.expect("commit the instrument");
     Instrument {

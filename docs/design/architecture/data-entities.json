@@ -40297,6 +40297,18 @@
           "owner": "conveyor-eval-data-owner",
           "classification": "internal",
           "retention_class": "permanent"
+        },
+        {
+          "name": "instrument_digest",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The digest of the eval version's content that the case was run and graded with; NULL when it was not recorded.",
+          "glossary_term": "instrument_digest",
+          "owner": "conveyor-eval-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
         }
       ]
     },

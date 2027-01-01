@@ -65,7 +65,7 @@ Checks the authored Phase D / E / F / G / H / A / B package content in
     `principle_derivation` and `principle_realization` (33 AP-01..AP-33 entries each, grounded in
     the PF-1 v5 catalogue snapshot and the P0 preliminary derivation/realization views); served
     from the snapshot, no live row claimed.
-  * Phase C (ADMC.5): the measured committed-HEAD state (422 tables, 13 contexts, 5300 columns,
+  * Phase C (ADMC.5): the measured committed-HEAD state (422 tables, 13 contexts, 5301 columns,
     28 core entities, 2019 glossary terms, 13 tenancy_allowlist, 409 force-RLS, 1130 FK
     relationships on 384 entities, lifecycle 262/149/11, 333 committed migration files ending 0338,
     migrate.rs pin 337, HEAD 68cb69f25a) and three prepared diagram artefacts under the seeded
@@ -179,7 +179,7 @@ MODEL_COUNT_PROSE_RE = re.compile(
     r"(\d+)\s+elements\s*[/,]\s*(\d+)\s+relationships\s*[/,]\s*(\d+)\s+views"
 )
 C_MEASURED = {
-    "tables": 422, "contexts": 13, "columns": 5300, "core_entities": 28, "glossary_terms": 2019,
+    "tables": 422, "contexts": 13, "columns": 5301, "core_entities": 28, "glossary_terms": 2019,
     "tenancy_allowlist": 13, "force_rls_tables": 409, "fk_relationships": 1130,
     "entities_with_fk": 384, "external_stores": 7, "committed_migration_files": 333,
     "highest_version": 338, "migrate_rs_pin": 338,
@@ -1969,7 +1969,7 @@ def main() -> int:
         review_text = read_text(ROOT / C_REVIEW_REL, errors, C_REVIEW_REL)
         review_norm = " ".join(review_text.split())
         for needle in (
-            "422 tables in 13 bounded contexts", "5300 columns and 28 core entities",
+            "422 tables in 13 bounded contexts", "5301 columns and 28 core entities",
             "2019 glossary terms", "1130 foreign-key relationships on 384 entities",
             "262 mutable / 149 append-only / 11 configuration lifecycle classes",
             "13 `tenancy_allowlist` tables (409 force-RLS, 13 none)",
@@ -2374,7 +2374,7 @@ def main() -> int:
             "`logical_data`",
             "`data_dissemination`",
             "422 tables",
-            "5300 columns",
+            "5301 columns",
             "ADM-P-GAP-01",
             "ADM-C-GAP-01",
             "Phase B — Business Architecture",

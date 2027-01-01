@@ -1522,6 +1522,7 @@ async fn seed_eval_slot(pg: &support::Pg, ctx: &Ctx, status: Option<&'static str
                 judge_model: None,
                 judge_usage: None,
                 human_score: None,
+                instrument_digest: None,
             },
         )
         .await

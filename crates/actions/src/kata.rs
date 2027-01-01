@@ -683,6 +683,52 @@ fn held_out_gap_sentence(
     sentence
 }
 
+/// Refuse a run with a held-out result that the version's present content did not produce.
+///
+/// The run's own digest is taken when it is created and its cases run later, so content that was
+/// edited and put back in between shows in the results alone (RQ-09, AP-04).
+async fn one_instrument_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    action: &str,
+    version_id: Uuid,
+    run_id: Uuid,
+    digest: &str,
+    way_out: &str,
+) -> Result<(), ActionError> {
+    let held_out = store::kata::held_out_instruments_tx(&mut *tx, ctx.tenant, run_id, digest)
+        .await
+        .map_err(|error| kata_error(error, action))?;
+    let (code, count, what) = if held_out.other > 0 {
+        (
+            "result_instrument_changed",
+            held_out.other,
+            format!(
+                "were produced while eval version {version_id} had other content than it has now"
+            ),
+        )
+    } else if held_out.unrecorded > 0 {
+        (
+            "result_instrument_unrecorded",
+            held_out.unrecorded,
+            "do not record which content they were produced with, because a server from before \
+             that record wrote them"
+                .to_owned(),
+        )
+    } else {
+        return Ok(());
+    };
+    Err(ActionError::new(
+        409,
+        code,
+        format!(
+            "{action}: {count} of the {} held-out results of run {run_id} {what}. A result that \
+             exists is not run again. {way_out}",
+            held_out.results
+        ),
+    ))
+}
+
 // ── inputs ───────────────────────────────────────────────────────────────────────────────
 
 /// `kata.open`.
@@ -1721,6 +1767,16 @@ async fn usable_baseline_tx(
             ),
         ));
     }
+    one_instrument_tx(
+        &mut *tx,
+        ctx,
+        ACTION,
+        instrument.version_id,
+        run_id,
+        &digest,
+        "Name another baseline run, started under a label no run has used (`v<N>`)",
+    )
+    .await?;
     if baseline.status != RunStatus::Complete.as_str() {
         return Ok(());
     }
@@ -2194,6 +2250,17 @@ async fn kata_measure(
     let candidate_scores = candidate_scores.map_err(|error| kata_error(error, "kata.measure"))?;
     let baseline_scores = baseline_scores.map_err(|error| kata_error(error, "kata.measure"))?;
     for run_id in [input.candidate_run_id, input.baseline_run_id] {
+        one_instrument_tx(
+            &mut *tx,
+            &ctx,
+            "kata.measure",
+            instrument.version_id,
+            run_id,
+            &instrument_digest,
+            "Close this kata and open another, and start its baseline and its candidate under \
+             labels no run has used (`v<N>`)",
+        )
+        .await?;
         let gap = store::kata::held_out_gap_tx(
             &mut *tx,
             ctx.tenant,

@@ -49,6 +49,7 @@ fn result_at<'a>(
         judge_model: None,
         judge_usage: None,
         human_score: None,
+        instrument_digest: None,
     }
 }
 
@@ -192,4 +193,58 @@ async fn a_result_slot_is_unique_and_a_failed_attempt_never_fills_it() {
         errors, 1,
         "the failed attempt is superseded by the success, never deleted"
     );
+}
+
+/// Migration 0350 on a database that already has results: they stay as they are, without a digest
+/// that nobody recorded, and each tenant still reads its own rows only.
+// @verify=T11-RQ09.50
+#[tokio::test]
+async fn results_from_before_the_instrument_digest_keep_none() {
+    let db = support::TestDb::fresh_at(338).await;
+    let mut tenants = Vec::new();
+    for slug in ["digest-a", "digest-b"] {
+        let tenant: Uuid =
+            sqlx::query_scalar("INSERT INTO tenant (slug, name) VALUES ($1, $1) RETURNING id")
+                .bind(slug)
+                .fetch_one(&db.super_pool)
+                .await
+                .expect("tenant");
+        sqlx::query(
+            "WITH e AS (INSERT INTO eval (tenant_id, name, subject_kind, entry_action)
+                        VALUES ($1, 'before', 'process', 'eval_runs.start') RETURNING id),
+                  v AS (INSERT INTO eval_version (tenant_id, eval_id, version, digest)
+                        SELECT $1, id, 1, 'before' FROM e RETURNING id, eval_id),
+                  c AS (INSERT INTO eval_case (tenant_id, version_id, ordinal, input)
+                        SELECT $1, id, 0, 'question' FROM v RETURNING id),
+                  r AS (INSERT INTO eval_run
+                            (tenant_id, eval_id, version_id, variant, reps, case_count, status)
+                        SELECT $1, eval_id, id, 'baseline', 1, 1, 'complete' FROM v RETURNING id)
+             INSERT INTO eval_case_result
+                 (tenant_id, eval_run_id, case_id, rep, status, grade, model)
+             SELECT $1, r.id, c.id, 0, 'ok', '{\"pass\": 0.5}', 'before' FROM r, c",
+        )
+        .bind(tenant)
+        .execute(&db.super_pool)
+        .await
+        .expect("a result of the earlier release");
+        tenants.push(TenantId::from_uuid(tenant).expect("non-nil"));
+    }
+
+    conveyor_store::migrate(&db.owner)
+        .await
+        .expect("apply the migration over existing results");
+
+    for tenant in tenants {
+        let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+        let rows: Vec<(Uuid, Value, Option<String>)> =
+            sqlx::query_as("SELECT tenant_id, grade, instrument_digest FROM eval_case_result")
+                .fetch_all(&mut *tx)
+                .await
+                .expect("the tenant's results");
+        assert_eq!(
+            rows,
+            [(tenant.as_uuid(), json!({"pass": 0.5}), None)],
+            "one unchanged row, and none of the other tenant"
+        );
+    }
 }

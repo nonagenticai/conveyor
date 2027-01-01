@@ -88,8 +88,10 @@ pub async fn run_case(
     let attempt = next_attempt(pool, tenant, run_id, case_id, rep).await?;
 
     // ── read the slot, before anything is called ────────────────────────────────────────
-    let (run, eval, case) = {
-        let mut tx = store::begin_scoped(pool, tenant)
+    //
+    // One snapshot, so the digest names the content this case came from.
+    let (run, eval, case, instrument_digest) = {
+        let mut tx = store::begin_scoped_snapshot(pool, tenant)
             .await
             .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
         let run = store::eval::get_run_tx(&mut tx, tenant, run_id)
@@ -101,10 +103,11 @@ pub async fn run_case(
         let case = store::eval::get_case_tx(&mut tx, tenant, case_id)
             .await
             .map_err(|error| permanent(error.to_string()))?;
+        let digest = read_digest(&mut tx, tenant, run.version_id).await?;
         tx.commit()
             .await
             .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
-        (run, eval, case)
+        (run, eval, case, digest)
     };
 
     // A cancelled or finished run drains its queued jobs as no-ops.
@@ -320,6 +323,7 @@ pub async fn run_case(
             rep,
             attempt,
             version_id: run.version_id,
+            instrument_digest: &instrument_digest,
             case_input: &case.input,
             output: &output,
             turns: &turns,
@@ -852,6 +856,8 @@ struct GradeRequest<'a> {
     attempt: i32,
     /// The instrument whose metrics grade this slot.
     version_id: Uuid,
+    /// The version's digest from the snapshot `case_input` was read in.
+    instrument_digest: &'a str,
     /// The case's input, as a judge prompt sees it.
     case_input: &'a str,
     /// The subject's output — the value every grader reads.
@@ -889,6 +895,7 @@ async fn grade_and_record(
         rep,
         attempt,
         version_id,
+        instrument_digest,
         case_input,
         output,
         turns,
@@ -902,18 +909,50 @@ async fn grade_and_record(
         action,
     } = request;
 
-    let metrics = {
-        let mut tx = store::begin_scoped(pool, tenant)
+    // The answer key is read after the subject answered, and once — not once per metric. A
+    // metric that needs no key never sees it. The digest comes from the same snapshot.
+    let (metrics, expected, grading_digest) = {
+        let mut tx = store::begin_scoped_snapshot(pool, tenant)
             .await
             .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
-        store::eval::list_metrics_tx(&mut tx, tenant, version_id)
+        let metrics = store::eval::list_metrics_tx(&mut tx, tenant, version_id)
             .await
-            .map_err(|error| permanent(error.to_string()))?
+            .map_err(|error| permanent(error.to_string()))?;
+        let expected = store::eval::get_case_expected_tx(&mut tx, tenant, case_id)
+            .await
+            .map_err(|error| permanent(error.to_string()))?;
+        let digest = read_digest(&mut tx, tenant, version_id).await?;
+        (metrics, expected, digest)
     };
-
-    // The answer key is read after the subject answered, and once — not once per metric. A
-    // metric that needs no key never sees it.
-    let expected = read_expected(pool, tenant, case_id).await?;
+    if grading_digest != instrument_digest {
+        // No other class fits better in the column's vocabulary, but unlike other `harness`
+        // failures this one passes: the next attempt reads the content as it is then.
+        let exhausted = attempt >= i32::try_from(MAX_ATTEMPTS).unwrap_or(i32::MAX);
+        return fail(
+            pool,
+            tenant,
+            &Slot {
+                run_id,
+                case_id,
+                rep,
+                attempt,
+            },
+            FailureClass::Harness,
+            format!(
+                "eval version {version_id} was edited while this case ran, so its question and \
+                 its grading belong to different content"
+            ),
+            Some(served),
+            None,
+            None,
+            deadline,
+        )
+        .await
+        .map_err(|failure| JobFailure {
+            permanent: exhausted,
+            ..failure
+        });
+    }
     let grades = match grade_metrics(
         pool,
         app_key,
@@ -1010,6 +1049,7 @@ async fn grade_and_record(
                     // A human label is a person's judgement of one result; a regrade writes
                     // `pending_label` and a person labels the new row (`eval_results.label`).
                     human_score: None,
+                    instrument_digest: Some(instrument_digest),
                 },
             )
             .await
@@ -1283,8 +1323,8 @@ pub async fn regrade_case(
 ) -> Result<(), JobFailure> {
     let attempt = next_attempt(pool, tenant, run_id, case_id, rep).await?;
 
-    let (run, case, source, trace) = {
-        let mut tx = store::begin_scoped(pool, tenant)
+    let (run, case, source, trace, instrument_digest) = {
+        let mut tx = store::begin_scoped_snapshot(pool, tenant)
             .await
             .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
         let run = store::eval::get_run_tx(&mut tx, tenant, run_id)
@@ -1300,10 +1340,11 @@ pub async fn regrade_case(
         let trace = store::eval::get_trace_tx(&mut tx, tenant, source_run_id, source_case_id, rep)
             .await
             .map_err(|error| permanent(error.to_string()))?;
+        let digest = read_digest(&mut tx, tenant, run.version_id).await?;
         tx.commit()
             .await
             .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
-        (run, case, source, trace)
+        (run, case, source, trace, digest)
     };
 
     if run.status.stops_cases() {
@@ -1347,6 +1388,7 @@ pub async fn regrade_case(
             rep,
             attempt,
             version_id: run.version_id,
+            instrument_digest: &instrument_digest,
             case_input: &case.input,
             output: &output,
             turns: &trace.turns,
@@ -1472,15 +1514,13 @@ async fn already_filled(
     Ok(filled.is_some())
 }
 
-async fn read_expected(
-    pool: &PgPool,
+/// The digest of the version's content, as the caller's snapshot sees it.
+async fn read_digest(
+    conn: &mut sqlx::PgConnection,
     tenant: TenantId,
-    case_id: Uuid,
-) -> Result<Option<Value>, JobFailure> {
-    let mut tx = store::begin_scoped(pool, tenant)
-        .await
-        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
-    store::eval::get_case_expected_tx(&mut tx, tenant, case_id)
+    version_id: Uuid,
+) -> Result<String, JobFailure> {
+    store::eval::version_digest_tx(conn, tenant, version_id)
         .await
         .map_err(|error| permanent(error.to_string()))
 }
