@@ -915,7 +915,7 @@ async fn an_active_capability_keeps_its_approved_fields() {
             assert_eq!(
                 refused,
                 Err(format!(
-                    "{field} of an active capability changes through a draft and a new publication"
+                    "{field} of a published capability changes through a draft and a new publication"
                 ))
             );
         }
@@ -1107,6 +1107,449 @@ fn content(
         row.status.clone(),
         row.version,
     )
+}
+
+// ── a capability is retired only after it was published (#4774) ─────────────────────────────
+
+/// The refusal a draft gets, whichever writer is asked to retire it.
+const NOT_PUBLISHED: &str = "a capability is retired only after it was published";
+
+/// Create a capability with text and coverage, and publish it.
+async fn published(tx: &mut sqlx::PgConnection, tenant: TenantId, code: &str) -> CapabilityRecord {
+    let row = capability::create_capability_tx(
+        tx,
+        tenant,
+        &NewCapability {
+            description: "The published text".to_owned(),
+            meta: json!({"published": true}),
+            action_patterns: vec!["cards.create".to_owned()],
+            ..draft(code)
+        },
+    )
+    .await
+    .expect("create");
+    capability::publish_capability_tx(tx, tenant, row.id, row.version)
+        .await
+        .expect("publish")
+}
+
+/// One edit per field that the publication approved.
+fn text_edits() -> [(&'static str, CapabilityPatch); 4] {
+    [
+        (
+            "label",
+            CapabilityPatch {
+                label: Some("Another label".to_owned()),
+                ..CapabilityPatch::default()
+            },
+        ),
+        (
+            "description",
+            CapabilityPatch {
+                description: Some("Another description".to_owned()),
+                ..CapabilityPatch::default()
+            },
+        ),
+        (
+            "meta",
+            CapabilityPatch {
+                meta: Some(json!({"published": false})),
+                ..CapabilityPatch::default()
+            },
+        ),
+        (
+            "action_patterns",
+            CapabilityPatch {
+                action_patterns: Some(vec!["cards.*".to_owned()]),
+                ..CapabilityPatch::default()
+            },
+        ),
+    ]
+}
+
+/// The message of a refused write; a write that went through fails the test.
+fn refusal(result: Result<CapabilityRecord, CapabilityStoreError>, what: &str) -> String {
+    match result {
+        Err(error) => error.to_string(),
+        Ok(record) => panic!("{what}: the row was written as {}", record.status),
+    }
+}
+
+/// @verify=CAPRET.1
+#[tokio::test]
+async fn a_draft_is_not_retired() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "capret-draft").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let row = capability::create_capability_tx(&mut tx, tenant, &draft("never_published"))
+        .await
+        .expect("create");
+
+    let refused = capability::retire_capability_tx(&mut tx, tenant, row.id, row.version).await;
+    assert_eq!(refusal(refused, "a draft"), NOT_PUBLISHED);
+    let after = by_code(&mut tx, tenant, "never_published").await;
+    assert_eq!(content(&after), content(&row), "the row is unchanged");
+}
+
+/// @verify=CAPRET.2
+#[tokio::test]
+async fn a_published_capability_is_retired() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "capret-active").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+
+    let row = published(&mut tx, tenant, "by_the_verb").await;
+    let retired = capability::retire_capability_tx(&mut tx, tenant, row.id, row.version)
+        .await
+        .expect("retire");
+    assert_eq!(
+        (retired.status.as_str(), retired.version),
+        ("retired", row.version + 1)
+    );
+
+    let row = published(&mut tx, tenant, "by_an_edit").await;
+    let retired = capability::update_capability_tx(
+        &mut tx,
+        tenant,
+        row.id,
+        row.version,
+        &status_patch("retired"),
+    )
+    .await
+    .expect("an edit that retires");
+    assert_eq!(
+        (retired.status.as_str(), retired.version),
+        ("retired", row.version + 1)
+    );
+}
+
+/// @verify=CAPRET.3
+#[tokio::test]
+async fn a_repeated_retirement_returns_the_same_row() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "capret-repeat").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let row = published(&mut tx, tenant, "repeated").await;
+    let retired = capability::retire_capability_tx(&mut tx, tenant, row.id, row.version)
+        .await
+        .expect("retire");
+
+    // Under the version the first call named, and under the current one.
+    for version in [row.version, retired.version] {
+        let again = capability::retire_capability_tx(&mut tx, tenant, row.id, version)
+            .await
+            .expect("retire again");
+        assert_eq!(again.id, retired.id);
+        assert_eq!(content(&again), content(&retired));
+    }
+    let after = by_code(&mut tx, tenant, "repeated").await;
+    assert_eq!(content(&after), content(&retired), "nothing was written");
+}
+
+/// @verify=CAPRET.4
+#[tokio::test]
+async fn an_edit_does_not_retire_a_draft() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "capret-edit").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let row = capability::create_capability_tx(&mut tx, tenant, &draft("edited_draft"))
+        .await
+        .expect("create");
+
+    // The status alone, and together with new text.
+    let with_text = CapabilityPatch {
+        label: Some("Another label".to_owned()),
+        ..status_patch("retired")
+    };
+    for patch in [status_patch("retired"), with_text] {
+        let refused =
+            capability::update_capability_tx(&mut tx, tenant, row.id, row.version, &patch).await;
+        assert_eq!(refusal(refused, "an edit of a draft"), NOT_PUBLISHED);
+    }
+    let after = by_code(&mut tx, tenant, "edited_draft").await;
+    assert_eq!(content(&after), content(&row), "the row is unchanged");
+}
+
+/// @verify=CAPRET.5
+#[tokio::test]
+async fn a_capability_is_not_created_as_retired() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "capret-create").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+
+    let refused = capability::create_capability_tx(
+        &mut tx,
+        tenant,
+        &NewCapability {
+            status: "retired".to_owned(),
+            ..draft("created_retired")
+        },
+    )
+    .await;
+    assert_eq!(
+        refusal(refused, "a create that names retired"),
+        NOT_PUBLISHED
+    );
+    let written = capability::get_capability_by_code_tx(&mut tx, tenant, "created_retired")
+        .await
+        .expect("read back");
+    assert!(written.is_none(), "the refused create wrote no row");
+}
+
+/// @verify=CAPRET.6
+#[tokio::test]
+async fn a_capability_back_in_draft_is_published_again_first() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "capret-back").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let row = published(&mut tx, tenant, "back_in_draft").await;
+    let returned = capability::update_capability_tx(
+        &mut tx,
+        tenant,
+        row.id,
+        row.version,
+        &status_patch("draft"),
+    )
+    .await
+    .expect("return to draft");
+
+    let refused = capability::retire_capability_tx(&mut tx, tenant, row.id, returned.version).await;
+    assert_eq!(refusal(refused, "a draft published before"), NOT_PUBLISHED);
+    let after = by_code(&mut tx, tenant, "back_in_draft").await;
+    assert_eq!(content(&after), content(&returned), "the row is unchanged");
+
+    let again = capability::publish_capability_tx(&mut tx, tenant, row.id, returned.version)
+        .await
+        .expect("publish again");
+    let retired = capability::retire_capability_tx(&mut tx, tenant, row.id, again.version)
+        .await
+        .expect("retire after the new publication");
+    assert_eq!(retired.status, "retired");
+}
+
+/// The version is read before the status, for a draft as for a published row.
+/// @verify=CAPRET.7
+#[tokio::test]
+async fn a_retirement_under_a_stale_version_is_a_mismatch() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "capret-stale").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let active = published(&mut tx, tenant, "stale_active").await;
+    let unpublished = capability::create_capability_tx(&mut tx, tenant, &draft("stale_draft"))
+        .await
+        .expect("create");
+
+    for row in [active, unpublished] {
+        let stale = row.version - 1;
+        let by_verb = capability::retire_capability_tx(&mut tx, tenant, row.id, stale).await;
+        let by_edit = capability::update_capability_tx(
+            &mut tx,
+            tenant,
+            row.id,
+            stale,
+            &status_patch("retired"),
+        )
+        .await;
+        for refused in [by_verb, by_edit] {
+            assert!(
+                matches!(
+                    refused,
+                    Err(CapabilityStoreError::VersionMismatch { current }) if current == row.version
+                ),
+                "{}: {refused:?}",
+                row.code
+            );
+        }
+        let after = by_code(&mut tx, tenant, &row.code).await;
+        assert_eq!(content(&after), content(&row), "the row is unchanged");
+    }
+}
+
+/// @verify=CAPRET.9
+#[tokio::test]
+async fn a_retirement_changes_no_text() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "capret-with-text").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let row = published(&mut tx, tenant, "retired_with_text").await;
+
+    for (field, patch) in text_edits() {
+        let patch = CapabilityPatch {
+            status: Some("retired".to_owned()),
+            ..patch
+        };
+        let refused =
+            capability::update_capability_tx(&mut tx, tenant, row.id, row.version, &patch).await;
+        assert_eq!(
+            refusal(refused, field),
+            format!(
+                "{field} of a published capability changes through a draft and a new publication"
+            )
+        );
+    }
+    let after = by_code(&mut tx, tenant, "retired_with_text").await;
+    assert_eq!(content(&after), content(&row), "the row is unchanged");
+
+    // The published values repeated are no change, so this edit only retires.
+    let retired = capability::update_capability_tx(
+        &mut tx,
+        tenant,
+        row.id,
+        row.version,
+        &CapabilityPatch {
+            label: Some(row.label.clone()),
+            description: Some(row.description.clone()),
+            meta: Some(row.meta.clone()),
+            action_patterns: Some(row.action_patterns.clone()),
+            ..status_patch("retired")
+        },
+    )
+    .await
+    .expect("a retirement that repeats the text");
+    assert_eq!(retired.status, "retired");
+}
+
+/// @verify=CAPRET.10
+#[tokio::test]
+async fn a_retired_capability_keeps_the_text_that_was_published() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "capret-text").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let row = published(&mut tx, tenant, "retired_text").await;
+    let retired = capability::retire_capability_tx(&mut tx, tenant, row.id, row.version)
+        .await
+        .expect("retire");
+
+    for (field, patch) in text_edits() {
+        // With no status, and with the status the row already has.
+        for status in [None, Some("retired".to_owned())] {
+            let patch = CapabilityPatch {
+                status,
+                ..patch.clone()
+            };
+            let refused =
+                capability::update_capability_tx(&mut tx, tenant, row.id, retired.version, &patch)
+                    .await;
+            assert_eq!(
+                refusal(refused, field),
+                format!(
+                    "{field} of a published capability changes through a draft and a new publication"
+                )
+            );
+        }
+    }
+    let after = by_code(&mut tx, tenant, "retired_text").await;
+    assert_eq!(content(&after), content(&retired), "the row is unchanged");
+}
+
+/// @verify=CAPRET.11
+#[tokio::test]
+async fn a_retired_capability_can_still_be_filed_elsewhere() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "capret-filed").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let parent = capability::create_capability_tx(&mut tx, tenant, &draft("filed_parent"))
+        .await
+        .expect("create the parent");
+    let row = published(&mut tx, tenant, "filed").await;
+    let retired = capability::retire_capability_tx(&mut tx, tenant, row.id, row.version)
+        .await
+        .expect("retire");
+    let domain: Uuid = sqlx::query_scalar(
+        "SELECT id FROM capability_domain
+          WHERE tenant_id = $1 AND id IS DISTINCT FROM $2
+          ORDER BY id LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(retired.domain_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("another domain");
+
+    let filed = capability::update_capability_tx(
+        &mut tx,
+        tenant,
+        row.id,
+        retired.version,
+        &CapabilityPatch {
+            label: Some(retired.label.clone()),
+            description: Some(retired.description.clone()),
+            parent_id: Some(parent.id),
+            domain_id: Some(domain),
+            status: None,
+            meta: Some(retired.meta.clone()),
+            action_patterns: Some(retired.action_patterns.clone()),
+        },
+    )
+    .await
+    .expect("another parent and domain");
+    assert_eq!(
+        (filed.status.as_str(), filed.parent_id, filed.domain_id),
+        ("retired", Some(parent.id), Some(domain))
+    );
+}
+
+/// @verify=CAPRET.12
+#[tokio::test]
+async fn a_retired_capability_is_edited_as_a_draft_and_published_again() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "capret-return").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let row = published(&mut tx, tenant, "returned").await;
+    let retired = capability::retire_capability_tx(&mut tx, tenant, row.id, row.version)
+        .await
+        .expect("retire");
+
+    let edited = capability::update_capability_tx(
+        &mut tx,
+        tenant,
+        row.id,
+        retired.version,
+        &CapabilityPatch {
+            label: Some("Another label".to_owned()),
+            ..status_patch("draft")
+        },
+    )
+    .await
+    .expect("new text in a draft");
+    assert_eq!(
+        (edited.status.as_str(), edited.label.as_str()),
+        ("draft", "Another label")
+    );
+
+    let by_verb = capability::retire_capability_tx(&mut tx, tenant, row.id, edited.version).await;
+    assert_eq!(refusal(by_verb, "the retire verb"), NOT_PUBLISHED);
+    let by_edit = capability::update_capability_tx(
+        &mut tx,
+        tenant,
+        row.id,
+        edited.version,
+        &status_patch("retired"),
+    )
+    .await;
+    assert_eq!(refusal(by_edit, "an edit"), NOT_PUBLISHED);
+
+    let again = capability::publish_capability_tx(&mut tx, tenant, row.id, edited.version)
+        .await
+        .expect("publish again");
+    let retired = capability::retire_capability_tx(&mut tx, tenant, row.id, again.version)
+        .await
+        .expect("retire after the new publication");
+    assert_eq!(
+        (retired.status.as_str(), retired.label.as_str()),
+        ("retired", "Another label")
+    );
 }
 
 /// One more project, so that several unfinished runs without a card can exist side by side.
