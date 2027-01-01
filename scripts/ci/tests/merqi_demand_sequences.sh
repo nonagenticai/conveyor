@@ -19,7 +19,8 @@
 #                 policy each, tenant-composite FKs, cap and shape CHECKs, and is expand-only;
 #                 every store query binds tenant_id and the test binds SEQ.1.
 # @verify=SEQ.2 sequence.rs declares sequence.create/get/list/add_step/enroll/run_step/status;
-#                 enrollment and run_step enforce recorded consent (lead_consent_required) and
+#                 enrollment and run_step name the shared consent check (lead_consent_required;
+#                 source text only, its effect is proven by the tests in CONSENT_TESTS) and
 #                 run_step checks email_suppression (recipient_suppressed) before dispatching
 #                 through the existing action seam (invoke_with_build, depth+1, email.send or a
 #                 registered action), enforces named caps and delays, records refused outcomes
@@ -55,6 +56,12 @@ MIGRATION = "migrations/0254_demand_sequences.sql"
 STORE_SRC = "crates/store/src/sequence.rs"
 ACTIONS_SRC = "crates/actions/src/sequence.rs"
 TEST_SRC = "crates/actions/tests/sequences.rs"
+# The behaviour tests of the contact check; a run of them, not this script, is the evidence.
+CONSENT_TESTS = (
+    "seq_2_unconsented_enrollment_and_withdrawn_consent_are_refused",
+    "a_withdrawal_or_new_address_on_the_card_wins_over_the_typed_lead",
+    "a_no_in_the_lead_row_or_the_latest_qualification_alone_is_enough",
+)
 DOC = "docs/plans/merqi/M4/acceptance/campaign-run.md"
 NOTE = "docs/plans/merqi/M4/demand-sequences.md"
 HARNESS = "scripts/ci/tests/merqi_demand_sequences.sh"
@@ -253,8 +260,11 @@ def check_seq_2():
     ):
         require(problems, actions, code, ACTIONS_SRC)
 
-    # The shared contact check reads the card live, and a "no" in the lead row or the latest
-    # qualification holds consent back (#4769).
+    # This reads source text only: the shared contact check queries the card, the lead row and the
+    # latest qualification. It does not prove that a "no" found there counts, or that run_step
+    # acts on the answer. The tests named in CONSENT_TESTS prove that, and they must exist (#4769).
+    for needle in CONSENT_TESTS:
+        require(problems, test, f"async fn {needle}(", TEST_SRC)
     require_regex(
         problems,
         read("crates/store/src/lead_handover.rs"),
@@ -324,7 +334,8 @@ def check_seq_2():
     if problems:
         fail(problems)
     print(
-        "ok: SEQ.2 the seven sequence actions enforce consent at enroll and run_step, check "
+        "ok: SEQ.2 the seven sequence actions name the shared consent check and its refusal (source "
+        "text only; the behaviour tests in sequences.rs prove the effect), check "
         "email_suppression before dispatching through invoke_with_build (email.send or a "
         "registered action at depth+1), refuse named caps/delays and unknown/cross-tenant ids, "
         "record refused step outcomes, and the test binds the happy and negative paths"
