@@ -2,21 +2,16 @@
 
 **Status:** superseded design supporting ADR `0043-work-package-pr-lineage.md` · Date: 2026-12-26 ·
 Issue: #3800 · Owner direction: 2026-12-26 (programme remediation) · Superseded 2026-12-29 by
-ADR `0044-hierarchical-branch-merge-ci.md` and the 2026-12-28 owner direction "project = one PR".
+ADR `0044-hierarchical-branch-merge-ci.md`, amended 2026-12-31.
 
 This document is the design evidence for ADR 0043. It measures the current mechanics, defines the
 target mapping, lists the gap between the current gates/contracts and the target, records the
 migration/compatibility rule for in-flight work, and names what is implemented in this unit and
 what is deferred to the contested R2 sequencing unit (#3788) or to an owner decision.
 
-**Superseded in part (2026-12-28, accepted 2026-12-29).** The delivery unit is the **project**:
-one non-draft PR `project/<KEY>` → `tranche/<n>-<slug>` carries its work packages as commits (or
-nested `task` issues); a work package never gets its own PR; a
-`wp/<project-key>-<wp8>-<slug>` branch may be merged locally into `project/<KEY>` with no PR of
-its own. ADR 0043's `wp/...` per-work-package PR and its per-work-package lineage rules are
-superseded where they conflict. The work-package identity, anchor issue, task rules, BDD
-artefacts and `work_package_acceptance/v1` receipts remain; the sections below are kept as
-history.
+**Superseded in part.** A project has one PR, `project/<KEY>` → `tranche/<n>-<slug>`, that lists its work
+packages by full id; a package has no PR of its own (ADR 0044, amended 2026-12-31). Where the sections
+below give a package a PR, or identify it by `wp8`, that is replaced. They are kept as history.
 
 ## Where to see the programme
 
@@ -157,8 +152,9 @@ board does not write programme state.
 
 ### 2.2 Work-package PR shape
 
-- **Branch:** `wp/<project-key>-<wp8>-<slug>` where `wp8` is the first 8 hex characters of the
-  WBS node UUID (e.g. `wp/T0-01a20255-the-16-internal-actions`). Transitional form: a legacy
+- **Branch:** `wp/<project-key>-<wp8>-<slug>` where `wp8` is the last 8 hex characters of the
+  WBS node UUID, `work_package_lineage.short_id` (e.g. `wp/PLATFORM-790e988d-tranche-route`). Branches from
+  before 2026-12-31 show the first 8, which many packages share; their full id is in their record. Transitional form: a legacy
   `issue/<anchor>-<slug>` branch whose anchor issue carries `wp:<uuid>` on the same project is
   accepted until the anchor migrates.
 - **One branch, many commits:** one commit per task/slice/defect; commits are pushed to the
@@ -170,7 +166,7 @@ board does not write programme state.
   delivery artefacts: `## User story`, `## Acceptance criteria` Gherkin with a unique
   `@verify=<id>` per scenario, `## Definition of ready` (six INVEST rows with this work package's
   evidence), `## Definition of done` (one row per scenario with command, result, SHA, `Verify:`).
-- **One PR per work package:** a second PR naming the same `wp:<uuid>` is refused with
+- **One PR for each work package (replaced 2026-12-31):** a second PR naming the same `wp:<uuid>` is refused with
   `duplicate_work_package_pr`; a task issue with its own branch/PR is refused with
   `task_pr_forbidden`.
 
@@ -186,7 +182,8 @@ board does not write programme state.
 - **Task issue:** `T<tranche> - <TrancheName> - <PROJECT-KEY> - <ProjectName> - WP<index> -
   <WPName> - IS<index> - <IssueName> - <wp8>`.
 - **PR:** the same identity followed by the PR description and `<wp8>`.
-- `<wp8>` is the first 8 hex characters of the WBS `work_package` UUID; the full UUID stays in the
+- In a title `<wp8>` is for display only and stays the first 8 hex characters of the WBS `work_package`
+  UUID (a branch name shows the last 8, §2.2); the full UUID stays in the
   `wp:<uuid>` label and the body. A task carries no UUID of its own, so it reuses its work
   package's `<wp8>`.
 - **WP index** is per project, ordered by (parent phase `position`, work-package `position`,

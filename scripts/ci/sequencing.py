@@ -37,6 +37,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import branch_model  # noqa: E402  (ADR 0044: project/tranche order, single source)
+import work_package_lineage as lineage  # noqa: E402  (single source of the branch and short-id rules)
 import issue_contract as contract  # noqa: E402  (single source of the sequencing rules)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -173,6 +174,7 @@ def branch_work_package(ref: str | None, table: dict | None) -> dict | None:
     project_key = match.group("project")
     wp8 = match.group("wp8").lower()
     slug = match.group("slug")
+    branch = lineage.parse_branch(match.group(0))
     result: dict = {
         "project_key": project_key,
         "wp8": wp8,
@@ -198,7 +200,7 @@ def branch_work_package(ref: str | None, table: dict | None) -> dict | None:
         if str(node.get("kind") or "").strip().lower() != "work_package":
             continue
         node_id = str(node.get("id"))
-        if not node_id.lower().startswith(wp8):
+        if not lineage.branch_fits(branch, node_id):
             continue
         if project_id is not None and str(node.get("project_id")) != project_id:
             continue

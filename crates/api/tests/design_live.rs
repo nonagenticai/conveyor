@@ -1597,6 +1597,71 @@ async fn a_new_page_appears_with_an_early_build() {
     until_shown(&running, &page).await;
 }
 
+/// @verify=DFRESH.26 — a page that leaves the published view and returns with the same
+/// publication time asks for an early build again and is shown, not answered 404 until the next
+/// normal build.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_page_that_leaves_and_returns_appears_with_an_early_build() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let owner = seeded.tenant.as_uuid();
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'made up') RETURNING id",
+    )
+    .bind(owner)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the programme");
+    sqlx::query(
+        "INSERT INTO project (tenant_id, key, name, status, programme_id)
+         VALUES ($1, 'P', 'made up', 'active', $2)",
+    )
+    .bind(owner)
+    .bind(programme)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the project");
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    assert_eq!(get(&running, SNAPSHOT).await.status(), 200);
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, kind, title, status, body, publishable,
+                               published_at)
+         SELECT $1, id, 'document', 'Made up', 'active', 'Made up', true, now()
+           FROM project WHERE tenant_id = $1 AND key = 'P' RETURNING id",
+    )
+    .bind(owner)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the document");
+    let page = format!("/design/docs/output-{id}.html");
+    assert!(until_shown(&running, &page).await.contains("Made up"));
+
+    // The page leaves the published view: its project leaves the programme while the document's
+    // own publication time stays. The view is rebuilt without the page.
+    sqlx::query("UPDATE project SET programme_id = NULL WHERE tenant_id = $1 AND key = 'P'")
+        .bind(owner)
+        .execute(&pg.super_pool)
+        .await
+        .expect("leave the programme");
+    assert_eq!(get(&running, &page).await.status(), 404);
+    assert_eq!(get(&running, SNAPSHOT).await.status(), 200);
+
+    // Back in the programme, with the same publication time: the reader gets the waiting page and
+    // the early build shows the page.
+    sqlx::query("UPDATE project SET programme_id = $2 WHERE tenant_id = $1 AND key = 'P'")
+        .bind(owner)
+        .bind(programme)
+        .execute(&pg.super_pool)
+        .await
+        .expect("return to the programme");
+    let response = get(&running, &page).await;
+    assert_eq!(response.status(), 503, "a returning page asks for a build");
+    assert_eq!(response.headers()["retry-after"], "60");
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    assert!(until_shown(&running, &page).await.contains("Made up"));
+}
+
 /// @verify=DFRESH.20 — the index reads the first 1,000 projects, so an output of the last of 1,001
 /// is public and in no view. Its reader waits for one build; after that the page is a 404 and asks
 /// for no other.
