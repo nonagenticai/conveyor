@@ -340,14 +340,12 @@ fn is_open(project: &ProjectOut) -> bool {
     matches!(project.status.as_str(), "draft" | "active" | "paused")
 }
 
-/// The project's type in the index. A project that needs one before it can start says so, and the
-/// search finds it.
+/// The project's type in the index. An open project without one says so, one that was started
+/// included, and the search finds it.
 fn type_label(project: &ProjectOut) -> String {
     match project.project_type_code.as_ref() {
         Some(code) => code.clone(),
-        None if is_open(project) && project.meta["start_state"] != "started" => {
-            "needs a type".to_owned()
-        }
+        None if is_open(project) => "needs a type".to_owned(),
         None => "—".to_owned(),
     }
 }
@@ -1246,5 +1244,28 @@ fn Registers(project_id: String) -> impl IntoView {
             </div>
         </section>
         {sheet_view}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An open project without a type says so in the index, whether or not it was started.
+    #[test]
+    fn every_open_project_without_a_type_says_so() {
+        let label = |status: &str, code: Option<&str>, start_state: &str| {
+            let project: ProjectOut = serde_json::from_value(json!({
+                "id": "1", "key": "K", "name": "N", "description": "", "status": status,
+                "project_type_code": code, "meta": {"start_state": start_state}, "version": 1
+            }))
+            .expect("a project");
+            type_label(&project)
+        };
+        for start_state in ["pending", "started"] {
+            assert_eq!(label("active", None, start_state), "needs a type");
+            assert_eq!(label("active", Some("delivery"), start_state), "delivery");
+            assert_eq!(label("closed", None, start_state), "—");
+        }
     }
 }
