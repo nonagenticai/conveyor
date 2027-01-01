@@ -16,10 +16,7 @@
 //! MCP call carries one in its request extensions.
 //!
 //! Only HTTP requests claim. An action that invokes another action does so in this process,
-//! without a request, and never needs room of its own here.
-//!
-//! What a request makes the process read from elsewhere is not counted: the response of an
-//! external service, or of a model call that outlives its action.
+//! without a request, and never needs room of its own here. The unit counted is the request body.
 
 use std::collections::HashMap;
 use std::pin::Pin;
@@ -129,8 +126,7 @@ impl Pool {
     ///
     /// It is small enough that the largest ordinary body still fits in [`Pool::General`] beside one
     /// tenant at its whole share, the unknown callers at theirs and every reservation. So
-    /// reservations never keep out another tenant's ordinary request; bodies that have arrived
-    /// still can.
+    /// reservations never keep out another tenant's ordinary request.
     const fn ahead(self) -> usize {
         self.size() / 20
     }

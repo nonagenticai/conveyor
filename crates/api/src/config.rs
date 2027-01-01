@@ -201,7 +201,7 @@ pub struct Config {
     pub github_api_base: String,
     /// `CONVEYOR_DOCUMENT_CREATE_MAX_MIB` — the largest file one `documents.create` call may carry,
     /// in whole MiB; 120 when unset. A value that does not fit in the memory of one tenant is
-    /// refused at startup ([`conveyor_actions::documents::CreateLimit`] has the arithmetic).
+    /// refused at startup ([`conveyor_actions::documents::CreateLimit`] explains the default).
     pub document_create_limit: conveyor_actions::documents::CreateLimit,
     /// `CONVEYOR_SIGNUP_ENABLED` — master switch for the early-access signup routes (off by
     /// default, conveyor#2441 P3).
