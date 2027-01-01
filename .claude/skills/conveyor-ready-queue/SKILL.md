@@ -6,13 +6,13 @@ description: Work the conveyor programme board's Status=Ready list — list the 
 # conveyor-ready-queue
 
 The queue is the `Status=Ready` list on the programme board (`conveyor programme`, org project
-#2). The authority for the work itself is [ADR 0043](../../../docs/decisions/0043-work-package-pr-lineage.md)
-(one work package = one PR; anchor issue `work-package` + `wp:<uuid>`; tasks are commits or nested
-issues), [docs/plans/work-package-pr-lineage.md](../../../docs/plans/work-package-pr-lineage.md),
+#2). The authority for the work itself is [ADR 0044](../../../docs/decisions/0044-hierarchical-branch-merge-ci.md)
+(one project = one PR, which lists its work packages), [ADR 0043](../../../docs/decisions/0043-work-package-pr-lineage.md)
+(anchor issue `work-package` + `wp:<uuid>`; tasks are commits or nested issues), [docs/plans/work-package-pr-lineage.md](../../../docs/plans/work-package-pr-lineage.md),
 [the project board layout](../../../docs/plans/project-board-layout.md) and
 [docs/plans/03-DELIVERY.md](../../../docs/plans/03-DELIVERY.md). The order rule also reads ADR 0044
-(the hierarchical branch/merge model, #4184: tranche branch -> project branch -> work-package PR,
-with `wp/<project-key>-<wp8>-<slug>` once the gate-wiring lanes #4194/#4197 land).
+(tranche branch -> project branch -> work-package commits, or a `wp/<project-key>-<wp8>-<slug>` branch
+that is merged into the project branch without a PR).
 
 The worker card is `conveyor-ready-worker`; dispatch it for one queue item:
 `dispatch conveyor-ready-worker`. The claim protocol is `issue-pickup`; the PR mechanics are
@@ -69,7 +69,7 @@ One bounded read per item, in order:
 
 ```bash
 gh issue view <anchor> --json number,state,labels,body,milestone
-git ls-remote --heads origin "wp/<project-key>-<wp8>-*"
+git ls-remote --heads origin "wp/<project-key>-<wp8>-*"   # wp8 = last 8 of the id; look for its first 8 too, older branches show those
 git ls-remote --heads origin "issue/<anchor>-*"
 gh pr list --state all --search "wp:<uuid>"
 git log origin/main --grep "wp:<uuid>" --oneline -5

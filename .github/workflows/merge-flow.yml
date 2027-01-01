@@ -8,7 +8,7 @@
 #     merge ref cannot be built), so its required contexts read ABSENT rather than red and the PR
 #     looks pending forever (#3449, #3471, #3517 at head d4603cae9d). `scripts/ci/merge_flow.py`
 #     runs `git merge-tree` for every open PR against the PR's OWN base (`baseRefName`; ADR 0044:
-#     `project/<KEY>` for a work-package PR, `tranche/<n>-<slug>` for a project roll-up, `main`
+#     `tranche/<n>-<slug>` for a project PR, `main`
 #     for a tranche roll-up or a legacy issue PR), posts ONE comment per conflicted head naming
 #     the conflicted paths, and records a non-required `merge-conflict` check run (failure naming
 #     the conflict; success once the head is clean).

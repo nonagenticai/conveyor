@@ -36,7 +36,7 @@ evidence read from `docs/plans/architecture/a3-remediation-plan.json`, the ancho
 | Negotiable | outcome: contract and scope baseline; output `ARCH-MODEL:architecture-design` | outcome: Requirements Catalog types and trace links; output `ARCH-MODEL:project-brief` | outcome: Strategy claim evidence and person approval (M8); output `ARCH-MODEL:inception-analysis` |
 | Valuable | requirement RQ-04; capability C-18 | requirement RQ-04 | requirement RQ-12 |
 | Estimable | scenarios and outputs recorded in the A3 plan | same | same |
-| Small | one work package = one PR (branch `wp/ARCH-MODEL-d0cac381-architecture-contract-and-scope-baseline`) | one PR (branch `wp/ARCH-MODEL-37224e68-requirements-catalog-types-and-trace-links-rq-04`) | one PR (branch `wp/ARCH-MODEL-14c49271-strategy-claim-evidence-and-person-approval-m8-r`) |
+| Small | one work package = one PR, the rule at that time (replaced 2026-12-31, ADR 0044) (branch `wp/ARCH-MODEL-d0cac381-architecture-contract-and-scope-baseline`) | one PR (branch `wp/ARCH-MODEL-37224e68-requirements-catalog-types-and-trace-links-rq-04`) | one PR (branch `wp/ARCH-MODEL-14c49271-strategy-claim-evidence-and-person-approval-m8-r`) |
 | Testable | the four delivery artefacts live on the PR body; `@verify` tags bind to tagged tests at the PR head | same | same |
 
 ## Closed state (2026-12-29)

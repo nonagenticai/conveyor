@@ -27,7 +27,10 @@
 #   1c, 2, 2b. what this gate does NOT prove, by name: the served-spec lock, the tests that still
 #       carry a changed constant's old value (#1079) and the affected packages' tests (#1678).
 #       Each needs a compiled binary and preflight runs none of them. The PR's required `checks`
-#       context is where they are proved, on the PR and again in the merge queue.
+#       context is where they are proved, on the PR and again in the merge queue;
+#   6.  the tests of CI's `checks-fast` and `policy` jobs that this diff can turn red, selected by
+#       scripts/ci/affected_ci_tests.py (#4626). They need no compiler; a `cargo` that compiles is
+#       refused while they run.
 #
 # NOTHING HERE COMPILES RUST (owner direction 2026-11-20): cargo is called for `fmt` and
 # `metadata` only. scripts/ci/tests/gate_affected_scope.sh runs the gate end to end and
@@ -1321,6 +1324,32 @@ fi
 
 # Fail fast with a named refusal.
 refuse_now
+
+# ── 6. the tests of CI's compiler-free jobs that this diff can turn red (#4626) ───────────────
+if [ -n "$CHANGED" ] && [ -f scripts/ci/affected_ci_tests.py ]; then
+  if ! CI_TESTS="$(python3 -I scripts/ci/affected_ci_tests.py --base "$BASE" --head "$HEAD")"; then
+    echo "REFUSED check 6: scripts/ci/affected_ci_tests.py could not select the tests"
+    failed=1; record_failure "check 6: test selection"
+    refuse_now
+  fi
+  ci_test_specs=()
+  while IFS= read -r one; do
+    # What check 5 ran is not run again.
+    case "$one" in ""|*/test-guards.py|*/ci_wiring.sh|*/session_review.sh|*/walk_live.sh|*/ci_aggregate.sh|*/ci_report.sh|*/gate_text.sh|*/workflow_cancel_guard.sh|*/release_fetch_retry.sh) continue ;; esac
+    ci_test_specs+=("CI test $one|$one")
+  done <<< "$CI_TESTS"
+  if [ "${#ci_test_specs[@]}" -gt 0 ]; then
+    echo "check 6: ${#ci_test_specs[@]} test(s) of checks-fast and policy concern this diff"
+    ci_shim="$CHECK_TMP/no-compile"; mkdir -p "$ci_shim"
+    real_cargo="$(command -v cargo || echo false)"
+    printf '#!/usr/bin/env bash\ncase "${1:-}" in fmt|metadata|--version|-V) exec %q "$@" ;; esac\necho "check 6: no Rust compile on this host: cargo $*" >&2\nexit 97\n' "$real_cargo" > "$ci_shim/cargo"
+    chmod +x "$ci_shim/cargo"
+    PATH="$ci_shim:$PATH" run_check5_parallel "${ci_test_specs[@]}"
+  else
+    echo "check 6: no test of checks-fast or policy concerns this diff"
+  fi
+  refuse_now
+fi
 
 # ── 1a (end). origin/main may have advanced while the gate ran ────────────────────────────────
 # A long gate can outlive a merge to main. Re-check the merge against the CURRENT
