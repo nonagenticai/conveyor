@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — w2v cutover and decommission · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="ab95b47b05692e6c351d8920c8da8421550bd7952d280fae9fabe23bfa921839" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-5ead-753d-aca4-6888b9085162" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ab95b47b05692e6c351d8920c8da8421550bd7952d280fae9fabe23bfa921839</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-5ead-753d-aca4-6888b9085162</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>User stories — M7 w2v cutover and decommission</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The programme manager</strong> — reads the project's gate and acceptance manifest and tracks the record against the snapshot.</li>
+<li><strong>The delivery team</strong> — delivers the project's WBS work packages and deliverables.</li>
+<li><strong>The project owner</strong> — decides the project's gate and closure.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the programme manager, I want the project record <code>M7</code> (w2v cutover and decommission) to carry its declared gate, so that the old applications are retired and the drop register is signed with live probes passing.</li>
+<li>As the delivery team, I want a retired w2v service has measured capability parity: docs/plans/merqi/M7/retirement-parity.md, so that the old applications are retired and the drop register is signed with live probes passing.</li>
+<li>As the delivery team, I want the old sales, marketing, growth and Twenty applications are untouched: docs/plans/merqi/M7/untouched-evidence.md, so that the old applications are retired and the drop register is signed with live probes passing.</li>
+<li>As the delivery team, I want a retired service has a release receipt and a live probe: docs/plans/merqi/M7/release-receipt.md, so that the old applications are retired and the drop register is signed with live probes passing.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li><code>M7-project</code>: M7's live project row is recorded with the measured snapshot status (draft); it closes only when the measured acceptance is green.</li>
+<li><code>M7-brief</code>: docs/plans/merqi/M0/briefs/M7-cutover-decommission.md carries its Gherkin acceptance scenarios and Verify lines.</li>
+<li><code>M7.1</code>: a retired w2v service has measured capability parity: docs/plans/merqi/M7/retirement-parity.md.</li>
+<li><code>M7.2</code>: the old sales, marketing, growth and Twenty applications are untouched: docs/plans/merqi/M7/untouched-evidence.md.</li>
+<li><code>M7.3</code>: a retired service has a release receipt and a live probe: docs/plans/merqi/M7/release-receipt.md.</li>
+<li><code>M7-baseline</code>: the scope baseline is approved; the close gate reads the approved row.</li>
+<li><code>M7-contract</code>: a live board-approved delivery contract exists.</li>
+<li><code>M7-review</code>: the Phase-G review cites a published standing delegation.</li>
+<li><code>M7-waivers</code>: no active waiver is expired or owned by its reviewer.</li>
+<li><code>M7-pi-cadence</code>: the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><code>M7-wsjf</code>: every WBS deliverable of the project carries the four typed WSJF inputs.</li>
+<li><code>M7-demo-credits</code>: every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><code>M7-product</code>: no open P0 product finding remains for the project.</li>
+<li><code>M7-artefact-standard</code>: every mandatory standard artefact this project owns is evidenced.</li>
+<li><code>M7-rework</code>: no unresolved P0/P1 rework package remains for the project.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project M7</code> runs <code>acceptance/programme/M7.toml</code> (15 checks: M7-project, M7-brief, M7.1, M7.2, M7.3, M7-baseline, M7-contract, M7-review, M7-waivers, M7-pi-cadence, M7-wsjf, M7-demo-credits, M7-product, M7-artefact-standard, M7-rework).</li>
+<li><code>M7-brief</code>: docs/plans/merqi/M0/briefs/M7-cutover-decommission.md carries its Gherkin acceptance scenarios and Verify lines</li>
+<li><code>M7.1</code>: a retired w2v service has measured capability parity: docs/plans/merqi/M7/retirement-parity.md</li>
+<li><code>M7.2</code>: the old sales, marketing, growth and Twenty applications are untouched: docs/plans/merqi/M7/untouched-evidence.md</li>
+<li><code>M7.3</code>: a retired service has a release receipt and a live probe: docs/plans/merqi/M7/release-receipt.md</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>w2v cutover and decommission · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

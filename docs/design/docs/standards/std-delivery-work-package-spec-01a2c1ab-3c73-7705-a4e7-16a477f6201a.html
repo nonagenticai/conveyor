@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — M0 — architecture contract and scope baseline · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — M0 — architecture contract and scope baseline</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>M0 — architecture contract and scope baseline</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c1ab-3c73-7705-a4e7-16a477f6201a:M0</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As the M0 delivery team, I want M0 — architecture contract and scope baseline, so that Programme registration — merqi consolidation increment — delivers the Portfolio and programme management capability (C-01); gate: the definition set is published and adopted at the tranche-14 review; no M1–M7 unit is claimed before it.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 3 row(s)</p>
+<ul>
+<li>@verify=M0.1 · M0.1 the merqi M0 registration definition set holds across its ten scenarios (pack, doctrine, produce evidence, seed row, tranches, frozen seed counts, output standard, output set, index, design-pack build) · Given the M0 project record and work package 01a2c1ab-4665-7e20-bb66-918f5a8def61 · When the acceptance command runs: bash scripts/ci/tests/m0_acceptance_proof.sh M0.1 · Then the check exits 0 and scenario M0.1 passes</li>
+<li>@verify=M0.2 · M0.2 every M0 output names its real gate, commit, owner and existing page · Given the M0 project record and work package 01a2c1ab-4665-7e20-bb66-918f5a8def61 · When the acceptance command runs: bash scripts/ci/tests/m0_acceptance_proof.sh M0.2 · Then the check exits 0 and scenario M0.2 passes</li>
+<li>@verify=M0.3 · M0.3 the frozen programme seed matches the live rows and a unit never rewrites it · Given the M0 project record and work package 01a2c1ab-4665-7e20-bb66-918f5a8def61 · When the acceptance command runs: bash scripts/ci/tests/m0_acceptance_proof.sh M0.3 · Then the check exits 0 and scenario M0.3 passes</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · the WBS node 01a2c1ab-4665-7e20-bb66-918f5a8def61 carries no blocked-by dependency in the snapshot wbs_dependencies graph (no open blocked-by: none)</li>
+<li>negotiable · met · the outcome is fixed by the WBS node 01a2c1ab-4665-7e20-bb66-918f5a8def61 and the M0 acceptance manifest; the implementation settles at delivery</li>
+<li>valuable · met · the story&#x27;s so-that names the benefit: Programme registration — merqi consolidation increment — delivers the Portfolio and programme management capability (C-01); gate: the definition set is published and adopted at the tranche-14 review; no M1–M7 unit is claimed before it</li>
+<li>estimable · met · baseline main@bded11bbf2; files: card 01a2c1ab-3c73-7705-a4e7-16a477f6201a, WBS node 01a2c1ab-4665-7e20-bb66-918f5a8def61, acceptance/programme/M0.toml</li>
+<li>small · met · one work package, one card 01a2c1ab-3c73-7705-a4e7-16a477f6201a, one delivery PR</li>
+<li>testable · met · every scenario carries @verify; acceptance/programme/M0.toml records 3 scenario command(s)</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 3 row(s)</p>
+<ul>
+<li>m0-1-the-merqi-m0-registration-definition-set-holds-across-its-ten-scenarios-pack-doctrine-produce-evidence-seed-row-tranches-frozen-seed-counts-output-standard-output-set-index-design-pack-build · verified · {&#x27;run_id&#x27;: &#x27;01a2c28f-7017-7086-ab9b-97d55ce4161d&#x27;, &#x27;scenario&#x27;: &#x27;m0-1-the-merqi-m0-registration-definition-set-holds-across-its-ten-scenarios-pack-doctrine-produce-evidence-seed-row-tranches-frozen-seed-counts-output-standard-output-set-index-design-pack-build&#x27;}</li>
+<li>m0-2-every-m0-output-names-its-real-gate-commit-owner-and-existing-page · verified · {&#x27;run_id&#x27;: &#x27;01a2c28f-7017-7086-ab9b-97d55ce4161d&#x27;, &#x27;scenario&#x27;: &#x27;m0-2-every-m0-output-names-its-real-gate-commit-owner-and-existing-page&#x27;}</li>
+<li>m0-3-the-frozen-programme-seed-matches-the-live-rows-and-a-unit-never-rewrites-it · verified · {&#x27;run_id&#x27;: &#x27;01a2c28f-7017-7086-ab9b-97d55ce4161d&#x27;, &#x27;scenario&#x27;: &#x27;m0-3-the-frozen-programme-seed-matches-the-live-rows-and-a-unit-never-rewrites-it&#x27;}</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c1ab-3c73-7705-a4e7-16a477f6201a:M0</code>).</p>
+    </main>
+  </body>
+</html>

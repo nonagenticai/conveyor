@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Implementation and Migration Plan — T13 Tool platform (Phase F) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="b9b104921fc6823345b348234068801bc4605416d4ea619b102bc692b974eeff" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c297-83a3-7641-b2a5-838c60478285" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b9b104921fc6823345b348234068801bc4605416d4ea619b102bc692b974eeff</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c297-83a3-7641-b2a5-838c60478285</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Implementation and Migration Plan — T13 Tool platform (Phase F)</h1>
+<h2>Metadata</h2>
+<ul>
+<li><strong>Type:</strong> Implementation and Migration Plan (artifact_type <code>implementation_migration_plan</code>, phase <code>f</code>, plateau <code>hld</code>, kind <code>catalog</code>).</li>
+<li><strong>Project:</strong> T13 Tool platform (<code>01a1d039-0d37-730f-8f8a-2f50e5a0933d</code>).</li>
+<li><strong>Status:</strong> approved.</li>
+<li><strong>Contract:</strong> the live delivery contract <code>01a27ffa-a293-702a-a99b-cd608e1fe6ed</code> (supersedes <code>01a23ac9-b976-7eed-bc32-d398849c9fff</code>); the Phase-G review is <code>01a27ffb-911a-7198-bcc4-ad149b06de33</code> (level <code>compliant</code>).</li>
+<li><strong>Change initiative:</strong> the retrospective rework of tranche 3 (#526).</li>
+</ul>
+<h2>Entries</h2>
+<ol>
+<li><strong>STEP-01 Tool spine schema</strong> — migrations/0052_tool_platform.sql adds tool, toolkit, tool_binding and tool_call with closed schemas, effect rank, immutable toolkit key@version and binding ceiling/credential alias. Scope: Tool spine schema. Status: delivered. Work package: WBS deliverable 01a20277-8d10-702f-a975-4dd6469e7b1d. Evidence: data_entity_catalog 01a22224-c169-7fae-b4e1-375813bc8c74; delivery merge 6b56c67aa7 (PR #3266).</li>
+<li><em><em>STEP-02 Broker tools.call and the tools.</em> action family</em>* — The seven broker steps (resolve binding → pinned version → ceiling → schema → dispatch → ledger → event); tools.list/get/probe/call, toolkits.publish/retire, tool_bindings.<em>, tool_calls.</em>; the eight V1 external actions migrate onto toolkit operations with the externals_declared guard. Scope: Broker tools.call and the tools.* action family. Status: delivered. Work package: WBS deliverable 01a20277-8d10-702f-a975-4dd6469e7b1d. Evidence: crates/actions/tests/tool_platform.rs; crates/actions/tests/coding_jobs.rs; crates/api/tests/externals_declared.rs::no_handler_calls_a_service_directly.</li>
+<li><strong>STEP-03 Effect ceiling and destructive approvals</strong> — tool.effect maximum; tool_binding.effect_ceiling narrows and cannot be raised at run time; 403 tool_effect_forbidden; destructive requires the tenant's configured approvals and executes under its gate. Scope: Effect ceiling and destructive approvals. Status: delivered. Work package: WBS deliverable 01a20277-8d10-702f-a975-4dd6469e7b1d. Evidence: crates/actions/tests/tool_platform.rs::a_destructive_call_without_approvals_is_refused, ::a_binding_ceiling_cannot_be_raised_at_run_time; tool_execution_destructive.rs::a_destructive_tool_executes_under_its_gate.</li>
+<li><strong>STEP-04 Closed input schema</strong> — A closed JSON-Schema subset with pattern, bounds and additionalProperties false; 422 tool_input_invalid with errors[] before egress; a counting HTTP stub asserts zero hits for a refusal. Scope: Closed input schema. Status: delivered. Work package: WBS deliverable 01a20277-8d10-702f-a975-4dd6469e7b1d. Evidence: crates/actions/tests/tool_platform.rs::a_closed_schema_refuses_before_the_call; tool_input_schema.rs::a_schema_invalid_call_is_refused_and_writes_no_tool_call_row, ::an_extra_input_field_is_refused.</li>
+<li><strong>STEP-05 Tenant-prefixed storage adapter</strong> — Storage adapter builds tenant/&lt;tenant_id&gt;/ keys with project/run prefixes, SSE, sha256 content hash and size cap; the compiled prompt carries no S3 key; real-S3 wire proof. Scope: Tenant-prefixed storage adapter. Status: delivered. Work package: WBS deliverable 01a20277-8d10-702f-a975-4dd6469e7b1d. Evidence: crates/actions/tests/tool_platform.rs::a_job_round_trips_a_tenant_prefixed_object, ::the_compiled_prompt_carries_no_s3_key; tool_job_storage.rs; s3_wire.rs; docs/evidence/rework/T13/s3-wire-proof.json.</li>
+<li><strong>STEP-06 Acceptance and closure evidence</strong> — acceptance/programme/T13.toml (T13-tool-platform-gate, 16 tests); docs/evidence/rework/T13.json (17 checks, 0 failures); closure review 01a2a760-aae5-701a-9547-f572e7c90438; wave-2 merge 6b56c67aa7 (PR #3266). Scope: Acceptance and closure evidence. Status: accepted. Work package: WBS deliverable 01a20277-8d10-702f-a975-4dd6469e7b1d. Evidence: scripts/check-t13-tool-platform-gate.py; docs/evidence/rework/T13.json; closure review 01a2a760-aae5-701a-9547-f572e7c90438.</li>
+</ol>
+<h2>Links</h2>
+<p>This plan derives from the gap analysis (and through it the requirements catalog); the edges are the <code>architecture_artifact_link</code> rows incident to this artefact.</p>
+<h2>Document</h2>
+<p>This is the published document the artefact row carries as <code>document_id</code>; its entries are also stored as <code>architecture_artifact_entry</code> rows on the artefact.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool platform · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

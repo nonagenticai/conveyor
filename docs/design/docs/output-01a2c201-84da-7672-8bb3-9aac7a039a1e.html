@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure Review — Video editing studio — the multi-track NLE · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="ff7f25c35dff0c6ab3a5dcdf75747a06f7fcc7740041b3e0756c01eb8643bbe1" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c201-987c-7890-891b-50fa267cc7b5" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ff7f25c35dff0c6ab3a5dcdf75747a06f7fcc7740041b3e0756c01eb8643bbe1</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c201-987c-7890-891b-50fa267cc7b5</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Closure review — M5V Video editing studio — the multi-track NLE</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The declared gate: M5V is accepted when a video project opens with a timeline and a media bin, a multi-track edit persists with exact undo/redo, the preview composes at a requested time, narration/music/captions mix to the loudness contract, an AI proposal is an ordinary human-accepted revision, a one-clip change re-renders only the affected segments, a stale save is refused and rebased, generated media uses the tenant's service and sealed token, a named version restores exactly, and a 60-second multi-track deliverable is produced. The checks below are exactly the brief's ten Verify lines (docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md, Acceptance)</p>
+<p>Live project row <code>01a27f47-22d3-7b9d-a733-ef2cc91a9149</code>: status <code>active</code>, measured_status <code>proposed</code>, tranche 1, phase g.</p>
+<p><code>acceptance/programme/M5V.toml</code> binds gate_checks M5V.1, M5V.2, M5V.3, M5V.4, M5V.5, M5V.6, M5V.7, M5V.8, M5V.9, M5V.10 (11 checks):</p>
+<table><thead><tr><th>Check</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>M5V.1</code></td><td>a video project opens with one timeline document and a media bin, and a second tenant reads neither: crates/actions/tests/studio_media.rs</td></tr>
+<tr><td><code>M5V.2</code></td><td>a multi-track edit is persisted with its operation record and undo/redo restore the exact bodies: crates/actions/tests/studio_timeline.rs</td></tr>
+<tr><td><code>M5V.3</code></td><td>the preview composes two clips and an overlay at a requested time: apps/media/tests/render_frame.rs and apps/web/e2e/studio.spec.ts</td></tr>
+<tr><td><code>M5V.4</code></td><td>narration, music and word-timed captions mix under the loudness contract with ducking and an SRT export: apps/media/tests/render_timeline.rs</td></tr>
+<tr><td><code>M5V.5</code></td><td>an accepted AI proposal writes a normal human-attributed revision and a rejected one writes nothing: crates/actions/tests/studio_proposals.rs</td></tr>
+<tr><td><code>M5V.6</code></td><td>editing one clip reuses the unchanged segment artefacts and re-renders only the affected segment: apps/media/tests/render_timeline.rs</td></tr>
+<tr><td><code>M5V.7</code></td><td>a stale save is refused with a conflict and a diff, then rebased, and presence and comments are visible: crates/actions/tests/studio_collab.rs</td></tr>
+<tr><td><code>M5V.8</code></td><td>generated narration, stills and clips use the tenant's destination and sealed credential, with no credential in a response, event or log: crates/actions/tests/studio_generate.rs</td></tr>
+<tr><td><code>M5V.9</code></td><td>a named version restores exactly after later edits and the restore is recorded as a new revision: crates/actions/tests/studio_timeline.rs</td></tr>
+<tr><td><code>M5V.10</code></td><td>a 60-second multi-track deliverable is produced from brief to export with every phase resolved to a registered action: apps/web/e2e/studio-end-to-end.spec.ts</td></tr>
+<tr><td><code>MVDOC.4</code></td><td>merqi #3346: docs/evidence/rework/M5V.json records all ten M5V gate checks at the receipt snapshot with no fabricated pass or pin: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.4</td></tr>
+</tbody></table>
+<p>The receipt <code>docs/evidence/rework/M5V.json</code> records verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:50:06.989052+00:00): 1 pass, 12 fail.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Project row <code>01a27f47-22d3-7b9d-a733-ef2cc91a9149</code> (key <code>M5V</code>), status <code>active</code>, version 3.</li>
+<li>Baselines: scope <code>01a2c1cc-3407-76a9-a737-ef4af0745b7f</code> (approved by conveyor-approver at 2026-12-29T12:35:14.511451+00:00); schedule <code>01a2c1cc-5338-7354-bc76-695b61b0944f</code> (approved by conveyor-approver at 2026-12-29T12:35:22.528391+00:00); cost <code>01a2c1cc-7200-747d-b402-c428fcf0f68c</code> (approved by conveyor-approver at 2026-12-29T12:35:30.397964+00:00).</li>
+<li>Contracts: statement_of_intent <code>01a2b65c-3fa3-7cdd-9f6a-266b1249fa45</code> (draft).</li>
+<li>Phase-G reviews: no Phase-G compliance review is recorded.</li>
+<li>WBS: 1 deliverable, 2 milestone, 11 phase, 3 work_package.</li>
+<li>Published outputs: 0 documents across 0 categories.</li>
+<li>Snapshot: <code>8098254717528539a201b79e0de1bae95d448602</code> generated 2026-12-29T11:45:22.347708+00:00.</li>
+<li>Acceptance manifest: <code>acceptance/programme/M5V.toml</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/M5V.json</code> (verdict red).</li>
+</ul>
+<h2>Open items</h2>
+<ul>
+<li>audit gap <code>mandatory_artefacts</code> (P1): missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards</li>
+<li>audit gap <code>project_in_unauthorised_tranche</code> (P1): project is active in tranche 1 whose state is 'planned'</li>
+<li>audit gap <code>project_started_before_prerequisite_done</code> (P1): project is active: needs prerequisite M0 is not FULLY DONE (status 'active')</li>
+<li>audit gap <code>unpublished_declared_output</code> (P1): declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-w</li>
+<li>audit gap <code>project_decision_record</code> (P2): no approved decision row names this project and no decision_record determination is recorded</li>
+<li>standards finding <code>std-pmp-change-control-m5v</code> (P0, category change-control): missing Change requests, Impact, Decisions</li>
+<li>standards finding <code>std-delivery-work-package-spec-01a2c1ab-e9d0-7b68-952a-22bb6bd9dd52</code> (P1, category work-package-spec): missing User story, Acceptance criteria, Definition of ready, Definition of done</li>
+<li>standards finding <code>std-delivery-work-package-spec-01a2c1ac-00d1-7ca3-ab97-4d12b9de2bf8</code> (P1, category work-package-spec): missing User story, Acceptance criteria, Definition of ready, Definition of done</li>
+<li>standards finding <code>std-delivery-work-package-spec-01a2c1ac-15a0-7f22-ba0f-f044bfe1dce7</code> (P1, category work-package-spec): missing User story, Acceptance criteria, Definition of ready, Definition of done</li>
+<li>standards finding <code>std-pmp-closure-review-m5v</code> (P1, category closure-review): missing Outcome vs acceptance, Evidence, Open items, Decision</li>
+<li>standards finding <code>std-pmp-project-registers-m5v</code> (P1, category project-registers): missing Risks, Issues, Assumptions, Dependencies, Benefits, Changes</li>
+<li>standards finding <code>std-safe-epic-m5v</code> (P1, category epic): missing Epic, Features, Enablers, WSJF</li>
+<li>standards finding <code>std-togaf-delivery-contract-m5v</code> (P1, category delivery-contract): missing Commitments, Compliance method, Approval</li>
+<li>standards finding <code>std-delivery-acceptance-criteria-m5v</code> (P2, category acceptance-criteria): missing Scenarios, Verify commands, Results, Status</li>
+<li>standards finding <code>std-delivery-definition-of-done-m5v</code> (P2, category definition-of-done): missing Acceptance criteria, Evidence at completion, Repo gate, Merge and closure</li>
+<li>standards finding <code>std-delivery-definition-of-ready-m5v</code> (P2, category definition-of-ready): missing Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies</li>
+<li>standards finding <code>std-delivery-user-stories-m5v</code> (P2, category user-stories): missing Personas, Stories, Scenarios, Verify</li>
+<li>standards finding <code>std-togaf-architecture-artifact-m5v</code> (P2, category architecture-artifact): missing Metadata, Entries, Document</li>
+<li>standards finding <code>std-togaf-compliance-review-m5v</code> (P2, category compliance-review): missing Relationship, Findings, Decision</li>
+<li>standards finding <code>std-togaf-phase-b-m5v-b</code> (P2, category phase-b): missing Contract and gate</li>
+<li>standards finding <code>std-togaf-phase-c-m5v-c</code> (P2, category phase-c): missing Contract and gate</li>
+<li>standards finding <code>std-togaf-phase-d-m5v-d</code> (P2, category phase-d): missing Contract and gate</li>
+<li>WBS work_package <code>01a2c1ac-0bd0-7c68-9a8f-730675ff1ee1</code> (open): M5V — architecture contract and scope baseline</li>
+<li>WBS deliverable <code>01a2c1ab-ddc2-72e4-9a27-a72ed4e6d9f0</code> (open): M5V — Video editing studio — the multi-track NLE: declared outputs and accepted evidence</li>
+<li>WBS work_package <code>01a2c1ab-f41e-783a-9f97-9542cf2f57a1</code> (open): M5V — Video/render deferred (CON-01)</li>
+<li>... and 1 further open item(s) in the gap register.</li>
+</ul>
+<h2>Decision</h2>
+<p>hold — the project row is <code>active</code> and the snapshot records 5 audit gap(s) (P1 4, P2 1) and 17 standards finding(s) (P0 1, P1 7, P2 9). The closure gate has not been approved and the project has not closed; the review recommends the project stays <code>active</code> until the open items are discharged.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Video editing studio — the multi-track NLE · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

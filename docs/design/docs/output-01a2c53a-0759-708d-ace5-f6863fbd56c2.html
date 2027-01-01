@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project brief — Process flow probe 2026-12-24 · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="2" data-provenance-hash="d62afbe2c6e73844d1b0f0177c2d2d6a132ae339a111ed63724c6454abb78b6e" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c53a-1d42-7167-bdd0-ef602392a301" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>d62afbe2c6e73844d1b0f0177c2d2d6a132ae339a111ed63724c6454abb78b6e</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c53a-1d42-7167-bdd0-ef602392a301</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Project brief — Process flow probe 2026-12-24</h1>
+<h2>Outcome</h2>
+<p>The repository will state what the 2026-12-24 probe did: three processes were started, one succeeded and two failed. No feature was delivered. The record is on a branch and not yet on main.</p>
+<p>The approvals and the Phase-G review for this project were made by an AI agent through the delegated conveyor-approver account, without a second reviewer.</p>
+<h2>Boundary</h2>
+<p>In scope: the evidence record, its summary page, the acceptance manifest and the offline harness. Out of scope: fixing the two failures, and any claim that the probed processes are ready for use.</p>
+<h2>Reuse sources</h2>
+<p>The stored run, step and document rows of the probe; <code>scripts/verify-project.py</code> and <code>scripts/ci/scenario_runs.py</code>.</p>
+<h2>Inception units</h2>
+<p>Issue #4585.</p>
+<h2>Dependencies</h2>
+<p>The harness is wired into CI on branch <code>issue/4585-process-flow-probe-record</code>, which will land through a shared pull request that is not open yet. The branch edits the remediation plan file, which another open branch also edits; whichever merges second resolves the conflict.</p>
+<h2>Acceptance</h2>
+<p><code>acceptance/programme/PROCESS-FLOW-PROBE-2026-12-24.toml</code>, class <code>document</code>, scenarios PFPROBE.1, PFPROBE.2 and PFPROBE.3.</p>
+<h2>Capabilities</h2>
+<p>C-04 Work-package completion, as a record only.</p>
+<h2>Plan</h2>
+<p>Two work packages: WP1 <code>01a2c51d-56b7-715e-b35d-75adedb9a52e</code> records the runs and documents; WP2 <code>01a2c51d-576f-7a40-b239-cd07ef6768e4</code> covers the page, the manifest and the harness. The owner placed the project in tranche 0 (decision D14).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Process flow probe 2026-12-24 · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — Measurement and improvement (the CMMI-5 loop) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="8b9ea08e0de4ece616dec83f48243bc9f24df21a5bb8af9c92f4b8857f5d6a05" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c200-4a50-707f-8a6c-14be982ad43c" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>8b9ea08e0de4ece616dec83f48243bc9f24df21a5bb8af9c92f4b8857f5d6a05</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c200-4a50-707f-8a6c-14be982ad43c</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Epic — C1 Measurement and improvement (the CMMI-5 loop)</h1>
+<h2>Epic</h2>
+<p>Standing project (plan: docs/plans/maturity/C1-measurement-and-improvement.md). The declared gate: a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence.</p>
+<p>The live project row <code>01a27f47-3da5-794e-afe2-10fe9d88ae9e</code> is <code>active</code> at version 3 (tranche 2, phase g, track maturity, measured_status proposed).</p>
+<h2>Features</h2>
+<table><thead><tr><th>Clause</th><th>Acceptance</th><th>Evidence</th></tr></thead><tbody>
+<tr><td><code>C1-project</code></td><td>C1's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green</td><td>project check in <code>acceptance/programme/C1.toml</code></td></tr>
+<tr><td><code>C1-plan</code></td><td>docs/plans/maturity/C1-measurement-and-improvement.md carries the four CMMI-5 loop deliverables and the acceptance section</td><td>command check in <code>acceptance/programme/C1.toml</code></td></tr>
+<tr><td><code>C1-baseline-model</code></td><td>a standing process-performance baseline exists for the configuration subjects: the improvements.baseline_* actions and the improvement_baseline row named by C1-D1 (decision 0042, Option A — docs/decisions/0042-c1-d1-improvement-baseline.md)</td><td>command check in <code>acceptance/programme/C1.toml</code></td></tr>
+<tr><td><code>C1-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td><td>project_baseline check in <code>acceptance/programme/C1.toml</code></td></tr>
+<tr><td><code>C1-contract</code></td><td>a live board-approved delivery contract exists</td><td>contract check in <code>acceptance/programme/C1.toml</code></td></tr>
+<tr><td><code>C1-review</code></td><td>the Phase-G review cites a published standing delegation</td><td>review check in <code>acceptance/programme/C1.toml</code></td></tr>
+<tr><td><code>C1-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td><td>waivers check in <code>acceptance/programme/C1.toml</code></td></tr>
+<tr><td><code>C1-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td><td>pi_cadence check in <code>acceptance/programme/C1.toml</code></td></tr>
+<tr><td><code>C1-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td><td>wsjf check in <code>acceptance/programme/C1.toml</code></td></tr>
+<tr><td><code>C1-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td><td>demo_credits check in <code>acceptance/programme/C1.toml</code></td></tr>
+<tr><td><code>C1-product</code></td><td>no open P0 product finding remains for the project</td><td>product_findings check in <code>acceptance/programme/C1.toml</code></td></tr>
+<tr><td><code>C1-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td><td>artefact_standard check in <code>acceptance/programme/C1.toml</code></td></tr>
+<tr><td><code>C1-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td><td>rework_resolution check in <code>acceptance/programme/C1.toml</code></td></tr>
+</tbody></table>
+<p>WBS work packages and deliverables recorded for the project:</p>
+<table><thead><tr><th>Node</th><th>Kind</th><th>Status</th><th>Acceptance</th></tr></thead><tbody>
+<tr><td><code>01a2c1aa-db7e-7a94-8b7b-4c12643e3d41</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1aa-bcf8-7792-939c-f5502f1c5f17</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1aa-c66c-73a7-94a9-fb8e8c9da37a</code></td><td>deliverable</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1aa-f19e-70bb-8b73-d2bf87fdf4be</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ab-0721-76a7-aa28-47776cc16c2f</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>Acceptance manifest: <code>acceptance/programme/C1.toml</code> (13 checks, gate_checks: C1-project, C1-plan, C1-baseline-model, C1-baseline, C1-contract, C1-review, C1-waivers, C1-pi-cadence, C1-wsjf, C1-demo-credits, C1-product, C1-artefact-standard, C1-rework).</li>
+<li>Baselines: scope <code>01a2c1cd-6aee-7e34-b683-8a827142fab4</code> (approved by conveyor-approver at 2026-12-29T12:36:34.119158+00:00); schedule <code>01a2c1cd-8a86-7f92-bd8e-cfdd649fc7c7</code> (approved by conveyor-approver at 2026-12-29T12:36:42.201426+00:00); cost <code>01a2c1cd-aaf4-7f94-b235-57b8abf91013</code> (approved by conveyor-approver at 2026-12-29T12:36:50.499314+00:00).</li>
+<li>Contracts: statement_of_intent <code>01a2b65b-081d-737e-a5ad-00be26f8e22d</code> (draft); no Phase-G compliance review is recorded.</li>
+<li>Published record: 0 outputs across 0 categories.</li>
+<li>Plan: <code>docs/plans/maturity/C1-measurement-and-improvement.md</code>.</li>
+<li>Declared outputs: project-brief, inception-analysis, architecture-design, architecture-analysis, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>WBS node</th><th>Business value</th><th>Time criticality</th><th>Risk reduction</th><th>Job size</th><th>WSJF</th></tr></thead><tbody>
+<tr><td>C1 — architecture contract and scope baseline</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>C1 — Every model call ledgered and budgeted (RQ-08)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>C1 — Measurement and improvement (the CMMI-5 loop): declared outputs a</td><td>8</td><td>6</td><td>5</td><td>3</td><td>(8 + 6 + 5) / 3 = 6.3</td></tr>
+<tr><td>C1 — Measured configuration change (RQ-09)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>C1 — Tenant policy rows over code (RQ-10)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>C1 — Architecture and contract (ADM g, hld)</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+<tr><td>C1 — Delivery and closure</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+</tbody></table>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Measurement and improvement (the CMMI-5 loop) · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

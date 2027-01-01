@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Gap Analysis — T16 SOP, RDF/OWL and process-document ingestion (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="gap-analysis" data-provenance-version="1" data-provenance-hash="cf8dedf9f38ad25ce2a3b14ff9c0bf536b9c77d3cca39129b41ae3cdb6f5a26e" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c29f-c13b-7afe-9866-415486443e58" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>gap-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>cf8dedf9f38ad25ce2a3b14ff9c0bf536b9c77d3cca39129b41ae3cdb6f5a26e</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c29f-c13b-7afe-9866-415486443e58</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Gap Analysis Matrix — T16 SOP, RDF/OWL and process-document ingestion (Phase E)</h1>
+<h2>Baseline</h2>
+<ul>
+<li>Before T16, procedure knowledge lived in documents: no typed, versioned ingestion, no human publication gate on the drafting job, and no bound PDDL execution from an ingested source (Gap Analysis — T16, published 2026-11-23).</li>
+<li>T16 sits inside conveyor as a thin ingestion and governance layer; the boundary is the approval gate (Architecture Analysis — T16, <code>01a2758c-90d2-718d-8652-4688067348c9</code>).</li>
+<li>Reused aggregates: <code>governed_asset</code> for the untrusted source, T13's tool platform for a PDDL step's registry action, the existing approval gate, strata for the knowledge job (<code>knowledge_pack_ref</code>; decision D53) and the converter seam (<code>crates/actions/src/integrations/convert.rs</code>, <code>prose@1</code> and <code>bpmn@1</code>).</li>
+<li>The 2026-11-23 closure claimed a delivery contract the live record did not carry; the retrospective rework remedies the record (Inception Analysis — T16).</li>
+</ul>
+<h2>Target</h2>
+<ul>
+<li>A real SOP, an OWL file and a BPMN diagram each ingest end to end through <code>procedures.ingest_sop</code>, <code>ingest_rdf</code> and <code>ingest_process</code>; the <code>sop_source</code> governed_asset holds the untrusted bytes with provenance and sha256; the PDDL draft is a <code>process</code> with <code>computed</code> steps naming registry actions.</li>
+<li>The draft is published behind a human gate: <code>procedures.review_source</code> resolves the decider from the tenant <code>approval_policy</code> or a published P0 decision (SPEC §5.4/§5.6), recorded on <code>meta.review</code>; the supplier cannot review their own source; <code>processes.publish</code> runs behind an approval gate.</li>
+<li>A re-ingest creates the next draft version while the published row keeps its source and pack; a bound job runs the PDDL steps and an unreviewed source never binds; <code>procedures.validate</code> re-reads the tool bindings.</li>
+<li><code>procedures.ingest_batch</code> takes 1..=200 sources with one savepoint per item, per-item results and never publishes; a requested tool with no published toolkit opens a <code>tool_request</code> card.</li>
+</ul>
+<h2>Gaps and work packages</h2>
+<ul>
+<li><strong>GAP-01 SOP intake as a governed asset.</strong> Baseline: procedure knowledge lived in documents; no typed source and no draft procedure. Target: procedures.ingest_sop stores the untrusted bytes in a governed_asset kind sop_source (provenance, sha256) and produces a PDDL procedure draft with capability and job drafts that land unpublished with allowed_actions empty. Work package: WBS work package 1 — SOP intake as a governed asset (01a22212-4c04-7064-89df-263fb6a27bc9); acceptance evidence 01a20a8d-73fb-74f6-849a-d0fb1a535179. Requirements: R1. Evidence: crates/actions/tests/sop_ingestion.rs::a_pdf_sop_becomes_a_pddl_procedure_draft. Disposition: closed.</li>
+<li><strong>GAP-02 RDF/OWL/Turtle imported as a strata knowledge pack bound by knowledge_pack_ref.</strong> Baseline: no RDF store, parser or reasoner in conveyor; procedure knowledge was free text. Target: procedures.ingest_rdf names a strata job by knowledge_pack_ref; conveyor holds no RDF store, reasoner or parser (D53) and never claims reasoning correctness. Work package: WBS work package 2 — RDF/OWL/Turtle imported as a strata knowledge pack bound by knowledge_pack_ref (01a22212-4c07-7b17-955c-fb1ceb703e4b). Requirements: R2. Evidence: crates/actions/tests/sop_ingestion.rs::an_owl_file_becomes_a_knowledge_pack. Disposition: closed.</li>
+<li><strong>GAP-03 BPMN, Visio and draw.io converted into PDDL procedure drafts.</strong> Baseline: no process-document intake; diagrams were not converted. Target: procedures.ingest_process converts BPMN, Visio and draw.io through the converter seam (prose@1, bpmn@1) into PDDL procedure drafts. Work package: WBS work package 3 — BPMN, Visio and draw.io converted into PDDL procedure drafts (01a22212-4c0a-7dc2-9127-96aefa36d6d2). Requirements: R3. Evidence: crates/actions/tests/sop_ingestion.rs::a_bpmn_diagram_becomes_a_procedure_draft. Disposition: closed.</li>
+<li><strong>GAP-04 source review and human publication gates.</strong> Baseline: a drafting job could publish its own output; no review chain over the source. Target: draft → in_review → approved over the sop_source asset; the supplier cannot review their own source; the decider follows SPEC §5.4/§5.6 (tenant approval_policy or published P0 decision) recorded on meta.review; processes.publish behind an approval gate. Work package: WBS work package 4 — Source review and human publication gates: the drafting job cannot publish its own procedure (01a22212-4c0e-7a1f-af13-c756cffb6e9b); commit 05450e279. Requirements: R4. Evidence: crates/actions/tests/sop_ingestion.rs::a_human_approval_publishes_the_procedure, ::the_drafting_job_cannot_publish_its_own_procedure. Disposition: closed.</li>
+<li><strong>GAP-05 re-ingest versioning keeps the published row's source and pack.</strong> Baseline: a re-ingest forked the published row. Target: a re-ingest creates the next draft version while the published row keeps its source and pack. Work package: WBS work package 5 — Re-ingest versioning keeps the published row's source and pack (01a22212-4c19-7843-b599-4862cc4caa9f). Requirements: R5. Evidence: crates/actions/tests/procedure_versioning.rs::a_reingest_creates_a_new_draft_version, ::the_published_procedure_keeps_its_source_and_pack. Disposition: closed.</li>
+<li><strong>GAP-06 a bound job runs the PDDL steps; an unreviewed source never binds.</strong> Baseline: no bound PDDL execution from an ingested source; an unreviewed source could bind. Target: a bound job runs the PDDL steps; procedures.validate re-reads the tool bindings; a requested tool with no published toolkit opens a tool_request card; an unreviewed source never binds. Work package: WBS work package 6 — A bound job runs the PDDL steps; an unreviewed source never binds (01a22212-4c1d-7ddb-8a2c-dc71d41556dc). Requirements: R6. Evidence: crates/actions/tests/sop_ingestion.rs::a_bound_job_runs_the_pddl_steps, ::an_unreviewed_source_cannot_bind. Disposition: closed.</li>
+<li><strong>GAP-07 bounded batch intake.</strong> Baseline: no batch intake. Target: procedures.ingest_batch takes 1..=200 sources with one savepoint per item, per-item results and never publishes (crates/actions/src/procedure/ingest.rs). Work package: crates/actions/src/procedure/ingest.rs; 2026-11-28 lane work at commit 05450e279. Requirements: R1, R2, R3. Evidence: procedures.ingest_batch (1..=200, savepoint per item, never publishes); sop_ingestion.rs 20/20 at 05450e279. Disposition: closed.</li>
+<li><strong>GAP-08 semantic correctness at the strata seam and the live-cluster proof are outside T16's gate.</strong> Baseline: the OWL file's meaning is only as good as the named strata job; the live-cluster fault injection belongs to T7. Target: the gate accepts end-to-end ingest, not reasoning correctness (T16-R2); the closure review records no residual owned by T16; the tranche-4 review and programme benefits are recorded separately. Work package: WBS work packages 1–6; closure review 01a2a75f-f0a0-7419-9e11-5d1f7edb3817. Requirements: R2, R6. Evidence: closure review 01a2a75f-f0a0-7419-9e11-5d1f7edb3817 ## Residual risks: None owned by T16. Disposition: outside-scope (recorded, not a T16 gap).</li>
+</ul>
+<p>Sources: docs/SPEC_V2.md §12 T16; architecture-design <code>01a2757d-07ff-70d3-bef2-ab2503806ee9</code>; inception <code>01a2757d-0833-766b-9a0e-df5c2abc3755</code>; requirements_catalog <code>01a223ff-4021-71d1-8234-841e05b852e4</code>; closure review <code>01a2a75f-f0a0-7419-9e11-5d1f7edb3817</code>. The adopted ADM profile is <code>01a2b171-d8af-7965-a4a1-f84aa26de4c2</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SOP, RDF/OWL and process-document ingestion · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

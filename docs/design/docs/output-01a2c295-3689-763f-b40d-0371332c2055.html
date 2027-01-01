@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Candidate Solutions — T13 Tool platform (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="candidate-solutions" data-provenance-version="1" data-provenance-hash="3439838f408de92cb91f78c3433c33a0a19905676dc593d70d06ee73372b3ba5" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c295-5bff-7a63-94cd-c08dc0b09cd8" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>candidate-solutions</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>3439838f408de92cb91f78c3433c33a0a19905676dc593d70d06ee73372b3ba5</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c295-5bff-7a63-94cd-c08dc0b09cd8</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Candidate Solutions Catalog — T13 Tool platform (Phase E)</h1>
+<h2>Candidates</h2>
+<ul>
+<li><strong>OPT-01 A broker-mediated tool spine.</strong> Four tables (tool, toolkit, tool_binding, tool_call), one tools.* action family and seven broker steps: resolve binding → pinned version → ceiling → schema → dispatch → ledger → event. Capabilities: The tool platform, Tool and toolkit lifecycle, Binding-scoped access, Broker dispatch. Work package: WBS deliverable 01a20277-8d10-702f-a975-4dd6469e7b1d. Criteria: one control plane: pass — externals_declared guard; no direct handler; ceiling: pass — binding ceiling narrows, never raises; ledger: pass — one row per call; gate: pass — named by tool_platform.rs. Sources: architecture-design 01a2757c-ce99-72be-9e70-b4d67f99968c, requirements_catalog 01a22224-48c9-7486-a9f0-1c81688fe8d1.</li>
+<li><strong>OPT-02 The effect ceiling as data.</strong> tool.effect is the maximum rank (read &lt; write &lt; spend &lt; destructive); tool_binding.effect_ceiling narrows it and no input raises it; destructive requires the tenant's configured approvals, dry run and dual control. Capabilities: Effect-class gating. Work package: WBS deliverable 01a20277-8d10-702f-a975-4dd6469e7b1d. Criteria: narrow: pass — a_binding_ceiling_cannot_be_raised_at_run_time; refuse: pass — a_destructive_call_without_approvals_is_refused; execute: pass — a_destructive_tool_executes_under_its_gate. Sources: requirements_catalog 01a22224-48c9-7486-a9f0-1c81688fe8d1 R3, R7, driver_goal_objective 01a22224-22fb-7f4b-9e67-b1b1589ba11f D4/G4.</li>
+<li><strong>OPT-03 A closed input schema validated before egress.</strong> A closed JSON-Schema subset (additionalProperties false, enums, patterns, bounds) validated before dispatch, returning 422 tool_input_invalid with errors[] and zero network calls. Capabilities: Input contract enforcement. Work package: WBS deliverable 01a20277-8d10-702f-a975-4dd6469e7b1d. Criteria: closed: pass — a_closed_schema_refuses_before_the_call; wire-asserted: pass — counting HTTP stub. Sources: requirements_catalog 01a22224-48c9-7486-a9f0-1c81688fe8d1 R4, R10, driver_goal_objective 01a22224-22fb-7f4b-9e67-b1b1589ba11f D5/G5.</li>
+<li><strong>OPT-04 Tenant-prefixed storage with no S3 key in the prompt.</strong> The storage adapter builds every key under tenant/&lt;tenant_id&gt;/ with project and run prefixes, server-side encryption, a sha256 hash and a size cap; the compiled prompt carries no access key, secret key or URL. Capabilities: Tenant-separated object storage, Call ledger and metering. Work package: WBS deliverable 01a20277-8d10-702f-a975-4dd6469e7b1d. Criteria: prefix: pass — a_job_round_trips_a_tenant_prefixed_object; no-key: pass — the_compiled_prompt_carries_no_s3_key; wire: pass — docs/evidence/rework/T13/s3-wire-proof.json. Sources: requirements_catalog 01a22224-48c9-7486-a9f0-1c81688fe8d1 R5, R6, R8, driver_goal_objective 01a22224-22fb-7f4b-9e67-b1b1589ba11f D3/G3, D6/G6.</li>
+</ul>
+<h2>Criteria</h2>
+<ul>
+<li>one control plane: no path to a backend bypasses the binding, the ceiling and the ledger</li>
+<li>the effect ceiling is data, narrowed by the binding, never raised by the caller</li>
+<li>credentials are sealed and named by alias; no key, token or URL enters the compiled prompt</li>
+<li>input validation is closed (additionalProperties:false plus pattern and bounds) before dispatch</li>
+<li>object storage is tenant-prefixed and content-hashed, with no bucket administration</li>
+<li>the path is guardable: a test can prove no handler calls a service directly</li>
+<li>migration cost is bounded: the V1 targets move in the same change, forward-only</li>
+</ul>
+<h2>Options rejected</h2>
+<ul>
+<li><strong>OPT-REJ-01 Keep V1's eight external actions and wrap them.</strong> Each V1 external action keeps direct dispatch and gains a thin audit wrapper — rejected: the direct dispatch remains a second control plane; the wrapper observes but cannot refuse (candidate analysis, criterion 1). Source: architecture-analysis 01a27588-6ea0-721d-be23-dc6288fa7ee9; candidate analysis.</li>
+<li><strong>OPT-REJ-02 Adopt nonagenticai_mcp_server as the runtime tool plane.</strong> Bind jobs to the MCP server's tools and let it own dispatch — rejected: it owns dispatch and credentials; the conveyor cannot write one ledger row per call or enforce its binding ceiling; D44 forbids a runtime dependency (it stays reference only). Source: architecture-design 01a2757c-ce99-72be-9e70-b4d67f99968c (D44), inception 01a2757c-d0bd-70c7-a0eb-883f75d783b9.</li>
+<li><strong>OPT-REJ-03 Per-job integrations.</strong> Each job calls its backend with its own client and credentials — rejected: no pinned version, no ceiling, no shared ledger, credentials per job, every integration a new unaudited path. Source: architecture-design 01a2757c-ce99-72be-9e70-b4d67f99968c.</li>
+</ul>
+<p>Sources: requirements_catalog <code>01a22224-48c9-7486-a9f0-1c81688fe8d1</code>; driver_goal_objective <code>01a22224-22fb-7f4b-9e67-b1b1589ba11f</code>; architecture-analysis <code>01a27588-6ea0-721d-be23-dc6288fa7ee9</code>; architecture-design <code>01a2757c-ce99-72be-9e70-b4d67f99968c</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool platform · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
