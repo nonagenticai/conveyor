@@ -65,6 +65,7 @@ test = "crates/actions/tests/crm_write_path.rs::a_crm_project_board_carries_the_
 wp = "01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83"
 
 [[scenario]]
+# `description` and `command` still name the older test; the change request of #4654 corrects that text.
 id = "WEBSITEPROSPECTS.2"
 surface = "code"
 description = "a captured lead records its source, email and company name (crates/actions/tests/crm_write_path.rs::a_captured_lead_records_its_source_email_and_company_name)"

@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
 
-import { getJson, invoke } from "./helpers";
+import { authFor, getJson, invoke } from "./helpers";
 
 // Merqi Wave E C3 — the Sales pipeline & SDR destination at `/sales`. Every panel reads a served
 // registry action (`sdr.policy_get`, `lead.handover_list`, the ICP profile reads
@@ -334,48 +334,192 @@ test("[four-state][happy] the sales record picker lists through the list reads a
 // order and decide. Only the age of an enquiry is set in the database, because nobody can wait 60
 // days. The suite's server runs with CONVEYOR_LEAD_RETENTION_APPLY=1 (`.github/workflows/web.yml`).
 
-const PG_URL =
-  process.env.E2E_PG_URL ?? "postgres://postgres:postgres@127.0.0.1:55432/conveyor_e2e";
+//
+// Dismissing erases for good, and the suite can also be pointed at a deployed app (BASE_URL). So
+// every step that writes here comes from `localHeld`, which refuses any target that is not proven
+// to be the local test server, and which cleans up only what its own run sent.
 
-type Held = { items: { id: string; message: string }[]; held_total: number; next_cursor?: string };
+type HeldRow = { id: string; source: string; message: string };
+type HeldPage = { items: HeldRow[]; next_cursor?: string };
+type Target = { baseURL?: string; pgUrl?: string; devToken?: string };
+type Settings = { version: number; settings: Record<string, unknown> };
 
-/** Dismiss what an earlier test or run left in the list, so the counts are this test's own. */
-async function clearHeld(request: APIRequestContext): Promise<void> {
-  for (;;) {
-    const held = await invoke<Held>(request, "lead.held_list", { limit: 50 });
-    if (held.items.length === 0) return;
-    await invoke(request, "lead.held_decide", {
-      ids: held.items.map((row) => row.id),
-      decision: "dismiss",
-    });
-  }
+const LOOPBACK = ["127.0.0.1", "localhost", "[::1]"];
+
+function localTarget(baseURL: string | undefined): Target {
+  return {
+    baseURL,
+    pgUrl: process.env.E2E_PG_URL ?? "postgres://postgres:postgres@127.0.0.1:55432/conveyor_e2e",
+    devToken: process.env.DEV_AUTH_TOKEN,
+  };
 }
 
-/** Send enquiries from one address until `messages` are held: its first five become leads. */
-async function holdEnquiries(
-  request: APIRequestContext,
-  run: string,
-  messages: string[],
-  meta: Record<string, string> = {},
-): Promise<void> {
-  const leads = Array.from({ length: 5 }, (_, n) => `${run} lead ${n + 1}`);
-  for (const message of [...leads, ...messages]) {
-    await invoke(request, "lead.capture", {
-      address: `${run}@example.com`,
-      source: run,
-      name: "Reader",
-      message,
-      meta,
-    });
+/** Why `target` is not the local test server, or nothing when it is. What is unknown is refused. */
+function notLocal(target: Target): string | undefined {
+  const parse = (value?: string) => (value && URL.canParse(value) ? new URL(value) : undefined);
+  const app = parse(target.baseURL);
+  if (app?.protocol !== "http:" || !LOOPBACK.includes(app.hostname)) {
+    return "the app is not on this machine";
   }
+  const db = parse(target.pgUrl);
+  // A query can name another host, so none is allowed.
+  if (!db || !LOOPBACK.includes(db.hostname) || db.search || db.pathname !== "/conveyor_e2e") {
+    return "the database is not the local test database";
+  }
+  if (!target.devToken?.startsWith("dev:")) return "the run does not use the dev login";
+  return undefined;
 }
 
-test("@verify=LEADLIM.11 held enquiries are paged, ordered and decided in bulk", async ({ page, request }) => {
+/** What one run may do with held enquiries, on the local test server only. */
+async function localHeld(request: APIRequestContext, target: Target, run: string) {
+  const problem = notLocal(target);
+  if (problem) throw new Error(`refused, this test erases enquiries: ${problem}`);
+  // A local address can still lead elsewhere. Only a development server knows this login.
+  const me = await request.get("/api/me", { headers: authFor() });
+  const slug = me.ok() ? (await me.json()).active_tenant?.slug : undefined;
+  if (slug !== "dev-a") {
+    throw new Error("refused, this test erases enquiries: the server is not the seeded test server");
+  }
+
+  const all = async (): Promise<HeldRow[]> => {
+    const rows: HeldRow[] = [];
+    let cursor: string | undefined;
+    do {
+      const held: HeldPage = await invoke(request, "lead.held_list", { limit: 200, cursor });
+      rows.push(...held.items);
+      cursor = held.next_cursor;
+    } while (cursor);
+    return rows;
+  };
+  const own = async () => (await all()).filter((row) => row.source === run);
+  const send = (address: string, message: string, meta: Record<string, string> = {}) =>
+    invoke(request, "lead.capture", { address, source: run, name: "Reader", message, meta });
+
+  return {
+    own,
+    send,
+    /** Send from one address until `messages` are held: its first five become leads. */
+    async hold(messages: string[], meta: Record<string, string> = {}): Promise<void> {
+      const leads = Array.from({ length: 5 }, (_, n) => `${run} lead ${n + 1}`);
+      for (const message of [...leads, ...messages]) await send(`${run}@example.com`, message, meta);
+    },
+    /** The screen decides whole pages, so nobody else's enquiry may be on them. */
+    async expectOnlyOwn(): Promise<void> {
+      expect((await all()).filter((row) => row.source !== run)).toEqual([]);
+    },
+    /** Dismiss what this run sent and nothing else. */
+    async dismissOwn(): Promise<void> {
+      const ids = (await own()).map((row) => row.id);
+      while (ids.length > 0) {
+        await invoke(request, "lead.held_decide", { ids: ids.splice(0, 50), decision: "dismiss" });
+      }
+    },
+    /** Make one of this run's enquiries 61 days old; returns the day it is due to be deleted. */
+    ageTo61Days(id: string): string {
+      // The connection comes from the checked address alone, never from the shell's PG settings.
+      const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("PG")));
+      return execFileSync(
+        "psql",
+        [
+          target.pgUrl as string,
+          "-q",
+          "-v",
+          "ON_ERROR_STOP=1",
+          "-tAc",
+          `UPDATE lead_held_enquiry SET created_at = now() - interval '61 days'
+            WHERE status = 'held' AND id = '${id}' AND content->'meta'->>'source' = '${run}'
+            RETURNING to_char((created_at + interval '2160 hours') AT TIME ZONE 'UTC', 'YYYY-MM-DD')`,
+        ],
+        { encoding: "utf8", env },
+      ).trim();
+    },
+    /** Set the tenant's limit per source; returns the step that puts the old settings back. */
+    async limitPerSource(limit: number): Promise<() => Promise<void>> {
+      const old = await invoke<Settings>(request, "tenants.get", {});
+      const save = async (settings: Record<string, unknown>) => {
+        const { version } = await invoke<Settings>(request, "tenants.get", {});
+        await invoke(request, "tenants.update_settings", { settings }, version);
+      };
+      await save({ ...old.settings, lead_intake: { per_source_daily: limit } });
+      return () => save(old.settings);
+    },
+  };
+}
+
+/** What to undo after a test, also when it fails; the last one first. */
+const undo: (() => Promise<void>)[] = [];
+
+test.afterEach(async () => {
+  while (undo.length > 0) await undo.pop()?.();
+});
+
+test("the held enquiry tests refuse every target but the local test server", async () => {
+  const local: Target = {
+    baseURL: "http://127.0.0.1:8930",
+    pgUrl: "postgres://postgres:postgres@127.0.0.1:55432/conveyor_e2e",
+    devToken: "dev:alice",
+  };
+  expect(notLocal(local)).toBeUndefined();
+  const sent: string[] = [];
+  const server = (status: number, slug: string) =>
+    ({
+      get: async (path: string) => {
+        sent.push(path);
+        return { ok: () => status === 200, json: async () => ({ active_tenant: { slug } }) };
+      },
+      post: async (path: string) => {
+        sent.push(path);
+        throw new Error("a write was sent");
+      },
+    }) as unknown as APIRequestContext;
+
+  const wrong: Target[] = [
+    {},
+    { ...local, baseURL: undefined },
+    { ...local, baseURL: "not an address" },
+    { ...local, baseURL: "https://app.example" },
+    { ...local, baseURL: "http://10.0.0.5:8930" },
+    { ...local, baseURL: "http://127.0.0.1@app.example" },
+    { ...local, baseURL: "http://127.0.0.1.app.example" },
+    { ...local, pgUrl: undefined },
+    { ...local, pgUrl: "postgres://u:p@db.example:5432/conveyor_e2e" },
+    { ...local, pgUrl: "postgres://u:p@127.0.0.1,db.example/conveyor_e2e" },
+    { ...local, pgUrl: "postgres://u:p@127.0.0.1:5432/conveyor_e2e?host=db.example" },
+    { ...local, pgUrl: "postgres://u:p@127.0.0.1:5432/conveyor" },
+    { ...local, devToken: undefined },
+  ];
+  for (const target of wrong) {
+    await expect(localHeld(server(200, "dev-a"), target, "run"), JSON.stringify(target)).rejects.toThrow("refused");
+  }
+  expect(sent, "a refused target gets no request at all").toEqual([]);
+
+  // A local address that leads to another server: one read, and no write.
+  await expect(localHeld(server(401, "dev-a"), local, "run")).rejects.toThrow("refused");
+  await expect(localHeld(server(200, "customer"), local, "run")).rejects.toThrow("refused");
+  expect(sent).toEqual(["/api/me", "/api/me"]);
+});
+
+test("an enquiry over the limit of its source says so", async ({ page, request, baseURL }) => {
+  const run = `source-${Date.now()}`;
+  const held = await localHeld(request, localTarget(baseURL), run);
+  undo.push(held.dismissOwn, await held.limitPerSource(1));
+  await held.send(`${run}-1@example.com`, `${run} first`);
+  await held.send(`${run}-2@example.com`, `${run} second`);
+
+  await page.goto("/sales");
+  const row = page.getByTestId("sales-held-table").locator("tbody tr").filter({ hasText: `${run} second` });
+  await expect(row).toContainText("Many from this source");
+  await expect(page.getByTestId("sales-held-limits")).toContainText("5 per address, 1 per source, 200 in total");
+});
+
+test("@verify=LEADLIM.11 held enquiries are paged, ordered and decided in bulk", async ({ page, request, baseURL }) => {
   const run = `held-${Date.now()}`;
   // One page holds 50.
   const messages = Array.from({ length: 53 }, (_, n) => `${run} message ${String(n + 1).padStart(2, "0")}`);
-  await clearHeld(request);
-  await holdEnquiries(request, run, messages);
+  const held = await localHeld(request, localTarget(baseURL), run);
+  undo.push(held.dismissOwn);
+  await held.hold(messages);
+  await held.expectOnlyOwn();
   const decisions: { ids: string[]; decision: string }[] = [];
   page.on("request", (sent) => {
     if (sent.url().endsWith("/api/actions/lead.held_decide/invocations")) {
@@ -409,8 +553,7 @@ test("@verify=LEADLIM.11 held enquiries are paged, ordered and decided in bulk",
   expect(await shown()).toEqual([...messages].reverse().slice(0, 50));
 
   // One decision releases the two that are selected, and only those.
-  const before = await invoke<Held>(request, "lead.held_list", { limit: 200 });
-  const [secondLast, last] = before.items.slice(-2);
+  const [secondLast, last] = (await held.own()).slice(-2);
   await page.getByTestId("sales-held-select").nth(0).check();
   await page.getByTestId("sales-held-select").nth(1).check();
   await expect(page.getByTestId("sales-held-release")).toHaveText("Release 2 selected");
@@ -453,13 +596,15 @@ test("@verify=LEADLIM.11 held enquiries are paged, ordered and decided in bulk",
   await expect(page.getByTestId("sales-held-empty")).toContainText("No enquiry is waiting for review.");
 });
 
-test("@verify=LEADRET.7 @verify=LEADRET.11 the Sales screen warns before held enquiries are deleted and shows their extra fields as text", async ({ page, request }) => {
+test("@verify=LEADRET.7 @verify=LEADRET.11 the Sales screen warns before held enquiries are deleted and shows their extra fields as text", async ({ page, request, baseURL }) => {
   const run = `aged-${Date.now()}`;
-  await clearHeld(request);
-  await holdEnquiries(request, run, [`${run} old`, `${run} new`], {
+  const held = await localHeld(request, localTarget(baseURL), run);
+  undo.push(held.dismissOwn);
+  await held.hold([`${run} old`, `${run} new`], {
     company: "Reader Ltd",
     phone: "<b>+31 20 000 0000</b>",
   });
+  await held.expectOnlyOwn();
 
   // Nobody has waited 60 days yet, so there is no notice.
   await page.goto("/sales");
@@ -476,20 +621,9 @@ test("@verify=LEADRET.7 @verify=LEADRET.11 the Sales screen warns before held en
   await expect(page.getByTestId("sales-held-reference").first()).toHaveText(/^Reference: [0-9a-f-]{36}$/);
 
   // LEADRET.7: one of the two has waited 61 days. The server counts it and dates its deletion.
-  const firstDay = execFileSync(
-    "psql",
-    [
-      PG_URL,
-      "-q",
-      "-v",
-      "ON_ERROR_STOP=1",
-      "-tAc",
-      `UPDATE lead_held_enquiry SET created_at = now() - interval '61 days'
-        WHERE status = 'held' AND content->>'message' = '${run} old'
-        RETURNING to_char((created_at + interval '2160 hours') AT TIME ZONE 'UTC', 'YYYY-MM-DD')`,
-    ],
-    { encoding: "utf8" },
-  ).trim();
+  const [oldest] = await held.own();
+  expect(oldest.message).toBe(`${run} old`);
+  const firstDay = held.ageTo61Days(oldest.id);
   expect(firstDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   await page.reload();
   await expect(notice).toContainText("1 of these have waited 60 days or longer and will be deleted automatically");
@@ -507,7 +641,7 @@ test("@verify=LEADRET.7 @verify=LEADRET.11 the Sales screen warns before held en
   await expect(notice).toHaveText("1 of these have waited 60 days or longer. Nothing is deleted automatically.");
   await page.unroute("**/api/actions/lead.held_list/invocations");
 
-  await clearHeld(request);
+  await held.dismissOwn();
   await page.reload();
   await expect(page.getByTestId("sales-held-empty")).toBeVisible();
   await expect(notice).toHaveCount(0);
