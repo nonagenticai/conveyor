@@ -142,59 +142,77 @@ fn claim_map_value(sentences: &[String]) -> Value {
     serde_json::to_value(&map).expect("claim map serialises")
 }
 
+fn editor_verdict(raw: &Value) -> EditorVerdict {
+    match raw {
+        Value::String(text) => serde_json::from_str(text).expect("editor verdict text"),
+        other => serde_json::from_value(other.clone()).expect("EditorVerdict"),
+    }
+}
+
 fn target_output(request: &Value) -> Value {
     let sections: ArticleSections =
         serde_json::from_value(request["sections"].clone()).expect("target sections parse");
     let mut targets: Vec<Value> = Vec::new();
-    if let Some(failing) = request["convergence"]["failing"].as_array() {
-        for failure in failing {
-            let sentence = failure["sentence"]
-                .as_str()
-                .expect("failing sentence")
-                .to_owned();
-            let reason = failure["reason"]
-                .as_str()
-                .expect("failing reason")
-                .to_owned();
-            let beat = sections
-                .order
-                .iter()
-                .find(|beat| {
-                    sections
-                        .beats
-                        .get(*beat)
-                        .is_some_and(|text| text.contains(&sentence))
-                })
-                .cloned()
-                .expect("the failing sentence occurs in a beat");
-            let beat_text = sections.beats.get(&beat).cloned().unwrap_or_default();
-            let failures_text = format!("- [convergence] {sentence}\n  reason: {reason}");
-            let item = json!({
-                "beat": beat,
-                "beat_text": beat_text,
-                "dossier_slice": format!("slice body for {beat}"),
-                "slice_document_id": format!("doc-{beat}"),
+    let mut failing = request["convergence"]["failing"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    let editor = editor_verdict(&request["verdict"]);
+    if editor.outcome() == Verdict::Fail {
+        failing.extend(
+            editor
+                .findings()
+                .into_iter()
+                .map(|finding| json!({"sentence": finding.quote, "reason": finding.reason})),
+        );
+    }
+    for failure in &failing {
+        let sentence = failure["sentence"]
+            .as_str()
+            .expect("failing sentence")
+            .to_owned();
+        let reason = failure["reason"]
+            .as_str()
+            .expect("failing reason")
+            .to_owned();
+        let beat = sections
+            .order
+            .iter()
+            .find(|beat| {
+                sections
+                    .beats
+                    .get(*beat)
+                    .is_some_and(|text| text.contains(&sentence))
+            })
+            .cloned()
+            .expect("the failing sentence occurs in a beat");
+        let beat_text = sections.beats.get(&beat).cloned().unwrap_or_default();
+        let failures_text = format!("- [convergence] {sentence}\n  reason: {reason}");
+        let item = json!({
+            "beat": beat,
+            "beat_text": beat_text,
+            "dossier_slice": format!("slice body for {beat}"),
+            "slice_document_id": format!("doc-{beat}"),
+            "source": "convergence",
+            "evidence": sentence.clone(),
+            "reason": reason.clone(),
+            "failures": [{
                 "source": "convergence",
-                "evidence": sentence.clone(),
-                "reason": reason.clone(),
-                "failures": [{
-                    "source": "convergence",
-                    "evidence": sentence,
-                    "reason": reason
-                }],
-                "failures_text": failures_text,
-                "word_budget_text": "not measured"
-            });
-            if let Some(existing) = targets.iter_mut().find(|item| item["beat"] == beat) {
-                if let Some(list) = existing["failures"].as_array_mut() {
-                    list.push(item["failures"][0].clone());
-                }
-                let extra = item["failures_text"].as_str().unwrap_or("");
-                let old = existing["failures_text"].as_str().unwrap_or("").to_owned();
-                existing["failures_text"] = json!(format!("{old}\n{extra}"));
-            } else {
-                targets.push(item);
+                "evidence": sentence,
+                "reason": reason
+            }],
+            "failures_text": failures_text,
+            "word_budget_text": "not measured"
+        });
+        if let Some(existing) = targets.iter_mut().find(|item| item["beat"] == beat) {
+            if let Some(list) = existing["failures"].as_array_mut() {
+                list.push(item["failures"][0].clone());
             }
+            let extra = item["failures_text"].as_str().unwrap_or("");
+            let old = existing["failures_text"].as_str().unwrap_or("").to_owned();
+            existing["failures_text"] = json!(format!("{old}\n{extra}"));
+        } else {
+            targets.push(item);
         }
     }
     let first = targets.first().cloned().unwrap_or_else(|| json!({}));
@@ -218,6 +236,12 @@ struct BatchRun {
 /// refuses `review_fix_no_progress`. Otherwise only `classical` is unchanged in round 1 and fixed
 /// in round 2.
 fn drive_batch(all_unchanged: bool) -> BatchRun {
+    drive_review(all_unchanged, &[])
+}
+
+/// [`drive_batch`] with an editor that, in every pass, fails the current text of each beat in
+/// `editor_fails`.
+fn drive_review(all_unchanged: bool, editor_fails: &[&str]) -> BatchRun {
     let definition: Definition = review_definition();
     let initial = initial_sections();
     let inputs = review_inputs(&initial);
@@ -314,6 +338,26 @@ fn drive_batch(all_unchanged: bool) -> BatchRun {
                             .expect("the converge input resolves");
                         Ok(serde_json::to_value(review_converge(&input)).expect("converge json"))
                     }
+                    id if id.starts_with("editor") && !editor_fails.is_empty() => {
+                        let failures: Vec<Value> = editor_fails
+                            .iter()
+                            .map(|beat| {
+                                json!({
+                                    "row": "status_fidelity",
+                                    "quote": current_sections.beats[*beat],
+                                    "reason": format!("{beat} is stated as built")
+                                })
+                            })
+                            .collect();
+                        let verdict = json!({
+                            "row": "status_fidelity",
+                            "verdict": "fail",
+                            "quote": failures[0]["quote"],
+                            "reason": failures[0]["reason"],
+                            "failures": failures
+                        });
+                        Ok(json!({"output": verdict.to_string(), "turns": 1, "tool_calls": []}))
+                    }
                     id if id.starts_with("editor") => Ok(editor_output.clone()),
                     "certify" => {
                         let convergence_ok = request.input["convergence"]["ok"]
@@ -368,6 +412,8 @@ fn drive_batch(all_unchanged: bool) -> BatchRun {
                             all_unchanged || (attempt_number == 1 && beat == "classical");
                         let replacement = if unchanged_beat {
                             current
+                        } else if editor_fails.contains(&beat.as_str()) {
+                            format!("Repaired {beat} beat in round {attempt_number}.")
                         } else {
                             format!("Repaired {beat} beat.")
                         };
@@ -469,13 +515,8 @@ fn drive_batch(all_unchanged: bool) -> BatchRun {
                             .as_bool()
                             .unwrap_or(false);
                         let check_ok = request.input["check"]["ok"].as_bool().unwrap_or(false);
-                        let editor: EditorVerdict = match &request.input["verdict"] {
-                            Value::String(text) => {
-                                serde_json::from_str(text).expect("editor verdict text")
-                            }
-                            other => serde_json::from_value(other.clone()).expect("EditorVerdict"),
-                        };
-                        let attempt = if convergence_ok && check_ok && editor.verdict.clears() {
+                        let editor = editor_verdict(&request.input["verdict"]);
+                        let attempt = if convergence_ok && check_ok && editor.outcome().clears() {
                             Attempt::Passed
                         } else if !convergence_ok {
                             Attempt::StillFailing {
@@ -484,8 +525,13 @@ fn drive_batch(all_unchanged: bool) -> BatchRun {
                             }
                         } else {
                             Attempt::StillFailing {
-                                verdict: editor.verdict,
-                                finding: editor.reason.clone(),
+                                verdict: editor.outcome(),
+                                finding: editor
+                                    .findings()
+                                    .iter()
+                                    .map(|finding| finding.quote.as_str())
+                                    .collect::<Vec<_>>()
+                                    .join("; "),
                             }
                         };
                         state.record(attempt).expect("within the attempt bound");
@@ -648,4 +694,51 @@ fn all_unchanged_fixers_fail_fast_and_never_loop_identical() {
         "the no-progress refusal is recorded on the apply step: {:?}",
         failed_apply
     );
+}
+
+/// `@verify=B023ED.5` — a longer finding list does not buy a fourth round.
+#[test]
+fn editor_failures_stay_bounded_at_three_rounds() {
+    let run = drive_review(false, &["mechanism", "action"]);
+    assert_eq!(run.status, RunStatus::Failed, "{:?}", run.emitted);
+    for round in ["fix1", "fix2", "fix3"] {
+        for beat in ["mechanism", "action"] {
+            assert!(
+                run.fix_calls
+                    .iter()
+                    .any(|(node, fixed, _)| node == round && fixed == beat),
+                "{round} repairs {beat}: {:?}",
+                run.emitted
+            );
+        }
+    }
+    let editors = run
+        .emitted
+        .iter()
+        .filter(|id| id.starts_with("editor"))
+        .count();
+    assert_eq!(
+        editors, 4,
+        "the first pass and three rounds: {:?}",
+        run.emitted
+    );
+    assert!(
+        run.emitted.contains(&"terminal_refuse3".to_string()),
+        "the third failure is terminal: {:?}",
+        run.emitted
+    );
+    let recheck = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "recheck3")
+        .expect("recheck3 row");
+    let finding = recheck.output["decision"]["Terminal"]["finding"]
+        .as_str()
+        .expect("the terminal finding");
+    for beat in ["mechanism", "action"] {
+        assert!(
+            finding.contains(&format!("Repaired {beat} beat in round 3.")),
+            "the final finding names every reported sentence: {finding}"
+        );
+    }
 }

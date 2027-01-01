@@ -4519,7 +4519,7 @@ async fn blog_review_certify(
     // verifier text. A non-`ok` convergence can never certify, even when the editor returned PASS.
     let convergence = input.convergence.as_ref();
     let convergence_ok = convergence.is_some_and(|result| result.ok);
-    let accepted = verdict.verdict.clears() && convergence_ok;
+    let accepted = verdict.outcome().clears() && convergence_ok;
     if accepted {
         // R09.7: a pass certifies the exact dossier bytes it reviewed. The bytes arrive on the
         // input, or — for a production run — on the run's own `inputs.dossier_toml`. Neither on a
@@ -4618,13 +4618,30 @@ async fn blog_review_certify(
                 ),
             }
         } else {
-            let checklist_row = verdict.row.checklist_row().to_owned();
-            let reason = if verdict.reason.trim().is_empty() {
-                format!("the article failed review row {checklist_row}")
-            } else {
-                verdict.reason.clone()
-            };
-            (checklist_row, reason, vec![verdict.quote.clone()])
+            // One rejection is one ledger row: it is filed under the first finding's checklist row
+            // and carries the reason and quotation of every finding.
+            let findings = verdict.findings();
+            let checklist_row = findings
+                .first()
+                .map_or(verdict.row, |finding| finding.row)
+                .checklist_row()
+                .to_owned();
+            let reason = findings
+                .iter()
+                .map(|finding| {
+                    if finding.reason.trim().is_empty() {
+                        format!(
+                            "the article failed review row {}",
+                            finding.row.checklist_row()
+                        )
+                    } else {
+                        finding.reason.clone()
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join("; ");
+            let evidence = findings.into_iter().map(|finding| finding.quote).collect();
+            (checklist_row, reason, evidence)
         };
         let run_id = input.writer_run.trim().parse::<Uuid>().ok();
         let decided_by = resolve_review_decider_tx(tx, ctx.tenant, run_id, ctx.actor_id).await?;
@@ -4647,7 +4664,7 @@ async fn blog_review_certify(
         .await?;
     }
     Ok(ReviewCertifyOut {
-        publication_state: verdict.verdict.publication_state().to_string(),
+        publication_state: verdict.outcome().publication_state().to_string(),
         accepted,
     })
 }
@@ -5209,31 +5226,38 @@ fn attempt_from_check(
             "the fact-verification gate failed {} sentence(s): {detail}",
             convergence.failing.len()
         );
-        if !editor.verdict.clears() {
-            finding.push_str(&format!(
-                "; the editor also returned {} on checklist row {}: {}",
-                editor.verdict.publication_state(),
-                editor.row.checklist_row(),
-                editor_finding(&editor)
-            ));
+        if !editor.outcome().clears() {
+            for failed in editor.findings() {
+                finding.push_str(&format!(
+                    "; the editor also returned {} on checklist row {}: {}",
+                    failed.verdict.publication_state(),
+                    failed.row.checklist_row(),
+                    editor_finding(&failed)
+                ));
+            }
         }
         return Ok(conveyor_blog::Attempt::StillFailing {
             verdict: conveyor_blog::Verdict::Fail,
             finding,
         });
     }
-    if report.ok && first_error.is_none() && editor.verdict.clears() {
+    if report.ok && first_error.is_none() && editor.outcome().clears() {
         return Ok(conveyor_blog::Attempt::Passed);
     }
     let finding = if let Some(finding) = first_error {
         finding.message.clone()
-    } else if !editor.verdict.clears() {
-        editor_finding(&editor)
+    } else if !editor.outcome().clears() {
+        editor
+            .findings()
+            .iter()
+            .map(editor_finding)
+            .collect::<Vec<_>>()
+            .join("; ")
     } else {
         "the check failed without an error finding".to_owned()
     };
     Ok(conveyor_blog::Attempt::StillFailing {
-        verdict: editor.verdict,
+        verdict: editor.outcome(),
         finding,
     })
 }
@@ -5776,8 +5800,12 @@ fn derive_review_targets(
                     || conveyor_blog::claim_map::process_leak_reason(&failing.sentence).is_some()
             })
     });
-    let verdict_process_leak = verdict.verdict == conveyor_blog::Verdict::Fail
-        && verdict.row == conveyor_blog::Row::ProcessLeak;
+    let outcome = verdict.outcome();
+    let findings = verdict.findings();
+    let verdict_process_leak = outcome == conveyor_blog::Verdict::Fail
+        && findings
+            .iter()
+            .any(|finding| finding.row == conveyor_blog::Row::ProcessLeak);
     if (convergence_process_leak || verdict_process_leak)
         && let Some(leak) = dossier_toml.and_then(conveyor_blog::dossier_process_leak)
     {
@@ -5856,7 +5884,7 @@ fn derive_review_targets(
         }
     }
 
-    match verdict.verdict {
+    match outcome {
         conveyor_blog::Verdict::Unverifiable => {
             if targets.is_empty() {
                 return Err(bad(
@@ -5867,93 +5895,96 @@ fn derive_review_targets(
             }
         }
         conveyor_blog::Verdict::Fail => {
-            if let Some(detail) = manifest_evidence_incoherence(verdict, check) {
-                return Err(bad("contract_evidence_incoherence", detail));
-            }
-            // The editor quotes the exact sentence it judged; locate that quote in EVERY authored
-            // beat that carries it (a duplicate design-only sentence can sit in evidence and
-            // frontier, and both must be targeted), then fall back to the row's fixed structural
-            // beat only when the quote is not locatable.
-            let located: Vec<String> = conveyor_blog::beats_for_text(sections, &verdict.quote)
-                .into_iter()
-                .filter(|beat| sections.beats.contains_key(beat))
-                .collect();
-            let target_beats: Vec<String> = if located.is_empty() {
-                vec![verdict.row.structural_beat().to_owned()]
-            } else {
-                located
-            };
-            for beat in &target_beats {
-                if !sections.beats.contains_key(beat) {
-                    return Err(bad(
-                        "review_target_underivable",
-                        format!(
-                            "editor row {} maps to beat {beat:?}, which the article does not carry",
-                            verdict.row.checklist_row()
-                        ),
-                    ));
+            for verdict in &findings {
+                if let Some(detail) = manifest_evidence_incoherence(verdict, check) {
+                    return Err(bad("contract_evidence_incoherence", detail));
                 }
-                if beat == conveyor_blog::FROZEN_CLAIM_BEAT {
-                    let frozen_claim = sections
-                        .beats
-                        .get(beat)
-                        .cloned()
-                        .unwrap_or_else(|| verdict.quote.clone());
-                    let failure_reason = format!("{} {}", verdict.quote, verdict.reason);
-                    return Err(frozen_claim_target_error(
-                        &frozen_claim,
-                        &failure_reason,
-                        dossier_toml,
-                    ));
+                // The editor quotes the exact sentence it judged; locate that quote in EVERY authored
+                // beat that carries it (a duplicate design-only sentence can sit in evidence and
+                // frontier, and both must be targeted), then fall back to the row's fixed structural
+                // beat only when the quote is not locatable.
+                let located: Vec<String> = conveyor_blog::beats_for_text(sections, &verdict.quote)
+                    .into_iter()
+                    .filter(|beat| sections.beats.contains_key(beat))
+                    .collect();
+                let target_beats: Vec<String> = if located.is_empty() {
+                    vec![verdict.row.structural_beat().to_owned()]
+                } else {
+                    located
+                };
+                for beat in &target_beats {
+                    if !sections.beats.contains_key(beat) {
+                        return Err(bad(
+                            "review_target_underivable",
+                            format!(
+                                "editor row {} maps to beat {beat:?}, which the article does not carry",
+                                verdict.row.checklist_row()
+                            ),
+                        ));
+                    }
+                    if beat == conveyor_blog::FROZEN_CLAIM_BEAT {
+                        let frozen_claim = sections
+                            .beats
+                            .get(beat)
+                            .cloned()
+                            .unwrap_or_else(|| verdict.quote.clone());
+                        let failure_reason = format!("{} {}", verdict.quote, verdict.reason);
+                        return Err(frozen_claim_target_error(
+                            &frozen_claim,
+                            &failure_reason,
+                            dossier_toml,
+                        ));
+                    }
                 }
-            }
-            let mut reason = if verdict.reason.trim().is_empty() {
-                format!(
-                    "the editor failed review row {}",
-                    verdict.row.checklist_row()
-                )
-            } else {
-                verdict.reason.clone()
-            };
-            if verdict.row == conveyor_blog::Row::ProcessLeak
-                && !reason.to_ascii_lowercase().contains("process_leak")
-            {
-                reason = format!("process_leak: {reason}");
-            }
-            if editor_citation_failure(verdict, check) {
-                let check_messages = check
-                    .map(|report| {
-                        report
-                            .findings
-                            .iter()
-                            .filter(|finding| is_citation_rule(&finding.rule))
-                            .map(|finding| finding.message.as_str())
-                            .collect::<Vec<_>>()
-                            .join(" ")
-                    })
-                    .unwrap_or_default();
-                let failure_text =
-                    format!("{} {} {}", verdict.reason, verdict.quote, check_messages);
-                if let Some(guidance) = citation_locator_guidance(dossier_toml, &failure_text)? {
-                    reason = format!("{reason} {guidance}");
+                let mut reason = if verdict.reason.trim().is_empty() {
+                    format!(
+                        "the editor failed review row {}",
+                        verdict.row.checklist_row()
+                    )
+                } else {
+                    verdict.reason.clone()
+                };
+                if verdict.row == conveyor_blog::Row::ProcessLeak
+                    && !reason.to_ascii_lowercase().contains("process_leak")
+                {
+                    reason = format!("process_leak: {reason}");
                 }
-            }
-            for beat in target_beats {
-                push_derived_failure(
-                    &mut targets,
-                    beat,
-                    DerivedFailure {
-                        source: "editor_row",
-                        evidence: verdict.quote.clone(),
-                        reason: reason.clone(),
-                    },
-                );
+                if editor_citation_failure(verdict, check) {
+                    let check_messages = check
+                        .map(|report| {
+                            report
+                                .findings
+                                .iter()
+                                .filter(|finding| is_citation_rule(&finding.rule))
+                                .map(|finding| finding.message.as_str())
+                                .collect::<Vec<_>>()
+                                .join(" ")
+                        })
+                        .unwrap_or_default();
+                    let failure_text =
+                        format!("{} {} {}", verdict.reason, verdict.quote, check_messages);
+                    if let Some(guidance) = citation_locator_guidance(dossier_toml, &failure_text)?
+                    {
+                        reason = format!("{reason} {guidance}");
+                    }
+                }
+                for beat in target_beats {
+                    push_derived_failure(
+                        &mut targets,
+                        beat,
+                        DerivedFailure {
+                            source: "editor_row",
+                            evidence: verdict.quote.clone(),
+                            reason: reason.clone(),
+                        },
+                    );
+                }
             }
         }
         conveyor_blog::Verdict::Pass => {}
     }
 
-    let pass_check_only = verdict.verdict == conveyor_blog::Verdict::Pass && !convergence_failed;
+    let pass_check_only = outcome == conveyor_blog::Verdict::Pass && !convergence_failed;
     if pass_check_only {
         let first = check
             .and_then(|report| {
@@ -6069,7 +6100,7 @@ fn derive_review_targets(
     }
 
     if targets.is_empty() {
-        return Err(match verdict.verdict {
+        return Err(match outcome {
             conveyor_blog::Verdict::Unverifiable => bad(
                 "review_unverifiable",
                 "the editor returned unverifiable; no beat can be derived and no fixer runs"

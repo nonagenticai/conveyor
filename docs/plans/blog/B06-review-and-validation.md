@@ -78,8 +78,8 @@ and falling back to the row's structural beat), grouped per beat with its minima
 without a quote is refused. The editor, verifier and fixer
 prompts (`crates/workflow/src/blog_review.rs, EDITOR_SYSTEM, VERIFIER_SYSTEM, FIXER_SYSTEM` and
 the seeded `blog.review` nodes) require one JSON-only object with no prose or code fences:
-`EditorVerdict` (`row`, `verdict`, `quote`, `reason`), the verifier verdict (`sentence`,
-`verdict`, `reason`, `artefact`) and `FixerRequest` (`failing_beat`, `replacement`,
+`EditorVerdict` (`row`, `verdict`, `quote`, `reason`, and `failures`: every failing sentence, each
+with its own `row`, `quote` and `reason`), the verifier verdict (`sentence`, `verdict`, `reason`, `artefact`) and `FixerRequest` (`failing_beat`, `replacement`,
 `slice_claim_ids`). The editor user prompt carries the manifest `sources`, `evidence`, `rqs` and
 `published` fields and the dossier capture metadata; the editor fails row `evidence` when
 `evidence: hypothesis` coexists with an RQ `supports` or `refutes` stance.

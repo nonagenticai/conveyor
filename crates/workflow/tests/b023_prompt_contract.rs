@@ -363,3 +363,29 @@ fn the_verifier_receives_the_matched_phrase() {
     );
     assert!(VERIFIER_USER.contains("{{loops.sentences.item.candidates_text}}"));
 }
+
+/// `@verify=B023ED.1` — every editor node asks for every failing sentence in one pass.
+#[test]
+fn editor_prompt_asks_for_every_failing_sentence() {
+    let seeded = seeded_definition("blog.review");
+    assert_eq!(seeded, review_definition(), "the seed mirrors the builder");
+    assert_eq!(conveyor_workflow::blog_review::MAX_ATTEMPTS, 3);
+    for editor in ["editor", "editor1", "editor2", "editor3"] {
+        let system = prompt(&seeded, editor, 0);
+        for marker in [
+            "report every one of them in this one pass",
+            "`failures` lists every failing sentence in the article, each once with its own row and reason",
+            "A verdict or a listed failure without a quotation is refused",
+        ] {
+            assert!(system.contains(marker), "{editor} misses {marker:?}");
+        }
+        assert!(
+            !system.contains("quote the first offending sentence"),
+            "{editor} still asks for one sentence"
+        );
+        assert!(
+            prompt(&seeded, editor, 1).contains("(row, verdict, quote, reason, failures)"),
+            "{editor} user prompt names the failures list"
+        );
+    }
+}
