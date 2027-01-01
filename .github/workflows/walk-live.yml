@@ -223,6 +223,16 @@ jobs:
           set -euo pipefail
           python3 scripts/ci/walk_live.py after --sha "$LIVE_SHA" --version-url "$VERSION_URL" \
             --evidence docs/evidence/walk-evidence/walk-evidence.json
+      - name: a moved deploy gives no verdict
+        # A corpus that ran on two versions tested neither whole: the run must not be green. The
+        # report job still decides whether a newer run took over (no issue) or none exists (red).
+        if: ${{ !cancelled() && steps.corpus.outcome != 'skipped' && steps.after.outputs.moved == 'true' }}
+        env:
+          LIVE_SHA: ${{ steps.live.outputs.live_sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/walk_live.py moved --sha "$LIVE_SHA" \
+            --evidence docs/evidence/walk-evidence/walk-evidence.json
       - name: every scenario passed on the live version
         # The runner exits 0 when every scenario is RECORDED, passed or failed; this is the verdict.
         # When a newer version went live meanwhile there is none: that version's own run gives it.
