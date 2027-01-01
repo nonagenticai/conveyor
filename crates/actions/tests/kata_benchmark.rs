@@ -296,6 +296,23 @@ async fn a_benchmark_instrument_measures_the_recorded_verdict_and_closes() {
     let running = support::Running::start(&pg).await;
     let kata = proposed_kata(&running, &anchor, suite, &seed_sha, "benchmark-instrument").await;
 
+    // The suite measures this kata, so its hypothesis names no eval run.
+    let (status, refused) = running
+        .invoke(
+            "kata.hypothesise",
+            anchor.token,
+            json!({"kata_id": kata, "prediction": "it doubles", "baseline_run_id": baseline}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["errors"][0]["field"], "baseline_run_id",
+        "{refused}"
+    );
+
     let (status, measured) = running
         .invoke(
             "kata.measure",

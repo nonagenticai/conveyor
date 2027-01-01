@@ -3934,6 +3934,10 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "kata.hypothesise" => {
             let instrument = seed_locked_eval_version(pg, ctx).await;
             ctx.push("kata.instrument", instrument);
+            ctx.push(
+                "kata.baseline",
+                seed_baseline_run(pg, ctx, instrument).await,
+            );
             let kata = seed_parity_kata(
                 pg,
                 ctx,
@@ -3969,6 +3973,11 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let hypothesis = json!({
                 "prediction": "parity prediction",
                 "instrument_version_id": instrument,
+                "experiment": {
+                    "baseline_run_id": Uuid::now_v7(),
+                    "candidate_variant": "v1",
+                    "metric_key": "pass",
+                },
             });
             let kata = seed_parity_kata(
                 pg,
@@ -5271,6 +5280,23 @@ async fn seed_locked_eval_version(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     version_id
 }
 
+/// A complete baseline run on an eval version, for the hypothesis to pin.
+async fn seed_baseline_run(pg: &support::Pg, ctx: &Ctx, version_id: Uuid) -> Uuid {
+    let mut tx = begin_scoped(&pg.owner, ctx.tenant).await.expect("scope");
+    let run_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO eval_run
+             (tenant_id, eval_id, version_id, variant, reps, case_count, status)
+         SELECT tenant_id, eval_id, id, 'baseline', 1, 0, 'complete'
+           FROM eval_version WHERE id = $1 RETURNING id",
+    )
+    .bind(version_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("prepare a baseline run");
+    tx.commit().await.expect("commit");
+    run_id
+}
+
 /// A fresh eval version with no drawn split — the `kata.measure` sample's refusal.
 async fn seed_unlocked_eval_version(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     let mut tx = begin_scoped(&pg.owner, ctx.tenant).await.expect("scope");
@@ -6551,6 +6577,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "kata_id": ctx.pop("kata.hypothesise"),
                     "prediction": "the held-out mean rises",
                     "instrument_version_id": ctx.pop("kata.instrument"),
+                    "baseline_run_id": ctx.pop("kata.baseline"),
+                    "candidate_variant": "v1",
                 })
             });
             expecting(sample, 200)

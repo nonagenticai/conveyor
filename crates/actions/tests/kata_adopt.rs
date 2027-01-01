@@ -33,7 +33,7 @@ async fn measured_adoptable(pg: &support::Pg) -> (support::Running, support::kat
     let kata_id = support::kata::proposed(
         &running,
         &anchor,
-        instrument.version_id,
+        &instrument,
         "self-approval",
         "process:self",
         "process:self:v2",

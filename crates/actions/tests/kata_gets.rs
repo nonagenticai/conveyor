@@ -136,11 +136,10 @@ async fn the_prediction_is_recorded_before_the_measurement() {
         .invoke(
             "kata.hypothesise",
             anchor.token,
-            json!({
-                "kata_id": kata_id,
-                "prediction": "restoring v2's retry rule raises the held-out mean by at least 0.1",
-                "instrument_version_id": instrument.version_id,
-            }),
+            instrument.hypothesis(
+                &kata_id,
+                "restoring v2's retry rule raises the held-out mean by at least 0.1",
+            ),
             None,
             None,
             None,
@@ -193,11 +192,7 @@ async fn the_prediction_is_recorded_before_the_measurement() {
         .invoke(
             "kata.hypothesise",
             anchor.token,
-            json!({
-                "kata_id": kata_id,
-                "prediction": "a claim chosen after seeing the split",
-                "instrument_version_id": instrument.version_id,
-            }),
+            instrument.hypothesis(&kata_id, "a claim chosen after seeing the split"),
             None,
             None,
             None,

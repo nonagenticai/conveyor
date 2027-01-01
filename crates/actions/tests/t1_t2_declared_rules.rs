@@ -1095,7 +1095,7 @@ async fn mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladde
         &running,
         &anchor,
         &kata_id,
-        instrument.version_id,
+        &instrument,
         "process:delivery:v2",
     )
     .await;

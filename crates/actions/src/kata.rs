@@ -31,13 +31,14 @@
 
 use crate::board::etag_of;
 use chrono::{DateTime, Utc};
+use conveyor_domain::eval::{RunStatus, Variant};
 use conveyor_domain::kata::{
     Get, HELD_OUT_SPLIT, Surface, Verdict, clears_noise_band, movement, verdict,
 };
 use conveyor_store as store;
 use conveyor_store::kata::{
-    KataAdoptionRow, KataGetRow, KataMeasurementRow, KataRevertRow, KataRow, KataStoreError,
-    NewKata, NewMeasurement, NewRevert, recorded_noise_band, usable_noise_band,
+    Experiment, KataAdoptionRow, KataGetRow, KataMeasurementRow, KataRevertRow, KataRow,
+    KataStoreError, NewKata, NewMeasurement, NewRevert, recorded_noise_band, usable_noise_band,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -465,7 +466,14 @@ fn kata_error(error: KataStoreError, action: &str) -> ActionError {
         KataStoreError::RunNotComplete { run_id, status } => ActionError::new(
             409,
             "run_not_complete",
-            format!("{action}: run {run_id} is {status}; a measurement reads a complete run"),
+            if never_completes(&status) {
+                format!(
+                    "{action}: run {run_id} is {status} and never completes. A kata measures only \
+                     the runs its hypothesis pinned: close this kata and open another"
+                )
+            } else {
+                format!("{action}: run {run_id} is {status}; a measurement reads a complete run")
+            },
         ),
         KataStoreError::InstrumentMismatch {
             run_id,
@@ -522,6 +530,13 @@ fn kata_error(error: KataStoreError, action: &str) -> ActionError {
     }
 }
 
+/// Whether a run in this state stays without its results for good.
+fn never_completes(status: &str) -> bool {
+    RunStatus::TERMINAL
+        .iter()
+        .any(|terminal| terminal.as_str() == status)
+}
+
 /// Which held-out scores a run lacks, and how to get each of them.
 fn held_out_gap_sentence(run_id: Uuid, metric_key: &str, gap: store::kata::HeldOutGap) -> String {
     let mut sentence = format!(
@@ -542,7 +557,8 @@ fn held_out_gap_sentence(run_id: Uuid, metric_key: &str, gap: store::kata::HeldO
     if gap.missing > gap.awaiting_label {
         sentence.push_str(&format!(
             " Start its label again with `reps` {} and without `case_ids` to run what it never \
-             ran, or start a run under a label no run has used.",
+             ran. A result that exists is not run again: if its score is the missing one, close \
+             this kata and open another.",
             gap.repetitions
         ));
     }
@@ -651,7 +667,10 @@ pub struct KataAnalyseIn {
     pub observed_signal: Option<String>,
 }
 
-/// `kata.hypothesise` — the pre-registration, before the candidate exists.
+/// `kata.hypothesise` — the pre-registration, before the candidate has run.
+///
+/// On an eval version it pins the experiment: `kata.measure` accepts only the baseline run, the
+/// candidate label and the metric named here. A benchmark kata names none of them.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct KataHypothesiseIn {
     /// The kata.
@@ -662,6 +681,17 @@ pub struct KataHypothesiseIn {
     /// instrument at open (an eval version or a benchmark suite).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument_version_id: Option<Uuid>,
+    /// The baseline's eval run. Required on an eval version.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub baseline_run_id: Option<Uuid>,
+    /// The label (`v<N>`) the candidate run will be started under; no run of the eval has it yet.
+    /// Required on an eval version.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub candidate_variant: Option<String>,
+    /// The quality metric that decides; omitted means the instrument's first quality metric. A
+    /// metric only a person scores is refused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub metric_key: Option<String>,
 }
 
 /// `kata.propose` — Get to Solution.
@@ -713,11 +743,12 @@ pub struct KataStretchIn {
 pub struct KataMeasureIn {
     /// The kata.
     pub kata_id: Uuid,
-    /// The candidate's complete eval run.
+    /// The candidate's complete eval run, started under the label the hypothesis pinned.
     pub candidate_run_id: Uuid,
-    /// The baseline's complete eval run.
+    /// The baseline's complete eval run, the one the hypothesis pinned.
     pub baseline_run_id: Uuid,
-    /// The quality metric to read; omitted means the instrument's first quality metric.
+    /// The quality metric to read; omitted means the one the hypothesis pinned, and no other is
+    /// accepted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub metric_key: Option<String>,
 }
@@ -1362,6 +1393,21 @@ async fn kata_hypothesise(
     let mut content = json!({ "prediction": prediction });
     if let Some(id) = instrument_version_id {
         content["instrument_version_id"] = json!(id);
+        content["experiment"] = json!(pin_experiment_tx(&mut *tx, &ctx, id, &input).await?);
+    } else if let Some(field) = [
+        ("baseline_run_id", input.baseline_run_id.is_some()),
+        ("candidate_variant", input.candidate_variant.is_some()),
+        ("metric_key", input.metric_key.is_some()),
+    ]
+    .into_iter()
+    .find_map(|(field, named)| named.then_some(field))
+    {
+        return Err(invalid(
+            field,
+            "invalid_value",
+            "this kata is measured on a benchmark suite; only an eval version is measured by a \
+             baseline run, a candidate label and a metric",
+        ));
     }
     if benchmark {
         content["instrument_kind"] = json!("benchmark");
@@ -1386,6 +1432,106 @@ async fn kata_hypothesise(
     )
     .await?;
     Ok(view)
+}
+
+/// The experiment a hypothesis on an eval version pins. The baseline may have run already; the
+/// candidate may not, so its scores cannot have chosen the prediction or the metric.
+async fn pin_experiment_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    version_id: Uuid,
+    input: &KataHypothesiseIn,
+) -> Result<Experiment, ActionError> {
+    const ACTION: &str = "kata.hypothesise";
+    let Some(baseline_run_id) = input.baseline_run_id else {
+        return Err(invalid(
+            "baseline_run_id",
+            "required",
+            "a hypothesis names the baseline run the candidate will be measured against",
+        ));
+    };
+    let Some(label) = input.candidate_variant.as_deref() else {
+        return Err(invalid(
+            "candidate_variant",
+            "required",
+            "a hypothesis names the label (`v<N>`) the candidate run will be started under",
+        ));
+    };
+    let Ok(candidate @ Variant::Numbered(_)) = Variant::parse(label.trim()) else {
+        return Err(invalid(
+            "candidate_variant",
+            "invalid_value",
+            "a candidate label is `v<N>`",
+        ));
+    };
+    let instrument = store::kata::instrument_tx(
+        &mut *tx,
+        ctx.tenant,
+        version_id,
+        input.metric_key.as_deref(),
+    )
+    .await
+    .map_err(|error| kata_error(error, ACTION))?;
+    if matches!(instrument.grader_kind.as_str(), "human" | "none") {
+        return Err(invalid(
+            "metric_key",
+            "metric_not_scored",
+            format!(
+                "no grader scores `{}`: a run leaves it to a person, so a measurement would find \
+                 no number. Name a quality metric that a program or a model grades",
+                instrument.metric_key
+            ),
+        ));
+    }
+    let baseline = store::kata::run_tx(&mut *tx, ctx.tenant, baseline_run_id)
+        .await
+        .map_err(|error| kata_error(error, ACTION))?;
+    if baseline.version_id != version_id {
+        return Err(kata_error(
+            KataStoreError::InstrumentMismatch {
+                run_id: baseline_run_id,
+                expected: version_id,
+                actual: baseline.version_id,
+            },
+            ACTION,
+        ));
+    }
+    if never_completes(&baseline.status) {
+        return Err(ActionError::new(
+            409,
+            "run_not_complete",
+            format!(
+                "{ACTION}: run {baseline_run_id} is {} and never completes; name another \
+                 baseline run",
+                baseline.status
+            ),
+        ));
+    }
+    store::kata::lock_runs_of_eval_tx(&mut *tx, ctx.tenant, instrument.eval_id)
+        .await
+        .map_err(|error| kata_error(error, ACTION))?;
+    let candidate_variant = candidate.as_str();
+    if let Some(run) =
+        store::eval::find_run_tx(&mut *tx, ctx.tenant, instrument.eval_id, &candidate_variant)
+            .await
+            .map_err(|error| crate::eval::eval_error(error, ACTION))?
+    {
+        return Err(ActionError::new(
+            409,
+            "candidate_label_used",
+            format!(
+                "{ACTION}: run {} already has the label `{candidate_variant}`, and a hypothesis \
+                 comes before the candidate's scores. Name a label no run of this eval has used, \
+                 and start the candidate under it afterwards",
+                run.id
+            ),
+        ));
+    }
+    Ok(Experiment {
+        baseline_run_id,
+        candidate_variant,
+        metric_key: instrument.metric_key,
+    })
 }
 
 /// Get to Solution: record the candidate change, after the pre-registration.
@@ -1678,23 +1824,62 @@ async fn kata_measure(
         ));
     }
 
+    let Some(experiment) = store::kata::experiment_tx(&mut *tx, ctx.tenant, kata.id)
+        .await
+        .map_err(|error| kata_error(error, "kata.measure"))?
+    else {
+        return Err(ActionError::new(
+            409,
+            "experiment_not_pinned",
+            format!(
+                "kata.measure: the hypothesis of kata {} pinned no baseline run, candidate label \
+                 and metric, so nothing shows that they were chosen before the scores were known. \
+                 Close this kata and open another",
+                kata.id
+            ),
+        ));
+    };
     let instrument = store::kata::instrument_tx(
         &mut *tx,
         ctx.tenant,
         version_id,
-        input.metric_key.as_deref(),
+        Some(&experiment.metric_key),
     )
     .await
     .map_err(|error| kata_error(error, "kata.measure"))?;
+    let candidate = store::kata::run_tx(&mut *tx, ctx.tenant, input.candidate_run_id)
+        .await
+        .map_err(|error| kata_error(error, "kata.measure"))?;
+    let baseline = store::kata::run_tx(&mut *tx, ctx.tenant, input.baseline_run_id)
+        .await
+        .map_err(|error| kata_error(error, "kata.measure"))?;
+    if input.baseline_run_id != experiment.baseline_run_id
+        || candidate.variant != experiment.candidate_variant
+        || input
+            .metric_key
+            .as_ref()
+            .is_some_and(|key| *key != experiment.metric_key)
+    {
+        return Err(ActionError::new(
+            409,
+            "experiment_mismatch",
+            format!(
+                "kata.measure: the hypothesis pinned baseline run {}, a candidate run labelled \
+                 `{}` and the metric `{}`, and this kata is measured by nothing else. If a pinned \
+                 run is of no use, close this kata and open another",
+                experiment.baseline_run_id, experiment.candidate_variant, experiment.metric_key
+            ),
+        ));
+    }
 
     let instrument_digest =
         store::eval::version_digest_tx(&mut *tx, ctx.tenant, instrument.version_id)
             .await
             .map_err(|error| crate::eval::eval_error(error, "kata.measure"))?;
-    for run_id in [input.candidate_run_id, input.baseline_run_id] {
-        let run = store::kata::run_tx(&mut *tx, ctx.tenant, run_id)
-            .await
-            .map_err(|error| kata_error(error, "kata.measure"))?;
+    for (run_id, run) in [
+        (input.candidate_run_id, candidate),
+        (input.baseline_run_id, baseline),
+    ] {
         if run.status != "complete" {
             return Err(kata_error(
                 KataStoreError::RunNotComplete {
@@ -1725,11 +1910,12 @@ async fn kata_measure(
                 "instrument_changed",
                 format!(
                     "kata.measure: eval version {} changed after run {run_id} was created, so the \
-                     run's numbers belong to another instrument. Restore the edited content, \
-                     or approve both sign-offs again and start the baseline and the candidate \
-                     under variant labels no run has used (`v<N>`): a used label resumes its old \
-                     run. With a case added or deleted no run can start on this version: delete \
-                     the added case, or close this kata and open another on a new eval version",
+                     run's numbers belong to another instrument. Restore the edited content or \
+                     delete the added case. Otherwise close this kata and open another: after an \
+                     edit, approve both sign-offs again and start its baseline under a variant \
+                     label no run has used (`v<N>`), because a used label resumes its old run; \
+                     after an added or deleted case no run can start on this version, so open it \
+                     on a new eval version",
                     instrument.version_id
                 ),
             ));

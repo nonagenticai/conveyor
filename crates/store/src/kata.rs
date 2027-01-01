@@ -17,6 +17,7 @@
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::kata::{CaseScore, Get, HELD_OUT_SPLIT};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -212,6 +213,8 @@ pub struct Instrument {
     pub metric_key: String,
     /// `higher | lower`.
     pub better: String,
+    /// `programmatic | pairwise | rubric | human | none`.
+    pub grader_kind: String,
     /// The locked held-out split digest, copied onto the kata at open as the baseline's split.
     pub split_sha256: String,
 }
@@ -220,9 +223,21 @@ pub struct Instrument {
 #[derive(Clone, Debug)]
 pub struct RunPin {
     pub version_id: Uuid,
+    /// The label the run was started under.
+    pub variant: String,
     pub status: String,
     /// The instrument as it stood when the run was created; `None` on a run without the record.
     pub instrument_digest: Option<String>,
+}
+
+/// What a hypothesis on an eval version pins, kept in the hypothesis Get's content: that row is
+/// written once, so neither side nor the metric can be chosen after the scores are known.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Experiment {
+    pub baseline_run_id: Uuid,
+    /// The label the candidate run is started under. No run had it at the hypothesis.
+    pub candidate_variant: String,
+    pub metric_key: String,
 }
 
 /// What the kata store can refuse.
@@ -592,8 +607,8 @@ pub async fn instrument_tx(
     let Some(split_sha256) = split_sha256 else {
         return Err(KataStoreError::InstrumentNotLocked(version_id));
     };
-    let metric: Option<(String, String)> = sqlx::query_as(
-        "SELECT key, better
+    let metric: Option<(String, String, String)> = sqlx::query_as(
+        "SELECT key, better, grader_kind
            FROM eval_metric
           WHERE tenant_id = $1 AND version_id = $2 AND role = 'quality'
             AND ($3::text IS NULL OR key = $3)
@@ -605,15 +620,17 @@ pub async fn instrument_tx(
     .bind(metric_key)
     .fetch_optional(&mut *conn)
     .await?;
-    let (metric_key, better) = metric.ok_or_else(|| KataStoreError::MetricMissing {
-        version_id,
-        key: metric_key.map(str::to_owned),
-    })?;
+    let (metric_key, better, grader_kind) =
+        metric.ok_or_else(|| KataStoreError::MetricMissing {
+            version_id,
+            key: metric_key.map(str::to_owned),
+        })?;
     Ok(Instrument {
         version_id,
         eval_id,
         metric_key,
         better,
+        grader_kind,
         split_sha256,
     })
 }
@@ -624,17 +641,19 @@ pub async fn run_tx(
     tenant: TenantId,
     run_id: Uuid,
 ) -> Result<RunPin, KataStoreError> {
-    let row: Option<(Uuid, String, Option<String>)> = sqlx::query_as(
-        "SELECT version_id, status, instrument_digest
+    let row: Option<(Uuid, String, String, Option<String>)> = sqlx::query_as(
+        "SELECT version_id, variant, status, instrument_digest
            FROM eval_run WHERE tenant_id = $1 AND id = $2",
     )
     .bind(tenant.as_uuid())
     .bind(run_id)
     .fetch_optional(&mut *conn)
     .await?;
-    let (version_id, status, instrument_digest) = row.ok_or(KataStoreError::RunMissing(run_id))?;
+    let (version_id, variant, status, instrument_digest) =
+        row.ok_or(KataStoreError::RunMissing(run_id))?;
     Ok(RunPin {
         version_id,
+        variant,
         status,
         instrument_digest,
     })
@@ -1048,6 +1067,42 @@ pub async fn adoption_of_tx(
     .fetch_optional(&mut *conn)
     .await?;
     Ok(row)
+}
+
+/// Keep runs from being added to an eval until this transaction ends.
+///
+/// A new run holds a key-share lock on its eval through the foreign key, so this waits for the
+/// runs that are being added now, and a read that follows sees them.
+pub async fn lock_runs_of_eval_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    eval_id: Uuid,
+) -> Result<(), KataStoreError> {
+    sqlx::query("SELECT 1 FROM eval WHERE tenant_id = $1 AND id = $2 FOR UPDATE")
+        .bind(tenant.as_uuid())
+        .bind(eval_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(())
+}
+
+/// The experiment the hypothesis Get pinned; `None` on a hypothesis recorded before it did.
+pub async fn experiment_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    kata_id: Uuid,
+) -> Result<Option<Experiment>, KataStoreError> {
+    let pinned: Option<Option<Value>> = sqlx::query_scalar(
+        "SELECT content -> 'experiment' FROM kata_get
+          WHERE tenant_id = $1 AND kata_id = $2 AND get_key = 'hypothesis'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(kata_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(pinned
+        .flatten()
+        .and_then(|value| serde_json::from_value(value).ok()))
 }
 
 /// The candidate reference recorded by the solution Get.
