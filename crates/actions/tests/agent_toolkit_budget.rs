@@ -102,7 +102,7 @@ fn projected_own_actions(actions: &[String]) -> Vec<Value> {
             let spec = registry()
                 .get(name)
                 .unwrap_or_else(|| panic!("the action {name} is registered"));
-            projected_tool(spec.name, spec.name, &spec.input_schema())
+            projected_tool(spec.name.as_ref(), spec.name.as_ref(), &spec.input_schema())
         })
         .collect()
 }
