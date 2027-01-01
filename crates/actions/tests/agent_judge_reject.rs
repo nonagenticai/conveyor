@@ -532,12 +532,12 @@ fn agent_output(answer: &str, calls: &[(&str, bool)]) -> Value {
     json!({"output": answer, "turns": 2, "tool_calls": calls})
 }
 
-/// The verdict of a step that was accepted only because it had already written says so, names the
-/// `cause`, and carries no score.
+/// The verdict of a step that was accepted only because it may already have written says so, names
+/// the `cause`, and carries no score.
 fn assert_withheld(verdict: &Value, cause: &str) {
     let reason = verdict["reason"].as_str().expect("a reason");
     assert!(
-        reason.contains("already wrote something") && reason.contains(cause),
+        reason.contains("may already have written something") && reason.contains(cause),
         "{reason}"
     );
     let withheld = verdict["raw"]["rejection_withheld"]

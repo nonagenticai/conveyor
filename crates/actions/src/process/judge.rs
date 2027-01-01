@@ -432,7 +432,8 @@ pub fn attempt_wrote(calls: &[conveyor_store::actions::AttemptToolCall]) -> bool
         .any(|call| recorded_effect(call) != RecordedEffect::DidNotWrite)
 }
 
-/// The accept of a step that is not rejected only because it already wrote something (#4594).
+/// The accept of a step that is not rejected only because it may already have written something
+/// (#4594).
 ///
 /// `cause` is why it would have been rejected. `raw.rejection_withheld` is on no other verdict, so
 /// these steps can be searched for. There is no score: the step did not pass the rule in full.
@@ -441,8 +442,8 @@ pub fn withheld_rejection(rule: CheckerRule, cause: &str) -> Verdict {
         accepted: true,
         score: None,
         reason: format!(
-            "accepted only because the step already wrote something; the rejection was withheld: \
-             {cause}"
+            "accepted only because the step may already have written something; the rejection was \
+             withheld: {cause}"
         ),
         raw: json!({"rule": rule.as_str(), "accepted": true, "rejection_withheld": cause}),
     }
@@ -455,7 +456,7 @@ pub fn withheld_rejection(rule: CheckerRule, cause: &str) -> Verdict {
 /// `tools_accepted` also rejects an answer given after the last tool call was refused or failed;
 /// an earlier error the agent recovered from does not count.
 ///
-/// A reject reruns the whole step, so a step that already wrote is never rejected here: its
+/// A reject reruns the whole step, so a step that may have written is never rejected here: its
 /// rerun would repeat the write, or be refused for it and lose the work that did succeed. It is
 /// accepted with [`withheld_rejection`]. The output lists the agent's last pass only, so the
 /// executor also asks [`attempt_wrote`].

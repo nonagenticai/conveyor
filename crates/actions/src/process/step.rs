@@ -2676,7 +2676,8 @@ async fn settle(
     .await
 }
 
-/// The checker's verdict on an agent step, which never rejects an attempt that wrote (#4594).
+/// The checker's verdict on an agent step, which never rejects an attempt that may have written
+/// (#4594).
 ///
 /// A 5xx reruns the agent inside one attempt and the output lists the last pass only, so a write
 /// in an earlier pass is read from the attempt's own records before a reject may rerun the step.
