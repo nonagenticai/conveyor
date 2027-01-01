@@ -965,15 +965,27 @@ async fn the_starter_of_a_delivery_run_does_not_approve_its_merge() {
     assert_eq!(status, 200, "it delivered another pull request: {merged}");
     assert_eq!(f.stub.take_writes().len(), 1);
 
-    sqlx::query("UPDATE approval SET meta = '{\"pr_number\": 7}' WHERE id = $1")
-        .bind(review)
-        .execute(&f.pg.super_pool)
-        .await
-        .expect("make it a run of this pull request");
-    f.expect_protected(
-        &f.merge_as(ALICE, Some(HEAD)).await,
-        &[PROTECTED_FILE, "started a delivery run"],
-    );
+    // A run delivers this pull request once it opened it, and once one of its gates names it.
+    for statement in [
+        "INSERT INTO run_step (tenant_id, run_id, position, attempt, action, status, input, output)
+         SELECT tenant_id, run_id, 6, 1, 'github.pulls_create', 'succeeded', '{}', '{\"number\": 7}'
+           FROM approval WHERE id = $1",
+        "WITH opened AS (
+             UPDATE run_step SET output = '{\"number\": 8}'
+              WHERE run_id = (SELECT run_id FROM approval WHERE id = $1)
+         )
+         UPDATE approval SET meta = '{\"pr_number\": 7}' WHERE id = $1",
+    ] {
+        sqlx::query(statement)
+            .bind(review)
+            .execute(&f.pg.super_pool)
+            .await
+            .expect("make it a run of this pull request");
+        f.expect_protected(
+            &f.merge_as(ALICE, Some(HEAD)).await,
+            &[PROTECTED_FILE, "started a delivery run"],
+        );
+    }
 
     // The one person of a tenant that allows it by its policy decides the gate of their own run.
     let gate = f.request_approval(&target(HEAD)).await;
@@ -998,8 +1010,31 @@ async fn the_starter_of_a_delivery_run_does_not_approve_its_merge() {
     assert_eq!(status, 200, "the stored policy admits it: {merged}");
     assert_eq!(f.stub.take_writes().len(), 1);
 
+    // It admits that person only, not somebody else who decided the same gate.
     let carol = f.carol().await;
-    f.approve_as(carol, &target(HEAD)).await;
+    sqlx::query(
+        "WITH second AS (
+             INSERT INTO approval_decision
+                 (tenant_id, approval_id, approver_id, decision, decided_by_kind)
+             SELECT $1, $2, id, 'approve', 'human' FROM app_user WHERE oidc_subject = $3
+             RETURNING approver_id
+         )
+         UPDATE run SET started_by = second.approver_id FROM second
+          WHERE run.id = (SELECT run_id FROM approval WHERE id = $4)",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(gate)
+    .bind(carol)
+    .bind(review)
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("write the second decision");
+    f.expect_protected(
+        &f.merge_as(ALICE, Some(HEAD)).await,
+        &[PROTECTED_FILE, "started a delivery run"],
+    );
+
+    f.approve_as(support::REVIEWER, &target(HEAD)).await;
     let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
     assert_eq!(status, 200, "somebody else approved it: {merged}");
 }
