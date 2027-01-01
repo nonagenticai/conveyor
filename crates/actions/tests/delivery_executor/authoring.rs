@@ -798,6 +798,31 @@ impl Author {
         assert_eq!(changed.rows_affected(), 1);
     }
 
+    /// Add `count` scenarios of about 400 characters to the package's feature.
+    async fn package_grows(&self, count: usize) {
+        let scenarios: String = (0..count)
+            .map(|n| {
+                format!(
+                    "\n  @verify=LONG.{n}\n  Scenario: the \"total\" of invoice {n} is right\n    \
+                     Given an invoice with three lines, two tax rates and a discount that holds \
+                     for the second line only, entered by a person who may not approve it\n    \
+                     When the invoice is sent and the customer pays a part of it\n    Then the \
+                     total, the tax per rate and the open amount are shown, the ledger has one \
+                     entry per line, and nothing else changed\n"
+                )
+            })
+            .collect();
+        let changed = sqlx::query(
+            "UPDATE work_package_spec SET feature = feature || $2 WHERE tenant_id = $1",
+        )
+        .bind(self.h.seeded.tenant_id)
+        .bind(scenarios)
+        .execute(&self.h.pg.super_pool)
+        .await
+        .expect("lengthen the package");
+        assert_eq!(changed.rows_affected(), 1);
+    }
+
     /// What the open pull request says now.
     fn pull_request_body(&self) -> String {
         let pull = self.h.stub.state.github.lock().expect("github");
@@ -1211,6 +1236,133 @@ async fn failing_tests_never_reach_the_written_state() {
     };
     a.h.execute(run).await.expect("run.execute");
     a.assert_stopped(run, "delivery_authoring_exhausted").await;
+}
+
+/// The most characters of messages and tools one model call may carry, and the part of them that a
+/// round's first call leaves for the work.
+const PROMPT_LIMIT: usize = 60_000;
+const WORK_ROOM: usize = 10_000;
+
+/// The characters of the messages and tools that were really sent.
+fn prompt_size(sent: &Value) -> usize {
+    ["messages", "tools"]
+        .iter()
+        .flat_map(|member| sent[*member].as_array().into_iter().flatten())
+        .map(|part| part.to_string().chars().count())
+        .sum()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_first_prompt_of_a_long_package_leaves_room_for_the_work() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+    a.package_grows(33).await;
+    a.script([write("src/two.rs", "two\n"), done()]);
+    let run = a.start().await;
+    a.reaches_review(run).await;
+    let first = a.stub.world().prompts[0].clone();
+    let tools = first["tools"].as_array().expect("the tools").len();
+    assert_eq!(tools, 6, "the real coding tools");
+    assert!(first["messages"].to_string().contains("LONG.32"));
+    let size = prompt_size(&first);
+    let tools = json!({"tools": first["tools"]});
+    println!("first prompt: {size}, its tools: {}", prompt_size(&tools));
+    assert!(size <= PROMPT_LIMIT - WORK_ROOM, "{size}");
+}
+
+/// @verify=AUTHOR.34
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_last_round_of_a_long_package_fits_and_keeps_what_matters() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+    a.package_grows(33).await;
+    let noise = |lines: usize| "   Compiling \"some\\crate\" v0.1.0\n".repeat(lines);
+    // The first version is red at GitHub, with a long log.
+    a.h.stub
+        .set_checks(HEAD_SHA, vec![required("completed", Some("failure"))]);
+    a.stub.world().log = format!(
+        "{}error: first of the log\n{}error: last of the log\n",
+        noise(200),
+        "error: \"one\\more\"\n".repeat(400)
+    );
+    a.script([write("src/two.rs", "wrong\n"), done()]);
+    let first = a.start().await;
+    a.h.execute(first).await.expect("run.execute");
+    let second = a.rework(first).await;
+
+    // The rework asks a question, and all three of its rounds fail with long reports.
+    for kind in ["lint", "test", "analyze"] {
+        a.verdicts(kind, &["failed"; 3]);
+        let tail = format!(
+            "{}error: first of {kind}\n{}error: last of {kind}",
+            noise(60),
+            noise(300)
+        );
+        let report = json!({"checks": [{"name": kind, "status": "failed", "output_tail": tail}]});
+        a.stub.world().reports.insert(kind.to_owned(), report);
+    }
+    a.script([question("Which rate comes first?")]);
+    for round in 0..3 {
+        a.script([
+            write("src/two.rs", &format!("still wrong {round}\n")),
+            done(),
+        ]);
+    }
+    a.h.execute(second).await.expect("run.execute");
+    let answer = "The \"low\" rate comes first. ".repeat(70);
+    a.answer(second, &answer).await.expect("the answer");
+    a.h.execute(second).await.expect("run.execute");
+    let (_, class) = a.h.run_row(second).await;
+    let message = a.h.run_message(second).await;
+    assert_eq!(
+        class.as_deref(),
+        Some("delivery_authoring_exhausted"),
+        "{message:?}"
+    );
+
+    let prompts = a.stub.world().prompts.clone();
+    assert_eq!(prompts.len(), 2 + 1 + 6, "no round ended early");
+    for sent in &prompts {
+        let size = prompt_size(sent);
+        println!("prompt: {size}");
+        assert!(size <= PROMPT_LIMIT, "{size}");
+    }
+    let last = &prompts[prompts.len() - 2];
+    let size = prompt_size(last);
+    assert!(size <= PROMPT_LIMIT - WORK_ROOM, "{size}");
+    let text = last["messages"].to_string();
+    for needed in [
+        "LONG.32",
+        " rate comes first. The",
+        "error: first of the log",
+        "error: last of the log",
+        "error: first of lint",
+        "error: last of lint",
+        "error: first of test",
+        "error: last of test",
+        "error: first of analyze",
+        "error: last of analyze",
+        "left out here",
+    ] {
+        assert!(text.contains(needed), "{needed} is not in the last round");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_package_that_does_not_fit_stops_before_the_first_paid_call() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+    a.package_grows(150).await;
+    a.script([write("src/two.rs", "two\n"), done()]);
+    let run = a.start().await;
+    a.h.execute(run).await.expect("run.execute");
+    a.assert_stopped(run, "delivery_prompt_too_long").await;
+    assert!(a.stub.world().prompts.is_empty(), "no model call");
+    let message = a.h.run_message(run).await.expect("the reason");
+    assert!(message.contains("split the work package"), "{message}");
 }
 
 /// @verify=AUTHOR.3

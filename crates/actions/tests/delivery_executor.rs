@@ -101,10 +101,34 @@ struct GithubState {
     merged: bool,
     /// While set, the pull list still shows a merged pull request as open.
     merge_unlisted: bool,
+    /// While set, the pull request itself still shows as open after its merge.
+    merge_unseen: bool,
     /// Open the next pull request, or do the next merge, and drop the connection without an answer.
     lose_answer: bool,
     /// The check runs by commit sha.
     checks: BTreeMap<String, Vec<Value>>,
+}
+
+impl GithubState {
+    /// Pull request 42 as GitHub shows it, `merged` or still open.
+    fn pull(&self, merged: bool) -> Option<Value> {
+        if let Some(existing) = &self.existing_pull {
+            return Some(existing.clone());
+        }
+        let opened = self.opened.as_ref()?;
+        Some(json!({
+            "id": 4200,
+            "number": 42,
+            "title": opened["title"],
+            "body": opened["body"],
+            "state": if merged { "closed" } else { "open" },
+            "head": {"ref": opened["head"], "sha": self.head_sha},
+            "base": {"ref": opened["base"]},
+            "merged_at": merged.then_some("2026-12-28T12:00:00Z"),
+            "merge_commit_sha": merged.then_some(MERGE_SHA),
+            "html_url": "https://github.com/nonagenticai/conveyor/pull/42",
+        }))
+    }
 }
 
 /// One check run of pull request 42.
@@ -328,30 +352,20 @@ async fn github_rest(
     let answer = match rest.split('/').collect::<Vec<_>>().as_slice() {
         ["issues"] => json!([]),
         ["branches"] => json!([{"name": "main", "commit": {"sha": OTHER_SHA}}]),
-        ["pulls"] => {
-            if let Some(existing) = &state.existing_pull {
-                json!([existing])
-            } else {
-                match &state.opened {
-                    None => json!([]),
-                    Some(opened) => {
-                        let merged = state.merged && !state.merge_unlisted;
-                        json!([{
-                            "id": 4200,
-                            "number": 42,
-                            "title": opened["title"],
-                            "body": opened["body"],
-                            "state": if merged { "closed" } else { "open" },
-                            "head": {"ref": opened["head"], "sha": state.head_sha},
-                            "base": {"ref": opened["base"]},
-                            "merged_at": merged.then_some("2026-12-28T12:00:00Z"),
-                            "merge_commit_sha": merged.then_some(MERGE_SHA),
-                            "html_url": "https://github.com/nonagenticai/conveyor/pull/42",
-                        }])
-                    }
-                }
+        ["pulls"] => json!(state.pull(state.merged && !state.merge_unlisted).as_slice()),
+        ["pulls", "42"] => match state.pull(state.merged && !state.merge_unseen) {
+            Some(mut pull) => {
+                // Only the pull request itself says whether it is merged; the list has the time.
+                pull["merged"] = json!(!pull["merged_at"].is_null());
+                pull
             }
-        }
+            None => {
+                return (
+                    axum::http::StatusCode::NOT_FOUND,
+                    axum::Json(json!({"message": "Not Found"})),
+                );
+            }
+        },
         ["commits", sha, "check-runs"] => {
             let runs = state.checks.get(*sha).cloned().unwrap_or_default();
             json!({"total_count": runs.len(), "check_runs": runs})
@@ -390,6 +404,7 @@ impl DeliveryStub {
                 head_sha: HEAD_SHA.to_owned(),
                 merged: false,
                 merge_unlisted: false,
+                merge_unseen: false,
                 lose_answer: false,
                 checks: BTreeMap::from([(
                     HEAD_SHA.to_owned(),
@@ -2089,6 +2104,95 @@ async fn only_a_merge_of_the_approved_head_with_green_checks_is_taken_over() {
             "{says}: no merge is recorded"
         );
     }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pull_request_with_another_base_is_neither_merged_nor_taken_over() {
+    let _serial = SERIAL.lock().await;
+    for (state, merged_at, merge_sha, says) in [
+        (
+            "closed",
+            Some("2026-12-28T12:00:00Z"),
+            Some(MERGE_SHA),
+            "was merged into main",
+        ),
+        ("open", None, None, "now asks for a merge into main"),
+    ] {
+        let h = fixture().await;
+        let run = ready_to_merge(&h).await;
+        let lane = format!("wp/{}-1d8b9fcb-delivery", h.project_key);
+        h.stub.github(|github| {
+            github.existing_pull = Some(json!({
+                "id": 4200,
+                "number": 42,
+                "title": "existing",
+                "body": "existing body",
+                "state": state,
+                "head": {"ref": lane, "sha": HEAD_SHA},
+                "base": {"ref": "main"},
+                "merged_at": merged_at,
+                "merge_commit_sha": merge_sha,
+                "html_url": "https://github.com/nonagenticai/conveyor/pull/42",
+            }));
+        });
+        h.execute(run).await.expect("run.execute");
+        let (status, class) = h.run_row(run).await;
+        let message = h.run_message(run).await;
+        assert_eq!(
+            (status.as_str(), class.as_deref()),
+            ("failed", Some("delivery_merge_refused")),
+            "{says}: {message:?}"
+        );
+        assert!(message.expect("the refusal detail").contains(says));
+        assert_eq!(h.stub.github_ops("pulls_merge"), 0, "{says}");
+        assert_eq!(
+            h.development_steps().await,
+            ["branch", "pull_request", "ci"],
+            "{says}: no merge is recorded"
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_lost_merge_answer_is_found_while_github_still_shows_the_pull_request_as_open() {
+    let _serial = SERIAL.lock().await;
+    // The list is behind, the pull request itself is not.
+    let h = fixture().await;
+    let run = ready_to_merge(&h).await;
+    h.stub.github(|github| {
+        github.lose_answer = true;
+        github.merge_unlisted = true;
+    });
+    h.execute(run).await.expect_err("the answer was lost");
+    h.expect_deferred(run, "as merged yet").await;
+    assert_eq!(h.stub.github_ops("pulls_merge"), 1, "no second merge");
+    h.stub.github(|github| github.merge_unlisted = false);
+    h.execute(run).await.expect("run.execute");
+    assert_eq!(h.run_row(run).await.0, "succeeded");
+
+    // Both are behind: GitHub refuses the second merge, and the run waits instead of ending.
+    let h = fixture().await;
+    let run = ready_to_merge(&h).await;
+    h.stub.github(|github| {
+        github.lose_answer = true;
+        github.merge_unlisted = true;
+        github.merge_unseen = true;
+    });
+    h.execute(run).await.expect_err("the answer was lost");
+    h.expect_deferred(run, "an earlier merge may have been carried out")
+        .await;
+    h.expect_deferred(run, "an earlier merge may have been carried out")
+        .await;
+    h.stub.github(|github| {
+        github.merge_unlisted = false;
+        github.merge_unseen = false;
+    });
+    h.execute(run).await.expect("run.execute");
+    let message = h.run_message(run).await;
+    assert_eq!(h.run_row(run).await.0, "succeeded", "{message:?}");
+    let merge = h.evidence("merge").await;
+    assert_eq!(merge["github_fact"]["merge_sha"], json!(MERGE_SHA));
+    assert_eq!(h.steps(run).await.len(), 14, "one row per step");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
