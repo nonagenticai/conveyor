@@ -25,6 +25,13 @@ static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 const ALICE: &str = "dev:alice";
 const GATE: &str = "dev.protected_paths";
+/// The policy row that names the owner, who alone approves a change to the database.
+const DATABASE_RULE: &str = "dev.protected_paths.database";
+/// An agent account, as the approver or as somebody else.
+const AGENT: &str = "dev:approver-agent";
+const PROTECTED_FILE: &str = "docs/plans/a.md";
+/// The points of the fixed list an agent approves under.
+const POINTS: [&str; 5] = ["checks", "tests", "review", "independence", "undo"];
 const SITE: &str = "acme/site";
 const HEAD: &str = "1111111111111111111111111111111111111111";
 const NEXT_HEAD: &str = "2222222222222222222222222222222222222222";
@@ -57,6 +64,10 @@ pub(crate) struct GithubState {
     pub(crate) opener: String,
     /// The status of the commit list read.
     pub(crate) commits_status: u16,
+    /// The name and the conclusion of each completed check run on the head.
+    pub(crate) checks: Vec<(String, String)>,
+    /// The status of the check runs read.
+    pub(crate) checks_status: u16,
     /// How many GitHub reads were made.
     pub(crate) reads: usize,
     /// Every write that left the server: its method and path, and its body.
@@ -154,6 +165,28 @@ async fn answer(
                 .collect();
             (state.commits_status, Value::Array(rows))
         }
+        ["repos", _, _, "commits", sha, "check-runs"] => {
+            let runs: Vec<Value> = state
+                .checks
+                .iter()
+                .filter(|_| *sha == state.head)
+                .enumerate()
+                .map(|(id, (name, conclusion))| {
+                    json!({
+                        "id": id,
+                        "name": name,
+                        "status": "completed",
+                        "conclusion": conclusion,
+                        "head_sha": state.head,
+                        "pull_requests": [],
+                    })
+                })
+                .collect();
+            (
+                state.checks_status,
+                json!({"total_count": runs.len(), "check_runs": runs}),
+            )
+        }
         ["users", "opener%5Bbot%5D"] => (
             200,
             json!({"login": "Opener[bot]", "email": Some(&state.opener).filter(|email| !email.is_empty())}),
@@ -205,6 +238,8 @@ impl GithubStub {
             commits: vec![("lane@dev.invalid".to_owned(), "a change".to_owned())],
             opener: String::new(),
             commits_status: 200,
+            checks: Vec::new(),
+            checks_status: 200,
             reads: 0,
             writes: Vec::new(),
         }));
@@ -275,10 +310,47 @@ pub(crate) async fn protect(pg: &support::Pg, tenant: TenantId, slug: &str, prot
     .await
     .expect("the repository gate set");
     tx.commit().await.expect("commit");
+    register_owner(pg, tenant, support::REVIEWER).await;
+}
+
+/// Register the account of `login` under `rule`, as `registrar` would.
+async fn register(
+    pg: &support::Pg,
+    tenant: TenantId,
+    rule: &str,
+    kind: &str,
+    login: &str,
+    registrar: &str,
+) {
+    sqlx::query(
+        "INSERT INTO approval_policy
+             (tenant_id, action, approval, self_approval, approver_kind, conditions, updated_by)
+         SELECT $1, $2, 'required', 'forbidden', $3,
+                jsonb_build_object('accounts', jsonb_build_array(u.id::text)), r.id
+           FROM app_user u, app_user r
+          WHERE u.oidc_subject = $4 AND r.oidc_subject = $5
+         ON CONFLICT (tenant_id, action) DO UPDATE
+            SET approver_kind = excluded.approver_kind, conditions = excluded.conditions,
+                updated_by = excluded.updated_by",
+    )
+    .bind(tenant.as_uuid())
+    .bind(rule)
+    .bind(kind)
+    .bind(login)
+    .bind(registrar)
+    .execute(&pg.super_pool)
+    .await
+    .expect("register the account");
+}
+
+/// Register `login` as the owner, who alone approves a change to the database.
+pub(crate) async fn register_owner(pg: &support::Pg, tenant: TenantId, login: &str) {
+    register(pg, tenant, DATABASE_RULE, "human", login, login).await;
 }
 
 /// Replace the protected paths of every gate set of the tenant.
 pub(crate) async fn set_protected(pg: &support::Pg, tenant: TenantId, protected: Value) {
+    register_owner(pg, tenant, support::REVIEWER).await;
     let changed = sqlx::query("UPDATE dev_gate_set SET protected_paths = $2 WHERE tenant_id = $1")
         .bind(tenant.as_uuid())
         .bind(protected)
@@ -447,6 +519,163 @@ impl Fixture {
             .await
             .expect("carol's membership");
         "dev:carol"
+    }
+
+    /// An agent account that is a member, not registered as the approver.
+    async fn agent(&self) -> Uuid {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO app_user (oidc_subject, email, display_name, kind)
+             VALUES ($1, 'approver-agent@dev.invalid', 'Approver agent', 'agent') RETURNING id",
+        )
+        .bind(AGENT)
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("insert the agent account");
+        sqlx::query("INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'admin')")
+            .bind(self.seeded.tenant_id)
+            .bind(id)
+            .execute(&self.pg.super_pool)
+            .await
+            .expect("the agent's membership");
+        id
+    }
+
+    /// The owner registers the agent account as the approver.
+    async fn register_agent(&self, registrar: &str) {
+        register(
+            &self.pg,
+            self.seeded.tenant,
+            GATE,
+            "agent",
+            AGENT,
+            registrar,
+        )
+        .await;
+    }
+
+    /// The agent approves with evidence for every point of the fixed list but `missing`.
+    async fn decide_as_agent(&self, approval_id: &str, missing: Option<&str>) -> (u16, Value) {
+        let points: serde_json::Map<String, Value> = POINTS
+            .iter()
+            .filter(|point| Some(**point) != missing)
+            .map(|point| {
+                let evidence = json!({"met": true, "evidence": format!("where {point} is shown")});
+                ((*point).to_owned(), evidence)
+            })
+            .collect();
+        self.call(
+            AGENT,
+            "approvals.decide",
+            json!({
+                "approval_id": approval_id,
+                "decision": "approve",
+                "item_decisions": {"checklist": "protected-paths/1", "points": points},
+            }),
+        )
+        .await
+    }
+
+    /// The gate's status and how many decisions it has.
+    async fn gate_state(&self, approval_id: &str) -> (String, i64) {
+        sqlx::query_as(
+            "SELECT status, (SELECT count(*) FROM approval_decision d WHERE d.approval_id = a.id)
+               FROM approval a WHERE id = $1",
+        )
+        .bind(Uuid::parse_str(approval_id).expect("an approval id"))
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("the gate")
+    }
+
+    /// The repository requires the check `checks`, and it concluded so on the head.
+    async fn required_check(&self, conclusion: &str) {
+        sqlx::query(
+            "UPDATE dev_gate_set SET required_checks = '[\"checks\"]' WHERE tenant_id = $1",
+        )
+        .bind(self.seeded.tenant_id)
+        .execute(&self.pg.super_pool)
+        .await
+        .expect("require a check");
+        self.stub
+            .set(|state| state.checks = vec![("checks".to_owned(), conclusion.to_owned())]);
+    }
+
+    /// A project `key` with a board to put its cards on: the project, board, list and card type.
+    async fn project(&self, key: &str, tranche: Option<Uuid>) -> [Uuid; 4] {
+        let mut tx = self.pg.super_pool.begin().await.expect("begin");
+        let project: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name, programme_id, tranche_id)
+             VALUES ($1, $2, 'Packages',
+                     (SELECT programme_id FROM programme_tranche WHERE id = $3), $3)
+             RETURNING id",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(key)
+        .bind(tranche)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the project");
+        let board: Uuid = sqlx::query_scalar(
+            "INSERT INTO board (tenant_id, project_id, name, position)
+             VALUES ($1, $2, 'Board', 0) RETURNING id",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(project)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the board");
+        let list: Uuid = sqlx::query_scalar(
+            "INSERT INTO list (tenant_id, board_id, name, position, kind)
+             VALUES ($1, $2, 'Active', 1024, 'active') RETURNING id",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(board)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the list");
+        let card_type: Uuid = sqlx::query_scalar(
+            "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'package', 'Package')
+             ON CONFLICT (tenant_id, code) DO UPDATE SET label = excluded.label RETURNING id",
+        )
+        .bind(self.seeded.tenant_id)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the card type");
+        tx.commit().await.expect("commit");
+        [project, board, list, card_type]
+    }
+
+    /// A work package of `project` whose card has these people and delivers issue `issue`.
+    async fn package(
+        &self,
+        [project, board, list, card_type]: [Uuid; 4],
+        assignee: Option<Uuid>,
+        creator: Option<Uuid>,
+        issue: u64,
+    ) -> Uuid {
+        sqlx::query_scalar(
+            "WITH made AS (
+                 INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position,
+                                   assignee_id, created_by, meta)
+                 VALUES ($1, $3, $4, $5, 'Package', 1024, $6, $7,
+                         jsonb_build_object('issues', jsonb_build_array($8::bigint)))
+                 RETURNING id
+             )
+             INSERT INTO wbs_node (id, tenant_id, project_id, kind, title, card_id)
+             SELECT gen_random_uuid(), $1, $2, 'work_package', 'Package', id FROM made
+             RETURNING id",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(project)
+        .bind(board)
+        .bind(list)
+        .bind(card_type)
+        .bind(assignee)
+        .bind(creator)
+        .bind(i64::try_from(issue).expect("an issue number"))
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("insert the work package")
     }
 
     /// The imported external action `widgets.list`, with its credential sealed.
@@ -696,27 +925,82 @@ async fn own_and_rule_approvals_do_not_count() {
     f.deliver_as(reviewer).await;
     f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &named);
 
+    // The change is one to the database, so the independent person is the owner here.
     let carol = f.carol().await;
+    register_owner(&f.pg, f.seeded.tenant, carol).await;
     f.approve_as(carol, &target(HEAD)).await;
     let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
     assert_eq!(status, 200, "an independent approval counts: {merged}");
     assert_eq!(f.stub.take_writes().len(), 1);
 }
 
-/// @verify=PROTMERGE.21 — the account behind the approval is registered as a person (#4616).
+/// @verify=PROTMERGE.21 — the decision names the agent account, its kind and the list it was decided
+/// under, and it is never a person's.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_approval_by_an_agent_account_does_not_count() {
+async fn an_agent_decision_is_recorded_as_an_agents() {
     let _serial = SERIAL.lock().await;
-    let f = Fixture::new(vec![file("migrations/9.sql")]).await;
-    // The decision is stored as a person's; the account became an agent afterwards.
+    let f = Fixture::new(vec![file(PROTECTED_FILE)]).await;
+    // A decision that is stored as a person's does not count once its account is an agent's.
     f.approve_as(support::REVIEWER, &target(HEAD)).await;
     register_reviewer(&f.pg, "agent").await;
-    f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &["migrations/9.sql"]);
-
+    f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &[PROTECTED_FILE]);
     register_reviewer(&f.pg, "human").await;
     let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
     assert_eq!(status, 200, "a person's approval counts: {merged}");
     assert_eq!(f.stub.take_writes().len(), 1);
+
+    f.stub.set(|state| state.head = NEXT_HEAD.to_owned());
+    f.required_check("success").await;
+    f.deliver_as(f.seeded.user_id).await;
+    let agent = f.agent().await;
+    f.register_agent(support::REVIEWER).await;
+    let gate = f.request_approval(&target(NEXT_HEAD)).await;
+    let (status, decided) = f.decide_as_agent(&gate, None).await;
+    assert_eq!(status, 200, "{decided}");
+
+    // As it is shown.
+    let (status, listed) = f
+        .call(ALICE, "approvals.list", json!({"status": "approved"}))
+        .await;
+    assert_eq!(status, 200, "{listed}");
+    let shown = listed["items"]
+        .as_array()
+        .expect("the gates")
+        .iter()
+        .find(|row| row["id"] == json!(gate))
+        .unwrap_or_else(|| panic!("the gate is listed: {listed}"));
+    let decisions = shown["decisions"].as_array().expect("its decisions");
+    assert_eq!(decisions.len(), 1, "{shown}");
+    assert_eq!(decisions[0]["approver_id"], json!(agent.to_string()));
+    assert_eq!(decisions[0]["approver"], json!("Approver agent"));
+    assert_eq!(decisions[0]["decided_by_kind"], json!("agent"));
+    assert_eq!(
+        decisions[0]["via"]["checklist"],
+        json!("protected-paths/1"),
+        "{shown}"
+    );
+    // As it is stored.
+    let (kind, points): (String, Value) = sqlx::query_as(
+        "SELECT decided_by_kind, item_decisions->'points' FROM approval_decision
+          WHERE approval_id = $1",
+    )
+    .bind(Uuid::parse_str(&gate).expect("an approval id"))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("the stored decision");
+    assert_eq!(kind, "agent");
+    assert_eq!(points.as_object().map(serde_json::Map::len), Some(5));
+
+    // As it is used: as this agent's, so an account that becomes a person's does not lend it one.
+    let (status, merged) = f.merge_as(ALICE, Some(NEXT_HEAD)).await;
+    assert_eq!(status, 200, "the agent's approval counts: {merged}");
+    assert_eq!(f.stub.take_writes().len(), 1);
+    sqlx::query("UPDATE app_user SET kind = 'human' WHERE id = $1")
+        .bind(agent)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("change the account's kind");
+    f.expect_protected(&f.merge_as(ALICE, Some(NEXT_HEAD)).await, &[PROTECTED_FILE]);
 }
 
 /// @verify=PROTMERGE.10
@@ -1122,12 +1406,12 @@ async fn a_merge_without_a_checked_head_is_refused_by_name() {
     }
 }
 
-/// @verify=PROTMERGE.19 — a delegated decision is refused when it is made, so the gate stays open
-/// for a person instead of resolving without admitting the merge.
+/// @verify=PROTMERGE.19 — the agent account that the owner registered approves under the fixed list;
+/// every other machine decision is refused when it is made, so the gate stays open.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_delegated_decision_leaves_the_gate_open_for_a_person() {
+async fn the_registered_agent_approver_counts_under_the_checklist() {
     let _serial = SERIAL.lock().await;
-    let f = Fixture::new(vec![file("migrations/9.sql")]).await;
+    let f = Fixture::new(vec![file(PROTECTED_FILE)]).await;
     // A published decision document: the delegation other gates accept a rule's decision under.
     let delegation: Uuid = sqlx::query_scalar(
         "WITH definition AS (
@@ -1157,21 +1441,237 @@ async fn a_delegated_decision_leaves_the_gate_open_for_a_person() {
         .await;
     assert_eq!(status, 403, "{refused}");
     assert_eq!(refused["type"], json!("human_only_gate"), "{refused}");
-    let (state, decisions): (String, i64) = sqlx::query_as(
-        "SELECT status, (SELECT count(*) FROM approval_decision d WHERE d.approval_id = a.id)
-           FROM approval a WHERE id = $1",
-    )
-    .bind(Uuid::parse_str(&gate).expect("an approval id"))
-    .fetch_one(&f.pg.super_pool)
-    .await
-    .expect("the gate");
-    assert_eq!((state.as_str(), decisions), ("pending", 0));
-    f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &["migrations/9.sql"]);
+    let pending = ("pending".to_owned(), 0);
+    assert_eq!(f.gate_state(&gate).await, pending);
+    f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &[PROTECTED_FILE]);
 
-    let (status, decided) = f.decide(support::REVIEWER, &gate).await;
+    // An agent account decides nothing until the owner registered it, whatever evidence it has.
+    f.agent().await;
+    let (status, refused) = f.decide_as_agent(&gate, None).await;
+    assert_eq!(status, 403, "{refused}");
+    assert_eq!(refused["type"], json!("human_only_gate"), "{refused}");
+    f.register_agent(ALICE).await;
+    let (status, refused) = f.decide_as_agent(&gate, None).await;
+    assert_eq!(status, 403, "only the owner registers it: {refused}");
+    assert_eq!(f.gate_state(&gate).await, pending);
+
+    // No meeting decides this gate either.
+    let mut tx = store::begin_scoped(&f.pg.owner, f.seeded.tenant)
+        .await
+        .expect("scope");
+    let met = store::approval::record_meeting_decisions_tx(
+        &mut tx,
+        f.seeded.tenant,
+        Uuid::parse_str(&gate).expect("an approval id"),
+        &[],
+        true,
+    )
+    .await;
+    let _ = tx.rollback().await;
+    assert!(
+        matches!(
+            met,
+            Err(store::ApprovalStoreError::DevelopmentGateMeetingUnsupported)
+        ),
+        "{met:?}"
+    );
+
+    // With one point missing its approval is refused; with all of them it is stored.
+    f.register_agent(support::REVIEWER).await;
+    for missing in POINTS {
+        let (status, refused) = f.decide_as_agent(&gate, Some(missing)).await;
+        assert_eq!(status, 422, "{missing}: {refused}");
+        assert_eq!(refused["type"], json!("approver_evidence_incomplete"));
+        let detail = refused["detail"].as_str().expect("detail");
+        assert!(detail.contains(missing), "{detail}");
+        assert_eq!(f.gate_state(&gate).await, pending, "{missing}");
+    }
+    let (status, decided) = f.decide_as_agent(&gate, None).await;
     assert_eq!(status, 200, "{decided}");
+
+    // The merge reads for itself who built the change and whether its checks are green.
+    let waits = async |reason: &str| {
+        f.expect_protected(
+            &f.merge_as(ALICE, Some(HEAD)).await,
+            &[PROTECTED_FILE, reason],
+        );
+    };
+    waits("no builder").await;
+    f.deliver_as(f.seeded.user_id).await;
+    waits("required checks").await;
+    f.required_check("failure").await;
+    waits("required checks").await;
+    f.stub.set(|state| state.checks.clear());
+    waits("required checks").await;
+    f.required_check("success").await;
+    f.stub.set(|state| state.checks_status = 403);
+    waits("required checks").await;
+    f.stub.set(|state| state.checks_status = 200);
     let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
     assert_eq!(status, 200, "{merged}");
+    assert_eq!(f.stub.take_writes().len(), 1);
+
+    // It starts no merge it approved, and it counts only while it is registered.
+    f.expect_protected(&f.merge_as(AGENT, Some(HEAD)).await, &[PROTECTED_FILE]);
+    sqlx::query("DELETE FROM approval_policy WHERE tenant_id = $1 AND action = $2")
+        .bind(f.seeded.tenant_id)
+        .bind(GATE)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("withdraw the registration");
+    waits("the agent account the owner registered").await;
+
+    // A person's approval counts as before.
+    f.approve_as(support::REVIEWER, &target(HEAD)).await;
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "{merged}");
+}
+
+/// @verify=PROTMERGE.19 — a change to the database waits for the registered owner, wherever in the
+/// pull request it is.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_database_change_needs_the_registered_owner() {
+    let _serial = SERIAL.lock().await;
+    let both = vec![file(PROTECTED_FILE), file("crates/store/Migrations/9.txt")];
+    let f = Fixture::new(both).await;
+    f.required_check("success").await;
+    f.deliver_as(f.seeded.user_id).await;
+    f.agent().await;
+    f.register_agent(support::REVIEWER).await;
+    let named = [PROTECTED_FILE, "database"];
+
+    let gate = f.request_approval(&target(HEAD)).await;
+    let (status, decided) = f.decide_as_agent(&gate, None).await;
+    assert_eq!(status, 200, "{decided}");
+    f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &named);
+    let carol = f.carol().await;
+    f.approve_as(carol, &target(HEAD)).await;
+    f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &named);
+
+    f.approve_as(support::REVIEWER, &target(HEAD)).await;
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "the owner approved it: {merged}");
+    assert_eq!(f.stub.take_writes().len(), 1);
+
+    // Without a registered owner nobody can approve it, and the refusal says so.
+    sqlx::query("DELETE FROM approval_policy WHERE tenant_id = $1 AND action = $2")
+        .bind(f.seeded.tenant_id)
+        .bind(DATABASE_RULE)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("remove the registration");
+    f.expect_protected(
+        &f.merge_as(ALICE, Some(HEAD)).await,
+        &["no owner is registered"],
+    );
+
+    // The same people approve a change that leaves the database alone.
+    f.stub.set(|state| state.files = vec![file(PROTECTED_FILE)]);
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "{merged}");
+}
+
+/// @verify=PROTMERGE.29 — a branch that delivers several work packages has the builders of all of
+/// them, and an independent approval still counts.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_builders_of_every_delivered_package_are_excluded() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file(PROTECTED_FILE)]).await;
+    let reviewer = Some(support::reviewer_id(&f.pg).await);
+    let other = Some(f.seeded.user_id);
+    let tranche: Uuid = sqlx::query_scalar(
+        "WITH made AS (INSERT INTO programme (tenant_id, name) VALUES ($1, 'P') RETURNING id)
+         INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
+         SELECT $1, id, 4, 'Tranche 4', 'authorised' FROM made RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert the tranche");
+    let first = f.project("PACK-A", Some(tranche)).await;
+    f.package(first, other, other, 70).await;
+    let assigned = f.package(first, reviewer, other, 77).await;
+    let second = f.project("PACK-B", None).await;
+    let created = f.package(second, other, reviewer, 78).await;
+    let third = f.project("PACK-C", None).await;
+    let theirs = f.package(third, other, other, 7).await;
+    f.approve_as(support::REVIEWER, &target(HEAD)).await;
+
+    let lane = |key: &str, package: Uuid| {
+        format!("wp/{key}-{}-a-slug", &package.simple().to_string()[..8])
+    };
+    for (head_ref, built) in [
+        (lane("PACK-A", assigned), true),
+        (lane("pack-b", created), true),
+        (lane("PACK-C", theirs), false),
+        ("project/PACK-A".to_owned(), true),
+        ("project/PACK-C".to_owned(), false),
+        ("tranche/4-delivery".to_owned(), true),
+        ("tranche/5-delivery".to_owned(), false),
+        ("issue/77-lane".to_owned(), true),
+        ("issue/7-lane".to_owned(), false),
+    ] {
+        f.stub.set(|state| state.head_ref = head_ref.clone());
+        let answer = f.merge_as(ALICE, Some(HEAD)).await;
+        if built {
+            f.expect_protected(&answer, &[PROTECTED_FILE, "a builder"]);
+        } else {
+            assert_eq!(answer.0, 200, "{head_ref}: {}", answer.1);
+            assert_eq!(f.stub.take_writes().len(), 1, "{head_ref}");
+        }
+    }
+}
+
+/// @verify=PROTMERGE.29 — a package that names no builder leaves the approval to a person.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_package_without_a_known_builder_needs_a_person() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file(PROTECTED_FILE)]).await;
+    f.required_check("success").await;
+    f.agent().await;
+    f.register_agent(support::REVIEWER).await;
+    f.stub
+        .set(|state| state.head_ref = "project/PACK".to_owned());
+    let project = f.project("PACK", None).await;
+    let builder = Some(f.seeded.user_id);
+    f.package(project, builder, builder, 7).await;
+    let gate = f.request_approval(&target(HEAD)).await;
+    let (status, decided) = f.decide_as_agent(&gate, None).await;
+    assert_eq!(status, 200, "{decided}");
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "every builder is known: {merged}");
+    assert_eq!(f.stub.take_writes().len(), 1);
+
+    // A card without people, and a package from before packages had to name a card.
+    let nobody = f.package(project, None, None, 8).await;
+    f.expect_protected(
+        &f.merge_as(ALICE, Some(HEAD)).await,
+        &[PROTECTED_FILE, "no builder"],
+    );
+    for statement in [
+        "ALTER TABLE wbs_node DROP CONSTRAINT wbs_node_work_package_card_required",
+        "UPDATE wbs_node SET card_id = NULL WHERE title = 'Package' AND card_id IN
+             (SELECT id FROM card WHERE created_by IS NULL)",
+    ] {
+        sqlx::query(statement)
+            .execute(&f.pg.super_pool)
+            .await
+            .expect("a package without a card");
+    }
+    let card: Option<Uuid> = sqlx::query_scalar("SELECT card_id FROM wbs_node WHERE id = $1")
+        .bind(nobody)
+        .fetch_one(&f.pg.super_pool)
+        .await
+        .expect("the package");
+    assert_eq!(card, None);
+    f.expect_protected(
+        &f.merge_as(ALICE, Some(HEAD)).await,
+        &[PROTECTED_FILE, "no builder"],
+    );
+
+    f.approve_as(support::REVIEWER, &target(HEAD)).await;
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "a person approved it: {merged}");
 }
 
 /// @verify=PROTMERGE.12 — a tenant without protected paths merges as before, whatever GitHub answers

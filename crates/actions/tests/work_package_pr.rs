@@ -1484,6 +1484,19 @@ async fn work_package_merge_needs_the_protected_path_approval() {
         .execute(&f.pg.super_pool)
         .await
         .expect("protect the migrations");
+    // The change is one to the database, so the approver is registered as the owner.
+    sqlx::query(
+        "INSERT INTO approval_policy
+             (tenant_id, action, approval, self_approval, approver_kind, conditions, updated_by)
+         SELECT $1, 'dev.protected_paths.database', 'required', 'forbidden', 'human',
+                jsonb_build_object('accounts', jsonb_build_array(id::text)), id
+           FROM app_user WHERE oidc_subject = $2",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(REVIEWER)
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("register the owner");
     f.stub.state.lock().expect("stub state").files =
         vec![json!({"filename": "migrations/9.sql", "status": "added"})];
     let wp = insert_wbs(&f, project_id, "work_package", "Protected merge").await;
@@ -1522,6 +1535,31 @@ async fn work_package_merge_needs_the_protected_path_approval() {
     assert_eq!(f.stub.enqueue_calls(), 0);
 
     request_and_approve(&f.running, PROTECTED_GATE, &target).await;
+    // @verify=PROTMERGE.29 — whoever the package is assigned to, or was created by, built it.
+    let reviewer = Some(support::reviewer_id(&f.pg).await);
+    let other = Some(f.seeded.user_id);
+    let people = async |assignee: Option<Uuid>, creator: Option<Uuid>| {
+        let changed = sqlx::query(
+            "UPDATE card SET assignee_id = $2, created_by = $3
+              WHERE id = (SELECT card_id FROM wbs_node WHERE id = $1)",
+        )
+        .bind(wp)
+        .bind(assignee)
+        .bind(creator)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("set the package's people");
+        assert_eq!(changed.rows_affected(), 1, "the package has one card");
+    };
+    for (assignee, creator) in [(reviewer, other), (other, reviewer)] {
+        people(assignee, creator).await;
+        let (status, refused) = merge().await;
+        assert_eq!(status, 409, "the builder approved it: {refused}");
+        assert_eq!(refused["type"], json!("dev_gate_protected"), "{refused}");
+        assert_eq!(f.stub.merge_calls(), 0);
+    }
+    // The same approval counts once somebody else built it.
+    people(other, other).await;
     let (status, merged) = merge().await;
     assert_eq!(status, 200, "work_package.pr_merge: {merged}");
     assert_eq!(output(&merged)["merged"], json!(true));
