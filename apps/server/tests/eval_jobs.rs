@@ -241,13 +241,14 @@ async fn the_reaper_abandons_the_unpolled_run_and_leaves_the_live_one_alone() {
         .await
         .expect("refresh the live run");
     tx.commit().await.expect("commit");
+    fail_polls_of(&db, stale_run).await;
 
     run_kind(&db, fixture.tenant, "eval.reap").await;
 
     let abandoned = read_run(&db, fixture.tenant, stale_run).await;
     assert_eq!(
         abandoned.status, "void",
-        "ten minutes without a tick is not a slow run, it is an unattended one"
+        "ten minutes without a poll, and it cannot be polled now: the run is abandoned"
     );
     let live = read_run(&db, fixture.tenant, fixture.run_id).await;
     assert_eq!(
@@ -493,4 +494,89 @@ async fn one_runs_error_is_reported_and_does_not_block_the_others() {
     );
     let blocked = read_run(&db, fixture.tenant, fixture.run_id).await;
     assert_eq!(blocked.status, "queued", "the failing run was rolled back");
+}
+
+/// The worker cannot poll or finalise `run`; voiding it is still possible.
+async fn fail_polls_of(db: &common::TestDb, run: Uuid) {
+    common::install_raising_trigger(
+        &db.owner,
+        "eval_run_injected_poll_failure",
+        "eval_run",
+        "UPDATE",
+        Some(&format!(
+            "NEW.id = '{run}' AND NEW.status <> 'void' AND current_user = 'conveyor_runtime'"
+        )),
+        "injected poll failure",
+    )
+    .await;
+}
+
+/// After a worker outage every run is stale, and the reaper can run before the tick. It leaves
+/// the runs that can go on.
+// @verify=T11-RQ09.23
+#[tokio::test]
+async fn the_reaper_leaves_healthy_runs_when_it_runs_first_after_an_outage() {
+    let db = common::TestDb::fresh().await;
+    let _ = fx::stub_base();
+    let fixture = fx::fixture(&db, &["classify: one"]).await;
+    enqueue_case_job(&db, &fixture, fixture.cases[0]).await;
+    let finished = insert_later_run(&db, &fixture, "v1").await;
+    run_case(&db, fixture.tenant, finished, fixture.cases[0]).await;
+    backdate_runs(&db, fixture.tenant).await;
+
+    run_kind(&db, fixture.tenant, "eval.reap").await;
+    let waiting = read_run(&db, fixture.tenant, fixture.run_id).await;
+    assert_eq!(waiting.status, "queued", "its job is still waiting");
+
+    run_kind(&db, fixture.tenant, "eval.run.tick").await;
+    let finished = read_run(&db, fixture.tenant, finished).await;
+    assert_eq!(finished.status, "complete", "its result is kept");
+    let waiting = read_run(&db, fixture.tenant, fixture.run_id).await;
+    assert_eq!(waiting.status, "queued");
+}
+
+/// A heartbeat that commits after the reaper selected the run wins, also when the reaper's own
+/// poll fails.
+// @verify=T11-RQ09.24
+#[tokio::test]
+async fn a_heartbeat_after_the_reapers_selection_keeps_the_run() {
+    let db = common::TestDb::fresh().await;
+    let _ = fx::stub_base();
+    let fixture = fx::fixture(&db, &["classify: one"]).await;
+    enqueue_case_job(&db, &fixture, fixture.cases[0]).await;
+    backdate_runs(&db, fixture.tenant).await;
+    fail_polls_of(&db, fixture.run_id).await;
+
+    let mut heartbeat = begin_scoped(&db.owner, fixture.tenant)
+        .await
+        .expect("scope");
+    assert!(
+        store::eval::touch_polled_tx(&mut heartbeat, fixture.tenant, fixture.run_id, Utc::now())
+            .await
+            .expect("the heartbeat")
+    );
+    let reaper = tokio::spawn({
+        let (pool, tenant) = (db.runtime.clone(), fixture.tenant);
+        async move { conveyor_server::eval_worker::reap(&pool, tenant).await }
+    });
+    let mut reaper_waits = false;
+    for _ in 0..200 {
+        reaper_waits = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+                             WHERE datname = current_database() AND wait_event_type = 'Lock')",
+        )
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("read the lock waits");
+        if reaper_waits {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert!(reaper_waits, "the reaper selected the run and waits for it");
+    heartbeat.commit().await.expect("commit the heartbeat");
+    reaper.await.expect("the reaper ran").expect("reap");
+
+    let run = read_run(&db, fixture.tenant, fixture.run_id).await;
+    assert_eq!(run.status, "queued", "the heartbeat came in time");
 }
