@@ -285,15 +285,44 @@ async fn publish_behind_gate() {
     .await;
     let repository_id = text(&repository, "id");
 
-    let started = arch::ok(
+    // #4737: the console publication refuses every configured target until the new pack can be
+    // checked here (PACKGUARD.19), so `publish.start` must create no job.
+    let (refused_status, refused) = arch::call(
         &f.running,
         "publish.start",
         json!({ "repository_id": repository_id }),
         None,
     )
     .await;
-    let job_id = text(&started, "job_id");
-    assert_eq!(text(&started, "state"), "pending", "{started}");
+    assert_eq!(refused_status, 409, "publish.start: {refused}");
+    assert_eq!(refused["type"], "publication_check_required", "{refused}");
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    for part in [
+        "Nothing was published.",
+        "docs/design/scripts/push-pack-data.sh",
+    ] {
+        assert!(
+            detail.contains(part),
+            "the refusal lacks {part:?}: {refused}"
+        );
+    }
+    let jobs: i64 = sqlx::query_scalar("SELECT count(*) FROM job WHERE kind = 'publish.design'")
+        .fetch_one(&f.pg.super_pool)
+        .await
+        .expect("count the publish jobs");
+    assert_eq!(jobs, 0, "a refused publication enqueues no job");
+
+    // `publish.status` still reports a live publish job; seed one so its pending read-back and
+    // the unchanged document stay covered without bypassing the action.
+    let job_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO job (tenant_id, kind, dedupe_key) \
+         VALUES ($1, 'publish.design', $2) RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(format!("repo:{repository_id}"))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("seed the pending publish job");
     let status = arch::ok(
         &f.running,
         "publish.status",
@@ -301,7 +330,7 @@ async fn publish_behind_gate() {
         None,
     )
     .await;
-    assert_eq!(text(&status, "job_id"), job_id, "{status}");
+    assert_eq!(text(&status, "job_id"), job_id.to_string(), "{status}");
     assert_eq!(text(&status, "state"), "pending", "{status}");
     assert!(
         status["pr_url"].is_null(),

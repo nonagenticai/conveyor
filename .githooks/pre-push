@@ -13,7 +13,43 @@
 # every directory the chained hook looks in — the same gap .githooks/pre-commit closes, for the
 # same measured reason (a fresh work tree has the tracked hooks but not the libraries). A push
 # that cannot be scanned is not a clean push.
+#
+# Pack data is public as soon as it is pushed, to any branch. A commit with pack data therefore
+# passes only when docs/design/scripts/push-pack-data.sh made it: that step records in the commit
+# message that it checked exactly this content (#4737). Other pushes are not affected.
 set -euo pipefail
+
+refs=""
+[ -t 0 ] || refs="$(cat)"
+refs="${refs:+$refs$'\n'}"
+pack_paths=(docs/design/data 'docs/design/docs/output-*.html' docs/design/docs/outputs.js
+  ':(exclude)docs/design/data/actions.json')
+while read -r _ local_sha _ remote_sha; do
+  case "$local_sha" in '' | *[!0]*) ;; *) continue ;; esac
+  [ -n "$local_sha" ] || continue
+  known=(--not --remotes)
+  if git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then known+=("$remote_sha"); fi
+  commits="$(git rev-list --full-history "$local_sha" "${known[@]}" -- "${pack_paths[@]}")"
+  for commit in $commits; do
+    # A commit that only removes pack data publishes nothing.
+    carried="$(git ls-tree -r --name-only "$commit" -- docs/design/data docs/design/docs |
+      grep -E '^docs/design/(data/|docs/output-[^/]*\.html$|docs/outputs\.js$)' |
+      grep -vxF docs/design/data/actions.json || true)"
+    [ -n "$carried" ] || continue
+    tree="$(git rev-parse "$commit^{tree}")"
+    if ! grep -qE "^Pack-Check: v1 tree=$tree .* names=checked$" \
+      <<<"$(git show -s --format=%B "$commit")"; then
+      cat >&2 <<EOF
+pre-push: refused — commit ${commit:0:12} has data of the public design pack and no record that
+exactly this content was checked. Every branch of this repository is public.
+
+Push it with the step that checks it first:
+  docs/design/scripts/push-pack-data.sh <bundle commit>
+EOF
+      exit 1
+    fi
+  done
+done < <(printf '%s' "$refs")
 
 common_dir="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
 if [ -z "$common_dir" ]; then
@@ -87,7 +123,7 @@ RGS_SHIM
         chmod +x "$rgs_shim_dir/cargo"
         printf 'pre-push: rust-gate-stamp matches tree %s — reusing the pre-commit Rust fmt/lockfile verdict\n' "$RGS_REUSE_TREE" >&2
         rc=0
-        RGS_REAL_CARGO="$rgs_real_cargo" PATH="$rgs_shim_dir:$PATH" "$shared" "$@" || rc=$?
+        RGS_REAL_CARGO="$rgs_real_cargo" PATH="$rgs_shim_dir:$PATH" "$shared" "$@" < <(printf '%s' "$refs") || rc=$?
         rm -rf "$rgs_shim_dir"
         exit "$rc"
       fi
@@ -95,4 +131,4 @@ RGS_SHIM
   fi
 fi
 
-exec "$shared" "$@"
+exec "$shared" "$@" < <(printf '%s' "$refs")
