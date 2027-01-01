@@ -26,8 +26,13 @@ const BOARD_GATES: [&str; 3] = ["architecture_board", "design_board", "board"];
 /// The gate of a demo credit; the `demo_credits` rows are rendered from its approvals.
 const DEMO_GATE: &str = "cadences.demo";
 
-/// The fields that name a process by its key.
-const PROCESS_KEY_FIELDS: [&str; 2] = ["process_key", "child_process_key"];
+/// The actions on one row of a list: their prefix, and the input fields that name the row by id and
+/// by code or key. A proposal's gate is its action and its `meta` carries the input.
+const ROW_ACTIONS: [(&str, &str, &str); 3] = [
+    ("capabilities.", "capability_id", "code"),
+    ("capability_agents.", "agent_id", "key"),
+    ("processes.", "process_id", "key"),
+];
 
 /// What the export's capability, agent and process lists do not carry.
 #[derive(Debug, Default)]
@@ -41,6 +46,8 @@ struct Unlisted {
     process_keys: HashSet<String>,
     /// Agent keys.
     agent_keys: HashSet<String>,
+    /// Every code and key the lists do carry. A capability, a process and an agent may share one.
+    listed: HashSet<String>,
     /// The names those agents act under: a reviewer, an owner, an assignee.
     names: HashSet<String>,
 }
@@ -125,16 +132,15 @@ async fn read_tx(conn: &mut PgConnection, tenant: TenantId) -> Result<Unlisted, 
 
 impl Unlisted {
     fn apply(&mut self, data: &mut SnapshotData) {
-        let approvals: HashSet<String> = [
-            &data.work["approvals"],
-            &data.architecture["board_decisions"],
+        self.listed = [
+            ("capabilities", "code"),
+            ("processes", "key"),
+            ("capability_agents", "key"),
         ]
         .into_iter()
-        .filter_map(Value::as_array)
-        .flatten()
-        .filter(|row| self.is_subject_of(row))
-        .filter_map(|row| row["id"].as_str().map(str::to_owned))
+        .flat_map(|(list, field)| names_of(&data.config[list], field))
         .collect();
+        let approvals = self.approvals_about(data);
         drop_rows(&mut data.work, "approvals", "id", &approvals);
         drop_rows(
             &mut data.work,
@@ -150,39 +156,37 @@ impl Unlisted {
         self.ids.extend(approvals);
         drop_rows(&mut data.work, "people", "id", &self.ids);
 
-        // A benefit and a job release name a capability by its code.
-        for row in rows_mut(&mut data.msp, "benefit_links") {
-            if self.has_code(&row["capability_ref"]) {
-                row["capability_ref"] = Value::Null;
-            }
-        }
+        // A benefit and a job release list capabilities by code.
         for row in rows_mut(&mut data.msp, "benefit_profiles") {
             self.drop_codes(row);
         }
         for row in rows_mut(&mut data.organisation, "jobs") {
             self.drop_codes(row);
         }
-        self.empty_all_process_keys(data);
+        // A workflow step that started a process is recorded as `process:<key>`.
+        for row in rows_mut(&mut data.work, "run_steps") {
+            if let Some(("process", key)) = row["action"].as_str().and_then(kind_and_name)
+                && self.process_keys.contains(key)
+            {
+                row["action"] = Value::String("process".to_owned());
+            }
+        }
+        self.empty_all_keys(data);
         for section in sections_mut(data) {
             self.empty_names(section);
         }
     }
 
-    /// Empty the process keys of every section. An artefact's `meta.process_key` also names the
+    /// Empty the codes and keys of every section. An artefact's `meta.process_key` also names the
     /// procedure of that key, so it is kept while the export lists such a procedure.
-    fn empty_all_process_keys(&self, data: &mut SnapshotData) {
-        let procedures: HashSet<String> = data.config["procedures"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|row| row["key"].as_str().map(str::to_owned))
-            .collect();
+    fn empty_all_keys(&self, data: &mut SnapshotData) {
+        let procedures: HashSet<String> = names_of(&data.config["procedures"], "key").collect();
         let kept: Vec<Option<String>> = rows_mut(&mut data.architecture, "artifacts")
             .map(|row| row["meta"]["process_key"].as_str().map(str::to_owned))
             .map(|key| key.filter(|key| procedures.contains(key)))
             .collect();
         for section in sections_mut(data) {
-            self.empty_process_keys(section);
+            self.empty_keys(section);
         }
         for (row, key) in rows_mut(&mut data.architecture, "artifacts").zip(kept) {
             if let Some(key) = key {
@@ -191,9 +195,39 @@ impl Unlisted {
         }
     }
 
+    /// The approvals about a row the lists do not carry, each with its escalations: an escalation
+    /// names its source by id and repeats its gate.
+    fn approvals_about(&self, data: &SnapshotData) -> HashSet<String> {
+        let rows: Vec<&Value> = [
+            &data.work["approvals"],
+            &data.architecture["board_decisions"],
+        ]
+        .into_iter()
+        .filter_map(Value::as_array)
+        .flatten()
+        .collect();
+        let mut about: HashSet<String> = HashSet::new();
+        loop {
+            let found: Vec<&str> = rows
+                .iter()
+                .filter(|row| {
+                    let source = row["meta"]["source_approval_id"].as_str();
+                    self.is_subject_of(row) || source.is_some_and(|id| about.contains(id))
+                })
+                .filter_map(|row| row["id"].as_str())
+                .filter(|id| !about.contains(*id))
+                .collect();
+            if found.is_empty() {
+                return about;
+            }
+            about.extend(found.into_iter().map(str::to_owned));
+        }
+    }
+
     /// Whether an approval is about a row the lists do not carry. Its `meta` names the row as the
-    /// `target` of a gate or as the `subject_id` of a board decision. A board decision names it by
-    /// code or key as well, and a board decision or a demo credit also through its `evidence`.
+    /// `target` of a gate, as the `subject_id` of a board decision or in the input of a proposed
+    /// action. A board decision names it by code or key as well, and a board decision or a demo
+    /// credit also through its `evidence`.
     fn is_subject_of(&self, approval: &Value) -> bool {
         let meta = &approval["meta"];
         let target = &meta["target"];
@@ -201,9 +235,26 @@ impl Unlisted {
         let is_board = BOARD_GATES.contains(&gate);
         self.has_id(target)
             || self.has_id(&meta["subject_id"])
+            || self.is_input_about(gate, &meta["input"])
+            || self.is_input_about(gate, &meta["proposed_input"])
             || (gate.starts_with("capabilities.") && self.has_code_reference(target))
             || (is_board && self.has_reference(target))
             || ((is_board || gate == DEMO_GATE) && self.is_named_in(&meta["evidence"]))
+    }
+
+    fn is_input_about(&self, action: &str, input: &Value) -> bool {
+        ROW_ACTIONS.iter().any(|(prefix, id_field, name_field)| {
+            action.starts_with(prefix)
+                && (self.has_id(&input[*id_field])
+                    || input[*name_field].as_str().is_some_and(|name| {
+                        let names = match *prefix {
+                            "capabilities." => &self.codes,
+                            "processes." => &self.process_keys,
+                            _ => &self.agent_keys,
+                        };
+                        names.contains(name.trim())
+                    }))
+        })
     }
 
     /// Whether evidence names an unlisted row: an id anywhere in a text, or a code or key
@@ -226,12 +277,20 @@ impl Unlisted {
             .any(|id| self.ids.contains(id))
     }
 
-    /// Whether a value is, or ends with, an unlisted id (`<uuid>` or `capability:<uuid>`).
+    /// Whether a value is or ends with an unlisted id, or names one as a part of a structured
+    /// reference (`<kind>:<uuid>`, `<kind>/<uuid>/<part>`). A text with a space is no reference.
     fn has_id(&self, value: &Value) -> bool {
-        value
-            .as_str()
-            .and_then(|text| text.get(text.len().checked_sub(UUID_LEN)?..))
-            .is_some_and(|id| self.ids.contains(id))
+        value.as_str().is_some_and(|text| {
+            let ends_with_id = text
+                .len()
+                .checked_sub(UUID_LEN)
+                .and_then(|start| text.get(start..))
+                .is_some_and(|id| self.ids.contains(id));
+            ends_with_id
+                || (text.len() > UUID_LEN
+                    && !text.contains(char::is_whitespace)
+                    && text.split([':', '/']).any(|part| self.ids.contains(part)))
+        })
     }
 
     fn has_code(&self, value: &Value) -> bool {
@@ -240,14 +299,32 @@ impl Unlisted {
 
     /// Whether a value is an unlisted code, written `<code>` or `capability:<code>`.
     fn has_code_reference(&self, value: &Value) -> bool {
-        is_reference(value, "capability", &self.codes)
+        value.as_str().is_some_and(|text| {
+            let name = match kind_and_name(text) {
+                Some(("capability", name)) => name,
+                _ => text.trim(),
+            };
+            self.codes.contains(name)
+        })
     }
 
-    /// Whether a value is an unlisted code, process key or agent key, bare or behind its kind.
+    /// Whether a whole value names an unlisted row by its code or key. Behind a kind the name is
+    /// of that kind. A bare name that any listed row has is a reference to the listed row.
     fn has_reference(&self, value: &Value) -> bool {
-        self.has_code_reference(value)
-            || is_reference(value, "process", &self.process_keys)
-            || is_reference(value, "agent", &self.agent_keys)
+        value
+            .as_str()
+            .is_some_and(|text| match kind_and_name(text) {
+                Some(("capability", name)) => self.codes.contains(name),
+                Some(("process", name)) => self.process_keys.contains(name),
+                Some(("agent", name)) => self.agent_keys.contains(name),
+                _ => {
+                    let name = text.trim();
+                    !self.listed.contains(name)
+                        && [&self.codes, &self.process_keys, &self.agent_keys]
+                            .iter()
+                            .any(|names| names.contains(name))
+                }
+            })
     }
 
     fn drop_codes(&self, row: &mut Value) {
@@ -256,24 +333,51 @@ impl Unlisted {
         }
     }
 
-    /// Empty every field that names a process by an unlisted key, wherever it is nested.
-    fn empty_process_keys(&self, value: &mut Value) {
+    /// Whether a field names a row by an unlisted code or key.
+    fn is_unlisted_key(&self, field: &str, value: &Value) -> bool {
+        let Some(name) = value.as_str() else {
+            return false;
+        };
+        match field {
+            "process_key" | "child_process_key" => self.process_keys.contains(name),
+            "agent_key" | "runtime_key" => self.agent_keys.contains(name),
+            "capability_code" | "capability_ref" => self.codes.contains(name),
+            // `capability/<code>@<version>`
+            "prompt_ref" => match kind_and_name(name) {
+                Some(("capability", prompt)) => {
+                    let code = prompt.split('@').next().unwrap_or(prompt);
+                    self.codes.contains(code)
+                }
+                _ => false,
+            },
+            _ => false,
+        }
+    }
+
+    /// Empty every field that names a row by an unlisted code or key, wherever it is nested.
+    fn empty_keys(&self, value: &mut Value) {
         match value {
             Value::Array(items) => {
                 for item in items {
-                    self.empty_process_keys(item);
+                    self.empty_keys(item);
                 }
             }
             Value::Object(fields) => {
+                // A proposal's `diff` names the field in `path` and its value in `to`.
+                let changed = fields
+                    .get("path")
+                    .and_then(Value::as_str)
+                    .and_then(|path| path.rsplit('/').next())
+                    .map(str::to_owned);
                 for (field, value) in fields.iter_mut() {
-                    let is_unlisted_key = PROCESS_KEY_FIELDS.contains(&field.as_str())
-                        && value
-                            .as_str()
-                            .is_some_and(|key| self.process_keys.contains(key));
-                    if is_unlisted_key {
+                    let field = match &changed {
+                        Some(changed) if field == "to" => changed,
+                        _ => field,
+                    };
+                    if self.is_unlisted_key(field, value) {
                         *value = Value::Null;
                     } else {
-                        self.empty_process_keys(value);
+                        self.empty_keys(value);
                     }
                 }
             }
@@ -311,16 +415,17 @@ impl Unlisted {
     }
 }
 
-/// Whether a whole value is one of `names`, written `<name>`, `<kind>:<name>` or `<kind>/<name>`.
-fn is_reference(value: &Value, kind: &str, names: &HashSet<String>) -> bool {
-    value.as_str().is_some_and(|text| {
-        let text = text.trim();
-        let name = text
-            .strip_prefix(kind)
-            .and_then(|rest| rest.strip_prefix([':', '/']))
-            .unwrap_or(text);
-        names.contains(name)
-    })
+/// The two parts of a reference written `<kind>:<name>` or `<kind>/<name>`.
+fn kind_and_name(text: &str) -> Option<(&str, &str)> {
+    text.trim().split_once([':', '/'])
+}
+
+/// The value of one field of every row in a list.
+fn names_of<'a>(list: &'a Value, field: &'a str) -> impl Iterator<Item = String> + 'a {
+    list.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(move |row| row[field].as_str().map(str::to_owned))
 }
 
 /// Every section of the export.
