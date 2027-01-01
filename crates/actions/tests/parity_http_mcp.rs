@@ -10250,8 +10250,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             expecting(sample, 201)
         },
         {
-            // #3154 P1: the duplicate group is removed against its retained twin. The
-            // destructive gate is waived for this sample by the sweep's earned waiver.
+            // #3154 P1: the duplicate group is removed against its retained twin. Erasing stays
+            // with a person, so the sweep runs it on an approval for exactly this group.
             let mut sample = plain("architecture.assessments_remove", json!({}), None);
             sample.prepare = true;
             sample.input = Box::new(|ctx: &Ctx| {
@@ -12541,6 +12541,8 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     // The `ops.*` verbs are excluded on purpose: their samples assert the refusal a direct call
     // gets (the #958 closure for the cluster verbs, the unconfigured-client refusal for
     // `ops.git_ci_status`), so waiving their gate would prove nothing about the sample's subject.
+    // A gate that stays with a person takes no waiver (#4717): the loop runs those samples on an
+    // approval by persons instead.
     let mut tx = begin_scoped(&pg.owner, ctx.tenant)
         .await
         .expect("scope the earned waivers");
@@ -12548,6 +12550,7 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         .iter()
         .filter(|spec| spec.effect == conveyor_actions::Effect::Destructive)
         .filter(|spec| !spec.name.starts_with("ops."))
+        .filter(|spec| !store::approval_policy::always_person(&spec.name))
     {
         seed_earned_waiver(&mut tx, ctx.tenant, &spec.name).await;
     }
@@ -12660,6 +12663,12 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
             continue;
         }
 
+        // A destructive action whose gate stays with a person runs on an approval that names the
+        // exact target. A sample that prepares no row is refused on its input before the gate.
+        let on_approval = sample.prepare
+            && spec.effect == conveyor_actions::Effect::Destructive
+            && store::approval_policy::always_person(sample.name);
+
         // Round A: HTTP executes, MCP replays.
         if sample.prepare {
             prepare(&sample, &pg, &ctx).await;
@@ -12667,16 +12676,40 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         let input = (sample.input)(&ctx);
         let precondition = sample.precondition(&ctx);
         let key_a = format!("parity-a-{index}-{}", sample.name);
-        let (status_a, http_a) = running
-            .invoke(
-                sample.name,
+        let rid_a = format!("rid-a-{index}-{}", sample.name);
+        let (status_a, http_a) = if on_approval {
+            let approval = support::approved_gate(
+                &pg,
+                ctx.tenant,
+                &running,
                 "dev:alice",
-                input.clone(),
-                precondition.as_deref(),
-                Some(&key_a),
-                Some(&format!("rid-a-{index}-{}", sample.name)),
+                sample.name,
+                &input,
             )
             .await;
+            let mut headers = vec![("idempotency-key", key_a.as_str()), ("x-request-id", rid_a.as_str())];
+            headers.extend(precondition.as_deref().map(|version| ("if-match", version)));
+            running
+                .http(
+                    reqwest::Method::POST,
+                    &format!("/api/actions/{}/invocations", sample.name),
+                    Some("dev:alice"),
+                    &headers,
+                    Some(json!({"input": input, "approval_id": approval})),
+                )
+                .await
+        } else {
+            running
+                .invoke(
+                    sample.name,
+                    "dev:alice",
+                    input.clone(),
+                    precondition.as_deref(),
+                    Some(&key_a),
+                    Some(&rid_a),
+                )
+                .await
+        };
         let result_a = mcp
             .call(
                 &tool,
@@ -12693,7 +12726,8 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
             sample.name
         );
 
-        // Round B: MCP executes, HTTP replays.
+        // Round B: MCP executes, HTTP replays. `/mcp` carries no approval id, so on a gate that
+        // stays with a person this round compares the refusal without an approval.
         if sample.prepare {
             prepare(&sample, &pg, &ctx).await;
         }
@@ -12718,7 +12752,13 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
                 Some(&format!("rid-b-{index}-{}", sample.name)),
             )
             .await;
-        assert_outcome(&sample, status_b, &result_b, &http_b);
+        if on_approval {
+            assert_eq!(status_b, 403, "{} without an approval: {http_b}", sample.name);
+            assert_eq!(http_b["type"], "approval_required", "{}: {http_b}", sample.name);
+            assert_eq!(result_b["isError"], true, "{}: {result_b}", sample.name);
+        } else {
+            assert_outcome(&sample, status_b, &result_b, &http_b);
+        }
         assert_eq!(
             normalise(sample.name, structured_b.clone()),
             normalise(sample.name, http_b.clone()),
