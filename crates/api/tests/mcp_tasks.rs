@@ -391,7 +391,8 @@ async fn mcp_tasks_cancel_withdraws_the_type_question_and_says_so() {
             SET project_type_code = NULL,
                 meta = meta || jsonb_build_object('start_state', 'pending',
                     'start_reason', 'project_type_required',
-                    'start_detail', 'Answer the question under Approvals.')
+                    'start_detail', 'Answer the question under Approvals.',
+                    'start_asked', true)
           WHERE id = $1",
     )
     .bind(project_uuid)
@@ -470,6 +471,16 @@ async fn mcp_tasks_cancel_withdraws_the_type_question_and_says_so() {
         says.starts_with("This project has no type yet."),
         "the project still points at a question that is gone: {says}"
     );
+    // Who cancels has withdrawn the start, so a type that is filled in later starts nothing.
+    let asked = scoped_scalar(
+        &pg,
+        seeded.tenant,
+        "SELECT (meta ? 'start_asked')::text FROM project WHERE id = $1::uuid",
+        project_id,
+    )
+    .await;
+    assert_eq!(asked.as_deref(), Some("false"), "{says}");
+    assert!(!says.contains("by itself"), "{says}");
 }
 
 /// WP17a — a free-text approval answered over MCP under a published delegation.

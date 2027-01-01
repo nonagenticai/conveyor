@@ -5,7 +5,7 @@
 //! catalogue; only the decision model is a stub.
 
 use crate::meetings;
-use crate::meetings_live_events::{agent_seat, call_as_agent, call_as_human};
+use crate::meetings_live_events::{agent_seat, call_as_agent, call_as_human, job_binding};
 use crate::support;
 use crate::t1_t2_declared_rules::{
     STUBS, full_fixture, laya_choice_with_confidence, seal_laya_token,
@@ -241,21 +241,26 @@ impl Trial {
         .expect("open the case")
     }
 
-    /// The coach's own computed step applies its remedy.
-    async fn coach_remedies(&self, case: Uuid) -> Value {
+    /// A call that one of conveyor's own principals makes, as its steps and agent runs make it.
+    async fn call_as(
+        &self,
+        kind: &str,
+        action: &str,
+        input: Value,
+    ) -> Result<Value, conveyor_actions::ActionError> {
         let outcome = conveyor_actions::invoke::invoke(
             &self.pg.runtime,
             conveyor_actions::registry(),
             self.seeded.tenant,
             conveyor_actions::InvokeRequest {
                 credential_alias: None,
-                action: "coach.remedy".to_owned(),
-                input: json!({"interruption_id": case}),
+                action: action.to_owned(),
+                input,
                 precondition: None,
                 idempotency_key: None,
                 approval_id: None,
                 actor_id: Uuid::nil(),
-                actor_kind: "service".to_owned(),
+                actor_kind: kind.to_owned(),
                 role: conveyor_auth::Role::KataExecutor,
                 policy: Default::default(),
                 authority: conveyor_actions::Authority::Internal,
@@ -266,9 +271,44 @@ impl Trial {
                 usage: None,
             },
         )
+        .await?;
+        Ok(outcome.body["output"].clone())
+    }
+
+    /// The coach applies its remedy, by its own computed step or by its agent.
+    async fn coach_remedies(&self, kind: &str, case: Uuid) -> Value {
+        self.call_as(kind, "coach.remedy", json!({"interruption_id": case}))
+            .await
+            .expect("the remedy is applied")
+    }
+
+    /// Somebody fills in the type of a project whose start nobody asks for: nothing starts, now or
+    /// by the worker, and the project says what a person can do.
+    async fn type_starts_nothing(&self, project: &str) {
+        let runs = self.runs(project).await;
+        let (status, typed) = self.set_type(project, "delivery").await;
+        assert_eq!(status, 200, "{typed}");
+        let retried = conveyor_actions::board::projects::retry_pending_project_starts(
+            &self.pg.runtime,
+            "conveyor-test",
+            self.seeded.tenant,
+        )
         .await
-        .expect("the remedy is applied");
-        outcome.body["output"].clone()
+        .expect("the worker's retry");
+        assert!(retried.is_empty(), "{retried:?}");
+        assert_eq!(self.runs(project).await, runs, "the type started work");
+        let meta = self.project(project).await["meta"].clone();
+        let told = meta["start_detail"].as_str().unwrap_or_default();
+        assert!(told.contains("is not started yet"), "{meta}");
+        assert!(told.contains("pause it and then activate it"), "{meta}");
+    }
+
+    /// What the project says a person can do, done: it is paused and activated.
+    async fn pause_and_activate(&self, project: &str) {
+        for action in ["projects.pause", "projects.activate"] {
+            let (status, done) = self.call(action, ALICE, json!({"id": project})).await;
+            assert_eq!(status, 200, "{action}: {done}");
+        }
     }
 
     async fn request(&self, external_ref: &str, objective: &str) -> Value {
@@ -936,8 +976,7 @@ async fn projects_that_wait_for_a_type_are_visible() {
     // Reading changed nothing and asked nobody; a type set by hand does not start an old project.
     assert_eq!(stored().await.expect("read it again"), before);
     assert_eq!(trial.questions(&old).await.len(), 0);
-    let (status, updated) = trial.set_type(&old, "delivery").await;
-    assert_eq!(status, 200, "{updated}");
+    trial.type_starts_nothing(&old).await;
     assert_eq!(trial.runs(&old).await, 0);
     assert!(
         trial
@@ -946,6 +985,37 @@ async fn projects_that_wait_for_a_type_are_visible() {
             .iter()
             .all(|(id, _)| *id != old)
     );
+    // What it says to do starts it.
+    trial.pause_and_activate(&old).await;
+    assert_eq!(trial.runs(&old).await, 1);
+
+    // One that did start needs no such message, whether its start is on record or only its work.
+    for recorded in [true, false] {
+        let (_, created) = trial
+            .call(
+                "projects.create",
+                ALICE,
+                json!({"title": format!("At work {recorded}"), "project_type_code": "delivery"}),
+            )
+            .await;
+        let working = id(&created);
+        assert_eq!(trial.runs(&working).await, 1, "{created}");
+        sqlx::query(
+            "UPDATE project SET project_type_code = NULL,
+                    meta = CASE WHEN $2 THEN meta ELSE meta - 'start_state' END
+              WHERE id = $1::uuid",
+        )
+        .bind(&working)
+        .bind(recorded)
+        .execute(&trial.pg.super_pool)
+        .await
+        .expect("it has no type");
+        let (status, typed) = trial.set_type(&working, "delivery").await;
+        assert_eq!(status, 200, "{typed}");
+        let meta = typed["output"]["project"]["meta"].clone();
+        assert_eq!(meta.get("start_detail"), None, "{meta}");
+        assert_eq!(trial.runs(&working).await, 1);
+    }
     trial.running.shutdown().await;
 }
 
@@ -1136,6 +1206,29 @@ async fn no_way_to_start_passes_over_a_missing_type() {
 
     // By a person: each refuses, and together they ask one question.
     let (project, card, run) = trial.failed_without_a_type("By hand").await;
+    let binding = job_binding(&trial.pg, trial.seeded.tenant_id).await;
+    let workflow: Uuid = sqlx::query_scalar(
+        "INSERT INTO workflow (tenant_id, key, title, status)
+         VALUES ($1, 'by.hand', 'By hand', 'published') RETURNING id",
+    )
+    .bind(trial.seeded.tenant_id)
+    .fetch_one(&trial.pg.super_pool)
+    .await
+    .expect("publish a workflow");
+    let artifact: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_artifact (tenant_id, phase_code, plateau, artifact_kind, title)
+         VALUES ($1, 'a', 'psa', 'catalog', 'What the receiver needs') RETURNING id",
+    )
+    .bind(trial.seeded.tenant_id)
+    .fetch_one(&trial.pg.super_pool)
+    .await
+    .expect("an artefact to hand over");
+    let version: i64 = sqlx::query_scalar("SELECT version FROM card WHERE id = $1")
+        .bind(card)
+        .fetch_one(&trial.pg.super_pool)
+        .await
+        .expect("read the card");
+    let version = version.to_string();
     for (action, input) in [
         (
             "process_runs.start",
@@ -1143,8 +1236,22 @@ async fn no_way_to_start_passes_over_a_missing_type() {
         ),
         ("runs.regenerate", json!({"run_id": run})),
         ("runs.create", json!({"card_id": card})),
+        (
+            "cards.assign",
+            json!({"card_id": card, "job_binding_id": binding, "note": "Please take it",
+                   "acceptance": ["it runs"], "artifact_ids": [artifact]}),
+        ),
+        (
+            "workflow_runs.start",
+            json!({"workflow_id": workflow, "project_id": project, "card_id": card}),
+        ),
     ] {
-        let (status, refused) = trial.call(action, ALICE, input).await;
+        let expected = (action == "cards.assign").then_some(version.as_str());
+        let (status, body) = trial
+            .running
+            .invoke(action, ALICE, input, expected, None, None)
+            .await;
+        let refused = body.get("output").cloned().unwrap_or(body);
         assert_eq!(status, 409, "{action}: {refused}");
         assert_eq!(
             refused["type"], "project_type_required",
@@ -1174,7 +1281,7 @@ async fn no_way_to_start_passes_over_a_missing_type() {
             .expect("its start is on record");
         }
         let case = trial.coach_case(card, run).await;
-        let remedied = trial.coach_remedies(case).await;
+        let remedied = trial.coach_remedies("service", case).await;
         assert_eq!(remedied["remedy_class"], "retry", "{remedied}");
         assert_eq!(trial.runs(&project).await, 1, "the retry started a run");
         assert!(trial.questions(&project).await.is_empty(), "it asked");
@@ -1189,7 +1296,7 @@ async fn no_way_to_start_passes_over_a_missing_type() {
         let effect = &shown["remedy"]["detail"]["effect"];
         assert_eq!(effect["waits_for"], "project_type_required", "{shown}");
         let why = effect["reason"].as_str().expect("a reason");
-        assert!(why.contains("Choose its type, then start"), "{why}");
+        assert!(why.contains("Choose its type."), "{why}");
         let meta = trial.project(&project).await["meta"].clone();
         if was_started {
             assert_eq!(meta["start_state"], "started", "{meta}");
@@ -1197,22 +1304,16 @@ async fn no_way_to_start_passes_over_a_missing_type() {
             assert_eq!(meta["start_detail"], why, "the project says the same");
         }
 
-        // Nobody asked for a start, so the type alone starts nothing, now or by the worker.
-        let (status, typed) = trial.set_type(&project, "delivery").await;
-        assert_eq!(status, 200, "{typed}");
-        let retried = conveyor_actions::board::projects::retry_pending_project_starts(
-            &trial.pg.runtime,
-            "conveyor-test",
-            trial.seeded.tenant,
-        )
-        .await
-        .expect("the worker's retry");
-        assert!(retried.is_empty(), "{retried:?}");
-        assert_eq!(trial.runs(&project).await, 1, "the type started work");
-        if !was_started {
-            let meta = trial.project(&project).await["meta"].clone();
-            let told = meta["start_detail"].as_str().expect("a reason");
-            assert!(told.contains("It is not started"), "{told}");
+        // Nobody asked for a start, so the type alone starts nothing. One that was started in its
+        // time does not say that it was not.
+        if was_started {
+            let (status, typed) = trial.set_type(&project, "delivery").await;
+            assert_eq!(status, 200, "{typed}");
+            assert_eq!(trial.runs(&project).await, 1, "the type started work");
+            let meta = typed["output"]["project"]["meta"].clone();
+            assert_eq!(meta.get("start_detail"), None, "{meta}");
+        } else {
+            trial.type_starts_nothing(&project).await;
         }
 
         // A person starts it.
@@ -1222,6 +1323,87 @@ async fn no_way_to_start_passes_over_a_missing_type() {
         assert_eq!(status, 200, "{started}");
         assert_eq!(trial.runs(&project).await, 2);
     }
+    trial.running.shutdown().await;
+}
+
+/// @verify=ASKTYPE.27 — an agent is no person: what it starts asks nobody, and the type that
+/// somebody fills in afterwards starts nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_start_that_an_agent_tried_is_not_continued_by_a_type() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    support::publish_start_process(&trial.running, ALICE).await;
+    sqlx::query("DELETE FROM decision_policy WHERE kind = 'coach.remedy'")
+        .execute(&trial.pg.super_pool)
+        .await
+        .expect("the coach takes the remedy of its table");
+
+    for by_coach in [false, true] {
+        let (project, card, run) = trial
+            .failed_without_a_type(if by_coach {
+                "By the coach"
+            } else {
+                "By an agent"
+            })
+            .await;
+        if by_coach {
+            let case = trial.coach_case(card, run).await;
+            let remedied = trial.coach_remedies("agent", case).await;
+            assert_eq!(remedied["remedy_class"], "retry", "{remedied}");
+        } else {
+            let refused = trial
+                .call_as("agent", "projects.execute", json!({"project_id": project}))
+                .await
+                .expect_err("a start without a type");
+            assert_eq!(refused.code, "project_type_required", "{refused:?}");
+        }
+        trial.type_starts_nothing(&project).await;
+        assert!(trial.questions(&project).await.is_empty(), "it asked");
+        trial.pause_and_activate(&project).await;
+        assert_eq!(trial.runs(&project).await, 2, "a person starts it");
+    }
+    trial.running.shutdown().await;
+}
+
+/// @verify=ASKTYPE.28 — who declines the question or pauses the project withdraws the start that
+/// was asked for, so a type starts nothing until somebody starts the project again. Cancelling an
+/// MCP task does the same: `mcp_tasks.rs`, in the API.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_withdrawn_start_is_not_continued_by_a_type() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    support::publish_start_process(&trial.running, ALICE).await;
+
+    let (_, created) = trial
+        .call("projects.create", ALICE, json!({"title": "Declined"}))
+        .await;
+    let project = id(&created);
+    let question = trial.only_question(&project).await.id;
+    let (status, declined) = trial.answer(ALICE, question, "reject", "Later").await;
+    assert_eq!(status, 200, "{declined}");
+    let meta = trial.project(&project).await["meta"].clone();
+    let told = meta["start_detail"].as_str().expect("a reason");
+    assert!(!told.contains("by itself"), "{told}");
+    trial.type_starts_nothing(&project).await;
+    trial.pause_and_activate(&project).await;
+    assert_eq!(trial.runs(&project).await, 1, "a person starts it");
+
+    let (_, created) = trial
+        .call("projects.create", ALICE, json!({"title": "Paused"}))
+        .await;
+    let project = id(&created);
+    let (status, paused) = trial
+        .call("projects.pause", ALICE, json!({"id": project}))
+        .await;
+    assert_eq!(status, 200, "{paused}");
+    let meta = paused["project"]["meta"].clone();
+    assert_eq!(meta.get("start_asked"), None, "{meta}");
+    let (status, active) = trial
+        .call("projects.activate", ALICE, json!({"id": project}))
+        .await;
+    assert_eq!(status, 200, "{active}");
+    let meta = active["project"]["meta"].clone();
+    assert_eq!(meta["start_asked"], true, "activating asks again: {meta}");
     trial.running.shutdown().await;
 }
 

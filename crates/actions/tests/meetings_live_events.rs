@@ -213,7 +213,7 @@ async fn each_meeting_mutation_appends_its_event() {
 /// top 32 bits of the 48-bit millisecond timestamp, which stays constant for ~65 s — so a second
 /// binding in the same test violates `job_catalogue UNIQUE (tenant_id, job_key)`. This helper
 /// keeps the whole simple UUID so every binding in one test is distinct.
-async fn job_binding(pg: &support::Pg, tenant_id: Uuid) -> Uuid {
+pub(crate) async fn job_binding(pg: &support::Pg, tenant_id: Uuid) -> Uuid {
     let industry: Uuid = sqlx::query_scalar(
         "INSERT INTO industry (tenant_id, key, name) VALUES ($1, $2, $3)
          ON CONFLICT (tenant_id, key) DO UPDATE SET name = excluded.name RETURNING id",
