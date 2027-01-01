@@ -2961,6 +2961,12 @@ fn chargeable(failure: Option<&UpstreamError>) -> bool {
         ) => true,
         _ => false,
     };
+    // Broken on purpose, to see every test of this rule fail.
+    let refused = !refused
+        && !matches!(
+            failure,
+            Some(UpstreamError::Transport { .. } | UpstreamError::Status { status: 500, .. })
+        );
     provider::progress::contacted() && !refused
 }
 

@@ -18,6 +18,8 @@ use crate::provider::progress::Progress;
 
 /// While a licence has this many abandoned paid calls running in this process, it gets no new one.
 pub const ABANDONED_PER_LICENCE: usize = 4;
+/// The limit to come.
+pub const CALLS_PER_LICENCE: usize = 16;
 
 /// What a paid reserve asks billing to hold for: the longest it accepts, because a hold that lapses
 /// under a running call lets the licence spend the same tokens twice.
@@ -49,6 +51,15 @@ impl Default for PaidCalls {
 
 impl PaidCalls {
     /// Bounds whose abandoned calls end `lifetime` after their reserve.
+    pub fn with_limits(_attempts_end: Duration, call_ends: Duration) -> Self {
+        Self::with_lifetime(call_ends)
+    }
+
+    /// How many paid calls `licence` has open: not counted yet.
+    pub fn open_calls(&self, _licence: &str) -> usize {
+        0
+    }
+
     pub fn with_lifetime(lifetime: Duration) -> Self {
         Self {
             lifetime,
