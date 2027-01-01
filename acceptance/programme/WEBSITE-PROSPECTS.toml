@@ -69,8 +69,8 @@ id = "WEBSITEPROSPECTS.2"
 surface = "code"
 description = "a captured lead records its source, email and company name (crates/actions/tests/crm_write_path.rs::a_captured_lead_records_its_source_email_and_company_name)"
 command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.2"
-test = "crates/actions/tests/crm_write_path.rs::a_captured_lead_records_its_source_email_and_company_name"
-wp = "01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83"
+test = "crates/actions/tests/lead_capture.rs::a_captured_lead_records_its_source_email_and_company_name"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
 
 [[scenario]]
 id = "WEBSITEPROSPECTS.3"
@@ -78,7 +78,7 @@ surface = "code"
 description = "the mcp channel admits the capture grant and refuses anything wider (crates/actions/tests/crm_write_path.rs::the_mcp_channel_admits_the_capture_grant_and_refuses_anything_wider)"
 command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.3"
 test = "crates/actions/tests/crm_write_path.rs::the_mcp_channel_admits_the_capture_grant_and_refuses_anything_wider"
-wp = "01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
 
 [[scenario]]
 id = "WEBSITEPROSPECTS.4"
@@ -86,7 +86,7 @@ surface = "code"
 description = "the licence token is the mcp channel for app conveyor (crates/actions/tests/crm_write_path.rs::the_licence_token_is_the_mcp_channel_for_app_conveyor)"
 command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.4"
 test = "crates/actions/tests/crm_write_path.rs::the_licence_token_is_the_mcp_channel_for_app_conveyor"
-wp = "01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
 
 [[scenario]]
 id = "WEBSITEPROSPECTS.5"
@@ -94,7 +94,7 @@ surface = "code"
 description = "a connector creates a prospect and reads it back once (crates/actions/tests/crm_write_path.rs::a_connector_creates_a_prospect_and_reads_it_back_once)"
 command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.5"
 test = "crates/actions/tests/crm_write_path.rs::a_connector_creates_a_prospect_and_reads_it_back_once"
-wp = "01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83"
+wp = "01a26f29-1abb-77ad-a014-ea26e2530068"
 
 [[scenario]]
 id = "WEBSITEPROSPECTS.6"
