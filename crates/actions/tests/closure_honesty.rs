@@ -2537,3 +2537,214 @@ async fn the_close_needs_each_check_with_its_evidence() {
         );
     }
 }
+
+/// A project that may start only when `prerequisite` is finished.
+async fn dependent_of(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+    prerequisite: &str,
+) -> String {
+    let sop = support::publish_sop(running, &format!("start-{}", Uuid::now_v7().simple())).await;
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            TOKEN,
+            json!({
+                "key": "project_start_request_analysis.READY",
+                "title": "Project start request analysis",
+                "card_type_code": "project_start_request_analysis",
+                "steps": [{
+                    "action": "cards.comment",
+                    "procedure_id": sop,
+                    "input_template": {"id": "{{card.id}}", "body": "start step one"}
+                }],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "the start process: {body}");
+    let process = text(output(&body), "id");
+    let (status, body) = running
+        .invoke(
+            "processes.publish",
+            TOKEN,
+            json!({"process_id": process}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "publish the start process: {body}");
+    let (status, body) = running
+        .invoke(
+            "projects.create",
+            TOKEN,
+            json!({"title": "The dependent", "project_type_code": "delivery"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "the dependent: {body}");
+    let dependent = text(output(&body), "id");
+    sqlx::query(
+        "INSERT INTO project_dependency (tenant_id, from_project, to_project, kind)
+         VALUES ($1, $2::uuid, $3::uuid, 'blocks')",
+    )
+    .bind(seeded.tenant_id)
+    .bind(prerequisite)
+    .bind(&dependent)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the dependency edge");
+    dependent
+}
+
+async fn start(running: &support::Running, project: &str) -> (u16, serde_json::Value) {
+    running
+        .invoke(
+            "projects.execute",
+            TOKEN,
+            json!({"project_id": project}),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+/// Write `closed` on a project the close gate refuses, as a row closed before the rule would be.
+async fn force_closed(pg: &support::Pg, seeded: &support::Seeded, project: &str) {
+    sqlx::query("UPDATE project SET status = 'closed' WHERE tenant_id = $1 AND id = $2::uuid")
+        .bind(seeded.tenant_id)
+        .bind(project)
+        .execute(&pg.super_pool)
+        .await
+        .expect("write the closed status");
+}
+
+/// The close gate and the start of the dependent project read a discharged item alike: the
+/// prerequisite closes, and the work that waits on it starts.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_item_a_later_review_discharged_blocks_neither_the_close_nor_the_dependent() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let (earlier, _version) = publish_closure_review_document(
+        &pg,
+        seeded.tenant,
+        &running,
+        &project,
+        "1. the sandbox proof has no receipt",
+    )
+    .await;
+    age_document(&pg, &earlier).await;
+    let dependent = dependent_of(&pg, &running, &seeded, &project).await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "the item is still open: {body}");
+    publish_review_body(
+        &pg,
+        seeded.tenant,
+        &running,
+        &project,
+        "closure review reconciliation",
+        "# Closure review\n\n## Outcome vs acceptance\n\nMet.\n\n## Evidence\n\nThe fixture.\n\n\
+         ## Open items of the earlier review — discharged\n\n\
+         - the sandbox proof has no receipt — discharged by `docs/receipt.json`\n\n\
+         ## Open items\n\nNone.\n\n## Decision\n\nClose.\n",
+    )
+    .await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = start(&running, &dependent).await;
+    assert_eq!(status, 200, "a closed prerequisite is finished: {body}");
+}
+
+/// A review from before a reopening counts for neither: not its open item once a new review
+/// closes the project, and not its `None.` while there is no new review.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_review_from_before_a_reopening_counts_for_neither_the_close_nor_the_dependent() {
+    let (pg, running, seeded) = fixture().await;
+    let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
+    let dependent = dependent_of(&pg, &running, &seeded, &project).await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "the first close: {body}");
+    let reopened_at = reopen(&pg, &running, &seeded, &project).await;
+    sqlx::query(
+        "UPDATE document SET published_at = $2 - interval '1 minute'
+          WHERE tenant_id = $1 AND project_id = $3::uuid AND category = 'closure-review'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(reopened_at)
+    .bind(&project)
+    .execute(&pg.super_pool)
+    .await
+    .expect("every review predates the reopening");
+
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_review_stale", "{body}");
+    force_closed(&pg, &seeded, &project).await;
+    let (status, body) = start(&running, &dependent).await;
+    assert_eq!(status, 409, "no review counts yet: {body}");
+    assert_eq!(body["type"], "blocked_by", "{body}");
+
+    sqlx::query("UPDATE project SET status = 'active' WHERE tenant_id = $1 AND id = $2::uuid")
+        .bind(seeded.tenant_id)
+        .bind(&project)
+        .execute(&pg.super_pool)
+        .await
+        .expect("take the written status back");
+    let (earlier, _version) = publish_closure_review_document(
+        &pg,
+        seeded.tenant,
+        &running,
+        &project,
+        "1. an item of the earlier round",
+    )
+    .await;
+    let (fresh, _version) =
+        publish_closure_review_document(&pg, seeded.tenant, &running, &project, "None.").await;
+    for (document, seconds) in [(&earlier, -30), (&fresh, 1)] {
+        sqlx::query("UPDATE document SET published_at = $2 WHERE id = $1::uuid")
+            .bind(document)
+            .bind(reopened_at + chrono::Duration::seconds(seconds))
+            .execute(&pg.super_pool)
+            .await
+            .expect("place the review around the reopening");
+    }
+    let gate = close_request(&running, &project, &delegation).await;
+    approve(&running, &gate).await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "the new review closes: {body}");
+    let (status, body) = start(&running, &dependent).await;
+    assert_eq!(status, 200, "a closed prerequisite is finished: {body}");
+}
+
+/// An empty open-items section states nothing, for the close and for the dependent.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_empty_open_items_section_refuses_the_close_and_the_dependent() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let dependent = dependent_of(&pg, &running, &seeded, &project).await;
+    delete_closure_reviews(&pg, &seeded, &project).await;
+    publish_review_body(
+        &pg,
+        seeded.tenant,
+        &running,
+        &project,
+        "closure-review",
+        "# Closure review\n\n## Outcome vs acceptance\n\nMet.\n\n## Evidence\n\nThe fixture.\n\n\
+         ## Open items\n\n## Decision\n\nClose.\n",
+    )
+    .await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_open_items_present", "{body}");
+    force_closed(&pg, &seeded, &project).await;
+    let (status, body) = start(&running, &dependent).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "blocked_by", "{body}");
+}

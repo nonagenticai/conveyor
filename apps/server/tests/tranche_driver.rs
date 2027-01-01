@@ -1256,6 +1256,89 @@ async fn the_driver_waits_for_a_prerequisite_that_is_not_fully_done() {
     assert_eq!(fixture.runs_for(dependent).await, 1);
 }
 
+/// Two projects, the second waiting on the first, whose row says `closed` with these closure
+/// reviews: each a body and its publication time in seconds from the reopening. Returns whether
+/// one pass starts the second.
+async fn driver_starts_after(reopened: bool, reviews: &[(&str, i64)]) -> bool {
+    let fixture = Fixture::new().await;
+    let (programme_id, tranche_id) = fixture.programme_with_tranche("T0", "authorised").await;
+    let prerequisite = fixture
+        .create_project(programme_id, tranche_id, "ALPHA")
+        .await;
+    let dependent = fixture
+        .create_project(programme_id, tranche_id, "BRAVO")
+        .await;
+    fixture.needs(programme_id, prerequisite, dependent).await;
+    fixture.activate(dependent).await;
+    fixture.publish_start_process().await;
+    let at = chrono::Utc::now() - chrono::Duration::hours(1);
+    sqlx::query(
+        "UPDATE project SET status = 'closed',
+                meta = CASE WHEN $3 THEN meta || jsonb_build_object('reopened_at', $4::text)
+                            ELSE meta END
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(prerequisite)
+    .bind(reopened)
+    .bind(at.to_rfc3339())
+    .execute(&fixture.db.super_pool)
+    .await
+    .expect("close the prerequisite");
+    for (body, seconds) in reviews {
+        sqlx::query(
+            "INSERT INTO document (tenant_id, project_id, kind, title, status, category, body, published_at)
+             VALUES ($1, $2, 'document', 'closure review', 'active', 'closure-review', $3, $4)",
+        )
+        .bind(fixture.tenant.as_uuid())
+        .bind(prerequisite)
+        .bind(body)
+        .bind(at + chrono::Duration::seconds(*seconds))
+        .execute(&fixture.db.super_pool)
+        .await
+        .expect("publish the closure review");
+    }
+    let advance = driver_pass(&fixture, programme_id).await;
+    let started = fixture.runs_for(dependent).await == 1;
+    let waits = advance.skipped.iter().any(|skip| {
+        skip.project_id == dependent
+            && skip.reason
+                == SkipReason::PrerequisiteIncomplete {
+                    blockers: vec!["ALPHA".to_owned()],
+                }
+    });
+    assert_ne!(started, waits, "{:?} {:?}", advance.starts, advance.skipped);
+    started
+}
+
+/// The driver reads an item as the close gate does: a later review that discharges it with proof
+/// finishes the prerequisite, one without proof does not.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_driver_starts_behind_an_item_a_later_review_discharged() {
+    let earlier = "## Open items\n\n1. the receipt is missing\n";
+    let proved = "## Open items of the earlier review — discharged\n\n\
+                  - the receipt is missing — discharged by `docs/receipt.json`\n\n\
+                  ## Open items\n\nNone.\n";
+    assert!(driver_starts_after(false, &[(earlier, 0), (proved, 60)]).await);
+    let unproved = "## Open items\n\nNone.\n";
+    assert!(!driver_starts_after(false, &[(earlier, 0), (unproved, 60)]).await);
+}
+
+/// A review from before a reopening counts for nothing: neither its open item nor its `None.`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_driver_ignores_a_review_from_before_a_reopening() {
+    let open = "## Open items\n\n1. an item of the earlier round\n";
+    let none = "## Open items\n\nNone.\n";
+    assert!(driver_starts_after(true, &[(open, -60), (none, 60)]).await);
+    assert!(!driver_starts_after(true, &[(none, -60)]).await);
+}
+
+/// An empty open-items section states nothing, so the prerequisite is not finished.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_driver_waits_behind_an_empty_open_items_section() {
+    assert!(!driver_starts_after(false, &[("## Open items\n\n## Decision\n\nClose.\n", 0)]).await);
+}
+
 /// The driver asks a person for a review only when one can be given. The engine refuses every
 /// review of a closed tranche, and a paused or stopped one is reopened by its own gate first. A
 /// planned tranche whose work is finished is reviewable and is still asked for.
