@@ -243,7 +243,7 @@ async fn phase_g_requires_a_live_contract_a_review_and_a_waiver() {
             "reason": "accepted for this delivery",
             "cost_impact": "none",
             "risk_impact": "low",
-            "reassessment_at": "2027-01-31T00:00:00Z",
+            "reassessment_at": arch::in_days(90),
         }),
         None,
     )
@@ -370,7 +370,7 @@ async fn waivers_are_listed_with_their_project_and_computed_status() {
             "reason": "accepted until the next release",
             "cost_impact": "one sprint",
             "risk_impact": "low",
-            "reassessment_at": "2027-01-31T00:00:00Z",
+            "reassessment_at": arch::in_days(90),
         }),
         None,
     )
@@ -444,7 +444,7 @@ async fn a_high_risk_waiver_needs_the_board() {
         "reason": "accepted with a high risk exposure",
         "cost_impact": "two sprints",
         "risk_impact": "high",
-        "reassessment_at": "2027-01-31T00:00:00Z",
+        "reassessment_at": arch::in_days(90),
     });
     let (status, refused) = arch::call_as(
         &f.running,
