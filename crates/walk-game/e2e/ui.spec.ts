@@ -842,6 +842,20 @@ test("the activity journal opens from the HUD with connection state, queues and 
 test("the Search screen sends one search.query and links the records that have pages", async ({ page }) => {
   test.setTimeout(t(150_000));
   const calls = await shellFixture(page);
+  // The card the last step opens, in the shape of the route's `CardView`. Unanswered, its read
+  // reaches the real server, whose 401 ends the session.
+  await page.route("**/api/cards/c1", (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    return route.fulfill({
+      json: {
+        card: { id: "c1", board_id: "b1", list_id: "l1", name: "WP-101 Delivery", card_type_code: "task", version: 1 },
+        labels: [],
+        comments: [],
+        task_lists: [],
+        custom_field_values: [],
+      },
+    });
+  });
   await openGame(page);
   await shellSignedIn(page);
   await page.evaluate(() => {
@@ -870,6 +884,15 @@ test("the Search screen sends one search.query and links the records that have p
   expect((await snapshot(page)).nodes["dest.search.open.2"]).toBeUndefined();
   await clickNode(page, "dest.search.open.1");
   await expect.poll(async () => page.url()).toContain("/dest/card/c1");
+  // The record opens in the same session, not only its address.
+  await expect
+    .poll(async () => (await snapshot(page)).texts["dest.read.0.table.row.0.cell.0"])
+    .toBe("WP-101 Delivery");
+  const platform = await page.evaluate(
+    () =>
+      (window as unknown as { __walkGame: { platform: () => ShellPlatform } }).__walkGame.platform(),
+  );
+  expect(platform.status).toBe("signed-in");
 });
 
 test("a player assumes a configured role and the saved viewpoint returns on reload", async ({ page }) => {
