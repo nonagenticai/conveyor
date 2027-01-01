@@ -1407,8 +1407,8 @@ async fn the_snapshot_does_not_name_the_member_in_a_decisions_route() {
     let member = account(&db, "Commandmember").await;
     let other = account(&db, "Webmember").await;
     let review = json!({
-        "id": Uuid::now_v7(), "revision": 3, "content_hash": "ab12",
-        "published_at": "2026-12-31T08:00:00+00:00", "updated_at": "2026-12-31T08:00:00+00:00",
+        "id": Uuid::now_v7(), "revision": 3, "published_at": "2026-12-31T08:00:00+00:00",
+        "updated_at": "2026-12-31T08:00:00+00:00",
     });
     let by_command = json!({
         "channel": "internal", "admin_command": true, "on_behalf_of": member,
@@ -1458,4 +1458,88 @@ async fn the_snapshot_does_not_name_the_member_in_a_decisions_route() {
     .await
     .expect("read the decision");
     assert_eq!(stored, by_command, "the record keeps the member");
+}
+
+/// A decision is published with the closure review it was given on: its id, its revision and its
+/// times. The review's content hash stays in the record.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_snapshot_does_not_carry_the_content_hash_of_a_judged_review() {
+    let (db, f) = fixture().await;
+    let person = account(&db, "Closing person").await;
+    let agent = account(&db, "Closing agent").await;
+    let without = account(&db, "Agent without a review").await;
+    let shown_review = json!({
+        "id": Uuid::now_v7(), "revision": 3, "published_at": "2026-12-31T08:00:00+00:00",
+        "updated_at": "2026-12-31T08:30:00+00:00",
+    });
+    let mut review = shown_review.clone();
+    review["content_hash"] = json!("c0ffee5eed");
+    let by_agent = |review: &Value| {
+        json!({
+            "channel": "mcp", "agent_role": "quality", "review_document": review,
+            "agent_setting": {"gate": "closure", "role": "quality", "set_by_person": "yes",
+                              "set_at": "2026-12-31T07:00:00Z", "expires": "never"},
+        })
+    };
+    let with_both = |review: &Value, mut via: Value| {
+        via["closure_document"] = review.clone();
+        via
+    };
+    let web = json!({"channel": "web"});
+    let rows = [
+        (
+            person,
+            "human",
+            with_both(&review, web.clone()),
+            with_both(&shown_review, web),
+        ),
+        (
+            agent,
+            "agent",
+            with_both(&review, by_agent(&review)),
+            with_both(&shown_review, by_agent(&shown_review)),
+        ),
+        (
+            without,
+            "agent",
+            by_agent(&Value::Null),
+            by_agent(&Value::Null),
+        ),
+    ];
+    for (approver, kind, via, _) in &rows {
+        sqlx::query(
+            "INSERT INTO approval_decision
+                 (tenant_id, approval_id, approver_id, decision, note, decided_by_kind, via)
+             VALUES ($1, $2, $3, 'approve', 'the evidence was read', $4, $5)",
+        )
+        .bind(f.tenant.as_uuid())
+        .bind(f.initiative_approval)
+        .bind(approver)
+        .bind(kind)
+        .bind(via)
+        .execute(&db.super_pool)
+        .await
+        .expect("insert the decision");
+    }
+
+    let data = snapshot(&db, f.tenant).await;
+    let decisions = data.work["approval_decisions"]
+        .as_array()
+        .expect("the decisions");
+    for (approver, _, stored, shown) in &rows {
+        let row = decisions
+            .iter()
+            .find(|row| row["approver_id"] == json!(approver))
+            .expect("the decision is published");
+        assert_eq!(&row["via"], shown);
+        let kept: Value = sqlx::query_scalar(
+            "SELECT via FROM approval_decision WHERE approval_id = $1 AND approver_id = $2",
+        )
+        .bind(f.initiative_approval)
+        .bind(approver)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("read the decision");
+        assert_eq!(&kept, stored, "the record keeps the hash");
+    }
 }
