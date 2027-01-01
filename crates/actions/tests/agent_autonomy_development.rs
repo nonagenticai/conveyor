@@ -10,7 +10,6 @@ use crate::support;
 
 use axum::http::StatusCode;
 use conveyor_actions::{ActionError, Authority, invoke, registry};
-use conveyor_domain::RunStatus;
 use conveyor_store as store;
 use conveyor_store::approval_policy::{ApprovalRequirement, SelfApproval};
 use conveyor_store::github_channel::{
@@ -21,7 +20,7 @@ use uuid::Uuid;
 
 use crate::agent_autonomy::{
     CHANGES_TO_THE_SETTING, agent_account, auto_policy, change_the_setting, gate_status,
-    restore_the_setting, role_chosen, run_agent, run_executed_by, still_pending,
+    restore_the_setting, role_chosen, run_agent, run_executed_by, run_started_by, still_pending,
 };
 use crate::development_pr_actions::{
     Fixture, REPO_SLUG, SERIAL, head_sha, ready_to_merge, request,
@@ -420,20 +419,7 @@ async fn an_independent_agent_role_approves_the_review_and_the_merge() {
             .fetch_one(pool)
             .await
             .expect("the project");
-    let mut tx = store::begin_scoped(&fx.pg.runtime, fx.tenant)
-        .await
-        .expect("scope the run");
-    let run =
-        store::run::insert_run_tx(&mut tx, fx.tenant, &store::run::NewRun::new(project, None))
-            .await
-            .expect("insert the run");
-    store::run::set_run_started_by_tx(&mut tx, fx.tenant, run.id, starter)
-        .await
-        .expect("record the run's starter");
-    store::run::transition_run_tx(&mut tx, fx.tenant, run.id, RunStatus::Running)
-        .await
-        .expect("the run is running");
-    tx.commit().await.expect("commit the run");
+    run_started_by(&fx.pg, &fx.seeded, project, starter).await;
     let builder = run_agent(&fx.pg, &fx.seeded, "autonomy.builder").await;
     run_executed_by(&fx.pg, &fx.seeded, project, &builder).await;
 

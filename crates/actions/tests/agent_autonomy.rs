@@ -319,40 +319,57 @@ pub(crate) async fn run_agent(pg: &support::Pg, seeded: &support::Seeded, key: &
     }
 }
 
-/// A run on `project` that executes as `agent`.
+/// A finished run: a project has one live run without a card at a time. `starter` started it, when
+/// one is given.
+async fn finished_run(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: store::run::NewRun,
+    starter: Option<Uuid>,
+) {
+    let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the run");
+    let run = store::run::insert_run_tx(&mut tx, seeded.tenant, &run)
+        .await
+        .expect("insert the run");
+    if let Some(starter) = starter {
+        store::run::set_run_started_by_tx(&mut tx, seeded.tenant, run.id, starter)
+            .await
+            .expect("record the run's starter");
+    }
+    for status in [RunStatus::Running, RunStatus::Succeeded] {
+        store::run::transition_run_tx(&mut tx, seeded.tenant, run.id, status)
+            .await
+            .expect("the run runs and succeeds");
+    }
+    tx.commit().await.expect("commit the run");
+}
+
+/// A run on `project` that executed as `agent`.
 pub(crate) async fn run_executed_by(
     pg: &support::Pg,
     seeded: &support::Seeded,
     project: Uuid,
     agent: &RunAgent,
 ) {
-    let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
-        .await
-        .expect("scope the run");
     let run = store::run::NewRun {
         capability_id: Some(agent.capability),
         capability_agent_id: Some(agent.configured),
         ..store::run::NewRun::new(project, None)
     };
-    store::run::insert_run_tx(&mut tx, seeded.tenant, &run)
-        .await
-        .expect("insert the run");
-    tx.commit().await.expect("commit the run");
+    finished_run(pg, seeded, run, None).await;
 }
 
 /// A run on `project` that `starter` started.
-async fn run_started_by(pg: &support::Pg, seeded: &support::Seeded, project: Uuid, starter: Uuid) {
-    let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
-        .await
-        .expect("scope the run");
+pub(crate) async fn run_started_by(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    project: Uuid,
+    starter: Uuid,
+) {
     let run = store::run::NewRun::new(project, None);
-    let run = store::run::insert_run_tx(&mut tx, seeded.tenant, &run)
-        .await
-        .expect("insert the run");
-    store::run::set_run_started_by_tx(&mut tx, seeded.tenant, run.id, starter)
-        .await
-        .expect("record the run's starter");
-    tx.commit().await.expect("commit the run");
+    finished_run(pg, seeded, run, Some(starter)).await;
 }
 
 /// The gate cannot tell an agent from the maker, so it stays pending for a person.
