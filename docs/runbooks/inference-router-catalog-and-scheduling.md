@@ -84,8 +84,10 @@ There is no cross-replica limiter.
     as `aborted`, one that reached its own time limit as `error`. Once a stream's head went out its
     row says `client_disconnect` when the router cut it.
   - A paid reserve asks billing for a 600 second hold, the longest billing accepts, whatever
-    `INFERENCE_ROUTER_BUDGET_GATE_RESERVE_TTL_SECONDS` says. No paid call outlives it. A booking of
-    0 tokens does not release the hold in billing; it lapses by itself.
+    `INFERENCE_ROUTER_BUDGET_GATE_RESERVE_TTL_SECONDS` says. No paid call outlives it. A call
+    that ends before any provider is tried sends one event of 0 tokens that names its reservation,
+    so that a billing service that releases on it frees the hold at once; another lets it lapse.
+    When billing's own answer never arrived, the router knows no reservation and the hold lapses.
   - At shutdown, paid calls whose caller left are ended and booked when the last connection closes.
     Paid calls with a waiting caller get `INFERENCE_ROUTER_PAID_SHUTDOWN_DRAIN_SECONDS` (default
     840), then they are ended and booked and the caller gets a 503 or an error frame. Keep

@@ -490,7 +490,92 @@ struct Hold {
     budget_scope: Option<&'static str>,
     /// The place a paid call has among its licence's open ones. Every copy of the hold shares it,
     /// so it is given back when the last of them is done: once the call is booked.
-    call: Option<Arc<OpenCall>>,
+    call: Option<Arc<PaidHold>>,
+}
+
+impl Hold {
+    /// The reservation an event is about to settle. From here on the hold is not given back unused.
+    fn settle(&self) -> Option<String> {
+        if let Some(call) = &self.call {
+            call.unused.lock().expect("paid hold lock").take();
+        }
+        self.reservation_id.clone()
+    }
+}
+
+/// What billing reserved for one paid call, with the call's place among its licence's open ones.
+/// Every copy of the [`Hold`] shares it. If the last one goes and no event named the reservation,
+/// because no provider was ever tried, an event of 0 tokens gives it back. That covers a refused
+/// route, a caller who left and a router that stops alike.
+struct PaidHold {
+    call: OpenCall,
+    /// The event that gives the reservation back; `None` once another one named it.
+    unused: Mutex<Option<CostEvent>>,
+    state: AppState,
+}
+
+impl std::fmt::Debug for PaidHold {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PaidHold").finish_non_exhaustive()
+    }
+}
+
+impl std::ops::Deref for PaidHold {
+    type Target = OpenCall;
+
+    fn deref(&self) -> &OpenCall {
+        &self.call
+    }
+}
+
+impl Drop for PaidHold {
+    fn drop(&mut self) {
+        let Some(event) = self.unused.get_mut().ok().and_then(Option::take) else {
+            return;
+        };
+        let state = self.state.clone();
+        if !self
+            .state
+            .stream_tasks()
+            .spawn(async move { emit_cost(&state, &event).await })
+        {
+            tracing::warn!("unused paid reserve not given back: no runtime");
+        }
+    }
+}
+
+/// The event that gives an unused reserve back. It names the provider the call would have gone to
+/// first, as the event of an attempt that never went out does.
+fn unused_reserve(
+    state: &AppState,
+    headers: &HeaderMap,
+    license_id: &str,
+    tenant: &str,
+    request: &ChatCompletionRequest,
+    hops: Option<&[ResolvedHop]>,
+) -> Option<CostEvent> {
+    let x_provider = headers
+        .get("x-provider")
+        .and_then(|value| value.to_str().ok());
+    let router = state.router();
+    let pending =
+        |name| router.pending_attempt(request, x_provider, hops, name, None, Duration::ZERO);
+    let attempt = pending(None).or_else(|| pending(Some("none")))?;
+    let context = CallContext {
+        tenant_id: Some(tenant.to_owned()),
+        license_id: Some(license_id.to_owned()),
+        actor_id: actor_id(headers, state.config().service_actor_id.as_deref()),
+        ..CallContext::default()
+    };
+    let context = attributed(context, headers, None, None);
+    let hold = Hold {
+        reservation_id: None,
+        budget_scope: Some(crate::billing::PAID_ONLY_SCOPE),
+        call: None,
+    };
+    Some(cost_event(
+        &context, request, &attempt, None, false, &hold, None,
+    ))
 }
 
 /// The pre-spend admission for one request.
@@ -539,24 +624,40 @@ async fn admit_budget(
             .paid_calls()
             .enter(license_id, reserved_at)
             .map_err(too_many_paid_calls)?;
-        let scope = crate::billing::PaidScope {
-            scope: crate::billing::PAID_ONLY_SCOPE,
-            license_id,
-        };
-        let gate = state
-            .deps()
-            .budget
-            .reserve_paid(tenant, estimated, scope)
-            .await;
-        return if gate.reason == crate::billing::GateReason::Ok {
-            Ok(Hold {
-                reservation_id: gate.reservation_id,
-                budget_scope: Some(crate::billing::PAID_ONLY_SCOPE),
-                call: Some(Arc::new(call)),
-            })
-        } else {
-            Err(budget_refusal(&gate, BUDGET_EXHAUSTED))
-        };
+        let mut unused = unused_reserve(state, headers, license_id, tenant, request, hops);
+        let (admitted, admission) = tokio::sync::oneshot::channel();
+        let (owned, tenant, license_id) = (state.clone(), tenant.to_owned(), license_id.to_owned());
+        // Of its own, so that a caller who leaves now does not take the answer along: billing may
+        // hold the tokens already, and only the answer names them.
+        state.stream_tasks().spawn(async move {
+            let scope = crate::billing::PaidScope {
+                scope: crate::billing::PAID_ONLY_SCOPE,
+                license_id: &license_id,
+            };
+            let budget = &owned.deps().budget;
+            let gate = budget.reserve_paid(&tenant, estimated, scope).await;
+            let result = if gate.reason == crate::billing::GateReason::Ok {
+                if let Some(event) = &mut unused {
+                    event.reservation_id.clone_from(&gate.reservation_id);
+                }
+                Ok(Hold {
+                    budget_scope: Some(crate::billing::PAID_ONLY_SCOPE),
+                    call: Some(Arc::new(PaidHold {
+                        call,
+                        unused: Mutex::new(unused.filter(|_| gate.reservation_id.is_some())),
+                        state: owned.clone(),
+                    })),
+                    reservation_id: gate.reservation_id,
+                })
+            } else {
+                Err(gate)
+            };
+            let _ = admitted.send(result);
+        });
+        return admission
+            .await
+            .unwrap_or(Err(no_budget))
+            .map_err(|gate| budget_refusal(&gate, BUDGET_EXHAUSTED));
     }
     let gate = state.deps().budget.reserve(tenant, estimated).await;
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
@@ -1064,7 +1165,7 @@ fn cost_event(
         usage_extra: Some(render_usage_extra(context, attempt, usage)),
         // Billing releases a reservation only by its handle; naming it is what stops a
         // settlement draining another caller's hold.
-        reservation_id: hold.reservation_id.clone(),
+        reservation_id: hold.settle(),
         budget_scope: hold.budget_scope.map(str::to_owned),
         project_id: context.project_id.clone(),
         app_id: context.app_id.clone(),
@@ -2568,7 +2669,7 @@ fn stream_cost_event(
         fallback_used,
         provider_request_id: provider_request_id.map(str::to_owned),
         usage_extra: Some(render_usage_extra(context, attempt, usage)),
-        reservation_id: hold.reservation_id.clone(),
+        reservation_id: hold.settle(),
         budget_scope: hold.budget_scope.map(str::to_owned),
         project_id: context.project_id.clone(),
         app_id: context.app_id.clone(),
