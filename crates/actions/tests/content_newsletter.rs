@@ -747,3 +747,119 @@ async fn approval_gated_send_no_transport() {
     );
     running.shutdown().await;
 }
+
+/// A newsletter goes to the address and the consent the card has now, not to the ones its typed
+/// `lead` row or an older qualification recorded.
+///
+/// @verify=LEADOPP.9
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_withdrawal_or_new_address_on_the_card_stops_the_newsletter() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let issue_id = compose_issue(&running).await;
+    for address in ["alice@example.com", "bob@example.com"] {
+        seed_server_consent(&pg, &running, address).await;
+    }
+    let input = json!({"document_id": issue_id});
+    let (status, previewed) = running
+        .invoke("content.newsletter_preview", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 200, "{previewed}");
+    let send = json!({
+        "issue_document_id": issue_id,
+        "qa_report_document_id": output(&previewed)["qa_report_document_id"],
+        "recipient_set": {
+            "recipients": ["alice@example.com", "bob@example.com"], "approved": true,
+        },
+    });
+    let cards: Vec<Uuid> =
+        sqlx::query_scalar("SELECT card_id FROM lead_qualification ORDER BY address")
+            .fetch_all(&pg.super_pool)
+            .await
+            .expect("the two lead cards");
+    for card in &cards {
+        let input = json!({"card_id": card, "owner_id": seeded.user_id});
+        let (status, handed) = running
+            .invoke("lead.handover", TOKEN, input, None, None, None)
+            .await;
+        assert_eq!(status, 201, "{handed}");
+    }
+    let alice = cards[0];
+
+    // Consent is there for both, so only the approval is missing. Each change on the card then
+    // refuses the send, and undoing it leaves the approval as the only thing missing again.
+    let (_, refused) = running
+        .invoke(
+            "content.newsletter_send",
+            TOKEN,
+            send.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        refused["type"],
+        json!("newsletter_not_approved"),
+        "{refused}"
+    );
+    for (name, changed, restored) in [
+        ("consent_to_contact", json!(false), json!(true)),
+        (
+            "email",
+            json!("alice.new@example.com"),
+            json!("alice@example.com"),
+        ),
+    ] {
+        let field: Uuid = sqlx::query_scalar(
+            "SELECT f.id FROM custom_field f
+               JOIN card c ON c.tenant_id = f.tenant_id AND c.board_id = f.board_id
+              WHERE c.id = $1 AND f.name = $2",
+        )
+        .bind(alice)
+        .bind(name)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the field");
+        for (content, expected) in [
+            (changed, "consent_required"),
+            (restored, "newsletter_not_approved"),
+        ] {
+            let input = json!({"card_id": alice, "custom_field_id": field, "content": content});
+            let (status, set) = running
+                .invoke("custom_fields.set_value", TOKEN, input, None, None, None)
+                .await;
+            assert_eq!(status, 200, "{set}");
+            let (_, refused) = running
+                .invoke(
+                    "content.newsletter_send",
+                    TOKEN,
+                    send.clone(),
+                    None,
+                    None,
+                    None,
+                )
+                .await;
+            assert_eq!(refused["type"], json!(expected), "{name}: {refused}");
+        }
+    }
+
+    // A later qualification that recorded no consent counts too, next to a lead row that did.
+    sqlx::query(
+        "INSERT INTO lead_qualification
+             (tenant_id, card_id, score, threshold, band, criteria, evidence, address, source,
+              consent_to_contact, created_at)
+         SELECT tenant_id, card_id, score, threshold, band, criteria, evidence, address, source,
+                false, now() + interval '1 second'
+           FROM lead_qualification WHERE card_id = $1",
+    )
+    .bind(alice)
+    .execute(&pg.super_pool)
+    .await
+    .expect("a later snapshot without consent");
+    let (_, refused) = running
+        .invoke("content.newsletter_send", TOKEN, send, None, None, None)
+        .await;
+    assert_eq!(refused["type"], json!("consent_required"), "{refused}");
+}

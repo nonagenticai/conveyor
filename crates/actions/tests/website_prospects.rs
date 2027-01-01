@@ -1033,3 +1033,79 @@ async fn a_removed_enquiry_leaves_no_address_in_the_crm() {
         assert!(!text.contains("released@example.com"), "{table} has a copy");
     }
 }
+
+/// Two ways to write a board's first typed lead at the same time. The campaign and go-to-market
+/// actions share the field step with `lead.intake`.
+///
+/// @verify=LEADOPP.10
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_first_handover_and_a_lead_intake_on_one_board_both_succeed() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let card = prospect(&pg, &running, seeded.tenant_id, "a@example.com").await;
+    qualified(&running, card, true).await;
+    let (board, list): (Uuid, Uuid) =
+        sqlx::query_as("SELECT board_id, list_id FROM card WHERE id = $1")
+            .bind(card)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the board of the prospect");
+
+    // Hold the board, so that the handover waits for it first and the intake behind it.
+    let mut hold = pg.super_pool.begin().await.expect("begin");
+    conveyor_store::position::lock_board_tx(&mut hold, seeded.tenant, board)
+        .await
+        .expect("hold the board");
+    let intake = async {
+        until_waiting(&pg, 1).await;
+        let input = json!({
+            "name": "Campaign lead", "email": "b@example.com", "board_id": board,
+            "list_id": list, "accountable_seat": seeded.user_id, "consent_to_contact": true,
+        });
+        call(&running, "lead.intake", input).await
+    };
+    let release = async {
+        until_waiting(&pg, 2).await;
+        hold.rollback().await.expect("release the board");
+    };
+    let (handed, taken, ()) =
+        tokio::join!(hand_over(&running, card, seeded.user_id), intake, release);
+    assert_eq!(handed.0, 201, "{handed:?}");
+    assert_eq!(taken.0, 201, "{taken:?}");
+    assert_eq!(crate::lead_capture::total(&pg, &seeded, "lead").await, 2);
+}
+
+/// @verify=LEADOPP.11
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_late_typed_lead_follows_the_latest_qualification() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let card = prospect(&pg, &running, seeded.tenant_id, "a@example.com").await;
+    qualified(&running, card, true).await;
+    let (status, handed) = hand_over(&running, card, seeded.user_id).await;
+    assert_eq!(status, 201, "{handed}");
+    for sql in [
+        "DELETE FROM lead WHERE card_id = $1",
+        "DELETE FROM custom_field_value WHERE card_id = $1",
+    ] {
+        sqlx::query(sql)
+            .bind(card)
+            .execute(&pg.super_pool)
+            .await
+            .expect("remove what the older release did not write");
+    }
+
+    qualified(&running, card, false).await;
+    let (status, refused) = hand_over(&running, card, seeded.user_id).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], json!("lead_unqualified"), "{refused}");
+    assert_eq!(typed_leads(&pg, card).await.len(), 0);
+    assert_eq!(card_fields(&pg, card).await, json!({}));
+
+    qualified(&running, card, true).await;
+    let (status, repeat) = hand_over(&running, card, seeded.user_id).await;
+    assert_eq!(status, 200, "{repeat}");
+    assert_eq!(typed_leads(&pg, card).await.len(), 1);
+}
