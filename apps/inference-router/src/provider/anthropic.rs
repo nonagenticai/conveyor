@@ -655,7 +655,6 @@ where
         tool_indices: std::collections::BTreeMap::new(),
         next_tool_index: 0,
         failure: None,
-        began: false,
         _permit: permit,
     };
     Box::pin(futures_util::stream::unfold(
@@ -664,9 +663,6 @@ where
             loop {
                 if let Some(next) = state.pending.pop_front() {
                     return Some((Ok(next), state));
-                }
-                if let Some(failure) = state.failure.take() {
-                    return Some((Err(failure), state));
                 }
                 if state.done {
                     return None;
@@ -718,8 +714,6 @@ struct AnthropicSseState {
     tool_indices: std::collections::BTreeMap<i64, i32>,
     next_tool_index: i32,
     failure: Option<UpstreamError>,
-    /// The model began to answer, also with a block that is not relayed.
-    began: bool,
     _permit: Option<OwnedSemaphorePermit>,
 }
 
@@ -816,7 +810,6 @@ impl AnthropicSseState {
                 }
             }
             "content_block_start" => {
-                self.began = true;
                 if let Some(block) = value.get("content_block")
                     && block.get("type").and_then(Value::as_str) == Some("tool_use")
                 {
@@ -865,24 +858,14 @@ impl AnthropicSseState {
                 self.done = true;
             }
             "error" => {
-                let overloaded = UpstreamError::Status {
+                let message = value
+                    .pointer("/error/message")
+                    .and_then(Value::as_str)
+                    .unwrap_or("upstream stream error")
+                    .to_owned();
+                self.failure = Some(UpstreamError::Transport {
                     provider: self.provider.clone(),
-                    status: 529,
-                    body: payload,
-                    retry_after: None,
-                };
-                let kind = value.pointer("/error/type").and_then(Value::as_str);
-                self.failure = Some(if kind == Some("overloaded_error") && !self.began {
-                    overloaded
-                } else {
-                    let message = value
-                        .pointer("/error/message")
-                        .and_then(Value::as_str)
-                        .unwrap_or("upstream stream error");
-                    UpstreamError::Transport {
-                        provider: self.provider.clone(),
-                        message: message.to_owned(),
-                    }
+                    message,
                 });
                 self.done = true;
             }

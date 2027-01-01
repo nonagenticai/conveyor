@@ -34,9 +34,9 @@ const ATTEMPTS_END: Duration = Duration::from_secs(580);
 /// still stands.
 const CALL_ENDS: Duration = Duration::from_secs(590);
 
-/// How long open paid calls may go on after the stop signal, unless the configuration says less.
-/// The deployment kills the process after 900 seconds; the minute between is for booking them and
-/// for writing out the queues.
+/// How long open paid calls may go on after the stop signal, unless the configuration says
+/// otherwise. The deployment's termination grace period must be longer, or the process is killed
+/// before they are booked.
 pub const SHUTDOWN_DRAIN: Duration = Duration::from_secs(840);
 
 /// The longest wait a refused call is told. A place mostly frees up sooner than the limits above

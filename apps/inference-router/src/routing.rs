@@ -466,8 +466,6 @@ pub struct ProviderAttempt {
 pub struct AttemptFailure {
     pub classification: &'static str,
     pub describe: String,
-    /// [`UpstreamError::overloaded`]: a paid call is not charged for this attempt.
-    pub overloaded: bool,
 }
 
 /// The hop that served a policy-routed request, as the ledger records it.
@@ -1223,7 +1221,7 @@ impl RouterService {
                             &error,
                         )
                     };
-                    self.record_failure(&canary.provider);
+                    self.scheduler.record_failure(&canary.provider);
                     record_hint_canary_latency(&attempt);
                     return CompletionOutcome {
                         response: Err(refusal),
@@ -1234,7 +1232,7 @@ impl RouterService {
                 error.classification()
             }
         };
-        self.record_failure(&canary.provider);
+        self.scheduler.record_failure(&canary.provider);
         crate::metrics::record_hint_canary_error(&canary.provider, failure_reason);
         record_hint_canary_latency(&attempt);
         let mut fallback_outcome = self
@@ -1399,7 +1397,7 @@ impl RouterService {
                             &error,
                         )
                     };
-                    self.record_failure(&route.provider);
+                    self.scheduler.record_failure(&route.provider);
                     return CompletionOutcome {
                         response: Err(refusal),
                         attempts: vec![attempt],
@@ -1409,7 +1407,7 @@ impl RouterService {
                 error.classification()
             }
         };
-        self.record_failure(&route.provider);
+        self.scheduler.record_failure(&route.provider);
         tracing::debug!(
             provider = %route.provider,
             reason = failure_reason,
@@ -1717,7 +1715,7 @@ impl RouterService {
                 }
             }
             Err(error) => {
-                self.record_failure(&route.provider);
+                self.scheduler.record_failure(&route.provider);
                 tracing::debug!(
                     provider = %route.provider,
                     reason = error.classification(),
@@ -1796,14 +1794,6 @@ impl RouterService {
             .and_then(|capabilities| crate::scheduler::unfit_reason(capabilities, request))
     }
 
-    /// Count a failed attempt at `name` towards its breaker, unless the time of its paid call ended
-    /// it: that is the router's own limit and says nothing about the provider.
-    fn record_failure(&self, name: &str) {
-        if !provider::progress::time_left().is_some_and(|left| left.is_zero()) {
-            self.scheduler.record_failure(name);
-        }
-    }
-
     /// Book what a failed small attempt says about the host. A full slot is the normal state of a
     /// serial engine and a 400 is about the request, so neither opens the breaker.
     fn record_small_failure(&self, small: &str, error: &UpstreamError) {
@@ -1811,7 +1801,7 @@ impl RouterService {
             error,
             UpstreamError::QueueRejected { .. } | UpstreamError::BadRequest { .. }
         ) {
-            self.record_failure(small);
+            self.scheduler.record_failure(small);
         }
     }
 
@@ -2077,7 +2067,7 @@ impl RouterService {
                     };
                 }
                 Err(error) => {
-                    self.record_failure(name);
+                    self.scheduler.record_failure(name);
                     last = Some(error);
                 }
             }
@@ -2672,7 +2662,7 @@ impl RouterService {
                     };
                 }
                 Err(error) => {
-                    self.record_failure(name);
+                    self.scheduler.record_failure(name);
                     last = Some(error);
                     index += 1;
                 }
@@ -2952,7 +2942,6 @@ fn attempt_of(
         failure: result.as_ref().err().map(|error| AttemptFailure {
             classification: error.classification(),
             describe: error.describe(),
-            overloaded: error.overloaded(),
         }),
         bodies: result.as_ref().ok().map(|upstream| upstream.bodies.clone()),
         credential_id: None,
@@ -2976,12 +2965,10 @@ fn attempt_of(
 }
 
 /// Whether the provider may charge for the paid attempt that just ended. It had the request, and it
-/// is not certain that nothing ran. Certain is a 4xx, where the provider turned the request itself
-/// down, and a provider that says it is overloaded. A 408 is not one of those, and any other 5xx
-/// can come from a gateway after the model worked.
+/// is not certain that nothing ran. Certain is only a 4xx: the provider turned the request itself
+/// down. A 408 is not one of those, and a 5xx can come from a gateway after the model worked.
 fn chargeable(failure: Option<&UpstreamError>) -> bool {
     let refused = match failure {
-        Some(error) if error.overloaded() => true,
         Some(UpstreamError::Status { status, .. }) => (400..500).contains(status) && *status != 408,
         Some(
             UpstreamError::BadRequest { .. }
@@ -3189,7 +3176,6 @@ fn attempt_of_stream(
         failure: failure.map(|error| AttemptFailure {
             classification: error.classification(),
             describe: error.describe(),
-            overloaded: error.overloaded(),
         }),
         bodies: None,
         credential_id: None,
@@ -3430,6 +3416,7 @@ default_chain: [pgx-local, deepseek]
     #[tokio::test]
     async fn the_limit_of_a_paid_call_does_not_open_the_breaker() {
         const LIMIT: Duration = Duration::from_millis(30);
+        let chain = ["pgx-local".to_owned()];
         for (of_the_call, opens) in [(true, false), (false, true)] {
             let mut service = service(Err(("hangs", "")));
             service.chain_deadline = (!of_the_call).then_some(LIMIT);
@@ -3437,15 +3424,23 @@ default_chain: [pgx-local, deepseek]
             for _ in 0..SchedulerConfig::default().failure_threshold {
                 let mut progress = provider::progress::Progress::default();
                 progress.attempts_end = of_the_call.then(|| tokio::time::Instant::now() + LIMIT);
-                let outcome = provider::progress::record(
-                    tokio::sync::watch::Sender::new(progress),
-                    service.complete(&request("local-llm"), None, None),
-                )
-                .await;
+                let snap = service.snapshot();
+                let request = request("local-llm");
+                let dispatch =
+                    service.complete_chain(&snap, &chain, &request, DispatchAccess::default());
+                let dispatch =
+                    provider::progress::record(tokio::sync::watch::Sender::new(progress), dispatch);
+                let outcome = tokio::time::timeout(Duration::from_secs(5), dispatch)
+                    .await
+                    .expect("ends at its limit");
                 assert!(outcome.response.is_err());
                 assert_eq!(outcome.attempts.len(), 1);
             }
-            assert_eq!(service.scheduler.is_open("pgx-local"), opens);
+            assert_eq!(
+                service.scheduler.is_open("pgx-local"),
+                opens,
+                "limit of the call: {of_the_call}"
+            );
         }
     }
 

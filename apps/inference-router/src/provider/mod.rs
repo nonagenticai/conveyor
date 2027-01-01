@@ -280,28 +280,6 @@ impl UpstreamError {
         }
     }
 
-    /// The provider says in its protocol that it is overloaded, so the model did not run: status
-    /// 529, or the error type or code its documentation gives for that. A 502 or 503 without one
-    /// can come from a gateway after the model worked, whatever its message says.
-    ///
-    /// - Anthropic: 529 `overloaded_error`, which can also come with a 503 or in a stream
-    ///   (<https://platform.claude.com/docs/en/api/errors>).
-    /// - OpenAI: 503 with the code `server_is_overloaded`
-    ///   (<https://developers.openai.com/api/docs/guides/error-codes>).
-    pub fn overloaded(&self) -> bool {
-        let Self::Status { status, body, .. } = self else {
-            return false;
-        };
-        if *status == 529 {
-            return true;
-        }
-        let Ok(body) = serde_json::from_str::<serde_json::Value>(body) else {
-            return false;
-        };
-        let error = &body["error"];
-        error["type"] == "overloaded_error" || error["code"] == "server_is_overloaded"
-    }
-
     /// The `X-IR-Error-Classification` value the live service returns.
     pub fn classification(&self) -> &'static str {
         match self {

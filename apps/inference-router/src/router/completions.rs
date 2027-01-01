@@ -545,8 +545,7 @@ impl Drop for PaidHold {
 }
 
 /// The event that gives an unused reserve back. It names the provider the call would have gone to
-/// first, as the event of an attempt that never went out does. Billing keeps `usage_extra` as it is,
-/// so `hold_release` in it tells this event from a request.
+/// first, as the event of an attempt that never went out does.
 fn unused_reserve(
     state: &AppState,
     headers: &HeaderMap,
@@ -574,18 +573,8 @@ fn unused_reserve(
         budget_scope: Some(crate::billing::PAID_ONLY_SCOPE),
         call: None,
     };
-    let release = Usage {
-        usage_extra: Some([("hold_release".to_owned(), 1)].into()),
-        ..Usage::default()
-    };
     Some(cost_event(
-        &context,
-        request,
-        &attempt,
-        Some(&release),
-        false,
-        &hold,
-        None,
+        &context, request, &attempt, None, false, &hold, None,
     ))
 }
 
@@ -993,7 +982,7 @@ async fn record(
             Some(LedgerRow::refused(
                 &context,
                 request,
-                &refused_status(hold, &outcome.attempts, refusal.status),
+                &refusal.status.as_u16().to_string(),
                 latency_ms,
             ))
         } else {
@@ -2087,19 +2076,6 @@ impl Drop for UnopenedPaidStream {
     }
 }
 
-/// The ledger status of a paid call that was not charged because its provider was overloaded,
-/// whatever status the provider said it with.
-const OVERLOADED_STATUS: &str = "529";
-
-/// The ledger status of a refused call: what the caller got, or why a paid call was not charged.
-fn refused_status(hold: &Hold, attempts: &[ProviderAttempt], status: StatusCode) -> String {
-    let last = attempts.last().and_then(|attempt| attempt.failure.as_ref());
-    if hold.budget_scope.is_some() && last.is_some_and(|failure| failure.overloaded) {
-        return OVERLOADED_STATUS.to_owned();
-    }
-    status.as_u16().to_string()
-}
-
 /// What one attempt is booked at. On the shared budget, and for a provider that reported its usage,
 /// that is the attempt's own usage. A paid attempt without figures is an estimate when its provider
 /// may charge for it, and nothing otherwise.
@@ -2435,9 +2411,6 @@ impl Stream for RelayStream {
                     "stream failed midway"
                 );
                 this.capture.mark_broken();
-                this.capture.overloaded = error.overloaded()
-                    && this.capture.generated_chars == 0
-                    && this.capture.usage.is_none();
                 this.sent_done = true;
                 this.finalise(STREAM_UPSTREAM_ERROR);
                 let out_of_time = this
@@ -2515,8 +2488,6 @@ async fn finalise_stream(
             ttft_ms,
             status: if status == STREAM_COMPLETED {
                 "ok"
-            } else if capture.overloaded && hold.budget_scope.is_some() {
-                OVERLOADED_STATUS
             } else {
                 "error"
             }
@@ -2537,7 +2508,6 @@ async fn finalise_stream(
     // Only a paid call is estimated; a shared one keeps booking what the provider reported.
     let estimate = hold
         .budget_scope
-        .filter(|_| !capture.overloaded)
         .map(|_| estimated_usage(&request, capture.generated_chars));
     let usage = capture.usage.as_ref().or(estimate.as_ref());
     let caller = crate::metrics::caller_label(context.app_id.as_deref());
@@ -2610,7 +2580,7 @@ async fn record_unopened_stream(
             prompt_tokens: None,
             completion_tokens: None,
             ttft_ms: None,
-            status: refused_status(&hold, attempts, status),
+            status: status.as_u16().to_string(),
             stream_status: None,
         },
         latency,
