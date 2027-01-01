@@ -218,6 +218,13 @@ pub fn resolve_actor(subject: Option<Uuid>) -> Option<Uuid> {
         .filter(|id| !id.is_nil())
 }
 
+/// Whether a sealed token is a `source:"licences"` envelope minted by the deployment.
+pub fn is_minted_envelope(bytes: &[u8]) -> bool {
+    serde_json::from_slice::<serde_json::Value>(bytes).is_ok_and(|document| {
+        document.get("source").and_then(serde_json::Value::as_str) == Some("licences")
+    })
+}
+
 /// Decode a sealed token: a raw bearer or a minted JSON envelope (`{"token": "..."}`).
 /// Returns the trimmed legal bearer, or a human-readable reason (never the value).
 ///
