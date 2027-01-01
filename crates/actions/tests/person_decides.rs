@@ -1403,6 +1403,75 @@ async fn a_review_outcome_records_the_registered_kind_of_its_decider() {
     }
 }
 
+/// An outcome that only a person may record is refused to an agent as exactly that, and an outcome
+/// about a card that is not there as a missing one. Neither is an internal error and neither leaves
+/// a gate or a decision.
+async fn a_refused_review_outcome_names_its_reason(action: &str, input: Value) {
+    let (pg, running, seeded) = fixture().await;
+    grant_agents(&pg, &seeded, &[action]).await;
+    let stored = || {
+        sqlx::query_as::<_, (i64, i64, i64)>(
+            "SELECT (SELECT count(*) FROM approval), (SELECT count(*) FROM approval_decision),
+                    (SELECT count(*) FROM gate_refusal)",
+        )
+        .fetch_one(&pg.super_pool)
+    };
+    let before = stored().await.expect("count what is stored");
+    let call = |gate: &str, card: Option<Uuid>| {
+        let mut input = input.clone();
+        input["gate"] = json!(gate);
+        if let Some(card) = card {
+            input["card_id"] = json!(card);
+        }
+        running.invoke(action, support::REVIEWER, input, None, None, None)
+    };
+
+    register(&pg, support::REVIEWER, "agent").await;
+    for gate in [
+        "documents.delete",
+        "erp.payment_create",
+        "site.publish_page",
+    ] {
+        let (status, body) = call(gate, None).await;
+        assert_eq!(status, 403, "{action} on {gate}: {body}");
+        assert_eq!(
+            body["type"], "human_only_gate",
+            "{action} on {gate}: {body}"
+        );
+    }
+    let (status, body) = call("blog.review", Some(Uuid::now_v7())).await;
+    assert_eq!(status, 404, "{action} about a missing card: {body}");
+    assert_eq!(
+        stored().await.expect("count what is stored"),
+        before,
+        "{action} wrote nothing"
+    );
+
+    register(&pg, support::REVIEWER, "human").await;
+    let (status, body) = call("documents.delete", None).await;
+    assert!(matches!(status, 200 | 201), "{action} by a person: {body}");
+}
+
+/// @verify=PERSON.10
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_review_rejection_names_its_reason() {
+    a_refused_review_outcome_names_its_reason(
+        "review.reject",
+        json!({"checklist_row": "C1", "reason": "read"}),
+    )
+    .await;
+}
+
+/// @verify=PERSON.10
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_review_waiver_names_its_reason() {
+    a_refused_review_outcome_names_its_reason(
+        "review.waive",
+        json!({"waived_rule": "C1", "reason": "read"}),
+    )
+    .await;
+}
+
 /// A decision through the registered agent-operated account is stored as the agent it is, never
 /// as a person, also when the account row and the decision label say human. By default it does not
 /// decide a closure, and a closure stored under it does not close when the tenant does not give the
