@@ -146,6 +146,20 @@ async fn published_and_started(
     agent: Uuid,
     card: &str,
 ) -> String {
+    let step = json!({"kind": "agent", "process_agent_id": agent, "procedure_id": sop,
+                      "input_template": {"messages": [{"role": "user", "content": "first"}]}});
+    started_with(pg, seeded, running, step, capability, card).await
+}
+
+/// A process of this one step, published and started under its capability.
+async fn started_with(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    running: &support::Running,
+    step: Value,
+    capability: Uuid,
+    card: &str,
+) -> String {
     let (status, body) = running
         .invoke(
             "processes.create",
@@ -153,10 +167,7 @@ async fn published_and_started(
             json!({
                 "key": PROCESS_KEY,
                 "title": "One judged agent",
-                "steps": [
-                    {"kind": "agent", "process_agent_id": agent, "procedure_id": sop,
-                     "input_template": {"messages": [{"role": "user", "content": "first"}]}}
-                ]
+                "steps": [step]
             }),
             None,
             None,
@@ -620,23 +631,41 @@ async fn commenting_router(
     card: &str,
     answer: &'static str,
 ) -> (String, Arc<std::sync::atomic::AtomicBool>) {
+    calling_router("cards.comment", card, answer).await
+}
+
+/// [`commenting_router`] for any one `action` on the card.
+async fn calling_router(
+    action: &str,
+    card: &str,
+    answer: &'static str,
+) -> (String, Arc<std::sync::atomic::AtomicBool>) {
     use axum::response::IntoResponse as _;
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
     let down = Arc::new(AtomicBool::new(true));
     let first_turns = Arc::new(AtomicUsize::new(0));
-    let state = (down.clone(), first_turns, card.to_owned());
+    let state = (
+        down.clone(),
+        first_turns,
+        card.to_owned(),
+        action.to_owned(),
+    );
     let app = axum::Router::new().route(
         "/api/chat/completions",
         axum::routing::post(move |axum::Json(body): axum::Json<Value>| {
-            let (down, first_turns, card) = state.clone();
+            let (down, first_turns, card, action) = state.clone();
             async move {
                 let after_a_tool = body["messages"].as_array().is_some_and(|messages| {
                     messages.iter().any(|message| message["role"] == "tool")
                 });
                 let message = if !after_a_tool {
                     let turn = first_turns.fetch_add(1, Ordering::SeqCst);
-                    let arguments = json!({"id": card, "body": format!("triage {turn}")});
+                    let arguments = if action == "cards.comment" {
+                        json!({"id": card, "body": format!("triage {turn}")})
+                    } else {
+                        json!({"id": card})
+                    };
                     json!({
                         "role": "assistant",
                         "content": Value::Null,
@@ -644,7 +673,7 @@ async fn commenting_router(
                             "id": "call-1",
                             "type": "function",
                             "function": {
-                                "name": "cards.comment",
+                                "name": action,
                                 "arguments": arguments.to_string()
                             }
                         }]
@@ -773,5 +802,182 @@ async fn a_checker_never_reruns_a_step_whose_earlier_pass_wrote() {
         .expect("the stored verdict is found by its field");
         assert_eq!(stored["decision"], "accept", "{rule}: {stored}");
         assert_withheld(&stored, cause);
+    }
+}
+
+/// One agent step that must write two sections, run until its first attempt is recorded; the
+/// agent leaves out `Next step`.
+struct LeftOut {
+    pg: support::Pg,
+    seeded: support::Seeded,
+    run: String,
+    status: String,
+    error: String,
+}
+
+impl LeftOut {
+    /// `first_pass_fails` puts the write in a pass the step's output does not list.
+    async fn run(action: &str, with_sop: bool, on_result: &str, first_pass_fails: bool) -> Self {
+        let (pg, running, seeded) = fixture().await;
+        let card = board_card_and_lane(&running).await;
+        let (router, down) = calling_router(
+            action,
+            &card,
+            "## Findings\nThe card was read and its state is known.",
+        )
+        .await;
+        support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+        let (capability, agent) = seed_agent(&pg, &seeded).await;
+        sqlx::query("UPDATE capability_agent SET allowed_actions = ARRAY[$2] WHERE id = $1")
+            .bind(agent)
+            .bind(action)
+            .execute(&pg.super_pool)
+            .await
+            .expect("allow the call");
+        let mut step = json!({
+            "kind": "agent", "process_agent_id": agent, "on_result": on_result, "max_attempts": 3,
+            "input_template": {
+                "messages": [{"role": "user", "content": "first"}],
+                "required_sections": ["Findings", "Next step"]
+            }
+        });
+        if with_sop {
+            let inspection = json!({"kind": "checker", "rule": "non_empty", "max_rejects": 3});
+            step["procedure_id"] = json!(publish_sop(&running, inspection).await);
+        }
+        let run = started_with(&pg, &seeded, &running, step, capability, &card).await;
+        if first_pass_fails {
+            let failure = conveyor_actions::process::step::execute_step(
+                &pg.runtime,
+                seeded.tenant,
+                "conveyor",
+                Uuid::parse_str(&run).expect("run id"),
+                1,
+                1,
+            )
+            .await
+            .expect_err("the router fails after the call");
+            assert!(failure.retryable, "{}", failure.message);
+            // The model is asked again, words the call differently and is refused its key.
+            sqlx::query(
+                "UPDATE idempotency_key SET expires_at = now() - interval '1 second'
+                  WHERE tenant_id = $1 AND key LIKE '%:turn1'",
+            )
+            .bind(seeded.tenant_id)
+            .execute(&pg.super_pool)
+            .await
+            .expect("expire the stored turn");
+        }
+        down.store(false, std::sync::atomic::Ordering::SeqCst);
+        execute(&pg, &seeded, &run, 1, 1).await;
+        let (status, _, error) = step_row(&pg, &seeded, &run, 1, 1).await.expect("attempt 1");
+        let error = error.expect("the attempt carries its reason");
+        assert!(error.contains("headings: Next step."), "{error}");
+        Self {
+            pg,
+            seeded,
+            run,
+            status,
+            error,
+        }
+    }
+
+    async fn successful_calls(&self, action: &str) -> i64 {
+        sqlx::query_scalar(
+            "SELECT count(*) FROM action_invocation
+              WHERE tenant_id = $1 AND action = $2 AND outcome = 'ok' AND trace_id = $3",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(action)
+        .bind(format!("run:{}", self.run))
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("the call count")
+    }
+
+    /// The run failed on its first attempt, which wrote once, and says why there is no second.
+    async fn assert_final(&self, case: &str) {
+        assert_eq!(self.successful_calls("cards.comment").await, 1, "{case}");
+        assert_eq!(self.status, "failed", "{case}: {}", self.error);
+        assert!(
+            self.error
+                .contains("not rerun, because it already wrote something"),
+            "{case}: {}",
+            self.error
+        );
+        assert_eq!(
+            attempt_count(&self.pg, &self.seeded, &self.run).await,
+            1,
+            "{case}: no second attempt"
+        );
+        assert_eq!(
+            live_jobs(&self.pg, &self.seeded, &self.run, 1, 2).await,
+            0,
+            "{case}: no rerun is queued"
+        );
+        let (state, class) = run_status(&self.pg, &self.seeded, &self.run).await;
+        assert_eq!(state, "failed", "{case}");
+        assert_eq!(class.as_deref(), Some("process_step_failed"), "{case}");
+    }
+}
+
+/// #4592 — a step that wrote and left out a section fails its run: its answer is not accepted and
+/// the write is not repeated, whatever the step's `on_result` says and with or without an SOP.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_that_wrote_and_left_out_a_section_fails_without_a_rerun() {
+    for with_sop in [true, false] {
+        for on_result in ["retry", "continue"] {
+            let case = format!("sop {with_sop}, on_result {on_result}");
+            LeftOut::run("cards.comment", with_sop, on_result, false)
+                .await
+                .assert_final(&case)
+                .await;
+        }
+    }
+}
+
+/// #4592 — the same when the write is in an earlier pass, which the step's output does not list.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_section_left_out_after_an_earlier_pass_wrote_fails_without_a_rerun() {
+    for with_sop in [true, false] {
+        let case = format!("sop {with_sop}");
+        let left_out = LeftOut::run("cards.comment", with_sop, "retry", true).await;
+        let last_pass: Value = sqlx::query_scalar(
+            "SELECT COALESCE(output->'tool_calls', 'null') FROM run_step
+              WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+        )
+        .bind(left_out.seeded.tenant_id)
+        .bind(Uuid::parse_str(&left_out.run).expect("run id"))
+        .fetch_one(&left_out.pg.super_pool)
+        .await
+        .expect("the recorded calls");
+        // Without an SOP a failed attempt keeps no output.
+        if with_sop {
+            assert_eq!(last_pass[0]["is_error"], json!(true), "{last_pass}");
+        }
+        left_out.assert_final(&case).await;
+    }
+}
+
+/// #4592 — a step that only read is still rerun when it leaves out a section.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_that_wrote_nothing_is_rerun_for_a_section_it_left_out() {
+    for with_sop in [true, false] {
+        let case = format!("sop {with_sop}");
+        let left_out = LeftOut::run("cards.get", with_sop, "retry", false).await;
+        assert_eq!(left_out.successful_calls("cards.get").await, 1, "{case}");
+        assert_eq!(left_out.status, "failed", "{case}");
+        assert!(
+            !left_out.error.contains("already wrote"),
+            "{case}: {}",
+            left_out.error
+        );
+        assert_eq!(
+            live_jobs(&left_out.pg, &left_out.seeded, &left_out.run, 1, 2).await,
+            1,
+            "{case}: the rerun is queued"
+        );
+        let (state, _) = run_status(&left_out.pg, &left_out.seeded, &left_out.run).await;
+        assert_eq!(state, "running", "{case}");
     }
 }

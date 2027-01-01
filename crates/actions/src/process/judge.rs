@@ -401,8 +401,8 @@ pub fn task_messages(input: &Value) -> Vec<String> {
         .filter(|reason| !reason.is_empty())
     {
         messages.push(format!(
-            "Your previous answer to this step was refused: {reason}\n\nWrite the complete answer \
-             again and correct this."
+            "Your previous attempt at this step was refused: {reason}\n\nDo the step again so that \
+             it meets this, and give the complete result in your reply."
         ));
     }
     messages
@@ -429,9 +429,18 @@ fn only_reads(name: &str) -> bool {
         .is_some_and(|spec| spec.effect == crate::spec::Effect::Read)
 }
 
+/// The tool calls an `agent.run` output lists: those of the agent's last pass.
+fn output_calls(output: &Value) -> &[Value] {
+    output
+        .get("tool_calls")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+}
+
 /// Whether an `agent.run` output records a call that may have changed something.
-fn agent_wrote(calls: &[Value]) -> bool {
-    calls.iter().any(|call| {
+pub fn output_wrote(output: &Value) -> bool {
+    output_calls(output).iter().any(|call| {
         let refused = call.get("is_error").and_then(Value::as_bool) == Some(true);
         let reads = call
             .get("name")
@@ -482,16 +491,11 @@ pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
     if rule == CheckerRule::Always || !verdict.accepted {
         return verdict;
     }
-    let calls = output
-        .get("tool_calls")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or_default();
     let blank = output
         .get("output")
         .and_then(Value::as_str)
         .is_none_or(|answer| answer.trim().is_empty());
-    let stopped_on = calls.last().filter(|call| {
+    let stopped_on = output_calls(output).last().filter(|call| {
         rule == CheckerRule::ToolsAccepted
             && call.get("is_error").and_then(Value::as_bool) == Some(true)
     });
@@ -503,7 +507,7 @@ pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
         ),
         None => return verdict,
     };
-    if agent_wrote(calls) {
+    if output_wrote(output) {
         return withheld_rejection(rule, &reason);
     }
     Verdict {
