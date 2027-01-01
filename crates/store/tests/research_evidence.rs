@@ -1516,8 +1516,12 @@ async fn bitemporal_intervals_round_trip_and_as_of_views_are_half_open() {
     assert_eq!(proposed.valid_to, Some(at("2026-06-01T00:00:00Z")));
     assert_eq!(proposed.known_from, at("2026-02-01T00:00:00Z"));
     assert_eq!(proposed.known_to, None);
-    // The frozen settlement stamp is untouched.
-    assert_eq!(proposed.created_at, proposed.created_at);
+    // The caller's knowledge time never becomes the record's own stamp: that is the database clock.
+    let recorded_at: DateTime<Utc> = sqlx::query_scalar("SELECT now()")
+        .fetch_one(&mut *tx)
+        .await
+        .expect("read the transaction clock");
+    assert_eq!(proposed.created_at, recorded_at);
 
     // A reversed window is refused by store validation.
     let mut bad = new_observation(evidence.id, "mortality", json!({"value": 0.7}));

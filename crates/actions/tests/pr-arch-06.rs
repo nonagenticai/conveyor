@@ -473,5 +473,16 @@ async fn link_and_publish() {
         text(&published, "content_hash"),
         "the published hash matches the served bytes: {downloaded}"
     );
-    assert_eq!(fx.tranche, fx.tranche);
+    let tranche: Option<Uuid> =
+        sqlx::query_scalar("SELECT tranche_id FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(f.seeded.tenant.as_uuid())
+            .bind(fx.project.parse::<Uuid>().expect("a project id"))
+            .fetch_one(&f.pg.super_pool)
+            .await
+            .expect("read the project's tranche");
+    assert_eq!(
+        tranche,
+        Some(fx.tranche),
+        "the linked project stays in the plateau's tranche"
+    );
 }

@@ -1,0 +1,36 @@
+{
+  "$comment": "The steps of media.run_gherkin (compile_step in apps/media/src/browser/gherkin.rs), for the coding service's test analysis. Keep the two in step.",
+  "act": [
+    "I open {url}",
+    "I visit {url}",
+    "I click {string}",
+    "I type {string} into {string}",
+    "I scroll down {int}",
+    "I scroll up {int}",
+    "I hover {string}",
+    "I upload {string} into {string}",
+    "I select {string} from {string}",
+    "I select {string} in {string}",
+    "I set the viewport to {int} x {int}",
+    "I set viewport to {int} x {int}",
+    "I extract regex {string} into {string}",
+    "I capture document {string}",
+    "I mark {string}"
+  ],
+  "check": [
+    "I wait for {string}",
+    "I wait for {string} within {int} ms",
+    "I wait for text {string}",
+    "I wait for text {string} within {int} ms",
+    "^I poll http \"[^\"]+\" until (text|jsonpath) \".+$",
+    "I expect to see {string}",
+    "the page contains {string}",
+    "I expect the title to be {string}",
+    "the title is {string}",
+    "I expect the page to have a {string} element"
+  ],
+  "checkAbsence": [
+    "I expect not to see {string}",
+    "I expect no {string} element"
+  ]
+}
