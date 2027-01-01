@@ -458,7 +458,7 @@ async fn only_an_administrator_of_the_tenant_may_erase() {
         .await;
     assert_eq!(
         refusal(unattended, "an unattended run"),
-        (403, "action-forbidden".to_owned())
+        (403, "person_required".to_owned())
     );
 
     // Another tenant's administrator finds neither the card nor the approval.
