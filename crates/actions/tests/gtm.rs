@@ -2972,3 +2972,87 @@ async fn gtm_step_and_measurement_reads_are_paged_scoped_and_closed() {
         .await;
     assert_eq!(status, 404, "{refused}");
 }
+
+/// A withdrawal on the card of a go-to-market lead stops its sequence and any message about it.
+///
+/// @verify=LEADOPP.14
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_withdrawal_on_a_gtm_lead_stops_contact() {
+    async fn call(fx: &GtmFixture, action: &str, input: Value) -> (u16, Value) {
+        fx.running
+            .invoke(action, TOKEN, input, None, None, None)
+            .await
+    }
+    async fn done(fx: &GtmFixture, action: &str, input: Value) -> Value {
+        let (status, body) = call(fx, action, input).await;
+        assert!((200..300).contains(&status), "{action}: {body}");
+        output(&body).clone()
+    }
+    let fx = gtm_fixture(true, true, false).await;
+    let plan = create_plan(
+        &fx.running,
+        TOKEN,
+        &fx.seeded,
+        fx.programme_id,
+        fx.project_id,
+        fx.strategy_set_id,
+        "conveyor",
+        "Withdrawal plan",
+    )
+    .await;
+    let campaign = json!({
+        "plan_id": plan,
+        "name": "Withdrawal campaign",
+        "brief": {"reviewed": true, "objective": "pull demand proof"},
+        "accountable_seat": fx.seeded.user_id,
+        "course_of_action_element_id": fx.coa_element_id,
+        "board_id": fx.board_id,
+        "list_id": fx.list_id,
+        "lead_name": "GTM lead",
+        "lead_email": "gtm-lead@example.test",
+        "lead_consent": true,
+    });
+    let card = uuid_of(
+        &done(&fx, "gtm.campaign_create", campaign).await,
+        "lead_card_id",
+    );
+    let sequence = uuid_of(
+        &done(&fx, "sequence.create", json!({"name": "GTM nurture"})).await,
+        "id",
+    );
+    let step = json!({
+        "sequence_id": sequence, "step_kind": "action", "action_name": "tenants.get",
+        "step_input": {},
+    });
+    done(&fx, "sequence.add_step", step).await;
+    let active = json!({"sequence_id": sequence, "status": "active"});
+    done(&fx, "sequence.status", active).await;
+    let enroll = json!({"sequence_id": sequence, "card_id": card});
+    let enrollment = uuid_of(&done(&fx, "sequence.enroll", enroll).await, "id");
+    let field: Uuid = sqlx::query_scalar(
+        "SELECT id FROM custom_field WHERE board_id = $1 AND name = 'consent_to_contact'",
+    )
+    .bind(fx.board_id)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("the consent field");
+
+    let run = json!({"enrollment_id": enrollment});
+    let message = json!({
+        "recipients": [fx.seeded.user_id], "channel_kind": "web", "body": "Call this lead",
+        "lead_card_id": card,
+    });
+    let consent =
+        |given: bool| json!({"card_id": card, "custom_field_id": field, "content": given});
+    done(&fx, "custom_fields.set_value", consent(false)).await;
+    for (action, input, code) in [
+        ("sequence.run_step", &run, "lead_consent_required"),
+        ("messages.send", &message, "lead_not_consented"),
+    ] {
+        let (_, refused) = call(&fx, action, input.clone()).await;
+        assert_eq!(refused["type"], json!(code), "{action}: {refused}");
+    }
+    done(&fx, "custom_fields.set_value", consent(true)).await;
+    done(&fx, "messages.send", message).await;
+    done(&fx, "sequence.run_step", run).await;
+}
