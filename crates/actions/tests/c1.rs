@@ -1450,25 +1450,49 @@ async fn add_case(
     output(&body)["id"].as_str().expect("case id").to_owned()
 }
 
-/// Delete one case under the approval a destructive action needs.
+/// Delete one case as the product asks for it: one person requests the approval and another
+/// gives it.
 async fn delete_case(
-    pg: &support::Pg,
     running: &support::Running,
     anchor: &support::kata::Anchor,
     version_id: Uuid,
     case_id: &str,
 ) {
+    let input = json!({"version_id": version_id, "id": case_id});
     let (status, body) = running
-        .invoke_gated(
-            pg,
-            anchor.seeded.tenant,
-            "eval_cases.delete",
+        .invoke(
+            "approvals.request",
             anchor.token,
-            json!({"version_id": version_id, "id": case_id}),
+            json!({
+                "gate": "eval_cases.delete",
+                "kind": "action",
+                "action": "eval_cases.delete",
+                "input": input,
+                "evidence_waiver_reason": "the case itself is the evidence",
+            }),
+            None,
+            None,
             None,
         )
         .await;
-    assert!((200..300).contains(&status), "{status} {body}");
+    assert_eq!(status, 200, "{body}");
+    let approval_id =
+        Uuid::parse_str(output(&body)["id"].as_str().expect("approval id")).expect("approval uuid");
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            support::kata::KATA_REVIEWER,
+            json!({"approval_id": approval_id, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke_approved("eval_cases.delete", anchor.token, input, None, approval_id)
+        .await;
+    assert_eq!(status, 200, "{body}");
 }
 
 /// Both eval gates, requested by one person and approved by another.
@@ -1692,7 +1716,7 @@ async fn an_added_or_deleted_case_is_undone_or_needs_a_new_version() {
     let (status, unsplit) = start_run(&running, &anchor, &eval_id, "v2").await;
     assert_eq!(status, 409, "no new run on this version: {unsplit}");
     assert_eq!(unsplit["type"], "eval_not_ready", "{unsplit}");
-    delete_case(&pg, &running, &anchor, version_id, &added).await;
+    delete_case(&running, &anchor, version_id, &added).await;
     let (status, measured) = measure_runs(&running, &anchor, &katas[0], candidate, baseline).await;
     assert_eq!(status, 200, "{measured}");
 
@@ -1703,7 +1727,7 @@ async fn an_added_or_deleted_case_is_undone_or_needs_a_new_version() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("a held-out case");
-    delete_case(&pg, &running, &anchor, version_id, &held_out.to_string()).await;
+    delete_case(&running, &anchor, version_id, &held_out.to_string()).await;
     let (status, refused) = measure_runs(&running, &anchor, &katas[1], candidate, baseline).await;
     assert_eq!(status, 409, "{refused}");
     names_the_way_out(&refused);
