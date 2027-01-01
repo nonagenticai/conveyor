@@ -940,34 +940,124 @@ async fn the_starter_of_a_delivery_run_does_not_approve_its_merge() {
     let _serial = SERIAL.lock().await;
     let f = Fixture::new(vec![file(PROTECTED_FILE)]).await;
     f.deliver_as(f.seeded.user_id).await;
-    let run: Uuid = sqlx::query_scalar(
-        "INSERT INTO run (tenant_id, project_id, status, started_by)
-         SELECT $1, id, 'running', $2 FROM project WHERE tenant_id = $1 AND key = 'PROT'
+    let reviewer = support::reviewer_id(&f.pg).await;
+    // An earlier delivery run of the same project, for another pull request.
+    let review: Uuid = sqlx::query_scalar(
+        "WITH started AS (
+             INSERT INTO run (tenant_id, project_id, status, executor_kind, started_by)
+             SELECT $1, id, 'running', 'delivery', $2
+               FROM project WHERE tenant_id = $1 AND key = 'PROT'
+             RETURNING id
+         )
+         INSERT INTO approval (tenant_id, run_id, gate, kind, status, meta)
+         SELECT $1, id, 'development_projects.review', 'development', 'approved',
+                '{\"pr_number\": 8}'
+           FROM started
          RETURNING id",
     )
     .bind(f.seeded.tenant_id)
-    .bind(support::reviewer_id(&f.pg).await)
+    .bind(reviewer)
     .fetch_one(&f.pg.super_pool)
     .await
-    .expect("insert the run");
+    .expect("insert the run and its review gate");
     f.approve_as(support::REVIEWER, &target(HEAD)).await;
     let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
-    assert_eq!(status, 200, "the run delivers nothing: {merged}");
+    assert_eq!(status, 200, "it delivered another pull request: {merged}");
     assert_eq!(f.stub.take_writes().len(), 1);
 
-    sqlx::query("UPDATE run SET executor_kind = 'delivery' WHERE id = $1")
-        .bind(run)
+    sqlx::query("UPDATE approval SET meta = '{\"pr_number\": 7}' WHERE id = $1")
+        .bind(review)
         .execute(&f.pg.super_pool)
         .await
-        .expect("make it a delivery run");
+        .expect("make it a run of this pull request");
     f.expect_protected(
         &f.merge_as(ALICE, Some(HEAD)).await,
         &[PROTECTED_FILE, "started a delivery run"],
     );
+
+    // The one person of a tenant that allows it by its policy decides the gate of their own run.
+    let gate = f.request_approval(&target(HEAD)).await;
+    let gate = Uuid::parse_str(&gate).expect("an approval id");
+    sqlx::query(
+        "INSERT INTO approval_decision
+             (tenant_id, approval_id, approver_id, decision, decided_by_kind, via)
+         VALUES ($1, $2, $3, 'approve', 'human', '{\"sole_holder_waiver\": true}')",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(gate)
+    .bind(reviewer)
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("write the decision");
+    sqlx::query("UPDATE approval SET status = 'approved' WHERE id = $1")
+        .bind(gate)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("mark the gate approved");
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "the stored policy admits it: {merged}");
+    assert_eq!(f.stub.take_writes().len(), 1);
+
     let carol = f.carol().await;
     f.approve_as(carol, &target(HEAD)).await;
     let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
     assert_eq!(status, 200, "somebody else approved it: {merged}");
+}
+
+/// @verify=PROTMERGE.19 — the agent approves no roll-up of a package that it delivered itself: it
+/// started a delivery run of the package's card, or implements the package's project.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_does_not_approve_the_roll_up_of_its_own_delivery() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file(PROTECTED_FILE)]).await;
+    f.required_check("success").await;
+    let agent = f.agent().await;
+    f.register_agent(support::REVIEWER).await;
+    let builder = Some(f.seeded.user_id);
+    let first = f.project("PACK", None).await;
+    let package = f.package(first, builder, builder, 7).await;
+    f.stub
+        .set(|state| state.head_ref = "project/PACK".to_owned());
+    let gate = f.request_approval(&target(HEAD)).await;
+    let (status, decided) = f.decide_as_agent(&gate, None).await;
+    assert_eq!(status, 200, "{decided}");
+
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, card_id, status, executor_kind, started_by)
+         SELECT tenant_id, project_id, card_id, 'succeeded', 'delivery', $2
+           FROM wbs_node WHERE id = $1
+         RETURNING id",
+    )
+    .bind(package)
+    .bind(agent)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert the run");
+    let own = [PROTECTED_FILE, "an agent that delivered"];
+    f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &own);
+    sqlx::query("UPDATE run SET started_by = $2 WHERE id = $1")
+        .bind(run)
+        .bind(f.seeded.user_id)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("somebody else started it");
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "somebody else delivered it: {merged}");
+    assert_eq!(f.stub.take_writes().len(), 1);
+
+    // The project of the delivered package is the one that the agent implements.
+    f.deliver_as(agent).await;
+    f.stub
+        .set(|state| state.head_ref = "project/PROT".to_owned());
+    sqlx::query(
+        "UPDATE wbs_node SET project_id = (SELECT id FROM project WHERE key = 'PROT')
+          WHERE id = $1",
+    )
+    .bind(package)
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("move the package");
+    f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &own);
 }
 
 /// @verify=PROTMERGE.21 — the decision names the agent account, its kind and the list it was decided
