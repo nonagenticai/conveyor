@@ -1134,6 +1134,7 @@ pub(crate) async fn judge_and_record(
     }
 
     // #4592: an answer without the sections its step declares is refused, whatever a judge scores.
+    // The rerun repeats what the step wrote, as after any other reject (#4594).
     let incomplete = (step.kind == "agent")
         .then(|| judge::sections_missing(&row.input, &output))
         .flatten();
