@@ -196,6 +196,13 @@ impl World {
         .expect("insert the card")
     }
 
+    /// An open P0 rework card charged to the project named `owner`.
+    async fn open_p0(&self, project: Uuid, owner: &str) -> Uuid {
+        let meta = json!({"rework_key": format!("{owner}-p0"), "severity": "P0",
+                          "owner_project": owner});
+        self.card(project, "Repair the outage", meta).await
+    }
+
     /// Move a card to a done lane of its board.
     async fn finish_card(&self, card: Uuid) {
         self.execute(
@@ -2106,6 +2113,95 @@ async fn an_accepted_risk_does_not_hold_a_standing_project_and_an_open_p0_does()
         "tranche_exit_gate_refused",
         &["open P0 work: outage-p0"],
     );
+}
+
+/// An open P0 refuses for every project the tranche is judged on, and a finished one does not: its
+/// own closed or standing member, and a closed or standing prerequisite. A dependency on a single
+/// package asks only for that package.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_open_p0_of_a_member_or_a_prerequisite_refuses_and_a_finished_one_does_not() {
+    let w = World::new().await;
+    let programme = w.programme().await;
+    let tranche = w.tranche(&programme, 0, "authorised").await;
+    let member = w
+        .project(&programme, Some(tranche), "MEMBER", "active")
+        .await;
+    let waiting = w.package(member, "Waiting", "accepted").await;
+    w.close_project(member).await;
+    let closed = w.project(&programme, None, "CLOSED", "active").await;
+    support::close::publish_closure_review(
+        &w.pg,
+        w.seeded.tenant,
+        &w.running,
+        &closed.to_string(),
+        "None.",
+    )
+    .await;
+    w.set_project_status(closed, "closed").await;
+    let (standing, _) = w.running_project(&programme, None, "STANDING").await;
+    w.declare(standing, &[], &[]).await;
+    for prerequisite in [closed, standing] {
+        w.project_dependency(member, prerequisite, "needs").await;
+    }
+    let (single, package) = w.running_project(&programme, None, "SINGLE").await;
+    w.package_dependency(waiting, package, "needs").await;
+    w.open_p0(single, "SINGLE").await;
+    let input = w.input(&programme, tranche, "close").await;
+
+    let (member_code, prerequisite_code) = ("tranche_exit_gate_refused", "tranche_dependency_open");
+    for (project, owner, code, named) in [
+        (
+            member,
+            "MEMBER",
+            member_code,
+            "MEMBER: open P0 work: MEMBER-p0",
+        ),
+        (
+            closed,
+            "CLOSED",
+            prerequisite_code,
+            "project CLOSED has open P0 work: CLOSED-p0",
+        ),
+        (
+            standing,
+            "STANDING",
+            prerequisite_code,
+            "standing project STANDING is unfinished: open P0 work: STANDING-p0",
+        ),
+    ] {
+        // Opened after an approved request, so the review refuses as well.
+        let gate = w.gate(TRANCHE_REVIEW_GATE, &input).await;
+        let card = w.open_p0(project, owner).await;
+        for refused in [
+            w.request(TRANCHE_REVIEW_GATE, &input).await,
+            w.under(TRANCHE_REVIEW_GATE, &input, gate).await,
+        ] {
+            assert_refused(&refused, 409, code, &[named]);
+        }
+        // Finished: the same request passes again.
+        w.finish_card(card).await;
+        w.gate(TRANCHE_REVIEW_GATE, &input).await;
+    }
+    assert!(w.reviews(tranche).await.is_empty());
+    assert_ended(&w.review(&input).await);
+
+    // A standing member is asked the same; what it still misses is its receipt.
+    let tranche = w.tranche(&programme, 1, "authorised").await;
+    let (service, _) = w
+        .running_project(&programme, Some(tranche), "SERVICE")
+        .await;
+    let declared = w.declare(service, &[], &[]).await;
+    let mut input = w.input(&programme, tranche, "close").await;
+    pin(&mut input, declared, 1);
+    let card = w.open_p0(service, "SERVICE").await;
+    assert_refused(
+        &w.review(&input).await,
+        409,
+        "tranche_exit_gate_refused",
+        &["SERVICE: open P0 work: SERVICE-p0"],
+    );
+    w.finish_card(card).await;
+    assert_only_the_receipt(&w.review(&input).await, "SERVICE");
 }
 
 /// @verify=EXITENG.8 — one outcome at one commit, which the record holds as merged.

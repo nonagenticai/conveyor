@@ -389,6 +389,7 @@ async fn closed_member_tx(
             }
         }
     }
+    problems.extend(open_p0_tx(&mut *conn, tenant, &member.key).await?);
     let fact = serde_json::json!({
         "project_id": member.id,
         "key": member.key,
@@ -424,15 +425,7 @@ async fn standing_member_tx(
             missing.join(", ")
         ));
     }
-    let mut open_p0: Vec<String> =
-        conveyor_domain::findings::open_p0_findings(&member.key, Utc::now())
-            .into_iter()
-            .map(|finding| finding.id)
-            .collect();
-    open_p0.extend(open_p0_rework_packages_tx(&mut *conn, tenant, &member.key).await?);
-    if !open_p0.is_empty() {
-        problems.push(format!("open P0 work: {}", open_p0.join(", ")));
-    }
+    problems.extend(open_p0_tx(&mut *conn, tenant, &member.key).await?);
     problems.extend(unmeasured_benefits_tx(&mut *conn, tenant, member.id, snapshot).await?);
     let receipt = project_receipt_tx(&mut *conn, tenant, member.id, &snapshot.sha).await?;
     problems.extend(receipt.refusal(&member.key));
@@ -446,6 +439,21 @@ async fn standing_member_tx(
         "ongoing_nodes": declaration.ongoing_nodes,
     });
     Ok((problems, fact))
+}
+
+/// The open P0 work of a project: findings in the ledger without a valid waiver, and open rework
+/// packages. It refuses the exit for every member project and every prerequisite project.
+async fn open_p0_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project: &str,
+) -> Result<Option<String>, PlanStoreError> {
+    let mut open: Vec<String> = conveyor_domain::findings::open_p0_findings(project, Utc::now())
+        .into_iter()
+        .map(|finding| finding.id)
+        .collect();
+    open.extend(open_p0_rework_packages_tx(&mut *conn, tenant, project).await?);
+    Ok((!open.is_empty()).then(|| format!("open P0 work: {}", open.join(", "))))
 }
 
 /// What the record says about a project's receipt at the judged commit.
@@ -950,12 +958,17 @@ async fn prerequisite_problem_tx(
                 what: "closure review",
             },
         })?;
-        return Ok((!done).then(|| {
-            format!(
+        let mut problems = Vec::new();
+        if !done {
+            problems.push(format!(
                 "project {name} is closed but not FULLY DONE: it needs a published closure review \
                  with no open item, and no unproven or held-open claim"
-            )
-        }));
+            ));
+        }
+        if let Some(open) = open_p0_tx(&mut *conn, tenant, name).await? {
+            problems.push(format!("project {name} has {open}"));
+        }
+        return Ok((!problems.is_empty()).then(|| problems.join("; ")));
     }
     let Some(declaration) = active_standing_declaration_tx(&mut *conn, tenant, project.id).await?
     else {
@@ -969,8 +982,9 @@ async fn prerequisite_problem_tx(
             project.status
         )));
     };
-    let (problems, _) =
+    let (mut problems, _) =
         standing_packages_tx(&mut *conn, tenant, project, &declaration, snapshot).await?;
+    problems.extend(open_p0_tx(&mut *conn, tenant, name).await?);
     Ok((!problems.is_empty()).then(|| {
         format!(
             "standing project {name} is unfinished: {}",
