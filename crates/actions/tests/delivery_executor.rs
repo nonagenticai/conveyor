@@ -891,7 +891,8 @@ impl Harness {
         approval_id: &str,
         decision: &str,
     ) -> Result<Value, conveyor_actions::ActionError> {
-        let outcome = work_package::call(
+        // On the heap: the test body awaits this several times, and every copy would sit on its stack.
+        let outcome = Box::pin(work_package::call(
             &self.pg,
             &self.seeded,
             work_package::request(
@@ -899,7 +900,7 @@ impl Harness {
                 "approvals.decide",
                 json!({"approval_id": approval_id, "decision": decision}),
             ),
-        )
+        ))
         .await?;
         Ok(outcome.body)
     }
