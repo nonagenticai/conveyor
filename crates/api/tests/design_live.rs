@@ -995,3 +995,75 @@ async fn a_withdrawn_output_is_404_before_any_rebuild() {
         "the warm cached view was neither dropped nor rebuilt by the 404"
     );
 }
+
+/// @verify=DPATH.2 — one way of reading paths for both routes: a published page answers with the same
+/// bytes and ETag, and an unpublished page or attachment is a 404.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_live_route_reads_a_path_one_way() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    let shown = compose(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        "Made up",
+        "# Made up",
+        true,
+    )
+    .await;
+    let draft = compose(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        "Made up draft",
+        "# Made up draft",
+        false,
+    )
+    .await;
+    let ways = |name: &str| {
+        [
+            format!("/design/docs/{name}"),
+            format!("//design/docs/{name}"),
+            format!("/design//docs/{name}"),
+            format!("/design/docs//{name}"),
+            format!("/design/docs/{name}/"),
+            format!("//design/docs//{name}//"),
+        ]
+    };
+    let mut etags = std::collections::BTreeSet::new();
+    for path in ways(&format!("output-{shown}.html")) {
+        let page = get(&running, &path).await;
+        assert_eq!(page.status(), 200, "{path}");
+        etags.insert(
+            page.headers()["etag"]
+                .to_str()
+                .expect("the ETag")
+                .to_owned(),
+        );
+        assert!(page.text().await.expect("the page").contains("Made up"));
+    }
+    assert_eq!(etags.len(), 1, "one page has one ETag");
+    for path in ways("outputs.js") {
+        assert_eq!(get(&running, &path).await.status(), 200, "{path}");
+    }
+    for name in [
+        format!("output-{draft}.html"),
+        format!("attachment-{draft}"),
+    ] {
+        for path in ways(&name) {
+            for method in [reqwest::Method::GET, reqwest::Method::HEAD] {
+                let response = reqwest::Client::new()
+                    .request(method.clone(), format!("{}{path}", running.base()))
+                    .send()
+                    .await
+                    .expect("the request");
+                assert_eq!(response.status(), 404, "{method} {path}");
+                assert_eq!(response.headers()["cache-control"], "no-store", "{path}");
+            }
+        }
+    }
+}

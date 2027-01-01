@@ -288,7 +288,8 @@ async fn an_unsure_idea_is_kept_and_asked_about_once() {
     trial.running.shutdown().await;
 }
 
-/// The whole path of one idea: question, answer, activation, one run on the project's start card.
+/// @verify=ASKTYPE.11 — the whole path of one idea: question, answer, activation, one run
+/// on the project's start card.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_answered_idea_has_its_start_card_and_starts_once() {
     let _guard = STUBS.lock().await;
@@ -598,7 +599,8 @@ async fn an_agent_cannot_answer_its_own_question() {
     trial.running.shutdown().await;
 }
 
-/// Neither a published delegation nor a policy row that admits agents lets a machine answer.
+/// @verify=ASKTYPE.13 — neither a published delegation nor a policy row that admits agents lets a
+/// machine answer.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn no_delegation_or_policy_lets_a_machine_answer() {
     let _guard = STUBS.lock().await;
@@ -949,7 +951,8 @@ async fn a_type_set_by_hand_lets_a_waiting_project_continue() {
     trial.running.shutdown().await;
 }
 
-/// A project whose start card is gone says so, instead of answering that it already started.
+/// @verify=ASKTYPE.12 — a project whose start card is gone says so, instead of answering that it
+/// already started.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_project_without_a_start_card_says_it_did_not_start() {
     let _guard = STUBS.lock().await;
