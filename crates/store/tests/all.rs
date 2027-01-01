@@ -252,6 +252,8 @@ mod seed_runnability;
 mod snapshot_approval_meta;
 #[path = "snapshot_capabilities.rs"]
 mod snapshot_capabilities;
+#[path = "snapshot_card_text.rs"]
+mod snapshot_card_text;
 #[path = "snapshot_compliance.rs"]
 mod snapshot_compliance;
 #[path = "snapshot_conformance.rs"]

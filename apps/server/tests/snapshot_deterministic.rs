@@ -75,7 +75,7 @@ async fn snapshot_is_byte_identical_and_redacts_secrets_and_pii() {
     .await
     .expect("project");
     let card_type: Uuid = sqlx::query_scalar(
-        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'task', 'Task') RETURNING id",
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'development_chore', 'Chore') RETURNING id",
     )
     .bind(tenant)
     .fetch_one(&db.super_pool)
@@ -105,8 +105,8 @@ async fn snapshot_is_byte_identical_and_redacts_secrets_and_pii() {
     let token = format!("ghp_{}", "A".repeat(30));
     let title = format!("contact alice@example.com · token {token}");
     let card: Uuid = sqlx::query_scalar(
-        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, description, position, assignee_id)
-         VALUES ($1, $2, $3, $4, $5, 'private body that is never selected', 0, $6) RETURNING id",
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, description, position, assignee_id, created_by)
+         VALUES ($1, $2, $3, $4, $5, 'private body that is never selected', 0, $6, $6) RETURNING id",
     )
     .bind(tenant)
     .bind(board)

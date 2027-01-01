@@ -234,6 +234,7 @@ pub mod process;
 pub mod spine;
 // The judge/park writes the step executor needs (0033's run_step.judge and the run tree).
 pub mod process_judge;
+pub mod public_card_text;
 // SPEC D29: the default process catalogue — `seed/processes/**`, parsed and applied.
 pub mod process_seed;
 // SPEC D28 / CONTRACT §21: the procedure (SOP) version family.

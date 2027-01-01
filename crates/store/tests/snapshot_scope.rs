@@ -66,8 +66,21 @@ async fn project_tree(
     )
     .await
     .expect("insert the lane");
+    // The person who writes the tree's cards: a member, so the cards have a known origin.
+    let author: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (display_name) VALUES ('Scope planner') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the author");
+    sqlx::query("INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'member')")
+        .bind(tenant.as_uuid())
+        .bind(author)
+        .execute(&db.super_pool)
+        .await
+        .expect("insert the author's membership");
     let card_type: Uuid = sqlx::query_scalar(
-        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'feature', 'Feature')
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'development_chore', 'Chore')
          ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -87,7 +100,7 @@ async fn project_tree(
             due_at: None,
             start_at: None,
             assignee_id: None,
-            created_by: None,
+            created_by: Some(author),
             job_binding_id: None,
             feature_id: None,
             meta: serde_json::json!({}),
@@ -162,7 +175,7 @@ async fn project_tree(
             due_at: None,
             start_at: None,
             assignee_id: None,
-            created_by: None,
+            created_by: Some(author),
             job_binding_id: None,
             feature_id: None,
             meta: serde_json::json!({

@@ -145,7 +145,11 @@ pub async fn snapshot_tx(
              SELECT c.id, c.board_id, c.list_id, c.card_type_id, c.feature_id, c.parent_card_id,
                     c.name,
                     c.position, c.due_at, c.archived_at, c.assignee_id,
-                    u.display_name AS assignee_name, c.list_changed_at, c.created_by,
+                    -- `people` publishes the members; an assignee who is not one stays unnamed.
+                    (SELECT u.display_name FROM app_user u
+                       JOIN membership m ON m.user_id = u.id AND m.tenant_id = c.tenant_id
+                      WHERE u.id = c.assignee_id LIMIT 1) AS assignee_name,
+                    c.list_changed_at, c.created_by,
                     c.version, c.created_at, c.updated_at,
                     -- The plan seed's named keys only. `card.meta` is free-form JSONB and may
                     -- hold a person's text; the public payload never selects the whole object.
@@ -158,7 +162,7 @@ pub async fn snapshot_tx(
                     c.meta -> 'issue' AS issue,
                     c.meta ->> 'process_key' AS process_key,
                     c.meta ->> 'plan' AS plan
-               FROM card c LEFT JOIN app_user u ON u.id = c.assignee_id
+               FROM card c
               WHERE c.tenant_id = $1
          ) t",
         tenant_id,
@@ -275,8 +279,6 @@ pub async fn snapshot_tx(
                FROM app_user u
               WHERE EXISTS (SELECT 1 FROM membership m
                              WHERE m.user_id = u.id AND m.tenant_id = $1)
-                 OR EXISTS (SELECT 1 FROM card c
-                             WHERE c.assignee_id = u.id AND c.tenant_id = $1)
          ) t",
         tenant_id,
     )
@@ -1260,6 +1262,12 @@ pub async fn snapshot_tx(
     // never enter the public pack. A card with no checklist carries an empty list, never an
     // invented task.
     attach_card_tasks(&mut *conn, tenant, &mut cards).await?;
+    // The text of a card is published by a reviewed list and a known origin, not by default. The
+    // rows stay, so every count, the derived progress and the open-card checks read what they
+    // read before.
+    let described_cards = crate::public_card_text::described_cards_tx(&mut *conn, tenant).await?;
+    withhold_cards(&mut cards, &card_types, &described_cards);
+    withhold_incidents(&mut incidents, &described_cards);
     retain_ids(&mut runs, "project_id", &bound_projects);
     let bound_runs = ids_where(&runs, "id", |_| true);
     retain_ids(&mut run_steps, "run_id", &bound_runs);
@@ -1764,6 +1772,7 @@ pub async fn snapshot_tx(
             "schedules": schedules,
         },
         work: section! {
+            "card_text_rule": CARD_TEXT_RULE,
             "progress": progress,
             "boards": boards,
             "lists": lists,
@@ -3242,6 +3251,81 @@ fn retain_ids(value: &mut Value, key: &str, ids: &HashSet<String>) {
                 .and_then(Value::as_str)
                 .is_some_and(|id| ids.contains(id))
         });
+    }
+}
+
+/// The name of the rule the `work.cards` rows were made with. A pack that does not
+/// have it was made before the rule: `scripts/ci/check-public-cards.py` tells the two apart.
+const CARD_TEXT_RULE: &str = "card-text/v1";
+
+/// Whether a row's `id` is one of the described cards.
+fn is_described(row: &Value, described: &HashSet<uuid::Uuid>) -> bool {
+    row.get("id")
+        .and_then(Value::as_str)
+        .and_then(|id| uuid::Uuid::parse_str(id).ok())
+        .is_some_and(|id| described.contains(&id))
+}
+
+/// Replace every card the pack may not describe with a structural row.
+/// [`crate::public_card_text::described_cards_tx`] decides.
+///
+/// A withheld row carries ids and `archived_at` only. It stays in the section because the card
+/// counts, the derived progress and the open-card close check read the rows, not the names. Its
+/// `card_type_id` stays only when the type is reviewed: the close check excludes start cards and
+/// the progress reads delivery cards by it. A type nobody reviewed is not named. A card with a
+/// spec also keeps the number of its scenarios.
+fn withhold_cards(cards: &mut Value, card_types: &Value, described: &HashSet<uuid::Uuid>) {
+    let public_types: HashSet<String> = ids_where(card_types, "code", |code| {
+        code.as_str().is_some_and(|code| {
+            crate::public_card_text::listed(crate::public_card_text::PUBLIC_CARD_TYPES, code)
+        })
+    });
+    for row in cards.as_array_mut().into_iter().flatten() {
+        if is_described(row, described) {
+            continue;
+        }
+        let kept = |key: &str| row.get(key).cloned().unwrap_or(Value::Null);
+        let card_type = row
+            .get("card_type_id")
+            .and_then(Value::as_str)
+            .filter(|id| public_types.contains(*id));
+        let structural = json!({
+            "id": kept("id"),
+            "board_id": kept("board_id"),
+            "list_id": kept("list_id"),
+            "card_type_id": card_type,
+            "parent_card_id": kept("parent_card_id"),
+            "archived_at": kept("archived_at"),
+            "name": Value::Null,
+            "task_lists": Vec::<Value>::new(),
+            "withheld": true,
+        });
+        // A check that needs every scenario proven must see that some are not shown.
+        let scenarios = row["spec"]["scenarios"].as_array().map(Vec::len);
+        *row = structural;
+        if let Some(count) = scenarios {
+            row["scenarios_withheld"] = json!(count);
+        }
+    }
+}
+
+/// An incident is a card: `ops.incidents` repeats its title and its `meta`, so it follows the same
+/// decision. A withheld row keeps its ids and instants of record and every key, without a value.
+/// Without its resolution instant it reads as open, never as resolved.
+fn withhold_incidents(incidents: &mut Value, described: &HashSet<uuid::Uuid>) {
+    for row in incidents.as_array_mut().into_iter().flatten() {
+        if is_described(row, described) {
+            continue;
+        }
+        for (key, value) in row.as_object_mut().into_iter().flatten() {
+            if !matches!(
+                key.as_str(),
+                "id" | "board_id" | "created_at" | "updated_at"
+            ) {
+                *value = Value::Null;
+            }
+        }
+        row["withheld"] = Value::Bool(true);
     }
 }
 
