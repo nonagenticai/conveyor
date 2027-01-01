@@ -273,6 +273,15 @@ pub(crate) fn withhold_replaced(
             "# {REPLACED_TITLE}\n\nThis version was replaced, so its text is not shown. {current}\n"
         ));
         record.object_key = None;
+        // The page shows the gate that decided on the document, by its id.
+        let gate = record.meta.get("gate").filter(|gate| {
+            gate.as_str()
+                .is_some_and(|gate| Uuid::try_parse(gate).is_ok())
+        });
+        record.meta = gate.map_or_else(
+            || serde_json::json!({}),
+            |gate| serde_json::json!({ "gate": gate }),
+        );
     }
     attachments.retain(|attachment| {
         attachment
@@ -796,7 +805,12 @@ mod tests {
             document(parent, Some(old)),
             document(Uuid::from_u128(6), Some(current)),
         ];
+        let gate = Uuid::from_u128(7).to_string();
+        records[0].meta = serde_json::json!({"gate": gate, "note": text});
+        records[1].meta = serde_json::json!({"gate": text});
         withhold_replaced(&mut records, &mut attachments, &replaced);
+        assert_eq!(records[0].meta, serde_json::json!({"gate": gate}));
+        assert_eq!(records[1].meta, serde_json::json!({}));
         assert_eq!(attachments.len(), 1, "the old attachment is not listed");
 
         let page = |id: Uuid| {

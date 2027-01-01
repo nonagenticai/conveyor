@@ -219,6 +219,23 @@ via .delegation_ref text
 via .meeting_id text
 via .surface text
 via .sender_ref never
+# The setting under which an agent decided: its role, and whether a person made it (#4717).
+via .agent_role kind quality release governance operations
+via .agent_setting.gate text
+via .agent_setting.role kind quality release governance operations unknown
+via .agent_setting.set_by never
+via .agent_setting.set_by_person kind yes no unknown
+via .agent_setting.set_at date
+via .agent_setting.expires kind never on_date unknown
+via .agent_setting.expires_at date
+# The policy under which a rule decided. The path scope is free text and no check reads it.
+via .action kind development_projects.merge_gate tools.publish
+via .approver_kind kind auto
+via .conditions.consecutive_green_runs count
+via .conditions.max_reverts count
+via .conditions.independent_reviewer text
+via .conditions.path_scope never
+via .expires_at date
 
 # The words a target may hold; lines of one kind add up.
 words noun architecture_artifact architecture_skill_assessment artifact benefit cadence capability card

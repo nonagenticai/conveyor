@@ -240,15 +240,27 @@ fn withhold(
         .into_iter()
         .flatten()
     {
-        for (link, title, table) in [
-            ("runbook_procedure_id", "runbook_title", "procedure"),
-            ("postmortem_asset_id", "postmortem_title", "governed_asset"),
+        for (link, copies, table) in [
+            (
+                "runbook_procedure_id",
+                ["runbook_key", "runbook_title"].as_slice(),
+                "procedure",
+            ),
+            (
+                "postmortem_asset_id",
+                ["postmortem_title"].as_slice(),
+                "governed_asset",
+            ),
         ] {
             let is_replaced = row[link]
                 .as_str()
                 .is_some_and(|id| replaced.get(table).is_some_and(|ids| ids.contains(id)));
             if is_replaced {
-                row[title] = Value::Null;
+                for copy in copies {
+                    if let Some(value) = row.get_mut(*copy) {
+                        *value = Value::Null;
+                    }
+                }
             }
         }
     }
