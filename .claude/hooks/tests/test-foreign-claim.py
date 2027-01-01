@@ -28,6 +28,7 @@ command, which is the lexer trap `block-duplicate-pr.py` documents.
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -231,6 +232,41 @@ def main() -> int:
             command_for(repo, "issue/3352-nobase", body_for("3352")), repo
         )
         check("fail open without origin/main", True, ok, reason)
+
+        # ---- @verify=foreignclaim.8 a claim commit that a merged pull request delivered -------
+        repo = new_repo(os.path.join(tmp, "delivered"))
+        commit(repo, "base.txt", "chore: base")
+        set_origin_main(repo)
+        git(repo, "checkout", "-q", "-b", "issue/3352-stacked")
+        sha = commit(repo, "claim.txt", "claim: conveyor#3318 x (nonce 4444)")
+        merged = {"merged_at": "2026-12-31T10:00:00Z", "base": {"ref": "main"}}
+        pin = os.path.join(tmp, "pulls.json")
+        for name, rows, allow in (
+            ("merged into main", {sha: [merged]}, True),
+            ("open", {sha: [{**merged, "merged_at": None}]}, False),
+            ("closed without a merge", {sha: [{**merged, "merged_at": None, "state": "closed"}]}, False),
+            ("merged into another branch", {sha: [{**merged, "base": {"ref": "project/ALPHA"}}]}, False),
+            ("in no pull request", {sha: []}, False),
+            ("no answer", {}, False),
+            ("only another commit merged", {"b" * 40: [merged]}, False),
+        ):
+            with open(pin, "w", encoding="utf-8") as fh:
+                json.dump(rows, fh)
+            os.environ["CONVEYOR_COMMIT_PRS_JSON"] = pin
+            ok, reason = guard.decide(command_for(repo, "issue/3352-stacked", body_for("3352")), repo)
+            check(f"foreignclaim.8 {name}", allow, ok, reason)
+        with open(pin, "w", encoding="utf-8") as fh:
+            fh.write("{}")
+
+        # ---- @verify=foreignclaim.9 the exact claim commit of an entry of the one-time list ----
+        found = guard.foreign_claims(repo, "issue/3352-stacked", "Closes #3352", [sha])
+        check("foreignclaim.9 the named commit", True, not found, str(found))
+        commit(repo, "again.txt", "claim: conveyor#3318 y (nonce 5555)")
+        found = guard.foreign_claims(repo, "issue/3352-stacked", "Closes #3352", [sha])
+        check("foreignclaim.9 another claim of that issue", True, len(found) == 1, str(found))
+        found = guard.foreign_claims(repo, "issue/3352-stacked", "Closes #3352")
+        check("foreignclaim.9 without the entry", True, len(found) == 2, str(found))
+        del os.environ["CONVEYOR_COMMIT_PRS_JSON"]
 
         # ---- @verify=foreignclaim.6 registered and named in CLAUDE.md --------------------
         settings = open(

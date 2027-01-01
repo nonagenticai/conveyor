@@ -900,8 +900,8 @@ def _issue_identity_denial(head: str) -> str | None:
     return None
 
 
-def own_commit_subjects(cwd: str | None, head: str) -> list[str] | None:
-    """Subjects of the commits `head` adds to `origin/main`, or None when the range is unbounded.
+def own_commits(cwd: str | None, head: str) -> list[str] | None:
+    """`<sha> <subject>` of the commits `head` adds to `origin/main`, or None when the range is unbounded.
 
     The basis is `origin/main..<head>`, which excludes every commit reachable from main. That is
     what keeps a lane that legitimately merged main from firing: measured, a lane that merges a
@@ -915,24 +915,47 @@ def own_commit_subjects(cwd: str | None, head: str) -> list[str] | None:
         return None
     if _git(["rev-parse", "--verify", "--quiet", "origin/main"], cwd) is None:
         return None
-    return _git(["log", "--format=%s", f"origin/main..{head}"], cwd)
+    return _git(["log", "--format=%H %s", f"origin/main..{head}"], cwd)
 
 
-def foreign_claims(cwd: str | None, head: str, body: str) -> list[tuple[str, str]]:
+def _merged_by_pr(sha: str) -> bool:
+    """Whether GitHub says that exactly this commit belongs to a pull request that was merged into main.
+
+    A squash leaves the claim commit of delivered work outside main. No answer means no.
+    `CONVEYOR_COMMIT_PRS_JSON` (sha to rows) is the test pin.
+    """
+    pin = os.environ.get("CONVEYOR_COMMIT_PRS_JSON", "").strip()
+    try:
+        if pin:
+            with open(pin, encoding="utf-8") as fh:
+                rows = json.load(fh)[sha]
+        else:
+            out = subprocess.run(["gh", "api", f"repos/{REPO}/commits/{sha}/pulls"],
+                                 capture_output=True, text=True, timeout=10, check=True)
+            rows = json.loads(out.stdout)
+        return any(row["merged_at"] and row["base"]["ref"] == DEFAULT_BASE for row in rows)
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return False
+
+
+def foreign_claims(cwd: str | None, head: str, body: str, allowed=()) -> list[tuple[str, str]]:
     """(issue, subject) for each claim the branch carries that its body does not close.
 
     Empty when the range cannot be resolved, when the branch carries no claim, or when every claim
     it carries is one the body closes — a single-unit lane and a multi-issue consolidation lane are
     both clean under this rule, and only a claim for an issue the PR does not declare is foreign.
+    Not foreign either: the exact commits in `allowed` (the PR's entry on the one-time list), and a
+    claim commit of a pull request that was merged.
     """
-    subjects = own_commit_subjects(cwd, head)
-    if subjects is None:
+    commits = own_commits(cwd, head)
+    if commits is None:
         return []
     declared = declared_issues(body)
     found: list[tuple[str, str]] = []
-    for subject in subjects:
+    for row in commits:
+        sha, _, subject = row.partition(" ")
         match = CLAIM_RE.match(subject.strip())
-        if match and match.group(1) not in declared:
+        if match and match.group(1) not in declared and sha not in allowed and not _merged_by_pr(sha):
             found.append((match.group(1), subject.strip()))
     return found
 
@@ -1092,7 +1115,7 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
 
         # The commits, not the declaration: a branch may name the right issue and still carry
         # another unit's work. Measured 2026-12-22 on PR #3357.
-        foreign = foreign_claims(current or cwd, head, body or "")
+        foreign = foreign_claims(current or cwd, head, body or "", (entry or {}).get("claims", ()))
         if foreign:
             return False, _foreign_claim_denial(foreign, head, declared_issues(body or ""))
 
