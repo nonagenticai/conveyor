@@ -42,6 +42,7 @@ async fn every_kata_write_emits_one_event_on_the_kata_topic() {
                 "target_tenant_id": anchor.target_tenant_id,
                 "instrument_version_id": instrument.version_id,
                 "threshold": 0.05,
+                "noise_band": 0.0,
             }),
             None,
             None,

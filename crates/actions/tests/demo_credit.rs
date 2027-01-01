@@ -661,7 +661,7 @@ async fn a_systemic_finding_opens_one_kata_candidate() {
             "title": "Pin the lease proof",
             "rationale": "the same gap recurred",
             "target_ref": {"kind": "procedure", "id": "lease"},
-            "prediction": {"threshold": 0.5},
+            "prediction": {"threshold": 0.5, "noise_band": 0.0},
             "job_binding_id": spine.binding_id.to_string(),
         }
     }]);
@@ -838,4 +838,65 @@ async fn a_retro_with_an_unusable_noise_band_does_not_close() {
             assert_eq!(rows, opened, "{band}: {table}");
         }
     }
+}
+
+/// A retro closes although a systemic finding's prediction records no noise band: no kata opens,
+/// and the finding's lesson keeps the candidate, its binding and the reason.
+// @verify=T11-RQ09.45
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_retro_finding_without_a_noise_band_keeps_its_candidate() {
+    let (pg, running, seeded) = fixture().await;
+    let spine = support::kata::spine(&pg, &seeded).await;
+    let programme = create_programme(&running, "Retro without a band").await;
+    let project = create_project(&running).await;
+    let meta = retro_meta(&pg, seeded.tenant_id, &project).await;
+    let cadence = create_retro_cadence(&running, &programme, meta).await;
+    let findings = json!([{
+        "key": "F-1",
+        "statement": "the lease proof was missing again",
+        "evidence": ["retro:note-1", "retro:note-2"],
+        "systemic": true,
+        "kata": {
+            "signature": "lease-proof-no-band",
+            "title": "Pin the lease proof",
+            "rationale": "the same gap recurred",
+            "target_ref": {"kind": "procedure", "id": "lease"},
+            "prediction": {"threshold": 0.5},
+            "job_binding_id": spine.binding_id.to_string(),
+        }
+    }]);
+    for (action, input) in [
+        (
+            "retros.record_findings",
+            json!({"cadence_id": cadence, "findings": findings}),
+        ),
+        ("retros.close", json!({"cadence_id": cadence})),
+    ] {
+        let (status, body) = running.invoke(action, TOKEN, input, None, None, None).await;
+        assert_eq!(status, 200, "{action}: {body}");
+    }
+    let stored: Value =
+        sqlx::query_scalar("SELECT meta->'kata_candidate' FROM lesson WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the finding's lesson");
+    assert_eq!(stored["signature"], "lease-proof-no-band", "{stored}");
+    assert_eq!(
+        stored["job_binding_id"],
+        spine.binding_id.to_string(),
+        "{stored}"
+    );
+    assert!(
+        stored["not_opened"]
+            .as_str()
+            .is_some_and(|why| why.contains("no noise band")),
+        "{stored}"
+    );
+    let katas: i64 = sqlx::query_scalar("SELECT count(*) FROM kata WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the katas");
+    assert_eq!(katas, 0);
 }

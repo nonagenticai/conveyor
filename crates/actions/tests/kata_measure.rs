@@ -28,6 +28,7 @@ async fn open_and_propose(
                 "target_tenant_id": anchor.target_tenant_id,
                 "instrument_version_id": instrument.version_id,
                 "threshold": 0.1,
+                "noise_band": 0.0,
             }),
             None,
             None,

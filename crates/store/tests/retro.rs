@@ -1221,7 +1221,7 @@ async fn a_duplicate_retro_close_returns_conflict_and_leaves_one_kata_candidate(
                 "title": "Pin the lease proof",
                 "rationale": "the same gap recurred",
                 "target_ref": {"kind": "procedure", "id": "lease"},
-                "prediction": {"threshold": 0.5},
+                "prediction": {"threshold": 0.5, "noise_band": 0.0},
                 "job_binding_id": binding.to_string(),
             }
         }]),

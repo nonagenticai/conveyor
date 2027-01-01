@@ -924,6 +924,7 @@ async fn seed_coach_policy(h: &Harness) -> support::kata::Instrument {
             "prediction": {
                 "statement": "the coach removes the systemic class",
                 "threshold": 0.1,
+                "noise_band": 0.0,
             },
             "base_ref": {"kind": "fixture", "version": 1},
         },
@@ -1134,6 +1135,7 @@ async fn measured_kata(h: &Harness, coach: &Coach) -> MeasuredKata {
             "target_tenant_id": anchor.target_tenant_id,
             "instrument_version_id": instrument.version_id,
             "threshold": 0.1,
+            "noise_band": 0.0,
         }),
     )
     .await;
@@ -1348,6 +1350,7 @@ async fn measured_code_kata(h: &Harness) -> CodeKata {
             "target_tenant_id": anchor.target_tenant_id,
             "instrument_version_id": instrument.version_id,
             "threshold": 0.1,
+            "noise_band": 0.0,
         }),
     )
     .await;
