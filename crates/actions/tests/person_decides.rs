@@ -721,7 +721,8 @@ async fn an_agent_account_approves_a_contract_under_a_delegation() {
             json!({
                 "project_id": project, "kind": "delivery_contract", "phase_code": "f",
                 "title": "Delivery contract", "purpose": "govern the delivery",
-                "scope": "the phase's acceptance", "review_date": "2027-01-15",
+                "scope": "the phase's acceptance",
+                "review_date": chrono::Utc::now().date_naive() + chrono::Duration::days(30),
                 "body": {"compliance": "the acceptance manifest at the published SHA",
                          "enacting_actions": ["architecture.contracts_approve"]},
             }),
