@@ -16,6 +16,7 @@ use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;
+use conveyor_store::type_question::{Subject, lock_project_tx, open_tx};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -341,6 +342,133 @@ async fn mcp_tasks_lifecycle_is_the_run_lifecycle() {
         rpc_error(&mut plain, "tasks/get", json!({"taskId": task_id})).await,
         -32021,
         "a non-declaring client gets MISSING_REQUIRED_CLIENT_CAPABILITY"
+    );
+}
+
+/// conveyor#4714 — `tasks/cancel` withdraws the open question about the project's type like every
+/// other withdrawal: it waits for the project's row, announces the withdrawal, and the project
+/// stops pointing at a question that is gone.
+#[tokio::test]
+async fn mcp_tasks_cancel_withdraws_the_type_question_and_says_so() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("catalogue seed");
+    conveyor_actions::board::matrix::clear_cache();
+    let running = support::Running::start(&pg).await;
+    support::publish_start_process(&running, "dev:alice").await;
+    let (status, project) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({"title": "Cancelled while it waits", "project_type_code": "delivery"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{project}");
+    let project_id = project["output"]["id"].as_str().expect("a project id");
+    let project_uuid = Uuid::parse_str(project_id).expect("a project uuid");
+    let mut mcp =
+        support::Mcp::connect_with_capabilities(&running, "dev:alice", declaring_capabilities())
+            .await;
+    let task = mcp
+        .call("projects_execute", json!({"project_id": project_id}), None)
+        .await["taskId"]
+        .as_str()
+        .expect("a task id")
+        .to_owned();
+    let gate = request_approval(&running, support::REVIEWER, project_id).await;
+
+    // A project with a live run and an open question about its type.
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    sqlx::query(
+        "UPDATE project
+            SET project_type_code = NULL,
+                meta = meta || jsonb_build_object('start_state', 'pending',
+                    'start_reason', 'project_type_required',
+                    'start_detail', 'Answer the question under Approvals.')
+          WHERE id = $1",
+    )
+    .bind(project_uuid)
+    .execute(&mut *tx)
+    .await
+    .expect("the project waits for its type");
+    let question = open_tx(
+        &mut tx,
+        seeded.tenant,
+        Subject::Project(project_uuid),
+        None,
+        "What is it?",
+        &json!({}),
+        &json!([]),
+    )
+    .await
+    .expect("open the question")
+    .to_string();
+    tx.commit().await.expect("commit the question");
+
+    // Someone else holds the project's row: the question stays open until they are done.
+    let mut holder = begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    lock_project_tx(&mut holder, seeded.tenant, project_uuid)
+        .await
+        .expect("hold the project");
+    let (cancel, ()) = tokio::join!(mcp.raw("tasks/cancel", json!({"taskId": task})), async {
+        let mut waits = false;
+        for _ in 0..200 {
+            waits = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+                                 WHERE datname = current_database() AND wait_event_type = 'Lock')",
+            )
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the waiting statements");
+            if waits || approval_status(&pg, seeded.tenant, &question).await != "pending" {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        assert!(waits, "the withdrawal did not wait for the project's row");
+        assert_eq!(
+            approval_status(&pg, seeded.tenant, &question).await,
+            "pending"
+        );
+        holder.commit().await.expect("let the project go");
+    });
+    assert!(cancel.get("result").is_some(), "{cancel}");
+
+    for approval in [&gate, &question] {
+        assert_eq!(
+            approval_status(&pg, seeded.tenant, approval).await,
+            "voided"
+        );
+        let announced = scoped_scalar(
+            &pg,
+            seeded.tenant,
+            "SELECT count(*)::text FROM event
+              WHERE topic = 'approval:' || $1 AND type = 'approval.voided'",
+            approval,
+        )
+        .await;
+        assert_eq!(announced.as_deref(), Some("1"), "one event for {approval}");
+    }
+    let says = scoped_scalar(
+        &pg,
+        seeded.tenant,
+        "SELECT meta->>'start_detail' FROM project WHERE id = $1::uuid",
+        project_id,
+    )
+    .await
+    .expect("the project says what it needs");
+    assert!(
+        says.starts_with("This project has no type yet."),
+        "the project still points at a question that is gone: {says}"
     );
 }
 
