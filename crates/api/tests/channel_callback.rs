@@ -104,7 +104,7 @@ async fn an_update_is_read_only_from_the_bindings_own_caller() {
             "an unknown binding",
             &unknown,
             vec![(SECRET_HEADER, INCOMING_VALUE)],
-            200,
+            401,
         ),
     ] {
         let (body, polled) = watched_body::watched(1024);

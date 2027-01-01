@@ -1,6 +1,10 @@
 #![forbid(unsafe_code)]
 //! `publish.design` — build the public pack and open a pack PR.
 //!
+//! **The job stops before its first step (#4737)**: a new pack is compared with the published one
+//! and scanned in `docs/design/scripts/push-pack-data.sh`, and this route has no such check. Its
+//! result names that step.
+//!
 //! The job is the console button's worker half. It:
 //!
 //! 1. reads the target `repository` row and opens its sealed token (never logged);
@@ -56,8 +60,14 @@ impl Drop for TempDir {
     }
 }
 
+/// Refuse to write a pack that did not pass the check of `push-pack-data.sh`. Retrying cannot help.
+fn require_publication_check() -> Result<(), JobFailure> {
+    Err(JobFailure::permanent(conveyor_actions::publish::NO_CHECK))
+}
+
 /// Run one publish job. `payload.dedupe_key` names the live job row to record the result on.
 pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(), JobFailure> {
+    require_publication_check()?;
     let repository_id = payload
         .get("repository_id")
         .and_then(Value::as_str)
@@ -558,6 +568,36 @@ mod tests {
             path: path.to_owned(),
             sha: "0123456789012345678901234567890123456789".to_owned(),
         }
+    }
+
+    /// `@verify=PACKGUARD.11`: the job ends before it opens a database connection, so before it can
+    /// open the credential or write to the repository.
+    #[tokio::test]
+    async fn the_job_writes_nothing_without_the_check() {
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .connect_lazy("postgres://nobody@127.0.0.1:1/none")
+            .expect("a lazy pool opens no connection");
+        let payload = json!({
+            "repository_id": Uuid::now_v7(),
+            "dedupe_key": "repo:example",
+            "tenant_slug": "example",
+        });
+        let tenant = TenantId::from_uuid(Uuid::now_v7()).expect("a tenant id");
+        let failure = run(&pool, tenant, &payload)
+            .await
+            .expect_err("a publication without the check is refused");
+        assert!(
+            failure.permanent,
+            "a retry cannot help: {}",
+            failure.message
+        );
+        assert!(failure.message.starts_with("Nothing was published."));
+        assert!(
+            failure
+                .message
+                .contains("docs/design/scripts/push-pack-data.sh")
+        );
+        assert_eq!(pool.size(), 0, "the job opened a connection");
     }
 
     #[test]

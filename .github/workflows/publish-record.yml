@@ -44,12 +44,15 @@ permissions: {}
 
 jobs:
   publish-record:
-    # The public pack and its record are a public-repository surface (#922).
-    if: ${{ !github.event.repository.private }}
+    # The public pack and its record are a public-repository surface (#922). Main only (#4737): a
+    # dispatch on a branch would write the shared record from that branch.
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Holds the list of private names; without a list that can be used, a new bundle is refused.
+    environment: design-pack-publish
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -73,10 +76,20 @@ jobs:
       # The snapshot's database-derived half is the owner-published design-pack-data bundle;
       # install it, hash-verified, into the checked-out docs/design/data (and its docs pages).
       # No pandoc — the record needs the standards data, not the rendered pages.
+      # Before that, the same second look as publish-pack.yml (#4737); the checked commit is installed.
+      - name: the bundle is compared with the published pack before anything is written
+        id: bundle
+        env:
+          PUBLIC_PACK_PRIVATE_NAMES: ${{ secrets.PUBLIC_PACK_PRIVATE_NAMES }}
+        run: |
+          set -euo pipefail
+          python3 -I scripts/ci/check-pack-publication.py \
+            --new refs/heads/design-pack-data \
+            --names-env PUBLIC_PACK_PRIVATE_NAMES --output "$GITHUB_OUTPUT"
       - name: install the published snapshot bundle into the checked-out docs/design/data
-        run: bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
-      - name: approval metadata follows the reviewed list
-        run: python3 -I scripts/ci/check-public-approval-meta.py --pack docs/design/data
+        env:
+          PACK_CHECKED_COMMIT: ${{ steps.bundle.outputs.commit }}
+        run: bash scripts/ci/install-design-pack-data.sh "${PACK_CHECKED_COMMIT:?the bundle was not checked}"
       # The conformance audit that derived the gap register was cut in #4369, so its last published
       # bytes are a tracked input. The bundle does not carry it: without it the generator reports
       # covered gaps as new findings (measured 2026-12-30: 614 findings against 597, and 103

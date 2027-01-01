@@ -14,7 +14,8 @@
 #                      (the previous half carried unchanged); the workflow's dispatch input is
 #                      gated on workflow_dispatch, and the lease/push site is the baseline's.
 # @verify=SNAPDATA.4 — publish-data.sh --data-only runs with no homepage, verifies the bundle
-#                      manifest, writes the bundle, and prints the staging-ref push and dispatch.
+#                      manifest, writes the bundle, and prints the push step; that step pushes the
+#                      staging ref and prints the dispatch (#4737).
 # @verify=SNAPDATA.5 — the no-input case controls PACK_DATA_REF itself: the suite passes with the
 #                      publisher's ambient PACK_DATA_REF set (the dispatch step's environment).
 # @verify=SNAPDATA.6 — a push or schedule publish installs refs/heads/design-pack-data by
@@ -523,10 +524,11 @@ echo "design_pack_data: no input carries the previous half; the lease and push s
 # ── SNAPDATA.4 — the producer runs without a homepage and names the operator commands ──────────
 pub="$tmp/pub"
 make_repo "$pub"
-mkdir -p "$pub/docs/design/scripts" "$pub/docs/design/data" "$pub/scripts/ci" "$pub/crates/store/src"
-cp "$root/docs/design/scripts/publish-data.sh" "$pub/docs/design/scripts/publish-data.sh"
-cp "$root/scripts/ci/check-public-approval-meta.py" "$pub/scripts/ci/"
-cp "$root/crates/store/src/public_approval_meta.txt" "$pub/crates/store/src/"
+mkdir -p "$pub/docs/design/scripts" "$pub/docs/design/data" "$pub/scripts/ci" "$pub/docs/evidence"
+cp "$root/docs/design/scripts/publish-data.sh" "$root/docs/design/scripts/push-pack-data.sh" \
+  "$pub/docs/design/scripts/"
+cp "$root/scripts/ci/check-pack-publication.py" "$root/scripts/ci/public_text.py" \
+  "$root/scripts/ci/public-text-patterns.json" "$pub/scripts/ci/"
 printf 'tracked actions\n' >"$pub/docs/design/data/actions.json"
 commit_all "$pub" "publish fixture"
 git init -q --bare "$tmp/pub-origin.git"
@@ -555,14 +557,7 @@ done
 [ -n "$out" ] || { echo "stub conveyor: no --out" >&2; exit 1; }
 if [ "$manifest_only" = 0 ]; then
   printf '{"schema":"design-snapshot/v1","record":"fresh"}\n' >"$out/snapshot.json"
-  work='{"approvals":[],"approval_decisions":[],"cards":[]}'
-  architecture='{"board_decisions":[]}'
-  msp='{"msp":"fresh","demo_credits":[]}'
-  printf '%s\n' "$work" >"$out/work.json"
-  printf '%s\n' "$architecture" >"$out/architecture.json"
-  printf '%s\n' "$msp" >"$out/msp.json"
-  printf 'window.CONVEYOR_SNAPSHOT = {"work":%s,"architecture":%s,"msp":%s};\n' \
-    "$work" "$architecture" "$msp" >"$out/snapshot.js"
+  printf '{"msp":"fresh"}\n' >"$out/msp.json"
   if [ -n "$outputs" ]; then
     mkdir -p "$outputs"
     printf '<html>fixture page</html>\n' >"$outputs/output-fixture.html"
@@ -616,6 +611,7 @@ manifest = {
     "schema": "design-snapshot/v1",
     "tenant": "nonagentic",
     "generated_at": "2026-12-11T00:00:00Z",
+    "publication_rule": {"id": "card-origin", "version": 1},
     "files": files,
 }
 (data / "manifest.json").write_text(
@@ -625,18 +621,44 @@ PY
 SH
 chmod +x "$tmp/conveyor-stub"
 
+# The published pack and the accepted reference that the new bundle is compared with (#4737).
+live="$tmp/pub-live"
+mkdir -p "$live/docs/design/data" "$live/docs/design/docs"
+"$tmp/conveyor-stub" snapshot --out "$live/docs/design/data" --outputs-dir "$live/docs/design/docs"
+git -C "$live" init -q
+commit_all "$live" "live"
+live_commit="$(git -C "$live" rev-parse HEAD)"
+live_tag="refs/tags/design-pack-data-at/$live_commit"
+git -C "$live" -c core.hooksPath="$tmp/no-hooks" push -q "$tmp/pub-origin.git" \
+  "HEAD:refs/heads/design-pack-live" "HEAD:$live_tag"
+printf '{"commit":"%s","manifest_sha256":"%s","ref":"%s"}\n' "$live_commit" \
+  "$(python3 -I -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' \
+    "$live/docs/design/data/manifest.json")" "$live_tag" \
+  >"$pub/docs/evidence/pack-publication-reference.json"
+commit_all "$pub" "the accepted reference"
+git -C "$pub" -c core.hooksPath="$tmp/no-hooks" push -q origin "HEAD:refs/heads/main"
+git -C "$pub" update-ref refs/remotes/origin/main HEAD
+printf '# salt: %s\nQuillon Verbeke\n' "$(printf '5a%.0s' $(seq 32))" >"$tmp/pub-names"
+export PUBLIC_PACK_NAMES_FILE="$tmp/pub-names"
+
 rc=0
 pub_out="$(cd "$pub" && CONVEYOR_BIN="$tmp/conveyor-stub" HOMEPAGE="$tmp/no-homepage" \
   BUNDLE_DIR="$tmp/pub-bundle" bash "$pub/docs/design/scripts/publish-data.sh" --data-only 2>&1)" || rc=$?
 [ "$rc" -eq 0 ] || { printf '%s\n' "$pub_out" >&2; fail "SNAPDATA.4: --data-only exited $rc"; }
 printf '%s\n' "$pub_out" | grep -qi 'no homepage' &&
   fail "SNAPDATA.4: --data-only asked for a homepage"
-printf '%s\n' "$pub_out" |
+built_commit="$(printf '%s\n' "$pub_out" |
+  sed -nE 's#^.*/docs/design/scripts/push-pack-data\.sh ([0-9a-f]{40})$#\1#p')"
+[ -n "$built_commit" ] || fail "SNAPDATA.4: the push step was not printed"
+push_out="$(cd "$pub" && bash docs/design/scripts/push-pack-data.sh "$built_commit" 2>&1)" ||
+  { printf '%s\n' "$push_out" >&2; fail "SNAPDATA.4: the push step refused the bundle"; }
+printf '%s\n' "$push_out" |
   grep -qF 'gh workflow run publish-pack.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data' ||
   fail "SNAPDATA.4: the dispatch command carrying the bundle ref was not printed"
-bundle_commit="$(printf '%s\n' "$pub_out" | grep -oE '[0-9a-f]{40}:refs/heads/design-pack-data' |
-  head -1 | cut -d: -f1)"
-[ -n "$bundle_commit" ] || fail "SNAPDATA.4: the staging-ref push command was not printed"
+bundle_commit="$(git -C "$tmp/pub-origin.git" rev-parse --verify --quiet refs/heads/design-pack-data)" ||
+  fail "SNAPDATA.4: the staging ref was not pushed"
+printf '%s\n' "$push_out" | grep -qF "\"bundle_commit\": \"$bundle_commit\"" ||
+  fail "SNAPDATA.4: the pin does not name the pushed commit"
 git -C "$pub" cat-file -e "$bundle_commit:docs/design/data/snapshot.json" ||
   fail "SNAPDATA.4: the pushed bundle commit does not carry snapshot.json"
 git -C "$pub" cat-file -p "$bundle_commit:docs/design/data/snapshot.json" |
@@ -669,7 +691,7 @@ for entry in manifest["files"]:
     raw = (data / entry["path"]).read_bytes()
     assert hashlib.sha256(raw).hexdigest() == entry["sha256"], entry["path"]
 PY
-echo "design_pack_data: --data-only runs without a homepage and prints the push and dispatch (SNAPDATA.4)"
+echo "design_pack_data: --data-only runs without a homepage; the push step pushes the bundle and prints the dispatch (SNAPDATA.4)"
 echo "design_pack_data: --data-only stages data and docs from one snapshot, homepage-free (DOCS.1)"
 
 echo "design_pack_data: all scenarios passed"

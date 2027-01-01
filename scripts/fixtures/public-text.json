@@ -1,0 +1,384 @@
+{
+  "schema": "public-text-fixture/v1",
+  "about": "Made-up lists and texts with the expected result of each, for every reader of scripts/ci/public-text-patterns.json and of the private list (form: scripts/ci/public_text.py). `entries` are [line number, normal form]; `checksum` is HMAC-SHA-256 with the salt over the sorted normal forms joined by a line end; `refused` are line numbers. The texts are searched with the list `search_list`; `found` has every match once, sorted by kind and match, and the match of a name in its normal form.",
+  "lists": [
+    {
+      "name": "names, a number, comments and empty lines",
+      "lines": [
+        "# salt: 5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+        "# a comment",
+        "",
+        "Quillon Verbeke",
+        "  Tamsin   OKORO ",
+        "12 34 56 78"
+      ],
+      "entries": [
+        [
+          4,
+          "quillon verbeke"
+        ],
+        [
+          5,
+          "tamsin okoro"
+        ],
+        [
+          6,
+          "12345678"
+        ]
+      ],
+      "checksum": "ce16077345d8ee54f6934d4b8b1ef5d37a4c4b66a9d3ac328b9f41006522e8f6"
+    },
+    {
+      "name": "another order and spelling has the same checksum",
+      "lines": [
+        "12345678",
+        "tamsin okoro",
+        "QUILLON VERBEKE",
+        "# salt: 5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+      ],
+      "entries": [
+        [
+          1,
+          "12345678"
+        ],
+        [
+          2,
+          "tamsin okoro"
+        ],
+        [
+          3,
+          "quillon verbeke"
+        ]
+      ],
+      "checksum": "ce16077345d8ee54f6934d4b8b1ef5d37a4c4b66a9d3ac328b9f41006522e8f6"
+    },
+    {
+      "name": "a word that is marked and tried",
+      "lines": [
+        "# salt: 5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+        "name: Quillon | trial: 2026-01-31 0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "entries": [
+        [
+          2,
+          "quillon"
+        ]
+      ],
+      "checksum": "f62c259555fcc44ee51381585bd7ed67ad48fcbcb709b33d3cbd0f6a56c89032"
+    },
+    {
+      "name": "a combining accent is the same letter",
+      "lines": [
+        "# salt: 5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+        "Zoé Verbeke"
+      ],
+      "entries": [
+        [
+          2,
+          "zoé verbeke"
+        ]
+      ],
+      "checksum": "b857e67c0b5de42ac86d39f40f39af2ed3b8ae9f315ae58e89bb8e7727e5ebc4"
+    },
+    {
+      "name": "loose words, a short number and an untried mark",
+      "lines": [
+        "# salt: 5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+        "Quillon Verbeke",
+        "Quillon",
+        "1234",
+        "name: Quillon",
+        "name: Quillon | trial: soon",
+        "name: Quillon Verbeke"
+      ],
+      "refused": [
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "name": "no salt",
+      "lines": [
+        "Quillon Verbeke"
+      ],
+      "refused": []
+    },
+    {
+      "name": "two salts",
+      "lines": [
+        "# salt: 5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+        "# salt: 5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+        "Quillon Verbeke"
+      ],
+      "refused": []
+    },
+    {
+      "name": "a short salt",
+      "lines": [
+        "# salt: 5a5a",
+        "Quillon Verbeke"
+      ],
+      "refused": []
+    },
+    {
+      "name": "only a salt",
+      "lines": [
+        "# salt: 5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+      ],
+      "refused": []
+    },
+    {
+      "name": "empty",
+      "lines": [],
+      "refused": []
+    }
+  ],
+  "search_list": [
+    "# salt: 5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+    "Quillon Verbeke",
+    "Zoé Okoro",
+    "12 34 56 78",
+    "name: Tamsin | trial: 2026-01-31 0000000000000000000000000000000000000000000000000000000000000000"
+  ],
+  "texts": [
+    {
+      "text": "asked by QUILLON   verbeke.",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "quillon   verbeke"
+        }
+      ]
+    },
+    {
+      "text": "quillon_verbeke-notes.md",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "quillon_verbeke"
+        }
+      ]
+    },
+    {
+      "text": "the Quillon Verbekenburg street",
+      "found": []
+    },
+    {
+      "text": "Quillon alone, and Verbeke Quillon",
+      "found": []
+    },
+    {
+      "text": "from Zoé Okoro",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "zoé okoro"
+        }
+      ]
+    },
+    {
+      "text": "Tamsin's plan",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "tamsin"
+        }
+      ]
+    },
+    {
+      "text": "Tamsin’s plan and Tamsins plan",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "tamsin"
+        }
+      ]
+    },
+    {
+      "text": "tamsin-plan",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "tamsin"
+        }
+      ]
+    },
+    {
+      "text": "my_tamsin_plan",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "tamsin"
+        }
+      ]
+    },
+    {
+      "text": "TAMSIN.md",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "tamsin"
+        }
+      ]
+    },
+    {
+      "text": "tamsinia and atamsin",
+      "found": []
+    },
+    {
+      "text": "number 12345678 and 12.34.56.78",
+      "found": [
+        {
+          "kind": "private name",
+          "match": "12.34.56.78"
+        },
+        {
+          "kind": "private name",
+          "match": "12345678"
+        }
+      ]
+    },
+    {
+      "text": "number 123456789",
+      "found": []
+    },
+    {
+      "text": "call +31 6 98 76 54 32 today",
+      "found": [
+        {
+          "kind": "telephone number",
+          "match": "+31 6 98 76 54 32"
+        }
+      ]
+    },
+    {
+      "text": "0031 20 123 45 67",
+      "found": [
+        {
+          "kind": "telephone number",
+          "match": "0031 20 123 45 67"
+        }
+      ]
+    },
+    {
+      "text": "06-98765432 or 020 123 45 67",
+      "found": [
+        {
+          "kind": "telephone number",
+          "match": "020 123 45 67"
+        },
+        {
+          "kind": "telephone number",
+          "match": "06-98765432"
+        }
+      ]
+    },
+    {
+      "text": "(020) 1234567",
+      "found": [
+        {
+          "kind": "telephone number",
+          "match": "(020) 1234567"
+        }
+      ]
+    },
+    {
+      "text": "212 123 4567",
+      "found": [
+        {
+          "kind": "telephone number",
+          "match": "212 123 4567"
+        }
+      ]
+    },
+    {
+      "text": "telephone: 0201234567",
+      "found": [
+        {
+          "kind": "telephone number",
+          "match": "0201234567"
+        }
+      ]
+    },
+    {
+      "text": "run 0201234567",
+      "found": []
+    },
+    {
+      "text": "2026-01-31 09:15, 01-02-2026, 01 02 2026",
+      "found": []
+    },
+    {
+      "text": "commit 0123456789abcdef0123456789abcdef01234567",
+      "found": []
+    },
+    {
+      "text": "0194a1d3-0201-7123-8456-012345678901",
+      "found": []
+    },
+    {
+      "text": "version 1.20.300, line 12345, port 5432, EUR 1 250 000",
+      "found": []
+    },
+    {
+      "text": "write to someone@company.nl.",
+      "found": [
+        {
+          "kind": "e-mail address",
+          "match": "someone@company.nl"
+        }
+      ]
+    },
+    {
+      "text": "someone@example.com, a@b.example, user@host",
+      "found": []
+    },
+    {
+      "text": "use ghp_a1B2a1B2a1B2a1B2a1B2a1B2",
+      "found": [
+        {
+          "kind": "token",
+          "match": "ghp_a1B2a1B2a1B2a1B2a1B2a1B2"
+        }
+      ]
+    },
+    {
+      "text": "a task-a1B2a1B2a1B2a1B2a1B2a1B2",
+      "found": []
+    },
+    {
+      "text": "redis://cache:6379/0",
+      "found": [
+        {
+          "kind": "connection address",
+          "match": "redis://cache:6379/0"
+        }
+      ]
+    },
+    {
+      "text": "https://reader:word@host/path",
+      "found": [
+        {
+          "kind": "connection address",
+          "match": "https://reader:word@host/path"
+        }
+      ]
+    },
+    {
+      "text": "host 10.1.2.3.",
+      "found": [
+        {
+          "kind": "connection address",
+          "match": "10.1.2.3"
+        }
+      ]
+    },
+    {
+      "text": "version 10.1.2.3.4 and 11.1.2.3",
+      "found": []
+    }
+  ]
+}
