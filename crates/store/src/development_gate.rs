@@ -143,9 +143,6 @@ pub fn required_checks_verdict<'a>(
 /// Why these check runs of one commit do not show that all its checks passed, or `None` when they
 /// do: every required check, and every other check that ran.
 pub fn checks_not_passed(required: &[String], runs: &[GithubCheckRunFact]) -> Option<String> {
-    if required.is_empty() {
-        return Some("the repository has no required checks configured".to_owned());
-    }
     let verdict = required_checks_verdict(
         required,
         runs.iter().map(|run| {

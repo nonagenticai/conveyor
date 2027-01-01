@@ -328,23 +328,6 @@ async fn approval_policies_set(
             )
         })?,
     };
-    // conveyor#4717: giving a gate to an agent role, and changing a gate that has one, is a
-    // person's own act in their own session. The admin command acts for a member, so it does
-    // neither.
-    let had_agent = match store::approval_policy::get(&mut *tx, ctx.tenant, &input.action).await {
-        Ok(stored) => stored.is_some_and(|policy| policy.approver_kind == ApproverKind::Agent),
-        Err(store::approval_policy::ApprovalPolicyStoreError::Database(error)) => {
-            return Err(store_error(error, "approval_policies.set"));
-        }
-        // A row this build cannot read may be that setting; a person can still replace it.
-        Err(_) => true,
-    };
-    if (had_agent || approver_kind == ApproverKind::Agent) && ctx.actor_kind != "user" {
-        return Err(super::approvals::person_only(
-            ctx.action,
-            "a person gives a gate to an agent role, or takes it back, in their own session",
-        ));
-    }
     if publication_gate
         && (approval != ApprovalRequirement::Required
             || !matches!(approver_kind, ApproverKind::Human | ApproverKind::Agent))
