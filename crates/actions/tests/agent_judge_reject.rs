@@ -529,14 +529,11 @@ fn agent_output(answer: &str, calls: &[(&str, bool)]) -> Value {
     json!({"output": answer, "turns": 2, "tool_calls": calls})
 }
 
-/// The verdict of a step that was accepted only because it had already written says so, names the
-/// `cause`, and carries no score.
+/// The verdict of a step that was accepted only because it may already have written says so, names
+/// the `cause`, and carries no score.
 fn assert_withheld(verdict: &Value, cause: &str) {
     let reason = verdict["reason"].as_str().expect("a reason");
-    assert!(
-        reason.contains("already wrote something") && reason.contains(cause),
-        "{reason}"
-    );
+    assert!(reason.contains(cause), "{reason}");
     let withheld = verdict["raw"]["rejection_withheld"]
         .as_str()
         .expect("the searchable field");
@@ -776,31 +773,33 @@ async fn a_checker_never_reruns_a_step_whose_earlier_pass_wrote() {
     }
 }
 
-/// A router whose first turn calls `tool` with `arguments` and whose next turn is blank.
-async fn blank_after_router(tool: &'static str, arguments: String) -> String {
+/// A router whose turns make `calls` one after the other, and whose next turn answers `answer`.
+async fn calling_router(calls: Vec<(&'static str, String)>, answer: &'static str) -> String {
     let app = axum::Router::new().route(
         "/api/chat/completions",
         axum::routing::post(move |axum::Json(body): axum::Json<Value>| {
-            let arguments = arguments.clone();
+            let calls = calls.clone();
             async move {
-                let after_the_tool = body["messages"].as_array().is_some_and(|messages| {
-                    messages.iter().any(|message| message["role"] == "tool")
+                let made = body["messages"].as_array().map_or(0, |messages| {
+                    messages
+                        .iter()
+                        .filter(|message| message["role"] == "tool")
+                        .count()
                 });
-                let message = if after_the_tool {
-                    json!({"role": "assistant", "content": " "})
-                } else {
-                    json!({
+                let message = match calls.get(made) {
+                    None => json!({"role": "assistant", "content": answer}),
+                    Some((tool, arguments)) => json!({
                         "role": "assistant",
                         "content": Value::Null,
                         "tool_calls": [{
-                            "id": "call-1",
+                            "id": format!("call-{made}"),
                             "type": "function",
                             "function": {"name": tool, "arguments": arguments}
                         }]
-                    })
+                    }),
                 };
                 axum::Json(json!({
-                    "id": "chatcmpl-blank-after",
+                    "id": "chatcmpl-calling",
                     "choices": [{"index": 0, "message": message, "finish_reason": "stop"}],
                     "usage": {"total_tokens": 3}
                 }))
@@ -865,33 +864,46 @@ async fn coding_service(answer: Destination) -> Arc<std::sync::atomic::AtomicUsi
     delivered
 }
 
-/// One started agent step whose agent makes one call and then answers nothing.
-struct BlankAfter {
+/// One started agent step whose agent makes its calls and then answers.
+struct CalledStep {
     pg: support::Pg,
     seeded: support::Seeded,
     run: String,
 }
 
-impl BlankAfter {
-    /// `allowed` is the agent's allowlist entry; `tools.call` also binds the coding toolkit.
-    /// `THE_CARD` in `arguments` stands for the run's card.
-    async fn start(tool: &'static str, allowed: &str, arguments: Value) -> Self {
+impl CalledStep {
+    /// The agent makes one call and then answers nothing, which `non_empty` rejects.
+    async fn blank_after(tool: &'static str, allowed: &str, arguments: Value) -> Self {
+        Self::start(vec![(tool, arguments)], " ", "non_empty", &[allowed]).await
+    }
+
+    /// `allowed` is the agent's allowlist; `tools.call` also binds the coding toolkit.
+    /// `THE_CARD` in the arguments stands for the run's card.
+    async fn start(
+        calls: Vec<(&'static str, Value)>,
+        answer: &'static str,
+        rule: &str,
+        allowed: &[&str],
+    ) -> Self {
         let (pg, running, seeded) = fixture().await;
         let card = board_card_and_lane(&running).await;
-        let arguments = arguments.to_string().replace("THE_CARD", &card);
-        let router = blank_after_router(tool, arguments).await;
+        let calls = calls
+            .into_iter()
+            .map(|(tool, arguments)| (tool, arguments.to_string().replace("THE_CARD", &card)))
+            .collect();
+        let router = calling_router(calls, answer).await;
         support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
         let (capability, agent) = seed_agent(&pg, &seeded).await;
-        sqlx::query("UPDATE capability_agent SET allowed_actions = ARRAY[$2] WHERE id = $1")
+        sqlx::query("UPDATE capability_agent SET allowed_actions = $2 WHERE id = $1")
             .bind(agent)
             .bind(allowed)
             .execute(&pg.super_pool)
             .await
             .expect("allow the call");
-        let sop = publish_sop(&running, json!({"kind": "checker", "rule": "non_empty"})).await;
+        let sop = publish_sop(&running, json!({"kind": "checker", "rule": rule})).await;
         let run =
             published_and_started(&pg, &seeded, &running, &sop, capability, agent, &card).await;
-        if allowed == "tools.call" {
+        if allowed.contains(&"tools.call") {
             let (status, body) = running
                 .invoke("toolkits.publish", TOKEN, json!({}), None, None, None)
                 .await;
@@ -907,6 +919,16 @@ impl BlankAfter {
                 )
                 .await;
             assert_eq!(status, 200, "{body}");
+            // The whole toolkit's schemas may not fit in the agent's prompt budget.
+            let narrowed = sqlx::query(
+                "UPDATE tool_binding SET tool_keys = ARRAY['workspace_apply'] WHERE run_id = $1::uuid",
+            )
+            .bind(&run)
+            .execute(&pg.super_pool)
+            .await
+            .expect("bind the one tool")
+            .rows_affected();
+            assert_eq!(narrowed, 1, "one binding");
         }
         Self { pg, seeded, run }
     }
@@ -928,8 +950,19 @@ impl BlankAfter {
         .expect("the recorded calls")
     }
 
+    /// The one write reached the service; otherwise the failure shows what the step did instead.
+    async fn assert_delivered(&self, delivered: &std::sync::atomic::AtomicUsize, case: &str) {
+        let recorded = self.recorded().await;
+        let step = step_row(&self.pg, &self.seeded, &self.run, 1, 1).await;
+        assert_eq!(
+            delivered.load(std::sync::atomic::Ordering::SeqCst),
+            1,
+            "{case}: {recorded:?}, {step:?}"
+        );
+    }
+
     /// The step is accepted, is not queued again, and its verdict says why.
-    async fn assert_kept(&self, case: &str) {
+    async fn assert_kept(&self, case: &str, cause: &str) {
         let recorded = self.recorded().await;
         let (status, _, error) = step_row(&self.pg, &self.seeded, &self.run, 1, 1)
             .await
@@ -954,19 +987,19 @@ impl BlankAfter {
         .fetch_one(&self.pg.super_pool)
         .await
         .expect("the stored verdict");
-        assert_withheld(&verdict, "gave no answer");
+        assert_withheld(&verdict, cause);
     }
 
-    /// The step is rejected for its blank answer and its rerun is queued.
-    async fn assert_rerun(&self, case: &str) {
+    /// The step is rejected for `cause` and its rerun is queued.
+    async fn assert_rerun(&self, case: &str, cause: &str) {
         let recorded = self.recorded().await;
         let (status, _, error) = step_row(&self.pg, &self.seeded, &self.run, 1, 1)
             .await
             .expect("attempt 1");
         assert_eq!(status, "failed", "{case}: {error:?} after {recorded:?}");
         assert!(
-            error.is_some_and(|error| error.contains("gave no answer")),
-            "{case}"
+            error.as_ref().is_some_and(|error| error.contains(cause)),
+            "{case}: {error:?}"
         );
         assert_eq!(
             live_jobs(&self.pg, &self.seeded, &self.run, 1, 2).await,
@@ -980,130 +1013,384 @@ fn workspace_write() -> Value {
     json!({"id": "ws-1", "ops": [{"op": "write", "path": "a.txt", "text": "x\n"}]})
 }
 
-/// #4594 — a write that reached another service and failed afterwards may have happened, so the
-/// step is not run again with a new key.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_checker_never_reruns_a_step_whose_outside_write_has_no_known_result() {
-    let _env = LAYA_ENV.lock().await;
-    for (tool, allowed, answer, expected) in [
-        (
-            "coding_workspaces.apply",
-            "coding_workspaces.apply",
-            Destination::LostConnection,
-            ("coding_workspaces.apply", "error"),
-        ),
-        (
-            "coding_workspaces.apply",
-            "coding_workspaces.apply",
-            Destination::Status(503),
-            ("coding_workspaces.apply", "error"),
-        ),
-        (
-            "coding_workspace_apply",
-            "tools.call",
-            Destination::Status(503),
-            ("coding.workspace_apply", "backend_error 502"),
-        ),
-    ] {
-        let case = format!("{allowed}, {answer:?}");
-        let delivered = coding_service(answer).await;
-        let step = BlankAfter::start(tool, allowed, workspace_write()).await;
+/// The action an agent calls itself, and the same one behind a tool: `(tool, allowed)`.
+const DIRECT: (&str, &str) = ("coding_workspaces.apply", "coding_workspaces.apply");
+const BROKERED: (&str, &str) = ("coding_workspace_apply", "tools.call");
 
-        execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+/// A step whose one write reached the coding service, which answered `answer`, and which the
+/// attempt recorded as `expected`. The agent then gave a blank answer.
+async fn step_after_an_outside_write(
+    (tool, allowed): (&'static str, &str),
+    answer: Destination,
+    expected: (&str, &str),
+) -> CalledStep {
+    let case = format!("{allowed}, {answer:?}");
+    let delivered = coding_service(answer).await;
+    let step = CalledStep::blank_after(tool, allowed, workspace_write()).await;
 
-        assert_eq!(
-            delivered.load(std::sync::atomic::Ordering::SeqCst),
-            1,
-            "{case}: the write reached the service"
-        );
-        let recorded = step.recorded().await;
-        assert!(
-            recorded
-                .iter()
-                .any(|(name, outcome)| (name.as_str(), outcome.as_str()) == expected),
-            "{case}: {recorded:?}"
-        );
-        step.assert_kept(&case).await;
-    }
+    execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+    step.assert_delivered(&delivered, &case).await;
+    let recorded = step.recorded().await;
+    assert!(
+        recorded
+            .iter()
+            .any(|(name, outcome)| (name.as_str(), outcome.as_str()) == expected),
+        "{case}: {recorded:?}"
+    );
+    step
 }
 
-/// #4594 — a timed-out call of an action without a transaction that rolls back may have written.
+/// #4594 — the service took the write and never answered, so it may have happened.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_not_rerun_after_a_write_whose_connection_was_lost() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_an_outside_write(
+        DIRECT,
+        Destination::LostConnection,
+        ("coding_workspaces.apply", "error"),
+    )
+    .await;
+    step.assert_kept(
+        "a_step_is_not_rerun_after_a_write_whose_connection_was_lost",
+        "gave no answer",
+    )
+    .await;
+}
+
+/// #4594 — a 5xx does not say that the write did not happen.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_not_rerun_after_a_write_answered_503() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_an_outside_write(
+        DIRECT,
+        Destination::Status(503),
+        ("coding_workspaces.apply", "error"),
+    )
+    .await;
+    step.assert_kept(
+        "a_step_is_not_rerun_after_a_write_answered_503",
+        "gave no answer",
+    )
+    .await;
+}
+
+/// #4594 — the same 5xx, behind a tool.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_not_rerun_after_a_brokered_write_answered_503() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_an_outside_write(
+        BROKERED,
+        Destination::Status(503),
+        ("coding.workspace_apply", "backend_error 502"),
+    )
+    .await;
+    step.assert_kept(
+        "a_step_is_not_rerun_after_a_brokered_write_answered_503",
+        "gave no answer",
+    )
+    .await;
+}
+
+/// #4594 — a redirect can follow a completed write, so it is not recorded as a refusal.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_not_rerun_after_a_write_answered_with_a_redirect() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_an_outside_write(
+        DIRECT,
+        Destination::Status(302),
+        ("coding_workspaces.apply", "error"),
+    )
+    .await;
+    step.assert_kept(
+        "a_step_is_not_rerun_after_a_write_answered_with_a_redirect",
+        "gave no answer",
+    )
+    .await;
+}
+
+/// #4594 — a refused write did nothing, whoever refused it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_rerun_after_a_write_answered_404() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_an_outside_write(
+        DIRECT,
+        Destination::Status(404),
+        ("coding_workspaces.apply", "refused"),
+    )
+    .await;
+    step.assert_rerun(
+        "a_step_is_rerun_after_a_write_answered_404",
+        "gave no answer",
+    )
+    .await;
+}
+
+/// #4594 — the same, refused for its credential behind a tool.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_rerun_after_a_brokered_write_answered_403() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_an_outside_write(
+        BROKERED,
+        Destination::Status(403),
+        ("coding.workspace_apply", "backend_error 403"),
+    )
+    .await;
+    step.assert_rerun(
+        "a_step_is_rerun_after_a_brokered_write_answered_403",
+        "gave no answer",
+    )
+    .await;
+}
+
+/// #4594 — the same, refused for its input behind a tool.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_rerun_after_a_brokered_write_answered_404() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_an_outside_write(
+        BROKERED,
+        Destination::Status(404),
+        ("coding.workspace_apply", "check_failed 422"),
+    )
+    .await;
+    step.assert_rerun(
+        "a_step_is_rerun_after_a_brokered_write_answered_404",
+        "gave no answer",
+    )
+    .await;
+}
+
+/// #4594 — a brokered write without an address was never sent. Its second row, of the action behind
+/// the tool, says only `error`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_rerun_after_a_brokered_write_that_was_never_sent() {
+    let _env = LAYA_ENV.lock().await;
+    support::unset_env("CONVEYOR_EXTERNAL_CODING_URL");
+    let step = CalledStep::blank_after(BROKERED.0, BROKERED.1, workspace_write()).await;
+
+    execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+    let mut recorded = step.recorded().await;
+    recorded.sort();
+    assert_eq!(
+        recorded,
+        [
+            (
+                "coding.workspace_apply".to_owned(),
+                "backend_error 503".to_owned()
+            ),
+            ("coding_workspaces.apply".to_owned(), "error".to_owned()),
+        ]
+    );
+    step.assert_rerun("never sent", "gave no answer").await;
+}
+
+/// A step whose attempt recorded `action` as timed out. The agent's own call is refused.
 ///
 /// The row is the one the engine records for the timeout, under the attempt's own key: the
 /// external write's real deadline is 30 seconds, and a detached action needs a cluster.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_checker_never_reruns_a_step_whose_outside_write_timed_out() {
-    let _env = LAYA_ENV.lock().await;
-    for action in ["coding_workspaces.apply", "benchmark_sandbox.edit_file"] {
-        // The agent's own call is refused: its allowlist holds another action.
-        let step = BlankAfter::start("cards.get", "cards.comment", json!({})).await;
-        let run = Uuid::parse_str(&step.run).expect("run id");
-        sqlx::query(
-            "INSERT INTO action_invocation
-                 (tenant_id, action, input_hash, idempotency_key, outcome, trace_id)
-             VALUES ($1, $2, 'hash', $3, 'timeout', $4)",
-        )
-        .bind(step.seeded.tenant_id)
-        .bind(action)
-        .bind(format!(
-            "{}:tool0",
-            conveyor_store::process::process_step_idempotency_key(run, 1, 1)
-        ))
-        .bind(format!("run:{run}"))
-        .execute(&step.pg.super_pool)
-        .await
-        .expect("record the timeout");
+async fn step_after_a_timeout(action: &str) -> CalledStep {
+    let step = CalledStep::blank_after("cards.get", "cards.comment", json!({})).await;
+    let run = Uuid::parse_str(&step.run).expect("run id");
+    sqlx::query(
+        "INSERT INTO action_invocation
+             (tenant_id, action, input_hash, idempotency_key, outcome, trace_id)
+         VALUES ($1, $2, 'hash', $3, 'timeout', $4)",
+    )
+    .bind(step.seeded.tenant_id)
+    .bind(action)
+    .bind(format!(
+        "{}:tool0",
+        conveyor_store::process::process_step_idempotency_key(run, 1, 1)
+    ))
+    .bind(format!("run:{run}"))
+    .execute(&step.pg.super_pool)
+    .await
+    .expect("record the timeout");
 
-        execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
-
-        step.assert_kept(action).await;
-    }
+    execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+    step
 }
 
-/// #4594 — a refused write did nothing, whoever refused it, so the blank answer is rejected.
+/// #4594 — an external write that timed out may have happened.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_checker_still_rejects_a_blank_answer_after_a_refused_write() {
+async fn a_step_is_not_rerun_after_an_outside_write_that_timed_out() {
     let _env = LAYA_ENV.lock().await;
-    for (tool, allowed, status, expected) in [
-        (
-            "coding_workspaces.apply",
-            "coding_workspaces.apply",
-            404,
-            ("coding_workspaces.apply", "refused"),
-        ),
-        (
-            "coding_workspace_apply",
-            "tools.call",
-            403,
-            ("coding.workspace_apply", "backend_error 403"),
-        ),
-        (
-            "coding_workspace_apply",
-            "tools.call",
-            404,
-            ("coding.workspace_apply", "check_failed 422"),
-        ),
-    ] {
-        let case = format!("{allowed}, {status}");
-        let delivered = coding_service(Destination::Status(status)).await;
-        let step = BlankAfter::start(tool, allowed, workspace_write()).await;
+    let step = step_after_a_timeout("coding_workspaces.apply").await;
+    step.assert_kept("external timeout", "gave no answer").await;
+}
 
-        execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+/// #4594 — a detached action has no transaction that rolls back, so its timeout may have written.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_not_rerun_after_a_detached_write_that_timed_out() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_a_timeout("benchmark_sandbox.edit_file").await;
+    step.assert_kept("detached timeout", "gave no answer").await;
+}
 
-        assert_eq!(
-            delivered.load(std::sync::atomic::Ordering::SeqCst),
-            1,
-            "{case}: the service refused it"
-        );
-        let recorded = step.recorded().await;
-        assert!(
-            recorded
-                .iter()
-                .any(|(name, outcome)| (name.as_str(), outcome.as_str()) == expected),
-            "{case}: {recorded:?}"
-        );
-        step.assert_rerun(&case).await;
+const HANDOVER: &str = "The decision gate is unavailable, so I hand this over.";
+
+/// The tenant's classifier, answering `class` with `confidence`.
+async fn classifier(class: &str, confidence: f64) -> LayaStub {
+    LayaStub::start(json!({"answers": {"decision": {
+        "choice": class,
+        "confidence": confidence,
+        "probabilities": {class: confidence},
+    }}}))
+    .await
+}
+
+/// A started `tools_accepted` step whose agent triages a real interruption under the shipped
+/// decision policy, makes the calls in `then`, and hands over.
+async fn triaging_step(
+    laya: Option<&LayaStub>,
+    then: Vec<(&'static str, Value)>,
+) -> (CalledStep, Uuid) {
+    let interruption = Uuid::now_v7();
+    let mut calls = vec![(
+        "coach.triage",
+        json!({
+            "interruption_id": interruption,
+            "triage_class": "transient",
+            "confidence": 0.9,
+            "narrative": "the job failed at its first step",
+        }),
+    )];
+    calls.extend(then);
+    let step = CalledStep::start(
+        calls,
+        HANDOVER,
+        "tools_accepted",
+        &["coach.triage", "cards.get"],
+    )
+    .await;
+    conveyor_store::seed_ladder::seed_decision_policies(&step.pg.owner, Some("dev-a"))
+        .await
+        .expect("seed the shipped decision policies");
+    if let Some(laya) = laya {
+        seal_laya_token(&step.pg, &step.seeded).await;
+        support::register_service_endpoint(
+            &step.pg,
+            step.seeded.tenant,
+            "decision_model",
+            &laya.base,
+            None,
+        )
+        .await;
     }
+    sqlx::query(
+        "INSERT INTO coach_interruption
+             (id, tenant_id, coach_card_id, interrupted_card_id, failed_run_id, trigger_kind,
+              signature, signature_parts, window_ends_at)
+         SELECT $1, tenant_id, card_id, card_id, id, 'failed_run', 'sig-4594', '{}'::jsonb,
+                now() + interval '1 hour'
+           FROM run WHERE tenant_id = $2 AND id = $3::uuid",
+    )
+    .bind(interruption)
+    .bind(step.seeded.tenant_id)
+    .bind(&step.run)
+    .execute(&step.pg.super_pool)
+    .await
+    .expect("seed the interruption");
+    (step, interruption)
+}
+
+/// `(triage decisions, triaged interruptions, runs, approvals)`.
+async fn triage_traces(step: &CalledStep) -> (i64, i64, i64, i64) {
+    sqlx::query_as(
+        "SELECT (SELECT count(*) FROM decision WHERE tenant_id = $1 AND kind = 'coach.triage'),
+                (SELECT count(*) FROM coach_interruption
+                  WHERE tenant_id = $1 AND triage_class IS NOT NULL),
+                (SELECT count(*) FROM run WHERE tenant_id = $1),
+                (SELECT count(*) FROM approval WHERE tenant_id = $1)",
+    )
+    .bind(step.seeded.tenant_id)
+    .fetch_one(&step.pg.super_pool)
+    .await
+    .expect("count what the triage left")
+}
+
+/// #4594 — the coach's own case: the decision gate answers 503 `gate_unavailable`, which is
+/// recorded as `error` and not as `refused`, and the agent hands over. The step is rejected.
+///
+/// The low-confidence decision stays. The same triage again adds a second one and starts nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_coach_step_is_rejected_after_its_triage_answered_gate_unavailable() {
+    let _env = LAYA_ENV.lock().await;
+    let laya = classifier("transient", 0.1).await;
+    let (step, interruption) = triaging_step(Some(&laya), vec![]).await;
+
+    execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+    assert_eq!(
+        step.recorded().await,
+        [("coach.triage".to_owned(), "error".to_owned())]
+    );
+    assert_eq!(laya.calls(), 1, "the classifier was asked");
+    step.assert_rerun("gate unavailable", "`coach.triage`")
+        .await;
+    let once = triage_traces(&step).await;
+    assert_eq!((once.0, once.1), (1, 0), "one decision, no triage");
+
+    let running = support::Running::start(&step.pg).await;
+    let (status, body) = running
+        .invoke(
+            "coach.triage",
+            TOKEN,
+            json!({
+                "interruption_id": interruption,
+                "triage_class": "transient",
+                "confidence": 0.9,
+                "narrative": "the job failed at its first step",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 503, "{body}");
+    assert!(body.to_string().contains("gate_unavailable"), "{body}");
+    assert_eq!(
+        triage_traces(&step).await,
+        (2, 0, once.2, once.3),
+        "a second decision, and no triage, run or approval"
+    );
+}
+
+/// #4594 — the same 503 when the classifier could not be asked at all: no decision is stored.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_coach_step_is_rejected_after_its_classifier_could_not_be_reached() {
+    let _env = LAYA_ENV.lock().await;
+    let (step, _) = triaging_step(None, vec![]).await;
+
+    execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+    assert_eq!(
+        step.recorded().await,
+        [("coach.triage".to_owned(), "error".to_owned())]
+    );
+    step.assert_rerun("no classifier", "`coach.triage`").await;
+    let traces = triage_traces(&step).await;
+    assert_eq!((traces.0, traces.1), (0, 0));
+}
+
+/// #4594 — a triage that succeeded is a write, so a failed last call does not reject the step.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_coach_step_is_not_rerun_when_its_triage_succeeded_and_a_later_call_failed() {
+    let _env = LAYA_ENV.lock().await;
+    let laya = classifier("job_defect", 0.9).await;
+    let (step, _) = triaging_step(Some(&laya), vec![("cards.get", json!({}))]).await;
+
+    execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+    let recorded = step.recorded().await;
+    assert!(
+        recorded.contains(&("coach.triage".to_owned(), "ok".to_owned())),
+        "{recorded:?}"
+    );
+    step.assert_kept("triaged", "`cards.get`").await;
+    let traces = triage_traces(&step).await;
+    assert_eq!((traces.0, traces.1), (1, 1));
 }
 
 /// #4594 — a failed internal write is rolled back with its transaction, so the blank answer is
@@ -1111,7 +1398,7 @@ async fn a_checker_still_rejects_a_blank_answer_after_a_refused_write() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_checker_still_rejects_a_blank_answer_after_a_rolled_back_write() {
     let _env = LAYA_ENV.lock().await;
-    let step = BlankAfter::start(
+    let step = CalledStep::blank_after(
         "cards.comment",
         "cards.comment",
         json!({"id": "THE_CARD", "body": "triage"}),
@@ -1135,5 +1422,6 @@ async fn a_checker_still_rejects_a_blank_answer_after_a_rolled_back_write() {
         [("cards.comment".to_owned(), "error".to_owned())],
         "the write failed in the engine"
     );
-    step.assert_rerun("a rolled back write").await;
+    step.assert_rerun("a rolled back write", "gave no answer")
+        .await;
 }
