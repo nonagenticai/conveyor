@@ -92,6 +92,7 @@ fails the run nor uses up a round.
 | Tests removed, renamed, skipped or hollowed out, fewer that run or more that are skipped | `delivery_tests_weakened`, unless the package says `@removes-tests` and why |
 | Tests that cannot be counted before the change | `delivery_baseline_unknown`, before a model call, unless the package says `@baseline-unknown` and why |
 | Changed code in a language that no test run covers | `delivery_change_untested`, unless the package says `@untested` and why |
+| The first prompt of a round: 50,000 of the 60,000 characters a call may carry, tools included; 46,500 while there are no reports yet. Reports, logs and findings are shortened for it, the package and the answers never | `delivery_prompt_too_long`, before that round's first model call |
 | 120 model calls or four hours of work in one run, over all its restarts. Waiting for a person does not count | `delivery_call_limit`, `delivery_time_limit` |
 | Failing tests, or a test job that ran no test | never counts as written |
 | An unclear package | the agent asks one question in plain words, the workspace closes and the run waits in the approvals inbox. The answer starts a clean round. After two answers a further question ends the run: `delivery_package_unclear` |
@@ -146,9 +147,11 @@ without it is an error. After a `409` the run reads the branch again. The commit
 and a digest of its content, so a run that lost the answer to its push finds its commit and adopts
 it; any other commit is somebody else's.
 
-A run that lost the answer to its merge reads the pull request again. When it is merged at exactly
-the approved commit and the checks there are green, the run records that merge and goes on. When it
-was merged at another commit or closed without a merge, the run ends and says so.
+A run that lost the answer to its merge reads the pull request again, by its number. When it is
+merged into the run's base at exactly the approved commit and the checks there are green, the run
+records that merge and goes on. When it was merged at another commit or into another branch, or
+closed without a merge, the run ends and says so. When GitHub refuses the second merge but still
+shows the pull request as open, the run waits and reads it again, within its deadline of six hours.
 
 The run's rows say which workspaces it opened. Every way out closes them, and the next dispatch of a
 cancelled run does too.
@@ -169,9 +172,13 @@ changes live configuration and spends model money.
 | 4 | An installation of a GitHub App that may reach this one repository only: contents, pull requests and checks. The coding service keeps it for the test tenant alone | **the owner**: installing an App or widening one is an act of the organisation's owner |
 | 5 | The repository registered in conveyor for the test tenant | an operator, after 4 |
 | 6 | A project with a chartered development project, `project/<KEY>` and `wp/<KEY>-…` branches without a change, and the cards below | an operator |
-| 7 | An active agent with its own identity, `tools.call` and a write binding to the coding toolkit | an operator |
+| 7 | An active agent with its own identity, `tools.call` as its **only** allowed action and a write binding to the coding toolkit; every other action counts towards the size of the prompt | an operator |
 | 8 | A job release with the chain's grants, the authoring grants and a `limits.cost_budget_usd` | an operator prepares it; **the owner** decides the model and the limit |
 | 9 | A reviewer who is not the agent, the implementer or the person who starts the run | **the owner** names one, or lets another agent decide these gates in the test tenant |
+
+**Before the first paid call** an operator checks the version of the coding toolkit that is live,
+and the size of the first prompt with that toolkit's tools, the agent's own prompt and the trial's
+package. The tests measure with the toolkit published in this repository.
 
 **Model use.** One call sends at most 60,000 characters, about 15,000 to 20,000 tokens, and
 answers at most 8,192 tokens.
@@ -260,9 +267,6 @@ top. An outage uses up the limit too: every failed call counts at its highest co
   open until the coding service's expiry removes it.
 - When the answer to a push is lost on the run's last try, the commit is on the branch but not on
   record. An undo does not recognise it as the agent's and refuses; a person puts it back.
-- A merge whose answer was lost is taken over once GitHub's list of pull requests shows it. If the
-  list still shows the pull request as open at the next try, the second merge is refused and the run
-  ends as failed. Look at the pull request before you start a new run.
 - The person who started the run, or is its implementer, cannot answer its question: the existing
   separation rule applies to every gate.
 - The sign-off names the account of the repository's credential. That must be the App the coding
