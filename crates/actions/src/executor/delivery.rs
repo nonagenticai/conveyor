@@ -29,7 +29,8 @@
 //! 8. `github.pulls_merge`, squashed and pinned to that head sha, then
 //!    `development_projects.record_step` for `merge`. CI is read again at the head just before
 //!    the merge: a red check or a head that moved since the gate refuses the merge. A pull request
-//!    that GitHub already merged at exactly that head (the answer was lost) is not merged again;
+//!    that GitHub already merged at exactly that head into `project/<KEY>` (the answer was lost) is
+//!    not merged again;
 //! 9. `delivery.receipt` — the run's receipt, then the run finishes `succeeded`.
 //!
 //! Every leg is one `run_step` row at its own position (attempt 1); a retried dispatch skips the
@@ -129,7 +130,7 @@ use crate::development::{
     GATE_KIND, MERGE_GATE, REVIEW_GATE, RequiredChecks, required_checks_tx,
     required_checks_verdict, resolve_repository_by_slug, synced_ci_verdict,
 };
-use crate::integrations::github::{GitHubError, RepoRef};
+use crate::integrations::github::{GitHub, GitHubError, PullStatus, RepoRef};
 use crate::invoke::{ActionError, Authority, InvokeRequest, invoke};
 use crate::registry::registry;
 use crate::sources::IntegrationSources;
@@ -1338,16 +1339,7 @@ async fn chain(
             let body = match done {
                 // An earlier dispatch merged it and lost the answer, or a person merged it.
                 Some(sha) => json!({"sha": sha, "merged": true, "adopted": true}),
-                None => {
-                    step_action(
-                        &ctx,
-                        STEP_MERGE,
-                        "github.pulls_merge",
-                        input,
-                        Some(step_key(&ctx, STEP_MERGE)),
-                    )
-                    .await?
-                }
+                None => merge_pull(&ctx, input, steps.contains_key(&STEP_MERGE)).await?,
             };
             if body.get("merged").and_then(Value::as_bool) == Some(false) {
                 return Err(refuse_run(
@@ -1678,6 +1670,38 @@ async fn step_action(
     }
 }
 
+/// Ask GitHub for the merge. `tried` says that an earlier dispatch asked too and that its answer
+/// is not known.
+///
+/// A refusal then does not say that nothing was merged: GitHub refuses a second merge, and may
+/// still show the pull request as open. The run waits and reads it again, within the deadline.
+async fn merge_pull(ctx: &Delivery<'_>, input: Value, tried: bool) -> Result<Value, Stop> {
+    let action = "github.pulls_merge";
+    let key = Some(step_key(ctx, STEP_MERGE));
+    if !tried {
+        return step_action(ctx, STEP_MERGE, action, input, key).await;
+    }
+    let request_id = format!("delivery:{}:{}:{action}", ctx.run_id, ctx.at(STEP_MERGE));
+    match call_action(ctx, action, input, key, &request_id).await {
+        Ok(body) => Ok(body),
+        Err(error) if error.is_in_flight_conflict() => {
+            Err(still_running(ctx, STEP_MERGE, action).await)
+        }
+        Err(error) if error.status >= 500 => Err(Stop::Retry(ExecutorFailure::retryable(format!(
+            "{action}: {}: {}",
+            error.code, error.detail
+        )))),
+        Err(error) => {
+            let detail = format!(
+                "GitHub refused the merge, but an earlier merge may have been carried out and \
+                 GitHub still shows the pull request as open: {}: {}",
+                error.code, error.detail
+            );
+            Err(defer_step(ctx, STEP_MERGE, detail).await)
+        }
+    }
+}
+
 /// The idempotency key of one leg: one key per run and step, so a retried dispatch replays the
 /// stored outcome instead of repeating the write.
 fn step_key(ctx: &Delivery<'_>, position: i32) -> String {
@@ -1952,9 +1976,10 @@ async fn adopt_open_pull(
 /// head that moved, or checks that are still running stop the merge here rather than landing a
 /// commit nobody's CI judged.
 ///
-/// Answers the merge commit when GitHub already merged the pull request at exactly this head and
-/// its checks are green; the caller then has nothing left to merge. A merge of another head, a
-/// pull request closed without a merge, and a merge whose commit GitHub does not name are refused.
+/// Answers the merge commit when GitHub already merged the pull request at exactly this head into
+/// this run's base and its checks are green; the caller then has nothing left to merge. Another
+/// head, another base, a pull request closed without a merge, and a merge whose commit GitHub does
+/// not name are refused.
 async fn recheck_ci_at_merge(
     ctx: &Delivery<'_>,
     pr_number: u64,
@@ -1962,7 +1987,8 @@ async fn recheck_ci_at_merge(
 ) -> Result<Option<String>, Stop> {
     sync_facts(ctx, "merge_recheck").await?;
     let sha = head_sha.to_ascii_lowercase();
-    let pull = synced_pull(ctx, pr_number).await?;
+    // The pull request itself, and not the list: the list can be behind.
+    let pull = read_pull(ctx, pr_number).await?;
     let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
         .await
         .map_err(db)?;
@@ -1973,22 +1999,35 @@ async fn recheck_ci_at_merge(
     let (at_head, elsewhere): (Vec<_>, Vec<_>) =
         runs.into_iter().partition(|run| run.head_sha == sha);
 
-    let merged = pull.as_ref().is_some_and(|pull| pull.merged);
+    let merged = pull.merged;
+    // GitHub names a trial merge here while the pull request is open.
     let merge_sha = pull
-        .as_ref()
-        .filter(|pull| pull.merged)
-        .and_then(|pull| pull.merge_commit_sha.clone());
-    let (class, detail) = if let Some(pull) = pull.as_ref().filter(|pull| pull.head_sha != sha) {
+        .merge_commit_sha
+        .filter(|commit| merged && !commit.trim().is_empty());
+    let (class, detail) = if !pull.head.sha.eq_ignore_ascii_case(&sha) {
         let what = if merged { "was merged at" } else { "moved to" };
         (
             "delivery_ci_stale",
             format!(
                 "pull request #{pr_number} {what} {} before this run merged it; the checks and \
                  gates at {sha} do not judge that commit",
-                pull.head_sha
+                pull.head.sha
             ),
         )
-    } else if !merged && pull.as_ref().is_some_and(|pull| pull.state == "closed") {
+    } else if pull.base.ref_name != ctx.base {
+        let what = if merged {
+            "was merged into"
+        } else {
+            "now asks for a merge into"
+        };
+        (
+            "delivery_merge_refused",
+            format!(
+                "pull request #{pr_number} {what} {} and not into {}",
+                pull.base.ref_name, ctx.base
+            ),
+        )
+    } else if !merged && pull.state == "closed" {
         (
             "delivery_merge_refused",
             format!("pull request #{pr_number} was closed without a merge at {sha}"),
@@ -2218,9 +2257,44 @@ async fn ci_run_id(ctx: &Delivery<'_>, check_run_id: i64) -> Result<String, Exec
             "resolve the workflow run of check run {check_run_id}: {detail}"
         ))
     };
+    let (github, repo) = github_client(ctx).await.map_err(unavailable)?;
+    match github.check_workflow_run_id(&repo, check_run_id).await {
+        Ok(run_id) => Ok(run_id.to_string()),
+        Err(GitHubError::NotFound { .. }) => Ok(format!("check-run:{check_run_id}")),
+        Err(error) => Err(unavailable(error.to_string())),
+    }
+}
+
+/// Pull request `number` as GitHub has it now. That it cannot be read is an outage, unless GitHub
+/// says that it does not exist.
+async fn read_pull(ctx: &Delivery<'_>, number: u64) -> Result<PullStatus, Stop> {
+    let unavailable = |detail: String| {
+        Stop::Retry(ExecutorFailure::retryable(format!(
+            "read pull request #{number}: {detail}"
+        )))
+    };
+    let (github, repo) = github_client(ctx).await.map_err(unavailable)?;
+    match github.get_pull(&repo, number).await {
+        Ok(pull) => Ok(pull),
+        Err(error @ GitHubError::NotFound { .. }) => Err(refuse_run(
+            ctx.pool,
+            ctx.tenant,
+            ctx.app_key,
+            ctx.run_id,
+            None,
+            "delivery_response_unreadable",
+            &format!("pull request #{number} cannot be read before the merge: {error}"),
+        )
+        .await),
+        Err(error) => Err(unavailable(error.to_string())),
+    }
+}
+
+/// The repository's own GitHub client, and the repository's name for it.
+async fn github_client(ctx: &Delivery<'_>) -> Result<(GitHub, RepoRef), String> {
     let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
         .await
-        .map_err(db)?;
+        .map_err(|error| error.to_string())?;
     let github = crate::blog::repository_client(
         &mut tx,
         ctx.tenant,
@@ -2229,15 +2303,11 @@ async fn ci_run_id(ctx: &Delivery<'_>, check_run_id: i64) -> Result<String, Exec
         "run.execute",
     )
     .await
-    .map_err(|error| unavailable(error.detail))?;
-    tx.commit().await.map_err(db)?;
-    let repo = RepoRef::parse_slug(&ctx.repo)
-        .ok_or_else(|| unavailable(format!("{} is not owner/name", ctx.repo)))?;
-    match github.check_workflow_run_id(&repo, check_run_id).await {
-        Ok(run_id) => Ok(run_id.to_string()),
-        Err(GitHubError::NotFound { .. }) => Ok(format!("check-run:{check_run_id}")),
-        Err(error) => Err(unavailable(error.to_string())),
-    }
+    .map_err(|error| error.detail)?;
+    tx.commit().await.map_err(|error| error.to_string())?;
+    let repo =
+        RepoRef::parse_slug(&ctx.repo).ok_or_else(|| format!("{} is not owner/name", ctx.repo))?;
+    Ok((github, repo))
 }
 
 /// The recorded pull request or CI evidence, when it already says what this run found.
