@@ -250,6 +250,8 @@ mod seed_programme_definition;
 mod seed_runnability;
 #[path = "snapshot_approval_meta.rs"]
 mod snapshot_approval_meta;
+#[path = "snapshot_capabilities.rs"]
+mod snapshot_capabilities;
 #[path = "snapshot_compliance.rs"]
 mod snapshot_compliance;
 #[path = "snapshot_conformance.rs"]
