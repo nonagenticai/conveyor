@@ -582,30 +582,29 @@ pub async fn hydrate_published_output_bodies_tx(
     Ok(())
 }
 
-/// Whether `id` is one published output the public live view serves: the published-active list
-/// predicate and the live view's programme boundary, in one lookup on `document_tenant_id_key`
-/// (conveyor#4715 follow-up: an unknown page id answers 404 before the view is built).
-pub async fn published_output_exists_tx(
+/// When `id` was published, if it is one published output the public live view serves: the
+/// published-active list predicate and the live view's programme boundary, in one lookup on
+/// `document_tenant_id_key` (conveyor#4715 follow-up: an unknown page id answers 404 before the
+/// view is built).
+pub async fn published_output_instant_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
-) -> Result<bool, DocumentStoreError> {
-    let exists: bool = sqlx::query_scalar(
-        "SELECT EXISTS (
-             SELECT 1 FROM document d
-               LEFT JOIN project p ON p.id = d.project_id AND p.tenant_id = d.tenant_id
-              WHERE d.tenant_id = $1 AND d.id = $2
-                AND d.published_at IS NOT NULL AND d.status = 'active'
-                AND (d.body IS NOT NULL
-                     OR (d.object_key IS NOT NULL AND d.content_hash IS NOT NULL))
-                AND (d.project_id IS NULL OR p.programme_id IS NOT NULL)
-         )",
+) -> Result<Option<DateTime<Utc>>, DocumentStoreError> {
+    let published_at = sqlx::query_scalar(
+        "SELECT d.published_at FROM document d
+           LEFT JOIN project p ON p.id = d.project_id AND p.tenant_id = d.tenant_id
+          WHERE d.tenant_id = $1 AND d.id = $2
+            AND d.published_at IS NOT NULL AND d.status = 'active'
+            AND (d.body IS NOT NULL
+                 OR (d.object_key IS NOT NULL AND d.content_hash IS NOT NULL))
+            AND (d.project_id IS NULL OR (p.programme_id IS NOT NULL AND NOT p.hidden))",
     )
     .bind(tenant.as_uuid())
     .bind(id)
-    .fetch_one(&mut *conn)
+    .fetch_optional(&mut *conn)
     .await?;
-    Ok(exists)
+    Ok(published_at)
 }
 
 /// Update the title and/or metadata of one document, at the caller's version.
@@ -924,6 +923,8 @@ pub async fn card_project_tx(
 ///
 /// The history rows (`revision`) record content, not the public bit; the state change is an
 /// outbox event plus these columns. Published rows therefore keep their content version.
+/// Publishing a published row keeps its first instant and publisher, as an edit does: a new
+/// instant means that the row was withdrawn in between.
 ///
 /// `gate` is the approving approval the publish was decided by (`documents.publish`); `Some`
 /// merges its id into `meta.gate` in the same UPDATE as the public bit, so the row can never be
@@ -947,8 +948,8 @@ pub async fn set_publishable_tx(
     let sql = format!(
         "UPDATE document
             SET publishable = $3,
-                published_at = CASE WHEN $3 THEN now() ELSE NULL END,
-                published_by = CASE WHEN $3 THEN $4 ELSE NULL END,
+                published_at = CASE WHEN $3 THEN COALESCE(published_at, now()) ELSE NULL END,
+                published_by = CASE WHEN $3 THEN COALESCE(published_by, $4) ELSE NULL END,
                 publish_requested_at = NULL,
                 meta = CASE
                          WHEN $5::text IS NULL THEN meta

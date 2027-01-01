@@ -307,6 +307,12 @@ async fn runs_start(
     input: IdIn,
 ) -> Result<HandlerOutput<RunOut>, ActionError> {
     let action = "runs.start";
+    // A run that waited in the queue is new work: the capabilities it names are active here too.
+    // This locks a queued run, so the status read below is the one the transition acts on; a run
+    // that is not queued passes and is refused by that read.
+    store::run::ensure_queued_run_may_start_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| run_error(error, action))?;
     let current = store::run::get_run_tx(&mut *tx, ctx.tenant, input.id)
         .await
         .map_err(|error| run_error(error, action))?
