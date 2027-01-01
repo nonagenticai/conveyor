@@ -17,6 +17,8 @@
 //! canonical JSON, so a verifier re-renders the Lean source from the stored text and compares
 //! bytes.
 
+use std::collections::HashMap;
+
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::compare::content_hash;
@@ -356,6 +358,24 @@ pub async fn get_tx(
         .bind(id)
         .fetch_optional(&mut *conn)
         .await?)
+}
+
+/// Read several certificates by id inside one tenant (one statement).
+pub async fn get_many_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    ids: &[Uuid],
+) -> Result<HashMap<Uuid, Proof>, ProofStoreError> {
+    if ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let sql = format!("SELECT {COLUMNS} FROM proof WHERE tenant_id = $1 AND id = ANY($2::uuid[])");
+    let rows: Vec<Proof> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(ids.to_vec())
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows.into_iter().map(|proof| (proof.id, proof)).collect())
 }
 
 /// Read the certificate already stored for a canonical tuple.
