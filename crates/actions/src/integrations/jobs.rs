@@ -57,10 +57,16 @@ pub(crate) enum JobAttempt {
         status: reqwest::StatusCode,
         body: Vec<u8>,
         retry_after: Option<u16>,
+        /// The host had taken the job before it answered this, so the work may have been done
+        /// whatever the status is (#4594).
+        accepted: bool,
     },
     /// The destination has no job surface, or jobs are not configured on it: the caller should
     /// use its synchronous route (BYO provider / pre-provisioning host).
-    Unsupported,
+    Unsupported {
+        /// The submission was answered with a 2xx that names no job, so it may have been acted on.
+        accepted: bool,
+    },
     /// The caller's overall budget expired; a cancel was attempted.
     Timeout,
     /// The destination could not be reached on a job leg.
@@ -106,12 +112,14 @@ fn retry_after(headers: &reqwest::header::HeaderMap) -> Option<u16> {
         .and_then(|value| value.trim().parse::<u16>().ok())
 }
 
+/// The failure of a job the host had already taken.
 fn synthetic_failure(message: &str) -> JobAttempt {
     let body = serde_json::to_vec(&json!({"error": {"message": message}})).unwrap_or_default();
     JobAttempt::Answer {
         status: reqwest::StatusCode::BAD_GATEWAY,
         body,
         retry_after: None,
+        accepted: true,
     }
 }
 
@@ -148,6 +156,7 @@ fn stored_answer(view: &Value) -> JobAttempt {
                 status: status_from_u16(u16::try_from(code).unwrap_or(502)),
                 body,
                 retry_after: None,
+                accepted: true,
             },
             Err(_) => synthetic_failure("the async job result body is not valid base64"),
         },
@@ -271,13 +280,14 @@ pub(crate) async fn run(call: JobCall<'_>) -> JobAttempt {
         }
     };
     if looks_unsupported(status, &body) {
-        return JobAttempt::Unsupported;
+        return JobAttempt::Unsupported { accepted: false };
     }
     if !status.is_success() {
         return JobAttempt::Answer {
             status,
             body: body.to_vec(),
             retry_after: retry,
+            accepted: false,
         };
     }
     let job_id = match serde_json::from_slice::<Value>(&body)
@@ -293,7 +303,7 @@ pub(crate) async fn run(call: JobCall<'_>) -> JobAttempt {
         Some(id) => id,
         // A 2xx that is not a job submission is a catch-all endpoint with no job surface
         // (an OpenAI-compatible vendor's generic JSON/HTML answer): take the sync route.
-        None => return JobAttempt::Unsupported,
+        None => return JobAttempt::Unsupported { accepted: true },
     };
     let poll_url = join_endpoint(
         call.base,
@@ -347,6 +357,7 @@ pub(crate) async fn run(call: JobCall<'_>) -> JobAttempt {
                 status,
                 body: body.to_vec(),
                 retry_after: retry,
+                accepted: true,
             };
         }
         let view: Value = match serde_json::from_slice(&body) {
@@ -663,7 +674,7 @@ mod tests {
         let client = reqwest::Client::new();
         let input = json!({"prompt": "x"});
         match run(call(&client, &stub.base, &input, 1_000)).await {
-            JobAttempt::Unsupported => {}
+            JobAttempt::Unsupported { accepted: false } => {}
             _ => panic!("a 404 on /v1/jobs is the sync-route fallback signal"),
         }
     }
@@ -676,7 +687,7 @@ mod tests {
         let client = reqwest::Client::new();
         let input = json!({"prompt": "x"});
         match run(call(&client, &stub.base, &input, 1_000)).await {
-            JobAttempt::Unsupported => {}
+            JobAttempt::Unsupported { accepted: true } => {}
             _ => panic!("a 2xx submit answer without an id is the sync-route fallback signal"),
         }
     }
@@ -692,7 +703,7 @@ mod tests {
         let client = reqwest::Client::new();
         let input = json!({"prompt": "x"});
         match run(call(&client, &stub.base, &input, 1_000)).await {
-            JobAttempt::Unsupported => {}
+            JobAttempt::Unsupported { accepted: false } => {}
             _ => panic!("503 jobs_not_configured is the sync-route fallback signal"),
         }
     }

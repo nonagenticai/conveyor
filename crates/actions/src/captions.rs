@@ -478,7 +478,7 @@ async fn media_captions(
         // The ASR job stores the TranscriptionResponse JSON; its `segments[].{start,end,text}`
         // is the same shape the verbose_json parser reads.
         JobAttempt::Answer { status, body, .. } => (status, bytes::Bytes::from(body)),
-        JobAttempt::Unsupported => {
+        JobAttempt::Unsupported { .. } => {
             let part = reqwest::multipart::Part::bytes(loaded.bytes)
                 .file_name("upload")
                 .mime_str(&content_type)
