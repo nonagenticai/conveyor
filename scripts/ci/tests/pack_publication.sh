@@ -855,8 +855,19 @@ def emptied_pages(box):
         return new
 
     box.publish(with_pages(0, ""))
-    for empty in ("", " \n", "<p>&nbsp;</p>", "<p>&#8203;</p>", "<!-- a text --><script>let a = 1;</script>"):
+    for empty in ("", " \n", "<p>&nbsp;</p>", "<p>&#8203;</p>", "<!-- a text --><script>let a = 1;</script>",
+                  '<div hidden><p>a word</p></div>', '<div hidden="hidden"><p>a word</p></div>',
+                  '<div style="display:none"><p>a word</p></div>',
+                  '<div style="display: none !important; color: red"><p>a word</p></div>',
+                  '<span style="visibility:hidden">a word</span>',
+                  '<span aria-hidden="true">a word</span>',
+                  '<div hidden><div>a <b>word</b></div>tail</div>'):
         stopped(box.check(with_pages(5, empty)), "lost 5 value(s) in 1 kind(s)", "5 page", "STOP the loss reaches")
+    passed(box.check(with_pages(4, '<span aria-hidden="false">a word</span>')),
+           "against published: lost 0 value(s)")  # an aria-hidden value that is not true stays visible
+    passed(box.check(with_pages(6, f'<div hidden><p>{"word " * 30}</p></div><p>{"word " * 10}</p>')),
+           "against published: lost 0 value(s)",
+           "against published: 6 page(s) with less than half of the text")
     for raw in ("", "<p></p>\n"):  # a page without a main part
         new = with_pages(0, "")
         new["docs"].update({f"output-{n}.html": raw for n in range(5)})
@@ -889,10 +900,48 @@ def scripts_stay(box):
                 result = box.check(stamped(box, new))
                 stopped(result, f"STOP a script file of the published pack is missing or empty: {name}")
                 assert "already published" not in result[1], name
+    for half, name, stub in (("data", "snapshot.js", 'window.PACK = {"x": 1};\n'),
+                             ("data", "register.js", 'window.REGISTER = {"x": 1};\n'),
+                             ("docs", "outputs.js", 'window.OUTPUTS = {"x": 1};\n')):
+        for base in (published, scripts(with_text("a new text"))):
+            new = copy.deepcopy(base)
+            new[half][name] = stub
+            result = box.check(stamped(box, new))
+            stopped(result, f"STOP a script file of the published pack lost its content: {name}")
+            assert "already published" not in result[1], name
     del new["docs"]["outputs.js"]
     stopped(box.push(new), "nothing was pushed")
     box.publish(pack())  # a pack without them does not ask for them
     passed(box.check(pack()), "pack-publication: passed")
+
+
+def scripts_gutted_under_verdict(box):
+    """A gutted script still stops the check when a verdict accepts the lost pages."""
+    pages = pack()
+    pages["data"]["snapshot.js"] = script_file(pages)
+    pages["data"]["register.js"] = 'window.REGISTER = {"rows": [{"id": "r1", "text": "a"}]};\n'
+    pages["docs"]["outputs.js"] = 'window.OUTPUTS = [{"id": "o1", "text": "a"}];\n'
+    pages["docs"] = {**pages["docs"], **{f"output-{n}.html": f"<p>{'word ' * 40}{n}</p>\n" for n in range(8)}}
+    published = box.publish(stamped(box, pages))
+    box.main({}, reference=published)
+    new = copy.deepcopy(pages)
+    for n in range(5):
+        new["docs"][f"output-{n}.html"] = "<p></p>\n"
+    new["data"]["snapshot.js"] = 'window.PACK = {"x": 1};\n'
+    path = box.home / "manifest.json"
+    path.write_text(json.dumps(new["data"]["manifest.json"], indent=1))
+    sh("python3", "-I", CHECK, "--stamp", str(path), "--names", str(box.names), cwd=box.dir)
+    manifest = path.read_text()
+    new["data"]["manifest.json"] = manifest
+    text = json.dumps({"verdicts": [{
+        "manifest_sha256": hashlib.sha256(manifest.encode()).hexdigest(),
+        "reader_role": "independent reader", "date": "2026-01-03",
+        "independence": "The reader did not make the bundle.",
+        "lost": {"published": {"page": 5}, "reference": {"page": 5}}}]})
+    box.main({VERDICTS: text})
+    result = box.check(box.commit(new))
+    stopped(result, "a verdict on main accepts this loss of this bundle",
+            "STOP a script file of the published pack lost its content: snapshot.js")
 
 
 def leaf_values(value, place=""):
@@ -1176,7 +1225,7 @@ def list_changed(box):
 
 
 SCENARIOS = {
-    1: (loss_limits, hidden_kinds, register_counts, emptied_pages, scripts_stay), 2: expected_withdrawals, 3: cannot_compare, 4: (hits_stop, old_page_text), 5: (spelling, other_writings),
+    1: (loss_limits, hidden_kinds, register_counts, emptied_pages, scripts_stay, scripts_gutted_under_verdict), 2: expected_withdrawals, 3: cannot_compare, 4: (hits_stop, old_page_text), 5: (spelling, other_writings),
     6: no_name_list, 7: harmless, 8: not_covered, 9: only_checked_content, 10: direct_push,
     12: every_mode, 13: second_look, 14: (nothing_new, new_decisions_stay_green, nothing_rides_along), 15: verdict_lifts, 16: verdict_limits,
     17: small_losses_add_up, 18: full_scan_once, 20: rule_required, 21: list_changed,

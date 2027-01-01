@@ -316,12 +316,132 @@ def added_by_build(row: Any) -> bool:
     return bool(row.get("id") == str(made))
 
 
+# Elements whose content a reader never sees are left out of a page's text, and so is an element
+# marked `hidden`, `aria-hidden="true"` or with an inline style that hides it.
+INVISIBLE = {"script", "style", "head", "template"}
+VOID = {
+    "area", "base", "br", "col", "embed", "hr", "img", "input",
+    "link", "meta", "param", "source", "track", "wbr",
+}
+MARKUP = re.compile(
+    r"""(?s)<!--.*?-->|<!\[CDATA\[.*?\]\]>|<![^>]*>|<\?[^>]*>"""
+    r"""|<(?P<close>/?)(?P<tag>[a-zA-Z][a-zA-Z0-9:-]*)(?P<attrs>(?:"[^"]*"|'[^']*'|[^'">])*)>"""
+)
+ATTR = re.compile(r"""([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?""")
+CSS_COMMENT = re.compile(r"/\*.*?\*/", re.S)
+RAW_END = {
+    "script": re.compile(r"(?is)</script\s*>"),
+    "style": re.compile(r"(?is)</style\s*>"),
+}
+# The snapshot sections that the build copies into the script from their own file.
+BUILD_EMBEDDED = {"register", "rework"}
+META = ("generated_at", "schema")
+
+
+def attributes(attrs: str) -> Iterator[tuple[str, str | None]]:
+    attrs = attrs.rstrip()
+    if attrs.endswith("/"):
+        attrs = attrs[:-1]
+    for match in ATTR.finditer(attrs):
+        value = next((group for group in match.groups()[1:] if group is not None), None)
+        yield match.group(1).lower(), value
+
+
+def hiding_style(style: str) -> bool:
+    style = CSS_COMMENT.sub(" ", style).lower()
+    for declaration in style.split(";"):
+        name, colon, value = declaration.partition(":")
+        if not colon:
+            continue
+        name, value = name.strip(), value.split("!", 1)[0].strip()
+        if (name == "display" and value == "none") or (
+            name == "visibility" and value in ("hidden", "collapse")
+        ):
+            return True
+    return False
+
+
+def hides(tag: str, attrs: str) -> bool:
+    """Whether an element is not shown to a reader of the page."""
+    if tag in INVISIBLE:
+        return True
+    for name, value in attributes(attrs):
+        if name == "hidden":
+            return True
+        if name == "aria-hidden" and (value or "").strip().lower() == "true":
+            return True
+        if name == "style" and value and hiding_style(value):
+            return True
+    return False
+
+
+def visible_page(raw: bytes) -> str:
+    """The text a reader sees in the main part of a page, or in a page without that part."""
+    page = raw.decode("utf-8", "replace")
+    stack: list[tuple[str, bool]] = []
+    hidden = 0
+    main_seen = False
+    main_at: int | None = None
+    everything: list[str] = []
+    body: list[str] = []
+
+    def say(text: str) -> None:
+        everything.append(text)
+        if main_at is not None and main_at < len(stack):
+            body.append(text)
+
+    def pop(name: str) -> None:
+        nonlocal hidden, main_at
+        for index in range(len(stack) - 1, -1, -1):
+            if stack[index][0] == name:
+                while len(stack) > index:
+                    _, hide = stack.pop()
+                    hidden -= int(hide)
+                if main_at is not None and len(stack) <= main_at:
+                    main_at = None
+                return
+
+    at = 0
+    for match in MARKUP.finditer(page):
+        if match.start() > at and not hidden:
+            say(page[at : match.start()])
+        at = match.end()
+        tag = match.group("tag")
+        everything.append(" ")
+        body.append(" ")
+        if tag is None:  # a comment or a declaration
+            continue
+        tag = tag.lower()
+        if match.group("close") == "/":
+            if tag not in VOID:
+                pop(tag)
+            continue
+        attrs = match.group("attrs")
+        if tag in RAW_END and not attrs.rstrip().endswith("/"):
+            end = RAW_END[tag].search(page, at)
+            at = end.end() if end else len(page)
+            continue
+        hide = hides(tag, attrs)
+        if tag in VOID or attrs.rstrip().endswith("/"):
+            continue
+        if tag == "body":
+            pop("head")  # an HTML page may leave its head open
+        new_main = tag == "main" and not main_seen and not hidden
+        if new_main:
+            main_seen = True
+        stack.append((tag, hide))
+        if hide:
+            hidden += 1
+        if new_main:
+            main_at = len(stack) - 1
+    if at < len(page) and not hidden:
+        say(page[at:])
+    return "".join(body if main_seen else everything)
+
+
 def page_text(raw: bytes) -> str:
     """The text that a reader sees in the main part of a page, or in a page without that part."""
-    page = raw.decode("utf-8", "replace")
-    page = re.sub(r"(?is)<!--.*?-->|<(script|style|head|template)\b.*?</\1\s*>", " ", page)
-    main = re.search(r"(?is)<main\b[^>]*>(.*)</main\s*>", page)
-    text = public_text.decoded(public_text.TAG.sub(" ", main[1] if main else page))
+    text = public_text.decoded(public_text.TAG.sub(" ", visible_page(raw)))
     return " ".join(text.split())
 
 
@@ -336,14 +456,102 @@ def shorter_pages(before: dict[str, bytes], after: dict[str, bytes]) -> list[str
     ]
 
 
-def scripts_gone(before: dict[str, bytes], after: dict[str, bytes]) -> list[str]:
-    """The script files with content that are missing or empty in the other pack."""
+def has_content(value: Any) -> bool:
+    return any(item is not None and item != "" for _, _, item in leaves(value))
 
-    def has_content(files: dict[str, bytes], path: str) -> bool:
-        content = parse(path, files.get(path, b""))
-        return any(value is not None and value != "" for _, _, value in leaves(content))
 
-    return [path for path in SCRIPTS if has_content(before, path) and not has_content(after, path)]
+def without_meta(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: item for key, item in value.items() if key not in META}
+    return value
+
+
+def places(value: Any) -> set[str]:
+    """The places of the values a script carries; a stub in place of content loses them."""
+    return {place for place, _, _ in leaves(value)}
+
+
+def snapshot_keeps(before: Any, after: Any, files: dict[str, bytes]) -> bool:
+    """Whether the new snapshot carries the data sections of the bundle's JSON files."""
+    if not isinstance(before, dict) or not isinstance(after, dict):
+        return False
+    compared = False
+    for key in before:
+        if not isinstance(key, str):
+            continue
+        name = f"{key}.json"
+        raw = files.get(DATA + name)
+        if raw is None:
+            continue
+        source = parse(name, raw)
+        if source is None:
+            continue
+        compared = True
+        if key not in after:
+            if key in BUILD_EMBEDDED:
+                continue  # the build copies the section from its own file
+            return False
+        if without_meta(after[key]) != without_meta(source):
+            return False
+    if compared:
+        return True
+    return places(before) <= places(after)
+
+
+def register_keeps(before: Any, after: Any, files: dict[str, bytes]) -> bool:
+    """Whether the new register script is the bundle's register; without one, its places stay."""
+    raw = files.get(DATA + "register.json")
+    if raw is not None:
+        source = parse("register.json", raw)
+        if source is not None and has_content(source):
+            return after == source
+    return places(before) <= places(after)
+
+
+def outputs_keeps(before: Any, after: Any, files: dict[str, bytes]) -> bool:
+    """Whether the new output index lists the bundle's pages, or keeps its places."""
+    if (
+        isinstance(before, dict)
+        and isinstance(before.get("outputs"), list)
+        and isinstance(after, dict)
+    ):
+        entries = before["outputs"]
+        if entries and all(
+            isinstance(row, dict) and isinstance(row.get("path"), str) for row in entries
+        ):
+            listed = after.get("outputs")
+            if not isinstance(listed, list) or not all(
+                isinstance(row, dict) and isinstance(row.get("path"), str) for row in listed
+            ):
+                return False
+            pages = {path.rsplit("/", 1)[-1] for path in files if is_page(path)}
+            return {row["path"].rsplit("/", 1)[-1] for row in listed} == pages
+    return places(before) <= places(after)
+
+
+def script_keeps(path: str, before: Any, after: Any, files: dict[str, bytes]) -> bool:
+    if path == DATA + "snapshot.js":
+        return snapshot_keeps(before, after, files)
+    if path == DATA + "register.js":
+        return register_keeps(before, after, files)
+    if path == DOCS + "outputs.js":
+        return outputs_keeps(before, after, files)
+    return places(before) <= places(after)
+
+
+def scripts_gone(before: dict[str, bytes], after: dict[str, bytes]) -> list[tuple[str, str]]:
+    """The script files with content that are missing, empty or lost in the other pack."""
+    gone: list[tuple[str, str]] = []
+    for path in SCRIPTS:
+        old = parse(path, before.get(path, b""))
+        if not has_content(old):
+            continue
+        new = parse(path, after.get(path, b""))
+        if not has_content(new):
+            gone.append((path, "is missing or empty"))
+        elif not script_keeps(path, old, new, after):
+            gone.append((path, "lost its content"))
+    return gone
 
 
 def package_key(package: Any) -> str:
@@ -771,9 +979,9 @@ def run(args: argparse.Namespace, root: Path) -> int:
             print(f"pack-publication: {len(unpublished)} file(s) of it never reach a pack")
     elif not names_rule(new):
         stops.append("the manifest does not name the publication rule and its version")
-    for path in scripts_gone(old, new):
+    for path, why in scripts_gone(old, new):
         name = path.rsplit("/", 1)[1]
-        stops.append(f"a script file of the published pack is missing or empty: {name}")
+        stops.append(f"a script file of the published pack {why}: {name}")
 
     after = values(new)
     lost: dict[str, Counter[str]] = {}
