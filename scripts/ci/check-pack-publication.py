@@ -37,6 +37,7 @@ import dataclasses
 import hashlib
 import importlib.util
 import inspect
+import itertools
 import json
 import os
 import re
@@ -89,9 +90,9 @@ NOT_PUBLISHED = {
     "standards.js",
     "standards.json",
 }
-# No value of these can be lost: they are made from the source or from the other files, and a report
-# in them may be shorter or "not calculated". Their text is scanned like every other text.
-DERIVED = NOT_PUBLISHED | {"conformance.json", "conformance.md", "manifest.json", "rework.json"}
+# The values of these are not counted: the build adds the conformance files, and the manifest lists
+# the other files. Their text is scanned like every other text.
+DERIVED = NOT_PUBLISHED | {"conformance.json", "conformance.md", "manifest.json"}
 
 # What the build renews in an ADR row from its source (docs/design/scripts/publish-standards.sh).
 RENEWED = {"meta", "status", "title", "updated_at"}
@@ -311,6 +312,10 @@ def added_by_build(row: Any) -> bool:
     return bool(row.get("id") == str(made))
 
 
+def package_key(package: Any) -> str:
+    return str(package.get("key", "")) if isinstance(package, dict) else ""
+
+
 def values(files: dict[str, bytes]) -> Counter[tuple[str, str]]:
     found: Counter[tuple[str, str]] = Counter()
     for name, raw in owned(files).items():
@@ -323,7 +328,13 @@ def values(files: dict[str, bytes]) -> Counter[tuple[str, str]]:
             assets = content.get("governed_assets")
             if isinstance(assets, list):
                 content["governed_assets"] = [row for row in assets if not added_by_build(row)]
-        for place, row, value in leaves(content):
+        found_in = [leaves(content)]
+        if name == "rework.json" and isinstance(content, dict):
+            packages = content.get("packages")
+            if isinstance(packages, list):  # a package has a `key` and no `id`
+                del content["packages"]
+                found_in += [leaves(row, ".packages[]", package_key(row)) for row in packages]
+        for place, row, value in itertools.chain.from_iterable(found_in):
             if (
                 value is not None
                 and value != ""
@@ -614,10 +625,10 @@ def same_bundle(
 ) -> bool:
     """Whether `old` is the published form of `new`.
 
-    The build renews the ADR rows in `artefacts.json` and in its copy in `snapshot.js`, it can
-    derive the rework register again, which it puts in that copy, and it lists its own files in the
-    manifest. Nothing else of a bundle changes when it is published. The rest of the manifest names
-    the export. `not_compared` has the files of which this says nothing.
+    The build renews the ADR rows in `artefacts.json` and in its copy in `snapshot.js`, it copies
+    the rework register into `snapshot.js`, and it lists its own files in the manifest. Nothing else
+    of a bundle changes when it is published. The rest of the manifest names the export.
+    `not_compared` has the files of which this says nothing.
     """
 
     def content(name: str, files: dict[str, bytes]) -> Any:
@@ -635,7 +646,9 @@ def same_bundle(
         return False
     half = content("artefacts.json", new)
     stamp = half.get("generated_at") if isinstance(half, dict) else None
-    changing = {"artefacts.json", "snapshot.js", "manifest.json", "rework.json"} | NOT_PUBLISHED
+    changing = {"artefacts.json", "snapshot.js", "manifest.json"} | NOT_PUBLISHED
+    if not owned(old).keys() <= owned(new).keys():
+        return False
     for path, raw in new.items():
         if old.get(path) != raw and path.removeprefix(DATA) not in changing:
             return False
@@ -649,7 +662,8 @@ def same_bundle(
             starts = [files[DATA + name].decode("utf-8") for files in (old, new)]
             if len({text[: script_start(text)] for text in starts}) != 1:
                 return False
-            if "rework" in after and after["rework"] != content("rework.json", new):
+            register = content("rework.json", new)
+            if any(half.get("rework", register) != register for half in (before, after)):
                 return False
             halves = before.get("artefacts"), after.get("artefacts")
             if without(before, "artefacts", "rework") != without(after, "artefacts", "rework"):
@@ -665,13 +679,10 @@ def same_bundle(
     return set(filter(is_page, old)) == set(filter(is_page, new))
 
 
-def not_compared(old: dict[str, bytes], new: dict[str, bytes]) -> tuple[set[str], set[str]]:
-    """Files of the published bundle that the published pack has in another form.
-
-    The first can reach the next pack, so its text is scanned. The others never reach a pack.
-    """
+def not_compared(old: dict[str, bytes], new: dict[str, bytes]) -> set[str]:
+    """Files of the published bundle that the pack has in another form; they never reach a pack."""
     other = {path.removeprefix(DATA) for path, raw in new.items() if old.get(path) != raw}
-    return other & {"rework.json"}, other & NOT_PUBLISHED
+    return other & NOT_PUBLISHED
 
 
 def outside(root: Path, path: str) -> Path:
@@ -714,7 +725,7 @@ def run(args: argparse.Namespace, root: Path) -> int:
     unchanged = checked_with(old) == checked_with(new) and same_bundle(
         old, new, Decisions(root, lists).made
     )
-    register, unpublished = not_compared(old, new) if unchanged else (set(), set())
+    unpublished = not_compared(old, new) if unchanged else set()
     if args.record and unpublished:
         unchanged = False  # a push makes every file public, also one that no pack gets
     print(f"pack-publication: manifest_sha256 {manifest}")
@@ -751,18 +762,12 @@ def run(args: argparse.Namespace, root: Path) -> int:
 
     state = "not-checked" if names.problem else "checked"
     scanned = 0
-    if unchanged and not register:
+    if unchanged:
         print("pack-publication: there is nothing new to scan")
     else:
         known_text = names_rule(old) and used is not None and checked_with(old) == used
-        scope, part = "the whole pack", new
-        if unchanged:
-            scope = "the rework register"
-            part = {DATA + name: new[DATA + name] for name in register}
-        elif known_text:
-            scope = "the new text"
-        print(f"pack-publication: scan of {scope}")
-        scanned, hits, places = scan(part, old if known_text or unchanged else {}, scanner)
+        print(f"pack-publication: scan of {'the new text' if known_text else 'the whole pack'}")
+        scanned, hits, places = scan(new, old if known_text else {}, scanner)
         private += places
         print(f"pack-publication: {scanned} text(s) scanned; names {state}")
         for kind, number in sorted(hits.items()):
