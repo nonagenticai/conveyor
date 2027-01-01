@@ -187,11 +187,12 @@ impl Work {
         assert!(self.fx.stub.seen().is_empty(), "{what}: nothing was merged");
     }
 
-    /// The merge reaches the coding gateway once, and is done.
-    async fn merges(&self) {
+    /// The merge reaches the coding gateway once, and is done. The commit it was merged as.
+    async fn merges(&self) -> String {
+        let merge_sha = head_sha();
         self.fx.stub.reply(
             StatusCode::OK,
-            json!({"merged": true, "sha": head_sha(), "message": "merged"}),
+            json!({"merged": true, "sha": merge_sha, "message": "merged"}),
         );
         let (status, output) = self
             .fx
@@ -203,6 +204,7 @@ impl Work {
         let seen = self.fx.stub.seen();
         assert_eq!(seen.len(), 1, "one call reached the coding gateway");
         assert_eq!(seen[0].body["sha"], json!(self.head), "the judged commit");
+        merge_sha
     }
 
     /// Record that the work was merged as this commit.
@@ -309,6 +311,10 @@ async fn a_person_decides_a_development_gate_by_default() {
     let _serial = SERIAL.lock().await;
     let work = Work::new("default").await;
     let fx = &work.fx;
+    // The delegation is published in a project, and a project starts with a card of the catalogue.
+    store::seed::catalogue(&fx.pg.owner)
+        .await
+        .expect("the catalogue seed");
     let running = support::Running::start(&fx.pg).await;
     let delegation = support::delegation_ref(&running, "dev:alice").await;
     let (agent, _) = agent_account(&fx.pg, &fx.seeded, "role-agent").await;
@@ -603,8 +609,7 @@ async fn later_steps_rely_on_the_merge_that_an_agents_approvals_carried() {
             .unwrap_or_else(|error| panic!("{gate}: {} — {}", error.code, error.detail));
         approvals.push((action, approval));
     }
-    work.merges().await;
-    let merge_sha = head_sha();
+    let merge_sha = work.merges().await;
     work.github_merged(&merge_sha, "success").await;
 
     for (gate, code) in [
