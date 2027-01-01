@@ -2488,8 +2488,14 @@ impl RouterService {
         let mut blank_retried = false;
         loop {
             let started = Instant::now();
-            provider::progress::begin(name).await;
-            let result = provider.complete(request, model_override).await;
+            let result = dispatch_complete(
+                name,
+                provider,
+                request,
+                model_override,
+                AttemptOptions::default(),
+            )
+            .await;
             attempts.push(attempt_of(
                 name,
                 PATH_PINNED,
