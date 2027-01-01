@@ -1634,6 +1634,7 @@ async fn a_step_is_not_rerun_after_an_authored_write_was_redirected_to_a_404() {
 
     step.assert_delivered(&posts, "the write").await;
     step.assert_delivered(&reads, "the page it leads to").await;
+    step.assert_kept("redirected", "gave no answer").await;
     let row: (String, Option<i32>, Option<String>) = sqlx::query_as(
         "SELECT status, http_status, error_class FROM tool_call
           WHERE tenant_id = $1 AND run_id = $2::uuid AND tool_key = 'vendor.create'",
@@ -1651,7 +1652,6 @@ async fn a_step_is_not_rerun_after_an_authored_write_was_redirected_to_a_404() {
             Some("destination_redirected".to_owned())
         )
     );
-    step.assert_kept("redirected", "gave no answer").await;
 }
 
 /// #4594 — a detached action has no transaction that rolls back, so its timeout may have written.
