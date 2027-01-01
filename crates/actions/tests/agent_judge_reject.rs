@@ -10,8 +10,11 @@ use crate::support;
 
 use std::sync::{Arc, Mutex};
 
-use conveyor_actions::process::judge::agent_checker_verdict;
+use conveyor_actions::process::judge::{
+    ROLLED_BACK_ON_FAILURE, RecordedEffect, agent_checker_verdict, recorded_effect,
+};
 use conveyor_domain::procedure::CheckerRule;
+use conveyor_store::actions::AttemptToolCall;
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
 use support::LayaStub;
@@ -773,6 +776,157 @@ async fn a_checker_never_reruns_a_step_whose_earlier_pass_wrote() {
         .expect("the stored verdict is found by its field");
         assert_eq!(stored["decision"], "accept", "{rule}: {stored}");
         assert_withheld(&stored, cause);
+    }
+}
+
+/// #4594, #4592 — the one judgement of a recorded call, on its recorded fields.
+#[test]
+fn a_recorded_call_wrote_may_have_written_or_did_not_write() {
+    use RecordedEffect::{DidNotWrite, MayHaveWritten, Wrote};
+
+    for (action, outcome, expected) in [
+        ("cards.comment", "ok", Wrote),
+        ("coding_workspaces.apply", "ok", Wrote),
+        ("vendor.unknown", "ok", Wrote),
+        ("cards.get", "ok", DidNotWrite),
+        ("coding_workspaces.read", "timeout", DidNotWrite),
+        ("coding_workspaces.apply", "refused", DidNotWrite),
+        ("coding_workspaces.apply", "error", MayHaveWritten),
+        ("coding_workspaces.apply", "timeout", MayHaveWritten),
+        // A detached action has no transaction around its work.
+        ("benchmark_sandbox.edit_file", "error", MayHaveWritten),
+        ("benchmark_sandbox.edit_file", "timeout", MayHaveWritten),
+        ("vendor.unknown", "error", MayHaveWritten),
+        // Internal, but the pull request it opened is not rolled back.
+        ("development_projects.pr_open", "error", MayHaveWritten),
+        ("cards.comment", "error", DidNotWrite),
+        ("cards.comment", "timeout", DidNotWrite),
+        // The dispatch of an authored tool is declared read-only; the tool may not be.
+        ("tools.dispatch", "ok", Wrote),
+    ] {
+        let call = AttemptToolCall {
+            name: action.to_owned(),
+            brokered: false,
+            handler: None,
+            outcome: outcome.to_owned(),
+            http_status: None,
+            error_class: None,
+        };
+        assert_eq!(recorded_effect(&call), expected, "{action} {outcome}");
+    }
+
+    for action in ROLLED_BACK_ON_FAILURE {
+        let spec = conveyor_actions::registry::registry()
+            .get(action)
+            .expect("a registered action");
+        assert!(
+            matches!(
+                spec.handler,
+                conveyor_actions::spec::HandlerRef::Internal(_)
+            ),
+            "{action} runs in the invocation's transaction"
+        );
+    }
+
+    let write = Some("coding_workspaces.apply");
+    let authored = Some("tools.dispatch");
+    let internal = Some("cards.comment");
+    for (handler, outcome, http_status, error_class, expected) in [
+        (write, "ok", Some(200), None, Wrote),
+        (authored, "ok", Some(200), None, Wrote),
+        (None, "ok", Some(200), None, Wrote),
+        (
+            Some("coding_workspaces.read"),
+            "ok",
+            Some(200),
+            None,
+            DidNotWrite,
+        ),
+        (write, "pending", None, None, MayHaveWritten),
+        (write, "refused", None, None, DidNotWrite),
+        (write, "precondition_failed", Some(412), None, DidNotWrite),
+        (
+            write,
+            "backend_error",
+            Some(504),
+            Some("action-timeout"),
+            MayHaveWritten,
+        ),
+        (
+            write,
+            "backend_error",
+            Some(502),
+            Some("action-upstream-unreachable"),
+            MayHaveWritten,
+        ),
+        (
+            write,
+            "backend_error",
+            Some(502),
+            Some("action-upstream-failed"),
+            MayHaveWritten,
+        ),
+        (write, "backend_error", None, None, MayHaveWritten),
+        (
+            write,
+            "backend_error",
+            Some(403),
+            Some("action-upstream-unauthenticated"),
+            DidNotWrite,
+        ),
+        (
+            write,
+            "check_failed",
+            Some(422),
+            Some("action-external-refused"),
+            DidNotWrite,
+        ),
+        (
+            write,
+            "check_failed",
+            Some(422),
+            Some("write_not_verified"),
+            MayHaveWritten,
+        ),
+        (
+            write,
+            "check_failed",
+            Some(422),
+            Some("scope_not_confirmed"),
+            MayHaveWritten,
+        ),
+        // The destination's own status, which the dispatch of an authored tool passes on.
+        (authored, "backend_error", Some(401), None, DidNotWrite),
+        (authored, "backend_error", Some(404), None, DidNotWrite),
+        (authored, "backend_error", Some(409), None, DidNotWrite),
+        (authored, "backend_error", Some(429), None, DidNotWrite),
+        (authored, "backend_error", Some(500), None, MayHaveWritten),
+        // An authored tool that ran and reported an error of its own.
+        (authored, "check_failed", Some(422), None, MayHaveWritten),
+        (
+            internal,
+            "backend_error",
+            Some(500),
+            Some("internal_error"),
+            DidNotWrite,
+        ),
+        (
+            internal,
+            "backend_error",
+            Some(502),
+            Some("tool_response_too_large"),
+            MayHaveWritten,
+        ),
+    ] {
+        let call = AttemptToolCall {
+            name: "vendor.tool".to_owned(),
+            brokered: true,
+            handler: handler.map(str::to_owned),
+            outcome: outcome.to_owned(),
+            http_status,
+            error_class: error_class.map(str::to_owned),
+        };
+        assert_eq!(recorded_effect(&call), expected, "{call:?}");
     }
 }
 

@@ -349,13 +349,87 @@ fn agent_wrote(calls: &[Value]) -> bool {
     })
 }
 
-/// Whether the calls an attempt recorded, over all its passes, may have changed something.
+/// What the record of one tool call says about its effect.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RecordedEffect {
+    /// It succeeded, and it is not known to only read.
+    Wrote,
+    /// The record does not tell: it was sent and has no known result.
+    MayHaveWritten,
+    /// It only reads, it was refused, or its work was rolled back.
+    DidNotWrite,
+}
+
+/// Internal write actions whose handler works only on the invocation's own transaction, so a
+/// failure leaves nothing behind.
 ///
-/// A brokered call always counts: its effect is data on the tool, not in this registry.
+/// `HandlerRef::Internal` does not say that: many internal handlers also call a service, an object
+/// store or another action, and that part is not rolled back. An action that is missing here counts
+/// as one that may have written. Before adding one, read its handler.
+pub const ROLLED_BACK_ON_FAILURE: [&str; 4] = [
+    "cards.comment",
+    "cards.spec_put",
+    "tasks.update",
+    "trace_links.create",
+];
+
+/// Whether `action` is declared read-only by an entry that stands for one destination.
+///
+/// `tools.call` and `tools.dispatch` are declared read-only themselves, whatever the tool behind
+/// them does, so neither says anything about the call.
+fn surely_reads(action: &str) -> bool {
+    use crate::spec::HandlerRef;
+    only_reads(action)
+        && crate::registry::registry().get(action).is_some_and(|spec| {
+            !matches!(
+                spec.handler,
+                HandlerRef::Broker | HandlerRef::ToolDestination
+            )
+        })
+}
+
+/// What one recorded tool call did: wrote, may have written, or did not write (#4594, #4592).
+///
+/// Decided on the recorded fields only. A brokered call is judged by the action behind its tool.
+pub fn recorded_effect(call: &conveyor_store::actions::AttemptToolCall) -> RecordedEffect {
+    use RecordedEffect::{DidNotWrite, MayHaveWritten, Wrote};
+
+    let action = if call.brokered {
+        call.handler.as_deref()
+    } else {
+        Some(call.name.as_str())
+    };
+    if action.is_some_and(surely_reads) {
+        return DidNotWrite;
+    }
+    let rolled_back = action.is_some_and(|action| ROLLED_BACK_ON_FAILURE.contains(&action));
+    let class = call.error_class.as_deref();
+    match call.outcome.as_str() {
+        "ok" => Wrote,
+        "refused" | "precondition_failed" => DidNotWrite,
+        // The broker's own 422s about a call that had succeeded, a redirect the engine did not
+        // follow, and a tool's own error report, which has no class.
+        "check_failed" => match class {
+            None
+            | Some("write_not_verified" | "scope_not_confirmed" | "destination_not_allowed") => {
+                MayHaveWritten
+            }
+            Some(_) => DidNotWrite,
+        },
+        "backend_error" if matches!(call.http_status, Some(400..=499)) => DidNotWrite,
+        // The destination had already answered; only its answer was too large.
+        "backend_error" if rolled_back && class != Some("tool_response_too_large") => DidNotWrite,
+        "error" | "timeout" if rolled_back => DidNotWrite,
+        // A lost connection, a 5xx, an unreadable answer, a timeout, or a call still pending.
+        _ => MayHaveWritten,
+    }
+}
+
+/// Whether the calls an attempt recorded, over all its passes, may have changed something.
 pub fn attempt_wrote(calls: &[conveyor_store::actions::AttemptToolCall]) -> bool {
     calls
         .iter()
-        .any(|call| call.brokered || !only_reads(&call.name))
+        .any(|call| recorded_effect(call) != RecordedEffect::DidNotWrite)
 }
 
 /// The accept of a step that is not rejected only because it already wrote something (#4594).
