@@ -1661,14 +1661,13 @@ async fn a_view_is_read_under_its_limit() {
     let tenant = support::seed(&pg, "public", "alice", "Alice").await.tenant;
     // A table every build reads answers with the limit of the transaction that reads it.
     sqlx::raw_sql(
-        "CREATE FUNCTION report_limit() RETURNS boolean LANGUAGE plpgsql AS $$
+        "ALTER TABLE procedure RENAME TO procedure_hidden;
+         CREATE FUNCTION report_limit() RETURNS SETOF procedure_hidden LANGUAGE plpgsql AS $$
          BEGIN
              RAISE EXCEPTION 'limit in seconds: %',
                  extract(epoch FROM current_setting('transaction_timeout')::interval)::int;
          END $$;
-         ALTER TABLE procedure RENAME TO procedure_hidden;
-         CREATE VIEW procedure AS
-             SELECT h.* FROM report_limit() AS report(ok) LEFT JOIN procedure_hidden h ON ok;
+         CREATE VIEW procedure AS SELECT * FROM report_limit();
          GRANT SELECT ON procedure TO conveyor_runtime;",
     )
     .execute(&pg.super_pool)
