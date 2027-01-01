@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — Kanban coach · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="f1ded03c760fe3bc33b169e8caa2788d681d5b3a11c28d2df885611edc36dee5" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c201-195b-7cbf-8dec-71a13629d89e" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>f1ded03c760fe3bc33b169e8caa2788d681d5b3a11c28d2df885611edc36dee5</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c201-195b-7cbf-8dec-71a13629d89e</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Epic — T4 Kanban coach</h1>
+<h2>Epic</h2>
+<p>SPEC_V2 slice T4 (docs/SPEC_V2.md §12). The declared gate: an injected failure yields exactly one coach card and one remedy; a repeat signature escalates; no coach card about a coach card; a systemic class opens a kata.</p>
+<p>The live project row <code>01a1d039-0d33-7e7e-890e-b437b0c78db9</code> is <code>active</code> at version 20 (tranche 4, phase g, track v2, measured_status built).</p>
+<h2>Features</h2>
+<table><thead><tr><th>Clause</th><th>Acceptance</th><th>Evidence</th></tr></thead><tbody>
+<tr><td><code>T4-project</code></td><td>T4 is closed</td><td>project check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td><td>project_baseline check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-charter</code></td><td>the charter asset exists and the charter gate is approved</td><td>command check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-closure-outputs</code></td><td>the declared closure outputs are declared and published</td><td>closure_outputs check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-contract</code></td><td>a live board-approved delivery contract exists</td><td>contract check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-review</code></td><td>the Phase-G review cites a published standing delegation</td><td>review check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-closure-gate</code></td><td>the closure gate was decided by an approver other than its requester</td><td>closure_gate check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td><td>waivers check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td><td>pi_cadence check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-pi-plan</code></td><td>the project tranche's PI plan is published</td><td>pi_plan check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-pi-objectives</code></td><td>the project tranche's PI objectives are published</td><td>pi_objectives check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td><td>wsjf check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td><td>demo_credits check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-lessons</code></td><td>the tranche retro produced at least one lesson</td><td>lessons check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-product</code></td><td>no open P0 product finding remains for the project</td><td>product_findings check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td><td>artefact_standard check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td><td>rework_resolution check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-scope-coverage</code></td><td>every T4 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA</td><td>scope_coverage check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-coach-gate</code></td><td>the named coach tests exercise the gate: an injected failure yields exactly one coach card and one remedy; a repeat signature escalates instead of a second card; no coach card about a coach card; a systemic class opens a kata; a duplicate remedy is refused</td><td>command check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-scenario-svc-22.1</code></td><td>the svc-22.1 scenario harness passes: an interruption yields one coach card, one triage and one remedy (crates/actions/tests/coach.rs::an_interruption_yields_one_coach_card_one_triage_and_one_remedy)</td><td>command check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-scenario-svc-22.2</code></td><td>the svc-22.2 scenario harness passes: a low-confidence triage routes to ask and opens a human gate (crates/actions/tests/coach.rs::a_low_confidence_triage_routes_to_ask)</td><td>command check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-scenario-svc-22.3</code></td><td>the svc-22.3 scenario harness passes: a repeat signature escalates instead of opening a second card (crates/actions/tests/coach.rs::a_repeat_signature_escalates_instead_of_a_second_card)</td><td>command check in <code>acceptance/programme/T4.toml</code></td></tr>
+<tr><td><code>T4-scenario-svc-22.4</code></td><td>the svc-22.4 scenario harness passes: a systemic class opens one measured kata (crates/actions/tests/coach.rs::a_systemic_class_opens_one_measured_kata)</td><td>command check in <code>acceptance/programme/T4.toml</code></td></tr>
+</tbody></table>
+<p>WBS work packages and deliverables recorded for the project:</p>
+<table><thead><tr><th>Node</th><th>Kind</th><th>Status</th><th>Acceptance</th></tr></thead><tbody>
+<tr><td><code>01a2028d-dec8-7b26-9bde-e4cd578eaa62</code></td><td>deliverable</td><td>accepted</td><td>not yet recorded</td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>Acceptance manifest: <code>acceptance/programme/T4.toml</code> (23 checks, gate_checks: T4-project, T4-baseline, T4-charter, T4-closure-outputs, T4-contract, T4-review, T4-closure-gate, T4-waivers, T4-pi-cadence, T4-pi-plan, T4-pi-objectives, T4-wsjf, T4-demo-credits, T4-lessons, T4-product, T4-artefact-standard, T4-rework, T4-scope-coverage, T4-scenario-svc-22.1, T4-scenario-svc-22.2, T4-scenario-svc-22.3, T4-scenario-svc-22.4, T4-coach-gate).</li>
+<li>Baselines: scope <code>01a2028d-e17b-793d-9ea2-fe4f7f8e2b72</code> (approved by conveyor-approver at 2026-11-22T09:19:40.844998+00:00); schedule <code>01a22410-34e5-7114-a8fc-454c54c91e09</code> (approved by conveyor-approver at 2026-11-28T21:29:31.610081+00:00); cost <code>01a22410-40a2-7952-af23-9293c83933f2</code> (approved by conveyor-approver at 2026-11-28T21:29:34.618624+00:00).</li>
+<li>Contracts: statement_of_architecture_work <code>01a2028b-dde6-7ed4-9e47-6e582f2341d8</code> (superseded); statement_of_architecture_work <code>01a23ac2-4c2b-7310-a9ca-a1017842e78f</code> (live); statement_of_intent <code>01a23f96-cb00-7fec-9db4-60f72020c2d4</code> (live); delivery_contract <code>01a2028d-942b-759a-ad59-ab9c38629977</code> (superseded); delivery_contract <code>01a21d2c-88df-7544-8271-da1ba078edf4</code> (superseded); delivery_contract <code>01a2240f-ef84-7519-8ff8-7c74f8b90289</code> (superseded); delivery_contract <code>01a23ac8-acc3-794f-b18a-bc34fc57e874</code> (superseded); delivery_contract <code>01a27f93-aea3-7463-805f-035177b2359d</code> (live); statement_of_intent <code>01a2b660-69e7-7952-940d-3fbe65c3e644</code> (draft); review <code>01a27f94-64ba-7b02-aec1-11e1e2fd59fa</code> (level consistent, contract <code>01a27f93-aea3-7463-805f-035177b2359d</code>); review <code>01a23ac8-bfa2-7559-9f5e-b264e9629cc3</code> (level consistent, contract <code>01a23ac8-acc3-794f-b18a-bc34fc57e874</code>); review <code>01a22410-962d-7019-a4d6-748e9823763b</code> (level consistent, contract <code>01a2240f-ef84-7519-8ff8-7c74f8b90289</code>); review <code>01a21d2c-c669-79fa-9fe8-4721bbca9f45</code> (level compliant, contract <code>01a21d2c-88df-7544-8271-da1ba078edf4</code>); review <code>01a2028e-a1be-779d-a762-8d118fc2ec0b</code> (level non_conformant, contract <code>01a2028d-942b-759a-ad59-ab9c38629977</code>).</li>
+<li>Published record: 36 outputs across 22 categories.</li>
+<li>Plan: <code>docs/SPEC_V2.md#12</code>.</li>
+<li>Declared outputs: project-brief, evidence, inception-analysis, architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>WBS node</th><th>Business value</th><th>Time criticality</th><th>Risk reduction</th><th>Job size</th><th>WSJF</th></tr></thead><tbody>
+<tr><td>The coach loop — one card, one triage, one remedy, per-signature escal</td><td>8</td><td>7</td><td>8</td><td>5</td><td>(8 + 7 + 8) / 5 = 4.6</td></tr>
+</tbody></table>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kanban coach · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

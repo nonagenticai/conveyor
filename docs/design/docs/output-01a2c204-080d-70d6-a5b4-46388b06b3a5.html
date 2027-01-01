@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition Of Done — Growth and Twenty · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="40584a0fc923492af18610b3024859a90f6c6a6e807ec46e1775f6d886c1ff07" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c204-1b88-71f5-9fb0-f9372cbf53b8" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>40584a0fc923492af18610b3024859a90f6c6a6e807ec46e1775f6d886c1ff07</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c204-1b88-71f5-9fb0-f9372cbf53b8</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Definition of done — M6 Growth and Twenty</h1>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Criterion</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>M6-project</code></td><td>M6's live project row is recorded with the measured snapshot status (paused); it closes only when the measured acceptance is green</td></tr>
+<tr><td><code>M6-brief</code></td><td>docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md carries its Gherkin acceptance scenarios and Verify lines</td></tr>
+<tr><td><code>M6.1</code></td><td>the reopen is decided on measured evidence: docs/plans/merqi/M6/reopen-decision.md</td></tr>
+<tr><td><code>M6.2</code></td><td>a confirmed gap closes on an existing conveyor primitive: docs/plans/merqi/M6/gap-closure.md</td></tr>
+<tr><td><code>M6.3</code></td><td>the native card model carries the CRM facts actually used: docs/plans/merqi/M1/disposition-register.md and the M3/M4 acceptance evidence</td></tr>
+<tr><td><code>M6-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td></tr>
+<tr><td><code>M6-contract</code></td><td>a live board-approved delivery contract exists</td></tr>
+<tr><td><code>M6-review</code></td><td>the Phase-G review cites a published standing delegation</td></tr>
+<tr><td><code>M6-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td></tr>
+<tr><td><code>M6-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td></tr>
+<tr><td><code>M6-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td></tr>
+<tr><td><code>M6-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td></tr>
+<tr><td><code>M6-product</code></td><td>no open P0 product finding remains for the project</td></tr>
+<tr><td><code>M6-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td></tr>
+<tr><td><code>M6-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<ul>
+<li>Project row <code>01a27f47-34e3-7784-8844-d093820ed121</code>, status <code>paused</code>, measured_status <code>proposed</code>.</li>
+<li>Published outputs: 0 documents across 0 categories.</li>
+<li>Baselines: no project baseline row is recorded for this project in the snapshot.</li>
+<li>Snapshot: <code>8098254717528539a201b79e0de1bae95d448602</code> generated 2026-12-29T11:45:22.347708+00:00.</li>
+<li>Acceptance manifest: <code>acceptance/programme/M6.toml</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/M6.json</code> (verdict red, 3 pass / 15 fail).</li>
+</ul>
+<h2>Repo gate</h2>
+<p><code>python3 scripts/verify-project.py --project M6</code> runs <code>acceptance/programme/M6.toml</code> (gate_checks: M6-project, M6-brief, M6.1, M6.2, M6.3, M6-baseline, M6-contract, M6-review, M6-waivers, M6-pi-cadence, M6-wsjf, M6-demo-credits, M6-product, M6-artefact-standard, M6-rework).
+The recorded receipt verdict is <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>.</p>
+<h2>Merge and closure</h2>
+<p>One PR per work package; closure requires a published closure review, a distinct-approver closure gate and <code>projects.close</code>. The project row is <code>paused</code> at version 3; closure has not been recorded.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Growth and Twenty · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

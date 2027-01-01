@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Implementation and Migration Plan — T15 Tool authoring and BYO (Phase F) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="bbeefdc7513c10c4ac1f5208c96c26592e81a9a038e52dd8107b77b5a0bba30c" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c29e-1ed6-79b3-a897-029ee7da0514" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>bbeefdc7513c10c4ac1f5208c96c26592e81a9a038e52dd8107b77b5a0bba30c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c29e-1ed6-79b3-a897-029ee7da0514</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Implementation and Migration Plan — T15 Tool authoring and BYO (Phase F)</h1>
+<h2>Metadata</h2>
+<ul>
+<li><strong>Type:</strong> Implementation and Migration Plan (artifact_type <code>implementation_migration_plan</code>, phase <code>f</code>, plateau <code>hld</code>, kind <code>catalog</code>).</li>
+<li><strong>Project:</strong> T15 Tool authoring and BYO (<code>01a1d039-0d37-7f20-9959-979c31daeb5e</code>).</li>
+<li><strong>Status:</strong> approved.</li>
+<li><strong>Contract:</strong> the live delivery contract <code>01a27ff8-0a4a-701d-83a9-f336f713abbf</code> (supersedes <code>01a23ac6-0a9a-70a0-87fb-77c7e341e0b3</code>); the Phase-G review is <code>01a27ff9-512e-7e19-9133-fc8df3449af2</code> (level <code>compliant</code>).</li>
+<li><strong>Change initiative:</strong> the retrospective rework of tranche 12 (#526).</li>
+</ul>
+<h2>Entries</h2>
+<ol>
+<li><strong>STEP-01 Draft lifecycle schema</strong> — Extend governed_asset.kind CHECK with tool_draft; toolkit.kind/scope/source_asset_id/source_hash; tool_binding.scope and nullable job_binding_id; approval_policy approver-kind/count/expiry columns; forced RLS. Scope: Draft lifecycle schema. Status: delivered. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba. Evidence: data_entity_catalog 01a22c6d-0e34-7980-b980-bb2ae105ff6e; technology_standards 01a22c6d-405c-710e-8a30-4fa5a9e2d864.</li>
+<li><strong>STEP-02 Import adapters (OpenAPI and MCP)</strong> — toolkits.import_openapi (3.1 parse-or-refuse, 3.0 fallback); toolkits.import_mcp (rmcp client-only, bound subset pinned by source_hash); the T6 scaffold path. Scope: Import adapters (OpenAPI and MCP). Status: delivered. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba. Evidence: crates/actions/tests/tool_authoring.rs::a_scaffolded_service_registers_its_own_openapi; openapi31.rs::an_openapi31_typed_ref_is_refused; byo_tools.rs.</li>
+<li><strong>STEP-03 Validation, replay and publication gate</strong> — tool_authoring.draft|validate|test|review; tools.publish behind approval_policy (human default, tenant-configurable); a passing recorded replay required (#3139); destructive tool needs a named approver. Scope: Validation, replay and publication gate. Status: delivered. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba. Evidence: crates/actions/tests/tool_authoring.rs::publication_waits_for_a_human_by_default, ::publication_refuses_a_draft_with_no_passing_recorded_replay, ::a_destructive_tool_needs_a_named_approver.</li>
+<li><strong>STEP-04 Binding, ceiling and spend budget</strong> — tool_bindings.create|update|retire scope job|tenant; the lower of job, tenant and operation ceiling; no field raises it; over-budget spend refused before the backend. Scope: Binding, ceiling and spend budget. Status: delivered. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba. Evidence: crates/actions/tests/tool_authoring.rs::the_publishing_job_cannot_widen_its_own_effect_ceiling; tool_bindings.rs; tool_budget.rs; tool_spend_budget.rs.</li>
+<li><strong>STEP-05 Promotion path</strong> — toolkits.promote opens a kata/development request and stamps platform_version on the reviewed path; never an admin toggle. Scope: Promotion path. Status: delivered. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba. Evidence: crates/actions/tests/tool_authoring.rs::promotion_is_not_an_admin_toggle; tool_promotion.rs::a_promotion_stamps_the_platform_version (@verify=TOOL.9).</li>
+<li><strong>STEP-06 Acceptance and closure evidence</strong> — acceptance/programme/T15.toml; scripts/check-t15-tool-gate.py --self-test exit 0; docs/evidence/rework/T15.json green; PR #666 (a2ef9194eb2c); issue #3139 (6b56c67aa7, PR #3266); closure review 01a2a33f-123f-7147-a70c-e6eea8b1eba4. Scope: Acceptance and closure evidence. Status: accepted. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba. Evidence: acceptance/programme/T15.toml; docs/evidence/rework/T15.json; closure review 01a2a33f-123f-7147-a70c-e6eea8b1eba4.</li>
+<li><strong>STEP-07 Risk T15-R1 register row (residual)</strong> — The risk row T15-R1 (01a22c6f-61a1-7535-ad4a-193aa70ce875) still reads open in the last recorded live snapshot (2026-12-04); the fixture crates/actions/tests/openapi31.rs::an_openapi31_typed_ref_is_refused exists at HEAD; closing the row is a separate live record act. Scope: Risk T15-R1 register row (residual). Status: open-residual. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba. Evidence: closure review 01a2a33f-123f-7147-a70c-e6eea8b1eba4.</li>
+</ol>
+<h2>Links</h2>
+<p>This plan derives from the gap analysis (and through it the requirements catalog); the edges are the <code>architecture_artifact_link</code> rows incident to this artefact.</p>
+<h2>Document</h2>
+<p>This is the published document the artefact row carries as <code>document_id</code>; its entries are also stored as <code>architecture_artifact_entry</code> rows on the artefact.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool authoring and BYO · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

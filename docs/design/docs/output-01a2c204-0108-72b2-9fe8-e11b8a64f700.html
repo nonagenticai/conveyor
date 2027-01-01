@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition Of Done — Content tool estate — content analysis and creation · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="95965847b4eea2b7231392613fa4192c46544754ea747203085d8d5b1e985a3c" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c204-14bc-78de-83c6-4140369215c1" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>95965847b4eea2b7231392613fa4192c46544754ea747203085d8d5b1e985a3c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c204-14bc-78de-83c6-4140369215c1</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Definition of done — M5T Content tool estate — content analysis and creation</h1>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Criterion</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>M5T.1</code></td><td>docs/plans/merqi/M5T/tool-estate-spec.md is published with the service vocabulary, the tool catalogue and the per-tenant endpoint registry the brief names</td></tr>
+<tr><td><code>M5T.2</code></td><td>the creation tools are registered and their phases resolve: crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs</td></tr>
+<tr><td><code>M5T.3</code></td><td>the analysis and website tools are registered and their phases resolve: crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs</td></tr>
+<tr><td><code>M5T.4</code></td><td>all sixteen blueprints load and unresolved.json is empty or every remaining row is explicit out-of-v1: crates/produce/tests/manifest.rs and crates/produce/blueprints/unresolved.json</td></tr>
+<tr><td><code>M5T.5</code></td><td>a tool's call goes to the tenant's registered service endpoint with its sealed credential and the tenant row wins over the deployment default: crates/actions/tests/service_endpoint_engine.rs</td></tr>
+<tr><td><code>M5T.6</code></td><td>a video deliverable is submitted to and polled from the tenant's provider and lands as a document, with the live leg recorded blocked: crates/actions/tests/video_contract.rs</td></tr>
+<tr><td><code>M5T.7</code></td><td>the website-review acceptance records that the review and redesign specification are documents and no live website is modified: docs/plans/merqi/M5T/acceptance/website-review.md</td></tr>
+<tr><td><code>MVDOC.3</code></td><td>merqi #3346: M5T.5 names an existing service_endpoint_* target with the CI-evidence pin wiring and the M5T.7 website-review document states its read-only rule: bash scripts/ci/tests/merqi_verify_docs.</td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<ul>
+<li>Project row <code>01a27f47-2054-7c29-984c-b0de3731a89c</code>, status <code>active</code>, measured_status <code>proposed</code>.</li>
+<li>Published outputs: 0 documents across 0 categories.</li>
+<li>Baselines: scope <code>01a2c1cb-c534-71f2-be77-6da3f3778ab6</code> (approved by conveyor-approver at 2026-12-29T12:34:46.161672+00:00); schedule <code>01a2c1cb-eb82-7bcd-8bbb-0307990612b7</code> (approved by conveyor-approver at 2026-12-29T12:34:55.916823+00:00); cost <code>01a2c1cc-0cce-7fb9-b47a-1050734310de</code> (approved by conveyor-approver at 2026-12-29T12:35:04.475532+00:00).</li>
+<li>Snapshot: <code>8098254717528539a201b79e0de1bae95d448602</code> generated 2026-12-29T11:45:22.347708+00:00.</li>
+<li>Acceptance manifest: <code>acceptance/programme/M5T.toml</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/M5T.json</code> (verdict red, 1 pass / 10 fail).</li>
+</ul>
+<h2>Repo gate</h2>
+<p><code>python3 scripts/verify-project.py --project M5T</code> runs <code>acceptance/programme/M5T.toml</code> (gate_checks: M5T.1, M5T.2, M5T.3, M5T.4, M5T.5, M5T.6, M5T.7).
+The recorded receipt verdict is <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>.</p>
+<h2>Merge and closure</h2>
+<p>One PR per work package; closure requires a published closure review, a distinct-approver closure gate and <code>projects.close</code>. The project row is <code>active</code> at version 3; closure has not been recorded.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Content tool estate — content analysis and creation · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>SPEC-V2 — Closure Review · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="2" data-provenance-hash="a0048b562db08ab1f712cf7730c3b63f6bdc22c318e623274d7171c906e1d54a" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2757e-0782-7774-b613-56cf87a85d7b" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>a0048b562db08ab1f712cf7730c3b63f6bdc22c318e623274d7171c906e1d54a</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2757e-0782-7774-b613-56cf87a85d7b</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>SPEC-V2 — Closure review</h1>
+<p>Closure review of the live project <code>01a1d039-0d39-7f3b-bd04-211f7dfe1e50</code> (key <code>SPEC-V2</code>,
+"SPEC V2 — the organisational operating model") at PR #4423.</p>
+<h2>Outcome vs acceptance</h2>
+<p>SPEC-V2 delivers capability <strong>C-01 Portfolio and programme management</strong> at ADM phase
+<strong>preliminary</strong>, plateau <strong>psa</strong>, requirements CON-06 ("SAFe Large Solution excluded") and RQ-13
+("Campaign is a regular MSP programme with SAFe projects"), mandatory artefacts
+<code>principle_derivation</code>, <code>principle_realization</code>, <code>principles_catalog</code>
+(<code>docs/plans/architecture/a3-remediation-plan.json</code>, project key <code>SPEC-V2</code>;
+<code>docs/plans/architecture/capability-model.md:80</code>). The declared gate is: the closure review exists
+and every declared closure output is published; the project re-closes through the one gate.</p>
+<p><code>acceptance/programme/SPEC-V2.toml</code> binds three behavioural scenarios, and each passes through
+<code>bash scripts/ci/tests/spec_v2_proof.sh &lt;id&gt;</code>:</p>
+<table><thead><tr><th>Scenario</th><th>Behaviour</th><th>Result at PR #4423</th></tr></thead><tbody>
+<tr><td>SPEC-V2.1</td><td>the declared gate is discharged by an executable capability check</td><td>passed, exit 0</td></tr>
+<tr><td>SPEC-V2.2</td><td>every closure output names its real gate and commit</td><td>passed, exit 0</td></tr>
+<tr><td>SPEC-V2.3</td><td>the live status is corrected to the measured state</td><td>passed, exit 0</td></tr>
+</tbody></table>
+<p>The 19 declared outputs of the A3 plan are published under <code>programme/spec-v2/</code>: spec,
+project-brief, inception-analysis, architecture-analysis, architecture-design,
+architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review,
+project-wbs, project-baseline, project-registers, change-control, user-stories,
+acceptance-criteria, definition-of-ready, definition-of-done, evidence, closure-review.</p>
+<h2>Evidence</h2>
+<p>Live record at PR #4423:</p>
+<ul>
+<li>Project row <code>01a1d039-0d39-7f3b-bd04-211f7dfe1e50</code>, key <code>SPEC-V2</code>, status active, version 19,
+ADM phase preliminary, tranche 0, <code>measured_status</code> built.</li>
+<li>Charter asset <code>01a1ff40-c439-7814-a804-9583b4ba4c2f</code> (charter gate
+<code>01a1ff40-c4d6-71ed-8a42-171bcab5aa5e</code> approved); approved scope, schedule and cost baselines
+<code>01a1ff42-ba64-7670-b694-99bb4b1354e5</code>, <code>01a227a6-8bbb-730f-9376-3f9e5fb47498</code>,
+<code>01a227a6-9b43-72c4-a937-dd7ea204b294</code>.</li>
+<li>Delivery contract <code>01a2800e-332c-75a1-8e14-aa98d1f89e8c</code> (phase f, v2) live, approved by board
+decision <code>01a2800e-526d-72a2-9069-3f8e3d4f87bd</code> (approver
+<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>); Phase-G review <code>01a2800e-a419-704e-9ba9-1425db10df30</code>,
+level compliant, citing the published standing delegation
+<code>01a2757d-b30b-7256-990c-b6bed029befa</code>. The Statement of Architecture Work
+<code>01a23d05-e2bc-7f13-b1b3-d0aac24f9903</code>, the Statement of Intent
+<code>01a2b156-1ff0-777c-8246-76de6109fe29</code> and the Request for Architecture Work
+<code>01a23f9c-79ec-72e5-9f4a-18f249e2d8b6</code> are live.</li>
+<li>Typed artefacts approved: <code>stakeholder_map</code> <code>01a2b161-db2a-7f5f-9246-0c2c12feb39d</code>,
+<code>driver_goal_objective</code> <code>01a2b161-860b-7103-91a4-bcf88a4a1dca</code>, <code>requirements_catalog</code>
+<code>01a2b156-57d7-7266-8f53-237a60758422</code>, <code>solution_concept</code>
+<code>01a23b4b-aadc-7284-8049-5c5f5c195e2c</code>, <code>business_capability_map</code>
+<code>01a23b4c-a652-7ee4-ac1c-52ac6e72e6d1</code>, <code>data_entity_catalog</code>
+<code>01a227a3-9f47-78ac-9568-9ee21a277674</code>, <code>technology_standards</code>
+<code>01a227a3-c375-7d41-af5f-20fdf7da18a4</code>, the Architecture Requirement Catalogue
+<code>01a2b156-b6e2-751f-b143-653787829d6c</code>, the Architecture Change Request Catalogue
+<code>01a227a4-96f4-7906-aacb-14bc7a6c03b2</code>, the Compliance Review Catalogue
+<code>01a227a4-7813-7be7-85e1-e7538d00a3a9</code>, the Implementation and Migration Plan Catalogue
+<code>01a227a4-5c13-70af-ad45-d443edb0af6a</code>, the Candidate Solutions Catalogue
+<code>01a227a4-07d2-7898-9979-ad53f81a93f0</code> and the Gap Analysis
+<code>01a227a3-e892-71e5-a70b-ed92d080d211</code>.</li>
+<li>Change: <code>01a2c137-1b40-77b3-831f-8a68787647ac</code> ("Accept the SPEC-V2 T0 work packages and record
+the deliverable (PR #4423)"), citing scope baseline <code>01a1ff42-ba64-7670-b694-99bb4b1354e5</code>,
+approved under the <code>change</code> gate (<code>01a2c137-1c2d-70a5-9eba-2262cca741b7</code>); the retrospective
+rework change <code>01a20200-f9a9-7e37-af71-c4cf15ca9b71</code> (<code>U5-CHG-SPEC-V2</code>) is accepted under the
+standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code> (recorded in #526).</li>
+<li>WSJF: the four typed inputs are set on the deliverable (13/8/13/20, WSJF 1.7) and on the three
+work packages (8/6/5/5, WSJF 3.8) under the approved change.</li>
+<li>Work packages: the three nodes <code>01a2c137-c581-75b7-9809-8a811e564a76</code> (architecture contract
+and scope baseline, output <code>SPEC-V2:architecture-design</code>), <code>01a2c137-d7c1-7cff-8eff-a7388890d361</code>
+(SAFe Large Solution excluded (CON-06), output <code>SPEC-V2:spec</code>) and
+<code>01a2c137-e91d-7fda-a6e8-91e2f22dd839</code> (Campaign is a regular MSP programme with SAFe projects
+(RQ-13), output <code>SPEC-V2:project-brief</code>), carrying the A3 work-package ids
+<code>7e08059b-2dfa-5760-99b1-3458416b4b49</code>, <code>dd2ac9fc-2db7-5d9d-b6b1-504f2f626f69</code> and
+<code>2c0fe87a-00fb-5478-8690-3afaa9b45fad</code>; their acceptance with <code>work_package_acceptance/v1</code>
+evidence (<code>pr_number</code> 4423, scenarios SPEC-V2.1–SPEC-V2.3) is recorded at the PR #4423 merge
+commit.</li>
+<li>Deliverable: <code>01a1ff42-b98c-754c-9931-882afc2043c3</code> ("SPEC V2 — the organisational operating
+model published and adopted (docs/SPEC_V2.md, D28–D63)") accepted on the live record (status
+accepted, version 2), with acceptance evidence <code>acceptance/programme/SPEC-V2.toml</code>,
+<code>docs/evidence/rework/SPEC-V2.json</code> and <code>docs/evidence/rework/tranche-0/acts.md</code>; demo credit
+<code>01a2977e-6fe3-7674-b825-fa634977bba9</code> on cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code>
+(2026-12-21T07:26:14Z).</li>
+<li>Registers: the live register carries 4 open risks, 2 open issues, 2 open assumptions, 2 open
+dependencies and 2 open benefits, with the archived, closed and accepted rows and the changes
+above.</li>
+<li>Documents: <code>project-brief</code>, <code>project-wbs</code>, <code>project-registers</code> and <code>closure-review</code> published
+for the project.</li>
+<li>Tranche: tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> authorised 2026-12-29T06:45:07Z
+(state <code>authorised</code>, version 6) under the approved <code>tranche.reopen</code> gate
+<code>01a2be9d-0570-7037-8742-6b108f65d81e</code>.</li>
+<li>Scenario receipt <code>docs/evidence/rework/SPEC-V2/scenario-runs.json</code> (<code>scenario-runs/v1</code>):
+SPEC-V2.1–SPEC-V2.3 passed, exit 0, recorded 2026-12-29T06:33:45Z, source sha
+<code>58c3504e49bac0a2c2c319685af42099c5f0515c</code>, snapshot
+<code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>, bound to <code>acceptance/programme/SPEC-V2.toml</code>,
+<code>scripts/programme-record.py</code>, <code>scripts/check-spec-v2-acceptance-gate.py</code> and
+<code>scripts/ci/tests/spec_v2_proof.sh</code> by their sha256 digests.</li>
+<li>Read-back evidence: <code>docs/evidence/rework/SPEC-V2.json</code>; the committed closure package is
+<code>programme/spec-v2/</code>.</li>
+</ul>
+<p>Tranche 0 is authorised, so the closure gate's tranche-authorisation prerequisite is met; the
+closure gate approval and <code>projects.close</code> follow this publication.</p>
+<h2>Open items</h2>
+<p>None.</p>
+<h2>Decision</h2>
+<p><strong>Close.</strong> The declared outcome is delivered and the acceptance evidence is green: scenarios
+SPEC-V2.1, SPEC-V2.2 and SPEC-V2.3 pass through <code>acceptance/programme/SPEC-V2.toml</code> at PR #4423,
+the 19 declared outputs are published under <code>programme/spec-v2/</code>, and the live record carries the
+approved charter and baselines, the live delivery contract <code>01a2800e-332c-75a1-8e14-aa98d1f89e8c</code>
+with its Phase-G review <code>01a2800e-a419-704e-9ba9-1425db10df30</code> (compliant, citing the published
+standing delegation <code>01a2757d-b30b-7256-990c-b6bed029befa</code>), the three work packages recorded on
+the WBS with WSJF inputs and the accepted deliverable
+<code>01a1ff42-b98c-754c-9931-882afc2043c3</code> at PR #4423, the demo credit, the live registers, the
+approved change <code>01a2c137-1b40-77b3-831f-8a68787647ac</code>, the approved typed artefacts and the four
+published documents. Tranche 0 is authorised (state <code>authorised</code>, version 6, approval
+<code>01a2be9d-0570-7037-8742-6b108f65d81e</code>). The closure recommendation is to close the project through
+the closure gate (<code>projects.close_request</code>, decided by a human approver distinct from the
+requester).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SPEC V2 — the organisational operating model · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

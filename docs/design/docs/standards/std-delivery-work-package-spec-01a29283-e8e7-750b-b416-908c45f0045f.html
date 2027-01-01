@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — P1.M1.2 — harden the maturity and skills assessment surface — duplicate group, maturity plan, job linkage and owner (#3154) · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — P1.M1.2 — harden the maturity and skills assessment surface — duplicate group, maturity plan, job linkage and owner (#3154)</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>P1.M1.2 — harden the maturity and skills assessment surface — duplicate group, maturity plan, job linkage and owner (#3154)</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a29283-e8e7-750b-b416-908c45f0045f:ARCH-PRELIM</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As the ARCH-PRELIM delivery team, I want P1.M1.2 — harden the maturity and skills assessment surface — duplicate group, maturity plan, job linkage and owner (#3154), so that The maturity and skills assessment surface is hardened: the duplicate `architecture_maturity` group is removed, `architecture.maturity_plan` has a behavioural test and a dated target plan, `architecture_skill_assessment.role` and `job_key` link to `job_catalogue`, and a runtime owner is named for the assessments..</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 2 row(s)</p>
+<ul>
+<li>@verify=MSH.1 · the-maturity-and-skills-assessment-surface-i-1 · Given the ARCH-PRELIM project record and the work package 01a29285-7014-71e5-989b-67a38bea59b3 · When the work package is delivered · Then The maturity and skills assessment surface is hardened: the duplicate `architecture_maturity` group is removed, `architecture.maturity_plan` has a behavioural test and a dated target plan, `architecture_skill_assessment.role` and `job_key` link to `job_catalogue`, and a runtime owner is named for the assessments.</li>
+<li>@verify=MSH.2 · issue-3154-is-delivered-as-one-pr-that-close-2 · Given the ARCH-PRELIM project record and the work package 01a29285-7014-71e5-989b-67a38bea59b3 · When the work package is delivered · Then Issue #3154 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (MSH.1, MSH.2) and its per-scenario Definition of Done table evidenced</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · the WBS node 01a29285-7014-71e5-989b-67a38bea59b3 carries no blocked-by dependency in the snapshot (0 open blocked-by: none)</li>
+<li>negotiable · met · the outcome is fixed by the WBS node 01a29285-7014-71e5-989b-67a38bea59b3; the implementation settles at delivery</li>
+<li>valuable · met · the story&#x27;s so-that names the benefit: The maturity and skills assessment surface is hardened: the duplicate `architecture_maturity` group is removed, `architecture.maturity_plan` has a behavioural test and a dated target plan, `architecture_skill_assessment.role` and `job_key` </li>
+<li>estimable · met · baseline main@8098254717; files: the work package card 01a29283-e8e7-750b-b416-908c45f0045f and WBS node 01a29285-7014-71e5-989b-67a38bea59b3 in the repository record</li>
+<li>small · met · one work package, one card 01a29283-e8e7-750b-b416-908c45f0045f, one delivery PR</li>
+<li>testable · met · every scenario carries @verify (2 scenario(s) from the WBS acceptance / issue readiness)</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 2 row(s)</p>
+<ul>
+<li>the-maturity-and-skills-assessment-surface-i-1 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2ab-ee4b-7aef-9f8b-26c550b27ca7&#x27;, &#x27;scenario&#x27;: &#x27;the-maturity-and-skills-assessment-surface-i-1&#x27;}</li>
+<li>issue-3154-is-delivered-as-one-pr-that-close-2 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2ab-ee4b-7aef-9f8b-26c550b27ca7&#x27;, &#x27;scenario&#x27;: &#x27;issue-3154-is-delivered-as-one-pr-that-close-2&#x27;}</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a29283-e8e7-750b-b416-908c45f0045f:ARCH-PRELIM</code>).</p>
+    </main>
+  </body>
+</html>

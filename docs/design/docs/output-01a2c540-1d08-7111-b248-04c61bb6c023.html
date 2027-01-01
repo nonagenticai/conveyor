@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PROMPT-PARTS — Benefits diagram · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="benefits-diagram" data-provenance-version="1" data-provenance-hash="c43f1341156ca064a2f25e7f1a20fc3f6ee87b882049115bb3921024475d94c7" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c592-60d1-709d-ab25-9f472d9d2094" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>benefits-diagram</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>c43f1341156ca064a2f25e7f1a20fc3f6ee87b882049115bb3921024475d94c7</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c592-60d1-709d-ab25-9f472d9d2094</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Benefits diagram — PROMPT-PARTS</h1>
+<h2>Goals and outcomes</h2>
+<p>Prompts are prepared before a model sees them, and each preparation is recorded.</p>
+<h2>Measures</h2>
+<p>Share of live compiled calls whose context manifest records preparation, read from <code>run_context_call</code>. Before the rollout: 0 of 84. After it: 33 of 33. Target: all.</p>
+<h2>Benefits and sub-benefits</h2>
+<ul>
+<li>B-PROMPT-PARTS: preparation runs on every compile and can be audited (PMP.3).</li>
+<li>Not measured: whether answers are better or prompts are cheaper.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Prompt parts preparation and improvement loop · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

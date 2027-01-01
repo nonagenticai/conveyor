@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — W1 Web presence · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="d0a33a79530f7203259ff8e6ce54ccd41a2df2adbe645a5d012a565de2934dee" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c28a-ccbc-7648-8e21-cb1f98f95939" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>d0a33a79530f7203259ff8e6ce54ccd41a2df2adbe645a5d012a565de2934dee</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c28a-ccbc-7648-8e21-cb1f98f95939</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Architecture and analysis pack — W1 Web presence</h1>
+<h2>Current state</h2>
+<ul>
+<li>Project <code>W1</code> (<code>01a27f47-3b78-7a46-9da9-814f1e15f66a</code>), status <code>active</code>, tranche 6, ADM phase a, capability <code>C-15</code> Web presence.</li>
+<li>Description: Delivery project (plan: docs/plans/web-presence.md).</li>
+<li>Architecture artefacts on record: 4; contracts: 1; WBS nodes: 17.
+<ul>
+<li><code>01a2c254-e51d-7ee6-9b0d-68ceefbab732</code> 'W1 — driver goal objective' — catalog, phase a, status approved</li>
+<li><code>01a2c254-f500-78f3-9f97-6a19f34989b6</code> 'W1 — requirements catalog' — catalog, phase a, status approved</li>
+<li><code>01a2c255-0734-743d-b46f-0939d6dcc1cb</code> 'W1 — solution concept' — diagram, phase a, status approved</li>
+<li><code>01a2c255-1671-7a0f-a9b5-2484aff65ab5</code> 'W1 — stakeholder map' — matrix, phase a, status approved</li>
+</ul>
+</li>
+</ul>
+<h2>Options considered</h2>
+<p>the record names no recorded competing option for this project; the decision is the delivered scope and its gates</p>
+<h2>Risks</h2>
+<ul>
+<li><code>01a2c24a-31fe-7806-82e1-eb98c2528050</code> W1 rework receipt is red (20 failure(s)) and the mandatory architecture artefacts are open (status open): The committed rework receipt docs/evidence/rework/W1.json is red (31 checks, 20 failures; first: W1.1 (P0): exit 1: W1.1 crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is record). Mandatory artefacts: missing approved artefacts: driver_goal_objective, requirements_catalog, soluti</li>
+</ul>
+<h2>Dependency map</h2>
+<ul>
+<li>meta.depends_on: needs M2, needs T17</li>
+<li>edge: T17 blocks W1 (status open)</li>
+<li>edge: M2 blocks W1 (status open)</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Web presence · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

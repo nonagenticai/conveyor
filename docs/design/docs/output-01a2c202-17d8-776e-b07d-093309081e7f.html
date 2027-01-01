@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — Content creation · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="d1675eeec2d22936ad080394832623777b8a955ddb1f7f601cdef54ff8e04434" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-2b70-72b8-b1f0-29990db88104" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>d1675eeec2d22936ad080394832623777b8a955ddb1f7f601cdef54ff8e04434</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-2b70-72b8-b1f0-29990db88104</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>User stories — M5A Content creation</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The programme manager</strong> — reads the project's gate and acceptance manifest and tracks the record against the snapshot.</li>
+<li><strong>The delivery team</strong> — delivers the project's WBS work packages and deliverables.</li>
+<li><strong>The project owner</strong> — decides the project's gate and closure.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the delivery team, I want M5A — architecture contract and scope baseline, so that text, stills and audio content is authored through governed produce actions with review gates.</li>
+<li>As the delivery team, I want M5A — Content creation: declared outputs and accepted evidence, so that text, stills and audio content is authored through governed produce actions with review gates.</li>
+<li>As the delivery team, I want M5A — Video/render deferred (CON-01), so that text, stills and audio content is authored through governed produce actions with review gates.</li>
+<li>As the delivery team, I want M5A — Every model call ledgered and budgeted (RQ-08), so that text, stills and audio content is authored through governed produce actions with review gates.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li><code>M5A-project</code>: M5A's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green.</li>
+<li><code>M5A-brief</code>: docs/plans/merqi/M0/briefs/M5A-content-creation.md carries its Gherkin acceptance scenarios and Verify lines.</li>
+<li><code>M5A.1</code>: the still-image action is registered: crates/actions/tests/registry.rs (produce.still in the registry with a schema and declared effect).</li>
+<li><code>M5A.2</code>: a text/document production procedure runs end to end: crates/produce/tests/ (every phase resolves to a registered action and the run stores its documents).</li>
+<li><code>M5A.3</code>: the audio path produces its asset: docs/plans/merqi/M5A/acceptance/audio.md.</li>
+<li><code>M5A.4</code>: the orchestrator's production procedures are database-resident: docs/plans/merqi/M5A/procedure-conversion.md.</li>
+<li><code>M5A.5</code>: paid generation respects the programme budget: docs/plans/merqi/M5A/acceptance/budget.md.</li>
+<li><code>M5A-MVDOC2</code>: merqi #3346: the M5A.3-.5, M5B and M5C verify documents exist, are grounded and mark live clauses live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2.</li>
+<li><code>M5A-baseline</code>: the scope baseline is approved; the close gate reads the approved row.</li>
+<li><code>M5A-contract</code>: a live board-approved delivery contract exists.</li>
+<li><code>M5A-review</code>: the Phase-G review cites a published standing delegation.</li>
+<li><code>M5A-waivers</code>: no active waiver is expired or owned by its reviewer.</li>
+<li><code>M5A-pi-cadence</code>: the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><code>M5A-wsjf</code>: every WBS deliverable of the project carries the four typed WSJF inputs.</li>
+<li><code>M5A-demo-credits</code>: every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><code>M5A-product</code>: no open P0 product finding remains for the project.</li>
+<li><code>M5A-artefact-standard</code>: every mandatory standard artefact this project owns is evidenced.</li>
+<li><code>M5A-rework</code>: no unresolved P0/P1 rework package remains for the project.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project M5A</code> runs <code>acceptance/programme/M5A.toml</code> (18 checks: M5A-project, M5A-brief, M5A.1, M5A.2, M5A.3, M5A.4, M5A.5, M5A-MVDOC2, M5A-baseline, M5A-contract, M5A-review, M5A-waivers, M5A-pi-cadence, M5A-wsjf, M5A-demo-credits, M5A-product, M5A-artefact-standard, M5A-rework).</li>
+<li><code>M5A-brief</code>: docs/plans/merqi/M0/briefs/M5A-content-creation.md carries its Gherkin acceptance scenarios and Verify lines</li>
+<li><code>M5A.1</code>: the still-image action is registered: crates/actions/tests/registry.rs (produce.still in the registry with a schema and declared effect)</li>
+<li><code>M5A.2</code>: a text/document production procedure runs end to end: crates/produce/tests/ (every phase resolves to a registered action and the run stores its documents)</li>
+<li><code>M5A.3</code>: the audio path produces its asset: docs/plans/merqi/M5A/acceptance/audio.md</li>
+<li><code>M5A.4</code>: the orchestrator's production procedures are database-resident: docs/plans/merqi/M5A/procedure-conversion.md</li>
+<li><code>M5A.5</code>: paid generation respects the programme budget: docs/plans/merqi/M5A/acceptance/budget.md</li>
+<li><code>M5A-MVDOC2</code>: merqi #3346: the M5A.3-.5, M5B and M5C verify documents exist, are grounded and mark live clauses live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Content creation · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
