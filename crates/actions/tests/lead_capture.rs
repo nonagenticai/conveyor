@@ -197,6 +197,28 @@ async fn one_request_makes_one_card_and_a_repeat_returns_the_same_outcome() {
     assert_eq!(total_cards, 1, "still exactly one lead card");
 }
 
+/// A lead card carries what the website captured, without anybody typing it in afterwards.
+///
+/// @verify=WEBSITEPROSPECTS.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_captured_lead_records_its_source_email_and_company_name() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let mut sent = enquiry("ada@analytical.example", "website-contact-form", "A pilot");
+    sent["name"] = json!("Ada");
+    sent["meta"] = json!({"company_name": "Analytical Engines"});
+    let captured = capture(&pg, &seeded, sent).await;
+    let card = lead_card(&pg, &captured.body).await;
+
+    let read = call_as(&pg, &seeded, "cards.get", "user", json!({"id": card}))
+        .await
+        .unwrap_or_else(|error| panic!("cards.get: {} — {}", error.code, error.detail));
+    let meta = &output(&read)["card"]["meta"];
+    assert_eq!(meta["source"], json!("website-contact-form"), "{meta}");
+    assert_eq!(meta["address"], json!("ada@analytical.example"), "{meta}");
+    assert_eq!(meta["company_name"], json!("Analytical Engines"), "{meta}");
+}
+
 /// Count one tenant's rows in a table.
 pub async fn total(pg: &support::Pg, seeded: &support::Seeded, table: &str) -> i64 {
     let sql = format!("SELECT count(*)::bigint FROM {table} WHERE tenant_id = $1");
@@ -666,7 +688,30 @@ async fn an_oversized_message_is_refused_and_not_stored() {
 async fn a_released_enquiry_becomes_a_lead_once() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    let id = one_held(&pg, &seeded, "a real question").await;
+    set_limits(&pg, &seeded, json!({"per_source_daily": 1})).await;
+    capture(&pg, &seeded, enquiry("first@example.com", "site", "first")).await;
+    let sent = json!({
+        "address": "second@example.com",
+        "source": "site",
+        "name": "Second",
+        "message": "a real question",
+        "site": "example-site",
+        "locale": "en",
+        "utm": {"utm_campaign": "spring"},
+        "consent_to_contact": true,
+        "meta": {"phone": "100", "company": "Example Ltd"},
+    });
+    let held = capture(&pg, &seeded, sent.clone()).await;
+    let id = held_id(&pg, &held).await;
+    // It waited three hours, so the time of the release cannot pass for the time of receipt.
+    let received: chrono::DateTime<chrono::Utc> = sqlx::query_scalar(
+        "UPDATE lead_held_enquiry SET created_at = created_at - interval '3 hours'
+          WHERE id = $1 RETURNING created_at",
+    )
+    .bind(Uuid::parse_str(&id).expect("uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("age the held enquiry");
 
     // An agent on the ordinary lane is refused before the handler; an unattended run, which the
     // engine lets through, is refused by the handler itself.
@@ -697,15 +742,28 @@ async fn a_released_enquiry_becomes_a_lead_once() {
     assert_eq!(total(&pg, &seeded, "card").await, 2, "released once");
 
     let card_id = Uuid::parse_str(released["card_id"].as_str().expect("card id")).expect("uuid");
-    let (description, meta): (String, Value) =
-        sqlx::query_as("SELECT description, meta FROM card WHERE id = $1")
+    let (name, description, meta): (String, String, Value) =
+        sqlx::query_as("SELECT name, description, meta FROM card WHERE id = $1")
             .bind(card_id)
             .fetch_one(&pg.super_pool)
             .await
             .expect("the released lead");
-    assert_eq!(description, "a real question");
-    assert_eq!(meta["address"], json!("second@example.com"));
-    assert!(meta["received_at"].is_string(), "{meta}");
+    assert_eq!(json!(name), sent["name"]);
+    assert_eq!(json!(description), sent["message"]);
+    for field in [
+        "address",
+        "source",
+        "site",
+        "locale",
+        "utm",
+        "consent_to_contact",
+    ] {
+        assert_eq!(meta[field], sent[field], "{field}: {meta}");
+    }
+    for field in ["phone", "company"] {
+        assert_eq!(meta[field], sent["meta"][field], "{field}: {meta}");
+    }
+    assert_eq!(meta["received_at"], json!(received), "the time of receipt");
     let events: i64 = sqlx::query_scalar(
         "SELECT count(*)::bigint FROM event WHERE aggregate_id = $1 AND type = 'card.created'",
     )
@@ -968,6 +1026,23 @@ async fn a_wrong_limit_is_refused_when_it_is_saved() {
         )
         .await
     };
+    // What the tenant's row holds: its settings and how often it was written.
+    let stored = async || -> (Value, i64) {
+        sqlx::query_as("SELECT settings, version FROM tenant WHERE id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("tenant settings")
+    };
+    save(json!({"per_source_daily": 200}))
+        .await
+        .expect("a first right limit");
+    let before = stored().await;
+    assert_eq!(
+        before.0["lead_intake"],
+        json!({"per_source_daily": 200}),
+        "the right limit is stored"
+    );
     for (intake, field) in [
         (
             json!({"per_source_daily": 0}),
@@ -986,10 +1061,15 @@ async fn a_wrong_limit_is_refused_when_it_is_saved() {
             "settings.lead_intake.per_sauce_daily",
         ),
         (json!(5), "settings.lead_intake"),
+        (
+            json!({"per_source_daily": 150, "per_address_daily": 0}),
+            "settings.lead_intake.per_address_daily",
+        ),
     ] {
         let error = save(intake).await.expect_err("a wrong limit is not stored");
         assert_eq!(error.status, 422);
         assert_eq!(error.errors[0].field, field);
+        assert_eq!(stored().await, before, "{field}: nothing is stored");
     }
     save(json!({"per_source_daily": 300}))
         .await

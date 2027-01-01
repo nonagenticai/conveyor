@@ -75,6 +75,9 @@ jobs:
       # refused.
       CONVEYOR_DEPLOYED_DIGEST: sha256:serving
       CONVEYOR_PROBE_ALLOW_LOOPBACK: "1"
+      # Held enquiries are deleted after 90 days only when this is on. The Sales spec ages one to 61
+      # days and reads the deletion date the server then gives (LEADRET.7); the default is off.
+      CONVEYOR_LEAD_RETENTION_APPLY: "1"
       # The sealed-secret store's test KEK: settings-services writes a provider credential and the
       # sealed store requires it. A fixed test double, like GITHUB_READ_TOKEN — never a deployment
       # secret. base64("0123456789abcdef0123456789abcdef") — 32 bytes, the required length.

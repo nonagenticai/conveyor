@@ -478,6 +478,47 @@ async fn crml_1_cross_tenant_link_is_refused() {
     .await
     .expect_err("tenant B cannot link tenant A's cards");
     assert_eq!(error.status, 404, "{error:?}");
+
+    // Alice's own lead passes the lead check, so what refuses here is the check of the target:
+    // Bob's company and Bob's contact exist, but not in her tenant.
+    let (board_b, intake_b) = crm_board(&running, BOB).await;
+    for (action, field, name) in [
+        ("company.create", "company_id", "company"),
+        ("contact.create", "contact_id", "contact"),
+    ] {
+        let (status, foreign) = call(
+            &running,
+            action,
+            BOB,
+            json!({
+                "name": "Bob's record",
+                "owner_id": b.user_id,
+                "board_id": board_b,
+                "list_id": intake_b
+            }),
+        )
+        .await;
+        assert_eq!(status, 201, "{foreign}");
+        let (status, refused) = link_lead(
+            &running,
+            &lead_card_a,
+            json!({field: text(output(&foreign), "id")}),
+        )
+        .await;
+        assert_eq!(status, 404, "{refused}");
+        let detail = refused["detail"].as_str().expect("detail");
+        assert!(detail.contains(&format!("such {name}")), "{refused}");
+    }
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM lead_link")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count every lead link");
+    assert_eq!(rows, 0, "no tenant has a cross-tenant link");
+
+    // The same lead links to a company of its own tenant.
+    let (status, own) =
+        link_lead(&running, &lead_card_a, json!({"company_id": company_id_a})).await;
+    assert_eq!(status, 201, "{own}");
 }
 
 /// @verify=CRML.2
