@@ -79,7 +79,7 @@ async fn fixture() -> Fixture {
     let tenant = seeded.tenant;
 
     let capability: Uuid = sqlx::query_scalar(
-        "INSERT INTO capability (tenant_id, code, label) VALUES ($1, 'delivery', 'Delivery')
+        "INSERT INTO capability (tenant_id, code, label, status) VALUES ($1, 'delivery', 'Delivery', 'active')
          RETURNING id",
     )
     .bind(seeded.tenant_id)
