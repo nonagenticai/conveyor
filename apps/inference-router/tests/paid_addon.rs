@@ -2786,7 +2786,6 @@ async fn ask_ten_tokens(
 /// reserve shortens it.
 #[tokio::test]
 async fn an_abandoned_call_lives_from_its_reserve() {
-    /// Answers a paid reserve after a second and a half.
     let licences = two_licences().await;
     let mut fleet = Fleet::start().await;
     fleet.large = start_late_provider(Duration::from_secs(60), true).await;
