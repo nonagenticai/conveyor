@@ -36,7 +36,11 @@
 #   registrations are the checked-in seed/agent_operated_accounts.json and any migration
 #   registration file; with an empty registration list a record's human row is unknown. The
 #   cases are the engine test's own (crates/actions/tests/fixtures/closure_decision_cases.json).
-#   (@verify=PERSON.7, conveyor#4616)
+#
+# @verify=PERSON.7 (conveyor#4616) the closure gate reports the decider's kind: of closures that
+#   differ only in the account that decided, G6 passes the person's and FAILs the agent's, the
+#   service's and the one of an account the record does not know, and its detail names that kind.
+#   The NINEGATE.7 run judges these cases, so it prints this id too.
 #
 # Offline: builds temporary snapshots, manifests, receipts and a pin; runs the real evaluator,
 # which runs the real checkers; `gh` is a stub that serves the published live proof. No network, no database, no compile. Each scenario prints one
@@ -926,6 +930,30 @@ def record_closure(fixture: dict, case: dict, accounts: dict[str, dict | None], 
     write_json(path, work)
 
 
+def report_person_7(judged: list[tuple[dict, str, dict]]) -> None:
+    """Closures alike in everything but the account that decided: one approval, labelled human."""
+    alike = {"required": 1, "status": "approved", "event": None}
+    seen: dict[str, dict] = {}
+    for case, kind, g6 in judged:
+        decisions = [{key: value for key, value in item.items() if key != "account"} for item in case["decisions"]]
+        if {key: case[key] for key in alike} == alike and decisions == [
+            {"label": "human", "decision": "approve", "delegation": False}
+        ]:
+            seen[kind] = g6
+    for kind, reported in (("human", ""), ("agent", "human by agent account"),
+                           ("service", "human by service account"), ("unknown", "human by an unknown account")):
+        g6 = seen.get(kind)
+        if g6 is None:
+            fail(f"PERSON.7 no closure decided by the {kind} account was judged")
+        elif not reported:
+            if g6.get("verdict") != "PASS":
+                fail(f"PERSON.7 a person's decision: G6 is {g6.get('verdict')}, expected PASS: {g6.get('detail')}")
+        elif g6.get("verdict") != "FAIL":
+            fail(f"PERSON.7 the {kind} account's decision: G6 is {g6.get('verdict')}, expected FAIL: {g6.get('detail')}")
+        elif "0 of 1 approvals by a person" not in str(g6.get("detail")) or reported not in str(g6.get("detail")):
+            fail(f"PERSON.7 the {kind} account's decision: the G6 detail does not name its kind: {g6.get('detail')!r}")
+
+
 def scenario_7() -> None:
     # The engine's test reads the same file (crates/actions/tests/person_decides.rs).
     shared = ROOT / "crates" / "actions" / "tests" / "fixtures" / "closure_decision_cases.json"
@@ -937,14 +965,18 @@ def scenario_7() -> None:
     person = {"required": 1, "status": "approved", "event": None, "closes": False, "evaluator": "approvals by a person",
               "decisions": [{"account": "human", "label": "human", "decision": "approve", "delegation": False}]}
     runs.append(({**person, "case": "an account the record does not know"}, {"human": None}, ""))
+    judged: list[tuple[dict, str, dict]] = []
     for case, accounts, agent_id in runs:
         with tempfile.TemporaryDirectory(prefix="nine-gate-7-") as tmp:
             fixture = build(pathlib.Path(tmp), "green")
             record_closure(fixture, case, accounts, agent_id)
             doc = parse_doc(run_eval(fixture))
             if doc is None:
+                fail(f"PERSON.7 the evaluator gave no verdict for {case['case']}")
                 return
             g6 = gate(doc, "G6")
+            account = case["decisions"][0]["account"]
+            judged.append((case, "unknown" if accounts.get(account, {}) is None else account, g6))
             if case["closes"]:
                 if g6.get("verdict") != "PASS":
                     fail(f"NINEGATE.7 {case['case']}: G6 is {g6.get('verdict')}, expected PASS: {g6.get('detail')}")
@@ -955,9 +987,11 @@ def scenario_7() -> None:
                 and "approvals by a person" not in str(g6.get("detail"))
             ):
                 fail(f"NINEGATE.7 {case['case']}: the G6 detail does not say why: {g6.get('detail')!r}")
+    report_person_7(judged)
     if FAILURES:
         return
     ok("NINEGATE.7", f"G6 passes closures decided by a person's account and refuses the registered machine accounts across {len(runs)} cases, answering the engine's refused reasons")
+    ok("PERSON.7", "G6 passes the closure a person's account decided and, where only the account differs, fails an agent's, a service's and an unknown one, naming its kind")
 
 
 SCENARIOS = {
