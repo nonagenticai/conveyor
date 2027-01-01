@@ -17,20 +17,25 @@ it is marked as a name and refers to the accepted trial on the real public pack:
 SHA-256 of the manifest of that pack. One refused line makes the whole list unusable, and the
 message has the line number and the reason, never the text.
 
-Names are compared in Unicode NFC and in lower case, as whole words: a letter or digit next to the
+Names are compared in lower case and without accents, as whole words: a letter or digit next to the
 name makes it another word, except a possessive `s`. Between the words of a name, and between the
-digits of a number, there may be space, `.`, `_`, `-` or nothing. So `Word's`, `word-`, `word_` and
-`WORD.` are found, also in keys and file names.
+digits of a number, there may be space, a line end, `.`, `_`, `+`, a dash or nothing. So `Word's`,
+`word-`, `word_` and `WORD.` are found, also in keys and file names.
+
+`find_all` is the whole search. It reads a text as it stands and as a reader of a page sees it: see
+`readings`.
 """
 
 from __future__ import annotations
 
 import dataclasses
 import hmac
+import html
 import json
 import re
 import unicodedata
-from collections.abc import Iterator
+import urllib.parse
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 PATTERNS = Path(__file__).with_name("public-text-patterns.json")
@@ -39,13 +44,78 @@ SALT = re.compile(r"# salt: ((?:[0-9a-f]{2}){16,})")
 MARKED = re.compile(r"name: (?P<name>.+?)(?: \| trial: [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9a-f]{64})?")
 LOOSE_WORD = "a name of one word is written as `name: <word> | trial: <date> <pack checksum>`"
 SHORT_NUMBER = "a number has six digits or more"
-JOINT = r"[\s._-]*"
+JOINT = r"[\s._+\u2010-\u2015-]*"
 NOT_NEXT = re.compile(r"[^\W_s]|s[^\W_]")
 NOT_BEFORE = re.compile(r"[^\W_]")
 
 
+# Characters that a reader does not see: soft hyphens, zero-width marks, direction marks, variants.
+UNSEEN = re.compile(
+    "[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e"
+    "\u2060-\u206f\ufe00-\ufe0f\ufeff\U000e0000-\U000e0fff]"
+)
+ESCAPED = re.compile(r"\\(?:u((?![dD][89a-fA-F])[0-9a-fA-F]{4})|[nrt])")
+TAG = re.compile(r"<[^<>]{0,2000}>")
+NOT_ASCII = re.compile(r"[^\x00-\x7f]")
+ONE_LETTER = {
+    "ß": "ss",
+    "æ": "ae",
+    "œ": "oe",
+    "ø": "o",
+    "ł": "l",
+    "đ": "d",
+    "ð": "d",
+    "\u0131": "i",
+}
+
+
 def normal(text: str) -> str:
+    """The form in which an entry of the list is kept and has its checksum."""
     return (text if text.isascii() else unicodedata.normalize("NFC", text)).lower()
+
+
+def folded(text: str) -> str:
+    """The form in which names are compared: lower case, and no accents."""
+    text = text.lower()
+    if text.isascii():
+        return text
+    return NOT_ASCII.sub(
+        lambda m: "" if unicodedata.category(m[0]) == "Mn" else ONE_LETTER.get(m[0], m[0]),
+        unicodedata.normalize("NFKD", text),
+    )
+
+
+def decoded(text: str) -> str:
+    """The text without any encoding, also when it was encoded more than once."""
+    while True:
+        plain = html.unescape(text) if "&" in text else text
+        plain = urllib.parse.unquote(plain) if "%" in plain else plain
+        if "\\" in plain:
+            plain = ESCAPED.sub(lambda m: chr(int(m[1], 16)) if m[1] else " ", plain)
+        plain = plain if plain.isascii() else UNSEEN.sub("", plain)
+        if plain == text:
+            return text
+        text = plain
+
+
+def readings(text: str) -> tuple[set[str], set[str]]:
+    """The ways to read a text, and more of them in which only names are searched.
+
+    Every space and line end is one space. The further readings leave a tag out without a space, so
+    that a name with a tag inside a word is found; they also join the cells of a table, which would
+    make telephone numbers that are not there.
+    """
+    plain = decoded(text)
+    forms, joined = {text, plain}, set()
+    for form in (text, plain):
+        if "<" in form:
+            forms.add(decoded(TAG.sub(" ", form)))
+            joined.add(decoded(TAG.sub("", form)))
+
+    def one_line(texts: set[str]) -> set[str]:
+        return {re.sub(r"\s+", " ", form) for form in texts}
+
+    return one_line(forms), one_line(joined) - one_line(forms)
 
 
 def counted(
@@ -159,7 +229,9 @@ class Names:
     """The search for the entries of a list."""
 
     def __init__(self, listed: NameList) -> None:
-        self.entries = [(number, re.compile(self.regex(entry))) for number, entry in listed.entries]
+        self.entries = [
+            (number, re.compile(self.regex(folded(entry)))) for number, entry in listed.entries
+        ]
         self.any = re.compile("|".join(regex.pattern for _, regex in self.entries) or r"(?!)")
 
     @staticmethod
@@ -168,13 +240,20 @@ class Names:
         return JOINT.join(map(re.escape, parts))
 
     def find(self, text: str) -> Iterator[tuple[int, re.Match[str]]]:
-        """Each (line number of the entry, match) in the normal form of the text."""
-        text = normal(text)
+        """Each (line number of the entry, match) in the text without accents."""
+        text = folded(text)
         if not self.any.search(text):
             return
         for number, regex in self.entries:
             for match in counted(regex, text, NOT_BEFORE, NOT_NEXT):
                 yield number, match
+
+
+def find_all(text: str, patterns: Iterable[Pattern], names: Names) -> set[tuple[str, str]]:
+    """Each (kind, exact match) in a text, in any of its readings."""
+    forms, joined = readings(text)
+    found = {(p.kind, hit) for p in patterns for form in forms for hit in p.find(form)}
+    return found | {(NAME, m.group()) for form in forms | joined for _, m in names.find(form)}
 
 
 def form(match: re.Match[str]) -> str:
