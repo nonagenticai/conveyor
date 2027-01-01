@@ -83,6 +83,20 @@ pub fn card_error(error: store::CardStoreError, action: &str) -> ActionError {
     }
 }
 
+/// Record who started a run that a process, a workflow or the GTM engine just made: the account
+/// that called, and never the account a service acts for (conveyor#4717).
+pub(crate) async fn record_starter_tx(
+    tx: &mut sqlx::PgConnection,
+    ctx: &HandlerCtx,
+    run_id: uuid::Uuid,
+    action: &str,
+) -> Result<(), ActionError> {
+    let account = (ctx.actor_kind != "service" && !ctx.actor_id.is_nil()).then_some(ctx.actor_id);
+    store::run::record_run_starter_tx(&mut *tx, ctx.tenant, run_id, account)
+        .await
+        .map_err(|error| run_error(error, action))
+}
+
 /// [`store_error`] for the run queries.
 ///
 /// A transition the domain refuses is a `409`: the state moved underneath the caller, and
