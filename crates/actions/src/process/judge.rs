@@ -419,6 +419,101 @@ pub fn checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
     }
 }
 
+/// Whether `name` is an action that only reads.
+///
+/// A name the registry does not know is not one: the rerun must be safe, and an unknown tool
+/// cannot be shown to be.
+fn only_reads(name: &str) -> bool {
+    crate::registry::registry()
+        .get(name)
+        .is_some_and(|spec| spec.effect == crate::spec::Effect::Read)
+}
+
+/// Whether an `agent.run` output records a call that may have changed something.
+fn agent_wrote(calls: &[Value]) -> bool {
+    calls.iter().any(|call| {
+        let refused = call.get("is_error").and_then(Value::as_bool) == Some(true);
+        let reads = call
+            .get("name")
+            .and_then(Value::as_str)
+            .is_some_and(only_reads);
+        !refused && !reads
+    })
+}
+
+/// Whether the calls an attempt recorded, over all its passes, may have changed something.
+///
+/// A brokered call always counts: its effect is data on the tool, not in this registry.
+pub fn attempt_wrote(calls: &[conveyor_store::actions::AttemptToolCall]) -> bool {
+    calls
+        .iter()
+        .any(|call| call.brokered || !only_reads(&call.name))
+}
+
+/// The accept of a step that is not rejected only because it already wrote something (#4594).
+///
+/// `cause` is why it would have been rejected. `raw.rejection_withheld` is on no other verdict, so
+/// these steps can be searched for. There is no score: the step did not pass the rule in full.
+pub fn withheld_rejection(rule: CheckerRule, cause: &str) -> Verdict {
+    Verdict {
+        accepted: true,
+        score: None,
+        reason: format!(
+            "accepted only because the step already wrote something; the rejection was withheld: \
+             {cause}"
+        ),
+        raw: json!({"rule": rule.as_str(), "accepted": true, "rejection_withheld": cause}),
+    }
+}
+
+/// The checker's verdict on an `agent.run` step (#4594).
+///
+/// The step's output document always carries `turns` and `tool_calls`, so `non_empty` on the
+/// document can never reject. Both rules read the agent's answer instead and reject a blank one.
+/// `tools_accepted` also rejects an answer given after the last tool call was refused or failed;
+/// an earlier error the agent recovered from does not count.
+///
+/// A reject reruns the whole step, so a step that already wrote is never rejected here: its
+/// rerun would repeat the write, or be refused for it and lose the work that did succeed. It is
+/// accepted with [`withheld_rejection`]. The output lists the agent's last pass only, so the
+/// executor also asks [`attempt_wrote`].
+pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
+    let verdict = checker_verdict(rule, output);
+    if rule == CheckerRule::Always || !verdict.accepted {
+        return verdict;
+    }
+    let calls = output
+        .get("tool_calls")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let blank = output
+        .get("output")
+        .and_then(Value::as_str)
+        .is_none_or(|answer| answer.trim().is_empty());
+    let stopped_on = calls.last().filter(|call| {
+        rule == CheckerRule::ToolsAccepted
+            && call.get("is_error").and_then(Value::as_bool) == Some(true)
+    });
+    let reason = match stopped_on {
+        _ if blank => "the agent gave no answer".to_owned(),
+        Some(call) => format!(
+            "the agent stopped after its call to `{}` was refused or failed",
+            call.get("name").and_then(Value::as_str).unwrap_or("a tool")
+        ),
+        None => return verdict,
+    };
+    if agent_wrote(calls) {
+        return withheld_rejection(rule, &reason);
+    }
+    Verdict {
+        accepted: false,
+        score: Some(0.0),
+        raw: json!({"rule": rule.as_str(), "accepted": false, "detail": reason}),
+        reason,
+    }
+}
+
 /// The verdict an action-backed judge's answer document carries (§B08.8).
 ///
 /// The action answers `{"accepted": bool, "detail": …}`. A document without a readable `accepted`
