@@ -1405,14 +1405,14 @@ async fn a_review_outcome_records_the_registered_kind_of_its_decider() {
 
 /// An outcome that only a person may record is refused to an agent as exactly that, and an outcome
 /// about a card that is not there as a missing one. Neither is an internal error and neither leaves
-/// a gate or a decision.
+/// a gate, a decision or the action's own refusal row.
 async fn a_refused_review_outcome_names_its_reason(action: &str, input: Value) {
     let (pg, running, seeded) = fixture().await;
     grant_agents(&pg, &seeded, &[action]).await;
     let stored = || {
         sqlx::query_as::<_, (i64, i64, i64)>(
             "SELECT (SELECT count(*) FROM approval), (SELECT count(*) FROM approval_decision),
-                    (SELECT count(*) FROM gate_refusal)",
+                    (SELECT count(*) FROM gate_refusal WHERE reason = 'read')",
         )
         .fetch_one(&pg.super_pool)
     };
