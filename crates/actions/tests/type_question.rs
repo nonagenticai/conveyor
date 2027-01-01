@@ -190,6 +190,87 @@ impl Trial {
         .await
     }
 
+    /// A project as older ones are: its first run failed and it has no type. Returns the project,
+    /// its start card and that run.
+    async fn failed_without_a_type(&self, title: &str) -> (String, Uuid, Uuid) {
+        let (status, created) = self
+            .call(
+                "projects.create",
+                ALICE,
+                json!({"title": title, "project_type_code": "delivery"}),
+            )
+            .await;
+        assert_eq!(status, 201, "{created}");
+        let project = id(&created);
+        let (run, card): (Uuid, Uuid) = sqlx::query_as(
+            "UPDATE run SET status = 'failed', finished_at = now()
+              WHERE project_id = $1::uuid RETURNING id, card_id",
+        )
+        .bind(&project)
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("its one run fails");
+        sqlx::query(
+            "UPDATE project
+                SET project_type_code = NULL,
+                    meta = meta - 'start_state' - 'start_reason' - 'start_detail'
+              WHERE id = $1::uuid",
+        )
+        .bind(&project)
+        .execute(&self.pg.super_pool)
+        .await
+        .expect("it has no type");
+        (project, card, run)
+    }
+
+    /// The coach's open case about a failed run that may be tried again.
+    async fn coach_case(&self, card: Uuid, run: Uuid) -> Uuid {
+        sqlx::query_scalar(
+            "INSERT INTO coach_interruption
+                 (tenant_id, coach_card_id, interrupted_card_id, failed_run_id, signature,
+                  triage_class, confidence, narrative, window_ends_at)
+             VALUES ($1, $2, $2, $3, 'the start failed', 'transient', 0.9, 'It may be tried again.',
+                     now() + interval '1 day')
+             RETURNING id",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(card)
+        .bind(run)
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("open the case")
+    }
+
+    /// The coach's own computed step applies its remedy.
+    async fn coach_remedies(&self, case: Uuid) -> Value {
+        let outcome = conveyor_actions::invoke::invoke(
+            &self.pg.runtime,
+            conveyor_actions::registry(),
+            self.seeded.tenant,
+            conveyor_actions::InvokeRequest {
+                credential_alias: None,
+                action: "coach.remedy".to_owned(),
+                input: json!({"interruption_id": case}),
+                precondition: None,
+                idempotency_key: None,
+                approval_id: None,
+                actor_id: Uuid::nil(),
+                actor_kind: "service".to_owned(),
+                role: conveyor_auth::Role::KataExecutor,
+                policy: Default::default(),
+                authority: conveyor_actions::Authority::Internal,
+                request_id: None,
+                trace_id: None,
+                depth: 0,
+                app_key: "conveyor-test".to_owned(),
+                usage: None,
+            },
+        )
+        .await
+        .expect("the remedy is applied");
+        outcome.body["output"].clone()
+    }
+
     async fn request(&self, external_ref: &str, objective: &str) -> Value {
         let (status, request) = self
             .call(
@@ -997,6 +1078,116 @@ async fn a_project_without_a_start_card_says_it_did_not_start() {
     assert!(told.contains("not started, because its start card is missing"));
     assert_eq!(trial.start_cards(&project).await, 0, "no card is made");
     assert_eq!(trial.runs(&project).await, 0);
+
+    // An explicit start says the same, and what a person can do about it works.
+    let (status, refused) = trial
+        .call("projects.execute", ALICE, json!({"project_id": project}))
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "start_card_missing", "{refused}");
+    assert_eq!(refused["detail"].as_str(), Some(told), "{refused}");
+    assert!(
+        told.contains("add a card of the type \"Project start request analysis\""),
+        "{told}"
+    );
+    let (board, lane): (Uuid, Uuid) = sqlx::query_as(
+        "SELECT b.id, l.id FROM board b JOIN list l ON l.board_id = b.id
+          WHERE b.project_id = $1::uuid AND l.kind = 'intake' LIMIT 1",
+    )
+    .bind(&project)
+    .fetch_one(&trial.pg.super_pool)
+    .await
+    .expect("the board's intake");
+    let (status, card) = trial
+        .call(
+            "cards.create",
+            ALICE,
+            json!({
+                "board_id": board,
+                "list_id": lane,
+                "name": "Start",
+                "card_type_code": "project_start_request_analysis",
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    support::publish_start_process(&trial.running, ALICE).await;
+    let (status, run) = trial
+        .call("projects.execute", ALICE, json!({"project_id": project}))
+        .await;
+    assert_eq!(status, 200, "{run}");
+    assert_eq!(trial.runs(&project).await, 1);
+    trial.running.shutdown().await;
+}
+
+/// @verify=ASKTYPE.26 — every other way to start work on the start card takes the same check. The
+/// coach's retry asks nobody, so its open cases do not become a question each, and its case says
+/// why nothing started.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn no_way_to_start_passes_over_a_missing_type() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    support::publish_start_process(&trial.running, ALICE).await;
+    sqlx::query("DELETE FROM decision_policy WHERE kind = 'coach.remedy'")
+        .execute(&trial.pg.super_pool)
+        .await
+        .expect("the coach takes the remedy of its table");
+
+    // By a person: each refuses, and together they ask one question.
+    let (project, card, run) = trial.failed_without_a_type("By hand").await;
+    for (action, input) in [
+        (
+            "process_runs.start",
+            json!({"card_id": card, "process_key": "project_start_request_analysis.READY"}),
+        ),
+        ("runs.regenerate", json!({"run_id": run})),
+        ("runs.create", json!({"card_id": card})),
+    ] {
+        let (status, refused) = trial.call(action, ALICE, input).await;
+        assert_eq!(status, 409, "{action}: {refused}");
+        assert_eq!(
+            refused["type"], "project_type_required",
+            "{action}: {refused}"
+        );
+        assert_eq!(trial.runs(&project).await, 1, "{action} started a run");
+        assert_eq!(trial.only_question(&project).await.status, "pending");
+    }
+
+    // By the coach, for two old projects: nothing starts, nobody is asked, the case says why.
+    for title in ["Old one", "Old two"] {
+        let (project, card, run) = trial.failed_without_a_type(title).await;
+        let case = trial.coach_case(card, run).await;
+        let remedied = trial.coach_remedies(case).await;
+        assert_eq!(remedied["remedy_class"], "retry", "{remedied}");
+        assert_eq!(trial.runs(&project).await, 1, "the retry started a run");
+        assert!(trial.questions(&project).await.is_empty(), "it asked");
+        let (status, page) = trial.call("coach.list", ALICE, json!({})).await;
+        assert_eq!(status, 200, "{page}");
+        let shown = page["items"]
+            .as_array()
+            .expect("the cases")
+            .iter()
+            .find(|item| item["id"] == case.to_string())
+            .expect("the case is listed");
+        let effect = &shown["remedy"]["detail"]["effect"];
+        assert_eq!(effect["waits_for"], "project_type_required", "{shown}");
+        let why = effect["reason"].as_str().expect("a reason");
+        assert!(why.contains("Choose its type"), "{why}");
+        assert_eq!(
+            trial.project(&project).await["meta"]["start_detail"],
+            why,
+            "the project says the same"
+        );
+
+        // The type is all it waits for.
+        let (status, typed) = trial.set_type(&project, "delivery").await;
+        assert_eq!(status, 200, "{typed}");
+        assert_eq!(
+            trial.runs(&project).await,
+            2,
+            "the project did not continue"
+        );
+    }
     trial.running.shutdown().await;
 }
 
