@@ -271,6 +271,13 @@ pub fn verdict(directed_delta: f64, threshold: f64) -> Verdict {
     }
 }
 
+/// Whether an improvement is larger than the noise band recorded before the change. A movement
+/// of exactly the band is still noise, as in [`crate::eval::means_within_noise`]; the small
+/// margin absorbs the rounding of a difference of two means.
+pub fn clears_noise_band(directed_delta: f64, noise_band: f64) -> bool {
+    directed_delta - noise_band > 1e-9
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -321,5 +328,14 @@ mod tests {
         );
         assert_eq!(verdict(-0.11, 0.1), Verdict::Regressed);
         assert_eq!(verdict(-0.01, 0.0), Verdict::Regressed);
+    }
+    #[test]
+    fn only_a_movement_beyond_the_band_clears_it() {
+        assert!(clears_noise_band(0.5, 0.25));
+        assert!(!clears_noise_band(0.2, 0.25));
+        assert!(!clears_noise_band(0.8 - 0.7, 0.1), "the band itself");
+        assert!(!clears_noise_band(-0.5, 0.25));
+        assert!(clears_noise_band(0.01, 0.0));
+        assert!(!clears_noise_band(f64::NAN, 0.25));
     }
 }

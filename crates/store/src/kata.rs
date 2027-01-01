@@ -221,6 +221,8 @@ pub struct Instrument {
 pub struct RunPin {
     pub version_id: Uuid,
     pub status: String,
+    /// The instrument as it stood when the run was created; `None` on a run without the record.
+    pub instrument_digest: Option<String>,
 }
 
 /// What the kata store can refuse.
@@ -602,14 +604,20 @@ pub async fn run_tx(
     tenant: TenantId,
     run_id: Uuid,
 ) -> Result<RunPin, KataStoreError> {
-    let row: Option<(Uuid, String)> =
-        sqlx::query_as("SELECT version_id, status FROM eval_run WHERE tenant_id = $1 AND id = $2")
-            .bind(tenant.as_uuid())
-            .bind(run_id)
-            .fetch_optional(&mut *conn)
-            .await?;
-    let (version_id, status) = row.ok_or(KataStoreError::RunMissing(run_id))?;
-    Ok(RunPin { version_id, status })
+    let row: Option<(Uuid, String, Option<String>)> = sqlx::query_as(
+        "SELECT version_id, status, instrument_digest
+           FROM eval_run WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let (version_id, status, instrument_digest) = row.ok_or(KataStoreError::RunMissing(run_id))?;
+    Ok(RunPin {
+        version_id,
+        status,
+        instrument_digest,
+    })
 }
 
 /// A run's graded results on the held-out split only, one pair per repetition.

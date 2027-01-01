@@ -31,7 +31,9 @@
 
 use crate::board::etag_of;
 use chrono::{DateTime, Utc};
-use conveyor_domain::kata::{Get, HELD_OUT_SPLIT, Surface, Verdict, movement, verdict};
+use conveyor_domain::kata::{
+    Get, HELD_OUT_SPLIT, Surface, Verdict, clears_noise_band, movement, verdict,
+};
 use conveyor_store as store;
 use conveyor_store::kata::{
     KataAdoptionRow, KataGetRow, KataMeasurementRow, KataRevertRow, KataRow, KataStoreError,
@@ -1639,6 +1641,10 @@ async fn kata_measure(
     .await
     .map_err(|error| kata_error(error, "kata.measure"))?;
 
+    let instrument_digest =
+        store::eval::version_digest_tx(&mut *tx, ctx.tenant, instrument.version_id)
+            .await
+            .map_err(|error| crate::eval::eval_error(error, "kata.measure"))?;
     for run_id in [input.candidate_run_id, input.baseline_run_id] {
         let run = store::kata::run_tx(&mut *tx, ctx.tenant, run_id)
             .await
@@ -1660,6 +1666,23 @@ async fn kata_measure(
                     actual: run.version_id,
                 },
                 "kata.measure",
+            ));
+        }
+        // RQ-09, AP-04: the instrument is frozen. The split lock fixes each case's side, not its
+        // content, so a run that measured other cases or another metric is refused here.
+        if run
+            .instrument_digest
+            .is_some_and(|measured| measured != instrument_digest)
+        {
+            return Err(ActionError::new(
+                409,
+                "instrument_changed",
+                format!(
+                    "kata.measure: eval version {} was edited after run {run_id} was created; \
+                     its numbers belong to another instrument, so run the baseline and the \
+                     candidate on one unchanged version",
+                    instrument.version_id
+                ),
             ));
         }
     }
@@ -2376,6 +2399,34 @@ async fn kata_adopt(
                  can be adopted — a flat, incomparable or reverted result adopts nothing"
             ),
         ));
+    }
+    // RQ-09, AP-04: the noise band recorded at open decides what counts as an improvement. A
+    // band or a movement that cannot be read clears nothing.
+    let recorded_band = kata
+        .prediction_payload
+        .as_ref()
+        .and_then(|payload| payload.get("noise_band"))
+        .filter(|band| !band.is_null());
+    if let Some(band) = recorded_band {
+        let directed_delta = measurement
+            .result
+            .get("directed_delta")
+            .and_then(Value::as_f64);
+        let clears = matches!(
+            (directed_delta, band.as_f64()),
+            (Some(delta), Some(band)) if clears_noise_band(delta, band)
+        );
+        if !clears {
+            return Err(ActionError::new(
+                409,
+                "kata_within_noise_band",
+                format!(
+                    "kata.adopt: the measured improvement ({}) does not exceed the noise band \
+                     ({band}) recorded when the kata opened; nothing is adopted",
+                    directed_delta.map_or_else(|| "unreadable".to_owned(), |d| format!("{d:+.4}"))
+                ),
+            ));
+        }
     }
     // P3: the DECISION adopts, not the caller. A gate whose approving decision was made by the
     // kata's own actor, or by a non-human principal, is refused by name. `record_decision_tx`
