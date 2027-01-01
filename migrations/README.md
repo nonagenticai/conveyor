@@ -36,6 +36,12 @@ and the rollback action both read:
   database to the matching schema generation through the gated ops path, with the restore
   recorded as the rollback evidence.
 
+**Before you start a release from before `0346`**, run `scripts/undo-0346-development-step.sql` as
+the schema owner (the command is in the file). It restores the earlier schema, or it stops with an
+error when a second attempt of a delivery is on record. That release then cannot finish such a
+project: keep the newer release, or repair forward. Nothing runs this script by itself. A release
+that is started without it still reads the first attempt only and is refused when it adds a step.
+
 The `migrate` init container also re-applies `scripts/grants-runtime.sql` after every run; a
 new table is invisible to `conveyor_runtime` until that happens, so never grant from inside a
 migration.
@@ -84,7 +90,8 @@ migration file, and records the block's files here.
 | `issue/3769-router-judge` | `0337`–`0337` | `0337_capability_agent_timeout_bound_1560.sql` (`capability_agent.timeout_secs` bound raised 1,500 s → 1,560 s, conveyor#3769 P6; renumbered from 0336) |
 | `lane/c1-delivery-charter-workspace` | `0338`–`0338` | `0338_run_started_by.sql` (`run.started_by`, the run's starter so a run-scoped delivery gate refuses their decision, conveyor#4371 Batch B finding 3; reserved above Batch A's `0333`–`0337`) |
 | `issue/4675-telegram-channel-hardening` | `0339`–`0339` | `0339_telegram_bot_identity.sql` (partial unique index enforcing one active Telegram binding per bot identity across tenants, conveyor#4675) |
-| `issue/4713-delivery-authoring` | `0346`–`0346` | `0346_development_step_per_commit.sql` (the unique key of `development_step` counts per commit for pull request and CI evidence, so a reworked change adds its own rows, conveyor#4713; `0340`–`0345` are held by open lanes) |
+| `issue/4713-delivery-authoring` | `0346`–`0346` | `0346_development_step_per_commit.sql` (a second attempt's `development_step` rows carry their commit in the step name, so a reworked change adds its own rows and the previous release never mixes two attempts; undo: `scripts/undo-0346-development-step.sql`, conveyor#4713; `0340`–`0345`, `0347` and `0348` are held by open lanes) |
 
 Merged through `0331_tranche_reopen.sql`. The latest migration is `0346_development_step_per_commit.sql`;
-the next free number is `0347`.
+the next free number is `0347`. Open lanes that are not in the table hold `0348` and may hold `0347`: take
+`0349` after a look at the other branches.

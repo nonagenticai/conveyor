@@ -1520,7 +1520,7 @@ pub async fn snapshot_tx(
                     d.status, d.gate_set, d.acceptance_command, d.version,
                     d.created_at, d.updated_at,
                     COALESCE((SELECT jsonb_agg(jsonb_build_object(
-                         'step', s.step, 'evidence', s.evidence,
+                         'step', split_part(s.step, '@', 1), 'evidence', s.evidence,
                          'recorded_by', s.recorded_by, 'recorded_at', s.created_at
                        ) ORDER BY s.created_at, s.id)
                        FROM development_step s

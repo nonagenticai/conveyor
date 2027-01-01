@@ -36334,7 +36334,9 @@
           "type": "uuid",
           "nullable": false,
           "default": "app_current_tenant()",
-          "constraints": [],
+          "constraints": [
+            "unique (tenant_id, development_project_id, step)"
+          ],
           "definition": "Tenant that owns the Development step row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-delivery-data-owner",
@@ -36347,7 +36349,8 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "references development_project(id)"
+            "references development_project(id)",
+            "unique (tenant_id, development_project_id, step)"
           ],
           "definition": "Identifier of the referenced `development_project` row associated with the Development step row.",
           "glossary_term": "development_project_id",
@@ -36361,7 +36364,8 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "check: (step IN ('branch', 'pull_request', 'ci', 'merge', 'rollback_plan', 'deploy', 'live_verify', 'rollback_exercise'))"
+            "check: (step ~ '^(branch|pull_request|ci|merge|rollback_plan|deploy|live_verify|rollback_exercise)(@[0-9a-f]{7,64})?$')",
+            "unique (tenant_id, development_project_id, step)"
           ],
           "definition": "Text value Step recorded on the Development step row.",
           "glossary_term": "step",

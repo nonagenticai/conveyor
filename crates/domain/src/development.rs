@@ -170,6 +170,17 @@ fn same_commit(left: &str, right: &str) -> bool {
         .is_some_and(|(left, right)| left.eq_ignore_ascii_case(right))
 }
 
+/// The commit a pull request or CI verdict is about; no other step brings a commit of its own.
+#[must_use]
+pub fn evidence_commit(step: Step, evidence: &Value) -> Option<&str> {
+    let key = match step {
+        Step::PullRequest => "head_sha",
+        Step::Ci => "sha",
+        _ => return None,
+    };
+    evidence.get(key).and_then(Value::as_str)
+}
+
 /// Whether `evidence` may be recorded for a step that already has evidence (conveyor#4713).
 ///
 /// A reworked change is a new commit on the same pull request, so it brings its own pull request
@@ -181,21 +192,13 @@ fn same_commit(left: &str, right: &str) -> bool {
 /// - for a CI verdict on a commit that is not the pull request's current head.
 #[must_use]
 pub fn is_later_evidence(step: Step, evidence: &Value, recorded: &[(&str, &Value)]) -> bool {
-    fn commit(evidence: &Value, step: Step) -> Option<&str> {
-        let key = match step {
-            Step::PullRequest => "head_sha",
-            Step::Ci => "sha",
-            _ => return None,
-        };
-        evidence.get(key).and_then(Value::as_str)
-    }
     let of = |wanted: Step| {
         recorded
             .iter()
             .filter(move |(name, _)| *name == wanted.as_str())
-            .map(move |(_, evidence)| commit(evidence, wanted))
+            .map(move |(_, evidence)| evidence_commit(wanted, evidence))
     };
-    let Some(new) = commit(evidence, step) else {
+    let Some(new) = evidence_commit(step, evidence) else {
         return false;
     };
     if recorded

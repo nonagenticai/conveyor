@@ -21,7 +21,7 @@
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
-use conveyor_domain::development::{Step, is_later_evidence};
+use conveyor_domain::development::{Step, evidence_commit, is_later_evidence};
 use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -31,8 +31,10 @@ const PROJECT_COLUMNS: &str = "id, tenant_id, project_id, repo, lane, issue_ref,
                                gate_set, instrument_ref, acceptance_command, status, created_by, \
                                version, created_at, updated_at";
 
-const STEP_COLUMNS: &str =
-    "id, tenant_id, development_project_id, step, evidence, recorded_by, created_at";
+/// A later attempt's rows carry their commit in the stored name (`ci@<sha>`, migration 0346), which
+/// keeps the previous release from mixing two attempts. Every reader here gets the plain name.
+const STEP_COLUMNS: &str = "id, tenant_id, development_project_id, \
+                            split_part(step, '@', 1) AS step, evidence, recorded_by, created_at";
 
 const CLOSURE_COLUMNS: &str = "id, tenant_id, development_project_id, review_approval_id, \
                                merge_approval_id, deploy_approval_id, lane, pr_url, ci_run_id, \
@@ -298,7 +300,8 @@ pub async fn list_tx(
 /// The project row is locked first, so two concurrent writers cannot both see the same set of
 /// predecessors and both pass the order check. Every predecessor must already exist; a missing
 /// one is a typed refusal that names all of them, never a silent gap. A step that already has
-/// evidence gets another row only when [`is_later_evidence`] allows it; no row ever changes.
+/// evidence gets another row only when [`is_later_evidence`] allows it; no row ever changes. That
+/// row, and every row after it, is stored under the name of its attempt.
 pub async fn record_step_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -327,16 +330,23 @@ pub async fn record_step_tx(
     .bind(development_project_id)
     .fetch_all(&mut *conn)
     .await?;
+    // The commit of the latest attempt, when there is more than one.
+    let mut attempt = recorded
+        .iter()
+        .rev()
+        .find_map(|(name, _)| name.split_once('@'))
+        .map(|(_, commit)| commit.to_owned());
     let recorded: Vec<(&str, &Value)> = recorded
         .iter()
-        .map(|(name, evidence)| (name.as_str(), evidence))
+        .map(|(name, evidence)| (name.split('@').next().unwrap_or(name), evidence))
         .collect();
-    if recorded.iter().any(|(name, _)| *name == step.as_str())
-        && !is_later_evidence(step, evidence, &recorded)
-    {
-        return Err(DevelopmentStoreError::StepAlreadyRecorded(
-            step.as_str().to_owned(),
-        ));
+    if recorded.iter().any(|(name, _)| *name == step.as_str()) {
+        if !is_later_evidence(step, evidence, &recorded) {
+            return Err(DevelopmentStoreError::StepAlreadyRecorded(
+                step.as_str().to_owned(),
+            ));
+        }
+        attempt = evidence_commit(step, evidence).map(str::to_ascii_lowercase);
     }
     let missing: Vec<String> = step
         .requires()
@@ -355,6 +365,10 @@ pub async fn record_step_tx(
         });
     }
 
+    let stored = match attempt {
+        Some(commit) => format!("{}@{commit}", step.as_str()),
+        None => step.as_str().to_owned(),
+    };
     // The clock under the project's row lock, not the transaction's start: the latest row is the last
     // one written.
     let sql = format!(
@@ -366,7 +380,7 @@ pub async fn record_step_tx(
     let row: DevelopmentStepRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(development_project_id)
-        .bind(step.as_str())
+        .bind(stored)
         .bind(evidence)
         .bind(recorded_by)
         .fetch_one(&mut *conn)
@@ -393,7 +407,8 @@ pub async fn step_tx(
 ) -> Result<Option<DevelopmentStepRow>, DevelopmentStoreError> {
     let sql = format!(
         "SELECT {STEP_COLUMNS} FROM development_step
-          WHERE tenant_id = $1 AND development_project_id = $2 AND step = $3
+          WHERE tenant_id = $1 AND development_project_id = $2
+            AND split_part(step, '@', 1) = $3
           ORDER BY created_at DESC, id DESC LIMIT 1"
     );
     let row: Option<DevelopmentStepRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -413,9 +428,9 @@ pub async fn steps_tx(
 ) -> Result<Vec<DevelopmentStepRow>, DevelopmentStoreError> {
     let sql = format!(
         "SELECT {STEP_COLUMNS} FROM (
-             SELECT DISTINCT ON (step) * FROM development_step
+             SELECT DISTINCT ON (split_part(step, '@', 1)) * FROM development_step
               WHERE tenant_id = $1 AND development_project_id = $2
-              ORDER BY step, created_at DESC, id DESC
+              ORDER BY split_part(step, '@', 1), created_at DESC, id DESC
          ) latest
           ORDER BY created_at, id"
     );

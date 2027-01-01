@@ -122,7 +122,7 @@ which the decision writer refuses `403 human_only_gate`; see the `conveyor-gate-
    - **One chartered development project carries ONE work package.** `development_project` is
      one row per project (`development_project_one_per_project UNIQUE (tenant_id, project_id)`,
      `migrations/0068_development_project.sql:81`), and it names one branch. A reworked commit on that
-     branch adds its own pull request and CI rows (`development_step_one_per_commit`,
+     branch adds its own pull request and CI rows (`ci@<sha>`,
      `migrations/0346_development_step_per_commit.sql`), but `development_projects.record_step`
      refuses another branch `409 step_already_recorded` (`record_step_tx`), which the
      executor turns into a failed run `delivery_action_refused` at position 7 (`branch`); and a

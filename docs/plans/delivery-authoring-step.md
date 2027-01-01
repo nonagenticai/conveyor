@@ -51,6 +51,13 @@ requester.
 - It records the new commit beside the earlier ones: the first pull request head and its CI verdict
   stay, and a new head and verdict get rows of their own until the merge. The branch is recorded
   once; another branch is refused. A review or merge approval counts only for the commit it judged.
+- The latest decision on a commit counts. An approval stands only when its gate was opened after the
+  last rejection, and after a rejection of the merge no automatic policy decides in a person's place.
+- The rows of a second attempt are stored with their commit in the step name (`ci@<sha>`). During a
+  rollout the previous release runs beside the new one, and it reads plain names: it sees the first
+  attempt only, GitHub refuses its merge of a head that moved, and the database refuses a step that
+  it adds. Before a return to that release, run `scripts/undo-0346-development-step.sql`; it stops
+  with an error when a second attempt is on record.
 - It ends as done only when a file changed, or when the agent answers the finding with a reason. An
   answer pushes nothing, stands word for word in the pull request, and goes to the same reviewer.
 - After three reworks on the same text of the package it stops: the card says so and goes to the
