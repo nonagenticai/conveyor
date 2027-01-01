@@ -21,7 +21,8 @@ use support::close::*;
 use uuid::Uuid;
 
 use crate::person_decides::{
-    close_approval, close_with, closure_gate, decision_rows, policy_names, register,
+    agent_operated_approver, close_approval, close_with, closure_gate, decision_rows, policy_names,
+    register,
 };
 
 /// The roles an agent may judge as.
@@ -3599,4 +3600,288 @@ async fn a_publication_that_needs_two_decisions_counts_an_agents_while_its_setti
     restore_the_setting(&pg, &seeded, "procedures.publish").await;
     let (status, body) = publish().await;
     assert_eq!(status, 200, "both count: {body}");
+}
+
+/// Governed gates of every class that a review outcome can be recorded on: the names a gate policy
+/// can carry, the gates a person can give to an agent role, and actions of the registry. The
+/// closing gates take no review outcome at all (`closure_routes`).
+const WAIVED_BY_A_PERSON: [&str; 18] = [
+    "charter",
+    "baseline",
+    "design",
+    "change",
+    "card_done",
+    "compliance_exception",
+    "development_projects.review",
+    "development_projects.merge_gate",
+    "procedures.publish",
+    "processes.publish",
+    "tools.publish",
+    "cards.archive",
+    "evals.retire",
+    "ops.k8s_scale",
+    "tranches.resume",
+    "cadences.approve_plan",
+    "architecture.phases_advance",
+    "projects.update",
+];
+
+/// How many approvals and decisions are stored.
+async fn stored_outcomes(pg: &support::Pg) -> (i64, i64) {
+    sqlx::query_as(
+        "SELECT (SELECT count(*) FROM approval), (SELECT count(*) FROM approval_decision)",
+    )
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count what is stored")
+}
+
+/// Waive the rule `C1` on `gate`, on a run when one is given.
+async fn waive(
+    running: &support::Running,
+    login: &str,
+    gate: &str,
+    run: Option<Uuid>,
+) -> (u16, Value) {
+    let mut input = json!({"gate": gate, "waived_rule": "C1", "reason": "read"});
+    if let Some(run) = run {
+        input["run_id"] = json!(run);
+    }
+    running
+        .invoke("review.waive", login, input, None, None, None)
+        .await
+}
+
+/// The waiver is refused as an act of a person, the refusal names where the gate is decided, and
+/// nothing is stored.
+async fn waiver_is_a_persons(
+    pg: &support::Pg,
+    running: &support::Running,
+    login: &str,
+    gate: &str,
+    run: Option<Uuid>,
+) {
+    let before = stored_outcomes(pg).await;
+    let (status, body) = waive(running, login, gate, run).await;
+    assert_eq!(status, 403, "{gate:?} by {login}: {body}");
+    assert_eq!(body["type"], "human_only_gate", "{gate:?} by {login}");
+    assert!(
+        text(&body, "detail").contains("approvals.decide"),
+        "{gate:?} by {login}: {body}"
+    );
+    assert_eq!(stored_outcomes(pg).await, before, "{gate:?} by {login}");
+}
+
+/// The waiver is recorded as an approved outcome of this kind of decider, under the name given.
+async fn waiver_is_recorded(
+    pg: &support::Pg,
+    running: &support::Running,
+    login: &str,
+    gate: &str,
+    run: Option<Uuid>,
+    kind: &str,
+) {
+    let (status, body) = waive(running, login, gate, run).await;
+    assert!(
+        matches!(status, 200 | 201),
+        "{gate:?} by {login}: {status} {body}"
+    );
+    assert_eq!(output(&body)["gate"], gate, "{body}");
+    let approval: Uuid = text(output(&body), "approval_id").parse().expect("a uuid");
+    assert_eq!(gate_status(pg, approval).await, "approved", "{gate:?}");
+    let rows = decision_rows(pg, approval).await;
+    assert_eq!(rows.len(), 1, "{gate:?} by {login}: {rows:?}");
+    assert_eq!(rows[0]["decided_by_kind"], kind, "{gate:?} by {login}");
+}
+
+/// A machine of the engine, such as a job or the agent of a run, waives the rule `C1` on `gate`.
+async fn waive_as_a_machine(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    actor: Uuid,
+    actor_kind: &str,
+    gate: &str,
+) -> Result<InvokeOutcome, ActionError> {
+    invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        InvokeRequest {
+            credential_alias: None,
+            action: "review.waive".to_owned(),
+            input: json!({"gate": gate, "waived_rule": "C1", "reason": "read"}),
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id: actor,
+            actor_kind: actor_kind.to_owned(),
+            role: Role::Admin,
+            policy: Default::default(),
+            authority: Authority::Internal,
+            request_id: Some("rid-agent-autonomy-waive".to_owned()),
+            trace_id: None,
+            depth: 0,
+            app_key: "conveyor-test".to_owned(),
+            usage: None::<UsageContext>,
+        },
+    )
+    .await
+}
+
+/// A waiver on a governed gate is a person's: an agent, a service and an account that an agent
+/// operates are referred to `approvals.decide`, and a person's waiver is recorded.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_person_waives_a_rule_of_a_governed_gate() {
+    let (pg, running, seeded) = fixture().await;
+    grant_agents(&pg, &seeded, &["review.waive"]).await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    let (_, operated) = agent_operated_approver(&pg, &seeded).await;
+    register(&pg, REVIEWER, "service").await;
+    for gate in WAIVED_BY_A_PERSON {
+        for login in [agent.as_str(), operated, REVIEWER] {
+            waiver_is_a_persons(&pg, &running, login, gate, None).await;
+        }
+        waiver_is_recorded(&pg, &running, TOKEN, gate, None, "human").await;
+    }
+}
+
+/// The transport counts too: a job or the agent of a run waives no rule of a governed gate, also
+/// when it acts for a person's account.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_job_or_a_run_waives_no_rule_of_a_governed_gate() {
+    let (pg, _running, seeded) = fixture().await;
+    for actor_kind in ["service", "agent"] {
+        for gate in ["charter", "cards.archive"] {
+            let before = stored_outcomes(&pg).await;
+            let refused = waive_as_a_machine(&pg, &seeded, seeded.user_id, actor_kind, gate)
+                .await
+                .expect_err("a machine does not waive it");
+            assert_eq!(refused.status, 403, "{gate} by {actor_kind}: {refused:?}");
+            assert_eq!(refused.code, "human_only_gate", "{gate} by {actor_kind}");
+            assert_eq!(stored_outcomes(&pg).await, before, "{gate} by {actor_kind}");
+        }
+        waive_as_a_machine(&pg, &seeded, seeded.user_id, actor_kind, "blog.review")
+            .await
+            .expect("a review gate that nothing governs");
+    }
+}
+
+/// A governed name is recognised with spaces around it and in other letter case, and a person's
+/// waiver keeps the name as it was given.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_governed_gate_is_recognised_in_another_spelling() {
+    let (pg, running, seeded) = fixture().await;
+    grant_agents(&pg, &seeded, &["review.waive"]).await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    for gate in [" charter", "charter\n", "Charter", "CARDS.ARCHIVE "] {
+        waiver_is_a_persons(&pg, &running, &agent, gate, None).await;
+        waiver_is_recorded(&pg, &running, TOKEN, gate, None, "human").await;
+    }
+}
+
+/// A gate becomes governed when the tenant stores a policy for it, or approves an imported action
+/// of that name.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_gate_with_a_policy_or_an_imported_action_of_the_tenant_is_governed() {
+    let (pg, running, seeded) = fixture().await;
+    grant_agents(&pg, &seeded, &["review.waive"]).await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    for gate in ["supplier.onboarding", "widgets.publish"] {
+        waiver_is_recorded(&pg, &running, &agent, gate, None, "agent").await;
+    }
+    policy_names(&pg, &seeded, "supplier.onboarding", "human").await;
+    sqlx::query(
+        "INSERT INTO action_registry
+             (tenant_id, name, spec_version, kind, service, spec, schema_hash, timeout_ms,
+              idempotent, approved_at)
+         VALUES ($1, 'widgets.publish', 1, 'external', 'widgets', $2::jsonb, 'h', 30000, false,
+                 now())",
+    )
+    .bind(seeded.tenant_id)
+    .bind(json!({"method": "POST", "path": "/publish"}).to_string())
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the approved imported action");
+    for gate in ["supplier.onboarding", "widgets.publish"] {
+        waiver_is_a_persons(&pg, &running, &agent, gate, None).await;
+        waiver_is_recorded(&pg, &running, TOKEN, gate, None, "human").await;
+    }
+}
+
+/// The rule is the same while a gate of that name waits on the run, and a recorded waiver leaves
+/// the waiting gate to its own decision.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_waiver_does_not_decide_the_gate_that_waits_on_the_run() {
+    let (pg, running, seeded) = fixture().await;
+    grant_agents(&pg, &seeded, &["review.waive"]).await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    for gate in ["blog.review", "charter"] {
+        let waiting = gate_on_a_run(&pg, &seeded, gate, seeded.user_id, seeded.user_id).await;
+        let run: Uuid = sqlx::query_scalar("SELECT run_id FROM approval WHERE id = $1")
+            .bind(waiting)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the gate's run");
+        if gate == "charter" {
+            waiver_is_a_persons(&pg, &running, &agent, gate, Some(run)).await;
+        } else {
+            waiver_is_recorded(&pg, &running, &agent, gate, Some(run), "agent").await;
+        }
+        still_pending(&pg, waiting, gate).await;
+        waiver_is_recorded(&pg, &running, TOKEN, gate, Some(run), "human").await;
+        still_pending(&pg, waiting, gate).await;
+    }
+}
+
+/// A review gate that nothing governs is waived by everybody, and a rejection is recorded on a
+/// governed gate too: it approves nothing. A waiver takes no delegation.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_outcomes_outside_the_governed_waivers_are_recorded_for_everybody() {
+    let (pg, running, seeded) = fixture().await;
+    let delegation = support::delegation_ref(&running, TOKEN).await;
+    grant_agents(&pg, &seeded, &["review.waive", "review.reject"]).await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    let (_, operated) = agent_operated_approver(&pg, &seeded).await;
+    register(&pg, REVIEWER, "service").await;
+    for (login, kind) in [
+        (agent.as_str(), "agent"),
+        (operated, "agent"),
+        (REVIEWER, "rule"),
+        (TOKEN, "human"),
+    ] {
+        for gate in ["blog.review", "blog-review"] {
+            waiver_is_recorded(&pg, &running, login, gate, None, kind).await;
+        }
+        let (status, body) = running
+            .invoke(
+                "review.reject",
+                login,
+                json!({"gate": "charter", "checklist_row": "C1", "reason": "read"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert!(matches!(status, 200 | 201), "{login}: {status} {body}");
+        let approval: Uuid = text(output(&body), "approval_id").parse().expect("a uuid");
+        assert_eq!(gate_status(&pg, approval).await, "rejected", "{login}");
+        let rows = decision_rows(&pg, approval).await;
+        assert_eq!(rows.len(), 1, "{login}: {rows:?}");
+        assert_eq!(rows[0]["decided_by_kind"], kind, "{login}: {rows:?}");
+    }
+
+    let before = stored_outcomes(&pg).await;
+    let (status, body) = running
+        .invoke(
+            "review.waive",
+            &agent,
+            json!({"gate": "charter", "waived_rule": "C1", "reason": "read",
+                   "delegation_ref": delegation}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "a waiver names no delegation: {body}");
+    assert_eq!(stored_outcomes(&pg).await, before);
 }

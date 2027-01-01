@@ -82,7 +82,7 @@ async fn decide(
 
 /// Insert the registered agent-operated account as an active admin of `seeded`'s tenant, with
 /// the stored kind `human` (the registration alone makes it a machine).
-async fn agent_operated_approver(
+pub(crate) async fn agent_operated_approver(
     pg: &support::Pg,
     seeded: &support::Seeded,
 ) -> (Uuid, &'static str) {
