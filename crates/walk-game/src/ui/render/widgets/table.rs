@@ -45,6 +45,8 @@ pub struct RowActionCell {
     pub action_index: usize,
     /// The per-row key suffix: the final key is `<key>.<row_index>.<slug>`.
     pub slug: String,
+    /// The rows that do not offer this control.
+    pub withheld: Vec<usize>,
 }
 
 /// What a table shows.
@@ -224,6 +226,9 @@ pub fn spawn_table(
                 .id();
             if let Some(on_row_action) = &spec.on_row_action {
                 for action in &spec.row_actions {
+                    if action.withheld.contains(&index) {
+                        continue;
+                    }
                     let button = button::spawn_button(
                         commands,
                         actions_cell,

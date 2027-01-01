@@ -1604,6 +1604,8 @@ UUID_IN_RE = re.compile(
 # The plan exempts only Phase R gate-repair units. The exemption is an explicit allowlist of
 # the existing unit issues (2026-12-25 remediation U3.1-U3.5 and R2) — never a text match: a
 # brief that merely cites the remediation plan or says "remediation A4" does not bypass the gate.
+# The 2026-12-31 owner-direction entry for 4675 (Telegram channel connector security hardening,
+# stop-the-bleed) is added to the allowlist pending a tranche-0 work package.
 PHASE_R_GATE_REPAIR_UNITS = frozenset(
     {
         3733,  # U3.1 verify-project behavioural checks
@@ -1613,6 +1615,7 @@ PHASE_R_GATE_REPAIR_UNITS = frozenset(
         3737,  # U3.3 claims proof
         3788,  # R2 sequencing enforcement mechanics
         4290,  # B6a gate repairs (Python) — scope_coverage alignment, fail-closed sequencing, G9
+        4675,  # owner direction 2026-12-31: Telegram channel connector security hardening (stop-the-bleed), exempt pending a tranche-0 work package
     }
 )
 

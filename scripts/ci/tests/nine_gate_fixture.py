@@ -21,6 +21,7 @@ EVAL = ROOT / "scripts" / "ci" / "nine_gate_evaluator.py"
 KEY = "FIXTURE"
 SHA = "a" * 40
 SOURCE_SHA = "c" * 40
+RUN_ID = "00000000-0000-4000-8000-000000000001"
 SCENARIO_FILE = "fixture-scenario.sh"
 SCENARIO_BODY = b"#!/usr/bin/env bash\necho fixture scenario ok\n"
 TEST_REL = "crates/actions/tests/pin_fixture.rs"
@@ -102,6 +103,11 @@ id = "O1"
 scenarios = ["FIX.2"]
 
 [[scope]]
+kind = "output"
+id = "O2"
+scenarios = ["FIX.1"]
+
+[[scope]]
 kind = "benefit"
 id = "B1"
 scenarios = ["FIX.1"]
@@ -123,7 +129,8 @@ def baseline_doc(kind: str = "scope") -> dict:
                 {"id": "benefit-1", "code": "B1", "kind": "benefit", "title": "Predictable delivery"},
             ],
             "wbs": [
-                {"id": "out-1", "code": "O1", "kind": "deliverable", "title": "The delivered behaviour"}
+                {"id": "out-1", "code": "O1", "kind": "deliverable", "title": "The delivered behaviour"},
+                {"id": "wp-fixture", "code": "O2", "kind": "work_package", "title": "Nine-gate fixture work package"},
             ],
         },
     }
@@ -140,6 +147,7 @@ def build(base: pathlib.Path, mode: str) -> dict:
     project_meta = {"tranche": 0}
     if green:
         project_meta["closure_outputs"] = ["closure-review"]
+        project_meta["track"] = "v2"
     write_json(
         data / "programme.json",
         {
@@ -232,8 +240,9 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "project_id": "project-1",
                 "kind": "work_package",
                 "title": "Nine-gate fixture work package",
-                "status": "open",
+                "status": "accepted",
                 "card_id": "card-1",
+                "evidence": ["docs/SPEC.md"],
             },
         ]
         msp["demo_credits"] = [
@@ -250,8 +259,9 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "id": f"reg-{kind}",
                 "kind": kind,
                 "project_id": "project-1",
-                "status": "open" if kind == "issue" else "accepted",
+                "status": "closed" if kind == "risk" else "accepted",
                 "title": f"The {kind} register row",
+                "body": f"The {kind} register row is recorded with its disposition.",
             }
             for kind in ("risk", "issue", "assumption", "dependency")
         ]
@@ -322,7 +332,15 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "contract_id": "contract-1",
                 "project_id": "project-1",
                 "level": "compliant",
-                "evidence": {"delegation_ref": "delegation-1"},
+                "evidence": {
+                    "delegation_ref": "delegation-1",
+                    "checks": [
+                        {
+                            "check": "the acceptance manifest",
+                            "evidence": "acceptance/programme/FIXTURE.toml",
+                        }
+                    ],
+                },
             }
         ]
     write_json(data / "architecture.json", architecture)
@@ -392,15 +410,32 @@ def build(base: pathlib.Path, mode: str) -> dict:
                         for name in ("independent", "negotiable", "valuable",
                                      "estimable", "small", "testable")
                     },
-                    "dod": [{"scenario": "FIX.1", "verified": True}],
+                    "dod": [
+                        {
+                            "scenario": "FIX.1",
+                            "verified": True,
+                            "evidence": [{"scenario": "FIX.1", "run_id": RUN_ID}],
+                        }
+                    ],
+                    "version": 1,
                 },
             }
         ]
         work["runs"] = [
             {
-                "id": "run-1",
+                "id": RUN_ID,
                 "card_id": "card-1",
                 "status": "succeeded",
+                "scenario_keys": ["FIX.1"],
+                "work_package_spec_version": 1,
+            }
+        ]
+        work["run_steps"] = [
+            {
+                "id": "00000000-0000-4000-8000-000000000002",
+                "run_id": RUN_ID,
+                "status": "succeeded",
+                "action": "verify.command",
                 "scenario_keys": ["FIX.1"],
             }
         ]

@@ -16,6 +16,15 @@ fn screen<'a>(catalog: &'a [screens::ScreenSpec], path: &str) -> &'a screens::Sc
         .unwrap_or_else(|| panic!("the catalog has a {path} screen"))
 }
 
+/// The ordered names of a screen's reads: the action, or the path of a literal GET.
+fn read_order(screen: &screens::ScreenSpec) -> Vec<String> {
+    screen
+        .read_specs()
+        .into_iter()
+        .map(|read| read.get.unwrap_or(read.action))
+        .collect()
+}
+
 #[test]
 fn the_wave1_actions_parse_in_parity_order() {
     let catalog = screens::load();
@@ -66,6 +75,21 @@ fn the_wave1_actions_parse_in_parity_order() {
             action.action
         );
     }
+    assert_eq!(
+        read_order(adm),
+        [
+            "architecture.profile_get",
+            "architecture.board_list",
+            "architecture.contracts_list",
+            "architecture.artifacts_list",
+            "architecture.repository_search",
+            "architecture.waivers_list",
+            "architecture.reviews_list",
+            "positions.chart",
+            "departments.list",
+        ],
+        "/design/adm: the reads in order"
+    );
 
     // `/design/models` — create and import, both with an empty base input.
     let models = screen(&catalog, "/design/models");
@@ -123,6 +147,11 @@ fn the_wave1_actions_parse_in_parity_order() {
         "models.publish sends the model's held version"
     );
 
+    assert_eq!(
+        read_order(model),
+        ["models.get", "model_views.list"],
+        "/design/models/:model_id: the reads in order"
+    );
     // The views read carries the per-view generate row action.
     let views = model
         .read_specs()

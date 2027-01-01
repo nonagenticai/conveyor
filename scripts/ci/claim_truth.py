@@ -186,9 +186,12 @@ def _plain(text: str) -> str:
     return re.sub(r"\s+", " ", cleaned).strip()
 
 
+_EMPTY_OPEN_ITEMS_ITEM = "the 'Open items' section is empty"
+
+
 def _is_none_text(text: str) -> bool:
     cleaned = _plain(text)
-    return not cleaned or bool(NONE_STATEMENT_RE.match(cleaned))
+    return bool(cleaned) and bool(NONE_STATEMENT_RE.match(cleaned))
 
 
 def _markdown_section(source: str, heading: str) -> str | None:
@@ -203,6 +206,238 @@ def _markdown_section(source: str, heading: str) -> str | None:
     return rest[: following.start()] if following else rest
 
 
+_RESOLVED_WORDS = ("discharged", "resolved", "closed", "done", "complete", "completed")
+_UNSETTLED_WORDS = {
+    "not", "never", "open", "pending", "still", "unresolved", "undischarged",
+    "partly", "partially", "remains", "remaining", "reopened",
+}
+_NOT_PROOF = {"-", "—", "–", "n/a", "na", "none", "null", "tbd", "todo", "pending"}
+
+
+def _words(text: str) -> list[str]:
+    return [word.lower() for word in re.findall(r"[A-Za-z0-9]+", text)]
+
+
+def _open_items_heading(heading: str) -> str | None:
+    """`plain`, `discharge` or None for a level-two heading.
+
+    A heading that begins `Open items`, with or without a number before it, opens a section,
+    whatever it adds. One that also names a
+    discharge record (`Open items of the 2026-12-21 review — discharged`) lists earlier items;
+    `unresolved`, `not resolved` or `to be resolved` does not name one.
+    """
+    words = _words(heading)
+    while words and re.fullmatch(r"[0-9].*|[a-z]|[ivx]+", words[0]):
+        words.pop(0)
+    if words[:2] != ["open", "items"]:
+        return None
+    rest = words[2:]
+    if {"discharged", "resolved"} & set(rest) and not ({"be"} | _UNSETTLED_WORDS) & set(rest):
+        return "discharge"
+    return "plain"
+
+
+def _is_list_item(line: str) -> bool:
+    return bool(re.match(r"(?:[-*+]|\d+[.)])\s", line))
+
+
+def _is_table_line(line: str) -> bool:
+    """A line that starts with a pipe, or no heading or list item with one outside a code span."""
+    return line.startswith("|") or (
+        not re.match(r"#{1,6}\s", line)
+        and not _is_list_item(line)
+        and any("|" in part for part in line.split("`")[::2])
+    )
+
+
+def _is_block_line(line: str) -> bool:
+    """A heading, table row, comment, quotation, code fence or rule: it neither continues a text
+    nor is continued by one."""
+    return bool(
+        re.match(r"#{1,6}\s|<!--|>|```|~~~", line)
+        or re.fullmatch(r"[-*_=]{3,}", line)
+        or _is_table_line(line)
+    )
+
+
+def _logical_lines(lines: list[str]) -> list[str]:
+    """The trimmed lines with each wrapped text joined into one and blank lines dropped."""
+    joined: list[str] = []
+    open_text = False
+    for line in lines:
+        if not line:
+            open_text = False
+            continue
+        text = not _is_block_line(line)
+        if open_text and text and not _is_list_item(line):
+            joined[-1] += " " + line
+        else:
+            joined.append(line)
+        open_text = text
+    return joined
+
+
+def _is_proof(cell: str) -> bool:
+    text = cell.strip()
+    return text.lower() not in _NOT_PROOF and bool(re.search(r"[A-Za-z0-9]", text))
+
+
+def _status_is_resolved(cell: str) -> bool:
+    words = _words(cell)
+    return bool(words) and words[0] in _RESOLVED_WORDS and not _UNSETTLED_WORDS & set(words)
+
+
+def _states_a_proved_outcome(line: str) -> bool:
+    """Whether a listed entry ends in a settled outcome with its evidence (code span, URL, #n)."""
+    for match in re.finditer(r"(?<![A-Za-z0-9])(?:" + "|".join(_RESOLVED_WORDS) + r")\b", line, re.I):
+        tail = line[match.start() :]
+        spoken = set(_words(" ".join(tail.split("`")[::2])))
+        proof = re.search(r"`[^`]*[A-Za-z0-9][^`]*`|https?://\S+|#\d+", tail)
+        if proof and not _UNSETTLED_WORDS & spoken:
+            return True
+    return False
+
+
+def _discharge_entries(lines: list[str]) -> list[str]:
+    """The list lines of a discharge record, the prose under an unsettled subheading unless it
+    states that none remains, and each unsettled subheading with nothing under it."""
+    entries: list[str] = []
+    unsettled: int | None = None
+    levels = [len(m.group(1)) if (m := re.match(r"(#{1,6})\s", line)) else 0 for line in lines]
+    for at, (line, level) in enumerate(zip(lines, levels)):
+        if level:
+            words = set(_words(line))
+            if {"discharged", "resolved"} & words and not (
+                ({"be"} | _UNSETTLED_WORDS) - {"open"}
+            ) & words:
+                unsettled = None
+            elif unsettled is None or level <= unsettled:
+                unsettled = level if _UNSETTLED_WORDS & words else None
+            nothing_under = at + 1 == len(lines) or 0 < levels[at + 1] <= level
+            if unsettled is not None and nothing_under:
+                entries.append(line)
+        elif _is_list_item(line) or (
+            unsettled is not None and not _is_table_line(line) and not _is_none_text(line)
+        ):
+            entries.append(line)
+    return entries
+
+
+def _discharge_unresolved(lines: list[str]) -> list[str]:
+    """The entries of a discharge record that it does not prove discharged. Prose is an entry only
+    under an unsettled subheading; a record with no entry at all is read line by line."""
+    open_entries: list[str] = []
+    rows = 0
+    columns: tuple[int, int, int] | None = None
+    prose: list[str] = []
+    for line in lines:
+        if not _is_table_line(line):
+            columns = None
+            prose.append(line)
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if all(re.fullmatch(r"[-: ]+", cell) for cell in cells):
+            continue
+        if columns is None:
+            names = [cell.lower() for cell in cells]
+
+            def find(*wanted: str) -> int:
+                return next((i for i, n in enumerate(names) if any(w in n for w in wanted)), -1)
+
+            item, status = find("item"), find("status", "state")
+            proof = find("evidence", "proof")
+            if item >= 0 and status >= 0:
+                columns = (item, status, proof if proof >= 0 else find("carrier"))
+            continue
+        item, status, proof = columns
+        if item >= len(cells) or not cells[item]:
+            continue
+        rows += 1
+        resolved = status < len(cells) and _status_is_resolved(cells[status])
+        if not (resolved and 0 <= proof < len(cells) and _is_proof(cells[proof])):
+            open_entries.append(_plain(cells[item]) or cells[item])
+    listed = any(_is_list_item(line) for line in prose)
+    entries = _discharge_entries(lines) if rows or listed else prose
+    if not rows and not entries:
+        return [_EMPTY_OPEN_ITEMS_ITEM]
+    open_entries.extend(
+        _plain(line) or line for line in entries if not _states_a_proved_outcome(line)
+    )
+    return open_entries
+
+
+def _markdown_open_items_sections(source: str) -> list[tuple[str, list[str]]]:
+    """Every level-two open-items section as (kind, its texts), in document order. A text wrapped
+    over several lines is one.
+
+    A section ends at the next level-one or level-two heading; a level-three subheading inside it
+    is content.
+    """
+    sections: list[tuple[str, list[str]]] = []
+    current: list[str] | None = None
+    for line in source.splitlines():
+        trimmed = line.strip()
+        heading = re.match(r"(#{1,2})\s+(.*)", trimmed)
+        if heading:
+            kind = _open_items_heading(heading.group(2)) if heading.group(1) == "##" else None
+            current = [] if kind else None
+            if kind and current is not None:
+                sections.append((kind, current))
+        elif current is not None:
+            current.append(trimmed)
+    return [(kind, _logical_lines(lines)) for kind, lines in sections]
+
+
+def markdown_open_items_state(source: str) -> tuple[list[str], list[str]] | None:
+    """(open items, statements that none remains) of a markdown review; None with no section."""
+    sections = _markdown_open_items_sections(source)
+    if not sections:
+        return None
+    items: list[str] = []
+    statements: list[str] = []
+    for kind, lines in sections:
+        if not lines:
+            items.append(_EMPTY_OPEN_ITEMS_ITEM)
+        elif len(lines) == 1 and _is_none_text(lines[0]):
+            statements.append(lines[0])
+        elif kind == "discharge":
+            items.extend(_discharge_unresolved(lines))
+        else:
+            items.extend(_plain(line) or line for line in lines)
+    return items, statements
+
+
+def _html_open_items_sections(source: str) -> list[tuple[str, str]]:
+    """Every `<h2>` open-items section of a page as (kind, body), in document order."""
+    sections = []
+    for match in re.finditer(
+        r"<h2[^>]*>(.*?)</h2>(.*?)(?=<h2|</main>|</body>|\Z)", source, re.IGNORECASE | re.S
+    ):
+        kind = _open_items_heading(_CLOSURE.normalise(match.group(1)))
+        if kind:
+            sections.append((kind, match.group(2)))
+    return sections
+
+
+def _html_lines(body: str) -> list[str]:
+    """A page section's subheadings, table rows, list items and paragraphs as markdown lines."""
+    lines = []
+    for match in re.finditer(
+        r"<(tr|li|p|h[3-6])\b[^>]*>(.*?)</\1>", body, re.IGNORECASE | re.S
+    ):
+        tag, inner = match.group(1).lower(), match.group(2)
+        if tag == "tr":
+            cells = re.findall(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", inner, re.IGNORECASE | re.S)
+            lines.append("| " + " | ".join(_CLOSURE.normalise(cell) for cell in cells) + " |")
+        else:
+            text = _CLOSURE.normalise(inner)
+            if text and tag.startswith("h"):
+                lines.append("#" * int(tag[1]) + " " + text)
+            elif text:
+                lines.append(f"- {text}" if tag == "li" else text)
+    return lines
+
+
 def _section(source: str, heading: str) -> str | None:
     body = _CLOSURE.extract_section(source, heading)
     if body is not None:
@@ -211,39 +446,35 @@ def _section(source: str, heading: str) -> str | None:
 
 
 def closure_review_open_items(source: str | None) -> list[str] | None:
-    """The `Open items` items of a closure review page, or None when the section is absent.
+    """The `Open items` items of a closure review page, or None when no section is present.
 
-    An empty section or an explicit no-open-items statement (`None.`, `None recorded`,
-    `no open items`, case-insensitive, optional trailing period) is zero items. The HTML
-    section extraction is `scripts/closure-open-items.py`'s.
+    Strict parser (Part 3 ruling 2026-12-31): an explicit no-open-items statement (`None.`,
+    `None recorded`, `no open items`) is zero items; an empty section is not a statement of
+    none and is reported as one open item; every level-two section whose heading begins
+    `Open items` is read; inside a markdown section every non-empty line is content, including an
+    HTML comment line; a discharge record adds only the entries it does not prove discharged.
     """
     if source is None:
         return None
-    html_body = _CLOSURE.extract_section(source, "Open items")
-    if html_body is not None:
-        if _is_none_text(html_body):
-            return []
-        items = [item for item in _CLOSURE.extract_items(html_body) if item]
-        if items and all(_is_none_text(item) for item in items):
-            return []
+    html_sections = _html_open_items_sections(source)
+    if html_sections:
+        items: list[str] = []
+        for kind, section in html_sections:
+            if _CLOSURE.is_none_section(section):
+                continue
+            if kind == "discharge":
+                items.extend(_discharge_unresolved(_html_lines(section)))
+                continue
+            parsed = _CLOSURE.extract_items(section)
+            if parsed:
+                items.extend(parsed)
+            elif not _plain(section):
+                items.append(_EMPTY_OPEN_ITEMS_ITEM)
+            # else: a prefix-style explicit statement ("None owned by T3. ...") dropped by
+            # extract_items contributes no item.
         return items
-    markdown = _markdown_section(source, "Open items")
-    if markdown is None:
-        return None
-    if _is_none_text(markdown):
-        return []
-    items: list[str] = []
-    for line in markdown.splitlines():
-        line = line.strip()
-        if not line or line.startswith("<!--"):
-            continue
-        line = re.sub(r"^(?:[-*+]|\d+[.)])\s+", "", line).strip()
-        if line:
-            items.append(_plain(line))
-    items = [item for item in items if item]
-    if items and all(_is_none_text(item) for item in items):
-        return []
-    return items
+    state = markdown_open_items_state(source)
+    return None if state is None else state[0]
 
 
 def _decision_pending(source: str) -> bool:

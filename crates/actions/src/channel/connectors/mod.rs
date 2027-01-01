@@ -61,6 +61,10 @@ pub struct Inbound {
     pub idempotency_key: Option<String>,
     /// A request id for the invocation audit.
     pub request_id: Option<String>,
+    /// True when the platform update is an interactive callback (Telegram `callback_query`).
+    /// The core authenticates and allow-lists it, then acknowledges it as an explicit no-op
+    /// with an audit log; no connector consumes callbacks yet.
+    pub callback: bool,
 }
 
 /// Everything an adapter needs to make one outbound call.
@@ -188,6 +192,10 @@ pub struct ConnectorSpec {
     /// connector cannot attribute a sender to a person, so a decision-bearing command is
     /// refused rather than recorded as the service account (S06 §7 / W2).
     pub sender_principal: fn(&Value, Option<&str>) -> Option<Uuid>,
+    /// Whether the platform sender is on this binding's allow-list. Every inbound command
+    /// (not only approvals) is refused for a sender this returns false for; an absent or empty
+    /// allow-list admits nobody.
+    pub sender_allowed: fn(&Value, Option<&str>) -> bool,
     /// Platform call. The core resolved the named secrets and never passes a credential value
     /// to an action response.
     pub send: fn(SendRequest) -> SendFuture,
@@ -196,6 +204,11 @@ pub struct ConnectorSpec {
 /// A connector with no sender → principal map: a decision-bearing command from it is refused.
 pub fn no_sender_principal(_config: &Value, _sender_ref: Option<&str>) -> Option<Uuid> {
     None
+}
+
+/// A connector with no sender allow-list: every inbound command from it is refused.
+pub fn no_sender_allowed(_config: &Value, _sender_ref: Option<&str>) -> bool {
+    false
 }
 
 /// The built-in registry. Adding a native connector is one module and one entry here.
@@ -311,6 +324,7 @@ mod web {
         authenticate: never_authenticate,
         parse: never_parse,
         sender_principal: no_sender_principal,
+        sender_allowed: no_sender_allowed,
         send: never_send,
     };
 }
@@ -370,6 +384,7 @@ mod mcp {
         authenticate: never_authenticate,
         parse: never_parse,
         sender_principal: no_sender_principal,
+        sender_allowed: no_sender_allowed,
         send: never_send,
     };
 }

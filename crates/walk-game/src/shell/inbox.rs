@@ -841,6 +841,9 @@ fn approval_detail(
             format!("Proposed answer: {proposed}"),
         );
     }
+    if let Some(refusal) = item.question_refusal() {
+        style::spawn_line(commands, body, tokens, TextRole::Hint, refusal);
+    }
     let decisions = item.offered_decisions();
     if sending || !runtime::granted("approvals.decide") || decisions.is_empty() {
         return None;

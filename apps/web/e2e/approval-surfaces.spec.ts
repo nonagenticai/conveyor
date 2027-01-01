@@ -784,3 +784,23 @@ test("@verify=S7.3.11 the approval surface canvas and rail have no horizontal pa
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+// #4725: a change gate puts one line per covered id; the surface keeps them apart.
+test("an approval surface keeps the line breaks of its question", async ({ page }) => {
+  const document = approvalDocument();
+  document.createSurface.components[1].text = [
+    "Approve the scope move. The approval covers these ids:",
+    '- 00000000-0000-4000-8000-000000000001: deliverable "First"',
+    '- 00000000-0000-4000-8000-000000000002: deliverable "Second"',
+  ].join("\n");
+  await stubEmptyApprovals(page);
+  await stubCopilot(page, {
+    conversations: [approvalConversation()],
+    surface: () => ({ status: 200, surface: { ...approvalEnvelope(), document } }),
+  });
+  await page.goto("/approvals");
+  await selectConversation(page);
+  const question = page.locator(".a2ui-text", { hasText: "Approve the scope move." });
+  await expect(question).toBeVisible();
+  await expect.poll(async () => (await question.innerText()).split("\n").length).toBe(3);
+});

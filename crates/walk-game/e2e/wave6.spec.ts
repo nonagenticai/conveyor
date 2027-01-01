@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readCount } from "./catalogue";
 import { t } from "./timeouts";
 
 // Issue #2394 (wave 6 of the GEMBA-WALK rollout): the procedural floors. The manifest is the
@@ -430,7 +431,7 @@ test("@verify=W6.2 processes.update sends the draft's lock_version as If-Match",
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, PROCESS_DETAIL_PATH, PROCESS_LEVEL);
-  await settleScreen(page, PROCESS_DETAIL_PATH, PROCESS_READS.length);
+  await settleScreen(page, PROCESS_DETAIL_PATH, readCount("/build/processes/:process_id"));
 
   // The detail screen's only granted screen action is processes.update (process_runs.start is
   // ungranted), so it is the one control drawn.
@@ -469,7 +470,7 @@ test("@verify=W6.2 processes.update sends the draft's lock_version as If-Match",
 
   // The publish row action on the list is status-guarded: it sends no If-Match.
   await openScreen(page, PROCESSES_PATH, PROCESS_LEVEL);
-  await settleScreen(page, PROCESSES_PATH, PROCESSES_READS.length);
+  await settleScreen(page, PROCESSES_PATH, readCount(PROCESSES_PATH));
   const rowKey = "dest.row.0.0.0.processes-publish";
   await waitForNode(page, rowKey);
   await clickKey(page, rowKey);
@@ -522,7 +523,7 @@ test("@verify=W6.3 an ungranted procedural action draws nothing", async ({ page 
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, PROCESSES_PATH, PROCESS_LEVEL);
-  await settleScreen(page, PROCESSES_PATH, PROCESSES_READS.length);
+  await settleScreen(page, PROCESSES_PATH, readCount(PROCESSES_PATH));
 
   // The granted screen action draws its control, and the granted row action its cell.
   await waitForNode(page, "dest.action.processes-create");
@@ -571,9 +572,7 @@ test("@verify=W6.4 the demo does not model the procedures", async ({ page }) => 
   );
   await openScreen(page, "/procedures", PROCESS_LEVEL);
   await waitForNode(page, "dest.demo.label");
-  // /procedures reads four actions: procedures.list, processes.list, capabilities.list and
-  // approvals.list.
-  await settleScreen(page, "/procedures", 4);
+  await settleScreen(page, "/procedures", readCount("/procedures"));
 
   // The demo models none of the procedural actions; no control is drawn and the tour stays
   // off `/api`.

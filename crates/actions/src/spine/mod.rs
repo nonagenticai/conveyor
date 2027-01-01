@@ -3415,6 +3415,33 @@ async fn register_msp_fields(
     })
 }
 
+/// Refuse a change's `meta.covers_node_ids` unless it is a list of node ids: the change's gate
+/// shows them to its approver (anchor #4725). A value the row already holds is left alone, so a
+/// row written before this check can still be edited; its gate reads only the ids in it.
+fn validate_change_coverage(
+    meta: Option<&Value>,
+    stored: Option<&Value>,
+) -> Result<(), ActionError> {
+    let Some(covers) = meta.and_then(|meta| meta.get("covers_node_ids")) else {
+        return Ok(());
+    };
+    if covers.is_null() || stored.and_then(|meta| meta.get("covers_node_ids")) == Some(covers) {
+        return Ok(());
+    }
+    let only_ids = covers.as_array().is_some_and(|ids| {
+        ids.iter()
+            .all(|id| id.as_str().is_some_and(|raw| raw.parse::<Uuid>().is_ok()))
+    });
+    if only_ids {
+        return Ok(());
+    }
+    Err(invalid(
+        "meta.covers_node_ids",
+        "node_id_invalid",
+        "covers_node_ids must be a list of work package and deliverable ids, each a UUID",
+    ))
+}
+
 /// Create a register row.
 #[crate::action(
     name = "registers.create",
@@ -3508,6 +3535,9 @@ async fn registers_create(
             "approval_gate_only",
             "a change is approved by its `change` gate decision, not by a status write",
         ));
+    }
+    if kind == "change" {
+        validate_change_coverage(input.meta.as_ref(), None)?;
     }
     let msp = register_msp_fields(
         &mut *tx,
@@ -3605,6 +3635,9 @@ async fn registers_update(
             "approval_gate_only",
             "a change is approved by its `change` gate decision, not by a status write",
         ));
+    }
+    if current.kind == "change" {
+        validate_change_coverage(input.meta.as_ref(), Some(&current.meta))?;
     }
     // Scope is not an editable field that can make a row parentless or doubly-parented: a row
     // already owned by a project cannot gain a programme (0070's CHECK would refuse it, and the

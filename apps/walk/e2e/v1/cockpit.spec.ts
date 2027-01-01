@@ -259,3 +259,25 @@ test("a refused run is shown in the sheet, verbatim", async ({ page }) => {
   await dialog.getByRole("button", { name: "Submit" }).click();
   await expect(dialog.locator(".form-error")).toContainText("the card is already running");
 });
+
+// #4725: a person who decides on the card reads the gate's own question there.
+test("the cockpit shows a gate's question and withholds a change gate without one", async ({ page }) => {
+  const question = [
+    "Approve the scope move. The approval covers these ids:",
+    '- 00000000-0000-4000-8000-000000000001: deliverable "First"',
+    '- 00000000-0000-4000-8000-000000000002: deliverable "Second"',
+  ].join("\n");
+  const change = { ...APPROVALS[0], gate: "change", kind: "pm", description: question };
+  await stubCard(page, CARD, RUNS, [change]);
+  await page.goto(`/card/${CARD_ID}`);
+  const approvals = page.getByTestId("cockpit-approvals");
+  const shown = approvals.locator(".approval-question");
+  await expect(shown).toBeVisible();
+  await expect.poll(async () => (await shown.innerText()).split("\n")).toEqual(question.split("\n"));
+  await expect(approvals.getByRole("button", { name: "Decide" })).toBeVisible();
+
+  await stubCard(page, CARD, RUNS, [{ ...change, description: null }]);
+  await page.goto(`/card/${CARD_ID}`);
+  await expect(approvals).toContainText("The question of this gate is missing");
+  await expect(approvals.getByRole("button", { name: "Decide" })).toHaveCount(0);
+});

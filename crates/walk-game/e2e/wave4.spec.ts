@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readCount } from "./catalogue";
 import { t } from "./timeouts";
 
 // Issue #2392 (wave 4 of the GEMBA-WALK rollout): the Eval detail screen. The manifest is the
@@ -446,7 +447,7 @@ test("@verify=W4.2 eval_cases.delete carries the row's id and version_id", async
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, EVAL_PATH, EVAL_LEVEL);
-  await settleScreen(page, EVAL_PATH, EVAL_READS.length);
+  await settleScreen(page, EVAL_PATH, readCount("/evals/:eval_id"));
 
   const rowKey = `dest.row.${CASES_READ_INDEX}.0.0.eval-cases-delete`;
   await waitForNode(page, rowKey);
@@ -522,7 +523,7 @@ test("@verify=W4.3 an ungranted eval action draws nothing", async ({ page }) => 
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, EVAL_PATH, EVAL_LEVEL);
-  await settleScreen(page, EVAL_PATH, EVAL_READS.length);
+  await settleScreen(page, EVAL_PATH, readCount("/evals/:eval_id"));
 
   // The seven granted actions each draw a control.
   const drawn = DETAIL_ACTIONS.filter((action) => action !== RETIRE_ACTION).map(
@@ -564,9 +565,9 @@ test("@verify=W4.4 the demo draws no eval control and stays off /api", async ({ 
 
   await openScreen(page, "/evals", EVAL_LEVEL);
   await waitForNode(page, "dest.demo.label");
-  // The demo answers the screen's one read from its store (or says it has no rows for it); the
-  // screen is settled once that read reaches a terminal state.
-  await settleScreen(page, "/evals", 1);
+  // The demo answers the screen's reads from its store (or says it has no rows for one); the
+  // screen is settled once every one reaches a terminal state.
+  await settleScreen(page, "/evals", readCount("/evals"));
 
   const nodes = await uiNodes(page);
   expect(nodes["dest.demo.label"], "the demo label marks the signed-out screen").toBeDefined();

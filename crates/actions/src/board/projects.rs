@@ -1444,8 +1444,13 @@ async fn projects_close(
     input: ProjectCloseIn,
 ) -> Result<ProjectView, ActionError> {
     // Read first: the closure gate (#302) must refuse before anything is written, and the status
-    // guard still answers 404 (absent) or 409 (already terminal) before the gate runs.
-    let current = load_project(tx, ctx.tenant, input.id).await?;
+    // guard still answers 404 (absent) or 409 (already terminal) before the gate runs. The row
+    // stays locked until the close is written, so the project the gate judges is the project that
+    // closes (anchor #4725).
+    let current = store::project::lock_project_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| store_error(error, "projects.close"))?
+        .ok_or_else(|| ActionError::resource_not_found("project"))?;
     if matches!(current.status.as_str(), "closed" | "archived") {
         return Err(ActionError::new(
             409,

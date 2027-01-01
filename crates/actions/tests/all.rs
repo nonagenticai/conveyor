@@ -242,6 +242,8 @@ mod card_handoff;
 mod card_meta;
 #[path = "card_process_start.rs"]
 mod card_process_start;
+#[path = "channel_text.rs"]
+mod channel_text;
 #[path = "claim_release.rs"]
 mod claim_release;
 #[path = "close_gate.rs"]
@@ -254,6 +256,8 @@ mod closure_evidence;
 mod closure_facts;
 #[path = "closure_gate.rs"]
 mod closure_gate;
+#[path = "closure_honesty.rs"]
+mod closure_honesty;
 #[path = "coach.rs"]
 mod coach;
 #[path = "coach_queue.rs"]
@@ -843,6 +847,8 @@ mod release_layers;
 mod release_withdraw;
 #[path = "repository_scope.rs"]
 mod repository_scope;
+#[path = "required_outputs.rs"]
+mod required_outputs;
 #[path = "research_analysis_engines.rs"]
 mod research_analysis_engines;
 #[path = "research_compat.rs"]
@@ -1023,6 +1029,8 @@ mod t10_live_governance;
 mod t14_live_receipts;
 #[path = "t1_t2_declared_rules.rs"]
 mod t1_t2_declared_rules;
+#[path = "telegram_connector.rs"]
+mod telegram_connector;
 #[path = "tenant_services_followup_v2.rs"]
 mod tenant_services_followup_v2;
 #[path = "tenant_services_followup_v3.rs"]

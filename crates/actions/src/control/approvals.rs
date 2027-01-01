@@ -746,9 +746,50 @@ async fn approvals_request(
         ));
     }
 
+    // A new gate for a change asks its approver for the ids the change names now, and freezes
+    // them: the decision covers what it was shown (anchor #4725).
+    let mut description = input.description;
+    let mut covers = Vec::new();
+    if let ("change", Some(change_id)) = (gate, input.change_id) {
+        let change = store::spine::get_register_tx(&mut *tx, ctx.tenant, change_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "approvals.request: read the change");
+                ActionError::internal()
+            })?
+            .filter(|row| row.kind == "change");
+        covers = change
+            .as_ref()
+            .map(|row| store::spine::change_requested_coverage(&row.meta))
+            .unwrap_or_default();
+        if !covers.is_empty() {
+            let text = description.unwrap_or_else(|| format!("Approve change {change_id}"));
+            description = Some(
+                store::spine::change_gate_description_tx(
+                    &mut *tx,
+                    ctx.tenant,
+                    change.and_then(|row| row.project_id),
+                    &text,
+                    &covers,
+                )
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "approvals.request: describe the change");
+                    ActionError::internal()
+                })?,
+            );
+        }
+    }
+
     let mut meta = serde_json::Map::new();
+    if !covers.is_empty() {
+        meta.insert(
+            store::spine::REQUESTED_COVERAGE.to_owned(),
+            serde_json::json!(covers),
+        );
+    }
     for (key, value) in [
-        ("description", input.description),
+        ("description", description),
         ("proposed_answer", input.proposed_answer),
         ("target", target),
         ("change_id", input.change_id.map(|id| id.to_string())),

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readCount } from "./catalogue";
 import { t } from "./timeouts";
 
 // Issue #2390: the knowledge floor's lesson loop (GEMBA-WALK wave 2). The manifest is the
@@ -373,7 +374,7 @@ test("@verify=W2.2 lessons.propose describes and submits its form's input", asyn
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, KNOWLEDGE_HASH, KNOWLEDGE_PATH);
-  await settle(page, KNOWLEDGE_PATH, 1);
+  await settle(page, KNOWLEDGE_PATH, readCount(KNOWLEDGE_PATH));
 
   await clickKey(page, "dest.action.lessons-propose");
   await waitForNode(page, "dest.action.lessons-propose.title");
@@ -422,7 +423,7 @@ test("@verify=W2.3 an ungranted lesson action draws nothing", async ({ page }) =
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, KNOWLEDGE_HASH, KNOWLEDGE_PATH);
-  await settle(page, KNOWLEDGE_PATH, 1);
+  await settle(page, KNOWLEDGE_PATH, readCount(KNOWLEDGE_PATH));
 
   await waitForNode(page, "dest.action.lessons-propose");
   const nodes = await uiNodes(page);
@@ -457,7 +458,7 @@ test("@verify=W2.4 the signed-out demo refuses the lesson actions honestly", asy
   );
   await openScreen(page, KNOWLEDGE_HASH, KNOWLEDGE_PATH);
   await waitForNode(page, "dest.demo.label");
-  await settle(page, KNOWLEDGE_PATH, KNOWLEDGE_READS.length);
+  await settle(page, KNOWLEDGE_PATH, readCount(KNOWLEDGE_PATH));
 
   // The demo models only job_releases.publish, decisions.create, decisions.update and
   // runs.create; none of the three lesson controls is drawn, and the tour stays off `/api`.

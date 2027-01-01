@@ -43,7 +43,7 @@ path (`docs/SPEC_V2.md` §4.5, §5.6; `seed/processes/README.md`). It is not a h
 not a second engine.
 
 **Action names are real.** Every action named below resolves in
-[`../../design/data/actions.json`](../../design/data/actions.json) (1548 actions, version 1), except a
+[`../../design/data/actions.json`](../../design/data/actions.json) (1549 actions, version 1), except a
 step explicitly marked **`to create`** where the registry serves no action. A step marked
 `to create` is a design target, not a callable claim. Tables are named only where
 `docs/SPEC_V2.md` §10.3 or §11.8 names them; this document adds none.
@@ -897,7 +897,9 @@ adopted profile; the six compliance categories and review levels
 3. Assess the project against the architecture specification and assign exactly one of the six
    review levels (`irrelevant`, `consistent`, `compliant`, `conformant`, `fully_conformant`,
    `non_conformant`); the reviewer is a distinct actor from the contract requester and cites
-   the standing `delegation_ref` input — `architecture.reviews_record`.
+   the standing `delegation_ref` input. Record the findings; with no findings, the evidence
+   carries a `checks` list with one `{check, evidence}` entry per thing that was checked —
+   `architecture.reviews_record`.
 4. Where the level is `non_conformant` or `irrelevant`, prepare the deviation response — reject
    the change, mitigate it, or waive it for a defined period — and record the finding with its
    CAPA action where it belongs in the governance & compliance capability —
@@ -937,6 +939,8 @@ the governance & compliance capability owns it, the Phase-G gate result, the car
   delivery contract, not a SoAW.
 - The reviewer is the contract requester: `architecture.reviews_record` refuses
   `409 requester_is_reviewer`; a distinct reviewer re-runs step 3.
+- The review has no findings and does not list what was checked: `architecture.reviews_record`
+  refuses `422 review_empty`; the reviewer lists each check with its evidence and re-runs step 3.
 - A second compliance level for the same contract: the one-review uniqueness refuses; a
   changed assessment is a new review cycle or waiver decision, not an edit.
 - A `non_conformant` or `irrelevant` level with no active unexpired waiver: the Phase-G gate
@@ -1378,7 +1382,7 @@ with a recorded reason, counted in the override metric, and never edits a scenar
   action today; it is a design target, not a callable claim. No procedure step is left unserved:
   the coverage census/read/diff in PR-ARCH-03 and PR-ARCH-05 are served by `coverage.census`,
   `coverage.read` and `coverage.diff`, and every action name in this document resolves in
-  `docs/design/data/actions.json` (1548 actions).
+  `docs/design/data/actions.json` (1549 actions).
 - **No new table, no second engine.** The procedures write only rows the spec names (`procedure`,
   `procedure_step`, `architecture_artifact*`, `approval`, `proof`, `card`, `document`); no second
   store and no second procedure engine are introduced (`docs/SPEC_V2.md` §3, AP-11/AP-09).

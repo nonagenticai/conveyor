@@ -6,6 +6,7 @@
 
 import { el } from "../../dom.js";
 import { streamSse } from "../../api/events.js";
+import { question, readable } from "../approvals.js";
 import { detailUnavailable } from "../unavailable.js";
 
 /** The way back from a detail. */
@@ -275,6 +276,7 @@ export async function render(ctx) {
             "tr",
             {},
             el("th", { text: "Gate" }),
+            el("th", { text: "Question" }),
             el("th", { text: "Status" }),
             el("th", { text: "Target" }),
             el("th", { text: "Policy" }),
@@ -287,7 +289,7 @@ export async function render(ctx) {
         const gate = text(approval, "gate");
         const [needs, self] = policies.get(gate) ?? ["unknown", "unknown"];
         const cell = el("td");
-        if (ctx.hasAction("approvals.decide") && approval?.status === "pending") {
+        if (ctx.hasAction("approvals.decide") && approval?.status === "pending" && readable(approval)) {
           cell.append(
             el("button", {
               class: "button ghost",
@@ -307,6 +309,7 @@ export async function render(ctx) {
             "tr",
             {},
             el("td", { text: gate }),
+            el("td", {}, question(approval)),
             el("td", { text: text(approval, "status") }),
             el("td", { text: text(approval, "target") }),
             el("td", { text: `${needs} · self ${self}` }),

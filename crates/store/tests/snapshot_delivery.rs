@@ -222,3 +222,55 @@ async fn the_delivery_section_carries_the_unit_steps_gates_and_closure() {
     assert_eq!(health["provenance"]["documents"], 0, "{health}");
     assert_eq!(health["provenance"]["unrecorded"], 0, "{health}");
 }
+
+/// Anchor #4725: a re-baseline names the change that caused it, so a reader of the snapshot can
+/// tell it from one without a change; the first baseline has none.
+#[tokio::test]
+async fn a_project_baseline_carries_the_change_that_caused_it() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "baseline-change").await;
+    let tenant = seeded.tenant;
+    let owner = project(&db.super_pool, tenant, seeded.programme, "rebaselined").await;
+    let baseline = async |change: Option<Uuid>| -> Uuid {
+        sqlx::query_scalar(
+            "INSERT INTO project_baseline (tenant_id, project_id, snapshot, taken_by, change_id)
+             VALUES ($1, $2, '{\"wbs\": []}'::jsonb, $3, $4) RETURNING id",
+        )
+        .bind(tenant)
+        .bind(owner)
+        .bind(seeded.user)
+        .bind(change)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("insert the baseline")
+    };
+    let first = baseline(None).await;
+    let change: Uuid = sqlx::query_scalar(
+        "INSERT INTO project_register_item (tenant_id, project_id, kind, title, baseline_ref, meta)
+         VALUES ($1, $2, 'change', 'Widen the scope', $3,
+                 '{\"impact\": {\"scope\": \"it widens\"}}'::jsonb)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(owner)
+    .bind(first)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the change");
+    let second = baseline(Some(change)).await;
+
+    let data = snapshot(&db, TenantId::from_uuid(tenant).expect("tenant id")).await;
+    let rows = data.msp["project_baselines"]
+        .as_array()
+        .expect("project baselines");
+    for (id, expected) in [
+        (first, Value::Null),
+        (second, Value::String(change.to_string())),
+    ] {
+        let row = rows
+            .iter()
+            .find(|row| row["id"] == id.to_string())
+            .expect("the baseline is exported");
+        assert_eq!(row.get("change_id"), Some(&expected), "{row}");
+    }
+}

@@ -35,7 +35,7 @@ pub struct QuestionInput {
     pub prompt: String,
     /// Optional supporting context shown below the prompt.
     pub context: Option<String>,
-    /// The answer fields, in order.
+    /// The answer fields, in order. Without one the surface declares no `answer` event.
     pub fields: Vec<QuestionField>,
     /// The approval the answer decides, when this question is an approval clarification. It is
     /// carried in the answer button's action context as a literal string.
@@ -118,14 +118,16 @@ pub fn emit(surface_id: &str, input: &QuestionInput) -> Option<Value> {
         answer_context.push(("approval_id", Value::from(approval_id)));
     }
 
-    super::action_button(
-        &mut components,
-        "answer",
-        "Answer",
-        "answer",
-        catalog::context(&answer_context),
-    );
-    children.push("answer".to_owned());
+    if !input.fields.is_empty() {
+        super::action_button(
+            &mut components,
+            "answer",
+            "Answer",
+            "answer",
+            catalog::context(&answer_context),
+        );
+        children.push("answer".to_owned());
+    }
 
     components.push(catalog::column("col", &children));
     let data = catalog::data_model(&data_entries);

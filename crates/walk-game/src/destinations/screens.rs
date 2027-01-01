@@ -524,7 +524,34 @@ pub fn row_value<'a>(row: &'a Value, key: &str) -> Option<&'a Value> {
     Some(current)
 }
 
+/// Whether a row offers `action`. An approved change covers the ids its question names, so a
+/// `change` gate whose question did not arrive is not offered for a decision (anchor #4725).
+pub fn row_offers(action: &str, row: &Value) -> bool {
+    action != "approvals.decide" || question_refusal(row).is_none()
+}
+
+/// Why nobody may decide the approval `row`: a `change` gate without its question. A new gate is
+/// the way forward only for a pending gate that no run waits on: it would not resume the run.
+pub fn question_refusal(row: &Value) -> Option<&'static str> {
+    let field = |name: &str| row.get(name).and_then(Value::as_str).unwrap_or_default();
+    if field("gate") != "change" || !field("description").trim().is_empty() {
+        None
+    } else if field("status") == "pending" && field("run_id").is_empty() {
+        Some(
+            "The question of this gate is missing, so it cannot be decided here. \
+             Request a new gate for the same change with a description.",
+        )
+    } else {
+        Some("The question of this gate is missing, so it cannot be decided here.")
+    }
+}
+
 pub fn cell(row: &Value, key: &str) -> String {
+    if key == "description"
+        && let Some(refusal) = question_refusal(row)
+    {
+        return refusal.to_string();
+    }
     let mut current = row;
     for segment in key.split('.').filter(|segment| !segment.is_empty()) {
         let Some(next) = current.get(segment) else {

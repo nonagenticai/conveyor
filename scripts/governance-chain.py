@@ -1661,6 +1661,58 @@ def ensure_baseline(state):
     return updated
 
 
+def review_checks(contract, delegation, types, artefacts):
+    """What the compliance review checked, each with the row that shows it.
+
+    Every entry is read from rows this run read back from the live record. A fact that does not
+    hold refuses the review; one the record does not carry (an unknown requester) is not listed.
+    """
+    kind = contract.get("kind")
+    if contract.get("status") != "live" or not contract.get("approved_at"):
+        raise RuntimeError(f"the {kind} contract is not live and approved: {contract}")
+    checks = [{
+        "check": f"the {kind} contract is live and approved",
+        "evidence": f"contract {contract['id']} version {contract.get('version')}, approved at "
+                    f"{contract['approved_at']} under approval {contract.get('approval_id')}",
+    }]
+    requester, approver = contract.get("requested_by"), contract.get("approved_by")
+    if requester and approver:
+        if requester == approver:
+            raise RuntimeError(f"the {kind} contract's requester approved it: {contract}")
+        checks.append({
+            "check": "the contract's approver is not its requester",
+            "evidence": f"requested by {requester}, approved by {approver}",
+        })
+    if not delegation.get("published_at"):
+        raise RuntimeError(f"the standing delegation is not published: {delegation}")
+    checks.append({
+        "check": "the standing delegation is published",
+        "evidence": f"document {delegation.get('id')}, published at {delegation['published_at']}",
+    })
+    approved = {
+        row.get("artifact_type_id"): row for row in artefacts if row.get("status") == "approved"
+    }
+    for key in REQUIRED_TYPES:
+        artefact = approved.get((types.get(key) or {}).get("id"))
+        if artefact is None:
+            raise RuntimeError(f"no approved {key} artefact to review the {kind} contract against")
+        checks.append({
+            "check": f"the required {key} artefact is approved",
+            "evidence": f"artefact {artefact['id']} version {artefact.get('version')}",
+        })
+    return checks
+
+
+def review_already_recorded(detail):
+    """Whether the engine refused a review because the contract already carries its one level.
+
+    Only that conflict counts. Every other refusal of the action also speaks of "a compliance
+    review" (the requester who reviews, a review with no checks), and none of them recorded a row.
+    """
+    refused = engine_refusal(detail)
+    return refused is not None and refused[0] == 409 and "already records its one level" in refused[1]
+
+
 def ensure_reviews(state):
     """Record the profile's phase-G compliance reviews, one per live contract.
 
@@ -1679,6 +1731,8 @@ def ensure_reviews(state):
         for row in contracts
         if row.get("status") == "live" and row.get("approved_at")
     }
+    artefacts = read("architecture.artifacts_list", {"project_id": PROJECT}).get("items", [])
+    delegation = state["delegation"].get("document", state["delegation"])
     recorded = []
     for kind, level in REVIEWS:
         contract = live.get(kind)
@@ -1691,6 +1745,7 @@ def ensure_reviews(state):
             "findings": [],
             "evidence": {
                 "basis": f"{KEY}'s live gate and published evidence against the {kind}",
+                "checks": review_checks(contract, delegation, standard_types(state), artefacts),
             },
             "delegation_ref": DELEGATION,
         }
@@ -1707,7 +1762,7 @@ def ensure_reviews(state):
                 read_action="architecture.contracts_get", read_input={"id": contract["id"]},
             )
         except RecorderError as error:
-            if "one compliance level" in error.detail or "compliance review" in error.detail:
+            if review_already_recorded(error.detail):
                 print(f"SKIP  review {kind}: already recorded (the store refuses a second level)")
                 recorded.append({"kind": kind, "level": level, "contract_id": contract["id"]})
                 continue
@@ -2126,13 +2181,56 @@ def t16_self_test() -> int:
     return 0 if not failed else 1
 
 
+def review_self_test() -> int:
+    """`review_checks` over fixture rows: it lists what they show and refuses what they do not."""
+    contract = {"id": "c1", "kind": "delivery_contract", "status": "live", "version": 2,
+                "approved_at": "2026-12-01T00:00:00Z", "approval_id": "g1",
+                "requested_by": "u1", "approved_by": "u2"}
+    delegation = {"id": "d1", "published_at": "2026-12-01T00:00:00Z"}
+    types = {key: {"id": f"type-{key}"} for key in REQUIRED_TYPES}
+    artefacts = [{"id": f"a-{key}", "artifact_type_id": f"type-{key}", "status": "approved", "version": 1}
+                 for key in REQUIRED_TYPES]
+    full = 3 + len(REQUIRED_TYPES)
+    cases = [
+        ("every fact holds", contract, delegation, artefacts, full),
+        ("an unknown requester is not claimed as distinct",
+         {**contract, "requested_by": None}, delegation, artefacts, full - 1),
+        ("a self-approved contract refuses",
+         {**contract, "approved_by": "u1"}, delegation, artefacts, None),
+        ("a draft contract refuses", {**contract, "status": "draft"}, delegation, artefacts, None),
+        ("an unpublished delegation refuses", contract, {"id": "d1"}, artefacts, None),
+        ("a missing artefact refuses", contract, delegation, artefacts[1:], None),
+    ]
+    failed = False
+    for name, row, authority, rows, expected in cases:
+        try:
+            got = len(review_checks(row, authority, types, rows))
+        except RuntimeError:
+            got = None
+        print(f"review self-test: {'ok' if got == expected else 'FAIL'} — {name}")
+        failed = failed or got != expected
+    refusals = [
+        ("the contract's one level is already recorded", "409", "the compliance review conflicts: "
+         "this delivery contract already records its one level", True),
+        ("the requester reviewed", "409", "a compliance review is recorded by an actor other than "
+         "the contract's requester", False),
+        ("the review lists no checks", "422", "a compliance review with no findings must list what "
+         "was checked with its evidence", False),
+    ]
+    for name, code, detail, expected in refusals:
+        got = review_already_recorded(f"architecture.reviews_record refused ({code}): {detail}")
+        print(f"review self-test: {'ok' if got == expected else 'FAIL'} — refusal: {name}")
+        failed = failed or got != expected
+    return 1 if failed else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--check", action="store_true")
     group.add_argument("--apply", action="store_true")
     group.add_argument("--self-test", action="store_true",
-                       help="run the T16 record check against fixtures; no live read or write")
+                       help="run the T16 record and review checks against fixtures; no live read or write")
     parser.add_argument("--project", default="T19",
                         help="the profile key (T19, T19F, T20, T16); default T19 keeps the old invocation")
     parser.add_argument("--plan", help="the plan directory the content is authored from")
@@ -2140,7 +2238,7 @@ def main() -> int:
     parser.add_argument("--programme-id", help="override the resolved live programme id")
     args = parser.parse_args()
     if args.self_test:
-        return t16_self_test()
+        return t16_self_test() or review_self_test()
     if args.project == "T16":
         if args.apply:
             print("T16's record is the accepted ADR 0030 §2; it is custody-only — no live write "

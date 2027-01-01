@@ -256,6 +256,87 @@ test("@verify=PLAN1.2 a change request is decided with a rationale", async ({
     .toBe("approved");
 });
 
+// #4725: the approval covers the ids its gate froze, so the panel shows the gate's own question,
+// one line per id, before the decision. The change row's current text is not that question.
+test("a change is decided on its gate's own question", async ({ page, request }) => {
+  const projectTitle = unique("e2e plan question");
+  const fixture = await createBoardCard(request, projectTitle);
+  const changeId = "00000000-0000-4000-8000-000000004725";
+  const change = {
+    id: changeId,
+    project_id: fixture.projectId,
+    kind: "change",
+    title: "the row as edited later",
+    body: "the body as edited later",
+    baseline_ref: "",
+    status: "open",
+    meta: {},
+    version: 2,
+  };
+  const question = [
+    `Approve change ${changeId}: the scope moves. The approval covers these ids:`,
+    '- 00000000-0000-4000-8000-000000000001: deliverable "First"',
+    '- 00000000-0000-4000-8000-000000000002: deliverable "Second"',
+  ].join("\n");
+  let description: string | null = question;
+  const list = (items: unknown[]) => ({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ output: { items, next_cursor: null } }),
+  });
+  await page.route("**/api/actions/registers.list/invocations", (route) =>
+    route.fulfill(list([change])),
+  );
+  await page.route("**/api/actions/approvals.list/invocations", (route) =>
+    route.fulfill(
+      list([
+        {
+          id: "00000000-0000-4000-8000-000000004726",
+          gate: "change",
+          kind: "pm",
+          status: "pending",
+          description,
+        },
+      ]),
+    ),
+  );
+  const open = async () => {
+    await page.goto("/plan?tab=changes");
+    const row = page
+      .locator('[data-testid="plan-projects"] tr')
+      .filter({ hasText: projectTitle })
+      .first();
+    await row.getByRole("button", { name: "Open" }).click();
+    await expect(page.getByTestId("plan-changes")).toContainText("the row as edited later");
+  };
+
+  await open();
+  const panel = page.getByTestId("plan-change-decision");
+  await expect(panel).toBeVisible();
+  const shown = panel.getByTestId("plan-change-question");
+  await expect(shown).toBeVisible();
+  await expect
+    .poll(async () => (await shown.innerText()).split("\n"))
+    .toEqual(question.split("\n"));
+  await expect(page.getByTestId("plan-change-withheld")).toHaveCount(0);
+  const text = await panel.innerText();
+  expect(text.indexOf("covers these ids")).toBeLessThan(text.indexOf("Approve request"));
+
+  // A gate whose question did not arrive is not offered for a decision.
+  description = null;
+  await open();
+  await expect(page.getByTestId("plan-change-approve")).toHaveCount(0);
+  await expect(page.getByTestId("plan-change-return")).toHaveCount(0);
+  // Its question is what ties it to a change, so the panel names the gate and says why.
+  const withheld = page.getByTestId("plan-change-withheld");
+  await expect(withheld).toHaveCount(1);
+  await expect(withheld).toContainText("00000000-0000-4000-8000-000000004726");
+  await expect(withheld).toContainText(
+    "The question of this gate is missing, so it cannot be decided here. " +
+      "Request a new gate for the same change with a description.",
+  );
+});
+
 // #848 — the empty project list before the populated path, and the read's error panel.
 // `fr-test`'s kata/execution tenants hold no project and stay that way for the whole suite —
 // not dev-b, which processes.spec.ts:138 fills with a board card.
