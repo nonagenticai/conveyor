@@ -9,6 +9,8 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
+use super::brief::states_an_error;
+
 /// The most bytes one log may unpack to, and the most log files looked at.
 const MAX_LOG_BYTES: usize = 8 * 1024 * 1024;
 const MAX_ENTRIES: usize = 2_000;
@@ -20,6 +22,7 @@ const BEFORE: usize = 3;
 const AFTER: usize = 5;
 /// The end of a log in which nothing looks like an error.
 const TAIL: usize = 30;
+const LEFT_OUT: &str = "[a part of this log is left out here]";
 
 fn pattern(text: &str) -> Option<Regex> {
     Regex::new(text).ok()
@@ -95,22 +98,51 @@ fn telling(text: &str) -> Option<String> {
         let start = lines.len().saturating_sub(TAIL);
         keep[start..].fill(true);
     }
-    // From the end: the last errors are the ones that ended the job.
-    let mut kept: Vec<String> = Vec::new();
-    let mut length = 0;
-    for (line, _) in lines.iter().zip(&keep).rev().filter(|(_, keep)| **keep) {
-        let line = tidy(line)?;
-        if line.is_empty() {
-            continue;
-        }
-        length += line.chars().count() + 1;
-        if length > MAX_CHARS {
-            break;
-        }
-        kept.push(line);
+    let kept: Vec<&str> = lines
+        .iter()
+        .zip(&keep)
+        .filter(|(_, keep)| **keep)
+        .map(|(line, _)| *line)
+        .collect();
+    let (all, read) = fitting(kept.iter(), MAX_CHARS)?;
+    if read == kept.len() {
+        return (!all.is_empty()).then(|| all.join("\n"));
     }
-    kept.reverse();
-    (!kept.is_empty()).then(|| kept.join("\n"))
+    // The first error is the cause, and the last ones ended the job: half of the room for each.
+    let from = kept
+        .iter()
+        .position(|line| states_an_error(line))
+        .map_or(0, |at| at.saturating_sub(BEFORE));
+    let room = (MAX_CHARS - LEFT_OUT.len() - 1) / 2;
+    let (mut first, read) = fitting(kept[from..].iter(), room)?;
+    let (mut last, end) = fitting(kept[from + read..].iter().rev(), room)?;
+    last.reverse();
+    if from + read + end < kept.len() {
+        first.push(LEFT_OUT.to_owned());
+    }
+    first.append(&mut last);
+    (!first.is_empty()).then(|| first.join("\n"))
+}
+
+/// The tidied `lines` that fit in `room`, and how many lines were read for them.
+fn fitting<'a>(
+    lines: impl Iterator<Item = &'a &'a str>,
+    mut room: usize,
+) -> Option<(Vec<String>, usize)> {
+    let mut fit = Vec::new();
+    let mut read = 0;
+    for line in lines {
+        let line = tidy(line)?;
+        let Some(left) = room.checked_sub(line.chars().count() + 1) else {
+            break;
+        };
+        read += 1;
+        if !line.is_empty() {
+            room = left;
+            fit.push(line);
+        }
+    }
+    Some((fit, read))
 }
 
 fn number(bytes: &[u8], at: usize, size: usize) -> Option<usize> {
@@ -293,5 +325,13 @@ mod tests {
         let said = failure(&archive(&[("0_t.txt", &text)]), "t").expect("lines");
         assert!(said.chars().count() <= MAX_CHARS);
         assert!(said.ends_with("error: line 4999"));
+    }
+
+    #[test]
+    fn a_long_log_keeps_its_first_error() {
+        let text: String = (0..5_000).map(|n| format!("error: line {n}\n")).collect();
+        let said = failure(&archive(&[("0_t.txt", &text)]), "t").expect("lines");
+        assert!(said.starts_with("error: line 0\n"), "{said}");
+        assert!(said.contains(LEFT_OUT), "{said}");
     }
 }

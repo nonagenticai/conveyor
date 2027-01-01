@@ -38,13 +38,16 @@
 //! after a refusal, and on the next dispatch of a run that ended elsewhere (a cancelled run).
 
 use base64::Engine as _;
+use conveyor_workflow::agent::DEFAULT_MAX_PROMPT_CHARS;
 
 use super::*;
-use crate::workflow::agent::{PinnedWorkspace, run_authoring_step};
+use crate::workflow::agent::{PROMPT_TOO_LONG, PinnedWorkspace, run_authoring_step};
 use crate::workflow::spend::{BUDGET_REACHED, CALL_LIMIT, MODEL_UNPRICED, TIME_LIMIT, within_time};
 
 #[path = "authoring/again.rs"]
 mod again;
+#[path = "authoring/brief.rs"]
+mod brief;
 #[path = "authoring/guard.rs"]
 mod guard;
 #[path = "authoring/log.rs"]
@@ -53,6 +56,7 @@ mod log;
 mod protected;
 
 pub(super) use again::undo;
+use brief::Brief;
 use guard::{BASELINE_UNKNOWN, Package, REMOVES_TESTS, UNTESTED, plain, prose};
 use protected::Protected;
 
@@ -453,16 +457,15 @@ async fn write_change(
             package: package.clone(),
         };
         let findings = earlier.as_ref().map(|earlier| &earlier.findings);
-        let request = request(spec, &ctx.title, &answers, findings, &feedback);
+        let brief = Brief {
+            spec,
+            title: &ctx.title,
+            answers: &answers,
+            findings,
+            feedback: &feedback,
+        };
         let round = Box::pin(agent_round(
-            ctx,
-            anatomy,
-            agent_id,
-            slot,
-            &workspace,
-            &rules,
-            (&request, findings.is_some()),
-            steps,
+            ctx, anatomy, agent_id, slot, &workspace, &rules, &brief, steps,
         ))
         .await?;
         match round {
@@ -645,35 +648,6 @@ fn clip(text: &str, max: usize) -> String {
         Some((end, _)) => format!("{}… (shortened)", &text[..end]),
         None => text.to_owned(),
     }
-}
-
-/// The one user message of a round: fixed instructions, then everything else as marked data.
-fn request(
-    spec: &WorkPackageSpecRecord,
-    title: &str,
-    answers: &[Answer],
-    earlier_findings: Option<&Value>,
-    feedback: &[String],
-) -> String {
-    let answers: Vec<Value> = answers
-        .iter()
-        .map(|entry| json!({"question": entry.question, "answer": entry.answer}))
-        .collect();
-    let mut data = json!({
-        "work_package": {
-            "title": title,
-            "as_a": spec.story_persona,
-            "i_want": spec.story_action,
-            "so_that": spec.story_benefit,
-            "acceptance_scenarios": spec.feature,
-        },
-        "answers": answers,
-        "last_round": feedback,
-    });
-    if let Some(findings) = earlier_findings {
-        data["earlier_findings"] = findings.clone();
-    }
-    format!("{INSTRUCTIONS}\n\n{data}")
 }
 
 /// What the agent's final message says. Anything but the two declared shapes is not an answer.
@@ -984,7 +958,7 @@ async fn agent_round(
     slot: i32,
     workspace: &Workspace,
     rules: &Rules,
-    (request, has_findings): (&str, bool),
+    brief: &Brief<'_>,
     steps: &BTreeMap<i32, RunStepRow>,
 ) -> Result<Round, Stop> {
     let at = position(slot, SLOT_AGENT);
@@ -994,38 +968,51 @@ async fn agent_round(
             None => Err(unreadable(ctx, at, "the recorded agent round has no outcome").await),
         };
     }
-    let input = json!({
-        "workspace_id": workspace.id,
-        "messages": [{"role": "user", "content": request}],
-    });
-    let step_id = start_row(
-        ctx.pool,
-        ctx.tenant,
-        ctx.run_id,
-        at,
-        "agent.run",
-        &input,
-        Vec::new(),
-    )
-    .await?;
+    let has_findings = brief.findings.is_some();
     let prefix = step_key(ctx, at);
-    let result = Box::pin(run_authoring_step(
-        ctx.pool,
-        ctx.tenant,
-        ctx.run_id,
-        step_id,
-        agent_id,
-        ctx.app_key,
-        &prefix,
-        anatomy,
-        &input,
-        &PinnedWorkspace {
-            id: &workspace.id,
-            tools: &AGENT_TOOLS,
-            max_answer_tokens: MAX_ANSWER_TOKENS,
-        },
-    ))
-    .await;
+    let mut room = brief.reports();
+    // The size is known only with the agent's own prompt and tools around the message. A message
+    // that is too long is refused before any model call, so it is shortened and offered again.
+    let (step_id, result) = loop {
+        let input = json!({
+            "workspace_id": workspace.id,
+            "messages": [{"role": "user", "content": brief.message(room)}],
+        });
+        let step_id = start_row(
+            ctx.pool,
+            ctx.tenant,
+            ctx.run_id,
+            at,
+            "agent.run",
+            &input,
+            Vec::new(),
+        )
+        .await?;
+        let result = Box::pin(run_authoring_step(
+            ctx.pool,
+            ctx.tenant,
+            ctx.run_id,
+            step_id,
+            agent_id,
+            ctx.app_key,
+            &prefix,
+            anatomy,
+            &input,
+            &PinnedWorkspace {
+                id: &workspace.id,
+                tools: &AGENT_TOOLS,
+                max_answer_tokens: MAX_ANSWER_TOKENS,
+                first_prompt_chars: brief.limit(),
+            },
+        ))
+        .await;
+        match &result {
+            Err(error) if error.code == PROMPT_TOO_LONG && room > brief::LEAST => {
+                room = (room * 3 / 4).max(brief::LEAST);
+            }
+            _ => break (step_id, result),
+        }
+    };
     let mut record = json!({});
     let said = match result {
         Ok(out) => {
@@ -1056,6 +1043,15 @@ async fn agent_round(
         }
         Err(error) if matches!(error.code, MODEL_UNPRICED | CALL_LIMIT | TIME_LIMIT) => {
             return Err(refuse(ctx, Some(at), error.code, &error.detail).await);
+        }
+        Err(error) if error.code == PROMPT_TOO_LONG => {
+            let detail = format!(
+                "the work package and the answers to its questions are too long for one model \
+                 call, also with the shortest reports; this round was not paid for. Shorten or \
+                 split the work package: {}",
+                error.detail
+            );
+            return Err(refuse(ctx, Some(at), "delivery_prompt_too_long", &detail).await);
         }
         Err(error) if ROUND_LIMITS.contains(&error.code) => Err(Round::Unfinished(format!(
             "the round ended early: {}",
@@ -1533,7 +1529,7 @@ fn read_report(kind: &str, id: &str, body: &Value) -> Value {
             .map(|check| name(check))
             .collect::<Vec<_>>(),
         "contradiction": contradiction,
-        "report": clip(&report_text(body), MAX_REPORT_CHARS),
+        "report": brief::shorten(&report_text(body), MAX_REPORT_CHARS),
     })
 }
 

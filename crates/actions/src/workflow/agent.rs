@@ -272,6 +272,9 @@ pub(crate) struct RunTrace<'a> {
     pub max_answer_tokens: Option<u32>,
 }
 
+/// The first prompt does not fit in the context budget; no model was called.
+pub(crate) const PROMPT_TOO_LONG: &str = "agent.context_budget_exceeded";
+
 /// The one coding workspace an authoring step may work in, and the tools it may use there.
 pub(crate) struct PinnedWorkspace<'a> {
     /// The workspace's id.
@@ -280,6 +283,9 @@ pub(crate) struct PinnedWorkspace<'a> {
     pub tools: &'a [&'a str],
     /// The longest answer one model call may give ([`RunTrace::max_answer_tokens`]).
     pub max_answer_tokens: u32,
+    /// The most characters of messages and tools the first model call may carry. It is at most the
+    /// loop's own limit, which holds for the later calls.
+    pub first_prompt_chars: usize,
 }
 
 /// The declared action. Its handler refuses (see the module docs); the loop runs in the executor.
@@ -1420,7 +1426,7 @@ async fn resolve_bound(
         if needed_chars > effective_budget.max_prompt_chars {
             return Err(ActionError::new(
                 422,
-                "agent.context_budget_exceeded",
+                PROMPT_TOO_LONG,
                 format!(
                     "the compiled prompt plus tool and message overhead renders {needed_chars} \
                      chars, over the effective context_budget.max_prompt_chars of {} chars",
@@ -2267,16 +2273,23 @@ pub(crate) async fn run_authoring_step(
     release
         .grants
         .retain(|grant| workspace.tools.contains(&grant.op.as_str()));
+    let mut input = input.clone();
+    input["context_budget"] = json!({
+        "max_prompt_chars": workspace.first_prompt_chars,
+        "max_tool_result_chars": DEFAULT_MAX_TOOL_RESULT_CHARS,
+    });
     let (mut config, context_call_id) = resolve(
         pool,
         tenant,
         run_id,
         Some(run_step_id),
         Some(capability_agent_id),
-        input,
+        &input,
         Some(&release),
     )
     .await?;
+    // That was the limit of the first prompt; the loop may use all there is.
+    config.context_budget = None;
     if let Some(missing) = workspace
         .tools
         .iter()
