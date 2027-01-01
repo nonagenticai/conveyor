@@ -220,12 +220,16 @@ pub struct Instrument {
 }
 
 /// The run fields a measurement checks.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, sqlx::FromRow)]
 pub struct RunPin {
     pub version_id: Uuid,
     /// The label the run was started under.
     pub variant: String,
     pub status: String,
+    /// The climb round the run belongs to; `0` outside a climb.
+    pub round: i32,
+    /// Whether the run re-graded the stored answers of another run.
+    pub regraded: bool,
     /// The instrument as it stood when the run was created; `None` on a run without the record.
     pub instrument_digest: Option<String>,
 }
@@ -641,22 +645,16 @@ pub async fn run_tx(
     tenant: TenantId,
     run_id: Uuid,
 ) -> Result<RunPin, KataStoreError> {
-    let row: Option<(Uuid, String, String, Option<String>)> = sqlx::query_as(
-        "SELECT version_id, variant, status, instrument_digest
+    sqlx::query_as(
+        "SELECT version_id, variant, status, round,
+                summary ->> 'regraded_from' IS NOT NULL AS regraded, instrument_digest
            FROM eval_run WHERE tenant_id = $1 AND id = $2",
     )
     .bind(tenant.as_uuid())
     .bind(run_id)
     .fetch_optional(&mut *conn)
-    .await?;
-    let (version_id, variant, status, instrument_digest) =
-        row.ok_or(KataStoreError::RunMissing(run_id))?;
-    Ok(RunPin {
-        version_id,
-        variant,
-        status,
-        instrument_digest,
-    })
+    .await?
+    .ok_or(KataStoreError::RunMissing(run_id))
 }
 
 /// A run's graded results on the held-out split only, one pair per repetition.
@@ -1103,6 +1101,141 @@ pub async fn experiment_tx(
     Ok(pinned
         .flatten()
         .and_then(|value| serde_json::from_value(value).ok()))
+}
+
+/// A candidate label that a kata waiting for its measurement has pinned.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct PinnedLabel {
+    pub kata_id: Uuid,
+    pub version_id: Uuid,
+    pub candidate_variant: String,
+}
+
+/// The candidate labels the katas on an eval have pinned and not measured yet.
+///
+/// A kata that is closed without a measurement gives its label back, unless a run has taken it.
+/// The lock makes a hypothesis that is being recorded now wait for the caller's transaction, so a
+/// run the caller adds afterwards cannot take a label that was pinned in between.
+pub async fn pinned_labels_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    eval_id: Uuid,
+) -> Result<Vec<PinnedLabel>, sqlx::Error> {
+    sqlx::query("SELECT 1 FROM eval WHERE tenant_id = $1 AND id = $2 FOR KEY SHARE")
+        .bind(tenant.as_uuid())
+        .bind(eval_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    sqlx::query_as(
+        "SELECT k.id AS kata_id, v.id AS version_id,
+                h.content -> 'experiment' ->> 'candidate_variant' AS candidate_variant
+           FROM kata k
+           JOIN eval_version v ON v.tenant_id = k.tenant_id AND v.id = k.instrument_version_id
+           JOIN kata_get h ON h.tenant_id = k.tenant_id AND h.kata_id = k.id
+                          AND h.get_key = 'hypothesis'
+          WHERE k.tenant_id = $1 AND v.eval_id = $2
+            AND k.status IN ('hypothesised', 'proposed')
+            AND h.content -> 'experiment' ->> 'candidate_variant' IS NOT NULL
+          ORDER BY k.created_at, k.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(eval_id)
+    .fetch_all(&mut *conn)
+    .await
+}
+
+/// A kata that was closed before it was measured.
+#[derive(Clone, Debug, Serialize, sqlx::FromRow)]
+pub struct UnmeasuredKata {
+    pub kata_id: Uuid,
+    pub instrument_version_id: Uuid,
+    /// The label its hypothesis pinned, when it came that far.
+    pub candidate_variant: Option<String>,
+    /// Why it was closed.
+    pub reason: Option<String>,
+}
+
+/// A run of the eval that the measurement does not compare.
+#[derive(Clone, Debug, Serialize, sqlx::FromRow)]
+pub struct OtherRun {
+    pub run_id: Uuid,
+    pub version_id: Uuid,
+    pub variant: String,
+    pub status: String,
+    /// The climb round; `0` outside a climb.
+    pub round: i32,
+    /// Whether the run re-graded the stored answers of another run.
+    pub regraded: bool,
+    /// Whether it is the `baseline` run, or a hypothesis named it as its baseline.
+    #[serde(skip)]
+    pub is_baseline: bool,
+}
+
+/// What was tried on an eval beside the two runs a measurement compares.
+#[derive(Clone, Debug, Serialize)]
+pub struct EarlierAttempts {
+    /// Other katas with the same signature on the eval, closed without a measurement.
+    pub unmeasured_katas: Vec<UnmeasuredKata>,
+    /// Other finished baseline runs of the measured version.
+    pub other_baselines: Vec<OtherRun>,
+    /// The eval's other runs, on any version and in any status.
+    pub other_candidates: Vec<OtherRun>,
+}
+
+/// Read [`EarlierAttempts`] for a kata whose two runs are `compared`.
+pub async fn earlier_attempts_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    kata: &KataRow,
+    instrument: &Instrument,
+    compared: [Uuid; 2],
+) -> Result<EarlierAttempts, KataStoreError> {
+    let unmeasured_katas = sqlx::query_as(
+        "SELECT k.id AS kata_id, v.id AS instrument_version_id,
+                h.content -> 'experiment' ->> 'candidate_variant' AS candidate_variant,
+                k.outcome_reason AS reason
+           FROM kata k
+           JOIN eval_version v ON v.tenant_id = k.tenant_id AND v.id = k.instrument_version_id
+           LEFT JOIN kata_get h ON h.tenant_id = k.tenant_id AND h.kata_id = k.id
+                               AND h.get_key = 'hypothesis'
+          WHERE k.tenant_id = $1 AND k.id <> $2 AND k.signature = $3 AND v.eval_id = $4
+            AND k.status = 'closed'
+            AND NOT EXISTS (SELECT 1 FROM kata_measurement m
+                             WHERE m.tenant_id = k.tenant_id AND m.kata_id = k.id)
+          ORDER BY k.created_at, k.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(kata.id)
+    .bind(&kata.signature)
+    .bind(instrument.eval_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let runs: Vec<OtherRun> = sqlx::query_as(
+        "SELECT r.id AS run_id, r.version_id, r.variant, r.status, r.round,
+                r.summary ->> 'regraded_from' IS NOT NULL AS regraded,
+                r.variant = 'baseline' OR EXISTS (
+                    SELECT 1 FROM kata_get h
+                     WHERE h.tenant_id = r.tenant_id AND h.get_key = 'hypothesis'
+                       AND h.content -> 'experiment' ->> 'baseline_run_id' = r.id::text
+                ) AS is_baseline
+           FROM eval_run r
+          WHERE r.tenant_id = $1 AND r.eval_id = $2 AND r.id <> ALL($3)
+          ORDER BY r.created_at, r.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(instrument.eval_id)
+    .bind(compared.as_slice())
+    .fetch_all(&mut *conn)
+    .await?;
+    let (mut other_baselines, other_candidates): (Vec<_>, Vec<_>) =
+        runs.into_iter().partition(|run| run.is_baseline);
+    other_baselines
+        .retain(|run| run.version_id == instrument.version_id && run.status == "complete");
+    Ok(EarlierAttempts {
+        unmeasured_katas,
+        other_baselines,
+        other_candidates,
+    })
 }
 
 /// The candidate reference recorded by the solution Get.

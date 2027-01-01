@@ -746,9 +746,19 @@ async fn approvals_request(
         ));
     }
 
+    // The person who decides on an adoption also sees what was tried before it.
+    let note = if gate == "kata.adopt" {
+        crate::kata::adoption_request_note_tx(&mut *tx, ctx.tenant, input.input.as_ref()).await?
+    } else {
+        None
+    };
+    let description = match (input.description, note) {
+        (Some(description), Some(note)) => Some(format!("{description}\n\n{note}")),
+        (description, note) => description.or(note),
+    };
     let mut meta = serde_json::Map::new();
     for (key, value) in [
-        ("description", input.description),
+        ("description", description),
         ("proposed_answer", input.proposed_answer),
         ("target", target),
         ("change_id", input.change_id.map(|id| id.to_string())),

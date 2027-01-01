@@ -265,6 +265,7 @@ mod copilot;
 mod keybind_gap_readiness;
 #[path = "meetings_support/mod.rs"]
 mod meetings;
+mod print_lock_diff;
 #[path = "../../actions/tests/support/mod.rs"]
 mod support;
 #[path = "watched_body.rs"]

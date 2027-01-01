@@ -238,6 +238,26 @@ async fn eval_runs_start(
             )
         })?,
     };
+    // A label is used once per eval, so a run on another version would take it from the kata that
+    // waits for its candidate.
+    let label = variant.as_str();
+    if let Some(pin) = store::kata::pinned_labels_tx(&mut *tx, ctx.tenant, eval.id)
+        .await
+        .map_err(|error| eval_error(error.into(), ctx.action))?
+        .into_iter()
+        .find(|pin| pin.candidate_variant == label && pin.version_id != version_id)
+    {
+        return Err(ActionError::new(
+            409,
+            "label_pinned",
+            format!(
+                "{}: kata {} has pinned the label `{label}` for its candidate on eval version {}, \
+                 and this run is on version {version_id}. Name that version to start the kata's \
+                 candidate, or use another label",
+                ctx.action, pin.kata_id, pin.version_id
+            ),
+        ));
+    }
     let mode = match input.mode.as_deref() {
         None => RunMode::Full,
         Some(raw) => RunMode::from_str(raw)
