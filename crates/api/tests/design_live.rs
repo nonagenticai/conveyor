@@ -1664,7 +1664,7 @@ async fn a_view_is_read_under_its_limit() {
         "ALTER TABLE procedure RENAME TO procedure_hidden;
          CREATE FUNCTION report_limit() RETURNS SETOF procedure_hidden LANGUAGE plpgsql AS $$
          BEGIN
-             RAISE EXCEPTION 'limit in seconds: %',
+             RAISE EXCEPTION 'limit in seconds: %;',
                  extract(epoch FROM current_setting('transaction_timeout')::interval)::int;
          END $$;
          CREATE VIEW procedure AS SELECT * FROM report_limit();
@@ -1693,7 +1693,7 @@ async fn a_view_is_read_under_its_limit() {
     .to_string();
     let limit = conveyor_pack::live::READ_LIMIT.as_secs();
     assert!(
-        refused.ends_with(&format!("limit in seconds: {limit}")),
+        refused.contains(&format!("limit in seconds: {limit};")),
         "{refused}"
     );
 }
