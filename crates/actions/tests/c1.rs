@@ -1586,15 +1586,19 @@ async fn finished_run(
     run_id
 }
 
-/// Grade the cases a run has no result for, all but `without`, and complete the run.
+/// Grade the repetitions a run has no result for, all but the case `without`, and complete the
+/// run.
 async fn finish_run(pg: &support::Pg, run_id: Uuid, score: f64, without: Option<Uuid>) {
     sqlx::query(
         "INSERT INTO eval_case_result (tenant_id, eval_run_id, case_id, rep, status, grade, model)
-         SELECT r.tenant_id, r.id, c.id, 0, 'ok', jsonb_build_object('pass', $2::float8), 'fixture'
+         SELECT r.tenant_id, r.id, c.id, slot.rep, 'ok', jsonb_build_object('pass', $2::float8),
+                'fixture'
            FROM eval_run r JOIN eval_case c ON c.version_id = r.version_id
+          CROSS JOIN LATERAL generate_series(0, r.reps - 1) AS slot(rep)
           WHERE r.id = $1 AND c.id IS DISTINCT FROM $3
             AND NOT EXISTS (SELECT 1 FROM eval_case_result d
-                             WHERE d.eval_run_id = r.id AND d.case_id = c.id)",
+                             WHERE d.eval_run_id = r.id AND d.case_id = c.id
+                               AND d.rep = slot.rep)",
     )
     .bind(run_id)
     .bind(score)
@@ -1920,7 +1924,7 @@ async fn a_run_without_every_held_out_score_is_not_measured() {
         let detail = refused["detail"].as_str().unwrap_or_default();
         for part in [
             candidate.to_string().as_str(),
-            "1 of the 2 held-out cases",
+            "1 of its 2 planned held-out results",
             "without `case_ids`",
         ] {
             assert!(
@@ -1939,6 +1943,147 @@ async fn a_run_without_every_held_out_score_is_not_measured() {
     assert_eq!(status, 200, "{measured}");
     assert_eq!(output(&measured)["measurement"]["candidate_cases"], 2);
     running.shutdown().await;
+}
+
+/// Every planned repetition of a held-out case needs its score, also when the label was started
+/// again with fewer repetitions.
+// @verify=T11-RQ09.21
+#[tokio::test]
+async fn a_run_without_every_planned_repetition_is_not_measured() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    support::kata::reviewer(&pg).await;
+    let running = support::Running::start(&pg).await;
+    let (eval_id, version_id) = signed_instrument(&running, &anchor).await;
+    let baseline = finished_run(&pg, &running, &anchor, &eval_id, "baseline", 0.4).await;
+    let candidate = start_twice_repeated(&running, &anchor, &eval_id).await;
+    finish_run(&pg, candidate, 0.9, None).await;
+    let held_out = held_out_case(&pg, version_id).await;
+    sqlx::query("DELETE FROM eval_case_result WHERE eval_run_id = $1 AND case_id = $2 AND rep = 1")
+        .bind(candidate)
+        .bind(held_out)
+        .execute(&pg.super_pool)
+        .await
+        .expect("the second repetition never landed");
+    let kata_id = proposed_change(&running, &anchor, version_id, "rq09-repetition").await;
+    let refused_for_the_repetition = |status: u16, refused: &Value| {
+        assert_eq!(status, 409, "{refused}");
+        assert_eq!(refused["type"], "held_out_score_missing", "{refused}");
+        let detail = refused["detail"].as_str().unwrap_or_default();
+        for part in ["1 of its 4 planned held-out results", "`reps` 2"] {
+            assert!(
+                detail.contains(part),
+                "the refusal names {part:?}: {refused}"
+            );
+        }
+        assert!(!detail.contains("eval_results.label"), "{refused}");
+    };
+
+    let (status, refused) = measure_runs(&running, &anchor, &kata_id, candidate, baseline).await;
+    refused_for_the_repetition(status, &refused);
+
+    // Without `reps` the label is started again with one repetition, and nothing is left to run.
+    let (status, narrowed) = start_run(&running, &anchor, &eval_id, "v1").await;
+    assert_eq!(status, 201, "{narrowed}");
+    finish_run(&pg, candidate, 0.9, None).await;
+    let (status, refused) = measure_runs(&running, &anchor, &kata_id, candidate, baseline).await;
+    refused_for_the_repetition(status, &refused);
+
+    assert_eq!(
+        start_twice_repeated(&running, &anchor, &eval_id).await,
+        candidate
+    );
+    finish_run(&pg, candidate, 0.9, None).await;
+    let (status, measured) = measure_runs(&running, &anchor, &kata_id, candidate, baseline).await;
+    assert_eq!(status, 200, "{measured}");
+    running.shutdown().await;
+}
+
+/// A held-out result that has its score and waits for a person's label is not measured. The
+/// refusal names the action that labels it, and the labelled run is measured.
+// @verify=T11-RQ09.22
+#[tokio::test]
+async fn a_result_that_waits_for_its_label_is_named_with_the_way_out() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    support::kata::reviewer(&pg).await;
+    let running = support::Running::start(&pg).await;
+    let (eval_id, version_id) = signed_instrument(&running, &anchor).await;
+    let baseline = finished_run(&pg, &running, &anchor, &eval_id, "baseline", 0.4).await;
+    let candidate = finished_run(&pg, &running, &anchor, &eval_id, "v1", 0.9).await;
+    let held_out = held_out_case(&pg, version_id).await;
+    let waiting: Uuid = sqlx::query_scalar(
+        "UPDATE eval_case_result SET status = 'pending_label'
+          WHERE eval_run_id = $1 AND case_id = $2 RETURNING id",
+    )
+    .bind(candidate)
+    .bind(held_out)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("park the result for a person");
+    let kata_id = proposed_change(&running, &anchor, version_id, "rq09-label").await;
+
+    let (status, refused) = measure_runs(&running, &anchor, &kata_id, candidate, baseline).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "held_out_score_missing", "{refused}");
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("1 of its 2 planned held-out results"),
+        "{refused}"
+    );
+    assert!(
+        detail.contains("Label them with `eval_results.label`"),
+        "{refused}"
+    );
+    assert!(
+        !detail.contains("Start its label again"),
+        "nothing is left to run: {refused}"
+    );
+
+    let (status, labelled) = running
+        .invoke(
+            "eval_results.label",
+            anchor.token,
+            json!({"result_id": waiting, "human_score": 1.0}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{labelled}");
+    let (status, measured) = measure_runs(&running, &anchor, &kata_id, candidate, baseline).await;
+    assert_eq!(status, 200, "{measured}");
+    running.shutdown().await;
+}
+
+/// Start the label `v1` on every case with two repetitions.
+async fn start_twice_repeated(
+    running: &support::Running,
+    anchor: &support::kata::Anchor,
+    eval_id: &str,
+) -> Uuid {
+    let (status, started) = running
+        .invoke(
+            "eval_runs.start",
+            anchor.token,
+            json!({"eval_id": eval_id, "variant": "v1", "reps": 2}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{started}");
+    let run = &output(&started)["run"];
+    Uuid::parse_str(run["id"].as_str().expect("run id")).expect("run uuid")
+}
+
+async fn held_out_case(pg: &support::Pg, version_id: Uuid) -> Uuid {
+    cases_in(pg, version_id)
+        .await
+        .into_iter()
+        .find(|(_, _, split)| split == "test")
+        .expect("a held-out case")
+        .0
 }
 
 /// Starting a used label again reopens its finished run. Nothing polled that run while it was
