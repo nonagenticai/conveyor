@@ -142,13 +142,13 @@
       ]
     }
   ],
-  "recorded_at": "2027-01-01T04:17:19Z",
-  "source_sha": "063f2e315420d76521a1c6d69a0b952ada036955",
+  "recorded_at": "2027-01-01T04:18:20Z",
+  "source_sha": "214ac732873b2981a971b141d289ced08361e26c",
   "scenario_files": {
     "acceptance/programme/T10.toml": "sha256:57b31fae2d6590c9fc8183c684b2f5fad69ed3c5fb6f23bcde8d7d2338d3edaf",
     "scripts/programme-record.py": "sha256:14ea97a30cbfe996a6798bab48a0758baf99550c5a1af34a49dedaa6dbdc02b1",
     "scripts/check-t10-cadence-gate.py": "sha256:dbfc20780d91c9467d7a49bf621937db57ca4ac6dd23899557c67fce71c4f164",
     "scripts/ci/tests/t10_live_governance.sh": "sha256:603d63dfad41f961945ce7067b05ef94042081fb683c7f4075a1376566c90c39",
-    "scripts/ci/tests/safet_tranches_15_17.sh": "sha256:82c3556255d9c99064c8e468bfa6b2360d57e3c9069adf1432b91d56f6de4017"
+    "scripts/ci/tests/safet_tranches_15_17.sh": "sha256:8d06d9224f166fff80a13337860e0a8a9109fa39040dbc41cfa17e93758e5d5b"
   }
 }
