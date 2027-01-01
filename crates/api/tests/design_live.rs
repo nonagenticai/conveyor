@@ -1339,6 +1339,10 @@ async fn an_old_etag_and_a_head_request_follow_a_withdrawal() {
         .to_str()
         .expect("the ETag")
         .to_owned();
+    // The first refused request drops a server's view, so the HEAD request has a server of its own.
+    let second =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    assert_eq!(get(&second, SNAPSHOT).await.status(), 200);
 
     sqlx::query("ALTER TABLE procedure RENAME TO procedure_hidden")
         .execute(&pg.super_pool)
@@ -1357,7 +1361,7 @@ async fn an_old_etag_and_a_head_request_follow_a_withdrawal() {
     assert_eq!(status, 200, "{unpublished}");
     assert_eq!(get_known(&running, &etag).await.status(), 503);
     let head = reqwest::Client::new()
-        .head(format!("{}{SNAPSHOT}", running.base()))
+        .head(format!("{}{SNAPSHOT}", second.base()))
         .send()
         .await
         .expect("the request");
