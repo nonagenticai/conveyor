@@ -20,6 +20,10 @@ pub(super) struct Screen {
     seated: bool,
     status: String,
     attempt: Option<i64>,
+    /// The dashboard's texture and material, reused across re-renders so a status change
+    /// replaces the pixels instead of leaking an image and a material each time.
+    texture: Handle<Image>,
+    material: Handle<StandardMaterial>,
 }
 
 // Desks use a metre-sized GLB. The three other devices are scaled unit
@@ -83,6 +87,8 @@ pub(super) fn update(
                 if let Some(rear) = screen.rear {
                     commands.entity(rear).try_despawn();
                 }
+                images.remove(&screen.texture);
+                materials.remove(&screen.material);
                 commands.entity(device).remove::<Screen>();
             }
             continue;
@@ -95,23 +101,32 @@ pub(super) fn update(
             .level(room.level)
             .map_or("", |level| level.code.as_str());
         let art = dashboard::display(room, code, kind, status, attempt, seated);
-        let texture = images.add(materials::image(
-            art.width, art.height, art.pixels, true, false,
-        ));
-        let material = MeshMaterial3d(materials.add(StandardMaterial {
-            base_color_texture: Some(texture),
-            unlit: true,
-            ..default()
-        }));
+        let image = materials::image(art.width, art.height, art.pixels, true, false);
         if let Some(mut screen) = screen {
-            if let Some(rear) = screen.rear {
-                commands.entity(rear).insert(material.clone());
+            // Reuse the texture (and the material that points at it) so a re-render replaces
+            // the pixels instead of leaving the old image and material in the assets.
+            let present = images.contains(&screen.texture);
+            if present {
+                if let Some(mut existing) = images.get_mut(&screen.texture) {
+                    *existing = image;
+                }
+            } else {
+                screen.texture = images.add(image);
+                if let Some(mut material) = materials.get_mut(&screen.material) {
+                    material.base_color_texture = Some(screen.texture.clone());
+                }
             }
-            commands.entity(screen.face).insert(material);
             screen.seated = seated;
             screen.status = status.to_owned();
             screen.attempt = attempt;
         } else {
+            let texture = images.add(image);
+            let material = materials.add(StandardMaterial {
+                base_color_texture: Some(texture.clone()),
+                unlit: true,
+                ..default()
+            });
+            let handle = MeshMaterial3d(material.clone());
             let (rectangle, transform) = glass(kind);
             // The rear chair faces the back of the council console.
             // Share the front texture and leave the device collider alone.
@@ -119,7 +134,7 @@ pub(super) fn update(
                 let back = commands
                     .spawn((
                         Mesh3d(meshes.add(Rectangle::new(1.09, 1.18))),
-                        material.clone(),
+                        handle.clone(),
                         Transform::from_xyz(0., -0.059, -6.25)
                             .with_rotation(Quat::from_rotation_y(std::f32::consts::PI)),
                         bevy::light::NotShadowCaster,
@@ -132,7 +147,7 @@ pub(super) fn update(
             let face = commands
                 .spawn((
                     Mesh3d(meshes.add(rectangle)),
-                    material,
+                    handle,
                     transform,
                     bevy::light::NotShadowCaster,
                     Pickable::IGNORE,
@@ -144,6 +159,8 @@ pub(super) fn update(
                 seated,
                 status: status.to_owned(),
                 attempt,
+                texture,
+                material,
             });
         }
     }

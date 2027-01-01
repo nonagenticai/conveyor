@@ -349,6 +349,8 @@ fn show_run(commands: &mut Commands, body: Entity, t: &Tokens, h: &History) {
                 {
                     modal::close_modal(&mut commands, &mut stack, KEY);
                     modal::close_modal(&mut commands, &mut stack, super::toolbox::KEY);
+                    // Activity opens over the inbox too: the run screen must not sit behind it.
+                    modal::close_modal(&mut commands, &mut stack, super::seat_collab::KEY);
                     pending.0 = Some(path.clone());
                 }
             },

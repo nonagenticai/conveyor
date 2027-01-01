@@ -96,7 +96,8 @@ pub(in crate::destinations) fn spawn_list(
         };
         groups[i].push(row);
     }
-    let can_open = runtime::granted("meetings.get");
+    // A guest's sample rows open their bundled detail too; the live path needs the grant.
+    let can_open = state::is_demo() || runtime::granted("meetings.get");
     let links = (groups.iter().filter(|g| !g.is_empty()).count() > 1)
         .then(|| briefing::row(commands, parent, tokens));
     for ((section, title, tint), group) in [

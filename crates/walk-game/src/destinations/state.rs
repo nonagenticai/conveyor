@@ -1392,6 +1392,11 @@ pub fn action_submit(mut object: Value) {
     let (Some(sent), Some(action_state)) = (sent(), action_state()) else {
         return;
     };
+    // The schema and whether this action is destructive are only known once describe answers;
+    // a submit before that could not carry the approval gate the destructive path requires.
+    if action_state.form.describe != DescribeStatus::Ready {
+        return;
+    }
     if let (Some(base), Some(map)) = (action_state.input.as_object(), object.as_object_mut()) {
         for (key, value) in base {
             if !map.contains_key(key) {

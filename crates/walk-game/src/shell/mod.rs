@@ -69,8 +69,12 @@ impl Plugin for ShellPlugin {
             .add_systems(Update, portfolio::sync)
             .init_resource::<Round>()
             .add_systems(Startup, restore_round)
-            .add_systems(Update, restore_viewpoint)
-            .add_systems(Last, (follow_owner, save_round, save_viewpoint).chain())
+            // `restore_viewpoint` runs after `follow_owner` so the role restored for the new
+            // owner is not cleared by the handover in the same frame.
+            .add_systems(
+                Last,
+                (follow_owner, restore_viewpoint, save_round, save_viewpoint).chain(),
+            )
             .init_resource::<lab::LabState>()
             .init_resource::<inbox::InboxPanel>()
             .init_resource::<journal::JournalPanelState>()
@@ -334,13 +338,17 @@ pub(crate) fn toggle_lab(
 const ROUND_KEY: &str = "walk.round.v1";
 const ROUND_OWNER_KEY: &str = "walk.round.owner";
 
-/// Whether the saved viewpoint has been restored once, and whose stored prefs it was read from.
-/// The save half stays dormant until then so the boot defaults never overwrite the stored prefs.
+/// The saved viewpoint as restored for the session owner now in place, and whose stored record
+/// it was read from. The save half stays dormant until a change differs from that baseline, so
+/// a passive boot never overwrites the stored prefs.
 #[derive(Resource, Default)]
 struct Viewpoint {
-    restored: bool,
-    /// The owner the stored record belonged to (empty: nobody's yet). Another owner's record
-    /// is theirs and is never overwritten.
+    /// The settled owner the restore last ran for. An unsettled session decides nothing: the
+    /// restore waits for the owner before restoring or dropping the saved role and room.
+    restored_for: Option<String>,
+    /// The prefs as restored for `restored_for`.
+    baseline: Option<Prefs>,
+    /// The owner the stored record belongs to (empty: nobody's yet).
     stored_owner: String,
 }
 
@@ -351,20 +359,20 @@ fn restore_viewpoint(
     mut room: ResMut<PendingRoom>,
     mut boom: ResMut<Boom>,
 ) {
-    // An unsettled session (booting, choosing a tenant, a failed read) decides nothing: wait
-    // for the owner before restoring or dropping the saved role and room.
-    if view.restored {
-        return;
-    }
     let Some(owner) = runtime::owner() else {
         return;
     };
-    view.restored = true;
+    if view.restored_for.as_deref() == Some(owner.as_str()) {
+        return;
+    }
+    view.restored_for = Some(owner.clone());
     let stored = Prefs::parse(&runtime::storage_get(PREFS_KEY));
     view.stored_owner = stored.owner.clone();
     let prefs = stored.for_owner(Some(owner.as_str()));
     if let Some(title) = &prefs.role {
         role::set_role(title, &building.0);
+    } else {
+        role::clear_role();
     }
     boom.first_person = prefs.first_person;
     if let Some((level, saved_room)) = prefs.restore_target(runtime::boot_deep_link()) {
@@ -373,37 +381,45 @@ fn restore_viewpoint(
             room.0 = Some((level, id));
         }
     }
+    view.baseline = Some(Prefs {
+        owner,
+        role: prefs.role.clone(),
+        floor: prefs.floor,
+        room: prefs.room.clone(),
+        first_person: prefs.first_person,
+    });
 }
 
 fn save_viewpoint(
     active: Res<ActiveFloor>,
     selection: Res<Selection>,
     boom: Res<Boom>,
-    view: Res<Viewpoint>,
-    mut last: Local<Option<Prefs>>,
+    mut view: ResMut<Viewpoint>,
 ) {
-    if !view.restored {
+    if view.restored_for.is_none() {
         return;
     }
     let Some(owner) = runtime::owner() else {
         return;
     };
-    // A stored record that belongs to somebody else stays theirs: a guest or another
-    // session reading the game does not erase the owner's saved role and room.
-    if !view.stored_owner.is_empty() && view.stored_owner != owner {
-        return;
-    }
     let prefs = Prefs {
-        owner,
+        owner: owner.clone(),
         role: role::assumed_title(),
         floor: Some(active.level),
         room: selection.room.clone(),
         first_person: boom.first_person,
     };
-    if last.as_ref() != Some(&prefs) {
-        *last = Some(prefs.clone());
-        runtime::storage_set(PREFS_KEY, &prefs.encode());
+    // Only a real change is saved: a passive boot restores exactly the baseline.
+    if view.baseline.as_ref() == Some(&prefs) {
+        return;
     }
+    // A guest browsing the game never replaces a signed-in owner's stored record.
+    if owner.is_empty() && !view.stored_owner.is_empty() {
+        return;
+    }
+    view.baseline = Some(prefs.clone());
+    view.stored_owner = owner;
+    runtime::storage_set(PREFS_KEY, &prefs.encode());
 }
 
 fn restore_round(building: Res<BuildingData>, mut round: ResMut<Round>) {

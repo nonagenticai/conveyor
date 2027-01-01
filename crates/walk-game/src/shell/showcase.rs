@@ -60,7 +60,15 @@ enum View {
 
 impl View {
     fn for_path(path: &str) -> Self {
-        match path {
+        // A parameterised screen opens the same view as its list: compare on the literal
+        // segments only (`/projects/:project_id` -> `/projects`, `/design/models/:model_id` ->
+        // `/design/models`).
+        let base: String = path
+            .split('/')
+            .filter(|part| !part.starts_with(':'))
+            .collect::<Vec<_>>()
+            .join("/");
+        match base.as_str() {
             "/architecture" | "/build/process-map" | "/build/processes" | "/design/adm"
             | "/design/models" => Self::Architecture,
             "/programme" | "/portfolio" | "/plan" | "/projects" => Self::Schedule,

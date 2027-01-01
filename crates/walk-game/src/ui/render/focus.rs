@@ -73,12 +73,6 @@ pub(crate) fn return_focus(
             .find_map(|closed| opener_key(closed))
         && let Some((entity, _)) = keys.iter().find(|(_, ui_key)| ui_key.0.as_str() == key)
     {
-        // Choosing a directory result opens a non-modal station sheet.
-        // Its autofocus takes precedence over the dismissed launcher.
-        if key == "hud.directory" && keys.iter().any(|(_, k)| k.0 == "world.workstation") {
-            bookmark.open = open;
-            return;
-        }
         focus.set(entity, FocusCause::Auto);
     }
     bookmark.open = open;

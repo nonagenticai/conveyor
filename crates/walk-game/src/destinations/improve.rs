@@ -83,7 +83,12 @@ fn start_load(session: (String, String), generation: u64) {
         } else {
             None
         };
-        let history = if cord {
+        // The first read may outlive the session, workspace or grant it was sent under: the
+        // second request re-checks both instead of riding the old decision into a new session.
+        let history = if cord
+            && runtime::session_key().as_ref() == Some(&session)
+            && runtime::granted(ANDON_HISTORY)
+        {
             Some(invoke(ANDON_HISTORY, json!({ "scope_kind": "tenant" })).await)
         } else {
             None

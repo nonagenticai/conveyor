@@ -39,7 +39,20 @@ pub(super) struct Drawn {
     room: Room,
     /// The seat buttons walk here, and a refresh can move a tenant desk to another slot.
     place: Option<Vec2>,
+    /// The floor plan the inset map was drawn from; another station moving changes it.
+    plan: Option<crate::building::FloorPlan>,
     next: Option<String>,
+    /// Whether the selected tenant position is vacant: the Walk over control follows it.
+    vacant: bool,
+}
+
+/// Whether a tenant position's chair is empty, as the sheet's Walk over control reads it.
+fn vacant(room: &Room) -> bool {
+    room.id.strip_prefix("position:").is_some_and(|id| {
+        crate::destinations::population::staffing_snapshot()
+            .position(id)
+            .is_none_or(|p| p.vacant)
+    })
 }
 
 fn spawn_sheet(
@@ -330,11 +343,7 @@ fn spawn_sheet(
             });
         button
     };
-    let vacant = room.id.strip_prefix("position:").is_some_and(|id| {
-        crate::destinations::population::staffing_snapshot()
-            .position(id)
-            .is_none_or(|p| p.vacant)
-    });
+    let vacant = vacant(room);
     let visit = action("visit", "Walk over");
     let ask = action("ask", "Ask");
     let tools = action("tools", "Tools");
@@ -473,6 +482,7 @@ pub(super) fn sync_sheet(
     stack: Res<ModalStack>,
     mut stale: Local<bool>,
     mut drawn: Local<Option<Drawn>>,
+    mut last_staffing: Local<Option<u64>>,
 ) {
     let narrow = style::compact_viewport(&windows, &scale);
     let layout = (narrow, seat.walks());
@@ -480,7 +490,11 @@ pub(super) fn sync_sheet(
         || theme.is_changed()
         || round.is_changed()
         || *last_layout != Some(layout);
-    *stale |= building.is_changed();
+    // A staffing refresh can change the selected position's vacancy or move a tenant station
+    // without changing any authored room.
+    let staffing_revision = crate::destinations::population::staffing_snapshot().revision;
+    *stale |= building.is_changed()
+        || last_staffing.replace(staffing_revision) != Some(staffing_revision);
     // Any rebuild — a change or a refresh — waits while a modal is open: the rebuilt sheet's
     // primary button takes focus, which would steal it from the dialog.
     if stack.top().is_some() {
@@ -499,13 +513,19 @@ pub(super) fn sync_sheet(
     let next = room
         .filter(|room| seat.walks() && round.last.as_ref() == Some(&room.id))
         .and_then(|_| round.next(&building.0));
-    let shown = room.map(|room| Drawn {
-        room: room.clone(),
-        place: crate::building::plan_floor(&building.0, room.level).and_then(|plan| {
+    let shown = room.map(|room| {
+        let plan = crate::building::plan_floor(&building.0, room.level);
+        let place = plan.as_ref().and_then(|plan| {
             let station = plan.stations.iter().find(|s| s.room == room.id)?;
             Some(Vec2::new(station.x, station.z))
-        }),
-        next: next.map(|room| room.agent.clone()),
+        });
+        Drawn {
+            room: room.clone(),
+            place,
+            plan,
+            next: next.map(|room| room.agent.clone()),
+            vacant: vacant(room),
+        }
     });
     if !redraw && *drawn == shown {
         return;

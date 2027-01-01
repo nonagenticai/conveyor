@@ -275,7 +275,9 @@ fn saved_prefs_return_only_to_their_owner() {
         first_person: true,
     };
     assert_eq!(saved.clone().for_owner(Some("t1/alice")), saved);
-    for now in [Some("t2/alice"), Some("t1/bob"), Some(""), None] {
+    // An unsettled session (None) decides nothing, exactly as handover() does.
+    assert_eq!(saved.clone().for_owner(None), saved);
+    for now in [Some("t2/alice"), Some("t1/bob"), Some("")] {
         let kept = saved.clone().for_owner(now);
         assert_eq!((kept.role, kept.room), (None, None));
         assert_eq!((kept.floor, kept.first_person), (Some(3), true));

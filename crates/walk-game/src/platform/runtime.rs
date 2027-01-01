@@ -1128,7 +1128,9 @@ async fn refresh_me_flow(retry: MeRetry) -> Result<(), String> {
             rt.principal = None;
             rt.principal_id = None;
             rt.memberships.clear();
-            rt.tenant = None;
+            if let Some(tenant) = rt.tenant.take() {
+                rt.route_tenant = Some(tenant);
+            }
             rt.tenant_slug.clear();
             rt.manifest.clear();
             rt.status = Status::Error;
@@ -1143,7 +1145,9 @@ async fn refresh_me_flow(retry: MeRetry) -> Result<(), String> {
             // the header, so the player gets the picker instead of a failed action.
             session_remove(TENANT_KEY);
             with(|rt| {
-                rt.tenant = None;
+                if let Some(tenant) = rt.tenant.take() {
+                    rt.route_tenant = Some(tenant);
+                }
                 rt.tenant_slug.clear();
             });
             return Box::pin(refresh_me_flow(MeRetry {
@@ -1157,7 +1161,9 @@ async fn refresh_me_flow(retry: MeRetry) -> Result<(), String> {
                 // Re-read without the header to learn the memberships; the picker needs them.
                 session_remove(TENANT_KEY);
                 with(|rt| {
-                    rt.tenant = None;
+                    if let Some(tenant) = rt.tenant.take() {
+                        rt.route_tenant = Some(tenant);
+                    }
                     rt.tenant_slug.clear();
                 });
                 return Box::pin(refresh_me_flow(MeRetry {
@@ -1233,6 +1239,12 @@ async fn refresh_me_flow(retry: MeRetry) -> Result<(), String> {
             }
         }
     };
+    // The workspace the route was selected in, before this read replaces it.
+    let left = if status == Status::SignedIn {
+        with(|rt| rt.tenant.clone().or_else(|| rt.route_tenant.clone()))
+    } else {
+        None
+    };
     with(|rt| {
         if rt.tenant != tenant || rt.principal_id != principal_id {
             rt.manifest.clear();
@@ -1253,6 +1265,7 @@ async fn refresh_me_flow(retry: MeRetry) -> Result<(), String> {
     if status == Status::SignedIn {
         if let Some(tenant) = tenant.as_deref() {
             session_set(TENANT_KEY, tenant);
+            leave_workspace(left.as_deref(), tenant);
         }
     } else if status == Status::NoWorkspace || tenant.is_none() {
         session_remove(TENANT_KEY);
@@ -1551,6 +1564,22 @@ pub fn sign_out() {
     });
 }
 
+/// Records the workspace the route belongs to, and drops the record ids it still names when the
+/// workspace changed: a station or detail screen named by a record id means nothing in another
+/// workspace. An unknown previous workspace (`None`) keeps the route as it is.
+fn leave_workspace(left: Option<&str>, now: &str) {
+    if left.is_some_and(|left| left != now) {
+        let current = route_now();
+        let route = current.clone().without_records();
+        if route != current {
+            // Pending, or the mirror would write the still selected station back.
+            write_route(route.clone());
+            mark_pending(route);
+        }
+    }
+    with(|rt| rt.route_tenant = Some(now.to_owned()));
+}
+
 /// The player's tenant choice (#1546): names one of their own memberships and then loads what
 /// the boot withheld. An id outside the caller's rows is ignored — the picker only draws real
 /// rows, and a forged id must never become a request header.
@@ -1566,16 +1595,8 @@ pub fn choose_tenant(tenant_id: &str) {
     let Some(membership) = with(|rt| tenant::find(&rt.memberships, tenant_id).cloned()) else {
         return;
     };
-    let left = with(|rt| rt.tenant.clone().or_else(|| rt.route_tenant.take()));
-    if left.is_some_and(|left| left != membership.id) {
-        let current = route_now();
-        let route = current.clone().without_records();
-        if route != current {
-            // Pending, or the mirror would write the still selected station back.
-            write_route(route.clone());
-            mark_pending(route);
-        }
-    }
+    let left = with(|rt| rt.tenant.clone().or_else(|| rt.route_tenant.clone()));
+    leave_workspace(left.as_deref(), &membership.id);
     session_set(TENANT_KEY, &membership.id);
     close_stream();
     with(|rt| {

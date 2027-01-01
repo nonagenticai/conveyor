@@ -494,7 +494,7 @@ impl Art {
                 .map(signs::FloorSigns::image_count)
                 .sum::<usize>();
         let garden = materials.add(vertical_garden(images));
-        let image_count = 19 + prints.len() + signs_count;
+        let image_count = 20 + prints.len() + signs_count;
 
         // A warm, honed stone: the texture carries the slabs and the joints, so the tint is the
         // stone's own colour at mostly full strength rather than a grey multiplied down.

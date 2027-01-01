@@ -8,6 +8,7 @@
 use std::sync::Arc;
 
 use bevy::input_focus::tab_navigation::TabIndex;
+use bevy::picking::events::PointerClick;
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, ListBox, ListItem, ScrollArea};
 
@@ -225,6 +226,10 @@ pub fn spawn_table(
                 })
                 .id();
             if let Some(on_row_action) = &spec.on_row_action {
+                // A click on an action must not also open the row's detail route.
+                commands
+                    .entity(actions_cell)
+                    .observe(|mut click: On<PointerClick>| click.propagate(false));
                 for action in &spec.row_actions {
                     let button = button::spawn_button(
                         commands,

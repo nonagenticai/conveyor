@@ -377,7 +377,12 @@ pub(in crate::destinations) fn records(
                     return;
                 };
                 let total = records.lines.len().div_ceil(Records::SIZE);
-                records.page = (records.page + if next { 1 } else { total - 1 }) % total;
+                // Clamp at both ends: Previous on the first page never wraps to the last.
+                records.page = if next {
+                    (records.page + 1).min(total.saturating_sub(1))
+                } else {
+                    records.page.saturating_sub(1)
+                };
                 if let Ok(mut text) = labels.get_mut(records.range) {
                     text.0 = records.range_text();
                 }

@@ -291,6 +291,8 @@ test("guest library resolves every sample and never calls the tenant API", async
         const d=(window as unknown as {__walkGame: SampleGame}).__walkGame.destinations();
         return d.open===path && d.reads.every(r=>r.status==="ready");
       },path,{timeout:t(5_000)});
+      // A read-less sample is still a known route: a missing one draws the missing notice.
+      await expect.poll(async () => (await ui(page)).nodes["dest.demo.missing"]).toBeUndefined();
       expect(calls).toEqual([]);
     });
   }

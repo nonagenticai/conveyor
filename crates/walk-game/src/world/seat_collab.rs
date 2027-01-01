@@ -33,7 +33,7 @@ use crate::ui::{
     tokens::Tokens,
 };
 
-const KEY: &str = "world.seat_collab";
+pub(super) const KEY: &str = "world.seat_collab";
 const LIST: &str = "messages.list";
 const POST: &str = "messages.post";
 type Reply = Arc<Mutex<Option<Result<Value, String>>>>;
