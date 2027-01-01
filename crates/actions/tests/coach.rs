@@ -1640,6 +1640,7 @@ async fn a_systemic_class_opens_one_measured_kata() {
             "prediction": {
                 "statement": "the coach removes the systemic class",
                 "threshold": 0.05,
+                "noise_band": 0.0,
             },
             "base_ref": {"kind": "fixture", "version": 1},
         },
@@ -1796,6 +1797,78 @@ async fn a_coach_policy_with_an_unusable_noise_band_opens_no_kata() {
     assert!(output(&body)["kata_id"].is_string(), "{body}");
 }
 
+/// The coach has nobody to ask for a noise band. A policy that names an instrument and no band
+/// opens no kata: the remedy stands and the finding goes to a person, with the reason.
+// @verify=T11-RQ09.43
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_coach_policy_without_a_noise_band_escalates() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let spine = support::kata::spine(&pg, &seeded).await;
+    let instrument = support::kata::instrument(&pg, &seeded, &[0.5], &[0.0], &[0.5], &[0.0]).await;
+    sqlx::query(
+        "INSERT INTO decision_policy (tenant_id, kind, threshold, fail_policy, action, meta)
+         VALUES ($1, 'coach.window', 0.5, 'open', 'block', $2)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(json!({
+        "systemic_classes": ["conveyor_defect"],
+        "kata": {
+            "instrument_kind": "eval",
+            "instrument_id": instrument.version_id,
+            "instrument_version": "eval@1",
+            "split": "test",
+            "split_sha256": "a".repeat(64),
+            "prediction": {"threshold": 0.05},
+            "base_ref": {"kind": "fixture", "version": 1},
+        },
+    }))
+    .execute(&pg.super_pool)
+    .await
+    .expect("the coach policy");
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_bound_card(
+        &running,
+        &board,
+        &active,
+        "feature",
+        "systemic",
+        spine.binding_id,
+    )
+    .await;
+    let run = fail_run(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    err_card(&pg, &seeded, &run).await;
+    let (interruption, _, signature, _, _) = interruption_row(&pg, &seeded, &card).await;
+    let (status, body) = triage(&running, interruption, "conveyor_defect", 0.9).await;
+    assert_eq!(status, 200, "{body}");
+
+    let (status, body) = remedy(&running, interruption, None).await;
+    assert_eq!(status, 201, "{body}");
+    assert!(output(&body)["kata_id"].is_null(), "{body}");
+    let detail = remedy_detail(&pg, &seeded, interruption).await;
+    assert!(
+        detail["effect"]["kata_escalation"].is_string(),
+        "the finding goes to a person: {detail}"
+    );
+    let gate: String = sqlx::query_scalar(
+        "SELECT to_jsonb(a)::text FROM approval a WHERE tenant_id = $1 AND gate = 'coach.kata'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("one kata gate");
+    assert!(
+        gate.contains("records no noise band") && gate.contains(&signature),
+        "the gate names the finding and the reason: {gate}"
+    );
+    let katas: i64 = sqlx::query_scalar("SELECT count(*) FROM kata WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the kata count");
+    assert_eq!(katas, 0);
+}
+
 // ── P4.2 — a transient class opens none ─────────────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1854,6 +1927,7 @@ async fn systemic_finding_produces_a_kata_candidate() {
             "prediction": {
                 "statement": "the coach removes the systemic class",
                 "threshold": 0.05,
+                "noise_band": 0.0,
             },
             "base_ref": {"kind": "fixture", "version": 1},
         },

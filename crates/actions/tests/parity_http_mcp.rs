@@ -6537,6 +6537,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "target_tenant_id": ctx.tenant_id,
                     "instrument_version_id": ctx.pop("kata.open.instrument"),
                     "threshold": 0.05,
+                    "noise_band": 0.0,
                 })
             });
             // conveyor#975: the kata is its own tenant, so a caller acting in the coached

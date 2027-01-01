@@ -338,16 +338,17 @@ test("[four-state][refusal] an unmeasurable kata is not opened", async ({ page, 
   await page.getByLabel("Kata title").fill("An unmeasurable kata");
   await page.getByLabel("Target reference").fill("process:e2e-unmeasurable");
   await page.getByLabel("Target tenant id").fill(coached!.tenant_id);
-  // Deliberately no instrument and no threshold.
+  // Deliberately no instrument, no threshold and no noise band.
   await page.getByRole("button", { name: "Open the kata" }).click();
 
-  // The server's own sentence, naming both missing pieces; no kata view is rendered.
+  // The server's own sentence, naming every missing piece; no kata view is rendered.
   const notice = page.getByTestId("improve-notice");
   await expect(notice).toContainText(
-    "a kata opens only with a named instrument and a success threshold",
+    "a kata opens only with a named instrument, a success threshold and a noise band",
   );
   await expect(notice).toContainText("instrument_version_id");
   await expect(notice).toContainText("threshold");
+  await expect(notice).toContainText("noise_band");
   await expect(page.getByTestId("kata-view")).toHaveCount(0);
 });
 
@@ -707,6 +708,7 @@ test("@verify=IMP1.1 [four-state][happy] the Six Gets render and an adopt decisi
       target_tenant_id: coachedTenant,
       instrument_version_id: instrument.versionId,
       threshold: 0.05,
+      noise_band: 0,
     },
   );
   const kataId = opened.id;
@@ -882,6 +884,7 @@ async function analysedKata(
       target_tenant_id: tenants.coached,
       instrument_version_id: versionId,
       threshold: 0.05,
+      noise_band: 0,
     },
   );
   for (const [action, input] of [
@@ -976,7 +979,7 @@ SELECT tenant_id, id, 'tone', 'quality', 'binary', 'higher', 'tone', 'human', 1
   ).toBeVisible();
 });
 
-test("@verify=T11-RQ09.40 the noise band is an optional number of the open form", async ({
+test("@verify=T11-RQ09.40 the open form asks for the noise band and opens nothing without it", async ({
   page,
   request,
 }) => {
@@ -999,16 +1002,14 @@ test("@verify=T11-RQ09.40 the noise band is an optional number of the open form"
     await page.getByLabel("Noise band").fill("");
   }
 
+  await expect(page.getByTestId("noise-band-help")).toContainText("normal variation");
+  await open.click();
+  await expect(notice).toContainText("missing noise_band");
+  await expect(page.getByTestId("kata-view")).toHaveCount(0);
+
   await page.getByLabel("Noise band").fill("0.02");
   const sent = page.waitForResponse("**/api/actions/kata.open/invocations");
   await open.click();
   const opened = (await (await sent).json()) as { output: { noise_band?: number } };
   expect(opened.output.noise_band).toBe(0.02);
-
-  await page.getByLabel("Signature").fill(unique("e2e-no-band"));
-  await page.getByLabel("Noise band").fill("");
-  const without = page.waitForRequest("**/api/actions/kata.open/invocations");
-  await open.click();
-  const payload = (await without).postDataJSON() as { input: Record<string, unknown> };
-  expect(payload.input).not.toHaveProperty("noise_band");
 });
