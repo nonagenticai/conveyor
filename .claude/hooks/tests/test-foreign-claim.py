@@ -268,6 +268,41 @@ def main() -> int:
         check("foreignclaim.9 without the entry", True, len(found) == 2, str(found))
         del os.environ["CONVEYOR_COMMIT_PRS_JSON"]
 
+        # ---- @verify=foreignclaim.10 the entry's claims pass through decide() at the call site ----
+        # #4616's entry names c803c49d… (claim: conveyor#4717); through decide() it is admitted only by
+        # the entry, and the same commit on an unlisted branch is refused.
+        repo = new_repo(os.path.join(tmp, "listed-claim"))
+        objects = subprocess.run(["git", "-C", ROOT, "rev-parse", "--git-path", "objects"],
+                                 capture_output=True, text=True, check=True).stdout.strip()
+        if not os.path.isabs(objects):
+            objects = os.path.join(ROOT, objects)
+        os.makedirs(os.path.join(repo, ".git", "objects", "info"), exist_ok=True)
+        with open(os.path.join(repo, ".git", "objects", "info", "alternates"), "w", encoding="utf-8") as fh:
+            fh.write(objects + "\n")
+        claim = "c803c49db0531a59f75655421338da080aa07269"
+        parent = subprocess.run(["git", "-C", ROOT, "rev-parse", f"{claim}^"], capture_output=True, text=True,
+                                check=True).stdout.strip()
+        git(repo, "update-ref", "refs/remotes/origin/main", parent)
+        git(repo, "update-ref", "refs/heads/issue/4616-x", claim)
+        git(repo, "update-ref", "refs/heads/issue/4617-x", claim)
+        saved = {key: os.environ.get(key) for key in ("CONVEYOR_PR_ISSUES_JSON", "CONVEYOR_PR_OPEN_PRS_JSON")}
+        os.environ["CONVEYOR_PR_ISSUES_JSON"] = json.dumps({
+            "4616": {"labels": ["unit"], "state": "OPEN"},
+            "4617": {"labels": ["unit"], "state": "OPEN"},
+        })
+        os.environ["CONVEYOR_PR_OPEN_PRS_JSON"] = "[]"
+        try:
+            ok, reason = guard.decide(command_for(repo, "issue/4616-x", body_for("4616")), repo)
+            check("foreignclaim.10 named sha admitted through decide", True, ok, reason)
+            ok, reason = guard.decide(command_for(repo, "issue/4617-x", body_for("4617")), repo)
+            check("foreignclaim.10 same sha refused without the entry", False, ok, reason)
+        finally:
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
         # ---- @verify=foreignclaim.6 registered and named in CLAUDE.md --------------------
         settings = open(
             os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8"

@@ -832,7 +832,8 @@ def _project_multiplicity_denial(head: str) -> str | None:
     if key is None and legacy is None:
         return None
     rows = [row for row in _open_prs() or []
-            if _repaired_issue(row.get("head_ref") or "", row.get("base_ref") or "", row.get("body") or "") is None]
+            if _repaired_issue(row.get("head_ref") or "", row.get("base_ref") or "", row.get("body") or "") is None
+            and _list_entry(row.get("head_ref"), row.get("base_ref") or DEFAULT_BASE, row.get("body")) is None]
     if not rows:
         return None
     if key is not None:

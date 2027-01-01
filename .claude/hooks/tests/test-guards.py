@@ -711,6 +711,35 @@ def main() -> int:
             "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 88, "head_ref": "issue/39-x"}]),
         },
     )
+    # Work on the one-time list is not its project's one PR (PRROUTE.8); the hook skips it like CI.
+    listed_issues = {"4742": {"labels": ["unit", "ALPHA"], "state": "OPEN"},
+                     "33": {"labels": ["unit", "ALPHA"], "state": "OPEN"}}
+    listed_row = {"number": 89, "head_ref": "issue/4742-x", "base_ref": "main", "body": "Closes #4742"}
+    other_row = {"number": 90, "head_ref": "issue/33-x", "base_ref": "main", "body": "Closes #33"}
+    add(
+        "pr-project-beside-listed-pr-allow",
+        pr_guard,
+        "gh pr create --head project/ALPHA --base tranche/2-tranche-2 --body 'Rolls-up: project ALPHA'",
+        SHARED_ROOT,
+        True,
+        {"CONVEYOR_PR_ISSUES_JSON": json.dumps(listed_issues), "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([listed_row])},
+    )
+    add(
+        "pr-project-beside-unlisted-pr-deny",
+        pr_guard,
+        "gh pr create --head project/ALPHA --base tranche/2-tranche-2 --body 'Rolls-up: project ALPHA'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": json.dumps(listed_issues), "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([other_row])},
+    )
+    add(
+        "pr-project-beside-listed-and-ordinary-deny",
+        pr_guard,
+        "gh pr create --head project/ALPHA --base tranche/2-tranche-2 --body 'Rolls-up: project ALPHA'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": json.dumps(listed_issues), "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([listed_row, other_row])},
+    )
 
     # ---- PR-flag guard (draft create, squash/delete-branch merge) -----------------------
     # @verify=claude-flow.hooks.2 draft create and squash/delete-branch merge are denied;
