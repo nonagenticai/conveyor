@@ -168,6 +168,7 @@ tool meets the same rule as one opened with `gh`.
   ```markdown
   Closes #<n>
   Urgent-fix: <the same reason as in the issue>
+  Made-by: <agent role or name>, session <id>
   Urgent-review: <full commit id of the head> <link to the reviewer's comment>
 
   ## Undo
@@ -184,12 +185,19 @@ tool meets the same rule as one opened with `gh`.
   ```
 
   A push makes the agreement void: it needs a new one for the new head. Before the PR exists, the comment
-  goes on the issue. A comment of `github-actions[bot]`, of another bot or app, or of an account outside this
-  repository does not count. An approval without these lines does not count either.
+  goes on the issue. An approval without these lines does not count either.
 
-  **Independence is not checked.** All sessions share one login, so CI cannot see whether the reviewer is
-  another session than the author, or whether the named role and session are true. Nor does it check that the
-  PR solves one problem. The log and each refusal say that independence is not checked.
+  **Who may agree** (`pr_facts.py`, `standing`): a person whom GitHub gives write access to this repository,
+  and the app that the sessions of this repository write with, recognised by the ids GitHub gave it. Every other
+  bot or app, `github-actions[bot]` included, and every account from outside is refused. `author_association`
+  decides nothing: GitHub calls the owner a `CONTRIBUTOR`, like anybody with one merged PR.
+
+  **The maker cannot agree.** `Made-by:` names the session that made the repair, one line for each. The
+  agreement of a session named there is refused, and so is that of the person whose account opened the PR.
+  Somebody who works without an agent writes `session none`; the app of the sessions may not.
+
+  **Further independence is not checked.** All sessions share one login, so CI cannot see whether a named role
+  or session is true. Nor does it check that the PR solves one problem. The log and each refusal say so.
 
   Such a repair waits for no open project PR, no tranche and no package before it. The rest holds: its work
   package exists and is in the approved scope, and the contract of the issue applies. The project PR still
@@ -1016,7 +1024,7 @@ python3 scripts/ci/rollup_scenarios.py receipt --repo nonagenticai/conveyor --pr
 # an urgent repair, and nothing else (§ Which branch may target main):
 gh pr create --base main --head issue/N-<slug> \
   --title "#N <issue title>" \
-  --body-file -   # Closes #N, Urgent-fix, Urgent-review, ## Undo, the four artefacts
+  --body-file -   # Closes #N, Urgent-fix, Made-by, Urgent-review, ## Undo, the four artefacts
 ```
 
 - Non-draft, never a second PR for the same issue, never a push "to see CI".

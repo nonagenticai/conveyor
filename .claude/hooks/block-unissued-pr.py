@@ -36,10 +36,10 @@ open-PR list is `gh pr list --state open` (10 s timeout, fail open) or the `CONV
 test pin; `CONVEYOR_PR_ISSUES_JSON` alone runs the hook offline with an empty open-PR list.
 
 An urgent repair is the exception (`scripts/ci/pr_route.py`): `issue/<n>-<slug>` to main with
-`Urgent-fix: <reason>` in the body and in issue <n>, a `## Undo` section and an `Urgent-review:` line. It
+`Urgent-fix: <reason>` in the body and in issue <n>, a `## Undo` section and the lines `Made-by:` and `Urgent-review:`. It
 does not wait for the project PR. This hook checks the text and logs it in `~/.claude/urgent-fix-audit.log`
-(`URGENT_FIX_AUDIT_LOG`); whether the reviewer agreed at the head is judged in CI. Nothing
-checks that the reviewer is independent.
+(`URGENT_FIX_AUDIT_LOG`); whether the reviewer agreed at the head, and is not the maker, is judged in CI.
+Nothing checks that the stated sessions are true.
 
 The heading rule is measured 2026-12-12: seven PRs (#2332, #2349, #2350, #2351, #2355, #2366,
 #2370) red on `pr-contract` for a body missing those sections while the advisory PR template

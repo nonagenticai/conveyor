@@ -65,8 +65,10 @@ elif "/pulls/4185" in args:
                       "created_at": "2026-12-02T00:00:00Z", "merged_at": None, "body": text("pr_body.md"),
                       "user": {"login": "someone", "type": "User"}, "base": {"ref": "main"},
                       "head": {"ref": "issue/4185-x", "sha": sha, "repo": {"full_name": "nonagenticai/conveyor"}}}))
+elif "/collaborators/reviewer/permission" in args:
+    print(json.dumps({"permission": "write"}))
 elif "/issues/comments/7" in args:
-    print(json.dumps({"user": {"login": "reviewer", "type": "User"}, "author_association": "MEMBER",
+    print(json.dumps({"user": {"login": "reviewer", "type": "User"}, "author_association": "CONTRIBUTOR", "performed_via_github_app": None,
                       "issue_url": "https://api.github.com/repos/nonagenticai/conveyor/issues/4185",
                       "body": f"Urgent-review: agreed {sha}\nReviewed-by: fixture-reviewer, session 0000\nChecked: that this fixture is whole"}))
 elif "/issues/4185" in args:
@@ -107,6 +109,7 @@ cat > "$fix/pr_body.md" <<'EOF'
 Closes #4185
 
 Urgent-fix: this fixture must pass on any date
+Made-by: fixture-maker, session 1111
 Urgent-review: abc1234000000000000000000000000000000000 https://github.com/nonagenticai/conveyor/issues/4185#issuecomment-7
 
 ## Undo

@@ -833,12 +833,12 @@ def ready_issue(number, tranche, extra="", labels=("unit",)):
 SMALL = SB / "tree"  # these cases need no search through the tests of the whole repository
 SMALL.mkdir(exist_ok=True)
 REVIEW = f"https://github.com/{REPO}/pull/50#issuecomment-900"
-AGREED = {"url": REVIEW, "number": 50, "login": "reviewer", "state": None, "commit": None, "automation": False, "insider": True,
+AGREED = {"url": REVIEW, "number": 50, "login": "reviewer", "state": None, "commit": None, "standing": "writer",
           "text": f"Urgent-review: agreed {HEAD_SHA}\nReviewed-by: conveyor-reviewer, session 0a1b2c3d\nChecked: the diff and the failing request"}
 
 
 def urgent(number, why=WHY):
-    return f"Closes #{number}\n{why}\nUrgent-review: {HEAD_SHA} {REVIEW}\n\n## Undo\n\nRevert the merge commit; no data changes.\n"
+    return f"Closes #{number}\n{why}\nMade-by: conveyor-contributor, session 9f8e7d6c\nUrgent-review: {HEAD_SHA} {REVIEW}\n\n## Undo\n\nRevert the merge commit; no data changes.\n"
 
 
 def scenario_15():

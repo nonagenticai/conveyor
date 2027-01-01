@@ -15,9 +15,12 @@ WHICH BRANCH MAY TARGET MAIN
                        has a `## Undo` section and a line `Urgent-review: <full head commit id> <link>`.
                        The link is a comment or review of its own on this pull request or its issue, with
                        these lines: `Urgent-review: agreed <the same id>`, `Reviewed-by: <agent role>,
-                       session <id>` and `Checked: <what was checked>`. A push makes it void. A comment of
-                       an automation account does not count. NOT CHECKED: whether the reviewer is
-                       independent. Sessions share one login, so this script cannot know it. Such a fix also
+                       session <id>` and `Checked: <what was checked>`. A push makes it void. It counts
+                       from a person who may write to this repository and from the app of its sessions, and
+                       from nobody else (`pr_facts.standing`). Who made the repair cannot agree to it: the body
+                       says `Made-by: <agent role or name>, session <id>`, and neither that session nor the
+                       person's account that opened the pull request counts. NOT CHECKED: whether the stated
+                       sessions are true. Sessions share one login, so this script cannot know it. Such a fix also
                        waits for no project PR and no tranche or package that comes first; the rest of the
                        issue's contract still applies.
   automation/, dependabot/   opened by the bot that owns the prefix
@@ -49,13 +52,16 @@ AUTOMATION_AUTHORS = {
 }
 URGENT_RE = re.compile(r"^[ \t]*Urgent-fix:[ \t]*(\S.*?)[ \t]*$", re.I | re.M)
 MIN_REASON = 20
-WRITERS = {"admin", "maintain", "write"}
 URGENT_WAY = ("an urgent fix states `Urgent-fix: <reason>` in the PR body and in the issue it closes, with a `## Undo` "
-              "section and `Urgent-review: <full head commit id> <link to the reviewer's comment>`")
+              "section, `Made-by: <agent role or name>, session <id>` and `Urgent-review: <full head commit id> <link to the reviewer's comment>`")
 UNDO_RE = re.compile(r"^#{2,4}[ \t]+Undo\b[^\n]*\n(?P<text>.*?)(?=^#{1,4}[ \t]|\Z)", re.I | re.M | re.S)
-REVIEWED_BY_RE = re.compile(r"^[ \t]*Reviewed-by:[ \t]*(?P<role>[^\s<,][^<,\n]*?)[ \t]*,[ \t]*session[ \t]+(?P<session>[A-Za-z0-9][\w.:-]{3,})[ \t]*$", re.I | re.M)
+WHO = r":[ \t]*(?P<role>[^\s<,][^<,\n]*?)[ \t]*,[ \t]*session[ \t]+(?P<session>[A-Za-z0-9][\w.:-]{3,})[ \t]*$"
+REVIEWED_BY_RE = re.compile(r"^[ \t]*Reviewed-by" + WHO, re.I | re.M)
+MADE_BY_RE = re.compile(r"^[ \t]*Made-by" + WHO, re.I | re.M)
+NO_SESSION = "none"  # a person who works without an agent
 CHECKED_RE = re.compile(r"^[ \t]*Checked:[ \t]*(?P<what>[^\s<].*?)[ \t]*$", re.I | re.M)
-NOT_INDEPENDENT = "NOT checked: whether the reviewer is independent of the author, because sessions share one login"
+NOT_INDEPENDENT = ("NOT checked: whether the reviewer is independent of the author beyond their accounts and the sessions "
+                   "they state, because sessions share one login")
 AGREED_RE = re.compile(r"^[ \t]*Urgent-review:[ \t]*agreed[ \t]+(?:at[ \t]+)?([0-9a-f]{40})[ \t]*$", re.I | re.M)
 ISSUE_HEAD_RE = re.compile(r"^issue/(\d+)-.")
 QUEUE_REF_RE = re.compile(r"^(?:refs/heads/)?gh-readonly-queue/(?P<base>.+)/pr-(?P<n>\d+)-[0-9a-f]{7,40}$")
@@ -88,9 +94,31 @@ def urgent_text_gaps(body: str | None) -> list[str]:
     said = undo["text"].strip().strip("`").strip() if undo else ""
     if len(said) < MIN_REASON or said.startswith("<"):
         gaps.append("the body has no `## Undo` section that says how to take it back")
+    if not MADE_BY_RE.search(pr_facts.live_text(body)):
+        gaps.append("the body has no line `Made-by: <agent role or name>, session <id>` (`session none` for a person without an agent)")
     if not pr_facts.URGENT_REVIEW_RE.search(pr_facts.live_text(body)):
         gaps.append("the body has no line `Urgent-review: <full commit id> <link to the reviewer's comment>`")
     return gaps
+
+
+def same_session(one: str, other: str) -> bool:
+    """Whether two stated ids are one session: the short form of an id is its start."""
+    one, other = one.lower(), other.lower()
+    return NO_SESSION not in (one, other) and (one.startswith(other) or other.startswith(one))
+
+
+def maker_gap(pull: dict, review: dict, who: re.Match) -> str | None:
+    """Why the one who agreed is, or may be, the one who made the repair."""
+    author, makers = pull["user"], [row["session"] for row in MADE_BY_RE.finditer(pr_facts.live_text(pull.get("body")))]
+    if review["standing"] == "writer" and review["login"].lower() == author["login"].lower():
+        return f"{review['login']} opened this PR and cannot agree to it as well"
+    if NO_SESSION in map(str.lower, makers) and author["type"] != "User":
+        return f"`Made-by:` names no session, and {author['login']} is not a person"
+    if who["session"].lower() == NO_SESSION and review["standing"] != "writer":
+        return f"{review['url']} names no session, and {review['login']} is not a person"
+    if any(same_session(maker, who["session"]) for maker in makers):
+        return f"session {who['session']} made this repair and cannot agree to it as well"
+    return None
 
 
 def urgent_repair(head: str, base: str, body: str | None, issue_body: str | None) -> int | None:
@@ -131,16 +159,18 @@ def urgent_fix(facts: dict) -> tuple[bool, str]:
         who, checked = REVIEWED_BY_RE.search(text), CHECKED_RE.search(text)
         if review["number"] not in {pull["number"], *(row["number"] for row in facts["closing_issues"])}:
             gaps.append(f"the reviewer's comment belongs to #{review['number']}, not to this PR or an issue it closes")
-        elif review["automation"]:
-            gaps.append(f"{review['login']}, who agreed, is an automation account, and any workflow can write as one")
+        elif review["standing"] == "automation":
+            gaps.append(f"{review['login']}, who agreed, is an automation account, and it is not the app of this repository's sessions")
+        elif review["standing"] not in ("writer", "session"):
+            gaps.append(f"{review['login']}, who agreed, is an account from outside this repository")
         elif not agreed:
             gaps.append(f"{review['url']} does not say `Urgent-review: agreed {sha}`")
         elif not who:
             gaps.append(f"{review['url']} does not say who reviewed: `Reviewed-by: <agent role>, session <id>`")
         elif not checked or len(checked["what"]) < MIN_REASON:
             gaps.append(f"{review['url']} does not say what was checked: `Checked: <what was checked>`")
-        elif not review["insider"]:
-            gaps.append(f"{review['login']}, who agreed, is an account from outside this repository")
+        elif same := maker_gap(pull, review, who):
+            gaps.append(same)
     if gaps:
         return False, "; `Urgent-fix:` is stated, but " + "; ".join(gaps) + f". {NOT_INDEPENDENT}"
     return True, (
@@ -158,7 +188,7 @@ def outside_author(facts: dict) -> bool:
     return (
         source is not None and source != facts["repo"]
         and pull["user"]["type"] == "User"
-        and isinstance(permission, str) and permission not in WRITERS
+        and isinstance(permission, str) and permission not in pr_facts.WRITERS
     )
 
 

@@ -7,9 +7,10 @@
 These jobs compile nothing, but the gate ran only a few of their tests. On 2026-12-31 a changed
 `rollup_scenarios.py` passed the gate while `test_sync_main.py`, which CI runs, was red.
 
-A test is selected when it is changed itself, when it names a changed file by its path, or when a script
-that it names or imports imports a changed one, at any depth. A test that reaches a script in another way
-(a name it puts together) is not found; CI still runs it.
+A check is a command on a file of a `tests/` folder, or on another script with `--check` or `--self-test`.
+It is selected when its script is changed itself, when it names a changed file by its path, or when a script
+that it names or imports imports a changed one, at any depth. A check that reaches a file in another way
+(a name it puts together, a folder it walks) is not found; CI still runs it.
 """
 
 from __future__ import annotations
@@ -24,6 +25,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 JOBS = ("checks-fast", "policy")
 COMMAND_RE = re.compile(r"^\s*(?:- )?(?:run: )?((?:bash|python3(?: -I)?) ((?:scripts|\.claude/hooks)/\S*tests?/\S+\.(?:sh|py))(?: [\w.:=/ -]+)?)\s*$", re.M)
+# The same for a script outside a `tests/` folder that checks the tree or itself. Arguments with a variable
+# of the job are not taken: they mean nothing here.
+CHECK_RE = re.compile(r"^\s*(?:- )?(?:run: )?((?:bash|python3(?: -I)?) ((?:scripts|\.claude/hooks)/[\w./-]+\.(?:sh|py))(?= [^\n]*--(?:check|self-test)\b) [\w.:=/ -]+)\s*$", re.M)
 PATH_RE = re.compile(r"(?:\.claude/hooks|\.github/workflows|scripts)/[\w./-]+\.(?:py|sh|yml|json)")
 IMPORT_RE = re.compile(r"^\s*(?:import|from)\s+([\w., ]+)", re.M)
 
@@ -32,7 +36,7 @@ def commands(root: Path) -> dict[str, str]:
     """Each test command of the two jobs, with the script it runs."""
     text = (root / ".github/workflows/ci-public.yml").read_text(encoding="utf-8")
     jobs = dict(zip((parts := re.split(r"(?m)^  ([\w-]+):\n", text))[1::2], parts[2::2]))
-    found = {match[1].strip(): match[2] for job in JOBS for match in COMMAND_RE.finditer(jobs[job])}
+    found = {match[1].strip(): match[2] for job in JOBS for shape in (COMMAND_RE, CHECK_RE) for match in shape.finditer(jobs[job])}
     if not found:
         raise ValueError(f"ci-public.yml names no test in {' or '.join(JOBS)}")
     return found

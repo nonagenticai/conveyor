@@ -9,6 +9,7 @@
 @verify=PRROUTE.4 fix/ is for an outside contributor's fork, never for a bot or a session
 @verify=PRROUTE.5 no name alone exempts a head from the rules
 @verify=PRROUTE.6 an urgent fix shows its undo and a reviewer at the exact head
+@verify=PRROUTE.7 who may agree to an urgent fix, with what GitHub really sends, and never its maker
 """
 
 import json
@@ -35,7 +36,8 @@ GUEST = {"login": "guest", "type": "User"}
 WHY = "Urgent-fix: the login page answers 500 for every tenant"
 LINK = f"https://github.com/{REPO}/pull/50#issuecomment-900"
 UNDO = "## Undo\n\nRevert the merge commit; no data changes.\n"
-FULL = f"Closes #12\n{WHY}\nUrgent-review: {SHA} {LINK}\n\n{UNDO}"
+MADE = "Made-by: conveyor-contributor, session 9f8e7d6c"
+FULL = f"Closes #12\n{WHY}\n{MADE}\nUrgent-review: {SHA} {LINK}\n\n{UNDO}"
 
 
 WHO = "Reviewed-by: conveyor-reviewer, session 0a1b2c3d\nChecked: the diff, the failing request and the rollback at this commit"
@@ -44,7 +46,7 @@ AGREED = f"Urgent-review: agreed {SHA}\n{WHO}"
 
 def review(login="reviewer", text=AGREED, **change):
     """What GitHub says about the comment the PR points to."""
-    return {"url": LINK, "number": 50, "login": login, "text": text, "state": None, "commit": None, "automation": False, "insider": True, **change}
+    return {"url": LINK, "number": 50, "login": login, "text": text, "state": None, "commit": None, "standing": "writer", **change}
 
 
 # The same script, with the clock of the runner set. The clock is not a flag or a variable of the
@@ -323,12 +325,11 @@ def scenario_6():
         ("with the placeholder for what was checked", AGREED.split("Checked:")[0] + "Checked: <what was checked, in one line>", "what was checked"),
     ):
         said(f"an agreement {name} is refused", 1, word, agreed=review(text=text))
-    for login in ("github-actions[bot]", "nonagenticai-claude[bot]"):
-        said(f"an agreement of {login} is refused", 1, "is an automation account", agreed=review(login=login, automation=True, insider=True))
+    said("an agreement of github-actions[bot] is refused", 1, "is an automation account", agreed=review(login="github-actions[bot]", standing="automation"))
     said("a review that asks for changes is no agreement", 1, "does not say", agreed=review(state="CHANGES_REQUESTED", commit=SHA))
-    said("the word of an account from outside does not count", 1, "from outside", agreed=review(insider=False))
+    said("the word of an account from outside does not count", 1, "from outside", agreed=review(standing="outsider"))
     open_question = "NOT checked: whether the reviewer is independent"
-    said("one login for both: the log says that independence is not checked", 0, open_question, agreed=review(login=OWNER["login"]))
+    said("one app for both: the log says that independence is not checked", 0, open_question, user=SESSION, agreed=review(login=SESSION["login"], standing="session"))
     said("two logins: the log says the same", 0, open_question)
     said("a refusal says it too", 1, open_question, agreed=review(text="fine"))
     said("the log names the role, the session and what was checked", 0,
@@ -340,26 +341,84 @@ def scenario_6():
     check("nothing calls the review proven or independent", got == 0 and "proven" not in out and out.count("independent") == 1, out)
     for head in ("wp/A-11111111-x", "project/ALPHA", "lane/x"):
         said(f"{head} never qualifies", 1, "tranche_route_only", head=head)
-    # The comment is read from GitHub, not from the PR.
-    change = {"body": FULL, "head": "issue/12-login"}
-    where = f"repos/{REPO}/issues/comments/900"
-    row = {"user": {"login": "reviewer", "type": "User"}, "author_association": "NONE", "body": AGREED, "issue_url": f"https://api.github.com/repos/{REPO}/issues/50"}
-    code, out, facts, _ = collected(**change, extra={where: row, f"repos/{REPO}/issues/12": issue()})
-    check("the facts hold what GitHub says about the comment", code == 0 and facts["urgent_review"]["login"] == "reviewer" and facts["urgent_review"]["number"] == 50
-          and facts["urgent_review"]["insider"] is False, out)
-    for name, extra, want in (
-        ("a person's comment is no automation", {}, False),
-        ("github-actions[bot] is automation, whatever its association", {"user": {"login": "github-actions[bot]", "type": "Bot"}, "author_association": "MEMBER"}, True),
-        ("a bot login of another type is automation", {"user": {"login": "x[bot]", "type": "User"}}, True),
-        ("an organisation is automation", {"user": {"login": "nonagenticai", "type": "Organization"}}, True),
-        ("a comment that an app wrote under a person's name is automation", {"performed_via_github_app": {"id": 1}}, True),
-    ):
-        code, out, facts, _ = collected(**change, extra={where: {**row, **extra}, f"repos/{REPO}/issues/12": issue()})
-        check(name, code == 0 and facts["urgent_review"]["automation"] is want, out)
-    bot = {**row, "user": {"login": "github-actions[bot]", "type": "Bot"}, "author_association": "NONE"}
-    code, out, facts, _ = collected(**change, extra={where: bot, f"repos/{REPO}/issues/12": issue()})
-    check("a bot is no insider for being a bot", code == 0 and facts["urgent_review"]["insider"] is False, out)
-    code, out, _, _ = collected(**change, extra={f"repos/{REPO}/issues/12": issue()})
+
+
+# What GitHub sent on 2027-01-01 for this repository, without the fields that nothing reads.
+OWNER_ROW = {"user": {"login": "georgiedekker", "id": 11147883, "type": "User"}, "author_association": "CONTRIBUTOR", "performed_via_github_app": None}
+SESSION_APP = {"id": 4751912, "slug": "nonagenticai-claude", "owner": {"login": "nonagenticai", "id": 243552026, "type": "Organization"}}
+SESSION_ROW = {"user": {"login": "nonagenticai-claude[bot]", "id": 322182435, "type": "Bot"}, "author_association": "CONTRIBUTOR",
+               "performed_via_github_app": SESSION_APP}
+ACTIONS_ROW = {"user": {"login": "github-actions[bot]", "id": 41898282, "type": "Bot"}, "author_association": "CONTRIBUTOR",
+               "performed_via_github_app": {"id": 15368, "slug": "github-actions"}}
+BUMP_ROW = {"user": {"login": "nonagentic-security-bump[bot]", "id": 351958980, "type": "Bot"}, "author_association": "CONTRIBUTOR",
+            "performed_via_github_app": {"id": 5594797, "slug": "nonagentic-security-bump"}}
+# An outsider with one merged pull request gets the same association as the owner.
+GUEST_ROW = {"user": {"login": "guest", "id": 583231, "type": "User"}, "author_association": "CONTRIBUTOR", "performed_via_github_app": None}
+
+
+def scenario_7():
+    """From GitHub's answer to the verdict: `pr_facts.py` reads, `pr_route.py` decides."""
+    comment = f"repos/{REPO}/issues/comments/900"
+    formal = f"repos/{REPO}/pulls/50/reviews/900"
+    levels = {"georgiedekker": "admin", "guest": "read"}
+
+    def said(name, row, code, word, body=FULL, text=AGREED, user=SESSION, at=comment, source=REPO, drop=(), **answers):
+        row = {"body": text, "issue_url": f"https://api.github.com/repos/{REPO}/issues/50", **row}
+        if at == formal:  # a review has other fields, and none that names an app
+            row = {**{key: value for key, value in row.items() if key not in ("performed_via_github_app", "issue_url")}, "state": "APPROVED", "commit_id": SHA}
+            body = body.replace("#issuecomment-", "#pullrequestreview-")
+        known = {at: row, f"repos/{REPO}/issues/12": issue(body=WHY),
+                 **{f"repos/{REPO}/collaborators/{login}/permission": {"permission": level} for login, level in {**levels, **answers}.items() if login not in drop}}
+        got, out, facts, _ = collected("issue/12-login", source=source, body=body, user=user, permission=levels.get(user["login"], "none"), extra=known)
+        if facts:
+            (SB / "real.json").write_text(json.dumps(facts))
+            done = subprocess.run([*script("pr_route", AFTER), "--facts", str(SB / "real.json")], capture_output=True, text=True)
+            got, out = done.returncode, done.stdout + done.stderr
+        check(name, got == code and word in out, f"exit {got}: {out}")
+
+    by_hand = AGREED.replace("conveyor-reviewer, session 0a1b2c3d", "owner, session none")
+    said("the owner, whom GitHub calls a CONTRIBUTOR, is admitted", OWNER_ROW, 0, f"agreed at {SHA}")
+    said("also without an agent", OWNER_ROW, 0, f"agreed at {SHA}", text=by_hand)
+    said("also in a review", OWNER_ROW, 0, f"agreed at {SHA}", at=formal)
+    said("the app of the sessions is admitted", SESSION_ROW, 0, f"agreed at {SHA}")
+    said("also in a review", SESSION_ROW, 0, f"agreed at {SHA}", at=formal)
+    said("also on a repair that the owner's account opened", SESSION_ROW, 0, f"agreed at {SHA}", user=OWNER)
+    for level in ("maintain", "write"):
+        said(f"a person with {level} access is admitted", GUEST_ROW, 0, f"agreed at {SHA}", guest=level)
+
+    bot, outside = "is an automation account", "is an account from outside"
+    for level in ("read", "triage", "none"):
+        said(f"an outsider with one merged pull request and {level} access is refused", GUEST_ROW, 1, outside, guest=level)
+    for association in ("OWNER", "MEMBER", "COLLABORATOR"):
+        said(f"{association} beside a name decides nothing", {**GUEST_ROW, "author_association": association}, 1, outside)
+    said("the author of a fork is refused on a fork", GUEST_ROW, 1, outside, source="guest/conveyor", user=GUEST)
+    said("an access that cannot be read refuses", GUEST_ROW, 2, "the permission of guest", drop=("guest",))
+    said("github-actions[bot], as which any workflow can write, is refused", ACTIONS_ROW, 1, bot)
+    said("also in a review", ACTIONS_ROW, 1, bot, at=formal)
+    said("another app of the same organisation is refused", BUMP_ROW, 1, bot)
+    said("an app with the name of the sessions' app is refused", {**SESSION_ROW, "user": {**SESSION_ROW["user"], "id": 999}, "performed_via_github_app": {**SESSION_APP, "id": 998}}, 1, bot)
+    said("also in a review", {**SESSION_ROW, "user": {**SESSION_ROW["user"], "id": 999}}, 1, bot, at=formal)
+    said("a comment of that account through another app is refused", {**SESSION_ROW, "performed_via_github_app": {"id": 998}}, 1, bot)
+    said("and one that names no app", {**SESSION_ROW, "performed_via_github_app": None}, 1, bot)
+    said("a comment that an app wrote under the owner's name is refused", {**OWNER_ROW, "performed_via_github_app": {"id": 998}}, 1, bot)
+    said("an organisation is refused", {**OWNER_ROW, "user": {"login": "nonagenticai", "id": 243552026, "type": "Organization"}}, 1, bot)
+    said("the app needs its three lines as well", SESSION_ROW, 1, "does not say who reviewed", text=f"Urgent-review: agreed {SHA}")
+    said("the app cannot do without a session", SESSION_ROW, 1, "names no session", text=by_hand)
+
+    made = "made this repair and cannot agree"
+    mine = AGREED.replace("0a1b2c3d", "9f8e7d6c")
+    said("the session that made the repair is refused", SESSION_ROW, 1, made, text=mine)
+    said("also under the owner's account", OWNER_ROW, 1, made, text=mine)
+    said("also with the long form of its id", SESSION_ROW, 1, made, text=AGREED.replace("0a1b2c3d", "9F8E7D6C-3a27-4311-921b-acc75d4cfd6b"))
+    said("also as the second of two makers", SESSION_ROW, 1, made, body=FULL.replace(MADE, f"{MADE}\nMade-by: helper, session 0a1b2c3d"))
+    said("the owner does not agree to a repair that the same account opened", OWNER_ROW, 1, "opened this PR and cannot agree", user=OWNER)
+    said("a repair that names no maker is refused", SESSION_ROW, 1, "`Made-by:", body=FULL.replace(MADE + "\n", ""))
+    said("a maker in a comment of the body is none", SESSION_ROW, 1, "`Made-by:", body=FULL.replace(MADE, f"<!-- {MADE} -->"))
+    none = FULL.replace("session 9f8e7d6c", "session none")
+    said("the app cannot say that it made a repair without a session", OWNER_ROW, 1, "is not a person", body=none)
+    said("a person can", SESSION_ROW, 0, f"agreed at {SHA}", body=none, user=OWNER)
+
+    code, out, _, _ = collected(head="issue/12-login", body=FULL, extra={f"repos/{REPO}/issues/12": issue()})
     check("a comment that does not exist refuses", code == 2 and "Urgent-review" in out, out)
 
 
@@ -418,7 +477,7 @@ def scenario_5():
         check(f"{head} without its Rolls-up marker is refused", done.returncode == 1 and "rollup_marker_missing" in done.stdout, done.stdout)
 
 
-SCENARIOS = {f"PRROUTE.{n}": globals()[f"scenario_{n}"] for n in range(1, 7)}
+SCENARIOS = {f"PRROUTE.{n}": globals()[f"scenario_{n}"] for n in range(1, 8)}
 wanted = sys.argv[1:] or list(SCENARIOS)
 if set(wanted) - set(SCENARIOS):
     sys.exit(f"unknown scenario: {wanted}")

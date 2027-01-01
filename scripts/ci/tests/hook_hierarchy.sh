@@ -161,7 +161,7 @@ def urgent_repairs() -> bool:
     ok = True
     why_line = "Urgent-fix: the login page answers 500 for every tenant"
     link = "https://github.com/nonagenticai/conveyor/issues/39#issuecomment-900"
-    full = COMPLETE_BODY + f"\n{why_line}\nUrgent-review: {'a' * 40} {link}\n\n## Undo\nRevert the merge commit; no data changes.\n"
+    full = COMPLETE_BODY + f"\n{why_line}\nMade-by: conveyor-contributor, session 9f8e7d6c\nUrgent-review: {'a' * 40} {link}\n\n## Undo\nRevert the merge commit; no data changes.\n"
 
     def said(label, word, body=full, issue=why_line, head="issue/39-x", base="main", row=None, other_issue=None):
         nonlocal ok
@@ -182,6 +182,7 @@ def urgent_repairs() -> bool:
     said("with the line only in the PR it is refused", dup, issue="")
     said("with another reason in the issue it is refused", dup, issue=why_line + " again")
     said("without the undo it is refused", "## Undo", body=full.replace("## Undo", "## Notes"))
+    said("without its maker it is refused", "Made-by", body=full.replace("Made-by:", "Made by"))
     said("with a short commit id it is refused", "Urgent-review", body=full.replace("a" * 40, "a" * 10))
     said("a project PR never qualifies", dup, head="project/ALPHA", base="tranche/2-x", body="Rolls-up: project ALPHA\n" + full)
     repair = {"number": 72, "head_ref": "issue/40-y", "base_ref": "main", "body": full.replace("#39", "#40")}

@@ -809,6 +809,16 @@ git -C "$REPO" commit -qam ci-tests-compile
 if ! run_gate "" && grep -q 'no Rust compile on this host: cargo build' "$SB/out.log"; then ok "GATEAFF.5 a test that compiles Rust is refused by name"; else
   bad "GATEAFF.5 a compile in a test must be refused"; cat "$SB/out.log"; fi
 
+pick="$SB/pick"; mkdir -p "$pick/.github/workflows" "$pick/scripts/ci"
+printf 'jobs:\n  checks-fast:\n    steps:\n      - run: python3 scripts/ci/lib.py --check\n      - name: x\n        run: |\n          python3 -I scripts/ci/lib.py --self-test\n          python3 scripts/ci/lib.py --write\n          python3 scripts/ci/lib.py --check "$BASE"\n  policy:\n    steps: []\n' \
+  > "$pick/.github/workflows/ci-public.yml"
+printf 'ANSWER = 1\n' > "$pick/scripts/ci/deep.py"
+printf 'import deep\n' > "$pick/scripts/ci/lib.py"
+picked="$(python3 -I scripts/ci/affected_ci_tests.py --root "$pick" --changed scripts/ci/deep.py)"
+[ "$picked" = "$(printf 'python3 scripts/ci/lib.py --check\npython3 -I scripts/ci/lib.py --self-test')" ] \
+  && ok "GATEAFF.5 the --check and --self-test commands of a changed script are selected, and no other command of it" \
+  || bad "GATEAFF.5 the --check and --self-test commands must be selected; got: $picked"
+
 # 4. the edited script's own self-test stays green (#1744).
 # @verify=GATEAFFECTED.3
 rm -f "$SB/affected.txt"

@@ -245,6 +245,42 @@ s_bm4() {
   expect_ready "$tmp/o3" "BM.4 all projects complete and dependency closed ready" || w=0
   run_cli "$tmp/o4" rollup --record "$tmp/record-open-dep.json" --head "tranche/2-tranche-2" --base "main" --accepted "$A,$B,$C,$D" --body "$tmp/body-ok.md"
   expect_refused "$tmp/o4" "tranche_dependency_open" "BM.4 open tranche dependency refused" || w=0
+  # Several tranches are open at once. Only a recorded dependency holds one back, never a lower number.
+  printf 'Rolls-up: tranche 3\n' >"$tmp/body-3.md"
+  python3 - "$tmp/record-open-dep.json" "$tmp/record-side.json" <<'PY'
+import json, sys
+rec = json.load(open(sys.argv[1], encoding="utf-8"))
+for row in rec["tranches"]:
+    row["state"] = "authorised"
+    row["depends_on_tranches"] = []
+json.dump(rec, open(sys.argv[2], "w", encoding="utf-8"))
+PY
+  run_cli "$tmp/o5" rollup --record "$tmp/record-side.json" --head "tranche/3-tranche-3" --base "main" --accepted "$F" --body "$tmp/body-3.md"
+  expect_ready "$tmp/o5" "BM.4 a tranche closes beside open tranches with a lower number" || w=0
+  run_cli "$tmp/o6" rollup --record "$tmp/record-side.json" --head "tranche/2-tranche-2" --base "main" --accepted "$A,$B,$C,$D" --body "$tmp/body-ok.md"
+  expect_ready "$tmp/o6" "BM.4 and so does another one at the same time" || w=0
+  # A project finds its tranche by its programme and its number.
+  python3 - "$tmp/record-side.json" "$tmp/record-two.json" <<'PY'
+import json, sys
+rec = json.load(open(sys.argv[1], encoding="utf-8"))
+for row in rec["tranches"] + rec["projects"]:
+    row["programme_id"] = "first"
+rec["tranches"].append({"id": "x2", "number": 2, "name": "Other", "state": "authorised", "programme_id": "second"})
+rec["projects"].append({"id": "x", "key": "X1", "status": "active", "tranche": 2, "programme_id": "second"})
+json.dump(rec, open(sys.argv[2], "w", encoding="utf-8"))
+PY
+  python3 - "$tmp/record-two.json" <<'PY' || { bad "BM.4 a project goes to the tranche of its own programme"; w=0; }
+import json, sys
+sys.path.insert(0, "scripts/ci")
+import branch_model
+rec = json.load(open(sys.argv[1], encoding="utf-8"))
+def codes(head, base):
+    return [gap.code for gap in branch_model.pr_target_gaps(head, base, rec)]
+assert codes("project/X1", "tranche/2-other") == [], codes("project/X1", "tranche/2-other")
+assert codes("project/X1", "tranche/2-tranche-2") == ["tranche_name_wrong"]
+assert codes("project/T2", "tranche/2-tranche-2") == []
+assert codes("project/T2", "tranche/2-other") == ["tranche_name_wrong"]
+PY
   [ "$w" -eq 1 ] && ok "BM.4 tranche roll-up waits for every project and tranche dependency"
 }
 

@@ -183,13 +183,6 @@ def _project_for_key(record: dict[str, Any], key: str) -> dict[str, Any] | None:
     return None
 
 
-def _tranche_row(record: dict[str, Any], number: int) -> dict[str, Any] | None:
-    for row in record["tranches"]:
-        if lineage._int_value(row.get("number")) == number:
-            return row
-    return None
-
-
 def tranche_branch(row: dict[str, Any]) -> str | None:
     """The one branch of a tranche: its number and its name in the record. None without a name."""
     name = unicodedata.normalize("NFKD", str(row.get("name") or "")).encode("ascii", "ignore").decode("ascii")
@@ -197,9 +190,9 @@ def tranche_branch(row: dict[str, Any]) -> str | None:
     return f"tranche/{lineage._int_value(row.get('number'))}-{slug}" if slug else None
 
 
-def tranche_name_gaps(record: dict[str, Any], branch: dict[str, Any]) -> list[Gap]:
-    """Why a tranche branch is not the branch of a tranche in the record."""
-    row = _tranche_row(record, branch["number"])
+def tranche_name_gaps(record: dict[str, Any], branch: dict[str, Any], row: dict[str, Any] | None = None) -> list[Gap]:
+    """Why a tranche branch is not the branch of a tranche in the record: of `row`, when a project says which."""
+    row = row or lineage.tranche_row(record, branch["number"])
     if row is None:
         return [Gap("unknown_tranche", f"{branch['ref']}: tranche {branch['number']} is not in the programme record")]
     want = tranche_branch(row)
@@ -217,7 +210,7 @@ def tranche_projects(record: dict[str, Any], number: int) -> list[dict[str, Any]
     for project in record["projects"]:
         if lineage.project_tranche_number(record, project) == number:
             seen[str(project.get("key"))] = project
-    row = _tranche_row(record, number)
+    row = lineage.tranche_row(record, number)
     if row is not None and isinstance(row.get("projects"), list):
         for key in row["projects"]:
             project = _project_for_key(record, str(key))
@@ -283,6 +276,7 @@ def pr_target_gaps(head_ref: str, base_ref: str, record: Any = None) -> list[Gap
     if head["kind"] == "main":
         return [Gap("head_is_main", "a PR head cannot be main")]
     norm = _normalise(record) if record is not None else None
+    own = None  # the tranche of the project that this PR rolls up
     if head["kind"] == "wp":
         if base["kind"] != "project" or base["project_key"] != head["project_key"]:
             gaps.append(
@@ -321,6 +315,7 @@ def pr_target_gaps(head_ref: str, base_ref: str, record: Any = None) -> list[Gap
                 ]
             else:
                 number = lineage.project_tranche_number(norm, project)
+                own = lineage.project_tranche(norm, project)
                 if number is None:
                     gaps.append(
                         Gap(
@@ -360,7 +355,7 @@ def pr_target_gaps(head_ref: str, base_ref: str, record: Any = None) -> list[Gap
     if norm is not None:
         for side in (head, base):
             if side["kind"] == "tranche":
-                gaps += tranche_name_gaps(norm, side)
+                gaps += tranche_name_gaps(norm, side, own if own and lineage._int_value(own.get("number")) == side["number"] else None)
     return _dedupe(gaps)
 
 
@@ -643,13 +638,13 @@ def tranche_dependency_gaps(
 ) -> list[Gap]:
     """Why a tranche's `depends_on_tranches` prerequisites are not complete."""
     norm = _normalise(record)
-    row = _tranche_row(norm, number)
+    row = lineage.tranche_row(norm, number)
     if row is None:
         return [Gap("unknown_tranche", f"tranche {number} is not in the programme record")]
     complete = {int(item) for item in (complete_tranches or [])}
     gaps: list[Gap] = []
     for dep in _tranche_dependencies(row):
-        dep_row = _tranche_row(norm, dep)
+        dep_row = lineage.tranche_row(norm, dep, row.get("programme_id"))
         if dep_row is None:
             gaps.append(
                 Gap(
@@ -676,7 +671,7 @@ def tranche_rollup_gaps(
 ) -> list[Gap]:
     """Why a tranche branch is not complete (empty when every project is complete)."""
     norm = _normalise(record)
-    row = _tranche_row(norm, number)
+    row = lineage.tranche_row(norm, number)
     if row is None:
         return [Gap("unknown_tranche", f"tranche {number} is not in the programme record")]
     projects = tranche_projects(norm, number)
@@ -897,7 +892,7 @@ def tranche_order_gaps(
 ) -> list[Gap]:
     """Why a tranche is not admitted for execution now (active tranche + dependencies)."""
     norm = _normalise(record)
-    row = _tranche_row(norm, number)
+    row = lineage.tranche_row(norm, number)
     if row is None:
         return [Gap("unknown_tranche", f"tranche {number} is not in the programme record")]
     gaps: list[Gap] = []

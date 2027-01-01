@@ -359,6 +359,20 @@ def _projects_by_id(record: dict[str, Any]) -> dict[str, dict[str, Any]]:
     }
 
 
+def tranche_row(record: dict[str, Any], number: int | None, programme: Any = None) -> dict[str, Any] | None:
+    """The tranche with this number, of this programme when one is given and the record names it."""
+    for row in record["tranches"]:
+        if _int_value(row.get("number")) == number and (not programme or row.get("programme_id") in (None, programme)):
+            return row
+    return None
+
+
+def project_tranche(record: dict[str, Any], project: dict[str, Any]) -> dict[str, Any] | None:
+    """The one way from a project to its tranche: by the programme and the number the record gives the project."""
+    number = project_tranche_number(record, project)
+    return None if number is None else tranche_row(record, number, project.get("programme_id"))
+
+
 def _tranche_number_by_id(record: dict[str, Any]) -> dict[str, int]:
     numbers: dict[str, int] = {}
     for row in record["tranches"]:

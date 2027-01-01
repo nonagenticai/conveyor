@@ -14,7 +14,7 @@ WHICH ISSUES A PULL REQUEST CLOSES. The union of three sources, because a merge 
     they reach `main` and close the issue without any mention in the body.
 
 `urgent_review` is the comment or review that an urgent fix points to, as GitHub has it: `pr_route.py`
-decides whether it is an agreement at this head.
+decides whether it is an agreement at this head. Its `standing` says what its account is here (`standing`).
 
 `author_permission` is GitHub's answer for the PR author, not a label or a claim.
 
@@ -59,6 +59,11 @@ INERT_RE = re.compile(r"<!--.*?-->|^ {0,3}(`{3,}|~{3,}).*?^ {0,3}\1[^\n]*$|`[^`\
 URGENT_REVIEW_RE = re.compile(
     r"^[ \t]*Urgent-review:[ \t]*(?P<sha>[0-9a-f]{40})[ \t]+(?P<url>https://github\.com/(?P<repo>[\w.-]+/[\w.-]+)/"
     r"(?:pull|issues)/(?P<n>\d+)#(?P<kind>issuecomment|pullrequestreview)-(?P<id>\d+))[ \t]*$", re.M)
+# What GitHub answers for an account that may push here.
+WRITERS = {"admin", "maintain", "write"}
+# The app the sessions of this repository write with. GitHub gives out both ids, and no other account or
+# app can have them; a name can be changed, so a name decides nothing.
+SESSION_APP = {"user": 322182435, "app": 4751912}
 CLOSING_QUERY = """query($owner:String!,$name:String!,$pr:Int!,$after:String){repository(owner:$owner,name:$name){
 pullRequest(number:$pr){closingIssuesReferences(first:100,after:$after){totalCount pageInfo{hasNextPage endCursor}
 nodes{number repository{nameWithOwner}}}}}}"""
@@ -207,6 +212,26 @@ def is_sync(pull: dict) -> bool:
     return branch_model.is_sync(pull["head"]["ref"], pull["base"]["ref"])
 
 
+def standing(repo: str, row: dict) -> str:
+    """What the account behind a comment or review is here: `writer`, `session`, `automation` or `outsider`.
+
+    It rests on facts an outsider cannot set: the ids that GitHub gives out, and the access that only an
+    administrator of this repository gives. `author_association` is not one to use: GitHub calls the owner
+    of this repository a CONTRIBUTOR, as it calls anybody with one merged pull request.
+    """
+    user, app = row["user"], row.get("performed_via_github_app")
+    if user["type"] == "Bot" and user["id"] == SESSION_APP["user"]:
+        # A comment names the app that wrote it. A review has no such field, and then the account decides.
+        if app["id"] == SESSION_APP["app"] if app else "performed_via_github_app" not in row:
+            return "session"
+    # Any workflow can write as `github-actions[bot]`, and an app can write under a person's name.
+    if user["type"] != "User" or user["login"].endswith("[bot]") or app:
+        return "automation"
+    login = user["login"]
+    answer = gh_object(f"the permission of {login}", f"repos/{repo}/collaborators/{login}/permission")
+    return "writer" if answer.get("permission") in WRITERS else "outsider"
+
+
 def urgent_review(repo: str, pull: dict) -> dict | None:
     """The comment or review the body points to, or None when it names none in this repository."""
     named = URGENT_REVIEW_RE.search(live_text(pull.get("body")))
@@ -221,10 +246,7 @@ def urgent_review(repo: str, pull: dict) -> dict | None:
         number = int(named["n"])
     return {"url": named["url"], "number": number, "login": row["user"]["login"], "text": row.get("body") or "",
             "state": row.get("state"), "commit": row.get("commit_id"),
-            # Any workflow can write as `github-actions[bot]`, so what an app or a bot writes is no review.
-            "automation": row["user"]["type"] != "User" or row["user"]["login"].endswith("[bot]") or bool(row.get("performed_via_github_app")),
-            # Anybody can comment on a public repository.
-            "insider": row.get("author_association") in ("OWNER", "MEMBER", "COLLABORATOR")}
+            "standing": standing(repo, row)}
 
 
 def collect(repo: str, number: int) -> dict:

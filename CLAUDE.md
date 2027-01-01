@@ -44,9 +44,9 @@ checks are `scripts/ci/branch_model.py` and `scripts/ci/work_package_lineage.py`
   `bash scripts/ci/gate-affected.sh` is green. No draft PRs, no push/draft to probe CI.
 - **Only a finished tranche reaches `main`.** Older `issue/<n>-<slug>` branches have no exemption: their
   work moves to `project/<KEY>`. The one other way is an **urgent repair** of something broken on live, from
-  `issue/<n>-<slug>`: `Urgent-fix:` in the PR and the issue, `Urgent-review:` with the full head commit id
-  and a link to the reviewer's own comment, and a `## Undo` section. CI does not check that the reviewer is
-  independent (`docs/plans/03-DELIVERY.md` § Which branch may target main).
+  `issue/<n>-<slug>`: `Urgent-fix:` in the PR and the issue, `Made-by:` with the maker's session, `Urgent-review:`
+  with the full head commit id and a link to the reviewer's own comment, and a `## Undo` section. The maker
+  cannot agree to its own repair; CI does not check that a stated session is true (`docs/plans/03-DELIVERY.md` § Which branch may target main).
 - **Scenarios live in the anchor issue of the package.** The project PR copies them; CI refuses a difference.
 - Before `git checkout -b` / `git switch -c` / `git worktree add -b`, run the `issue-pickup`
   skill or perform its checks. No issue → no branch → no work.
