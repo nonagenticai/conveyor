@@ -85,6 +85,36 @@ async fn seed_gate_for(
     (approval.id, run.id)
 }
 
+/// Let a seeded gate judge the baseline of its run's project, taken by `taken_by`: a gate the tenant
+/// can give to an agent role, whose record names the maker of what it is about.
+async fn judges_the_baseline(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    approval_id: Uuid,
+    taken_by: Uuid,
+) {
+    let named = sqlx::query(
+        "WITH taken AS (
+             INSERT INTO project_baseline (tenant_id, project_id, kind, snapshot, taken_by)
+             SELECT r.tenant_id, r.project_id, 'scope', '{}'::jsonb, $3
+               FROM approval a JOIN run r ON r.id = a.run_id
+              WHERE a.tenant_id = $1 AND a.id = $2
+             RETURNING id)
+         UPDATE approval
+            SET gate = 'baseline',
+                meta = approval.meta || jsonb_build_object('baseline_id', taken.id)
+           FROM taken
+          WHERE approval.id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approval_id)
+    .bind(taken_by)
+    .execute(&pg.super_pool)
+    .await
+    .expect("name the baseline the gate judges");
+    assert_eq!(named.rows_affected(), 1, "the gate is on a run");
+}
+
 /// A second principal in the seeded tenant (`dev:<login>`), with a membership so the dev
 /// authenticator resolves it.
 async fn seed_principal(
@@ -260,6 +290,7 @@ async fn dual_control_needs_two_distinct_approvers_and_announces_only_the_termin
 async fn decided_by_kind_is_derived_from_the_actor_never_from_the_input() {
     let (pg, running, seeded) = fixture().await;
     let (approval_id, _run_id) = seed_gate(&pg, &seeded, 2, None).await;
+    judges_the_baseline(&pg, &seeded, approval_id, seeded.user_id).await;
     let agent = seed_principal(&pg, &seeded, "reviewer", "agent").await;
 
     // One human decision over HTTP: the route hardcodes `actor_kind = "user"`.
@@ -274,7 +305,7 @@ async fn decided_by_kind_is_derived_from_the_actor_never_from_the_input() {
         "INSERT INTO approval_policy
              (tenant_id, action, approval, self_approval, approver_kind, conditions,
               required_decisions, updated_by)
-         VALUES ($1, 'review', 'required', 'forbidden', 'agent',
+         VALUES ($1, 'baseline', 'required', 'forbidden', 'agent',
                  '{\"agent_role\": \"quality\"}'::jsonb, 1, $2)
          ON CONFLICT (tenant_id, action) DO UPDATE
             SET approver_kind = 'agent', conditions = excluded.conditions, updated_by = excluded.updated_by",
@@ -283,7 +314,7 @@ async fn decided_by_kind_is_derived_from_the_actor_never_from_the_input() {
     .bind(seeded.user_id)
     .execute(&pg.super_pool)
     .await
-    .expect("declare the review gate agent-decidable");
+    .expect("declare the baseline gate agent-decidable");
 
     // One agent decision through the ACTION engine with an agent context. There is no HTTP
     // surface that presents `actor_kind = "agent"` yet (the signed mcp channel is S06a), so
@@ -353,18 +384,19 @@ async fn decided_by_kind_is_derived_from_the_actor_never_from_the_input() {
 
     // A service/connector ctx maps to `service` (S06d): a machine identity, not a rule.
     let (service_gate, _) = seed_gate(&pg, &seeded, 1, None).await;
+    judges_the_baseline(&pg, &seeded, service_gate, seeded.user_id).await;
     let service = seed_principal(&pg, &seeded, "scheduler", "service").await;
     // The policy is read per decision: this opens the service's turn on the same gate action
     // without rewriting the human/agent decisions already recorded.
     sqlx::query(
         "UPDATE approval_policy SET approver_kind = 'service', updated_by = $2
-          WHERE tenant_id = $1 AND action = 'review'",
+          WHERE tenant_id = $1 AND action = 'baseline'",
     )
     .bind(seeded.tenant_id)
     .bind(seeded.user_id)
     .execute(&pg.super_pool)
     .await
-    .expect("declare the review gate service-decidable");
+    .expect("declare the baseline gate service-decidable");
     let outcome =
         conveyor_actions::invoke(
             &pg.runtime,

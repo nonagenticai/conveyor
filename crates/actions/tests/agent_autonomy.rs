@@ -587,6 +587,37 @@ async fn gate_on_a_run(
     approval.id
 }
 
+/// Let a `baseline` gate judge a baseline that an account of its own took, so that the record names
+/// the maker of what the gate is about.
+pub(crate) async fn judges_a_baseline(pg: &support::Pg, seeded: &support::Seeded, gate: Uuid) {
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name)
+         VALUES ($1, $2, 'Autonomy baseline') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("AUTO-{}", Uuid::now_v7().simple()))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the baseline's project");
+    let named = sqlx::query(
+        "WITH taken AS (
+             INSERT INTO project_baseline (tenant_id, project_id, kind, snapshot, taken_by)
+             VALUES ($2, $3, 'scope', '{}'::jsonb, $4) RETURNING id)
+         UPDATE approval
+            SET meta = approval.meta || jsonb_build_object('baseline_id', taken.id)
+           FROM taken
+          WHERE approval.id = $1 AND approval.gate = 'baseline'",
+    )
+    .bind(gate)
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .bind(review_author(pg).await)
+    .execute(&pg.super_pool)
+    .await
+    .expect("name the baseline the gate judges");
+    assert_eq!(named.rows_affected(), 1, "one baseline gate");
+}
+
 /// Grant the tenant's agents these actions over HTTP, so that what refuses them is the rule under
 /// test and not a missing grant.
 async fn grant_agents(pg: &support::Pg, seeded: &support::Seeded, actions: &[&str]) {
@@ -773,11 +804,11 @@ async fn the_requester_or_the_maker_cannot_decide() {
     let project = closable_project(&pg, &running, &seeded).await;
     let (maker_id, maker) = agent_account(&pg, &seeded, "maker-agent").await;
     let (_, judge) = agent_account(&pg, &seeded, "judge-agent").await;
-    for gate in ["work_accepted", "closure"] {
+    for gate in ["baseline", "closure"] {
         role_chosen(&pg, &seeded, gate, "quality").await;
     }
 
-    let own = gate_for(&pg, &seeded, "work_accepted", maker_id, None).await;
+    let own = gate_for(&pg, &seeded, "baseline", maker_id, None).await;
     let (status, body) = decide(&running, &maker, own, None).await;
     assert_eq!(status, 409, "the requester: {body}");
     still_pending(&pg, own, "the requester").await;
@@ -788,7 +819,8 @@ async fn the_requester_or_the_maker_cannot_decide() {
         ("the creator", None, Some(maker_id)),
     ] {
         let card = card_made_by(&pg, &seeded, assignee, creator).await;
-        let gate = gate_for(&pg, &seeded, "work_accepted", seeded.user_id, Some(card)).await;
+        let gate = gate_for(&pg, &seeded, "baseline", seeded.user_id, Some(card)).await;
+        judges_a_baseline(&pg, &seeded, gate).await;
         let (status, body) = decide(&running, &maker, gate, None).await;
         assert_eq!(status, 403, "{what}: {body}");
         assert_eq!(body["type"], "implementer_cannot_decide", "{what}: {body}");
@@ -1036,18 +1068,18 @@ async fn the_same_requester_cannot_decide_through_another_recorded_role() {
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let (agent_id, agent) = agent_account(&pg, &seeded, "role-agent").await;
     let (engine_id, _) = agent_account(&pg, &seeded, "engine-agent").await;
-    role_chosen(&pg, &seeded, "work_accepted", "release").await;
+    role_chosen(&pg, &seeded, "baseline", "release").await;
     register(&pg, REVIEWER, "human").await;
 
     for delegation in [None, Some(delegation.as_str())] {
         // Recorded as the requester; somebody else started the run.
-        let gate = gate_on_a_run(&pg, &seeded, "work_accepted", seeded.user_id, agent_id).await;
+        let gate = gate_on_a_run(&pg, &seeded, "baseline", seeded.user_id, agent_id).await;
         let (status, body) = decide(&running, &agent, gate, delegation).await;
         assert_eq!(status, 409, "the requester: {body}");
         still_pending(&pg, gate, "the requester").await;
 
         // The starter of the run; the engine's own account is recorded as the requester.
-        let gate = gate_on_a_run(&pg, &seeded, "work_accepted", agent_id, engine_id).await;
+        let gate = gate_on_a_run(&pg, &seeded, "baseline", agent_id, engine_id).await;
         let (status, body) = decide(&running, &agent, gate, delegation).await;
         assert_eq!(status, 403, "the starter of the run: {body}");
         assert_eq!(body["type"], "gate_decider_is_starter", "{body}");
@@ -1213,6 +1245,24 @@ const DELETIONS_WITHOUT_A_GATE: [&str; 4] = [
     "music.delete",
     // Removes the registration of a service and its stored token.
     "service_endpoint.delete",
+];
+
+/// The gates a person can give to an agent role: all of them, and no other.
+const CAN_BE_GIVEN: [&str; 14] = [
+    "charter",
+    "baseline",
+    "closure",
+    "compliance_exception",
+    "projects.close",
+    "pm.close",
+    "tranches.review",
+    "procedures.publish",
+    "processes.publish",
+    "tools.publish",
+    "cards.archive",
+    "evals.retire",
+    "development_projects.review",
+    "development_projects.merge_gate",
 ];
 
 /// Gates outside the fixed list: a decision under an owner's delegation is accepted as a rule's,
@@ -1663,6 +1713,76 @@ async fn a_gate_kind_without_a_recorded_maker_is_not_given_to_an_agent_role() {
     }
 }
 
+/// The setting exists for a fixed list of gates. For a benefit profile, a gate somebody made up, a
+/// question and the review of a source it is not saved, and a row that is stored anyway gives an
+/// agent nothing: a person decides, also where the record names who made the work.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_gate_outside_the_list_is_not_given_to_an_agent_role() {
+    let (pg, running, seeded) = fixture().await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    let author = Some(review_author(&pg).await);
+    let source = asset(&pg, &seeded, "sop_source", "draft", None, author, author).await;
+    for (gate, meta) in [
+        ("benefit_profile", json!({})),
+        ("work_accepted", json!({})),
+        ("design_choice", json!({})),
+        ("procedures.review_source", json!({"draft_id": source})),
+    ] {
+        let (status, body) = ask_for_the_setting(&running, gate).await;
+        assert_eq!(status, 422, "{gate}: {body}");
+        assert_eq!(stored_policy(&pg, &seeded, gate).await, None, "{gate}");
+
+        role_chosen(&pg, &seeded, gate, "quality").await;
+        let card = card_made_by(&pg, &seeded, author, author).await;
+        let approval = gate_about(&pg, &seeded, gate, None, &meta).await;
+        sqlx::query("UPDATE approval SET card_id = $2 WHERE id = $1")
+            .bind(approval)
+            .bind(card)
+            .execute(&pg.super_pool)
+            .await
+            .expect("put the gate on a card");
+        let (status, body) = decide(&running, &agent, approval, None).await;
+        assert_eq!(status, 403, "{gate}: {body}");
+        assert_eq!(body["type"], "human_only_gate", "{gate}: {body}");
+        still_pending(&pg, approval, gate).await;
+        let (status, body) = decide(&running, REVIEWER, approval, None).await;
+        assert_eq!(status, 200, "a person on {gate}: {body}");
+    }
+}
+
+/// The engine and `approval_policies.set` know the same gates: each one on the list is accepted by
+/// the action, and the engine refuses every other action of the registry and every other name.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_engine_and_the_action_give_away_the_same_gates() {
+    let (pg, running, seeded) = fixture().await;
+    for gate in CAN_BE_GIVEN {
+        let (status, body) = ask_for_the_setting(&running, gate).await;
+        assert_eq!(status, 200, "{gate}: {body}");
+        let stored = stored_policy(&pg, &seeded, gate).await;
+        assert_eq!(stored.map(|row| row.0).as_deref(), Some("agent"), "{gate}");
+    }
+    let names = registry().names().into_iter();
+    let differences: Vec<&str> = names
+        .chain(CAN_BE_GIVEN)
+        .chain([
+            "change",
+            "design",
+            "card_done",
+            "benefit_profile",
+            "work_accepted",
+            "design_choice",
+            "eval_inputs",
+            "no.such_gate",
+            "",
+        ])
+        .filter(|name| {
+            let given = store::approval_policy::agent_role_refusal(name).is_none();
+            given != CAN_BE_GIVEN.contains(name)
+        })
+        .collect();
+    assert!(differences.is_empty(), "{differences:?}");
+}
+
 /// Two of these gates have no record that shows the checks of the commit they judge, and what reads
 /// the third counts a person's decision only: the setting is refused, and says why.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1821,19 +1941,13 @@ async fn the_makers_a_run_and_a_project_name_do_not_decide() {
     let project = closable_project(&pg, &running, &seeded).await;
     let (maker_id, maker) = agent_account(&pg, &seeded, "maker-agent").await;
     let (judge_id, judge) = agent_account(&pg, &seeded, "judge-agent").await;
-    for gate in ["work_accepted", "closure"] {
+    for gate in ["baseline", "closure"] {
         role_chosen(&pg, &seeded, gate, "quality").await;
     }
 
     let builder = run_agent(&pg, &seeded, "autonomy.builder").await;
-    let gate = gate_on_a_run(
-        &pg,
-        &seeded,
-        "work_accepted",
-        seeded.user_id,
-        seeded.user_id,
-    )
-    .await;
+    let gate = gate_on_a_run(&pg, &seeded, "baseline", seeded.user_id, seeded.user_id).await;
+    judges_a_baseline(&pg, &seeded, gate).await;
     sqlx::query(
         "UPDATE run SET capability_agent_id = $2, capability_id = $3
           WHERE id = (SELECT run_id FROM approval WHERE id = $1)",

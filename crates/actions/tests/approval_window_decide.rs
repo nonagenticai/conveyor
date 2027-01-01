@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 /// The gate the tenant declares agent-decidable, as `approvals_null_approver_email.rs` does.
-const GATE: &str = "design_choice";
+const GATE: &str = "processes.publish";
 const AGENT_KEY: &str = "agent";
 /// More gates than the read projection's page, so the FIRST one is outside any newest-N window.
 const GATES: usize = 201;
@@ -71,6 +71,16 @@ async fn a_gate_older_than_the_list_window_is_still_decidable() {
     support::set_env("OPS_API_URL", "http://127.0.0.1:1");
     support::set_env("OPS_TOKEN", "");
 
+    // What the gate judges: a process, whose owner is on the record as its maker.
+    let process: Uuid = sqlx::query_scalar(
+        "INSERT INTO process (tenant_id, key, title, owner_user_id)
+         VALUES ($1, 'judged-process', 'The judged process', $2) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the process");
     // The tenant declares the gate agent-decidable, so the seeded human poses every gate and
     // the machine principal decides it (the requester can never decide its own gate).
     let mut tx = begin_scoped(&pg.owner, seeded.tenant)
@@ -105,8 +115,8 @@ async fn a_gate_older_than_the_list_window_is_still_decidable() {
                 json!({
                     "gate": GATE,
                     "kind": "gate",
-                    "target": format!("design:window-{index}"),
-                    "description": "May the design move on?",
+                    "target": format!("{process}/window-{index}"),
+                    "description": "May the process be published?",
                 }),
             ),
         )

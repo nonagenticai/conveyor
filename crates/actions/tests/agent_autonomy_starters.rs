@@ -19,8 +19,8 @@ use support::close::*;
 use uuid::Uuid;
 
 use crate::agent_autonomy::{
-    agent_account, card_on, closing_gate, decide, decide_as_agent, gate_about, names_no_maker,
-    published_review, review_author, role_chosen, still_pending, work_of_the_gate,
+    agent_account, card_on, closing_gate, decide, decide_as_agent, gate_about, judges_a_baseline,
+    names_no_maker, published_review, review_author, role_chosen, still_pending, work_of_the_gate,
 };
 
 const START_PROCESS: &str = "project_start_request_analysis.READY";
@@ -693,18 +693,19 @@ async fn a_person_who_started_a_process_or_a_workflow_run_decides_as_before() {
     }
 }
 
-/// A gate on a workflow run: the agent that started the run does not decide it. Who started the run
-/// does not tell who made the work, so a gate that names neither a card nor who asked for it stays
-/// with a person.
+/// A gate on a workflow run: the agent that started the run does not decide it. Neither who started
+/// the run nor who asked for the gate tells who made what it judges, so a gate whose record names
+/// nobody else stays with a person.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn who_started_a_workflow_run_does_not_make_the_maker_known() {
     let (pg, running, seeded) = fixture().await;
     let (starter, _) = agent_account(&pg, &seeded, "starter-agent").await;
     let (judge, judge_login) = agent_account(&pg, &seeded, "judge-agent").await;
-    let gate_name = "work_accepted";
+    let gate_name = "baseline";
     role_chosen(&pg, &seeded, gate_name, "release").await;
     let workflow = a_workflow(&running).await;
-    for requested_by in [None, Some(seeded.user_id)] {
+    let person = Some(seeded.user_id);
+    for (requested_by, maker_is_named) in [(None, false), (person, false), (person, true)] {
         let project = project_by(&pg, &seeded, seeded.user_id, "user").await;
         let input = json!({"workflow_id": workflow, "project_id": project});
         let run = act(
@@ -735,18 +736,19 @@ async fn who_started_a_workflow_run_does_not_make_the_maker_known() {
         .expect("open the gate on the run")
         .id;
         tx.commit().await.expect("commit the gate");
-        if requested_by.is_none() {
-            let what = "the record has only who started the run";
-            names_no_maker(&running, &pg, &judge_login, gate, what).await;
-            let (status, body) = decide(&running, REVIEWER, gate, None).await;
-            assert_eq!(status, 200, "a person: {body}");
-        } else {
+        if maker_is_named {
+            judges_a_baseline(&pg, &seeded, gate).await;
             let refused = decide_as_agent(&pg, &seeded, starter, gate)
                 .await
                 .expect_err("who started the run does not decide its gate");
             assert_eq!(refused.code, "gate_decider_is_starter");
             still_pending(&pg, gate, "who started the run").await;
             decides(&pg, &seeded, judge, gate, "another agent").await;
+        } else {
+            let what = "the record has only who started the run and who asked";
+            names_no_maker(&running, &pg, &judge_login, gate, what).await;
+            let (status, body) = decide(&running, REVIEWER, gate, None).await;
+            assert_eq!(status, 200, "a person: {body}");
         }
     }
 }

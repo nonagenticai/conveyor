@@ -2300,8 +2300,10 @@ async fn a_machine_cannot_review_a_source_without_a_policy() {
     running.shutdown().await;
 }
 
+/// The review of a source is not a gate the tenant can give to an agent role: a stored row that
+/// names an agent gives it nothing, and a person reviews.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_policy_naming_the_agent_admits_it() {
+async fn a_policy_naming_the_agent_does_not_admit_it() {
     let _env = ENV_LOCK.lock().await;
     let (pg, seeded, running) = fixture().await;
     declare_review_gate(&pg, &seeded, "agent").await;
@@ -2309,77 +2311,26 @@ async fn a_policy_naming_the_agent_admits_it() {
     support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft.lock().await.clone_from(&receiving_draft());
     let asset_id = ingest_over_http(&running, "policy-review", "policy-review-sop").await;
-    let agent = reviewer_id(&pg).await;
+    let reviewer = reviewer_id(&pg).await;
+    let review =
+        json!({"asset_id": asset_id, "decision": "approve", "note": "the source was read"});
 
-    let ok = review_direct(
-        &pg,
-        &seeded,
-        agent,
-        "agent",
-        json!({"asset_id": asset_id, "decision": "approve", "note": "the tenant's policy names an agent"}),
-    )
-    .await
-    .expect("the tenant's policy admits an agent");
+    let refused = review_direct(&pg, &seeded, reviewer, "agent", review.clone())
+        .await
+        .expect_err("a row that names an agent does not admit it");
+    assert_eq!(refused.status, 403, "{refused:?}");
+    assert_eq!(refused.code, "source.review_gate_refused", "{refused:?}");
+    let (_, state, meta) = asset_row(&pg, &asset_id).await;
+    assert_eq!(state, "draft", "a refused review writes nothing");
+    assert_eq!(meta["review"], Value::Null, "{meta}");
+
+    let ok = review_direct(&pg, &seeded, reviewer, "user", review)
+        .await
+        .expect("a person reviews the same source");
     assert_eq!(ok.status, 200, "{}", ok.body);
     let (_, state, meta) = asset_row(&pg, &asset_id).await;
     assert_eq!(state, "approved");
-    assert_eq!(meta["review"]["kind"], "agent");
-    assert_eq!(meta["review"]["agent_role"], "quality");
-
-    running.shutdown().await;
-}
-
-/// An agent the tenant's setting admits reviews the work of others only: not a source whose
-/// recorded author it is, and not one whose record names nobody.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_agent_does_not_review_a_source_it_wrote() {
-    let _env = ENV_LOCK.lock().await;
-    let (pg, seeded, running) = fixture().await;
-    declare_review_gate(&pg, &seeded, "agent").await;
-    let (base, draft) = stub_inference().await;
-    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
-    draft.lock().await.clone_from(&receiving_draft());
-    let asset_id = ingest_over_http(&running, "authored-review", "authored-review-sop").await;
-    let agent = reviewer_id(&pg).await;
-    let (_, before, _) = asset_row(&pg, &asset_id).await;
-
-    for (author, owner, code) in [
-        (
-            Some(agent),
-            Some(seeded.user_id),
-            "source.self_review_forbidden",
-        ),
-        (None, None, "source.review_gate_refused"),
-    ] {
-        sqlx::query(
-            "UPDATE revision SET author_id = $2
-              WHERE entity_type = 'governed_asset' AND entity_id = $1::uuid",
-        )
-        .bind(&asset_id)
-        .bind(author)
-        .execute(&pg.super_pool)
-        .await
-        .expect("set the recorded author");
-        sqlx::query("UPDATE governed_asset SET owner_user_id = $2 WHERE id = $1::uuid")
-            .bind(&asset_id)
-            .bind(owner)
-            .execute(&pg.super_pool)
-            .await
-            .expect("set the recorded owner");
-        let refused = review_direct(
-            &pg,
-            &seeded,
-            agent,
-            "agent",
-            json!({"asset_id": asset_id, "decision": "approve", "note": "the agent reviews"}),
-        )
-        .await
-        .expect_err("the agent does not review this source");
-        assert_eq!(refused.status, 403, "{refused:?}");
-        assert_eq!(refused.code, code, "{refused:?}");
-        let (_, state, _) = asset_row(&pg, &asset_id).await;
-        assert_eq!(state, before, "nothing was reviewed");
-    }
+    assert_eq!(meta["review"]["kind"], "human", "{meta}");
 
     running.shutdown().await;
 }

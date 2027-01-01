@@ -1204,7 +1204,7 @@ async fn an_artefact_approval_records_its_decider() {
 
 /// Publishing a capability takes a person's approval: an account registered as an agent cannot give
 /// it, and what such an account approved earlier no longer carries a release.
-/// @verify=PERSON.4
+/// Also proves PERSON.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_agent_accounts_approval_does_not_publish_a_capability() {
     let (pg, running, _) = fixture().await;

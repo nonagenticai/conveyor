@@ -370,9 +370,9 @@ async fn one_licence_principal_task_creates_reads_decides_and_closes() {
             "approvals_request",
             json!({
                 "project_id": project_id,
-                "gate": "design_choice",
+                "gate": "baseline",
                 "kind": "question",
-                "description": "Which of the two designs should this follow?",
+                "description": "Which of the two baselines should this follow?",
                 "proposed_answer": "the first",
                 "allowed_decisions": ["approve", "reject"],
             }),
@@ -397,8 +397,19 @@ async fn one_licence_principal_task_creates_reads_decides_and_closes() {
         .collect();
     assert!(ids.contains(&approval_id.as_str()), "{listed}");
 
+    // The gate judges the project's baseline, and the record names who took it.
+    sqlx::query(
+        "INSERT INTO project_baseline (tenant_id, project_id, kind, snapshot, taken_by)
+         VALUES ($1, $2::uuid, 'scope', '{}'::jsonb, $3)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&project_id)
+    .bind(seeded.user_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("record the baseline");
     // SPEC_V2 §5.4: a machine decides only a gate the tenant declares non-governance. This
-    // tenant declares its design question agent-decidable; the one decision writer reads this
+    // tenant declares its baseline question agent-decidable; the one decision writer reads this
     // row, so the test exercises the real authorisation rather than bypassing it.
     let mut tx = begin_scoped(&pg.owner, seeded.tenant)
         .await
@@ -406,14 +417,14 @@ async fn one_licence_principal_task_creates_reads_decides_and_closes() {
     sqlx::query(
         "INSERT INTO approval_policy
              (tenant_id, action, approval, self_approval, approver_kind, conditions, updated_by)
-         VALUES ($1, 'design_choice', 'required', 'forbidden', 'agent',
+         VALUES ($1, 'baseline', 'required', 'forbidden', 'agent',
                  '{\"agent_role\": \"quality\"}'::jsonb, $2)",
     )
     .bind(seeded.tenant_id)
     .bind(seeded.user_id)
     .execute(&mut *tx)
     .await
-    .expect("declare the design gate agent-decidable");
+    .expect("declare the baseline gate agent-decidable");
     tx.commit().await.expect("commit the gate policy");
 
     // #1859 AGENTDECIDE.1: the requester cannot decide the gate it posed, even though its own
@@ -459,7 +470,7 @@ async fn one_licence_principal_task_creates_reads_decides_and_closes() {
     assert_eq!(kind, "agent", "the decider kind comes from the principal");
     assert_eq!(via["channel"], "mcp", "{via}");
     assert_eq!(
-        meta["description"], "Which of the two designs should this follow?",
+        meta["description"], "Which of the two baselines should this follow?",
         "S06b §5: the description goes into approval.meta; {meta}"
     );
     assert_eq!(meta["proposed_answer"], "the first", "{meta}");
