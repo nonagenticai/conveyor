@@ -690,8 +690,9 @@ pub async fn protected_paths_tx(
 }
 
 /// The implementers of the development projects that deliver pull request `number` of `slug`, each
-/// with whoever started a delivery run of that project: the project whose lane is the pull request's
-/// head branch, or that recorded this number.
+/// with whoever started a delivery run of this pull request: the project whose lane is the pull
+/// request's head branch, or that recorded this number. A delivery run names its pull request in the
+/// gates it opens.
 pub async fn implementers_for_pull_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -703,7 +704,10 @@ pub async fn implementers_for_pull_tx(
         "SELECT p.repo, p.implementer_id,
                 ARRAY(SELECT r.started_by FROM run r
                        WHERE r.tenant_id = p.tenant_id AND r.project_id = p.project_id
-                         AND r.executor_kind = 'delivery' AND r.started_by IS NOT NULL)
+                         AND r.executor_kind = 'delivery' AND r.started_by IS NOT NULL
+                         AND EXISTS (SELECT 1 FROM approval a
+                                      WHERE a.tenant_id = r.tenant_id AND a.run_id = r.id
+                                        AND a.meta->>'pr_number' = $3))
            FROM development_project p
            LEFT JOIN development_step s
              ON s.tenant_id = p.tenant_id AND s.development_project_id = p.id
@@ -733,6 +737,8 @@ pub struct PullBuilders {
     /// How many of the packages do not say who did the work: they have no card, or nobody is
     /// assigned to it. Its creator alone does not say it.
     pub unknown: usize,
+    /// Whoever implements the packages' projects, or started a delivery run of their cards.
+    pub delivered: Vec<Uuid>,
 }
 
 /// The builders of the work packages that the branch `head_ref` delivers.
@@ -753,8 +759,14 @@ pub async fn builders_for_pull_tx(
             .unwrap_or(rest.len());
         rest[..end].parse::<i64>().ok()
     };
-    let rows: Vec<(Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
-        "SELECT c.assignee_id, c.created_by
+    let rows: Vec<(Option<Uuid>, Option<Uuid>, Vec<Uuid>)> = sqlx::query_as(
+        "SELECT c.assignee_id, c.created_by,
+                ARRAY(SELECT d.implementer_id FROM development_project d
+                       WHERE d.tenant_id = n.tenant_id AND d.project_id = n.project_id
+                      UNION
+                      SELECT r.started_by FROM run r
+                       WHERE r.tenant_id = n.tenant_id AND r.card_id = n.card_id
+                         AND r.executor_kind = 'delivery' AND r.started_by IS NOT NULL)
            FROM wbs_node n
            JOIN project p ON p.tenant_id = n.tenant_id AND p.id = n.project_id
            LEFT JOIN card c ON c.tenant_id = n.tenant_id AND c.id = n.card_id
@@ -774,7 +786,8 @@ pub async fn builders_for_pull_tx(
     .fetch_all(&mut *conn)
     .await?;
     let mut found = PullBuilders::default();
-    for (assignee, creator) in rows {
+    for (assignee, creator, delivered) in rows {
+        found.delivered.extend(delivered);
         if assignee.is_none() {
             found.unknown += 1;
         }

@@ -109,6 +109,9 @@ pub struct Approving {
     pub account_kind: Option<String>,
     /// The evidence per point.
     pub item_decisions: Option<Value>,
+    /// Whether the decision was admitted as that of the tenant's one person, whom the stored policy
+    /// of the gate lets decide on what they started.
+    pub sole_holder: bool,
 }
 
 /// Every approving decision of one gate, oldest first.
@@ -118,7 +121,8 @@ pub async fn approving_tx(
     approval_id: Uuid,
 ) -> Result<Vec<Approving>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT d.approver_id, d.decided_by_kind, u.kind AS account_kind, d.item_decisions
+        "SELECT d.approver_id, d.decided_by_kind, u.kind AS account_kind, d.item_decisions,
+                COALESCE(d.via->'sole_holder_waiver' = 'true', false) AS sole_holder
            FROM approval_decision d
            LEFT JOIN app_user u ON u.id = d.approver_id
           WHERE d.tenant_id = $1 AND d.approval_id = $2 AND d.decision = 'approve'

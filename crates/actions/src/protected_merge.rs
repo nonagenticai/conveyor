@@ -621,6 +621,7 @@ async fn objection_tx(
         .await
         .map_err(database)?;
     let (mut approvers, mut by_agent, mut all_count) = (Vec::new(), false, true);
+    let mut sole_holder = false;
     for decision in store::protected_approval::approving_tx(&mut *conn, tenant, approval)
         .await
         .map_err(database)?
@@ -633,6 +634,7 @@ async fn objection_tx(
         let person = decision.decided_by_kind == "human"
             && decision.account_kind.as_deref() == Some("human");
         by_agent |= agent;
+        sole_holder |= person && decision.sole_holder;
         all_count &= agent || person;
         approvers.extend(decision.approver_id);
     }
@@ -671,7 +673,8 @@ async fn objection_tx(
             "approval {approval} was decided by its requester, the implementer or whoever is merging"
         )));
     }
-    if by(&starters) {
+    // The one person of a tenant whose policy allows it decides on a run they started.
+    if by(&starters) && !sole_holder {
         return Ok(Some(format!(
             "approval {approval} was decided by somebody who started a delivery run of the change"
         )));
@@ -686,6 +689,12 @@ async fn objection_tx(
         )));
     }
     if by_agent {
+        if by(&builders.delivered) {
+            return Ok(Some(format!(
+                "approval {approval} was decided by an agent that delivered a work package of this \
+                 change itself"
+            )));
+        }
         // Without a builder on record nothing shows that the agent did not build it itself.
         if builders.unknown > 0 || (builders.accounts.is_empty() && implementers.is_empty()) {
             return Ok(Some(
