@@ -54,26 +54,23 @@ use conveyor_store::organisation::{
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-#[path = "delivery_executor/authoring.rs"]
-mod authoring;
-
-const APP_KEY: &str = "conveyor";
+pub(crate) const APP_KEY: &str = "conveyor";
 /// The PR head sha the stub answers.
-const HEAD_SHA: &str = "0123456789abcdef0123456789abcdef01234567";
+pub(crate) const HEAD_SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 /// The squash merge commit: not the head, so only a synced merge fact makes it recordable.
 const MERGE_SHA: &str = "89abcdef0123456789abcdef0123456789abcdef";
 /// Another commit, the default branch's head.
-const OTHER_SHA: &str = "fedcba9876543210fedcba9876543210fedcba98";
+pub(crate) const OTHER_SHA: &str = "fedcba9876543210fedcba9876543210fedcba98";
 
 /// `CONVEYOR_EXTERNAL_CODING_URL` is process-global: every test in this module takes turns.
-static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+pub(crate) static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// One `run_step` row: position, action, status, output, error, scenario_keys.
 type StepRow = (i32, String, String, Value, Option<String>, Vec<String>);
 
 // ── the coding + GitHub gateway stub ────────────────────────────────────────────────────────
 
-struct StubState {
+pub(crate) struct StubState {
     calls: Mutex<Vec<(String, Value)>>,
     implement_polls: Mutex<VecDeque<String>>,
     test_polls: Mutex<VecDeque<String>>,
@@ -87,17 +84,17 @@ struct StubState {
     /// The `tests` reports a succeeded `test` job's result carries.
     test_reports: Mutex<Vec<Value>>,
     /// When set, `/api/github` `pulls_create` answers 422 (an open pull request already exists).
-    pulls_create_conflict: Mutex<bool>,
-    github: Mutex<GithubState>,
+    pub(crate) pulls_create_conflict: Mutex<bool>,
+    pub(crate) github: Mutex<GithubState>,
 }
 
 /// What the GitHub REST reads answer.
-struct GithubState {
+pub(crate) struct GithubState {
     /// The body `pulls_create` opened the pull request with.
-    opened: Option<Value>,
+    pub(crate) opened: Option<Value>,
     /// A pull request GitHub already lists (adoption of an existing open pull request).
     existing_pull: Option<Value>,
-    head_sha: String,
+    pub(crate) head_sha: String,
     merged: bool,
     /// While set, the pull list still shows a merged pull request as open.
     merge_unlisted: bool,
@@ -106,7 +103,7 @@ struct GithubState {
     /// Open the next pull request, or do the next merge, and drop the connection without an answer.
     lose_answer: bool,
     /// The check runs by commit sha.
-    checks: BTreeMap<String, Vec<Value>>,
+    pub(crate) checks: BTreeMap<String, Vec<Value>>,
 }
 
 impl GithubState {
@@ -132,7 +129,13 @@ impl GithubState {
 }
 
 /// One check run of pull request 42.
-fn check(id: u64, name: &str, sha: &str, status: &str, conclusion: Option<&str>) -> Value {
+pub(crate) fn check(
+    id: u64,
+    name: &str,
+    sha: &str,
+    status: &str,
+    conclusion: Option<&str>,
+) -> Value {
     json!({
         "id": id,
         "name": name,
@@ -144,13 +147,13 @@ fn check(id: u64, name: &str, sha: &str, status: &str, conclusion: Option<&str>)
 }
 
 /// The required check, `checks`, at the PR head.
-fn required(status: &str, conclusion: Option<&str>) -> Value {
+pub(crate) fn required(status: &str, conclusion: Option<&str>) -> Value {
     check(501, "checks", HEAD_SHA, status, conclusion)
 }
 
-struct DeliveryStub {
+pub(crate) struct DeliveryStub {
     base: String,
-    state: Arc<StubState>,
+    pub(crate) state: Arc<StubState>,
     task: tokio::task::JoinHandle<()>,
 }
 
@@ -188,7 +191,7 @@ async fn workspaces(
     )
 }
 
-async fn jobs(
+pub(crate) async fn jobs(
     axum::extract::State(state): axum::extract::State<Arc<StubState>>,
     axum::Json(body): axum::Json<Value>,
 ) -> axum::Json<Value> {
@@ -205,7 +208,7 @@ async fn jobs(
     axum::Json(json!({"id": id, "kind": body["kind"], "status": "queued"}))
 }
 
-async fn job_status(
+pub(crate) async fn job_status(
     axum::extract::State(state): axum::extract::State<Arc<StubState>>,
     axum::Json(body): axum::Json<Value>,
 ) -> axum::Json<Value> {
@@ -256,7 +259,7 @@ fn drop_connection() -> ! {
     panic!("the stub drops the connection")
 }
 
-async fn github(
+pub(crate) async fn github(
     axum::extract::State(state): axum::extract::State<Arc<StubState>>,
     axum::Json(body): axum::Json<Value>,
 ) -> (axum::http::StatusCode, axum::Json<Value>) {
@@ -344,7 +347,7 @@ async fn github(
 
 /// The GitHub REST reads of `development_projects.sync_github`, and the Actions job read that
 /// names a check's workflow run.
-async fn github_rest(
+pub(crate) async fn github_rest(
     axum::extract::State(state): axum::extract::State<Arc<StubState>>,
     axum::extract::Path((_owner, _repo, rest)): axum::extract::Path<(String, String, String)>,
 ) -> (axum::http::StatusCode, axum::Json<Value>) {
@@ -443,7 +446,7 @@ impl DeliveryStub {
         self.state.calls.lock().expect("calls").clone()
     }
 
-    fn calls_to(&self, path: &str) -> Vec<Value> {
+    pub(crate) fn calls_to(&self, path: &str) -> Vec<Value> {
         self.calls()
             .into_iter()
             .filter(|(seen, _)| seen.as_str() == path)
@@ -455,12 +458,12 @@ impl DeliveryStub {
         change(&mut self.state.github.lock().expect("github"));
     }
 
-    fn set_checks(&self, sha: &str, runs: Vec<Value>) {
+    pub(crate) fn set_checks(&self, sha: &str, runs: Vec<Value>) {
         self.github(|github| github.checks = BTreeMap::from([(sha.to_owned(), runs)]));
     }
 
     /// How often the gateway was asked for `op`.
-    fn github_ops(&self, op: &str) -> usize {
+    pub(crate) fn github_ops(&self, op: &str) -> usize {
         self.calls_to("/api/github")
             .iter()
             .filter(|body| body["op"] == json!(op))
@@ -529,7 +532,7 @@ impl Drop for DeliveryStub {
 
 // ── fixtures ────────────────────────────────────────────────────────────────────────────────
 
-fn delivery_definition(grants: Option<Value>) -> Value {
+pub(crate) fn delivery_definition(grants: Option<Value>) -> Value {
     let mut definition = json!({"executor_kind": "delivery", "limits": {}});
     if let Some(grants) = grants {
         definition["grants"] = grants;
@@ -537,7 +540,7 @@ fn delivery_definition(grants: Option<Value>) -> Value {
     definition
 }
 
-fn delivery_grants() -> Value {
+pub(crate) fn delivery_grants() -> Value {
     json!([
         {"op": "coding.workspace_create", "max_side_effect": "write"},
         {"op": "coding.jobs_create", "max_side_effect": "write"},
@@ -547,22 +550,22 @@ fn delivery_grants() -> Value {
     ])
 }
 
-struct Harness {
-    pg: support::Pg,
-    seeded: support::Seeded,
-    stub: DeliveryStub,
-    project_key: String,
+pub(crate) struct Harness {
+    pub(crate) pg: support::Pg,
+    pub(crate) seeded: support::Seeded,
+    pub(crate) stub: DeliveryStub,
+    pub(crate) project_key: String,
     board: String,
     lane: String,
     development_project_id: String,
-    card: String,
+    pub(crate) card: String,
     card_name: String,
     capability: Uuid,
-    agent: Uuid,
-    reviewer: Uuid,
+    pub(crate) agent: Uuid,
+    pub(crate) reviewer: Uuid,
 }
 
-async fn fixture() -> Harness {
+pub(crate) async fn fixture() -> Harness {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     conveyor_store::seed::catalogue(&pg.owner)
@@ -821,7 +824,7 @@ async fn seed_job(
 
 impl Harness {
     /// A delivery binding on a fresh job/release, and a run over the work-package card.
-    async fn start_run(&self, definition: Value) -> Uuid {
+    pub(crate) async fn start_run(&self, definition: Value) -> Uuid {
         let key = format!("delivery_{}", Uuid::now_v7().simple());
         let (job, release) = seed_job(&self.pg, &self.seeded, &key, definition).await;
         let binding = {
@@ -872,12 +875,12 @@ impl Harness {
         .expect("a run id")
     }
 
-    async fn execute(&self, run: Uuid) -> Result<(), ExecutorFailure> {
+    pub(crate) async fn execute(&self, run: Uuid) -> Result<(), ExecutorFailure> {
         conveyor_actions::executor::execute_run(&self.pg.runtime, self.seeded.tenant, APP_KEY, run)
             .await
     }
 
-    async fn run_row(&self, run: Uuid) -> (String, Option<String>) {
+    pub(crate) async fn run_row(&self, run: Uuid) -> (String, Option<String>) {
         sqlx::query_as("SELECT status, error_class FROM run WHERE tenant_id = $1 AND id = $2")
             .bind(self.seeded.tenant_id)
             .bind(run)
@@ -886,7 +889,7 @@ impl Harness {
             .expect("the run row")
     }
 
-    async fn run_message(&self, run: Uuid) -> Option<String> {
+    pub(crate) async fn run_message(&self, run: Uuid) -> Option<String> {
         sqlx::query_scalar("SELECT error_message FROM run WHERE tenant_id = $1 AND id = $2")
             .bind(self.seeded.tenant_id)
             .bind(run)
@@ -895,7 +898,7 @@ impl Harness {
             .expect("the run's error message")
     }
 
-    async fn steps(&self, run: Uuid) -> Vec<StepRow> {
+    pub(crate) async fn steps(&self, run: Uuid) -> Vec<StepRow> {
         sqlx::query_as(
             "SELECT position, action, status, output, error, scenario_keys
                FROM run_step
@@ -909,7 +912,7 @@ impl Harness {
         .expect("the run_step rows")
     }
 
-    async fn gate_approval(&self, run: Uuid, gate: &str) -> Option<(String, String)> {
+    pub(crate) async fn gate_approval(&self, run: Uuid, gate: &str) -> Option<(String, String)> {
         sqlx::query_as(
             "SELECT id::text, status FROM approval
               WHERE tenant_id = $1 AND run_id = $2 AND gate = $3 AND kind = 'development'
@@ -923,7 +926,7 @@ impl Harness {
         .expect("the gate row")
     }
 
-    async fn decide(
+    pub(crate) async fn decide(
         &self,
         actor: Uuid,
         approval_id: &str,
@@ -943,7 +946,7 @@ impl Harness {
     }
 
     /// Approve the run's pending gate as the distinct reviewer.
-    async fn approve(&self, run: Uuid, gate: &str) {
+    pub(crate) async fn approve(&self, run: Uuid, gate: &str) {
         let (id, status) = self
             .gate_approval(run, gate)
             .await
@@ -1019,7 +1022,7 @@ impl Harness {
 
     /// Execute once and expect the queue to be asked to come back on the SAME attempt: a
     /// deferred continuation (a still-moving poll), spending no retry.
-    async fn expect_deferred(&self, run: Uuid, detail: &str) {
+    pub(crate) async fn expect_deferred(&self, run: Uuid, detail: &str) {
         let failure = self.execute(run).await.expect_err("a deferred outcome");
         assert!(failure.deferred, "{}", failure.detail);
         assert!(!failure.retryable, "{}", failure.detail);

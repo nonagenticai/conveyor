@@ -353,6 +353,8 @@ mod decks_templates_preview;
 #[path = "definition_meeting.rs"]
 mod definition_meeting;
 
+#[path = "delivery_authoring.rs"]
+mod delivery_authoring;
 #[path = "delivery_executor.rs"]
 mod delivery_executor;
 #[path = "delivery_tool_grants.rs"]
