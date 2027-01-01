@@ -3560,3 +3560,43 @@ async fn a_review_of_the_policy_keeps_the_time_the_setting_was_made() {
     assert_eq!(output(&body)["review_at"], "2099-01-01", "{body}");
     assert_eq!(read().await, (set_at, set_by, version + 1));
 }
+
+/// A publication that needs two decisions counts the agent's while its setting stands, beside the
+/// person's.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_publication_that_needs_two_decisions_counts_an_agents_while_its_setting_stands() {
+    let (pg, running, seeded) = fixture().await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    role_chosen(&pg, &seeded, "procedures.publish", "quality").await;
+    let person = Some(seeded.user_id);
+    let procedure = derived_procedure(&pg, &running, &seeded, "two-decide", person, person).await;
+    let gate = publication_gate(&running, procedure).await;
+    sqlx::query("UPDATE approval SET required_decisions = 2 WHERE id = $1")
+        .bind(gate)
+        .execute(&pg.super_pool)
+        .await
+        .expect("ask for two decisions");
+    for (login, then) in [(agent.as_str(), "pending"), (REVIEWER, "approved")] {
+        let (status, body) = decide(&running, login, gate, None).await;
+        assert_eq!(status, 200, "{login}: {body}");
+        assert_eq!(gate_status(&pg, gate).await, then, "{login}");
+    }
+    let publish = || {
+        running.invoke_approved(
+            "procedures.publish",
+            TOKEN,
+            json!({"procedure_id": procedure}),
+            None,
+            gate,
+        )
+    };
+
+    change_the_setting(&pg, &seeded, "procedures.publish", "the row is gone").await;
+    let (status, body) = publish().await;
+    assert_eq!(status, 403, "one of two counts: {body}");
+    assert_eq!(body["type"], "human_decision_required", "{body}");
+
+    restore_the_setting(&pg, &seeded, "procedures.publish").await;
+    let (status, body) = publish().await;
+    assert_eq!(status, 200, "both count: {body}");
+}
