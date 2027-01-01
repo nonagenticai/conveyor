@@ -2,9 +2,15 @@
 //!
 //! A repository's gate set names `protected_paths`. A pull request that touches one of them merges
 //! only behind an approved [`PROTECTED_PATHS_GATE`] approval of that exact pull request, head and
-//! base, decided by a person who is neither its requester, the merge's caller, nor the implementer.
+//! base, decided by somebody who neither requested nor built the change nor starts the merge.
 //! The approval is an ordinary one: `approvals.request` (or a delivery run) opens it and
 //! `approvals.decide` decides it.
+//!
+//! That somebody is a person, or the one agent account the tenant's owner registered
+//! ([`store::protected_approval`]). An agent's approval counts only with evidence for the whole
+//! fixed list, and what the server can read itself is not taken from that evidence: the required
+//! checks are green on that head, and the record names who built the change. A change to the
+//! database ([`changes_database`]) is approved by the owner.
 //!
 //! Every merge the server sends passes [`guard_request`] (a request that leaves through an external
 //! action or a registered tool) or [`require`] (the direct GitHub client). The changed files are
@@ -26,8 +32,9 @@ use sqlx::{PgConnection, PgPool};
 use url::Url;
 use uuid::Uuid;
 
-use crate::content::common::{conflict, human_approvers_tx};
-use crate::integrations::github::{GitHub, GitHubError, RepoRef, RepositoryIdentity};
+use crate::content::common::conflict;
+use crate::development::{RequiredChecks, required_checks_verdict};
+use crate::integrations::github::{CheckRunInfo, GitHub, GitHubError, RepoRef, RepositoryIdentity};
 use crate::invoke::ActionError;
 use crate::sources::IntegrationSources;
 
@@ -36,12 +43,28 @@ mod outgoing;
 use outgoing::{Found, Kind};
 
 /// The approval gate that admits a merge touching a protected path.
-pub const PROTECTED_PATHS_GATE: &str = "dev.protected_paths";
+pub const PROTECTED_PATHS_GATE: &str = store::protected_approval::GATE;
 
 const ACTION: &str = "dev.protected_paths";
 
+/// How many check runs one read of GitHub returns at most.
+const CHECK_RUNS: usize = 100;
+
 /// How many matching paths a refusal spells out before it counts the rest.
 const NAMED_PATHS: usize = 10;
+
+/// The fixed list of what is a change to the database: a folder that has one of these words in its
+/// name, a file that is called one of them, and a file with one of these extensions.
+const DATABASE_WORDS: [&str; 7] = [
+    "migrations",
+    "migration",
+    "migrate",
+    "alembic",
+    "flyway",
+    "liquibase",
+    "prisma",
+];
+const DATABASE_EXTENSIONS: [&str; 3] = ["sql", "ddl", "prisma"];
 
 /// The pull request a merge names.
 #[derive(Clone, Copy, Debug)]
@@ -77,6 +100,8 @@ struct Protected {
     /// Every name this repository is known by.
     names: Vec<String>,
     patterns: Vec<String>,
+    /// Every check its gate sets require; `None` when one of those lists is malformed.
+    required: Option<Vec<String>>,
     github: GitHub,
 }
 
@@ -88,6 +113,10 @@ struct Touched {
     paths: Vec<String>,
     /// The e-mail addresses of whoever made the change; read only where an approval is needed.
     authors: Vec<String>,
+    /// Whether anything in the whole change, protected or not, changes the database.
+    database: bool,
+    /// The check runs of the head, or why they are not known; only an agent's approval needs them.
+    checks: Result<Vec<CheckRunInfo>, String>,
 }
 
 /// The `meta.target` an approval must carry: a new head or another base is another target.
@@ -174,6 +203,8 @@ struct Candidate {
     stored: RepoRef,
     /// `None` when the stored list is malformed.
     patterns: Option<Vec<String>>,
+    /// The checks it requires; `None` when the stored list is malformed.
+    required: Option<Vec<String>>,
     default_branch: String,
     /// The repository's own client, or why there is none: only a lookup needs it.
     github: Result<GitHub, String>,
@@ -343,9 +374,14 @@ async fn candidates_tx(
         let github = crate::blog::repository_client(&mut *conn, tenant, sources, &record, ACTION)
             .await
             .map_err(|error| format!("{}; {CREDENTIAL}", error.detail));
+        let required = store::development::gate_set_tx(&mut *conn, tenant, repository_id)
+            .await
+            .map_err(database)?
+            .and_then(|set| self::patterns(&set.required_checks));
         candidates.push(Candidate {
             stored,
             patterns,
+            required,
             default_branch: record.default_branch,
             github,
             identity: None,
@@ -424,6 +460,10 @@ async fn protected(
         return Ok(None);
     }
     let mut patterns = Vec::new();
+    let required: Option<Vec<Vec<String>>> = same
+        .iter()
+        .map(|candidate| candidate.required.clone())
+        .collect();
     let mut names = vec![wanted.slug()];
     for candidate in &same {
         patterns.extend_from_slice(candidate.patterns()?);
@@ -440,6 +480,7 @@ async fn protected(
         repo: wanted,
         names,
         patterns,
+        required: required.map(|lists| lists.concat()),
         github,
     }))
 }
@@ -463,6 +504,7 @@ async fn touched(protected: &Protected, merge: Merge<'_>) -> Result<Touched, Act
             ),
         ));
     }
+    let database = change.paths.iter().any(|path| changes_database(path));
     let mut paths: Vec<String> = change
         .paths
         .into_iter()
@@ -470,17 +512,31 @@ async fn touched(protected: &Protected, merge: Merge<'_>) -> Result<Touched, Act
         .collect();
     paths.sort();
     paths.dedup();
-    let authors = if paths.is_empty() {
-        Vec::new()
+    let (authors, checks) = if paths.is_empty() {
+        (Vec::new(), Ok(Vec::new()))
     } else {
-        protected
+        let authors = protected
             .github
             .pull_authors(&protected.repo, merge.number)
             .await
-            .map_err(unread)?
+            .map_err(unread)?;
+        let checks = match protected
+            .github
+            .check_runs_for(&protected.repo, &change.head_sha)
+            .await
+        {
+            Ok(runs) if runs.len() < CHECK_RUNS => Ok(runs),
+            Ok(_) => Err(format!(
+                "GitHub lists {CHECK_RUNS} check runs or more, so the list may not be whole"
+            )),
+            Err(error) => Err(diagnosed(error).1),
+        };
+        (authors, checks)
     };
     Ok(Touched {
         authors,
+        database,
+        checks,
         target: gate_target(
             &protected.repo,
             merge.number,
@@ -502,7 +558,149 @@ async fn accounts_tx(conn: &mut PgConnection, emails: &[String]) -> Result<Vec<U
         .map_err(database)
 }
 
-/// Whether an independent person approved exactly this target.
+/// Whether `path` is a change to the database by the fixed list, whatever case it is written in.
+fn changes_database(path: &str) -> bool {
+    let path = path.to_ascii_lowercase();
+    let (folders, file) = path.rsplit_once('/').unwrap_or(("", path.as_str()));
+    let (stem, extension) = file.rsplit_once('.').unwrap_or((file, ""));
+    DATABASE_EXTENSIONS.contains(&extension)
+        || DATABASE_WORDS.contains(&stem)
+        || folders
+            .split(|ch: char| !ch.is_ascii_alphanumeric())
+            .any(|word| DATABASE_WORDS.contains(&word))
+}
+
+/// Why the approvers of a database change are not enough; `None` when the owner is one of them.
+fn without_owner(owner: Option<Uuid>, approvers: &[Uuid]) -> Option<String> {
+    match owner {
+        None => Some(
+            "it changes the database, which only the owner approves, and no owner is registered"
+                .to_owned(),
+        ),
+        Some(owner) if approvers.contains(&owner) => None,
+        Some(_) => Some("it changes the database, which only the registered owner approves".into()),
+    }
+}
+
+/// Why the required checks do not stand behind an agent's approval; `None` when all are green.
+fn unproven_checks(protected: &Protected, touched: &Touched) -> Option<String> {
+    let why = match (protected.required.as_deref(), &touched.checks) {
+        (None, _) => "the stored list of them is malformed".to_owned(),
+        (Some([]), _) => "the repository's gate set names none".to_owned(),
+        (_, Err(error)) => format!("they could not be read: {error}"),
+        (Some(required), Ok(runs)) => {
+            let runs = runs.iter().map(|run| {
+                let conclusion = run.conclusion.as_deref();
+                (run.name.as_str(), run.status.as_str(), conclusion)
+            });
+            match required_checks_verdict(required, runs) {
+                RequiredChecks::Green => return None,
+                RequiredChecks::Red(names) => format!("failed: {}", names.join(", ")),
+                RequiredChecks::Pending(names) => format!("not finished: {}", names.join(", ")),
+                RequiredChecks::Missing(names) => format!("not run: {}", names.join(", ")),
+            }
+        }
+    };
+    Some(format!(
+        "an agent approved it, and its required checks are not proven green ({why})"
+    ))
+}
+
+/// Why the approval `state` does not admit this change; `None` when it does.
+async fn objection_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    protected: &Protected,
+    number: u64,
+    touched: &Touched,
+    state: &store::approval::TargetApprovalState,
+    excluded: &[Uuid],
+) -> Result<Option<String>, ActionError> {
+    let approval = state.id;
+    let registered = store::protected_approval::agent_tx(&mut *conn, tenant)
+        .await
+        .map_err(database)?;
+    let (mut approvers, mut by_agent, mut all_count) = (Vec::new(), false, true);
+    for decision in store::protected_approval::approving_tx(&mut *conn, tenant, approval)
+        .await
+        .map_err(database)?
+    {
+        let agent = decision.decided_by_kind == "agent"
+            && decision.approver_id.is_some()
+            && decision.approver_id == registered
+            && store::protected_approval::unmet(decision.item_decisions.as_ref()).is_empty();
+        // The label of the decision is not enough: the account is registered as a person now.
+        let person = decision.decided_by_kind == "human"
+            && decision.account_kind.as_deref() == Some("human");
+        by_agent |= agent;
+        all_count &= agent || person;
+        approvers.extend(decision.approver_id);
+    }
+    if approvers.is_empty() || !all_count {
+        return Ok(Some(format!(
+            "approval {approval} was not decided by a person or the agent account the owner \
+             registered"
+        )));
+    }
+
+    let by = |accounts: &[Uuid]| approvers.iter().any(|approver| accounts.contains(approver));
+    if by(&accounts_tx(&mut *conn, &touched.authors).await?) {
+        return Ok(Some(format!(
+            "approval {approval} was decided by an author of the change: the approver's e-mail \
+             address is on a commit, or on the account that opened the pull request"
+        )));
+    }
+    let mut implementers = Vec::new();
+    for name in &protected.names {
+        implementers.extend(
+            store::development::implementers_for_pull_tx(
+                &mut *conn,
+                tenant,
+                name,
+                &touched.head_ref,
+                number,
+            )
+            .await
+            .map_err(database)?,
+        );
+    }
+    if by(&implementers) || by(excluded) || by(state.requested_by.as_slice()) {
+        return Ok(Some(format!(
+            "approval {approval} was decided by its requester, the implementer or whoever is merging"
+        )));
+    }
+    let builders = store::development::builders_for_pull_tx(&mut *conn, tenant, &touched.head_ref)
+        .await
+        .map_err(database)?;
+    if by(&builders.accounts) {
+        return Ok(Some(format!(
+            "approval {approval} was decided by a builder of a work package it delivers: the \
+             assignee or the creator of its card"
+        )));
+    }
+    if by_agent {
+        // Without a builder on record nothing shows that the agent did not build it itself.
+        if builders.unknown > 0 || (builders.accounts.is_empty() && implementers.is_empty()) {
+            return Ok(Some(
+                "an agent approved it, and the record names no builder for all of it, so a person \
+                 must decide"
+                    .to_owned(),
+            ));
+        }
+        if let Some(reason) = unproven_checks(protected, touched) {
+            return Ok(Some(reason));
+        }
+    }
+    if !touched.database {
+        return Ok(None);
+    }
+    let owner = store::protected_approval::owner_tx(&mut *conn, tenant)
+        .await
+        .map_err(database)?;
+    Ok(without_owner(owner, &approvers))
+}
+
+/// Whether an independent approver approved exactly this target.
 async fn decide_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -511,61 +709,42 @@ async fn decide_tx(
     touched: Touched,
     excluded: &[Uuid],
 ) -> Result<Verdict, ActionError> {
-    let Touched {
-        head,
-        head_ref,
-        target,
-        paths,
-        authors,
-    } = touched;
-    if paths.is_empty() {
-        return Ok(Verdict::Allowed { head });
+    if touched.paths.is_empty() {
+        return Ok(Verdict::Allowed { head: touched.head });
     }
     // The target names the head, so no approval of it can be older than what it judged.
     let state = store::approval::approved_target_state_tx(
         &mut *conn,
         tenant,
         PROTECTED_PATHS_GATE,
-        &target,
+        &touched.target,
         DateTime::UNIX_EPOCH,
     )
     .await
     .map_err(database)?;
     let reason = match state {
-        None => None,
         Some(state) => {
-            let mut implementers = accounts_tx(&mut *conn, &authors).await?;
-            for name in &protected.names {
-                implementers.extend(
-                    store::development::implementers_for_pull_tx(
-                        &mut *conn, tenant, name, &head_ref, number,
-                    )
-                    .await
-                    .map_err(database)?,
-                );
+            let objection = objection_tx(
+                &mut *conn, tenant, protected, number, &touched, &state, excluded,
+            )
+            .await?;
+            if objection.is_none() {
+                return Ok(Verdict::Allowed { head: touched.head });
             }
-            let approvers = human_approvers_tx(&mut *conn, tenant, state.id, ACTION).await?;
-            let own = approvers.iter().any(|approver| {
-                Some(*approver) == state.requested_by
-                    || implementers.contains(approver)
-                    || excluded.contains(approver)
-            });
-            if approvers.is_empty() {
-                Some(format!("approval {} was not decided by a person", state.id))
-            } else if own {
-                Some(format!(
-                    "approval {} was decided by its requester, the implementer, an author or \
-                     whoever is merging",
-                    state.id
-                ))
-            } else {
-                return Ok(Verdict::Allowed { head });
-            }
+            objection
         }
+        // Say before anybody approves it that not everybody can.
+        None if touched.database => {
+            let owner = store::protected_approval::owner_tx(&mut *conn, tenant)
+                .await
+                .map_err(database)?;
+            without_owner(owner, &[])
+        }
+        None => None,
     };
     Ok(Verdict::NeedsApproval {
-        target,
-        paths,
+        target: touched.target,
+        paths: touched.paths,
         reason,
     })
 }
@@ -587,9 +766,9 @@ fn refusal(target: &str, paths: &[String], reason: Option<&str>) -> ActionError 
     conflict(
         "dev_gate_protected",
         format!(
-            "this pull request changes protected paths ({named}){reason}; a person who did not \
-             request, implement or start this merge must approve gate `{PROTECTED_PATHS_GATE}` \
-             for target `{target}`"
+            "this pull request changes protected paths ({named}){reason}; an independent approver, \
+             who did not request, build or start this merge, must approve gate \
+             `{PROTECTED_PATHS_GATE}` for target `{target}`"
         ),
     )
 }
@@ -995,6 +1174,29 @@ mod tests {
             &"**/a/".repeat(40).replace("a/", "c/"),
             &deep
         ));
+    }
+
+    /// @verify=PROTMERGE.19
+    #[test]
+    fn a_database_change_is_recognised_by_the_fixed_list() {
+        for (path, want) in [
+            ("migrations/0001_first.sql", true),
+            ("migrations/README.md", true),
+            ("apps/web/prisma/schema.txt", true),
+            ("services/db-migrations/versions/1.py", true),
+            ("backend/Alembic/env.py", true),
+            ("alembic.ini", true),
+            ("crates/store/src/migrate.rs", true),
+            ("seed/Data.SQL", true),
+            ("schema.prisma", true),
+            ("docs/plans/migration-notes.md", false),
+            ("docs/immigration/a.md", false),
+            ("crates/store/src/lib.rs", false),
+            ("sql", false),
+            ("", false),
+        ] {
+            assert_eq!(changes_database(path), want, "{path}");
+        }
     }
 
     /// @verify=PROTMERGE.26 — a folder is changed with all that is below it.

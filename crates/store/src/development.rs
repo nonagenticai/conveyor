@@ -721,6 +721,63 @@ pub async fn implementers_for_pull_tx(
         .collect())
 }
 
+/// Who built the work packages that a pull request delivers.
+#[derive(Clone, Debug, Default)]
+pub struct PullBuilders {
+    /// The assignee and the creator of each package's card.
+    pub accounts: Vec<Uuid>,
+    /// How many of the packages name nobody: they have no card, or a card without people.
+    pub unknown: usize,
+}
+
+/// The builders of the work packages that the branch `head_ref` delivers.
+///
+/// The branch says which: `wp/<KEY>-<wp8>-<slug>` one package, `project/<KEY>` all of its project,
+/// `tranche/<n>-<slug>` all of the tranche's projects, and `issue/<n>-<slug>` those whose card names
+/// that issue. Packages with the same first eight characters, or tranches with the same number, all
+/// count.
+pub async fn builders_for_pull_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    head_ref: &str,
+) -> Result<PullBuilders, sqlx::Error> {
+    let leading = |prefix: &str| {
+        let rest = head_ref.strip_prefix(prefix)?;
+        let end = rest
+            .find(|ch: char| !ch.is_ascii_digit())
+            .unwrap_or(rest.len());
+        rest[..end].parse::<i64>().ok()
+    };
+    let rows: Vec<(Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+        "SELECT c.assignee_id, c.created_by
+           FROM wbs_node n
+           JOIN project p ON p.tenant_id = n.tenant_id AND p.id = n.project_id
+           LEFT JOIN card c ON c.tenant_id = n.tenant_id AND c.id = n.card_id
+           LEFT JOIN programme_tranche t ON t.tenant_id = p.tenant_id AND t.id = p.tranche_id
+          WHERE n.tenant_id = $1 AND n.kind = 'work_package'
+            AND (starts_with(lower($2 || '-'),
+                             lower('wp/' || p.key || '-'
+                                   || left(replace(n.id::text, '-', ''), 8) || '-'))
+                 OR lower($2) = lower('project/' || p.key)
+                 OR t.number = $3
+                 OR c.meta->'issues' @> to_jsonb($4::bigint))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(head_ref)
+    .bind(leading("tranche/"))
+    .bind(leading("issue/"))
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut found = PullBuilders::default();
+    for (assignee, creator) in rows {
+        if assignee.is_none() && creator.is_none() {
+            found.unknown += 1;
+        }
+        found.accounts.extend(assignee.into_iter().chain(creator));
+    }
+    Ok(found)
+}
+
 /// Insert or replace a repository's development gate set, returning the stored row.
 pub async fn set_gate_set_tx(
     conn: &mut PgConnection,

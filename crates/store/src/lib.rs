@@ -213,6 +213,8 @@ pub mod portfolio;
 pub mod portfolio_governance;
 /// #3354: deterministic portfolio and catalogue recommendations.
 pub mod portfolio_recommend;
+/// #4607: who counts as an approver of a merge that touches a protected path.
+pub mod protected_approval;
 /// The SAFe PI commitment half (#1595 P4): PI objectives, ROAM risks and confidence votes,
 /// with their cadence's ART and the team-membership check.
 pub mod safe_cadence;

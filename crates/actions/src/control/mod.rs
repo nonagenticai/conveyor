@@ -424,6 +424,17 @@ pub fn approval_error(error: store::ApprovalStoreError, action: &str) -> ActionE
                 "{action:?}: a development gate is decided through approvals.decide, not a meeting"
             ),
         ),
+        store::ApprovalStoreError::ApproverEvidenceIncomplete { missing } => ActionError::new(
+            422,
+            "approver_evidence_incomplete",
+            format!(
+                "{action:?}: an agent approves with evidence for every point; give `item_decisions` \
+                 as {{\"checklist\": \"{}\", \"points\": {{\"<point>\": {{\"met\": true, \
+                 \"evidence\": \"...\"}}}}}}; without evidence: {}",
+                store::protected_approval::CHECKLIST,
+                missing.join(", ")
+            ),
+        ),
         store::ApprovalStoreError::Database(error) => store_error(error, action),
     }
 }

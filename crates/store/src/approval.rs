@@ -25,6 +25,7 @@ use uuid::Uuid;
 
 use crate::approval_policy;
 use crate::parent::{Parent, ParentError, ensure_optional_parent_tx};
+use crate::protected_approval;
 use crate::run::{RunStoreError, transition_run_tx};
 use crate::version_of;
 
@@ -172,6 +173,12 @@ pub enum ApprovalStoreError {
     /// decided only through `approvals.decide`.
     #[error("a development gate is decided through approvals.decide, not a meeting")]
     DevelopmentGateMeetingUnsupported,
+    /// The registered agent approver approved without evidence for every point of the fixed list.
+    #[error("the approval has no evidence for {}", .missing.join(", "))]
+    ApproverEvidenceIncomplete {
+        /// The points without evidence.
+        missing: Vec<&'static str>,
+    },
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -2032,9 +2039,7 @@ pub async fn record_decision_tx(
     // M8 (#2779 P3): the strategy claim and brand-identity gates are person-only, unconditionally.
     // A policy row or a delegation authorisation never admits a machine decision on either gate.
     // D8 (conveyor#3326): a repository gate-set change is a governance change with its own
-    // approver set, so a machine principal or job binding can never decide it either. A merge of
-    // a protected path (conveyor#4607) counts only persons, so another decision would resolve the
-    // gate without admitting the merge.
+    // approver set, so a machine principal or job binding can never decide it either.
     // R2/R3 of the research capability (conveyor#3423): protocol lock, observation/claim
     // acceptance and supersession, screening completion, output publish and sign-off are
     // person-only acts too — a machine proposes, a person accepts.
@@ -2043,7 +2048,6 @@ pub async fn record_decision_tx(
         "strategy.claim.approve"
             | "strategy.brand_identity.approve"
             | "dev.gate_set_set"
-            | "dev.protected_paths"
             | "research.protocol.lock"
             | "research.observation.accept"
             | "research.observation.supersede"
@@ -2057,6 +2061,10 @@ pub async fn record_decision_tx(
     ) && decision.decided_by_kind != DeciderKind::Human
     {
         return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });
+    }
+    // conveyor#4607: a decision that would not admit the merge must not resolve its gate either.
+    if gate == protected_approval::GATE {
+        protected_decider_tx(&mut *conn, tenant, decision).await?;
     }
     let approval = row.into_approval(prior)?;
     let required = approval.required_decisions;
@@ -2149,6 +2157,21 @@ pub async fn record_decision_tx(
         value.insert("sole_holder_waiver".to_owned(), Value::Bool(true));
         decision_via = Some(Value::Object(value));
     }
+    // An agent's approval of a protected merge says under which list it was decided.
+    if gate == protected_approval::GATE
+        && decision.decided_by_kind == DeciderKind::Agent
+        && decision.kind.as_str() == "approve"
+    {
+        let mut value = match decision_via.take() {
+            Some(Value::Object(map)) => map,
+            _ => serde_json::Map::new(),
+        };
+        value.insert(
+            "checklist".to_owned(),
+            Value::String(protected_approval::CHECKLIST.to_owned()),
+        );
+        decision_via = Some(Value::Object(value));
+    }
     sqlx::query(
         "INSERT INTO approval_decision (tenant_id, approval_id, approver_id, decision, note,
                                         item_decisions, decided_by_kind, via)
@@ -2188,6 +2211,36 @@ pub async fn record_decision_tx(
     // `approvals` on the returned value counts this decision; the row's stored count does not
     // exist — it is derived from `approval_decision`, which is why it is passed here.
     row.into_approval(next.approvals)
+}
+
+/// Refuse a decision on a protected-path gate by anybody but a person or the registered agent
+/// account, and an approval of that agent with a point of the fixed list missing.
+async fn protected_decider_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    decision: &Decision,
+) -> Result<(), ApprovalStoreError> {
+    let admitted = match decision.decided_by_kind {
+        DeciderKind::Human => app_user_principal_tx(&mut *conn, decision.approver_id)
+            .await?
+            .is_some_and(|account| account.active && account.kind == "human"),
+        DeciderKind::Agent => {
+            protected_approval::agent_tx(&mut *conn, tenant).await? == Some(decision.approver_id)
+        }
+        _ => false,
+    };
+    if !admitted {
+        return Err(ApprovalStoreError::HumanOnlyGate {
+            gate: protected_approval::GATE.to_owned(),
+        });
+    }
+    if decision.decided_by_kind == DeciderKind::Agent && decision.kind.as_str() == "approve" {
+        let missing = protected_approval::unmet(decision.item_decisions.as_ref());
+        if !missing.is_empty() {
+            return Err(ApprovalStoreError::ApproverEvidenceIncomplete { missing });
+        }
+    }
+    Ok(())
 }
 
 /// One seat's row in a meeting resolution. The participant is exactly one of a human or a job
@@ -2243,8 +2296,9 @@ pub async fn record_meeting_decisions_tx(
     // project-scoped gate, no run) is decided only through `approvals.decide`: a meeting may not
     // resolve it at all, like the work-package card_done gate above. Excluding the starter and
     // the implementer seat-by-seat is not a separation — the whole meeting door is closed and
-    // `approvals.decide` is the only one.
-    if row.kind == "development" {
+    // `approvals.decide` is the only one. The approval of a protected merge can be requested as an
+    // ordinary gate, and has the same one door.
+    if row.kind == "development" || row.gate == protected_approval::GATE {
         return Err(ApprovalStoreError::DevelopmentGateMeetingUnsupported);
     }
     for seat in rows {
