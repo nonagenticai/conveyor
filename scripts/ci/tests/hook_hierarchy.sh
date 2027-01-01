@@ -157,7 +157,7 @@ def scenario_hbm1() -> bool:
 
 
 def listed_work() -> bool:
-    """Work on the one-time list (`route_once.json`) is not its project's one PR (@verify=PRROUTE.8)."""
+    """Work on the one-time list (`route_once.json`) is not its project's one PR."""
     ok = True
     rows = json.loads(Path("scripts/ci/route_once.json").read_text())["entries"]
     listed, other = [row["issues"][0] for row in rows if row["ruling"] and len(row["issues"]) == 1 and not row.get("claims")][:2]
