@@ -14,6 +14,8 @@ mod native_sync_decisions;
 mod research_catalog;
 #[path = "studio_catalog.rs"]
 mod studio_catalog;
+#[path = "studio_pass.rs"]
+mod studio_pass;
 #[path = "test_surface_parity.rs"]
 mod test_surface_parity;
 #[path = "wave1_catalog.rs"]
