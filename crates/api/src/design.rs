@@ -120,6 +120,9 @@ enum LivePath {
 }
 
 fn live_path(path: &str) -> Option<LivePath> {
+    // One way of reading paths for both routes: this one and the static lookup.
+    let path = format!("/{}", crate::web::sanitize(path)?.to_str()?);
+    let path = path.as_str();
     match path {
         "/design/data/snapshot.js" => return Some(LivePath::Snapshot),
         "/design/data/programme.json" => return Some(LivePath::Programme),
@@ -149,6 +152,48 @@ fn live_path(path: &str) -> Option<LivePath> {
         .strip_prefix("/design/docs/output-")?
         .strip_suffix(".html")?;
     Some(Uuid::parse_str(id).map_or(LivePath::Malformed, LivePath::Page))
+}
+
+/// Whether the static lookup leaves `relative` to the live route: one way of reading paths for
+/// both routes. A standards page under its own name is not left to it, because the pack is its
+/// declared fallback (#1567).
+pub(crate) fn is_live(relative: &std::path::Path) -> bool {
+    let Some(name) = relative.to_str() else {
+        return false;
+    };
+    let plain = percent_decoded(name)
+        .replace('\\', "/")
+        .to_ascii_lowercase();
+    let plain = plain.trim_start_matches('/').trim_end_matches(['.', '/']);
+    if crate::web::sanitize(plain).is_none() {
+        return plain.starts_with("design/");
+    }
+    match live_path(plain) {
+        Some(LivePath::RecordPage(_)) => live_path(name).is_none(),
+        live => live.is_some(),
+    }
+}
+
+/// `text` with its percent escapes decoded, at most three times over, so that the work stays
+/// proportional to the length of the path.
+fn percent_decoded(text: &str) -> String {
+    let mut text = text.to_owned();
+    for _ in 0..3 {
+        let bytes = text.as_bytes();
+        let mut out = Vec::with_capacity(bytes.len());
+        let mut at = 0;
+        while at < bytes.len() {
+            let escape = (bytes[at] == b'%')
+                .then(|| text.get(at + 1..at + 3))
+                .flatten()
+                .filter(|hex| hex.bytes().all(|digit| digit.is_ascii_hexdigit()))
+                .and_then(|hex| u8::from_str_radix(hex, 16).ok());
+            out.push(escape.unwrap_or(bytes[at]));
+            at += if escape.is_some() { 3 } else { 1 };
+        }
+        text = String::from_utf8_lossy(&out).into_owned();
+    }
+    text
 }
 
 /// Answer a live design path, or `None` when this is not one.
@@ -988,5 +1033,67 @@ mod tests {
             "the static bytes are served unchanged"
         );
         let _ = tokio::fs::remove_dir_all(&root).await;
+    }
+
+    /// @verify=DPATH.3 — a standards page is read the same way: the record answers first, and the pack
+    /// stays its fallback.
+    #[tokio::test]
+    async fn both_routes_read_a_standards_path_the_same_way() {
+        let db = common::TestDb::fresh().await;
+        let (state, tenant) = state_with_public_tenant(&db, "public").await;
+        let bytes = b"<!doctype html><title>made up</title>".to_vec();
+        sqlx::query(
+            "INSERT INTO record_page (tenant_id, version, path, content, sha256) \
+             VALUES ($1, 3, 'docs/standards/std-made-up.html', $2, $3)",
+        )
+        .bind(tenant)
+        .bind(bytes.as_slice())
+        .bind(sha256_hex(&bytes))
+        .execute(&db.super_pool)
+        .await
+        .expect("store the record page");
+        sqlx::query(
+            "INSERT INTO record_snapshot (tenant_id, version, source_sha, json) \
+             VALUES ($1, 3, 'sha-3', $2)",
+        )
+        .bind(tenant)
+        .bind(json!({"schema": "design-standards/v1", "artefacts": []}).to_string())
+        .execute(&db.super_pool)
+        .await
+        .expect("the record snapshot");
+        for path in [
+            "/design/docs/standards/std-made-up.html",
+            "//design/docs/standards/std-made-up.html",
+            "/design//docs/standards/std-made-up.html",
+            "/design/docs/./standards//std-made-up.html",
+            "/design/docs/standards/std-made-up.html/",
+        ] {
+            let uri: Uri = path.parse().expect("the page URI");
+            let response = serve(&state, &Method::GET, &uri, &HeaderMap::new())
+                .await
+                .unwrap_or_else(|| panic!("the record answers {path}"));
+            assert_eq!(response.status(), StatusCode::OK, "{path}");
+            assert_eq!(response.headers()["x-record-version"], "3", "{path}");
+            assert_eq!(body_bytes(response).await, bytes, "{path}");
+        }
+    }
+
+    /// @verify=DPATH.4 — decoding ends, and text without a complete escape stays as it is.
+    #[test]
+    fn percent_escapes_are_decoded_a_limited_number_of_times() {
+        for (text, plain) in [
+            ("design/docs", "design/docs"),
+            ("%64esign%2Fdocs", "design/docs"),
+            ("design%252Fdocs", "design/docs"),
+            ("design%2525252Fdocs", "design%2Fdocs"),
+            ("100%", "100%"),
+            ("%zz%2", "%zz%2"),
+            ("%+1", "%+1"),
+            ("%C3%A9%2e", "\u{e9}."),
+            ("%\u{e9}", "%\u{e9}"),
+            ("%ff", "\u{fffd}"),
+        ] {
+            assert_eq!(super::percent_decoded(text), plain, "{text}");
+        }
     }
 }
