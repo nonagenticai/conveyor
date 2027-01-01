@@ -131,15 +131,6 @@ async fn fixture(score: f64) -> Fixture {
     )
     .await
     .expect("install the shipped start process");
-    sqlx::query(
-        "UPDATE capability_agent SET allowed_actions = '{}'
-          WHERE tenant_id = $1 AND key = 'project_start_request_analysis'",
-    )
-    .bind(seeded.tenant_id)
-    .execute(&pg.super_pool)
-    .await
-    .expect("the live executor has no tools");
-
     let running = support::Running::start(&pg).await;
     let says: Arc<Mutex<Option<String>>> = Arc::default();
     let scripted = says.clone();
