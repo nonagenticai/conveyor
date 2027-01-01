@@ -5,6 +5,7 @@
 //! isolated from another's.
 
 use crate::byo_providers::{ISSUER, SA_AZP, SA_URL, SlotJwks, USER_URL, kek_base64};
+use crate::common;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -24,6 +25,7 @@ use conveyor_inference_router::billing::{
 use conveyor_inference_router::catalog::Catalog;
 use conveyor_inference_router::config::{Config, GateMode};
 use conveyor_inference_router::metering::{CostEvent, CostSink, NoopCostSink};
+use conveyor_inference_router::policy::PolicyStore;
 use conveyor_inference_router::provider::BoxFuture;
 use conveyor_inference_router::routing::{
     CLASSIFICATION_HEADER, EXTRA_LARGE_ENTITLEMENT, LARGE_ENTITLEMENT,
@@ -258,6 +260,7 @@ impl BudgetGate for RecordingGate {
 fn catalog(fleet: &Fleet) -> Catalog {
     let paid = fleet.paid_enabled;
     let large_options = fleet.large_options;
+    let protocol = fleet.large_protocol;
     // An alias is only shared while two enabled providers declare it.
     let shared = if paid { "house" } else { "" };
     let (commercial, chained) = match &fleet.commercial {
@@ -306,7 +309,7 @@ providers:
       house: local-llm
   - name: vendor-flash
     enabled: {paid}
-    protocol: openai
+    protocol: {protocol}
     endpoint: http://{}/v1
     model: vendor-flash-model
     cost_input_per_1m: 0.3
@@ -347,7 +350,11 @@ struct Fleet {
     commercial: Option<Stub>,
     /// More catalog lines for the `large` provider.
     large_options: &'static str,
+    /// The wire protocol of the `large` provider.
+    large_protocol: &'static str,
     slot_wait: Duration,
+    /// A database, for the call ledger and the tenant policies.
+    pool: Option<sqlx::PgPool>,
 }
 
 impl Fleet {
@@ -360,7 +367,9 @@ impl Fleet {
             paid_enabled: true,
             commercial: None,
             large_options: "",
+            large_protocol: "openai",
             slot_wait: Duration::from_millis(50),
+            pool: None,
         }
     }
 
@@ -396,6 +405,8 @@ impl Fleet {
         let deps = AppDeps {
             budget,
             cost,
+            ledger: self.pool.clone(),
+            policy: Arc::new(PolicyStore::new(self.pool.clone(), Duration::from_secs(15))),
             ..AppDeps::default()
         };
         AppState::with_admin(config, router, deps, admin)
@@ -1929,8 +1940,12 @@ async fn call_large(state: &AppState, stream: bool) -> Response {
 }
 
 fn large_body(stream: bool) -> Value {
+    ten_token_body("large", stream)
+}
+
+fn ten_token_body(model: &str, stream: bool) -> Value {
     json!({
-        "model": "large",
+        "model": model,
         "messages": [{"role": "user", "content": "p".repeat(40)}],
         "stream": stream
     })
@@ -1941,6 +1956,15 @@ async fn call_large_as(
     headers: &[(&'static str, String)],
     stream: bool,
 ) -> Response {
+    call_model(state, headers, "large", stream).await
+}
+
+async fn call_model(
+    state: &AppState,
+    headers: &[(&'static str, String)],
+    model: &str,
+    stream: bool,
+) -> Response {
     let mut request =
         Request::post("/api/chat/completions").header("content-type", "application/json");
     for (name, value) in headers {
@@ -1949,7 +1973,7 @@ async fn call_large_as(
     conveyor_inference_router::router::router(state.clone())
         .oneshot(
             request
-                .body(Body::from(large_body(stream).to_string()))
+                .body(Body::from(ten_token_body(model, stream).to_string()))
                 .expect("request"),
         )
         .await
@@ -2148,10 +2172,8 @@ enum Fails {
     Breaks,
     /// It answers 200 with something that is not an answer.
     AnswersNonsense,
-    /// It reports that the model behind it timed out.
-    GatewayTimeout,
-    /// It refuses the call.
-    Refuses(u16),
+    /// It answers with this error status.
+    Status(u16),
     /// Nothing listens: the call never went out.
     Unreachable,
 }
@@ -2183,13 +2205,13 @@ async fn start_failing_provider(fails: Fails) -> Stub {
                 ([("content-type", "text/event-stream")], "data: [DONE]\n\n").into_response()
             }
             Fails::AnswersNonsense => "not json".into_response(),
-            Fails::GatewayTimeout => refusal(504),
-            Fails::Refuses(status) => refusal(status),
+            Fails::Status(status) => refusal(status),
             Fails::Unreachable => unreachable!("not started"),
         }
     };
     let app = Router::new()
         .route("/v1/chat/completions", post(handler))
+        .route("/v1/messages", post(handler))
         .with_state(Arc::clone(&seen));
     Stub {
         address: serve(app).await,
@@ -2207,10 +2229,16 @@ async fn a_paid_failure_the_provider_may_charge_for_is_booked_at_an_estimate() {
         (Fails::TimesOut, true),
         (Fails::Breaks, true),
         (Fails::AnswersNonsense, true),
-        (Fails::GatewayTimeout, true),
-        (Fails::Refuses(500), false),
-        (Fails::Refuses(429), false),
-        (Fails::Refuses(400), false),
+        (Fails::Status(408), true),
+        (Fails::Status(500), true),
+        (Fails::Status(502), true),
+        (Fails::Status(503), true),
+        (Fails::Status(504), true),
+        (Fails::Status(524), true),
+        (Fails::Status(400), false),
+        (Fails::Status(401), false),
+        (Fails::Status(422), false),
+        (Fails::Status(429), false),
         (Fails::Unreachable, false),
     ] {
         for settings in [vec![REQUIRED], vec![]] {
@@ -2317,11 +2345,12 @@ async fn a_caller_that_left_gets_no_second_paid_call() {
     }
 }
 
-/// One licence may leave only so many paid calls running. One more is ended at once and booked at
-/// the estimate; another tenant's licence and the local models notice nothing, and every event
-/// spends the add-on of the licence that made the call.
+/// Every paid call that was let in runs to its end and is booked at the provider's own figures,
+/// however many its licence left behind. While that is the limit or more, the licence's next paid
+/// call is refused before billing or a provider hears of it. Another tenant's licence and the local
+/// models notice nothing, and every event spends the add-on of the licence that made the call.
 #[tokio::test]
-async fn abandoned_paid_calls_are_limited_per_licence() {
+async fn a_licence_with_too_many_abandoned_paid_calls_gets_no_new_one() {
     use conveyor_inference_router::paid_calls::ABANDONED_PER_LICENCE;
 
     const OTHER_TENANT: &str = "00000000-0000-4000-8000-0000000000a2";
@@ -2339,38 +2368,42 @@ async fn abandoned_paid_calls_are_limited_per_licence() {
     ])
     .await;
     let mut fleet = Fleet::start().await;
-    fleet.large = start_late_provider(Duration::from_secs(60), true).await;
+    fleet.large = start_late_provider(Duration::from_secs(3), true).await;
     let cost = Arc::new(CostWire::default());
     let gate = Arc::new(RecordingGate::new());
     let state = fleet.state_with(licences, gate.clone(), cost.clone(), &[REQUIRED]);
     let tasks = state.stream_tasks();
-    let leave = async |token: &str, dialled: usize| {
-        hang_up_as(&state, &caller(token), false, || {
-            fleet.large.models().len() == dialled
-        })
-        .await;
-    };
+    let dialled = |calls: usize| fleet.large.models().len() == calls;
+    let left = ABANDONED_PER_LICENCE + 1;
 
-    for call in 1..=ABANDONED_PER_LICENCE {
-        leave(TOKEN_A, call).await;
+    // One short of the limit still lets a call in.
+    for call in 1..ABANDONED_PER_LICENCE {
+        hang_up_when(&state, false, || dialled(call)).await;
     }
+    // Two at once: both were let in before either was left.
+    let both = || dialled(left);
+    futures_util::future::join(
+        hang_up_when(&state, false, both),
+        hang_up_when(&state, false, both),
+    )
+    .await;
     tokio::time::sleep(Duration::from_millis(100)).await;
-    assert_eq!(tasks.pending(), ABANDONED_PER_LICENCE);
+    assert_eq!(tasks.pending(), left);
     assert!(cost.take().is_empty());
 
-    leave(TOKEN_A, ABANDONED_PER_LICENCE + 1).await;
-    reached(|| tasks.pending() == ABANDONED_PER_LICENCE).await;
-    assert_eq!(
-        only_paid_event(&cost, "over the limit"),
-        figures("10", "0", true)
-    );
+    let reserved = gate.calls().len();
+    for stream in [false, true] {
+        let refused = call_large(&state, stream).await;
+        assert_eq!(refused.status(), StatusCode::TOO_MANY_REQUESTS);
+        assert!(refused.headers().contains_key("retry-after"));
+        assert_eq!(
+            refused.headers()[CLASSIFICATION_HEADER],
+            "too_many_abandoned_calls"
+        );
+    }
+    assert_eq!(gate.calls().len(), reserved);
+    assert!(dialled(left));
 
-    leave(TOKEN_B, ABANDONED_PER_LICENCE + 2).await;
-    tokio::time::sleep(Duration::from_millis(100)).await;
-    assert_eq!(tasks.pending(), ABANDONED_PER_LICENCE + 1);
-    assert!(cost.take().is_empty());
-
-    // The local models are not paid and not limited.
     let local = ask(&state, TOKEN_A, "medium").await;
     assert_eq!(local.status, StatusCode::OK, "{}", local.text);
     assert_eq!(gate.shared_calls().len(), 1);
@@ -2378,21 +2411,443 @@ async fn abandoned_paid_calls_are_limited_per_licence() {
     assert_eq!(events.len(), 1);
     assert!(!events[0].contains_key("budget_scope"));
 
-    state.paid_calls().close();
-    assert!(tasks.wait_idle(Duration::from_secs(5)).await);
+    hang_up_as(&state, &caller(TOKEN_B), false, || dialled(left + 1)).await;
+    assert!(tasks.wait_idle(Duration::from_secs(10)).await);
     let events = cost.take();
-    for (tenant, licence, calls) in [
-        (TENANT, LICENSE_A, ABANDONED_PER_LICENCE),
-        (OTHER_TENANT, LICENSE_B, 1),
-    ] {
-        let own = events.iter().filter(|event| {
-            event["license_id"] == licence
-                && event["tenant_id"] == tenant
-                && event["budget_scope"] == "paid_only"
-        });
+    assert_eq!(events.len(), left + 1);
+    for event in &events {
+        assert_eq!(event["input_tokens"], "7");
+        assert_eq!(event["output_tokens"], "3");
+        assert!(!event["usage_extra"].contains("estimated"));
+        assert_eq!(event["budget_scope"], "paid_only");
+    }
+    for (tenant, licence, calls) in [(TENANT, LICENSE_A, left), (OTHER_TENANT, LICENSE_B, 1)] {
+        let own = events
+            .iter()
+            .filter(|event| event["license_id"] == licence && event["tenant_id"] == tenant);
         assert_eq!(own.count(), calls, "{licence}");
     }
-    assert_eq!(events.len(), ABANDONED_PER_LICENCE + 1);
+
+    // The calls ended, so the licence may make paid calls again.
+    let served = call_large(&state, false).await;
+    assert_eq!(served.status(), StatusCode::OK);
+}
+
+/// Billing counts a hold from its reserve, and so does the life of an abandoned call: a slow
+/// reserve shortens it.
+#[tokio::test]
+async fn an_abandoned_call_lives_from_its_reserve() {
+    use conveyor_inference_router::paid_calls::PaidCalls;
+
+    /// Answers a paid reserve after a second and a half.
+    struct SlowGate;
+    impl BudgetGate for SlowGate {
+        fn reserve<'a>(&'a self, _: &'a str, _: i64) -> BoxFuture<'a, GateDecision> {
+            unreachable!("a paid call")
+        }
+        fn reserve_paid<'a>(
+            &'a self,
+            _: &'a str,
+            _: i64,
+            _: PaidScope<'a>,
+        ) -> BoxFuture<'a, GateDecision> {
+            Box::pin(async {
+                tokio::time::sleep(Duration::from_millis(1500)).await;
+                GateDecision {
+                    reason: GateReason::Ok,
+                    reservation_id: Some("00000000-0000-4000-8000-0000000000d1".to_owned()),
+                    remaining_tokens: Some(1000),
+                    cap_tokens: Some(5000),
+                }
+            })
+        }
+    }
+
+    let licences = two_licences().await;
+    let mut fleet = Fleet::start().await;
+    fleet.large = start_late_provider(Duration::from_secs(60), true).await;
+    let cost = Arc::new(CostWire::default());
+    let state = fleet
+        .state_with(licences, Arc::new(SlowGate), cost.clone(), &[REQUIRED])
+        .with_paid_calls(PaidCalls::with_lifetime(Duration::from_millis(2500)));
+    let asked = std::time::Instant::now();
+    hang_up_when(&state, false, || !fleet.large.models().is_empty()).await;
+    assert!(
+        state
+            .stream_tasks()
+            .wait_idle(Duration::from_secs(10))
+            .await
+    );
+    let lived = asked.elapsed();
+    assert!(
+        (Duration::from_millis(2500)..Duration::from_millis(3700)).contains(&lived),
+        "{lived:?}"
+    );
+    assert_eq!(
+        only_paid_event(&cost, "cut by its lifetime"),
+        figures("10", "0", true)
+    );
+}
+
+/// A caller that stops reading holds its stream open without ever asking for more. The stop books
+/// it all the same, once, and not only after the caller is gone.
+#[tokio::test]
+async fn a_paid_stream_nobody_reads_is_booked_when_the_router_stops() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use tokio::io::AsyncWriteExt;
+
+    use futures_util::{StreamExt, stream};
+
+    let sent = Arc::new(AtomicUsize::new(0));
+    let handler = move |State(sent): State<Arc<AtomicUsize>>, Json(body): Json<Value>| async move {
+        let frame = json!({"id": "s", "model": body["model"], "choices": [{
+            "index": 0, "delta": {"content": "c".repeat(32_768)}}]});
+        let frames = stream::repeat(format!("data: {frame}\n\n")).map(move |frame| {
+            sent.fetch_add(1, Ordering::SeqCst);
+            Ok::<_, std::io::Error>(frame)
+        });
+        Response::builder()
+            .header("content-type", "text/event-stream")
+            .body(Body::from_stream(frames))
+            .expect("response")
+    };
+    let app = Router::new()
+        .route("/v1/chat/completions", post(handler))
+        .with_state(Arc::clone(&sent));
+    let licences = two_licences().await;
+    let mut fleet = Fleet::start().await;
+    fleet.large = Stub {
+        address: serve(app).await,
+        seen: Seen::default(),
+    };
+    let cost = Arc::new(CostWire::default());
+    let gate = Arc::new(RecordingGate::new());
+    let state = fleet.state_with(licences, gate, cost.clone(), &[REQUIRED]);
+    let (url, stop, served) = start_router(&state, Duration::from_millis(100)).await;
+
+    let address = url
+        .trim_start_matches("http://")
+        .split('/')
+        .next()
+        .expect("address")
+        .to_owned();
+    let mut socket = tokio::net::TcpStream::connect(&address)
+        .await
+        .expect("connect");
+    let body = large_body(true).to_string();
+    let request = format!(
+        "POST /api/chat/completions HTTP/1.1\r\nhost: {address}\r\n\
+         authorization: Bearer {TOKEN_A}\r\ncontent-type: application/json\r\n\
+         content-length: {}\r\n\r\n{body}",
+        body.len()
+    );
+    socket
+        .write_all(request.as_bytes())
+        .await
+        .expect("send the call");
+    // Every buffer on the way is full once the provider cannot send any more.
+    let mut before = 0;
+    loop {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        let now = sent.load(Ordering::SeqCst);
+        if now > 0 && now == before {
+            break;
+        }
+        before = now;
+    }
+    assert!(cost.0.lock().expect("events").is_empty());
+
+    stop.send(()).expect("the router runs");
+    reached(|| !cost.0.lock().expect("events").is_empty()).await;
+    drop(socket);
+    served.await.expect("join").expect("served");
+    assert!(state.stream_tasks().wait_idle(Duration::from_secs(5)).await);
+    let (input, output, estimated) = only_paid_event(&cost, "nobody reads");
+    assert_eq!((input.as_str(), estimated), ("10", true));
+    assert!(output.parse::<i64>().expect("tokens") >= 8192, "{output}");
+}
+
+async fn migrated() -> common::TestDb {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    db
+}
+
+/// How often the metrics count an attempt at `provider` that ended as `aborted`.
+async fn aborted_attempts(provider: &str) -> f64 {
+    let response = conveyor_inference_router::metrics::metrics().await;
+    let bytes = axum::body::to_bytes(response.into_body(), 1 << 24)
+        .await
+        .expect("metrics");
+    String::from_utf8_lossy(&bytes)
+        .lines()
+        .filter(|line| line.starts_with("inference_router_provider_attempts_total{"))
+        .filter(|line| line.contains(&format!("provider=\"{provider}\"")))
+        .filter(|line| line.contains("outcome=\"aborted\""))
+        .filter_map(|line| line.rsplit(' ').next()?.parse::<f64>().ok())
+        .sum()
+}
+
+/// A paid call that ends before its answer leaves what every other call leaves: one ledger row and
+/// one counted attempt. The row says whether the caller left or the router stopped.
+#[tokio::test]
+async fn a_stopped_paid_call_has_a_ledger_row_and_a_counted_attempt() {
+    use conveyor_inference_router::paid_calls::PaidCalls;
+
+    // Building it installs the recorder.
+    let _ = conveyor_inference_router::metrics::router();
+    let licences = two_licences().await;
+    let headers = caller(TOKEN_A);
+    for stream in [false, true] {
+        for router_stops in [false, true] {
+            let case = format!("stream={stream} router_stops={router_stops}");
+            let db = migrated().await;
+            let mut fleet = Fleet::start().await;
+            fleet.commercial = Some(start_late_provider(Duration::from_secs(60), true).await);
+            fleet.pool = Some(db.pool.clone());
+            let cost = Arc::new(CostWire::default());
+            let gate = Arc::new(RecordingGate::new());
+            let state = fleet
+                .state_with(licences, gate, cost.clone(), &[REQUIRED])
+                .with_paid_calls(PaidCalls::with_lifetime(Duration::from_secs(1)));
+            let before = aborted_attempts("vendor-solo").await;
+            let dialled = reached(|| !fleet.commercial.as_ref().expect("stub").models().is_empty());
+            let call = call_model(&state, &headers, "solo-name", stream);
+            if router_stops {
+                let stop = async {
+                    dialled.await;
+                    state.paid_calls().close();
+                };
+                let (response, ()) = futures_util::future::join(call, stop).await;
+                assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE, "{case}");
+            } else {
+                tokio::select! {
+                    _ = call => panic!("answered: {case}"),
+                    () = dialled => {}
+                }
+            }
+            assert!(
+                state.stream_tasks().wait_idle(Duration::from_secs(5)).await,
+                "{case}"
+            );
+            assert_eq!(cost.take().len(), 1, "{case}");
+            let rows: Vec<Value> = sqlx::query_scalar("SELECT to_jsonb(t) FROM inference_call t")
+                .fetch_all(&db.pool)
+                .await
+                .expect("rows");
+            assert_eq!(rows.len(), 1, "{case}");
+            let status = if router_stops { "503" } else { "499" };
+            assert_eq!(rows[0]["status"], status, "{case}");
+            assert_eq!(rows[0]["tenant_id"], TENANT, "{case}");
+            assert_eq!(rows[0]["licence_id"], LICENSE_A, "{case}");
+            assert_eq!(rows[0]["requested_model"], "solo-name", "{case}");
+            assert_eq!(rows[0]["streamed"], stream, "{case}");
+            let after = aborted_attempts("vendor-solo").await;
+            assert!((after - before - 1.0).abs() < f64::EPSILON, "{case}");
+        }
+    }
+}
+
+/// A tenant policy with two hops on one provider: each attempt is booked under its own hop, no hop
+/// follows once the caller left, and nothing of it reaches another budget.
+#[tokio::test]
+async fn a_policy_failover_books_each_paid_hop_as_its_own() {
+    /// Refuses the first model with a 500 and never answers for the second.
+    async fn handler(State(seen): State<Seen>, Json(body): Json<Value>) -> Response {
+        let model = body["model"].as_str().unwrap_or_default().to_owned();
+        seen.lock().expect("seen").push(model.clone());
+        match model.as_str() {
+            "first-model" => (StatusCode::INTERNAL_SERVER_ERROR, "no").into_response(),
+            "late-model" => {
+                tokio::time::sleep(Duration::from_millis(300)).await;
+                (StatusCode::INTERNAL_SERVER_ERROR, "no").into_response()
+            }
+            _ => std::future::pending().await,
+        }
+    }
+    let db = migrated().await;
+    let seen = Seen::default();
+    let app = Router::new()
+        .route("/v1/chat/completions", post(handler))
+        .with_state(Arc::clone(&seen));
+    let mut fleet = Fleet::start().await;
+    fleet.large = Stub {
+        address: serve(app).await,
+        seen: Arc::clone(&seen),
+    };
+    fleet.pool = Some(db.pool.clone());
+    let tenants = [
+        (
+            "00000000-0000-4000-8000-0000000000a3",
+            "first-model",
+            TOKEN_A,
+        ),
+        (
+            "00000000-0000-4000-8000-0000000000a4",
+            "late-model",
+            TOKEN_B,
+        ),
+    ];
+    let mut routes = Vec::new();
+    for (tenant, first, token) in tenants {
+        let hop = |model: &str| json!({"target": {"kind": "platform", "provider": "vendor-flash"}, "model": model});
+        let doc = json!({
+            "schema": 1,
+            "setup": "local",
+            "tiers": {"large": [hop(first), hop("second-model")]},
+        });
+        sqlx::query(
+            "INSERT INTO tenant_inference_policy_version
+                (tenant_id, version, doc, doc_sha256, actor_kind, actor_ref_hash)
+             VALUES ($1::uuid, 1, $2, 'test', 'test', 'test')",
+        )
+        .bind(tenant)
+        .bind(doc)
+        .execute(&db.pool)
+        .await
+        .expect("the version row");
+        sqlx::query(
+            "INSERT INTO tenant_inference_policy (tenant_id, active_version) VALUES ($1::uuid, 1)",
+        )
+        .bind(tenant)
+        .execute(&db.pool)
+        .await
+        .expect("the active row");
+        routes.push((
+            token.to_owned(),
+            licence_payload(
+                tenant,
+                LICENSE_A,
+                &[LARGE_ENTITLEMENT],
+                json!([paid_addon(5000, 1000, true)]),
+            ),
+        ));
+    }
+    let licences = start_licences(routes).await;
+    let settings = [REQUIRED, ("INFERENCE_ROUTER_POLICY_MODE", "on")];
+    let hops = |events: &[HashMap<&'static str, String>]| -> Vec<(i64, String, String)> {
+        events
+            .iter()
+            .map(|event| {
+                let extra: Value = serde_json::from_str(&event["usage_extra"]).expect("json");
+                assert_eq!(event["budget_scope"], "paid_only");
+                assert_eq!(extra["estimated"], 1);
+                (
+                    extra["hop_index"].as_i64().expect("hop"),
+                    extra["hop_reason"].as_str().expect("reason").to_owned(),
+                    event["input_tokens"].clone(),
+                )
+            })
+            .collect()
+    };
+    let booked = |index: i64, reason: &str| (index, reason.to_owned(), "10".to_owned());
+
+    for stream in [false, true] {
+        // The caller leaves while the second hop works: both hops had the call.
+        seen.lock().expect("seen").clear();
+        let cost = Arc::new(CostWire::default());
+        let state = fleet
+            .state_with(
+                licences,
+                Arc::new(RecordingGate::new()),
+                cost.clone(),
+                &settings,
+            )
+            .with_paid_calls(
+                conveyor_inference_router::paid_calls::PaidCalls::with_lifetime(
+                    Duration::from_secs(1),
+                ),
+            );
+        hang_up_as(&state, &caller(TOKEN_A), stream, || {
+            seen.lock().expect("seen").len() == 2
+        })
+        .await;
+        assert!(state.stream_tasks().wait_idle(Duration::from_secs(5)).await);
+        assert_eq!(
+            hops(&cost.take()),
+            [booked(0, "first"), booked(1, "failover_error")],
+            "stream={stream}"
+        );
+
+        // The caller leaves during the first hop: the second is never asked.
+        seen.lock().expect("seen").clear();
+        hang_up_as(&state, &caller(TOKEN_B), stream, || {
+            seen.lock().expect("seen").len() == 1
+        })
+        .await;
+        assert!(state.stream_tasks().wait_idle(Duration::from_secs(5)).await);
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        assert_eq!(seen.lock().expect("seen").as_slice(), ["late-model"]);
+        assert_eq!(hops(&cost.take()), [booked(0, "first")], "stream={stream}");
+    }
+}
+
+/// The Anthropic protocol follows the same rule: an estimate when the provider had the call, zero
+/// when the connection was refused or the provider turned it down.
+#[tokio::test]
+async fn an_anthropic_provider_is_charged_by_the_same_rule() {
+    let licences = two_licences().await;
+    for (fails, expected) in [
+        (Fails::TimesOut, figures("10", "0", true)),
+        (Fails::Status(529), figures("10", "0", true)),
+        (Fails::Status(429), figures("0", "0", false)),
+        (Fails::Unreachable, figures("0", "0", false)),
+    ] {
+        for stream in [false, true] {
+            let case = format!("{fails:?} stream={stream}");
+            let mut fleet = Fleet::start().await;
+            fleet.large = start_failing_provider(fails).await;
+            fleet.large_protocol = "anthropic";
+            fleet.large_options = "    timeout: 0.3\n";
+            let cost = Arc::new(CostWire::default());
+            let gate = Arc::new(RecordingGate::new());
+            let state = fleet.state_with(licences, gate, cost.clone(), &[REQUIRED]);
+            let response = call_large(&state, stream).await;
+            assert!(!response.status().is_success(), "{case}");
+            assert!(
+                state.stream_tasks().wait_idle(Duration::from_secs(5)).await,
+                "{case}"
+            );
+            assert_eq!(only_paid_event(&cost, &case), expected, "{case}");
+        }
+    }
+}
+
+/// A blank answer that is asked for again still generated what it generated: without figures from
+/// the provider both answers are booked with their characters.
+#[tokio::test]
+async fn a_retried_blank_answer_is_booked_with_what_it_generated() {
+    async fn handler(Json(body): Json<Value>) -> Json<Value> {
+        Json(json!({
+            "id": "c",
+            "model": body["model"],
+            "choices": [{
+                "index": 0,
+                "message": {"role": "assistant", "content": " ".repeat(41)},
+                "finish_reason": "stop"
+            }],
+        }))
+    }
+    let licences = two_licences().await;
+    let mut fleet = Fleet::start().await;
+    fleet.large = Stub {
+        address: serve(Router::new().route("/v1/chat/completions", post(handler))).await,
+        seen: Seen::default(),
+    };
+    let cost = Arc::new(CostWire::default());
+    let gate = Arc::new(RecordingGate::new());
+    let state = fleet.state_with(licences, gate, cost.clone(), &[REQUIRED]);
+    let response = call_large(&state, false).await;
+    assert!(!response.status().is_success());
+    let events = cost.take();
+    assert_eq!(events.len(), 2);
+    for event in &events {
+        assert_eq!(event["input_tokens"], "10");
+        assert_eq!(event["output_tokens"], "11");
+        assert!(event["usage_extra"].contains("\"estimated\":1"));
+    }
 }
 
 /// Where a paid call is when the router is told to stop.

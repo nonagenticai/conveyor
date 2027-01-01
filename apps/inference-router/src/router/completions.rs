@@ -26,7 +26,6 @@ use crate::contract::schemas::{
 };
 use crate::ledger::{CallContext, LedgerRow, StreamRow};
 use crate::metering::{CostEvent, ZERO_COST_USD};
-use crate::paid_calls::ABANDONED_LIFETIME;
 use crate::policy::{self, ResolvedHop};
 use crate::provider::progress::Progress;
 use crate::provider::{self, BoxFuture, ChunkStream};
@@ -380,7 +379,7 @@ impl BufferedCall {
                 let must_stop = state.paid_calls().must_stop(
                     identity.license_id.as_deref().unwrap_or_default(),
                     progress.subscribe(),
-                    (started + ABANDONED_LIFETIME).into(),
+                    (started + state.paid_calls().lifetime()).into(),
                 );
                 let outcome = tokio::select! {
                     biased;

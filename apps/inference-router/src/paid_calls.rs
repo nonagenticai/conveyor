@@ -35,6 +35,7 @@ pub const SHUTDOWN_DRAIN: Duration = Duration::from_secs(840);
 pub struct PaidCalls {
     abandoned: Arc<Mutex<HashMap<String, usize>>>,
     closing: watch::Sender<bool>,
+    lifetime: Duration,
 }
 
 impl Default for PaidCalls {
@@ -42,11 +43,24 @@ impl Default for PaidCalls {
         Self {
             abandoned: Arc::default(),
             closing: watch::channel(false).0,
+            lifetime: ABANDONED_LIFETIME,
         }
     }
 }
 
 impl PaidCalls {
+    /// Bounds whose abandoned calls end `lifetime` after their reserve.
+    pub fn with_lifetime(lifetime: Duration) -> Self {
+        Self {
+            lifetime,
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn lifetime(&self) -> Duration {
+        self.lifetime
+    }
+
     /// End every open paid call now, and each later one as it starts.
     pub fn close(&self) {
         self.closing.send_replace(true);

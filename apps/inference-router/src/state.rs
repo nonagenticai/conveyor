@@ -263,6 +263,12 @@ impl AppState {
         self.stream_tasks.clone()
     }
 
+    /// The same state with other bounds on paid calls.
+    pub fn with_paid_calls(mut self, paid_calls: crate::paid_calls::PaidCalls) -> Self {
+        self.paid_calls = paid_calls;
+        self
+    }
+
     /// The bounds on paid calls that outlive their caller or the router.
     pub fn paid_calls(&self) -> &crate::paid_calls::PaidCalls {
         &self.paid_calls
