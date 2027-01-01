@@ -478,6 +478,7 @@ async fn write_change(
                     let at = Some(position(slot, SLOT_AGENT));
                     return Err(refuse(ctx, at, "delivery_package_unclear", &detail).await);
                 }
+                close_left_workspaces(ctx.pool, ctx.tenant, ctx.app_key, ctx.run_id).await?;
                 match Box::pin(ask(ctx, slot, &question, steps)).await? {
                     Some(answer) => answers.push(Answer { question, answer }),
                     None => return Ok(Authored::Parked),
@@ -544,6 +545,7 @@ async fn write_change(
                     };
                     let written =
                         Box::pin(push(ctx, &workspace, &rules, &around, &checked)).await?;
+                    close_left_workspaces(ctx.pool, ctx.tenant, ctx.app_key, ctx.run_id).await?;
                     return Ok(Authored::Written(written));
                 }
                 feedback = checked.failures;
