@@ -375,7 +375,7 @@ def hides(tag: str, attrs: str) -> bool:
     if tag in INVISIBLE:
         return True
     pairs = list(attributes(attrs))
-    if tag in ("details", "dialog") and not any(name == "open" for name, _ in pairs):
+    if tag == "dialog" and not any(name == "open" for name, _ in pairs):
         return True
     for name, value in pairs:
         if name == "hidden":
@@ -389,15 +389,34 @@ def hides(tag: str, attrs: str) -> bool:
     return False
 
 
+def closed_details(tag: str, attrs: str) -> bool:
+    """Whether this is a details element whose body is closed."""
+    return tag == "details" and not any(name == "open" for name, _ in attributes(attrs))
+
+
+@dataclasses.dataclass
+class Frame:
+    tag: str
+    blocks: bool = False
+    closed: bool = False
+    summary_seen: bool = False
+    summary_live: bool = False
+    owner: Frame | None = None
+
+
 def visible_page(raw: bytes) -> str:
     """The text a reader sees in the main part of a page, or in a page without that part."""
     page = raw.decode("utf-8", "replace")
-    stack: list[tuple[str, bool]] = []
-    hidden = 0
+    stack: list[Frame] = []
     main_seen = False
     main_at: int | None = None
     everything: list[str] = []
     body: list[str] = []
+
+    def showing() -> bool:
+        return not any(
+            frame.blocks or (frame.closed and not frame.summary_live) for frame in stack
+        )
 
     def say(text: str) -> None:
         everything.append(text)
@@ -405,12 +424,13 @@ def visible_page(raw: bytes) -> str:
             body.append(text)
 
     def pop(name: str) -> None:
-        nonlocal hidden, main_at
+        nonlocal main_at
         for index in range(len(stack) - 1, -1, -1):
-            if stack[index][0] == name:
+            if stack[index].tag == name:
                 while len(stack) > index:
-                    _, hide = stack.pop()
-                    hidden -= int(hide)
+                    frame = stack.pop()
+                    if frame.owner is not None:
+                        frame.owner.summary_live = False
                 if main_at is not None and len(stack) <= main_at:
                     main_at = None
                 return
@@ -419,7 +439,7 @@ def visible_page(raw: bytes) -> str:
     for match in MARKUP.finditer(page):
         if match.start() < at:
             continue  # inside raw text that was skipped whole
-        if match.start() > at and not hidden:
+        if match.start() > at and showing():
             say(page[at : match.start()])
         at = match.end()
         tag = match.group("tag")
@@ -437,20 +457,23 @@ def visible_page(raw: bytes) -> str:
             end = RAW_END[tag].search(page, at)
             at = end.end() if end else len(page)
             continue
-        hide = hides(tag, attrs)
+        blocks = hides(tag, attrs)
         if tag in VOID or attrs.rstrip().endswith("/"):
             continue
         if tag == "body":
             pop("head")  # an HTML page may leave its head open
-        new_main = tag == "main" and not main_seen and not hidden
+        new_main = tag == "main" and not main_seen and showing()
         if new_main:
             main_seen = True
-        stack.append((tag, hide))
-        if hide:
-            hidden += 1
+        frame = Frame(tag, blocks=blocks, closed=closed_details(tag, attrs) and not blocks)
+        if tag == "summary" and stack and stack[-1].closed and not stack[-1].summary_seen:
+            stack[-1].summary_seen = True
+            stack[-1].summary_live = True
+            frame.owner = stack[-1]
+        stack.append(frame)
         if new_main:
             main_at = len(stack) - 1
-    if at < len(page) and not hidden:
+    if at < len(page) and showing():
         say(page[at:])
     return "".join(body if main_seen else everything)
 

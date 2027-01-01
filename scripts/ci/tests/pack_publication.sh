@@ -862,8 +862,8 @@ def emptied_pages(box):
                   '<span style="visibility:hidden">a word</span>',
                   '<span aria-hidden="true">a word</span>',
                   '<div hidden><div>a <b>word</b></div>tail</div>',
-                  "<details><summary>s</summary><p>a word</p></details>",
                   "<details><p>a word</p></details>",
+                  "<details><summary hidden>s</summary><p>a word</p></details>",
                   "<dialog><p>a word</p></dialog>",
                   "<noscript><p>a word</p></noscript>",
                   "<iframe><p>a word</p></iframe>",
@@ -877,6 +877,27 @@ def emptied_pages(box):
     for open_form in ("<details open><summary>s</summary><p>a word</p></details>",
                       "<dialog open><p>a word</p></dialog>"):
         passed(box.check(with_pages(5, open_form)), "against published: lost 0 value(s)")
+    # A closed details keeps its first summary visible and hides the rest of its content.
+    passed(box.check(with_pages(5, "<details><summary>Summary label</summary><p>a hidden body</p></details>")),
+           "against published: lost 0 value(s)",
+           "against published: 5 page(s) with less than half of the text")
+    passed(box.check(with_pages(6, f"<details><summary>{'word ' * 10}</summary>"
+                                     f"<p>{'word ' * 30}</p></details>")),
+           "against published: lost 0 value(s)",
+           "against published: 6 page(s) with less than half of the text")
+    # A page that keeps only a summary is a page value, and its removal loses one.
+    summary_only = pack()
+    summary_only["docs"] = {
+        f"output-{n}.html": page("<details><summary>Summary label</summary><p>a hidden body</p></details>")
+        for n in range(2)}
+    live = box.publish(summary_only)
+    box.main({}, reference=live)
+    removed = copy.deepcopy(summary_only)
+    del removed["docs"]["output-0.html"]
+    passed(box.check(removed), "against published: lost 1 value(s) in 1 kind(s)",
+           "against reference: lost 1 value(s) in 1 kind(s)", " 1 page")
+    box.publish(with_pages(0, ""))
+    box.main({}, reference=box.published)
     passed(box.check(with_pages(6, f'<div hidden><p>{"word " * 30}</p></div><p>{"word " * 10}</p>')),
            "against published: lost 0 value(s)",
            "against published: 6 page(s) with less than half of the text")
