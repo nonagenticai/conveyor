@@ -279,17 +279,26 @@ pub(crate) struct RunAgent {
 pub(crate) async fn run_agent(pg: &support::Pg, seeded: &support::Seeded, key: &str) -> RunAgent {
     let account: Uuid = sqlx::query_scalar(
         "INSERT INTO app_user (oidc_subject, email, display_name, kind)
-         VALUES ($1, 'builder@dev.invalid', 'builder', 'agent') RETURNING id",
+         VALUES ($1, $2, $3, 'agent') RETURNING id",
     )
     .bind(store::identity::agent_subject(seeded.tenant, key))
+    .bind(format!("{key}@dev.invalid"))
+    .bind(key)
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert the run agent's account");
+    sqlx::query("INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'member')")
+        .bind(seeded.tenant_id)
+        .bind(account)
+        .execute(&pg.super_pool)
+        .await
+        .expect("insert the run agent's membership");
     let capability: Uuid = sqlx::query_scalar(
         "INSERT INTO capability (tenant_id, code, label, status)
-         VALUES ($1, 'autonomy.build', 'Build', 'active') RETURNING id",
+         VALUES ($1, $2, 'Autonomy', 'active') RETURNING id",
     )
     .bind(seeded.tenant_id)
+    .bind(format!("{key}.work"))
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert the capability");
@@ -328,6 +337,21 @@ pub(crate) async fn run_executed_by(
     store::run::insert_run_tx(&mut tx, seeded.tenant, &run)
         .await
         .expect("insert the run");
+    tx.commit().await.expect("commit the run");
+}
+
+/// A run on `project` that `starter` started.
+async fn run_started_by(pg: &support::Pg, seeded: &support::Seeded, project: Uuid, starter: Uuid) {
+    let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the run");
+    let run = store::run::NewRun::new(project, None);
+    let run = store::run::insert_run_tx(&mut tx, seeded.tenant, &run)
+        .await
+        .expect("insert the run");
+    store::run::set_run_started_by_tx(&mut tx, seeded.tenant, run.id, starter)
+        .await
+        .expect("record the run's starter");
     tx.commit().await.expect("commit the run");
 }
 
@@ -2094,6 +2118,94 @@ async fn a_closure_is_decided_by_an_agent_only_on_the_projects_current_review() 
             let (status, body) = decide(&running, REVIEWER, gate, None).await;
             assert_eq!(status, 200, "a person, {what}: {body}");
         }
+    }
+}
+
+/// The project that a gate of [`closing_gate`] is about, as work of the tranche it reviews.
+async fn work_of_the_gate(pg: &support::Pg, gate: Uuid) -> Uuid {
+    sqlx::query_scalar(
+        "UPDATE project p SET tranche_id = t.id
+           FROM approval a, programme_tranche t
+          WHERE a.id = $1 AND t.programme_id = p.programme_id
+            AND (p.id = a.project_id OR a.meta->>'target' = 'tranche/' || t.id || '/review')
+         RETURNING p.id",
+    )
+    .bind(gate)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the gate's project")
+}
+
+/// An agent that started a run on the work a closing gate judges does not decide it. The starter of
+/// a run does not make the maker known, and a person who started one decides as before.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_that_started_a_run_on_the_work_does_not_decide_its_closing() {
+    let (pg, running, seeded) = fixture().await;
+    let (starter_id, starter) = agent_account(&pg, &seeded, "starter-agent").await;
+    let (_, judge) = agent_account(&pg, &seeded, "judge-agent").await;
+    let person = support::reviewer_id(&pg).await;
+    let author = review_author(&pg).await;
+    for gate_name in store::approval::CLOSURE_GATES {
+        role_chosen(&pg, &seeded, gate_name, "quality").await;
+
+        let gate = closing_gate(&pg, &seeded, gate_name, None).await;
+        let project = work_of_the_gate(&pg, gate).await;
+        for who in [starter_id, person] {
+            run_started_by(&pg, &seeded, project, who).await;
+        }
+        let what = format!("{gate_name}, the record has only who started a run");
+        names_no_maker(&running, &pg, &judge, gate, &what).await;
+        let (status, body) = decide(&running, REVIEWER, gate, None).await;
+        assert_eq!(
+            status, 200,
+            "{gate_name}, a person who started a run: {body}"
+        );
+
+        let gate = closing_gate(&pg, &seeded, gate_name, Some(author)).await;
+        let project = work_of_the_gate(&pg, gate).await;
+        run_started_by(&pg, &seeded, project, starter_id).await;
+        the_maker_does_not_decide_and_another_agent_does(
+            &pg,
+            &running,
+            &starter,
+            &judge,
+            gate,
+            &format!("{gate_name}, who started a run"),
+        )
+        .await;
+    }
+}
+
+/// An agent whose own run is on another project judges the work: the record keeps an agent from
+/// deciding by the project of its runs, and says nothing about what a run was for.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_that_runs_on_another_project_decides() {
+    let (pg, _running, seeded) = fixture().await;
+    let judge = run_agent(&pg, &seeded, "autonomy.judge").await;
+    let builder = run_agent(&pg, &seeded, "autonomy.builder").await;
+    let author = review_author(&pg).await;
+    let elsewhere: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name)
+         VALUES ($1, 'QUALITY-OFFICE', 'The quality office') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the judging project");
+    run_executed_by(&pg, &seeded, elsewhere, &judge).await;
+    for gate_name in store::approval::CLOSURE_GATES {
+        role_chosen(&pg, &seeded, gate_name, "quality").await;
+        let gate = closing_gate(&pg, &seeded, gate_name, Some(author)).await;
+        let project = work_of_the_gate(&pg, gate).await;
+        run_executed_by(&pg, &seeded, project, &builder).await;
+        let refused = decide_as_agent(&pg, &seeded, builder.account, gate)
+            .await
+            .expect_err("the agent of a run on the work does not decide");
+        assert_eq!(refused.code, "implementer_cannot_decide", "{gate_name}");
+        still_pending(&pg, gate, gate_name).await;
+        decide_as_agent(&pg, &seeded, judge.account, gate)
+            .await
+            .unwrap_or_else(|error| panic!("{gate_name}: {} — {}", error.code, error.detail));
     }
 }
 

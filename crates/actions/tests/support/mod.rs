@@ -1078,7 +1078,6 @@ pub async fn review_gate(running: &Running, login: &str, input: &Value) -> Uuid 
                 "kind": "action",
                 "action": "tranches.review",
                 "input": input,
-                "proposed_input": input,
             }),
             None,
             None,
