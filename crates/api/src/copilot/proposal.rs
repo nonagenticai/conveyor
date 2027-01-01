@@ -256,18 +256,20 @@ pub async fn create_tx(
     new.project_id = request.project_id;
     new.requested_by = Some(request.proposer_id);
     new.expires_at = request.expires_at;
-    new.meta = meta_document(tenant, request)?;
     // The same judgement `approvals.request` makes: an approval of the end of a tranche counts
-    // only when its request passed the exit gate.
-    if let Some(judged) = conveyor_actions::spine::judge_review_request_tx(
+    // only when its request passed the exit gate. It runs before the proposal document is
+    // computed, so a tranche review the gate refuses is answered to the person as the gate's
+    // reason (a refused turn), never as an internal error from the target computation.
+    let judged = conveyor_actions::spine::judge_review_request_tx(
         &mut *conn,
         tenant,
         Some(request.spec.name.as_ref()),
         Some(&request.input),
     )
     .await
-    .map_err(ProposalError::Refused)?
-    {
+    .map_err(ProposalError::Refused)?;
+    new.meta = meta_document(tenant, request)?;
+    if let Some(judged) = judged {
         new.meta["description"] = Value::String(judged.note);
         new.meta[conveyor_actions::spine::REVIEW_REQUEST_JUDGED] = judged.mark;
     }

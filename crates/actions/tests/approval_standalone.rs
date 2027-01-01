@@ -309,6 +309,32 @@ async fn a_standalone_gate_needs_an_action() {
     assert_eq!(error.errors[0].code, "missing");
 }
 
+/// A tranche review is requested with its action and input, so the approval names the outcome
+/// and the commit (rule 9); a free target text is not one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_tranche_review_request_without_its_action_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request_as(
+            seeded.user_id,
+            "approvals.request",
+            json!({"gate": "tranches.review", "kind": "action"}),
+            None,
+        ),
+    )
+    .await
+    .expect_err("a tranche review request without its action names no outcome or commit");
+    assert_eq!(error.status, 422, "{}", error.detail);
+    assert_eq!(error.code, "action-invalid-input");
+    assert_eq!(error.errors[0].field, "action");
+    assert_eq!(error.errors[0].code, "missing");
+}
+
 /// A gate that cannot compute a target cannot stand alone: the gate would carry no identity for
 /// the invoke boundary to compare.
 ///

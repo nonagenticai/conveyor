@@ -19,8 +19,8 @@
 #                 backfill), 0280 is unedited, and the catalogue records the composite FK.
 #                 The negative fixture (old single-column FK) is refused.
 # @verify=WFK.2 crates/store/src/migrate.rs records (283, "waiver review calendar tenant fk"),
-#                 `python3 scripts/check-migration-ledger.py --check` exits 0 over the 334
-#                 committed migrations and 0339 is the highest recorded migration.
+#                 `python3 scripts/check-migration-ledger.py --check` exits 0 over the 335
+#                 committed migrations and 0348 is the highest recorded migration.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -109,8 +109,8 @@ elif tag == "WFK.2":
     if '(283, "waiver review calendar tenant fk".to_owned())' not in ledger:
         error(f"{LEDGER} lacks the 0283 ledger entry")
     versions = [int(v) for v in re.findall(r"\(\s*(\d+),\s*\"[^\"]+\"\.to_owned\(\)\s*\)", ledger)]
-    if not versions or max(versions) != 339:
-        error(f"{LEDGER} highest recorded migration is {max(versions) if versions else None}, expected 339")
+    if not versions or max(versions) != 348:
+        error(f"{LEDGER} highest recorded migration is {max(versions) if versions else None}, expected 348")
     code = subprocess.run(
         ["python3", "-I", "scripts/check-migration-ledger.py", "--check"],
         cwd=ROOT,
@@ -119,8 +119,8 @@ elif tag == "WFK.2":
     )
     if code.returncode != 0:
         error("check-migration-ledger.py --check failed: " + (code.stdout + code.stderr).strip()[:400])
-    if "334 migrations match the ledger" not in (code.stdout + code.stderr):
-        error("ledger check did not report 334 migrations: " + (code.stdout + code.stderr).strip()[:200])
+    if "335 migrations match the ledger" not in (code.stdout + code.stderr):
+        error("ledger check did not report 335 migrations: " + (code.stdout + code.stderr).strip()[:200])
 
 else:
     print(f"FAIL: {tag} unknown scenario")

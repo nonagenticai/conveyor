@@ -185,3 +185,76 @@ async fn a_proposal_to_end_a_tranche_is_judged_by_the_exit_gate() {
     let line = proposals[0]["description"].as_str().expect("a description");
     assert!(line.starts_with("Judged at commit 0123456789"), "{line}");
 }
+
+/// A proposal to end a tranche that names no commit is answered as a normal refusal, not as an
+/// internal error (rule 9: the person sees the reason as a normal answer).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_proposal_to_end_a_tranche_without_a_commit_is_refused_not_internal() {
+    let pg = copilot::support::Pg::fresh().await;
+    let seeded = copilot::support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+    let tenant = seeded.tenant_id;
+    let subject: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, autonomy_ceiling)
+         VALUES ($1, 'SUBJECT', 'Subject', 'assist') RETURNING id",
+    )
+    .bind(tenant)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the conversation's project");
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            "/api/copilot/conversations",
+            Some("dev:alice"),
+            &[],
+            Some(
+                json!({"title": "End a tranche without a commit", "subject_kind": "project",
+                        "subject_id": subject}),
+            ),
+        )
+        .await;
+    assert_eq!(status, 201, "create the conversation: {body}");
+    let conversation: Uuid =
+        serde_json::from_value(body["id"].clone()).expect("the conversation id");
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'Copilot programme') RETURNING id",
+    )
+    .bind(tenant)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the programme");
+    let tranche = insert(
+        &pg,
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, state)
+         VALUES ($1, $2, 0, 'authorised') RETURNING id",
+        tenant,
+        programme,
+    )
+    .await;
+    let review = json!({
+        "id": tranche,
+        "decision": "close",
+        "delegation_ref": Uuid::now_v7(),
+        "document_id": Uuid::now_v7(),
+        "evidence": {},
+    });
+    model.tool_call("tranches_review", review);
+    let (status, body) =
+        copilot::turn(&running, "dev:alice", conversation, "close the tranche").await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(body["turn"]["meta"]["status"], "refused", "{body}");
+    let answer = body["turn"]["body"].as_str().expect("the answer");
+    assert!(answer.contains("names the commit"), "{answer}");
+    assert!(answer.contains("snapshot_sha"), "{answer}");
+    assert!(body["proposal_id"].is_null(), "{body}");
+    let proposals: Vec<Value> =
+        sqlx::query_scalar("SELECT meta FROM approval WHERE tenant_id = $1 AND gate = $2")
+            .bind(tenant)
+            .bind("tranches.review")
+            .fetch_all(&pg.super_pool)
+            .await
+            .expect("read the proposals");
+    assert!(proposals.is_empty());
+}
