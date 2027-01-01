@@ -1070,6 +1070,17 @@ impl Author {
     }
 
     /// How many workspaces the phase opened, asserting that every one is closed.
+    /// Of each workspace the writing opened, whether it is still open.
+    fn still_open(&self) -> Vec<bool> {
+        self.stub
+            .world()
+            .workspaces
+            .iter()
+            .filter(|space| space.name.starts_with("author-"))
+            .map(|space| space.open)
+            .collect()
+    }
+
     fn closed_workspaces(&self) -> usize {
         let world = self.stub.world();
         let mine: Vec<&Workspace> = world
@@ -1633,6 +1644,27 @@ async fn a_lost_push_answer_does_not_push_twice() {
 async fn every_authoring_workspace_is_closed() {
     let _serial = SERIAL.lock().await;
     let _router = support::ROUTER_ENV.lock().await;
+
+    // The writing ends well, or with a question: no later dispatch has to clean up after it.
+    let mut left_open = Vec::new();
+    for (ending, reply) in [
+        ("success", done()),
+        ("a question", question("Which of the two?")),
+    ] {
+        let a = author().await;
+        a.script([write("src/two.rs", "two\n"), reply]);
+        let run = a.start().await;
+        a.reaches_review(run).await;
+        let asked = a.h.gate_approval(run, QUESTION_GATE).await.is_some();
+        assert_eq!(asked, ending == "a question", "{ending}");
+        let open = a.still_open();
+        assert_eq!(open.len(), 1, "{ending}: one workspace was opened");
+        if open[0] {
+            left_open.push(ending);
+        }
+    }
+    assert!(left_open.is_empty(), "left open after: {left_open:?}");
+
     let a = author().await;
 
     // A person cancels while a job is still running: no executor is left to notice.
@@ -1717,12 +1749,21 @@ async fn files_that_decide_the_verdict_are_guarded() {
     let _router = support::ROUTER_ENV.lock().await;
     let a = author().await;
     // Naming them does not help: they decide how the change is checked.
-    a.package_says("a change to .cargo/config.toml, scripts/ci/gate.sh and tests")
-        .await;
+    a.package_says(
+        "a change to .cargo/config.toml, scripts/ci/gate.sh, .github/workflows/ci.yml, \
+         CLAUDE.md, AGENTS.md, .mcp.json, .claude/settings.json and tests",
+    )
+    .await;
     for path in [
+        ".github/workflows/ci.yml",
         ".cargo/config.toml",
         ".config/nextest.toml",
         "scripts/ci/gate.sh",
+        // What an agent is told and may do.
+        "CLAUDE.md",
+        "AGENTS.md",
+        ".mcp.json",
+        ".claude/settings.json",
         // Not named by the package.
         "build.rs",
         "Cargo.toml",
