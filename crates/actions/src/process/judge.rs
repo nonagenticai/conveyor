@@ -360,17 +360,25 @@ pub enum RecordedEffect {
     DidNotWrite,
 }
 
-/// Internal write actions whose handler works only on the invocation's own transaction, so a
-/// failure leaves nothing behind.
+/// Internal write actions that leave nothing behind when they fail.
 ///
-/// `HandlerRef::Internal` does not say that: many internal handlers also call a service, an object
-/// store or another action, and that part is not rolled back. An action that is missing here counts
-/// as one that may have written. Before adding one, read its handler.
-pub const ROLLED_BACK_ON_FAILURE: [&str; 4] = [
+/// An action belongs here only if all of this holds, for its handler and everything it calls:
+/// - it is registered as internal, and it is not declared read-only;
+/// - it reads and writes only through the invocation's own transaction, never through `ctx.pool`;
+/// - it calls no service, object store or host;
+/// - it invokes no other action, because that one commits on its own.
+///
+/// Being internal is not enough: `coach.triage` and `coach.remedy` are missing because they can
+/// take a ladder decision, which calls a model and is committed even when they then fail. An action
+/// that is not here counts as one that may have written.
+pub const ROLLED_BACK_ON_FAILURE: [&str; 7] = [
     "cards.comment",
     "cards.spec_put",
+    "coach.escalate",
+    "documents.compose",
     "tasks.update",
     "trace_links.create",
+    "verify.command",
 ];
 
 /// Whether `action` is declared read-only by an entry that stands for one destination.

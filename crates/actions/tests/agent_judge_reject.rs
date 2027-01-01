@@ -779,6 +779,28 @@ async fn a_checker_never_reruns_a_step_whose_earlier_pass_wrote() {
     }
 }
 
+/// #4594 — a name in the list that is renamed, moved to a service or made read-only fails here.
+#[test]
+fn every_action_that_is_rolled_back_is_a_registered_internal_write() {
+    for action in ROLLED_BACK_ON_FAILURE {
+        let spec = conveyor_actions::registry::registry()
+            .get(action)
+            .unwrap_or_else(|| panic!("{action} is not registered"));
+        assert!(
+            matches!(
+                spec.handler,
+                conveyor_actions::spec::HandlerRef::Internal(_)
+            ),
+            "{action} does not run in the invocation's transaction"
+        );
+        assert_ne!(
+            spec.effect,
+            conveyor_actions::spec::Effect::Read,
+            "{action} only reads"
+        );
+    }
+}
+
 /// #4594, #4592 — the one judgement of a recorded call, on its recorded fields.
 #[test]
 fn a_recorded_call_wrote_may_have_written_or_did_not_write() {
@@ -801,6 +823,10 @@ fn a_recorded_call_wrote_may_have_written_or_did_not_write() {
         ("development_projects.pr_open", "error", MayHaveWritten),
         ("cards.comment", "error", DidNotWrite),
         ("cards.comment", "timeout", DidNotWrite),
+        ("documents.compose", "error", DidNotWrite),
+        // Internal, but the decision it asked for is committed on its own.
+        ("coach.triage", "error", MayHaveWritten),
+        ("coach.triage", "refused", DidNotWrite),
         // The dispatch of an authored tool is declared read-only; the tool may not be.
         ("tools.dispatch", "ok", Wrote),
     ] {
@@ -813,19 +839,6 @@ fn a_recorded_call_wrote_may_have_written_or_did_not_write() {
             error_class: None,
         };
         assert_eq!(recorded_effect(&call), expected, "{action} {outcome}");
-    }
-
-    for action in ROLLED_BACK_ON_FAILURE {
-        let spec = conveyor_actions::registry::registry()
-            .get(action)
-            .expect("a registered action");
-        assert!(
-            matches!(
-                spec.handler,
-                conveyor_actions::spec::HandlerRef::Internal(_)
-            ),
-            "{action} runs in the invocation's transaction"
-        );
     }
 
     let write = Some("coding_workspaces.apply");
