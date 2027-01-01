@@ -2797,8 +2797,7 @@ async fn agent_checker_verdict(
     // An output the rule itself refuses stays refused, as for every other kind of step.
     if !verdict.accepted
         && judge::checker_verdict(rule, output).accepted
-        && (judge::output_wrote(output)
-            || judge::attempt_wrote(&this_attempts_calls(pool, tenant, row).await?))
+        && judge::attempt_wrote(&this_attempts_calls(pool, tenant, row).await?)
     {
         return Ok(judge::withheld_rejection(rule, &verdict.reason));
     }

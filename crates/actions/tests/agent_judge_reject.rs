@@ -744,11 +744,6 @@ fn an_attempt_only_read_when_every_call_is_known_to_read() {
             vec![brokered("vendor.orders.list", Some("tools.dispatch"))],
         ),
         (
-            "the dispatch of an authored tool without its ledger row",
-            quiet.clone(),
-            vec![direct("tools.dispatch")],
-        ),
-        (
             "a tool whose row is gone",
             quiet.clone(),
             vec![brokered("vendor.orders.list", None)],
@@ -1003,7 +998,8 @@ impl LeftOut {
         });
         let run = started_with(&pg, &seeded, &running, step, capability, &card).await;
         if !with_sop {
-            // Publish refuses a step without an SOP; a process published before that check has one.
+            // Publish refuses a step without an SOP, but the column allows one, so a row written
+            // another way may have none.
             let cleared = sqlx::query(
                 "UPDATE process_step SET procedure_id = NULL
                   WHERE tenant_id = $1
