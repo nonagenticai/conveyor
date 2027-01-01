@@ -47,7 +47,11 @@ const PERSON_GATES: [&str; 14] = [
 ];
 
 /// An active admin of the tenant whose account is registered as an agent.
-async fn agent_account(pg: &support::Pg, seeded: &support::Seeded, name: &str) -> (Uuid, String) {
+pub(crate) async fn agent_account(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    name: &str,
+) -> (Uuid, String) {
     let login = format!("dev:{name}");
     let id: Uuid = sqlx::query_scalar(
         "INSERT INTO app_user (oidc_subject, email, display_name, kind)
@@ -148,7 +152,7 @@ async fn decide(
         .await
 }
 
-async fn gate_status(pg: &support::Pg, approval: Uuid) -> String {
+pub(crate) async fn gate_status(pg: &support::Pg, approval: Uuid) -> String {
     sqlx::query_scalar("SELECT status FROM approval WHERE id = $1")
         .bind(approval)
         .fetch_one(&pg.super_pool)
@@ -157,7 +161,7 @@ async fn gate_status(pg: &support::Pg, approval: Uuid) -> String {
 }
 
 /// The decision was refused: the gate is still pending and carries no decision.
-async fn still_pending(pg: &support::Pg, approval: Uuid, what: &str) {
+pub(crate) async fn still_pending(pg: &support::Pg, approval: Uuid, what: &str) {
     assert_eq!(gate_status(pg, approval).await, "pending", "{what}");
     assert_eq!(
         decision_rows(pg, approval).await,
@@ -1155,7 +1159,7 @@ async fn the_maker_does_not_decide_and_another_agent_does(
 
 /// Move the end date of a stored policy into the past. `approval_policies.set` refuses a past
 /// date, so a test creates a valid row first and lets it age here.
-async fn let_the_policy_end(pg: &support::Pg, seeded: &support::Seeded, gate: &str) {
+pub(crate) async fn let_the_policy_end(pg: &support::Pg, seeded: &support::Seeded, gate: &str) {
     let aged = sqlx::query(
         "UPDATE approval_policy SET expires_at = now() - interval '1 hour'
           WHERE tenant_id = $1 AND action = $2",
@@ -1169,7 +1173,7 @@ async fn let_the_policy_end(pg: &support::Pg, seeded: &support::Seeded, gate: &s
 }
 
 /// Store a policy with an `auto` approver that is in force until tomorrow.
-async fn auto_policy(
+pub(crate) async fn auto_policy(
     pg: &support::Pg,
     seeded: &support::Seeded,
     gate: &str,
@@ -1413,19 +1417,27 @@ async fn a_gate_kind_without_a_recorded_maker_is_not_given_to_an_agent_role() {
     }
 }
 
-/// What reads these gates counts a person's decision only, so the setting would be saved and then
-/// have no effect: it is refused.
+/// Two of these gates have no record that shows the checks of the commit they judge, and what reads
+/// the third counts a person's decision only: the setting is refused, and says why.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_setting_that_its_gate_would_ignore_is_refused() {
     let (pg, running, seeded) = fixture().await;
     let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
-    for gate in [
-        "card_done",
-        "development_projects.review",
-        "development_projects.merge_gate",
-        "development_projects.deploy_gate",
-        "kata.adopt",
+    for (gate, reason) in [
+        ("card_done", "its evidence names no commit"),
+        (
+            "development_projects.deploy_gate",
+            "no record says from which commit the image to deploy was built",
+        ),
+        ("kata.adopt", "counts a person's decision only"),
     ] {
+        let (_, body) = ask_for_the_setting(&running, gate).await;
+        assert!(
+            body["errors"][0]["detail"]
+                .as_str()
+                .is_some_and(|detail| detail.contains(reason)),
+            "{gate}: {body}"
+        );
         the_setting_is_refused(&pg, &running, &seeded, &agent, gate).await;
     }
 }
@@ -1663,7 +1675,7 @@ async fn the_makers_a_run_and_a_project_name_do_not_decide() {
 }
 
 /// `approvals.decide` by an account of the kind agent, called on the registry itself.
-async fn decide_as_agent(
+pub(crate) async fn decide_as_agent(
     pg: &support::Pg,
     seeded: &support::Seeded,
     agent: Uuid,
@@ -1966,6 +1978,158 @@ async fn a_closing_gate_given_to_an_agent_role_is_approved_and_rejected_by_it() 
             }
         }
     }
+}
+
+/// A decision keeps the setting it relied on: the gate, the role, who set it, when, and whether and
+/// when it ends. A later change or withdrawal does not touch it, and a caller cannot supply it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_decision_keeps_the_setting_it_relied_on() {
+    let (pg, running, seeded) = fixture().await;
+    let (agent_id, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    for dated in [false, true] {
+        restore_the_setting(&pg, &seeded, "closure").await;
+        if dated {
+            sqlx::query(
+                "UPDATE approval_policy SET expires_at = now() + interval '1 day'
+                  WHERE tenant_id = $1 AND action = 'closure'",
+            )
+            .bind(seeded.tenant_id)
+            .execute(&pg.super_pool)
+            .await
+            .expect("give the setting an end date");
+        }
+        let (set_at, ends): (
+            chrono::DateTime<chrono::Utc>,
+            Option<chrono::DateTime<chrono::Utc>>,
+        ) = sqlx::query_as(
+            "SELECT updated_at, expires_at FROM approval_policy
+              WHERE tenant_id = $1 AND action = 'closure'",
+        )
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the setting");
+        let time = |at: chrono::DateTime<chrono::Utc>| {
+            at.to_rfc3339_opts(chrono::SecondsFormat::Micros, true)
+        };
+        let mut expected = json!({
+            "gate": "closure",
+            "role": "quality",
+            "set_by": seeded.user_id,
+            "set_by_person": "yes",
+            "set_at": time(set_at),
+            "expires": "never",
+        });
+        if let Some(ends) = ends {
+            expected["expires"] = json!("on_date");
+            expected["expires_at"] = json!(time(ends));
+        }
+
+        let gate = gate_for(&pg, &seeded, "closure", seeded.user_id, None).await;
+        let (status, body) = decide(&running, &agent, gate, None).await;
+        assert_eq!(status, 200, "{body}");
+        for change in CHANGES_TO_THE_SETTING {
+            let rows = decision_rows(&pg, gate).await;
+            assert_eq!(rows[0]["via"]["agent_setting"], expected, "before {change}");
+            change_the_setting(&pg, &seeded, "closure", change).await;
+        }
+        let rows = decision_rows(&pg, gate).await;
+        assert_eq!(
+            rows[0]["via"]["agent_setting"], expected,
+            "after the changes"
+        );
+    }
+
+    // What the caller puts in the decision's own surface document is not the setting: the writer
+    // replaces it for an agent and drops it for a person.
+    restore_the_setting(&pg, &seeded, "closure").await;
+    let claimed = json!({
+        "channel": "web", "agent_role": "release", "agent_setting": {"role": "release"},
+    });
+    for (approver, kind) in [
+        (agent_id, DeciderKind::Agent),
+        (support::reviewer_id(&pg).await, DeciderKind::Human),
+    ] {
+        let gate = gate_for(&pg, &seeded, "closure", seeded.user_id, None).await;
+        let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope the decision");
+        store::approval::record_decision_tx(
+            &mut tx,
+            seeded.tenant,
+            gate,
+            &Decision {
+                approver_id: approver,
+                kind: DecisionKind::Approve,
+                note: "the evidence was read".to_owned(),
+                decided_by_kind: kind,
+                via: Some(claimed.clone()),
+                item_decisions: None,
+            },
+            false,
+        )
+        .await
+        .expect("the decision is accepted");
+        tx.commit().await.expect("commit the decision");
+        let via = decision_rows(&pg, gate).await[0]["via"].clone();
+        if kind == DeciderKind::Agent {
+            assert_eq!(via["agent_role"], "quality", "{via}");
+            assert_eq!(via["agent_setting"]["role"], "quality", "{via}");
+            assert_eq!(
+                via["agent_setting"]["set_by"],
+                seeded.user_id.to_string(),
+                "{via}"
+            );
+        } else {
+            assert_eq!(via, json!({"channel": "web"}), "a person's decision");
+        }
+    }
+}
+
+/// What relies on the setting and a change of the setting do not pass each other: while a
+/// transaction that read it is open, the change waits, and it goes through afterwards.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_setting_does_not_change_while_a_decision_relies_on_it() {
+    let (pg, _running, seeded) = fixture().await;
+    role_chosen(&pg, &seeded, "closure", "quality").await;
+    let withdraw = async || {
+        let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope the change");
+        sqlx::query("SET LOCAL lock_timeout = '500ms'")
+            .execute(&mut *tx)
+            .await
+            .expect("bound the wait");
+        let changed = sqlx::query(
+            "UPDATE approval_policy SET approver_kind = 'human', conditions = '{}'
+              WHERE tenant_id = $1 AND action = 'closure'",
+        )
+        .bind(seeded.tenant_id)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok::<u64, sqlx::Error>(changed.rows_affected())
+    };
+
+    let mut relying = store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the reader");
+    let role = store::approval_policy::agent_role_for(&mut relying, seeded.tenant, "closure")
+        .await
+        .expect("read the setting");
+    assert!(role.is_some(), "the setting stands");
+    let waited = withdraw().await.expect_err("the change waits");
+    assert_eq!(
+        waited
+            .as_database_error()
+            .and_then(|error| error.code())
+            .as_deref(),
+        Some("55P03"),
+        "it waited for the lock: {waited}"
+    );
+
+    relying.commit().await.expect("end the reader");
+    assert_eq!(withdraw().await.expect("the change goes through"), 1);
 }
 
 /// An agent's decision on the closure gate, or on the approval the close names, carries the close

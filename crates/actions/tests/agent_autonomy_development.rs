@@ -1,0 +1,587 @@
+//! conveyor#4717, first slice — who may decide a development project's gates.
+//!
+//! A person decides the review, the merge and the deploy gate. The tenant can give the review and
+//! the merge gate to an agent role; the agent then is not the one that asked for the gate or did
+//! the work, and the record shows that all checks passed on the commit the gate judges, when it
+//! decides and when its decision is used. The tenant's earned auto-merge policy stays its own
+//! choice. A gate that an agent role cannot get is `agent_autonomy.rs`'s subject.
+
+use crate::support;
+
+use axum::http::StatusCode;
+use conveyor_actions::{ActionError, Authority, invoke, registry};
+use conveyor_domain::RunStatus;
+use conveyor_store as store;
+use conveyor_store::approval_policy::{ApprovalRequirement, SelfApproval};
+use conveyor_store::github_channel::{GithubCheckRunFact, GithubPullRequestFact, GithubSnapshot};
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+use crate::agent_autonomy::{
+    CHANGES_TO_THE_SETTING, agent_account, auto_policy, change_the_setting, gate_status,
+    restore_the_setting, role_chosen, still_pending,
+};
+use crate::development_pr_actions::{
+    Fixture, REPO_SLUG, SERIAL, head_sha, ready_to_merge, request,
+};
+use crate::person_decides::decision_rows;
+
+const REVIEW: &str = "development_projects.review";
+const MERGE: &str = "development_projects.merge_gate";
+const DEPLOY: &str = "development_projects.deploy_gate";
+const REVIEW_ACTION: &str = "development_projects.review_gate";
+
+/// A development project with a green CI run recorded, whose repository requires one check.
+struct Work {
+    fx: Fixture,
+    repository: Uuid,
+    dev: String,
+    head: String,
+}
+
+impl Work {
+    async fn new(tag: &str) -> Work {
+        let fx = Fixture::new().await;
+        support::set_env("CONVEYOR_GITHUB_API_BASE", &fx.stub.base);
+        crate::delivery_executor::register_repository(&fx.pg, &fx.seeded).await;
+        let repository = sqlx::query_scalar("SELECT id FROM repository WHERE tenant_id = $1")
+            .bind(fx.seeded.tenant_id)
+            .fetch_one(&fx.pg.super_pool)
+            .await
+            .expect("the registered repository");
+        let (dev, head) = ready_to_merge(&fx, tag).await;
+        Work {
+            fx,
+            repository,
+            dev,
+            head,
+        }
+    }
+
+    /// Put these facts on the record, as a sync with GitHub does.
+    async fn sync(&self, pull_head: &str, check_runs: Vec<GithubCheckRunFact>) {
+        let snapshot = GithubSnapshot {
+            pull_requests: vec![GithubPullRequestFact {
+                github_id: 7700,
+                number: 77,
+                title: "The work".to_owned(),
+                body: String::new(),
+                state: "open".to_owned(),
+                head_ref: "wp/t0-1d8b9fcb-demo".to_owned(),
+                head_sha: pull_head.to_owned(),
+                base_ref: "project/t0".to_owned(),
+                merged: false,
+                merged_at: None,
+                merge_commit_sha: None,
+                html_url: format!("https://github.com/{REPO_SLUG}/pull/77"),
+            }],
+            check_runs,
+            ..Default::default()
+        };
+        let mut tx = store::begin_scoped(&self.fx.pg.owner, self.fx.tenant)
+            .await
+            .expect("scope the facts");
+        store::github_channel::sync_facts_tx(&mut tx, self.fx.tenant, self.repository, &snapshot)
+            .await
+            .expect("store the facts");
+        tx.commit().await.expect("commit the facts");
+    }
+
+    /// The pull request's head is the judged commit and its one required check passed.
+    async fn checks_passed(&self) {
+        self.sync(&self.head, vec![passed(501, "checks", &self.head)])
+            .await;
+        self.github_lists("success");
+    }
+
+    /// What GitHub answers when it is asked for the checks of the commit.
+    fn github_lists(&self, conclusion: &str) {
+        self.fx.stub.check_runs(vec![json!({
+            "id": 501, "name": "checks", "status": "completed", "conclusion": conclusion,
+            "head_sha": self.head, "pull_requests": [{"number": 77}],
+        })]);
+    }
+
+    /// A gate that the implementer asks for.
+    async fn gate(&self, action: &str) -> Uuid {
+        self.fx
+            .gate(self.fx.implementer, action, &self.dev)
+            .await
+            .parse()
+            .expect("the gate's id")
+    }
+
+    async fn person_approves(&self, approval: Uuid) {
+        self.fx
+            .decide(self.fx.reviewer, &approval.to_string())
+            .await;
+    }
+
+    async fn agent_decides(
+        &self,
+        agent: Uuid,
+        approval: Uuid,
+        decision: &str,
+    ) -> Result<(), ActionError> {
+        self.decides(agent, "agent", approval, decision, None).await
+    }
+
+    async fn decides(
+        &self,
+        actor: Uuid,
+        kind: &str,
+        approval: Uuid,
+        decision: &str,
+        delegation: Option<&str>,
+    ) -> Result<(), ActionError> {
+        let mut input = json!({
+            "approval_id": approval, "decision": decision, "note": "the evidence was read",
+        });
+        if let Some(delegation) = delegation {
+            input["delegation_ref"] = json!(delegation);
+        }
+        let mut call = request(actor, "approvals.decide", input);
+        if kind == "agent" {
+            call.actor_kind = "agent".to_owned();
+            call.authority = Authority::Internal;
+        }
+        invoke(&self.fx.pg.runtime, registry(), self.fx.tenant, call)
+            .await
+            .map(|_| ())
+    }
+
+    /// The merge is refused with this code.
+    async fn merge_refused(&self, code: &str, what: &str) {
+        let refused = self
+            .fx
+            .merge(self.fx.admin, &self.dev, json!({}))
+            .await
+            .expect_err(what);
+        assert_eq!(refused.status, 409, "{what}: {}", refused.detail);
+        assert_eq!(refused.code, code, "{what}: {}", refused.detail);
+        assert!(self.fx.stub.seen().is_empty(), "{what}: nothing was merged");
+    }
+
+    /// The merge reaches the coding gateway once, and is done.
+    async fn merges(&self) {
+        self.fx.stub.reply(
+            StatusCode::OK,
+            json!({"merged": true, "sha": head_sha(), "message": "merged"}),
+        );
+        let (status, output) = self
+            .fx
+            .merge(self.fx.admin, &self.dev, json!({}))
+            .await
+            .unwrap_or_else(|error| panic!("the merge: {} — {}", error.code, error.detail));
+        assert_eq!(status, 200, "{output}");
+        assert_eq!(output["merged"], true, "{output}");
+        let seen = self.fx.stub.seen();
+        assert_eq!(seen.len(), 1, "one call reached the coding gateway");
+        assert_eq!(seen[0].body["sha"], json!(self.head), "the judged commit");
+    }
+
+    /// Record the merge and the rollback plan, which the deploy gate waits for.
+    async fn merged(&self) {
+        let implementer = self.fx.implementer;
+        self.fx
+            .record(
+                implementer,
+                &self.dev,
+                "merge",
+                json!({"merge_sha": head_sha()}),
+            )
+            .await;
+        self.fx
+            .record(
+                implementer,
+                &self.dev,
+                "rollback_plan",
+                json!({
+                    "prior_digest": format!("sha256:{}", "0".repeat(64)),
+                    "method": "flux: pin the previous digest",
+                    "tested": true,
+                    "backward_compatible": true,
+                    "evidence": ["the rollback was exercised on staging"],
+                }),
+            )
+            .await;
+    }
+
+    /// The refusal of a deploy that names no digest: the gate is judged before the input.
+    async fn deploy(&self) -> ActionError {
+        let input = json!({
+            "development_project_id": self.dev, "namespace": "conveyor",
+            "deployment": "conveyor", "digest": "", "migration_generation": 1,
+        });
+        invoke(
+            &self.fx.pg.runtime,
+            registry(),
+            self.fx.tenant,
+            request(self.fx.admin, "development_projects.deploy", input),
+        )
+        .await
+        .expect_err("a deploy without a digest")
+    }
+
+    /// Store an approval that somebody gave under a delegation, and nobody else.
+    async fn approved_under_a_delegation(&self, approval: Uuid) {
+        sqlx::query(
+            "INSERT INTO approval_decision
+                 (tenant_id, approval_id, approver_id, decision, note, decided_by_kind, via)
+             VALUES ($1, $2, $3, 'approve', 'delegated', 'rule', $4)",
+        )
+        .bind(self.fx.seeded.tenant_id)
+        .bind(approval)
+        .bind(self.fx.reviewer)
+        .bind(json!({"channel": "web", "delegation_ref": Uuid::now_v7()}))
+        .execute(&self.fx.pg.super_pool)
+        .await
+        .expect("store the decision");
+        sqlx::query("UPDATE approval SET status = 'approved' WHERE id = $1")
+            .bind(approval)
+            .execute(&self.fx.pg.super_pool)
+            .await
+            .expect("store the status");
+    }
+}
+
+fn check(
+    id: i64,
+    name: &str,
+    sha: &str,
+    status: &str,
+    conclusion: Option<&str>,
+) -> GithubCheckRunFact {
+    GithubCheckRunFact {
+        github_id: id,
+        head_sha: sha.to_owned(),
+        name: name.to_owned(),
+        status: status.to_owned(),
+        conclusion: conclusion.map(str::to_owned),
+        pull_number: Some(77),
+    }
+}
+
+fn passed(id: i64, name: &str, sha: &str) -> GithubCheckRunFact {
+    check(id, name, sha, "completed", Some("success"))
+}
+
+/// A tenant that chose nothing: a person decides each of the three gates. An agent does not, and
+/// neither does a decision under a delegation, whoever sends it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_person_decides_a_development_gate_by_default() {
+    let _serial = SERIAL.lock().await;
+    let work = Work::new("default").await;
+    let fx = &work.fx;
+    let running = support::Running::start(&fx.pg).await;
+    let delegation = support::delegation_ref(&running, "dev:alice").await;
+    let (agent, _) = agent_account(&fx.pg, &fx.seeded, "role-agent").await;
+    for (gate, action) in [(REVIEW, REVIEW_ACTION), (MERGE, MERGE), (DEPLOY, DEPLOY)] {
+        if gate == DEPLOY {
+            work.merged().await;
+        }
+        let approval = work.gate(action).await;
+        for (actor, kind, delegated) in [
+            (agent, "agent", false),
+            (agent, "agent", true),
+            (fx.reviewer, "user", true),
+        ] {
+            let what = format!("{gate} by a {kind}, delegated: {delegated}");
+            let refused = work
+                .decides(
+                    actor,
+                    kind,
+                    approval,
+                    "approve",
+                    delegated.then_some(delegation.as_str()),
+                )
+                .await
+                .expect_err(&what);
+            assert_eq!(refused.status, 403, "{what}: {}", refused.detail);
+            assert_eq!(refused.code, "human_only_gate", "{what}");
+            still_pending(&fx.pg, approval, &what).await;
+        }
+        work.person_approves(approval).await;
+        let rows = decision_rows(&fx.pg, approval).await;
+        assert_eq!(rows[0]["decided_by_kind"], "human", "{gate}: {rows:?}");
+    }
+    let refused = work.deploy().await;
+    assert_eq!(
+        refused.status, 422,
+        "the gate is approved: {}",
+        refused.detail
+    );
+}
+
+/// A stored approval that only a delegation carries does not count at any of the three gates: the
+/// next step waits, and a new gate can be asked for and approved by a person.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_approval_under_a_delegation_alone_does_not_carry_a_development_gate() {
+    let _serial = SERIAL.lock().await;
+    let work = Work::new("delegated").await;
+    for (gate, action) in [(REVIEW, REVIEW_ACTION), (MERGE, MERGE), (DEPLOY, DEPLOY)] {
+        if gate == DEPLOY {
+            work.merged().await;
+        }
+        let approval = work.gate(action).await;
+        work.approved_under_a_delegation(approval).await;
+        match gate {
+            REVIEW => work.merge_refused("review_gate_pending", gate).await,
+            MERGE => work.merge_refused("merge_gate_pending", gate).await,
+            _ => {
+                let refused = work.deploy().await;
+                assert_eq!(refused.code, "deploy_gate_pending", "{}", refused.detail);
+            }
+        }
+        let again = work.gate(action).await;
+        assert_ne!(again, approval, "{gate}: a new gate");
+        assert_eq!(gate_status(&work.fx.pg, again).await, "pending", "{gate}");
+        work.person_approves(again).await;
+    }
+    let refused = work.deploy().await;
+    assert_eq!(
+        refused.status, 422,
+        "the gate is approved: {}",
+        refused.detail
+    );
+}
+
+/// With the setting an independent agent approves the review and the merge, recorded as an agent
+/// with its role. Whoever asked for the gate, implements the project, recorded its branch or
+/// started a run on it does not decide.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_independent_agent_role_approves_the_review_and_the_merge() {
+    let _serial = SERIAL.lock().await;
+    let work = Work::new("independent").await;
+    work.checks_passed().await;
+    let fx = &work.fx;
+    let pool = &fx.pg.super_pool;
+    let dev: Uuid = work.dev.parse().expect("the development project's id");
+    let (requester, _) = agent_account(&fx.pg, &fx.seeded, "requester-agent").await;
+    let (implementer, _) = agent_account(&fx.pg, &fx.seeded, "implementer-agent").await;
+    let (recorder, _) = agent_account(&fx.pg, &fx.seeded, "recorder-agent").await;
+    let (starter, _) = agent_account(&fx.pg, &fx.seeded, "starter-agent").await;
+    let (judge, _) = agent_account(&fx.pg, &fx.seeded, "judge-agent").await;
+
+    sqlx::query(
+        "UPDATE development_step SET recorded_by = $2
+          WHERE development_project_id = $1 AND step = 'branch'",
+    )
+    .bind(dev)
+    .bind(recorder)
+    .execute(pool)
+    .await
+    .expect("the agent recorded the branch");
+    let project: Uuid =
+        sqlx::query_scalar("SELECT project_id FROM development_project WHERE id = $1")
+            .bind(dev)
+            .fetch_one(pool)
+            .await
+            .expect("the project");
+    let mut tx = store::begin_scoped(&fx.pg.runtime, fx.tenant)
+        .await
+        .expect("scope the run");
+    let run =
+        store::run::insert_run_tx(&mut tx, fx.tenant, &store::run::NewRun::new(project, None))
+            .await
+            .expect("insert the run");
+    store::run::set_run_started_by_tx(&mut tx, fx.tenant, run.id, starter)
+        .await
+        .expect("record the run's starter");
+    store::run::transition_run_tx(&mut tx, fx.tenant, run.id, RunStatus::Running)
+        .await
+        .expect("the run is running");
+    tx.commit().await.expect("commit the run");
+
+    for (gate, action) in [(REVIEW, REVIEW_ACTION), (MERGE, MERGE)] {
+        role_chosen(&fx.pg, &fx.seeded, gate, "quality").await;
+        let approval = work.gate(action).await;
+        sqlx::query("UPDATE approval SET requested_by = $2 WHERE id = $1")
+            .bind(approval)
+            .bind(requester)
+            .execute(pool)
+            .await
+            .expect("the agent asked for the gate");
+        sqlx::query("UPDATE development_project SET implementer_id = $2 WHERE id = $1")
+            .bind(dev)
+            .bind(implementer)
+            .execute(pool)
+            .await
+            .expect("the agent implements the project");
+        for (who, agent, status) in [
+            ("the requester", requester, 409),
+            ("the implementer", implementer, 403),
+            ("who recorded the branch", recorder, 403),
+            ("who started a run", starter, 403),
+        ] {
+            let what = format!("{gate}: {who}");
+            let refused = work
+                .agent_decides(agent, approval, "approve")
+                .await
+                .expect_err(&what);
+            assert_eq!(refused.status, status, "{what}: {}", refused.detail);
+            still_pending(&fx.pg, approval, &what).await;
+        }
+        work.agent_decides(judge, approval, "approve")
+            .await
+            .unwrap_or_else(|error| panic!("{gate}: {} — {}", error.code, error.detail));
+        let rows = decision_rows(&fx.pg, approval).await;
+        assert_eq!(rows.len(), 1, "{rows:?}");
+        assert_eq!(rows[0]["approver_id"], judge.to_string(), "{gate}");
+        assert_eq!(rows[0]["decided_by_kind"], "agent", "{gate}: {rows:?}");
+        assert_eq!(rows[0]["via"]["agent_role"], "quality", "{gate}: {rows:?}");
+        assert_eq!(rows[0]["via"]["agent_setting"]["gate"], gate, "{rows:?}");
+    }
+    work.merges().await;
+}
+
+/// An agent approves only while the record shows that every check passed on exactly the commit the
+/// gate judges. Rejecting needs no such proof.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_approves_only_when_all_checks_passed_on_the_judged_commit() {
+    let _serial = SERIAL.lock().await;
+    let work = Work::new("checks").await;
+    let fx = &work.fx;
+    let (agent, _) = agent_account(&fx.pg, &fx.seeded, "role-agent").await;
+    role_chosen(&fx.pg, &fx.seeded, REVIEW, "quality").await;
+    let approval = work.gate(REVIEW_ACTION).await;
+    let (head, other) = (work.head.as_str(), head_sha());
+    for (what, pull_head, runs) in [
+        ("no check ran", head, vec![]),
+        (
+            "the check passed on another commit",
+            head,
+            vec![passed(601, "checks", &other)],
+        ),
+        (
+            "the check is still running",
+            head,
+            vec![check(501, "checks", head, "in_progress", None)],
+        ),
+        (
+            "the check failed",
+            head,
+            vec![check(501, "checks", head, "completed", Some("failure"))],
+        ),
+        (
+            "a check that is not required failed",
+            head,
+            vec![
+                passed(501, "checks", head),
+                check(502, "image", head, "completed", Some("failure")),
+            ],
+        ),
+        (
+            "the pull request has a new head",
+            other.as_str(),
+            vec![passed(502, "image", head)],
+        ),
+    ] {
+        work.sync(pull_head, runs).await;
+        let refused = work
+            .agent_decides(agent, approval, "approve")
+            .await
+            .expect_err(what);
+        assert_eq!(refused.status, 409, "{what}: {}", refused.detail);
+        assert_eq!(refused.code, "development_checks_not_proven", "{what}");
+        still_pending(&fx.pg, approval, what).await;
+    }
+    work.agent_decides(agent, approval, "reject")
+        .await
+        .expect("an agent rejects without that proof");
+    assert_eq!(gate_status(&fx.pg, approval).await, "rejected");
+
+    work.sync(head, vec![]).await;
+    let approval = work.gate(REVIEW_ACTION).await;
+    work.agent_decides(agent, approval, "approve")
+        .await
+        .expect("every check passed on the head");
+    assert_eq!(gate_status(&fx.pg, approval).await, "approved");
+}
+
+/// An agent's approval carries the merge only while the tenant's setting gives the gate to its
+/// role and the checks of the commit stand, on the record and on GitHub at that moment.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_merge_relies_on_an_agents_approval_while_the_setting_and_the_checks_stand() {
+    let _serial = SERIAL.lock().await;
+    let work = Work::new("use").await;
+    work.checks_passed().await;
+    let fx = &work.fx;
+    let (agent, _) = agent_account(&fx.pg, &fx.seeded, "role-agent").await;
+    for (gate, action) in [(REVIEW, REVIEW_ACTION), (MERGE, MERGE)] {
+        role_chosen(&fx.pg, &fx.seeded, gate, "quality").await;
+        let approval = work.gate(action).await;
+        work.agent_decides(agent, approval, "approve")
+            .await
+            .unwrap_or_else(|error| panic!("{gate}: {} — {}", error.code, error.detail));
+    }
+
+    for (gate, code) in [
+        (REVIEW, "review_gate_pending"),
+        (MERGE, "merge_gate_pending"),
+    ] {
+        for change in CHANGES_TO_THE_SETTING {
+            change_the_setting(&fx.pg, &fx.seeded, gate, change).await;
+            work.merge_refused(code, &format!("{gate}, {change}")).await;
+        }
+        restore_the_setting(&fx.pg, &fx.seeded, gate).await;
+    }
+
+    let failed = check(501, "checks", &work.head, "completed", Some("failure"));
+    work.sync(&work.head, vec![failed]).await;
+    work.merge_refused("review_gate_pending", "a check failed since")
+        .await;
+    work.sync(&head_sha(), vec![passed(501, "checks", &work.head)])
+        .await;
+    work.merge_refused("review_gate_pending", "the head moved since")
+        .await;
+
+    work.checks_passed().await;
+    work.github_lists("failure");
+    work.merge_refused("development_checks_not_proven", "GitHub has a failed check")
+        .await;
+
+    work.github_lists("success");
+    work.merges().await;
+}
+
+/// The tenant's earned auto-merge policy resolves the merge gate and carries the merge. Its
+/// decision is known by the terms it records: the same row with a delegation is not one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_earned_auto_merge_policy_carries_the_merge() {
+    let _serial = SERIAL.lock().await;
+    let work = Work::new("auto").await;
+    let fx = &work.fx;
+    let review = work.gate(REVIEW_ACTION).await;
+    work.person_approves(review).await;
+    auto_policy(
+        &fx.pg,
+        &fx.seeded,
+        MERGE,
+        ApprovalRequirement::Required,
+        SelfApproval::Forbidden,
+    )
+    .await;
+    let approval = work.gate(MERGE).await;
+    assert_eq!(gate_status(&fx.pg, approval).await, "approved");
+    let rows = decision_rows(&fx.pg, approval).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["decided_by_kind"], "rule", "{rows:?}");
+
+    let store_via = async |via: Value| {
+        sqlx::query("UPDATE approval_decision SET via = $2 WHERE approval_id = $1")
+            .bind(approval)
+            .bind(via)
+            .execute(&fx.pg.super_pool)
+            .await
+            .expect("store how the decision came in");
+    };
+    let mut delegated = rows[0]["via"].clone();
+    delegated["delegation_ref"] = json!(Uuid::now_v7());
+    store_via(delegated).await;
+    work.merge_refused("merge_gate_pending", "a delegation")
+        .await;
+
+    store_via(rows[0]["via"].clone()).await;
+    work.merges().await;
+}

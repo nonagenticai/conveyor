@@ -33,18 +33,18 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 /// One test at a time: `CONVEYOR_EXTERNAL_CODING_URL` is process-global.
-static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+pub(crate) static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 const CODING_URL: &str = "CONVEYOR_EXTERNAL_CODING_URL";
 const REPO_URL: &str = "https://github.com/nonagenticai/conveyor";
-const REPO_SLUG: &str = "nonagenticai/conveyor";
+pub(crate) const REPO_SLUG: &str = "nonagenticai/conveyor";
 const LANE: &str = "wp/t0-1d8b9fcb-demo";
 
-fn head_sha() -> String {
+pub(crate) fn head_sha() -> String {
     format!("{:040x}", Uuid::now_v7().as_u128())
 }
 
-fn request(actor: Uuid, action: &str, input: Value) -> InvokeRequest {
+pub(crate) fn request(actor: Uuid, action: &str, input: Value) -> InvokeRequest {
     InvokeRequest {
         action: action.to_owned(),
         input,
@@ -134,13 +134,15 @@ async fn coder(pg: &support::Pg, tenant: TenantId) -> Uuid {
 }
 
 #[derive(Clone)]
-struct Seen {
+pub(crate) struct Seen {
     authorization: Option<String>,
-    body: Value,
+    pub(crate) body: Value,
 }
 
 #[derive(Clone)]
-struct StubState {
+pub(crate) struct StubState {
+    /// What GitHub lists as the check runs of a commit.
+    check_runs: Arc<Mutex<Vec<Value>>>,
     seen: Arc<Mutex<Vec<Seen>>>,
     reply: Arc<Mutex<(StatusCode, Value)>>,
 }
@@ -162,19 +164,30 @@ async fn answer(
     (status, axum::Json(body)).into_response()
 }
 
-/// The coding gateway's `POST /api/github` stub.
-struct Stub {
-    base: String,
+/// GitHub's check runs of a commit, as [`Stub::check_runs`] set them.
+async fn check_runs(State(state): State<StubState>) -> axum::Json<Value> {
+    let runs = state.check_runs.lock().expect("stub check runs").clone();
+    axum::Json(json!({"total_count": runs.len(), "check_runs": runs}))
+}
+
+/// The coding gateway's `POST /api/github` stub, which also answers GitHub's own check-run read.
+pub(crate) struct Stub {
+    pub(crate) base: String,
     state: StubState,
 }
 
 impl Stub {
     async fn start() -> Stub {
         let state = StubState {
+            check_runs: Arc::default(),
             seen: Arc::new(Mutex::new(Vec::new())),
             reply: Arc::new(Mutex::new((StatusCode::OK, json!({"ok": true})))),
         };
         let app = axum::Router::new()
+            .route(
+                "/repos/{owner}/{repo}/commits/{sha}/check-runs",
+                axum::routing::get(check_runs),
+            )
             .fallback(axum::routing::any(answer))
             .with_state(state.clone());
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
@@ -190,26 +203,31 @@ impl Stub {
         }
     }
 
-    fn reply(&self, status: StatusCode, body: Value) {
+    pub(crate) fn check_runs(&self, runs: Vec<Value>) {
+        *self.state.check_runs.lock().expect("stub check runs") = runs;
+    }
+
+    pub(crate) fn reply(&self, status: StatusCode, body: Value) {
         *self.state.reply.lock().expect("stub reply") = (status, body);
     }
 
-    fn seen(&self) -> Vec<Seen> {
+    pub(crate) fn seen(&self) -> Vec<Seen> {
         self.state.seen.lock().expect("stub seen").clone()
     }
 }
 
-struct Fixture {
-    pg: support::Pg,
-    tenant: TenantId,
-    admin: Uuid,
-    reviewer: Uuid,
-    implementer: Uuid,
-    stub: Stub,
+pub(crate) struct Fixture {
+    pub(crate) pg: support::Pg,
+    pub(crate) seeded: support::Seeded,
+    pub(crate) tenant: TenantId,
+    pub(crate) admin: Uuid,
+    pub(crate) reviewer: Uuid,
+    pub(crate) implementer: Uuid,
+    pub(crate) stub: Stub,
 }
 
 impl Fixture {
-    async fn new() -> Fixture {
+    pub(crate) async fn new() -> Fixture {
         let pg = support::Pg::fresh().await;
         let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
         let reviewer = support::reviewer_id(&pg).await;
@@ -220,6 +238,7 @@ impl Fixture {
             pg,
             tenant: alice.tenant,
             admin: alice.user_id,
+            seeded: alice,
             reviewer,
             implementer,
             stub,
@@ -262,7 +281,13 @@ impl Fixture {
             .to_owned()
     }
 
-    async fn record(&self, actor: Uuid, development_project_id: &str, step: &str, evidence: Value) {
+    pub(crate) async fn record(
+        &self,
+        actor: Uuid,
+        development_project_id: &str,
+        step: &str,
+        evidence: Value,
+    ) {
         ok(
             &self.pg,
             self.tenant,
@@ -277,7 +302,12 @@ impl Fixture {
         .await;
     }
 
-    async fn gate(&self, actor: Uuid, action: &str, development_project_id: &str) -> String {
+    pub(crate) async fn gate(
+        &self,
+        actor: Uuid,
+        action: &str,
+        development_project_id: &str,
+    ) -> String {
         let gate = ok(
             &self.pg,
             self.tenant,
@@ -292,7 +322,7 @@ impl Fixture {
             .to_owned()
     }
 
-    async fn decide(&self, actor: Uuid, approval_id: &str) {
+    pub(crate) async fn decide(&self, actor: Uuid, approval_id: &str) {
         ok(
             &self.pg,
             self.tenant,
@@ -329,7 +359,7 @@ impl Fixture {
         .map(|outcome| (outcome.status, outcome.body["output"].clone()))
     }
 
-    async fn merge(
+    pub(crate) async fn merge(
         &self,
         actor: Uuid,
         development_project_id: &str,
@@ -639,7 +669,7 @@ async fn pr_open_refuses_when_the_coding_gateway_is_unconfigured() {
 // ── pr_merge ─────────────────────────────────────────────────────────────────────────────
 
 /// branch → pull_request → green CI on the recorded project.
-async fn ready_to_merge(fx: &Fixture, tag: &str) -> (String, String) {
+pub(crate) async fn ready_to_merge(fx: &Fixture, tag: &str) -> (String, String) {
     let dev = fx.charter(tag, "t0", REPO_SLUG, LANE).await;
     let head = head_sha();
     fx.record(

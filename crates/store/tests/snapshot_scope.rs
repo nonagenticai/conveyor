@@ -11,7 +11,7 @@ use crate::common;
 use conveyor_domain::{ListKind, TenantId};
 use conveyor_store as store;
 use rust_decimal::Decimal;
-use serde_json::Value;
+use serde_json::{Value, json};
 use uuid::Uuid;
 
 struct Fixture {
@@ -1214,5 +1214,102 @@ async fn snapshot_rows_carry_their_portfolio_membership() {
             serde_json::json!(portfolio),
             "{name} names its portfolio: {row}"
         );
+    }
+}
+
+/// The snapshot shows the setting an agent decided under by its gate, role and times, and who made
+/// it only as "a person": no id, name or address. What the record does not say reads `unknown`, and
+/// a setting without an end date says `never`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_snapshot_does_not_name_who_made_an_agents_setting() {
+    let (db, f) = fixture().await;
+    let mut users = Vec::new();
+    for name in [
+        "Settingmaker",
+        "Role agent one",
+        "Role agent two",
+        "Role agent three",
+    ] {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO app_user (oidc_subject, email, display_name)
+             VALUES ($1, $2, $3) RETURNING id",
+        )
+        .bind(format!("dev:{}", name.to_lowercase().replace(' ', "-")))
+        .bind(format!(
+            "{}@dev.invalid",
+            name.to_lowercase().replace(' ', "-")
+        ))
+        .bind(name)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("insert the account");
+        users.push(id);
+    }
+    let maker = users[0];
+    let stored = json!({
+        "gate": "closure", "role": "quality", "set_by": maker, "set_by_person": "yes",
+        "set_at": "2026-12-31T09:00:00.000000Z", "expires": "never",
+    });
+    let mut dated = stored.clone();
+    dated["expires"] = json!("on_date");
+    dated["expires_at"] = json!("2027-01-31T09:00:00.000000Z");
+    for (approver, setting) in [
+        (users[1], Some(stored)),
+        (users[2], Some(dated)),
+        (users[3], None),
+    ] {
+        let mut via = json!({"channel": "mcp", "agent_role": "quality"});
+        if let Some(setting) = setting {
+            via["agent_setting"] = setting;
+        }
+        sqlx::query(
+            "INSERT INTO approval_decision
+                 (tenant_id, approval_id, approver_id, decision, note, decided_by_kind, via)
+             VALUES ($1, $2, $3, 'approve', 'the evidence was read', 'agent', $4)",
+        )
+        .bind(f.tenant.as_uuid())
+        .bind(f.initiative_approval)
+        .bind(approver)
+        .bind(via)
+        .execute(&db.super_pool)
+        .await
+        .expect("insert the decision");
+    }
+
+    let data = snapshot(&db, f.tenant).await;
+    let decisions = &data.work["approval_decisions"];
+    let shown = |approver: Uuid| {
+        decisions
+            .as_array()
+            .expect("the decisions")
+            .iter()
+            .find(|row| row["approver_id"] == json!(approver))
+            .map(|row| row["via"].clone())
+            .expect("the agent's decision")
+    };
+    let without_end = json!({
+        "gate": "closure", "role": "quality", "set_by_person": "yes",
+        "set_at": "2026-12-31T09:00:00.000000Z", "expires": "never",
+    });
+    let mut with_end = without_end.clone();
+    with_end["expires"] = json!("on_date");
+    with_end["expires_at"] = json!("2027-01-31T09:00:00.000000Z");
+    let not_recorded = json!({
+        "gate": "unknown", "role": "unknown", "set_by_person": "unknown", "set_at": "unknown",
+        "expires": "unknown",
+    });
+    for (approver, setting) in [
+        (users[1], without_end),
+        (users[2], with_end),
+        (users[3], not_recorded),
+    ] {
+        assert_eq!(
+            shown(approver),
+            json!({"channel": "mcp", "agent_role": "quality", "agent_setting": setting})
+        );
+    }
+    let text = decisions.to_string().to_lowercase();
+    for trace in [maker.to_string(), "settingmaker".to_owned()] {
+        assert!(!text.contains(&trace), "{trace} is not in the snapshot");
     }
 }

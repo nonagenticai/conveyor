@@ -1701,7 +1701,40 @@ async fn promotion_is_not_an_admin_toggle() {
     .fetch_one(&mut *tx)
     .await
     .expect("insert the review gate");
+    // An approval under a delegation alone is not the platform's review.
+    let approver = support::reviewer_two_id(&fixture.pg).await;
+    sqlx::query(
+        "INSERT INTO approval_decision
+             (tenant_id, approval_id, approver_id, decision, note, decided_by_kind, via)
+         VALUES ($1, $2, $3, 'approve', 'reviewed', 'rule', $4)",
+    )
+    .bind(fixture.tenant_id)
+    .bind(review_id)
+    .bind(approver)
+    .bind(json!({"channel": "web", "delegation_ref": Uuid::now_v7()}))
+    .execute(&mut *tx)
+    .await
+    .expect("insert the delegated decision");
     tx.commit().await.expect("commit");
+    let (status, refused) = fixture
+        .invoke(
+            "tool_authoring.promote",
+            "dev:alice",
+            json!({"toolkit_id": toolkit_id, "development_project_id": development_project_id}),
+        )
+        .await;
+    assert_eq!(status, 403, "a delegation alone: {refused}");
+    assert_eq!(refused["type"], "platform_review_required");
+
+    // A person's approval is.
+    sqlx::query(
+        "UPDATE approval_decision SET decided_by_kind = 'human', via = $2 WHERE approval_id = $1",
+    )
+    .bind(review_id)
+    .bind(json!({"channel": "web"}))
+    .execute(&fixture.pg.super_pool)
+    .await
+    .expect("a person approved the review");
 
     let (status, promoted) = fixture
         .invoke(

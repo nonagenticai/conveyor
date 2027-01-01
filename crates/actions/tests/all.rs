@@ -10,6 +10,8 @@ mod action_resolution;
 mod actions_available;
 #[path = "agent_autonomy.rs"]
 mod agent_autonomy;
+#[path = "agent_autonomy_development.rs"]
+mod agent_autonomy_development;
 #[path = "agent_budget.rs"]
 mod agent_budget;
 #[path = "agent_decides_gate.rs"]

@@ -334,11 +334,18 @@ async fn decided_by_kind_is_derived_from_the_actor_never_from_the_input() {
     assert_eq!(human.2, json!({"channel": "web"}));
     // The channel is DERIVED from the principal, so an agent's decision must not be filed
     // as a web one — this pair is the assertion that the derivation is real (S06 decision 8).
+    let mut via = machine.2.clone();
+    let setting = via
+        .as_object_mut()
+        .and_then(|via| via.remove("agent_setting"))
+        .expect("the setting the decision relied on");
     assert_eq!(
-        machine.2,
+        via,
         json!({"channel": "mcp", "agent_role": "quality"}),
         "the transport, and the role the tenant's setting names"
     );
+    assert_eq!(setting["role"], "quality", "{setting}");
+    assert_eq!(setting["expires"], "never", "{setting}");
     assert_eq!(
         event_count(&pg, seeded.tenant_id, APPROVED, approval_id).await,
         1

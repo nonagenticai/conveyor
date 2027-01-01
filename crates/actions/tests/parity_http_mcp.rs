@@ -3412,16 +3412,24 @@ async fn seed_promotion_fixture(pg: &support::Pg, ctx: &Ctx) -> (Uuid, Uuid) {
     .fetch_one(&mut *tx)
     .await
     .expect("seed the development project");
+    let approver = support::reviewer_id(pg).await;
     sqlx::query(
-        "INSERT INTO approval (tenant_id, project_id, gate, kind, status, required_decisions, meta)
-         VALUES ($1, $2, 'development_projects.review', 'development', 'approved', 1, $3)",
+        "WITH gate AS (
+             INSERT INTO approval
+                 (tenant_id, project_id, gate, kind, status, required_decisions, meta)
+             VALUES ($1, $2, 'development_projects.review', 'development', 'approved', 1, $3)
+             RETURNING id)
+         INSERT INTO approval_decision
+             (tenant_id, approval_id, approver_id, decision, note, decided_by_kind)
+         SELECT $1, id, $4, 'approve', 'reviewed', 'human' FROM gate",
     )
     .bind(ctx.tenant_id)
     .bind(project)
     .bind(json!({"development_project_id": development.to_string()}))
+    .bind(approver)
     .execute(&mut *tx)
     .await
-    .expect("seed the review gate");
+    .expect("seed the review gate a person approved");
     let toolkit: Uuid = sqlx::query_scalar(
         "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, owner, status, meta)
          VALUES ($1, $2, 1, 'Parity tenant toolkit', $3, 'tenant', 'published', $4) RETURNING id",

@@ -633,7 +633,7 @@ async fn fixture() -> Harness {
 }
 
 /// The delivery repository: registered, with a sealed credential and one required check.
-async fn register_repository(pg: &support::Pg, seeded: &support::Seeded) {
+pub(crate) async fn register_repository(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scope");
@@ -1932,6 +1932,57 @@ async fn a_check_that_turns_red_or_moves_after_the_gate_blocks_the_merge() {
         0,
         "a head that moved after the gate never merges"
     );
+}
+
+/// A delivery run merges on an agent's approvals while the tenant's setting gives both gates to
+/// its role. A setting that was withdrawn after the decision ends the run without a merge.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_delivery_run_relies_on_an_agents_approvals_while_the_setting_stands() {
+    use crate::agent_autonomy::{agent_account, change_the_setting, decide_as_agent, role_chosen};
+    let _serial = SERIAL.lock().await;
+    let gates = [
+        "development_projects.review",
+        "development_projects.merge_gate",
+    ];
+    for withdrawn in [None, Some(gates[0]), Some(gates[1])] {
+        let h = fixture().await;
+        let (agent, _) = agent_account(&h.pg, &h.seeded, "role-agent").await;
+        for gate in gates {
+            role_chosen(&h.pg, &h.seeded, gate, "quality").await;
+        }
+        let run = h
+            .start_run(delivery_definition(Some(delivery_grants())))
+            .await;
+        for gate in gates {
+            h.execute(run).await.expect("run.execute");
+            let (status, class) = h.run_row(run).await;
+            assert_eq!(status, "waiting_approval", "{gate}: {class:?}");
+            let (id, _) = h.gate_approval(run, gate).await.expect("the gate");
+            decide_as_agent(
+                &h.pg,
+                &h.seeded,
+                agent,
+                Uuid::parse_str(&id).expect("an approval id"),
+            )
+            .await
+            .unwrap_or_else(|error| panic!("{gate}: {} — {}", error.code, error.detail));
+        }
+        if let Some(gate) = withdrawn {
+            change_the_setting(&h.pg, &h.seeded, gate, "the gate is a person's again").await;
+        }
+        h.execute(run).await.expect("run.execute");
+        let (status, class) = h.run_row(run).await;
+        let (expected, merges) = match withdrawn {
+            None => (("succeeded", None), 1),
+            Some(_) => (("failed", Some("approval_not_granted")), 0),
+        };
+        assert_eq!(
+            (status.as_str(), class.as_deref()),
+            expected,
+            "{withdrawn:?}"
+        );
+        assert_eq!(h.stub.github_ops("pulls_merge"), merges, "{withdrawn:?}");
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
