@@ -1450,19 +1450,21 @@ async fn add_case(
     output(&body)["id"].as_str().expect("case id").to_owned()
 }
 
+/// Delete one case under the approval a destructive action needs.
 async fn delete_case(
+    pg: &support::Pg,
     running: &support::Running,
     anchor: &support::kata::Anchor,
     version_id: Uuid,
     case_id: &str,
 ) {
     let (status, body) = running
-        .invoke(
+        .invoke_gated(
+            pg,
+            anchor.seeded.tenant,
             "eval_cases.delete",
             anchor.token,
             json!({"version_id": version_id, "id": case_id}),
-            None,
-            None,
             None,
         )
         .await;
@@ -1690,7 +1692,7 @@ async fn an_added_or_deleted_case_is_undone_or_needs_a_new_version() {
     let (status, unsplit) = start_run(&running, &anchor, &eval_id, "v2").await;
     assert_eq!(status, 409, "no new run on this version: {unsplit}");
     assert_eq!(unsplit["type"], "eval_not_ready", "{unsplit}");
-    delete_case(&running, &anchor, version_id, &added).await;
+    delete_case(&pg, &running, &anchor, version_id, &added).await;
     let (status, measured) = measure_runs(&running, &anchor, &katas[0], candidate, baseline).await;
     assert_eq!(status, 200, "{measured}");
 
@@ -1701,7 +1703,7 @@ async fn an_added_or_deleted_case_is_undone_or_needs_a_new_version() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("a held-out case");
-    delete_case(&running, &anchor, version_id, &held_out.to_string()).await;
+    delete_case(&pg, &running, &anchor, version_id, &held_out.to_string()).await;
     let (status, refused) = measure_runs(&running, &anchor, &katas[1], candidate, baseline).await;
     assert_eq!(status, 409, "{refused}");
     names_the_way_out(&refused);
