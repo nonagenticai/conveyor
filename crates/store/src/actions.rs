@@ -453,6 +453,8 @@ pub struct AttemptToolCall {
     pub name: String,
     /// Whether the call went through the tool broker, which writes no invocation row of its own.
     pub brokered: bool,
+    /// The registry action the broker sent the call to; `None` for a call that was not brokered.
+    pub handler: Option<String>,
 }
 
 /// The tool calls an agent step's attempt completed (#4594).
@@ -468,15 +470,16 @@ pub async fn attempt_tool_calls(
     idempotency_prefix: &str,
 ) -> Result<Vec<AttemptToolCall>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT action AS name, false AS brokered
+        "SELECT action AS name, false AS brokered, NULL::text AS handler
            FROM action_invocation
           WHERE tenant_id = $1 AND trace_id = $2 AND outcome = 'ok'
             AND starts_with(idempotency_key, $3)
          UNION ALL
-         SELECT tool_key AS name, true AS brokered
-           FROM tool_call
-          WHERE tenant_id = $1 AND run_id = $4 AND run_step_id = $5
-            AND status IN ('ok', 'pending')",
+         SELECT c.tool_key AS name, true AS brokered, t.handler_action AS handler
+           FROM tool_call c
+           LEFT JOIN tool t ON t.tenant_id = c.tenant_id AND t.id = c.tool_id
+          WHERE c.tenant_id = $1 AND c.run_id = $4 AND c.run_step_id = $5
+            AND c.status IN ('ok', 'pending')",
     )
     .bind(tenant.as_uuid())
     .bind(format!("run:{run_id}"))

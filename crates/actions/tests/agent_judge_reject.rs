@@ -10,8 +10,9 @@ use crate::support;
 
 use std::sync::{Arc, Mutex};
 
-use conveyor_actions::process::judge::agent_checker_verdict;
+use conveyor_actions::process::judge::{agent_checker_verdict, attempt_only_read, attempt_wrote};
 use conveyor_domain::procedure::CheckerRule;
+use conveyor_store::actions::AttemptToolCall;
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
 use support::LayaStub;
@@ -540,12 +541,12 @@ fn agent_output(answer: &str, calls: &[(&str, bool)]) -> Value {
     json!({"output": answer, "turns": 2, "tool_calls": calls})
 }
 
-/// The verdict of a step that was accepted only because it had already written says so, names the
+/// The verdict of a step that was accepted only because it may have written says so, names the
 /// `cause`, and carries no score.
 fn assert_withheld(verdict: &Value, cause: &str) {
     let reason = verdict["reason"].as_str().expect("a reason");
     assert!(
-        reason.contains("already wrote something") && reason.contains(cause),
+        reason.contains("may already have written something") && reason.contains(cause),
         "{reason}"
     );
     let withheld = verdict["raw"]["rejection_withheld"]
@@ -591,15 +592,13 @@ fn a_checker_never_reruns_an_agent_step_that_already_wrote() {
             let verdict =
                 agent_checker_verdict(CheckerRule::ToolsAccepted, &agent_output(answer, calls));
             assert!(verdict.accepted, "{calls:?}: {}", verdict.reason);
-            let cause = if answer.trim().is_empty() {
-                "gave no answer"
-            } else {
-                "`cards.get`"
-            };
-            assert_withheld(
-                &json!({"score": verdict.score, "reason": verdict.reason, "raw": verdict.raw}),
-                cause,
-            );
+            let stored =
+                json!({"score": verdict.score, "reason": verdict.reason, "raw": verdict.raw});
+            // A blank answer after a refused last call names both.
+            assert_withheld(&stored, "`cards.get`");
+            if answer.trim().is_empty() {
+                assert_withheld(&stored, "gave no answer");
+            }
         }
     }
     // A write followed by an answer the rule accepts is an ordinary accept.
@@ -615,6 +614,153 @@ fn a_checker_never_reruns_an_agent_step_that_already_wrote() {
         &[("cards.get", false), ("coach.triage", true)],
     );
     assert!(!agent_checker_verdict(CheckerRule::ToolsAccepted, &refused).accepted);
+}
+
+/// #4592 — a rule that had nothing to reject is an ordinary accept after a write: no field.
+#[test]
+fn an_accept_that_withheld_nothing_does_not_carry_the_field() {
+    let calls = &[("coach.triage", false), ("cards.get", true)][..];
+    for (rule, answer) in [
+        (CheckerRule::Always, "triaged"),
+        (CheckerRule::Always, " "),
+        (CheckerRule::NonEmpty, "The card is not readable: 403."),
+    ] {
+        let verdict = agent_checker_verdict(rule, &agent_output(answer, calls));
+        assert!(verdict.accepted, "{rule:?}: {}", verdict.reason);
+        assert_eq!(verdict.score, Some(1.0), "{rule:?}");
+        assert_eq!(verdict.raw.get("rejection_withheld"), None, "{rule:?}");
+    }
+}
+
+/// #4592 — a reject names both causes when the answer is blank and the last call was refused.
+#[test]
+fn a_reject_names_a_blank_answer_and_a_refused_last_call() {
+    let both = agent_output(" ", &[("cards.get", true)]);
+    let verdict = agent_checker_verdict(CheckerRule::ToolsAccepted, &both);
+    assert!(!verdict.accepted);
+    assert!(
+        verdict.reason.contains("gave no answer") && verdict.reason.contains("`cards.get`"),
+        "{}",
+        verdict.reason
+    );
+}
+
+/// #4592 — the model writes the tool name, so a reason quotes it short and without control
+/// characters or backticks.
+#[test]
+fn a_reason_quotes_a_tool_name_safely() {
+    let name = format!("cards`get\n\u{1b}[31m{}", "x".repeat(500));
+    for answer in ["I stopped.", " "] {
+        let verdict = agent_checker_verdict(
+            CheckerRule::ToolsAccepted,
+            &agent_output(answer, &[(name.as_str(), true)]),
+        );
+        assert!(!verdict.accepted);
+        let reason = &verdict.reason;
+        assert!(!reason.contains(char::is_control), "{reason:?}");
+        let quoted: Vec<&str> = reason.split('`').collect();
+        assert_eq!(quoted.len(), 3, "one quoted name: {reason:?}");
+        assert!(quoted[1].starts_with("cards?get??[31mxxx"), "{reason:?}");
+        assert!(quoted[1].ends_with('…'), "{reason:?}");
+        assert_eq!(quoted[1].chars().count(), 81, "{reason:?}");
+    }
+}
+
+fn direct(name: &str) -> AttemptToolCall {
+    AttemptToolCall {
+        name: name.to_owned(),
+        brokered: false,
+        handler: None,
+    }
+}
+
+fn brokered(name: &str, handler: Option<&str>) -> AttemptToolCall {
+    AttemptToolCall {
+        name: name.to_owned(),
+        brokered: true,
+        handler: handler.map(str::to_owned),
+    }
+}
+
+/// #4594 — a brokered call always counts as a write for the checker's accept, whatever it runs.
+#[test]
+fn a_brokered_call_counts_as_a_write_for_the_checker() {
+    assert!(!attempt_wrote(&[]));
+    assert!(!attempt_wrote(&[direct("cards.get")]));
+    assert!(attempt_wrote(&[direct("cards.comment")]));
+    // The tool's key is a read action's name here, and still counts.
+    assert!(attempt_wrote(&[brokered(
+        "cards.get",
+        Some("coding_workspaces.read")
+    )]));
+}
+
+/// #4592 — a brokered call is a read only when its tool runs one action that is.
+#[test]
+fn an_attempt_only_read_when_every_call_is_known_to_read() {
+    let listed = |name: &str| agent_output("done", &[(name, false)]);
+    let quiet = agent_output("done", &[]);
+    let read = brokered("coding.workspaces.read", Some("coding_workspaces.read"));
+
+    assert!(attempt_only_read(&quiet, &[]));
+    assert!(attempt_only_read(
+        &listed("cards.get"),
+        &[direct("cards.get")]
+    ));
+    assert!(attempt_only_read(&quiet, &[read.clone()]));
+    // The output carries the name the model was given for the same call.
+    assert!(attempt_only_read(
+        &listed("coding_workspaces_read"),
+        &[read.clone()]
+    ));
+    // A refused call changed nothing.
+    assert!(attempt_only_read(
+        &agent_output("done", &[("cards.comment", true)]),
+        &[]
+    ));
+
+    for (case, output, calls) in [
+        (
+            "a direct write",
+            quiet.clone(),
+            vec![direct("cards.comment")],
+        ),
+        (
+            "an unknown action",
+            quiet.clone(),
+            vec![direct("vendor.unknown")],
+        ),
+        (
+            "a brokered write next to a brokered read",
+            quiet.clone(),
+            vec![
+                read.clone(),
+                brokered("coding.workspaces.apply", Some("coding_workspaces.apply")),
+            ],
+        ),
+        (
+            "an authored tool, whose effect its author declares",
+            quiet.clone(),
+            vec![brokered("vendor.orders.list", Some("tools.dispatch"))],
+        ),
+        (
+            "the dispatch of an authored tool without its ledger row",
+            quiet.clone(),
+            vec![direct("tools.dispatch")],
+        ),
+        (
+            "a tool whose row is gone",
+            quiet.clone(),
+            vec![brokered("vendor.orders.list", None)],
+        ),
+        (
+            "a brokered call without its ledger row",
+            listed("coding_workspaces_read"),
+            vec![],
+        ),
+    ] {
+        assert!(!attempt_only_read(&output, &calls), "{case}");
+    }
 }
 
 /// @verify=AGCHK.5 — a step whose SOP keeps `non_empty` may report a refusal as its result.
@@ -818,6 +964,17 @@ struct LeftOut {
 impl LeftOut {
     /// `first_pass_fails` puts the write in a pass the step's output does not list.
     async fn run(action: &str, with_sop: bool, on_result: &str, first_pass_fails: bool) -> Self {
+        Self::run_after_brokered(None, action, with_sop, on_result, first_pass_fails).await
+    }
+
+    /// The same, after an earlier pass whose brokered call ran `handler`.
+    async fn run_after_brokered(
+        handler: Option<&str>,
+        action: &str,
+        with_sop: bool,
+        on_result: &str,
+        first_pass_fails: bool,
+    ) -> Self {
         let (pg, running, seeded) = fixture().await;
         let card = board_card_and_lane(&running).await;
         let (router, down) = calling_router(
@@ -846,6 +1003,9 @@ impl LeftOut {
             step["procedure_id"] = json!(publish_sop(&running, inspection).await);
         }
         let run = started_with(&pg, &seeded, &running, step, capability, &card).await;
+        if let Some(handler) = handler {
+            ledger_brokered_call(&pg, &seeded, &run, handler).await;
+        }
         if first_pass_fails {
             let failure = conveyor_actions::process::step::execute_step(
                 &pg.runtime,
@@ -895,13 +1055,25 @@ impl LeftOut {
         .expect("the call count")
     }
 
-    /// The run failed on its first attempt, which wrote once, and says why there is no second.
+    /// The step failed and its second attempt is queued.
+    async fn assert_rerun(&self, case: &str) {
+        assert_eq!(self.status, "failed", "{case}");
+        assert!(!self.error.contains("not rerun"), "{case}: {}", self.error);
+        assert_eq!(
+            live_jobs(&self.pg, &self.seeded, &self.run, 1, 2).await,
+            1,
+            "{case}: the rerun is queued"
+        );
+        let (state, _) = run_status(&self.pg, &self.seeded, &self.run).await;
+        assert_eq!(state, "running", "{case}");
+    }
+
+    /// The run failed on its first attempt, and the record says why there is no second.
     async fn assert_final(&self, case: &str) {
-        assert_eq!(self.successful_calls("cards.comment").await, 1, "{case}");
         assert_eq!(self.status, "failed", "{case}: {}", self.error);
         assert!(
             self.error
-                .contains("not rerun, because it already wrote something"),
+                .contains("not rerun, because it may already have written something"),
             "{case}: {}",
             self.error
         );
@@ -928,10 +1100,10 @@ async fn a_step_that_wrote_and_left_out_a_section_fails_without_a_rerun() {
     for with_sop in [true, false] {
         for on_result in ["retry", "continue"] {
             let case = format!("sop {with_sop}, on_result {on_result}");
-            LeftOut::run("cards.comment", with_sop, on_result, false)
-                .await
-                .assert_final(&case)
-                .await;
+            let left_out = LeftOut::run("cards.comment", with_sop, on_result, false).await;
+            let comments = left_out.successful_calls("cards.comment").await;
+            assert_eq!(comments, 1, "{case}");
+            left_out.assert_final(&case).await;
         }
     }
 }
@@ -955,6 +1127,8 @@ async fn a_section_left_out_after_an_earlier_pass_wrote_fails_without_a_rerun() 
         if with_sop {
             assert_eq!(last_pass[0]["is_error"], json!(true), "{last_pass}");
         }
+        let comments = left_out.successful_calls("cards.comment").await;
+        assert_eq!(comments, 1, "{case}");
         left_out.assert_final(&case).await;
     }
 }
@@ -966,18 +1140,78 @@ async fn a_step_that_wrote_nothing_is_rerun_for_a_section_it_left_out() {
         let case = format!("sop {with_sop}");
         let left_out = LeftOut::run("cards.get", with_sop, "retry", false).await;
         assert_eq!(left_out.successful_calls("cards.get").await, 1, "{case}");
-        assert_eq!(left_out.status, "failed", "{case}");
-        assert!(
-            !left_out.error.contains("already wrote"),
-            "{case}: {}",
-            left_out.error
-        );
-        assert_eq!(
-            live_jobs(&left_out.pg, &left_out.seeded, &left_out.run, 1, 2).await,
-            1,
-            "{case}: the rerun is queued"
-        );
-        let (state, _) = run_status(&left_out.pg, &left_out.seeded, &left_out.run).await;
-        assert_eq!(state, "running", "{case}");
+        left_out.assert_rerun(&case).await;
     }
+}
+
+/// #4592 — a brokered call that is known to only read does not stop the rerun; a brokered write
+/// does, and so does an authored tool, although its author declared it `read`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_brokered_call_stops_the_rerun_unless_it_is_known_to_only_read() {
+    for with_sop in [true, false] {
+        for (handler, rerun) in [
+            ("coding_workspaces.read", true),
+            ("coding_workspaces.apply", false),
+            ("tools.dispatch", false),
+        ] {
+            let case = format!("sop {with_sop}, {handler}");
+            let left_out =
+                LeftOut::run_after_brokered(Some(handler), "cards.get", with_sop, "retry", false)
+                    .await;
+            if rerun {
+                left_out.assert_rerun(&case).await;
+            } else {
+                left_out.assert_final(&case).await;
+            }
+        }
+    }
+}
+
+/// Ledger one successful brokered call, by a tool that runs `handler`, on the run's first attempt.
+/// The tool row declares `read` every time, as an authored tool does when its author names no
+/// effect: the decision must not rest on that column.
+async fn ledger_brokered_call(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: &str,
+    handler: &str,
+) {
+    let toolkit: Uuid = sqlx::query_scalar(
+        "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, owner, status)
+         VALUES ($1, 'vendor', 1, 'Vendor toolkit', 'vendor', 'platform', 'published')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the toolkit");
+    let tool: Uuid = sqlx::query_scalar(
+        "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, effect, timeout_secs,
+                           handler_action, status)
+         VALUES ($1, $2, 'orders.list', '{}'::jsonb, 'read', 30, $3, 'published')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(toolkit)
+    .bind(handler)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the tool");
+    let ledgered = sqlx::query(
+        "INSERT INTO tool_call
+             (tenant_id, run_id, run_step_id, tool_id, tool_key, toolkit_key, toolkit_version,
+              input_hash, status, latency_ms)
+         SELECT tenant_id, run_id, id, $3, 'vendor.orders.list', 'vendor', 1, $4, 'ok', 1
+           FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(run).expect("run id"))
+    .bind(tool)
+    .bind("b".repeat(64))
+    .execute(&pg.super_pool)
+    .await
+    .expect("ledger the brokered call")
+    .rows_affected();
+    assert_eq!(ledgered, 1, "the first attempt's row exists before it runs");
 }

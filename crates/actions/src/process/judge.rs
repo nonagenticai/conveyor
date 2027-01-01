@@ -459,20 +459,81 @@ pub fn attempt_wrote(calls: &[conveyor_store::actions::AttemptToolCall]) -> bool
         .any(|call| call.brokered || !only_reads(&call.name))
 }
 
-/// The accept of a step that is not rejected only because it already wrote something (#4594).
+/// Whether `action` is declared read-only by an entry that stands for one destination.
 ///
-/// `cause` is why it would have been rejected. `raw.rejection_withheld` is on no other verdict, so
-/// these steps can be searched for. There is no score: the step did not pass the rule in full.
+/// `tools.call` and `tools.dispatch` are declared read-only themselves, whatever the tool behind
+/// them does, so neither says anything about the call.
+fn surely_reads(action: &str) -> bool {
+    use crate::spec::HandlerRef;
+    only_reads(action)
+        && crate::registry::registry().get(action).is_some_and(|spec| {
+            !matches!(
+                spec.handler,
+                HandlerRef::Broker | HandlerRef::ToolDestination
+            )
+        })
+}
+
+/// Whether an attempt is known to have only read, over all its passes (#4592).
+///
+/// A compiled toolkit's tool runs one registry action, and its calls are judged by that action. An
+/// authored tool runs through `tools.dispatch` and declares its own effect, `read` when its author
+/// names none, so its calls never count as reads here. A brokered call the output lists without a
+/// ledger row does not either: the broker answers even when that row could not be written.
+pub fn attempt_only_read(
+    output: &Value,
+    calls: &[conveyor_store::actions::AttemptToolCall],
+) -> bool {
+    let recorded = calls.iter().all(|call| {
+        if call.brokered {
+            call.handler.as_deref().is_some_and(surely_reads)
+        } else {
+            surely_reads(&call.name)
+        }
+    });
+    recorded
+        && output_calls(output).iter().all(|call| {
+            let name = call.get("name").and_then(Value::as_str).unwrap_or_default();
+            call.get("is_error").and_then(Value::as_bool) == Some(true)
+                || surely_reads(name)
+                // The model sees a brokered `<toolkit>.<tool>` with underscores for dots.
+                || calls
+                    .iter()
+                    .any(|row| row.brokered && row.name.replace('.', "_") == name)
+        })
+}
+
+/// The accept of a step that is not rejected only because it may already have written (#4594).
+///
+/// `cause` is why it would have been rejected. `raw.rejection_withheld` is on no other checker
+/// verdict, so these steps can be searched for; the stored answer of another kind of judge can
+/// contain anything. There is no score: the step did not pass the rule in full.
 pub fn withheld_rejection(rule: CheckerRule, cause: &str) -> Verdict {
     Verdict {
         accepted: true,
         score: None,
         reason: format!(
-            "accepted only because the step already wrote something; the rejection was withheld: \
-             {cause}"
+            "accepted only because the step may already have written something; the rejection was \
+             withheld: {cause}"
         ),
         raw: json!({"rule": rule.as_str(), "accepted": true, "rejection_withheld": cause}),
     }
+}
+
+/// The longest tool name a reason quotes, in characters.
+const QUOTED_NAME_CHARS: usize = 80;
+
+/// A tool name as a reason may quote it: the model wrote it, so it can hold anything.
+fn quotable(name: &str) -> String {
+    let mut quoted: String = name
+        .chars()
+        .take(QUOTED_NAME_CHARS)
+        .map(|c| if c.is_control() || c == '`' { '?' } else { c })
+        .collect();
+    if name.chars().count() > QUOTED_NAME_CHARS {
+        quoted.push('…');
+    }
+    quoted
 }
 
 /// The checker's verdict on an `agent.run` step (#4594).
@@ -482,7 +543,7 @@ pub fn withheld_rejection(rule: CheckerRule, cause: &str) -> Verdict {
 /// `tools_accepted` also rejects an answer given after the last tool call was refused or failed;
 /// an earlier error the agent recovered from does not count.
 ///
-/// A reject reruns the whole step, so a step that already wrote is never rejected here: its
+/// A reject reruns the whole step, so a step that may have written is never rejected here: its
 /// rerun would repeat the write, or be refused for it and lose the work that did succeed. It is
 /// accepted with [`withheld_rejection`]. The output lists the agent's last pass only, so the
 /// executor also asks [`attempt_wrote`].
@@ -499,13 +560,17 @@ pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
         rule == CheckerRule::ToolsAccepted
             && call.get("is_error").and_then(Value::as_bool) == Some(true)
     });
-    let reason = match stopped_on {
-        _ if blank => "the agent gave no answer".to_owned(),
-        Some(call) => format!(
-            "the agent stopped after its call to `{}` was refused or failed",
-            call.get("name").and_then(Value::as_str).unwrap_or("a tool")
+    let stopped_on = stopped_on
+        .map(|call| quotable(call.get("name").and_then(Value::as_str).unwrap_or("a tool")));
+    let reason = match (blank, stopped_on) {
+        (true, Some(name)) => format!(
+            "the agent gave no answer, and its last call, to `{name}`, was refused or failed"
         ),
-        None => return verdict,
+        (true, None) => "the agent gave no answer".to_owned(),
+        (false, Some(name)) => {
+            format!("the agent stopped after its call to `{name}` was refused or failed")
+        }
+        (false, None) => return verdict,
     };
     if output_wrote(output) {
         return withheld_rejection(rule, &reason);
