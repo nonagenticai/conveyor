@@ -678,6 +678,7 @@ pub async fn imported_report(pool: &PgPool, tenant: TenantId) -> Result<ImportRe
 /// The authorisation and input checks an invocation runs before any work starts, against a
 /// resolved action (compiled or imported). The input is moved out of `request` into the result.
 pub fn precheck(
+    tenant: TenantId,
     action: &ResolvedAction,
     request: &mut InvokeRequest,
 ) -> Result<(Value, Option<Precondition>), ActionError> {
@@ -719,7 +720,7 @@ pub fn precheck(
         }
         precondition = precondition.or(from_body);
     }
-    let field_errors = validate_request(&action.input, &input)?;
+    let field_errors = validate_request(tenant, &action.input, &input)?;
     if !field_errors.is_empty() {
         return Err(ActionError::invalid_input(field_errors));
     }

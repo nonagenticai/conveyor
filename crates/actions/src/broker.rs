@@ -546,7 +546,7 @@ async fn invoke_call(
         }
     }
 
-    let errors = validate_request(&tool.input_schema, &call.input)?;
+    let errors = validate_request(ctx.tenant, &tool.input_schema, &call.input)?;
     if !errors.is_empty() {
         let error = invalid_tool_input(
             format!(

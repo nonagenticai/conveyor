@@ -14,6 +14,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use conveyor_auth::{Role, Session};
+use conveyor_domain::TenantId;
 use conveyor_domain::organisation::SideEffect;
 
 use crate::invoke::{ActionError, HandlerCtx};
@@ -21,7 +22,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::runtime::{Handle, RuntimeFlavor};
-use tokio::sync::{Semaphore, SemaphorePermit};
 
 pub use schemars::Schema;
 
@@ -689,10 +689,16 @@ pub fn validate_input(schema: &Value, value: &Value) -> Vec<FieldError> {
     LARGE.validate_input(schema, value)
 }
 
-/// [`validate_input`] for a request. A large validation without a place in [`LARGE`] is refused
-/// with a `503` that names when to come back; a small one is always answered.
-pub fn validate_request(schema: &Value, value: &Value) -> Result<Vec<FieldError>, ActionError> {
-    LARGE.validate_request(schema, value)
+/// [`validate_input`] for a request of `tenant`. A large validation without a place in [`LARGE`]
+/// is refused with a `503` that names when to come back; a small one is always answered.
+///
+/// The tenant is the one the caller acts in, never one the input names.
+pub fn validate_request(
+    tenant: TenantId,
+    schema: &Value,
+    value: &Value,
+) -> Result<Vec<FieldError>, ActionError> {
+    LARGE.validate_request(tenant, schema, value)
 }
 
 /// The large validations of this process.
@@ -706,8 +712,8 @@ pub struct LargeValidations {
     /// Held by the one that runs. The others wait outside the runtime's workers. A validation
     /// invokes nothing, awaits nothing and takes no other lock, so its holder always ends.
     turn: Mutex<()>,
-    /// One place for each one of a request that runs or waits.
-    places: Semaphore,
+    /// One place for each one of a request that runs or waits, by the tenant that has it.
+    places: Mutex<Vec<TenantId>>,
 }
 
 /// No large validation runs while this is held.
@@ -717,11 +723,22 @@ pub struct Turn<'a> {
     _turn: MutexGuard<'a, ()>,
 }
 
-/// No large validation of a request gets a place while this is held.
+/// The place of one large validation. It is free again when this is dropped, however that one ends.
 #[doc(hidden)]
 #[derive(Debug)]
-pub struct Places<'a> {
-    _places: SemaphorePermit<'a>,
+pub struct Place<'a> {
+    of: &'a LargeValidations,
+    tenant: TenantId,
+}
+
+impl Drop for Place<'_> {
+    fn drop(&mut self) {
+        let mut places = self.of.places();
+        let mine = places.iter().position(|tenant| *tenant == self.tenant);
+        if let Some(mine) = mine {
+            places.swap_remove(mine);
+        }
+    }
 }
 
 impl LargeValidations {
@@ -729,7 +746,7 @@ impl LargeValidations {
     pub const fn idle() -> Self {
         Self {
             turn: Mutex::new(()),
-            places: Semaphore::const_new(MAX_LARGE),
+            places: Mutex::new(Vec::new()),
         }
     }
 
@@ -740,10 +757,25 @@ impl LargeValidations {
         }
     }
 
-    /// Take every place, or `None` when a request has one.
-    pub fn hold_places(&self) -> Option<Places<'_>> {
-        let places = self.places.try_acquire_many(MAX_LARGE as u32);
-        places.ok().map(|places| Places { _places: places })
+    /// Take a place for `tenant`, or `None` when all are taken or the tenant has its share.
+    pub fn hold_place(&self, tenant: TenantId) -> Option<Place<'_>> {
+        let mut places = self.places();
+        let held = places.iter().filter(|holder| **holder == tenant).count();
+        if places.len() >= MAX_LARGE || held >= MAX_LARGE_PER_TENANT {
+            return None;
+        }
+        places.push(tenant);
+        Some(Place { of: self, tenant })
+    }
+
+    /// How many places are taken.
+    pub fn places_taken(&self) -> usize {
+        self.places().len()
+    }
+
+    /// The list is whole between two statements, so a panic elsewhere leaves nothing to repair.
+    fn places(&self) -> MutexGuard<'_, Vec<TenantId>> {
+        self.places.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// [`validate_input`], taking turns here.
@@ -759,6 +791,7 @@ impl LargeValidations {
     /// [`validate_request`], with a place here.
     pub fn validate_request(
         &self,
+        tenant: TenantId,
         schema: &Value,
         value: &Value,
     ) -> Result<Vec<FieldError>, ActionError> {
@@ -767,7 +800,7 @@ impl LargeValidations {
             return Ok(small.errors);
         }
         drop(small);
-        let Ok(_place) = self.places.try_acquire() else {
+        let Some(_place) = self.hold_place(tenant) else {
             let mut error = ActionError::new(
                 503,
                 "validation_busy",
@@ -806,6 +839,11 @@ fn validate_now(schema: &Value, value: &Value) -> Vec<FieldError> {
 const MAX_LARGE: usize = 5;
 
 const _: () = assert!(MAX_LARGE * 2 <= conveyor_store::MAX_CONNECTIONS as usize);
+
+/// The most of them one tenant has, so that it leaves places for the others.
+const MAX_LARGE_PER_TENANT: usize = 2;
+
+const _: () = assert!(MAX_LARGE_PER_TENANT < MAX_LARGE);
 
 /// The most errors one validation reports.
 const MAX_ERRORS: usize = 32;

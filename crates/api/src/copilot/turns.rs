@@ -1774,8 +1774,11 @@ async fn run(
             if let Some(object) = validated.as_object_mut() {
                 object.remove("_version");
             }
-            let errors = match conveyor_actions::validate_request(&spec.input_schema(), &validated)
-            {
+            let errors = match conveyor_actions::validate_request(
+                tenant,
+                &spec.input_schema(),
+                &validated,
+            ) {
                 Ok(errors) => errors,
                 Err(error) => {
                     return End::Failed {

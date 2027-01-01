@@ -264,7 +264,7 @@ the report of an output or a result after `403`, `408`, `5xx` or a lost connecti
 | Answer | When | What to do |
 |---|---|---|
 | `413` | The body is over the limit of its route, or a file is over the cap of its type; the text names the limit. A declared `Content-Length` over the limit is refused before the body is read | Send less |
-| `503` with `Retry-After` | There is no room for the request now (`overloaded`), or no place to check a large input (`validation_busy`) | Send the same request again after that time |
+| `503` with `Retry-After` | There is no room for the request now (`overloaded`), or no place to check a large input for this tenant (`validation_busy`) | Send the same request again after that time |
 | `408` | The body stopped arriving, or arrives too slowly | Send the request again |
 | `422` | A JSON body holds too many values, is nested too deeply, or needs more memory than one request may take | Send less |
 

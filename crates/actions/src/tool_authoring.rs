@@ -1555,7 +1555,8 @@ async fn tool_authoring_test(
                 detail: String::new(),
             });
             if let Some(request) = &input.replay.request {
-                let errors = crate::spec::validate_request(&operation.input_schema, request)?;
+                let errors =
+                    crate::spec::validate_request(ctx.tenant, &operation.input_schema, request)?;
                 checks.push(TestCheck {
                     check: "request_matches_closed_schema".to_owned(),
                     ok: errors.is_empty(),
@@ -1578,7 +1579,7 @@ async fn tool_authoring_test(
                     },
                 });
                 if let (Some(schema), Some(body)) = (&operation.output_schema, &response.body) {
-                    let errors = crate::spec::validate_request(schema, body)?;
+                    let errors = crate::spec::validate_request(ctx.tenant, schema, body)?;
                     checks.push(TestCheck {
                         check: "replay_body_matches_output_schema".to_owned(),
                         ok: errors.is_empty(),

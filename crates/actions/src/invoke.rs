@@ -2080,7 +2080,7 @@ pub async fn precheck(
         precondition = precondition.or(from_body);
     }
 
-    let field_errors = validate_request(&spec.input, &input)?;
+    let field_errors = validate_request(tenant, &spec.input, &input)?;
     if !field_errors.is_empty() {
         if spec.name.starts_with("service_endpoint.") {
             return Err(contract_schema_refusal(field_errors));
@@ -3072,7 +3072,7 @@ async fn invoke_imported(
     // D91 / S4.2: the imported (external) path bypasses `precheck` and carries the same autonomy
     // ceiling gate (the halt gate above is its twin).
     enforce_autonomy_ceiling(pool, tenant, &request, &action).await?;
-    let (input, _precondition) = crate::resolve::precheck(&action, &mut request)?;
+    let (input, _precondition) = crate::resolve::precheck(tenant, &action, &mut request)?;
     request.input = members_of(&input, &RECORDED_MEMBERS);
     let crate::resolve::ResolvedHandler::External(external) = &action.handler else {
         return Err(ActionError::workflow(&action.name));

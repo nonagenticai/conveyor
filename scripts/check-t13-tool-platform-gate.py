@@ -476,7 +476,7 @@ def source_problems() -> list[str]:
         text = read_text(broker)
         for anchor, meaning in (
             (
-                "validate_request(&tool.input_schema, &call.input)?",
+                "validate_request(ctx.tenant, &tool.input_schema, &call.input)?",
                 "schema validation before dispatch",
             ),
             ("require_approval_tx", "destructive approval gate"),

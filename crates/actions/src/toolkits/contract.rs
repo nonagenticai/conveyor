@@ -97,7 +97,7 @@ async fn tools_contract_check(
         ));
     };
 
-    let errors = validate_request(schema, &input.observed)?;
+    let errors = validate_request(ctx.tenant, schema, &input.observed)?;
     if errors.is_empty() {
         return Ok(ContractCheckOut {
             tool: name.to_owned(),
