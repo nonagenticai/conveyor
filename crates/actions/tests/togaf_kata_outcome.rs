@@ -7,6 +7,7 @@
 
 use crate::support;
 
+use crate::agent_autonomy::agent_account;
 use crate::arch;
 
 use serde_json::{Value, json};
@@ -142,12 +143,13 @@ async fn a_kata_deferral_requires_an_approved_project_decision() {
     let f = arch::fixture().await;
     let project = arch::raw_project(&f.pg, f.seeded.tenant_id, "Phase H").await;
     let decision: Uuid = sqlx::query_scalar(
-        "INSERT INTO approval (tenant_id, project_id, gate, kind, status)
-         VALUES ($1, $2, 'kata_deferral', 'kata_deferral', 'approved')
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by)
+         VALUES ($1, $2, 'kata_deferral', 'kata_deferral', 'approved', $3)
          RETURNING id",
     )
     .bind(f.seeded.tenant_id)
     .bind(project)
+    .bind(f.seeded.user_id)
     .fetch_one(&f.pg.super_pool)
     .await
     .expect("insert the deferral decision");
@@ -226,4 +228,73 @@ async fn a_kata_deferral_requires_an_approved_project_decision() {
     .await;
     assert_eq!(status, 409, "{refused}");
     assert_eq!(refused["type"], "conflict", "{refused}");
+}
+
+/// A deferral relies on a decision of the project that a person took, or a machine under the
+/// published delegation it names.
+#[tokio::test]
+async fn a_kata_deferral_relies_on_an_admissible_decision() {
+    let f = arch::fixture().await;
+    let (agent, _) = agent_account(&f.pg, &f.seeded, "role-agent").await;
+    let decided = async |project: Uuid, account: Uuid, kind: &str, via: Value| -> Uuid {
+        let approval: Uuid = sqlx::query_scalar(
+            "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by)
+             VALUES ($1, $2, 'kata_deferral', 'gate', 'approved', $3) RETURNING id",
+        )
+        .bind(f.seeded.tenant_id)
+        .bind(project)
+        .bind(f.seeded.user_id)
+        .fetch_one(&f.pg.super_pool)
+        .await
+        .expect("insert the deferral's approval");
+        sqlx::query(
+            "INSERT INTO approval_decision
+                 (tenant_id, approval_id, approver_id, decision, decided_by_kind, via)
+             VALUES ($1, $2, $3, 'approve', $4, $5)",
+        )
+        .bind(f.seeded.tenant_id)
+        .bind(approval)
+        .bind(account)
+        .bind(kind)
+        .bind(via)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("insert the decision");
+        approval
+    };
+    let defer = async |project: Uuid, approval: Uuid| {
+        let outcome = json!({
+            "kind": "kata",
+            "deferral": {
+                "approval_id": approval,
+                "reason": "the kata starts after Phase H closes",
+            },
+        });
+        review_with_outcome(&f, &project.to_string(), outcome).await
+    };
+
+    let project = arch::raw_project(&f.pg, f.seeded.tenant_id, "Phase H").await;
+    let approval = decided(project, agent, "agent", json!({"channel": "web"})).await;
+    let (status, refused) = defer(project, approval).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        refused["type"], "architecture_kata_deferral_not_approved",
+        "{refused}"
+    );
+
+    let approval = decided(
+        project,
+        f.seeded.user_id,
+        "human",
+        json!({"channel": "web"}),
+    )
+    .await;
+    let (status, review) = defer(project, approval).await;
+    assert_eq!(status, 201, "a person's decision: {review}");
+
+    let project = arch::raw_project(&f.pg, f.seeded.tenant_id, "Phase H, delegated").await;
+    let under = json!({"channel": "web", "delegation_ref": f.delegation});
+    let approval = decided(project, agent, "rule", under).await;
+    let (status, review) = defer(project, approval).await;
+    assert_eq!(status, 201, "under a delegation: {review}");
 }

@@ -622,7 +622,7 @@ pub(crate) async fn judges_a_baseline(pg: &support::Pg, seeded: &support::Seeded
 
 /// Grant the tenant's agents these actions over HTTP, so that what refuses them is the rule under
 /// test and not a missing grant.
-async fn grant_agents(pg: &support::Pg, seeded: &support::Seeded, actions: &[&str]) {
+pub(crate) async fn grant_agents(pg: &support::Pg, seeded: &support::Seeded, actions: &[&str]) {
     let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("scope the grant");
@@ -3432,6 +3432,45 @@ async fn planning_relies_on_an_agents_charter_decision_while_its_setting_stands(
     assert_eq!(status, 201, "the setting stands: {body}");
 }
 
+/// The same where a programme project closes: its charter gate carries the closing while the
+/// decision on it counts.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_programme_close_relies_on_an_agents_charter_decision_while_its_setting_stands() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    role_chosen(&pg, &seeded, "charter", "quality").await;
+    // The project's one charter gate names only the project, and the agent role decides it.
+    let gate: Uuid = sqlx::query_scalar(
+        "UPDATE approval SET status = 'pending', meta = '{}'
+          WHERE project_id = $1::uuid AND gate = 'charter' RETURNING id",
+    )
+    .bind(&project)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("reopen the charter gate");
+    sqlx::query("DELETE FROM approval_decision WHERE approval_id = $1")
+        .bind(gate)
+        .execute(&pg.super_pool)
+        .await
+        .expect("clear the fixture's charter decision");
+    let (status, body) = decide(&running, &agent, gate, None).await;
+    assert_eq!(status, 200, "{body}");
+    let approval = close_approval(&pg, &running, &seeded, &project).await;
+
+    for change in CHANGES_TO_THE_SETTING {
+        change_the_setting(&pg, &seeded, "charter", change).await;
+        let (status, body) = close_with(&running, &project, approval).await;
+        assert_eq!(status, 409, "{change}: {body}");
+        assert_eq!(body["type"], "closure_charter_missing", "{change}: {body}");
+        assert_eq!(project_status(&running, &project).await, "active");
+    }
+    restore_the_setting(&pg, &seeded, "charter").await;
+    let (status, body) = close_with(&running, &project, approval).await;
+    assert_eq!(status, 200, "the setting stands: {body}");
+    assert_eq!(project_status(&running, &project).await, "closed");
+}
+
 /// Where the charter decision no longer counts, a new charter can be asked for; where it does, the
 /// project has its charter.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -3743,6 +3782,122 @@ async fn a_person_waives_a_rule_of_a_governed_gate() {
         }
         waiver_is_recorded(&pg, &running, TOKEN, gate, None, "human").await;
     }
+}
+
+/// The gates of the boards are governed by the same rule.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_person_waives_a_rule_of_a_boards_gate() {
+    let (pg, running, seeded) = fixture().await;
+    grant_agents(&pg, &seeded, &["review.waive"]).await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    let (_, operated) = agent_operated_approver(&pg, &seeded).await;
+    register(&pg, REVIEWER, "service").await;
+    for gate in ["architecture_board", "design_board", "board"] {
+        for login in [agent.as_str(), operated, REVIEWER] {
+            waiver_is_a_persons(&pg, &running, login, gate, None).await;
+        }
+        waiver_is_recorded(&pg, &running, TOKEN, gate, None, "human").await;
+    }
+}
+
+/// Gates that a reader knows by name and that are not governed names, because the name alone
+/// authorises nothing there: the reader takes the approval of its own subject or its own request,
+/// asks for a person's decision, or only reports.
+const READ_FOR_THEIR_OWN_SUBJECT: [&str; 19] = [
+    "authoring.question",
+    "benefit_profile",
+    "campaign.budget",
+    "coach.ask",
+    "coach.escalation",
+    "coach.kata",
+    "contract.approve",
+    "deploy",
+    "eval_climb_plan",
+    "eval_round",
+    "gate.draft_apply",
+    "gate.precheck",
+    "merge",
+    "project_request.clarify",
+    "proposal.approve",
+    "refinement.publish",
+    "review",
+    "tranche.reopen",
+    "tranche.resume",
+];
+
+/// The gate names that the sources of the actions and of the store compare a stored gate with.
+fn gate_names_in_the_sources() -> std::collections::BTreeSet<String> {
+    let pattern = |text: &str| regex::Regex::new(text).expect("a valid pattern");
+    let compared = [
+        pattern(r"\bgate\s*(?:=|<>|!=)\s*'([^']+)'"),
+        pattern(r#"\bgate(?:\.as_str\(\))?\s*(?:==|!=)\s*"([^"]+)""#),
+    ];
+    let listed = pattern(r"\bgate\s+(?:NOT\s+)?IN\s*\(([^)]*)\)");
+    let constant = pattern(r"const\s+([A-Z_]+)\s*:\s*(?:&str|\[&str;\s*\d+\])\s*=\s*([^;]*);");
+    // `X_GATE`, `X_GATES` and `GATE_X` hold names; `GATE_KIND` holds an approval's kind.
+    let holds_names = pattern(r"^(?:GATE_.*|(?:.*_)?GATES?)$");
+    let quoted = pattern(r#"['"]([^'"]+)['"]"#);
+    let a_name = pattern(r"^[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)*$");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut names = std::collections::BTreeSet::new();
+    let mut open = vec![root.join("src"), root.join("../store/src")];
+    while let Some(directory) = open.pop() {
+        for entry in std::fs::read_dir(&directory).expect("read a source directory") {
+            let path = entry.expect("read a directory entry").path();
+            if path.is_dir() {
+                open.push(path);
+                continue;
+            }
+            if path.extension().is_none_or(|extension| extension != "rs") {
+                continue;
+            }
+            let source = std::fs::read_to_string(&path).expect("read a source file");
+            for found in compared.iter().flat_map(|p| p.captures_iter(&source)) {
+                names.insert(found[1].to_owned());
+            }
+            let constants = constant
+                .captures_iter(&source)
+                .filter(|found| holds_names.is_match(&found[1]) && !found[1].ends_with("KIND"));
+            let lists = listed
+                .captures_iter(&source)
+                .map(|found| found[1].to_owned())
+                .chain(constants.map(|found| found[2].to_owned()));
+            for list in lists {
+                for found in quoted.captures_iter(&list) {
+                    names.insert(found[1].to_owned());
+                }
+            }
+        }
+    }
+    names.retain(|name| a_name.is_match(name));
+    names
+}
+
+/// A gate name that the code reads is a governed name, unless the name alone authorises nothing
+/// ([`READ_FOR_THEIR_OWN_SUBJECT`]). A name that is new in the code belongs to one of the two.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_gate_that_is_read_by_name_is_governed() {
+    let (pg, running, seeded) = fixture().await;
+    grant_agents(&pg, &seeded, &["review.waive"]).await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    let names = gate_names_in_the_sources();
+    for known in [
+        "charter",
+        "card_done",
+        "tranches.review",
+        "architecture_board",
+    ] {
+        assert!(names.contains(known), "{known} is found: {names:?}");
+    }
+    let mut open_to_an_agent = Vec::new();
+    for name in &names {
+        let (status, body) = waive(&running, &agent, name, None).await;
+        assert!(status < 500, "{name}: {body}");
+        if matches!(status, 200 | 201) {
+            open_to_an_agent.push(name.as_str());
+        }
+    }
+    assert_eq!(open_to_an_agent, READ_FOR_THEIR_OWN_SUBJECT);
 }
 
 /// The transport counts too: a job or the agent of a run waives no rule of a governed gate, also
