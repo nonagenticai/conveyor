@@ -2062,7 +2062,8 @@ pub async fn record_decision_tx(
     {
         return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });
     }
-    // conveyor#4607: a decision that would not admit the merge must not resolve its gate either.
+    // conveyor#4607: only a person, or the registered agent with its evidence, decides this gate.
+    // Whether the decision admits the merge (who built it, who is the owner) is judged there.
     if gate == protected_approval::GATE {
         protected_decider_tx(&mut *conn, tenant, decision).await?;
     }

@@ -26,8 +26,9 @@
 //!    GitHub's own check runs at the pull request's head sha and nothing else;
 //! 6. the human review gate (`development_projects.review`): the run parks `waiting_approval`;
 //! 7. the human merge gate (`development_projects.merge_gate`): the run parks again;
-//!    A pull request that touches a protected path of the repository's gate set parks a third time
-//!    on the `dev.protected_paths` gate, bound to that pull request and head (#4607);
+//!    A pull request that touches a protected path of the repository's gate set then parks on the
+//!    `dev.protected_paths` gate, bound to that pull request and head, and on a new one each time
+//!    an approval of it does not count (#4607);
 //! 8. `github.pulls_merge`, squashed and pinned to that head sha, then
 //!    `development_projects.record_step` for `merge`. CI is read again at the head just before
 //!    the merge: a red check or a head that moved since the gate refuses the merge;

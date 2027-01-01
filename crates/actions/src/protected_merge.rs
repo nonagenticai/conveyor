@@ -2,7 +2,8 @@
 //!
 //! A repository's gate set names `protected_paths`. A pull request that touches one of them merges
 //! only behind an approved [`PROTECTED_PATHS_GATE`] approval of that exact pull request, head and
-//! base, decided by somebody who neither requested nor built the change nor starts the merge.
+//! base, decided by somebody who neither requested the approval, built the change, started the
+//! delivery run that delivers it, nor merges it.
 //! The approval is an ordinary one: `approvals.request` (or a delivery run) opens it and
 //! `approvals.decide` decides it.
 //!
@@ -45,7 +46,7 @@ use outgoing::{Found, Kind};
 /// The approval gate that admits a merge touching a protected path.
 pub const PROTECTED_PATHS_GATE: &str = store::protected_approval::GATE;
 
-const ACTION: &str = "dev.protected_paths";
+const ACTION: &str = PROTECTED_PATHS_GATE;
 
 /// How many check runs one read of GitHub returns at most.
 const CHECK_RUNS: usize = 100;
@@ -89,7 +90,7 @@ pub(crate) enum Verdict {
     NeedsApproval {
         target: String,
         paths: Vec<String>,
-        /// Why an approval that exists does not count.
+        /// Why an approval that exists does not count, or who alone can give one.
         reason: Option<String>,
     },
 }
