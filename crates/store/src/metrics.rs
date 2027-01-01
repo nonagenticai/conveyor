@@ -141,6 +141,21 @@ pub async fn latest_thresholds_tx(
     Ok(rows)
 }
 
+/// Serialise the writers of one tenant's thresholds until the transaction ends.
+///
+/// The ladder is several rows and its first write decides whether the platform defaults are
+/// installed at all, so a uniqueness rule per level is not enough to keep two writers apart.
+pub(crate) async fn lock_thresholds_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<(), sqlx::Error> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(format!("metric_threshold:{}", tenant.as_uuid()))
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
+}
+
 /// Insert the next version of one level. The version is per (tenant, level); an edit is a new
 /// row, never an update, so a computed level can always name the version it used.
 pub async fn insert_threshold_tx(
@@ -151,6 +166,7 @@ pub async fn insert_threshold_tx(
     note: &str,
     actor: Option<Uuid>,
 ) -> Result<ThresholdRecord, MetricsStoreError> {
+    lock_thresholds_tx(&mut *conn, tenant).await?;
     let sql = "INSERT INTO metric_threshold (tenant_id, level, version, metrics, note, created_by)
                SELECT $1, $2, coalesce(max(version), 0) + 1, $3, $4, $5
                  FROM metric_threshold

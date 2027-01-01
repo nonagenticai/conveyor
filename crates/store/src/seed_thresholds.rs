@@ -80,8 +80,9 @@ pub fn parse_thresholds(document: &str) -> Result<Vec<DefaultThreshold>, SeedErr
 /// Returns the number of rows created.
 ///
 /// Only a tenant without any threshold row gets them: a tenant that configured one level has
-/// its own ladder, and a default must not complete it. The insert names version 1 and yields to
-/// an existing one, so a value the tenant writes at the same moment is never superseded.
+/// its own ladder, and a default must not complete it. The check and the inserts hold the
+/// tenant's threshold lock, so a first write at the same moment is either seen here, and keeps
+/// every default out, or comes after all of them.
 pub async fn seed_thresholds_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -90,6 +91,7 @@ pub async fn seed_thresholds_tx(
     if defaults.is_empty() {
         return Ok(0);
     }
+    crate::metrics::lock_thresholds_tx(&mut *conn, tenant).await?;
     let configured: bool =
         sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM metric_threshold WHERE tenant_id = $1)")
             .bind(tenant.as_uuid())
@@ -98,23 +100,19 @@ pub async fn seed_thresholds_tx(
     if configured {
         return Ok(0);
     }
-    let mut created = 0;
     for default in defaults {
         let metrics = serde_json::to_value(&default.metrics)
             .map_err(|error| SeedError::MetricThresholds(error.to_string()))?;
-        let inserted = sqlx::query(
+        sqlx::query(
             "INSERT INTO metric_threshold (tenant_id, level, version, metrics, note)
-             VALUES ($1, $2, 1, $3, $4)
-             ON CONFLICT (tenant_id, level, version) DO NOTHING",
+             VALUES ($1, $2, 1, $3, $4)",
         )
         .bind(tenant.as_uuid())
         .bind(&default.level)
         .bind(&metrics)
         .bind(format!("platform default: {}", default.source.trim()))
         .execute(&mut *conn)
-        .await?
-        .rows_affected();
-        created += usize::from(inserted > 0);
+        .await?;
     }
-    Ok(created)
+    Ok(defaults.len())
 }
