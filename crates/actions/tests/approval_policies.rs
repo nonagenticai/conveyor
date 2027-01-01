@@ -7,6 +7,7 @@
 //! D77 a tenant with exactly one active human member may record `allowed` on a governance gate,
 //! while every other tenant still refuses it and a historical row authorises nothing there.
 
+use crate::agent_autonomy::{closing_gate, review_author};
 use crate::support;
 
 use conveyor_actions::{InvokeRequest, invoke, registry};
@@ -302,13 +303,15 @@ async fn a_job_decision_on_an_undeclared_gate_is_refused() {
 }
 
 /// SPEC_V2 §5.4 — a tenant may authorise one non-human approver kind for a gate it explicitly
-/// declares non-governance; that row admits the job/agent decision.
+/// declares non-governance; that row admits the job/agent decision. The gate names the published
+/// review it judges, which another account wrote.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_tenant_declared_non_governance_gate_accepts_a_job_decision() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let reviewer = support::reviewer_id(&pg).await;
-    let approval_id = pending(&pg, seeded.tenant, "tranches.review", seeded.user_id).await;
+    let author = review_author(&pg).await;
+    let approval_id = closing_gate(&pg, &seeded, "tranches.review", Some(author)).await;
     set_policy_kind(
         &pg,
         seeded.tenant,
