@@ -19,7 +19,9 @@ use serde_json::{Value, json};
 use support::close::*;
 use uuid::Uuid;
 
-use crate::person_decides::{close_approval, close_with, closure_gate, decision_rows, register};
+use crate::person_decides::{
+    close_approval, close_with, closure_gate, decision_rows, policy_names, register,
+};
 
 /// The roles an agent may judge as.
 const ROLES: [&str; 4] = ["quality", "release", "governance", "operations"];
@@ -67,7 +69,7 @@ async fn agent_account(pg: &support::Pg, seeded: &support::Seeded, name: &str) -
 }
 
 /// Store the tenant's policy row for `gate` naming an agent, with these conditions.
-async fn agent_policy(
+pub(crate) async fn agent_policy(
     pg: &support::Pg,
     seeded: &support::Seeded,
     gate: &str,
@@ -92,7 +94,12 @@ async fn agent_policy(
 }
 
 /// The setting a person of the tenant saved: `gate` is decided by this agent role.
-async fn role_chosen(pg: &support::Pg, seeded: &support::Seeded, gate: &str, role: &str) {
+pub(crate) async fn role_chosen(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    gate: &str,
+    role: &str,
+) {
     agent_policy(
         pg,
         seeded,
@@ -1867,4 +1874,163 @@ async fn a_requester_decides_until_the_end_date_of_the_setting() {
     let (status, body) = decide(&running, TOKEN, approval, None).await;
     assert_eq!(status, 409, "after the end date: {body}");
     still_pending(&pg, approval, "after the end date").await;
+}
+
+/// What can happen to a setting that gave a gate to the quality role, after an agent decided.
+pub(crate) const CHANGES_TO_THE_SETTING: [&str; 4] = [
+    "the gate is a person's again",
+    "the row is gone",
+    "the end date has passed",
+    "the gate was given to another role",
+];
+
+/// Replace the tenant's setting for `gate` by what `change` names ([`CHANGES_TO_THE_SETTING`]).
+pub(crate) async fn change_the_setting(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    gate: &str,
+    change: &str,
+) {
+    no_setting(pg, seeded, gate).await;
+    match change {
+        "the gate is a person's again" => policy_names(pg, seeded, gate, "human").await,
+        "the row is gone" => {}
+        "the end date has passed" => {
+            role_chosen(pg, seeded, gate, "quality").await;
+            let_the_policy_end(pg, seeded, gate).await;
+        }
+        "the gate was given to another role" => role_chosen(pg, seeded, gate, "release").await,
+        other => panic!("no such change: {other}"),
+    }
+}
+
+/// Give `gate` to the quality role, in a row without the traces of an earlier one.
+pub(crate) async fn restore_the_setting(pg: &support::Pg, seeded: &support::Seeded, gate: &str) {
+    no_setting(pg, seeded, gate).await;
+    role_chosen(pg, seeded, gate, "quality").await;
+}
+
+async fn no_setting(pg: &support::Pg, seeded: &support::Seeded, gate: &str) {
+    sqlx::query("DELETE FROM approval_policy WHERE tenant_id = $1 AND action = $2")
+        .bind(seeded.tenant_id)
+        .bind(gate)
+        .execute(&pg.super_pool)
+        .await
+        .expect("remove the setting");
+}
+
+/// Each closing gate that the tenant gave to an agent role is approved and rejected by an agent,
+/// in its own name or as a rule under its delegation. Without the setting neither is accepted.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_closing_gate_given_to_an_agent_role_is_approved_and_rejected_by_it() {
+    let (pg, running, seeded) = fixture().await;
+    let delegation = support::delegation_ref(&running, TOKEN).await;
+    let (agent_id, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    for gate_name in store::approval::CLOSURE_GATES {
+        for given in [false, true] {
+            if given {
+                role_chosen(&pg, &seeded, gate_name, "quality").await;
+            }
+            for (delegated, kind) in [(false, "agent"), (true, "rule")] {
+                for (decision, outcome) in [("approve", "approved"), ("reject", "rejected")] {
+                    let what = format!("{decision} {gate_name} as {kind}, given: {given}");
+                    let gate = gate_for(&pg, &seeded, gate_name, seeded.user_id, None).await;
+                    let mut input = json!({
+                        "approval_id": gate, "decision": decision, "note": "the evidence was read",
+                    });
+                    if delegated {
+                        input["delegation_ref"] = json!(delegation);
+                    }
+                    let (status, body) = running
+                        .invoke("approvals.decide", &agent, input, None, None, None)
+                        .await;
+                    if !given {
+                        assert_eq!(status, 403, "{what}: {body}");
+                        assert_eq!(body["type"], "human_only_gate", "{what}: {body}");
+                        still_pending(&pg, gate, &what).await;
+                        continue;
+                    }
+                    assert_eq!(status, 200, "{what}: {body}");
+                    assert_eq!(gate_status(&pg, gate).await, outcome, "{what}");
+                    let rows = decision_rows(&pg, gate).await;
+                    assert_eq!(rows.len(), 1, "{what}: {rows:?}");
+                    assert_eq!(rows[0]["approver_id"], agent_id.to_string(), "{what}");
+                    assert_eq!(rows[0]["decided_by_kind"], kind, "{what}");
+                    assert_eq!(rows[0]["via"]["agent_role"], "quality", "{what}");
+                }
+            }
+        }
+    }
+}
+
+/// An agent's decision on the closure gate, or on the approval the close names, carries the close
+/// only while the tenant gives that gate to the role the agent judged as.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_close_relies_on_an_agents_decision_while_its_setting_stands() {
+    for (gate_name, refused, code) in [
+        ("closure", 409, "closure_human_decision_required"),
+        ("projects.close", 403, "closure_person_required"),
+    ] {
+        let (pg, running, seeded) = fixture().await;
+        let project = closable_project(&pg, &running, &seeded).await;
+        let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+        role_chosen(&pg, &seeded, gate_name, "quality").await;
+        let (judged, approval) = if gate_name == "closure" {
+            let approval = close_approval(&pg, &running, &seeded, &project).await;
+            (reopen_closure_gate(&pg, &project).await, approval)
+        } else {
+            let (status, body) = running
+                .invoke(
+                    "approvals.request",
+                    TOKEN,
+                    json!({
+                        "gate": "projects.close",
+                        "kind": "action",
+                        "action": "projects.close",
+                        "input": {"id": project},
+                        "evidence_waiver_reason": "the subject is the target",
+                    }),
+                    None,
+                    None,
+                    None,
+                )
+                .await;
+            assert_eq!(status, 200, "ask for the close: {body}");
+            let gate: Uuid = text(output(&body), "id").parse().expect("the gate's id");
+            (gate, gate)
+        };
+        let (status, body) = decide(&running, &agent, judged, None).await;
+        assert_eq!(status, 200, "{gate_name}: {body}");
+        let rows = decision_rows(&pg, judged).await;
+
+        for change in CHANGES_TO_THE_SETTING {
+            change_the_setting(&pg, &seeded, gate_name, change).await;
+            let (status, body) = close_with(&running, &project, approval).await;
+            assert_eq!(status, refused, "{gate_name}, {change}: {body}");
+            assert_eq!(body["type"], code, "{gate_name}, {change}: {body}");
+            assert_eq!(project_status(&running, &project).await, "active");
+            assert_eq!(decision_rows(&pg, judged).await, rows, "the record stays");
+        }
+
+        // A decision that names no role was not taken under the setting.
+        restore_the_setting(&pg, &seeded, gate_name).await;
+        let via = |role: Value| {
+            sqlx::query(
+                "UPDATE approval_decision SET via = COALESCE(via, '{}') || $2
+                  WHERE approval_id = $1",
+            )
+            .bind(judged)
+            .bind(json!({"agent_role": role}))
+            .execute(&pg.super_pool)
+        };
+        via(Value::Null).await.expect("store it without a role");
+        let (status, body) = close_with(&running, &project, approval).await;
+        assert_eq!(status, refused, "{gate_name}, no role: {body}");
+        assert_eq!(body["type"], code, "{gate_name}, no role: {body}");
+
+        via(json!("quality")).await.expect("store the role again");
+        let (status, body) = close_with(&running, &project, approval).await;
+        assert_eq!(status, 200, "{gate_name}, the setting stands: {body}");
+        assert_eq!(project_status(&running, &project).await, "closed");
+    }
 }

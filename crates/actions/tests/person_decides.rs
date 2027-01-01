@@ -150,7 +150,12 @@ async fn decided_by_a_later_agent(pg: &support::Pg, gate: Uuid) {
 
 /// The tenant's policy row for `action` names `approver` as the kind that decides, and nothing
 /// else: for an agent that is not the tenant's setting, which names a role.
-async fn policy_names(pg: &support::Pg, seeded: &support::Seeded, action: &str, approver: &str) {
+pub(crate) async fn policy_names(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    action: &str,
+    approver: &str,
+) {
     policy_row(pg, seeded, action, approver, &json!({})).await;
 }
 
@@ -491,6 +496,7 @@ async fn a_person_closes_whatever_kind_the_policy_names() {
         assert_eq!(status, 200, "policy {policy}: {body}");
     }
     // Nor does the tenant's setting: it lets an agent role decide too.
+    let (pg, running, seeded) = fixture().await;
     for action in ["closure", "projects.close"] {
         role_given(&pg, &seeded, action).await;
     }
@@ -530,6 +536,8 @@ async fn a_waived_approval_does_not_let_a_machine_close() {
     };
 
     grant_agents(&pg, &seeded, &["projects.close"]).await;
+    // The closure itself is given to an agent role: that is who decides, not who needs no approval.
+    role_given(&pg, &seeded, "closure").await;
     register(&pg, TOKEN, "agent").await;
     let (status, body) = attempt().await;
     assert_eq!(status, 403, "{body}");

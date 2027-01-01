@@ -8,6 +8,10 @@
 //! it, emits a `spine.changed` event, and refuses every other state or missing gate without
 //! writing.
 
+use crate::agent_autonomy::{
+    CHANGES_TO_THE_SETTING, change_the_setting, restore_the_setting, role_chosen,
+};
+use crate::person_decides::register;
 use crate::support;
 
 use conveyor_actions::spine::{TRANCHE_REOPEN_GATE, TRANCHE_RESUME_GATE};
@@ -2142,4 +2146,117 @@ async fn a_review_no_person_decided_authorises_no_successor() {
     let (status, body) = authorise().await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(tranche_row(&pg, tenant, next).await["state"], "authorised");
+}
+
+/// conveyor#4717: a tenant may give the tranche review to an agent role. The review, and the
+/// repair of a missing authorisation, rely on the agent's decision while that setting stands.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_review_by_an_agent_role_counts_while_its_setting_stands() {
+    let (pg, running, seeded, programme, delegation) = review_fixture().await;
+    let tenant = seeded.tenant_id;
+    let genesis = tranche(&pg, tenant, programme, 0, "planned").await;
+    let next = tranche(&pg, tenant, programme, 1, "planned").await;
+    let input = review_input(
+        &pg,
+        &running,
+        &seeded,
+        programme,
+        genesis,
+        &delegation,
+        "continue",
+    )
+    .await;
+    role_chosen(&pg, &seeded, "tranches.review", "quality").await;
+    register(&pg, support::REVIEWER, "agent").await;
+    let gate = support::review_gate(&running, "dev:alice", &input).await;
+
+    for change in CHANGES_TO_THE_SETTING {
+        change_the_setting(&pg, &seeded, "tranches.review", change).await;
+        let (status, body) = review_under(&running, &input, gate).await;
+        assert_eq!(status, 403, "{change}: {body}");
+        assert_eq!(body["type"], "closure_person_required", "{change}: {body}");
+        assert_eq!(
+            reviews(&pg, tenant, genesis).await,
+            Vec::<Value>::new(),
+            "{change}"
+        );
+        assert_eq!(tranche_row(&pg, tenant, next).await["state"], "planned");
+    }
+
+    restore_the_setting(&pg, &seeded, "tranches.review").await;
+    let (status, body) = review_under(&running, &input, gate).await;
+    assert_eq!(status, 200, "the setting stands: {body}");
+    assert_eq!(tranche_row(&pg, tenant, next).await["state"], "authorised");
+    let review = reviews(&pg, tenant, genesis).await[0]["id"].clone();
+
+    // The authorisation is missing again: its repair follows the same rule.
+    reopen(&pg, &seeded, next, "planned").await;
+    let authorise = || {
+        running.invoke(
+            "tranches.authorise",
+            "dev:alice",
+            json!({"review_id": review}),
+            None,
+            None,
+            None,
+        )
+    };
+    for change in CHANGES_TO_THE_SETTING {
+        change_the_setting(&pg, &seeded, "tranches.review", change).await;
+        let (status, body) = authorise().await;
+        assert_eq!(status, 409, "{change}: {body}");
+        assert!(
+            body.to_string().contains("no person decided"),
+            "{change}: {body}"
+        );
+        assert_eq!(tranche_row(&pg, tenant, next).await["state"], "planned");
+    }
+    restore_the_setting(&pg, &seeded, "tranches.review").await;
+    let (status, body) = authorise().await;
+    assert_eq!(status, 200, "the setting stands: {body}");
+    assert_eq!(tranche_row(&pg, tenant, next).await["state"], "authorised");
+}
+
+/// conveyor#4717: authorising a tranche by reopening it stays a person's, also when a policy row
+/// names an agent role for that gate and the stored decision names the same role.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn no_setting_gives_the_authorisation_of_a_tranche_to_an_agent_role() {
+    let (pg, seeded) = fixture().await;
+    let programme = programme(&pg, seeded.tenant_id).await;
+    let genesis = tranche(&pg, seeded.tenant_id, programme, 0, "planned").await;
+    let delegation = decision_document(&pg, seeded.tenant_id, seeded.user_id, true).await;
+    role_chosen(&pg, &seeded, TRANCHE_REOPEN_GATE, "quality").await;
+    let gate = rule_gate(
+        &pg,
+        seeded.tenant_id,
+        &genesis.to_string(),
+        Some(&delegation.to_string()),
+    )
+    .await;
+    sqlx::query("UPDATE approval_decision SET via = via || $2 WHERE approval_id = $1")
+        .bind(gate)
+        .bind(json!({"agent_role": "quality"}))
+        .execute(&pg.super_pool)
+        .await
+        .expect("the decision names a role");
+    register(&pg, support::REVIEWER, "agent").await;
+
+    let before = tranche_row(&pg, seeded.tenant_id, genesis).await;
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        reopen_request(
+            seeded.user_id,
+            genesis,
+            gate,
+            Some("authorised"),
+            "an agent role authorises the tranche",
+            None,
+        ),
+    )
+    .await
+    .expect_err("an agent role does not authorise a tranche");
+    assert_approval_missing(&error);
+    assert_eq!(tranche_row(&pg, seeded.tenant_id, genesis).await, before);
 }
