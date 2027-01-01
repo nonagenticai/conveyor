@@ -796,7 +796,8 @@ async fn the_same_requester_cannot_decide_through_another_recorded_role() {
 
 /// A publication carries the same choice: a person gives it to an agent role through
 /// `approval_policies.set`, the agent's approval then publishes, and an approval of an agent no
-/// longer publishes once the person takes the gate back or the setting reaches its end date.
+/// longer publishes once the person takes the gate back or gives it to another role, or the
+/// setting reaches its end date.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_publication_given_to_an_agent_role_is_published_on_its_decision() {
     let (pg, running, seeded) = fixture().await;
@@ -805,6 +806,7 @@ async fn a_publication_given_to_an_agent_role_is_published_on_its_decision() {
     for (key, then, expected) in [
         ("agent-publish", "nothing", 200),
         ("agent-publish-given-back", "given back", 403),
+        ("agent-publish-another-role", "another role", 403),
         ("agent-publish-ended", "ended", 403),
     ] {
         let (status, body) = ask_for_the_setting(&running, "procedures.publish").await;
@@ -829,6 +831,9 @@ async fn a_publication_given_to_an_agent_role_is_published_on_its_decision() {
                 )
                 .await;
             assert_eq!(status, 200, "{body}");
+        }
+        if then == "another role" {
+            role_chosen(&pg, &seeded, "procedures.publish", "operations").await;
         }
         if then == "ended" {
             let_the_policy_end(&pg, &seeded, "procedures.publish").await;
