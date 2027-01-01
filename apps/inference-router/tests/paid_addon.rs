@@ -2234,6 +2234,10 @@ enum Fails {
     AnswersNonsense,
     /// It answers with this error status.
     Status(u16),
+    /// It answers with this error status and this body.
+    Says(u16, &'static str),
+    /// It answers a stream with these events and closes it.
+    Streams(&'static str),
     /// Nothing listens: the call never went out.
     Unreachable,
 }
@@ -2266,6 +2270,15 @@ async fn start_failing_provider(fails: Fails) -> Stub {
             }
             Fails::AnswersNonsense => "not json".into_response(),
             Fails::Status(status) => refusal(status),
+            Fails::Says(status, body) => (
+                StatusCode::from_u16(status).expect("status"),
+                [("content-type", "application/json")],
+                body,
+            )
+                .into_response(),
+            Fails::Streams(events) => {
+                ([("content-type", "text/event-stream")], events).into_response()
+            }
             Fails::Unreachable => unreachable!("not started"),
         }
     };
@@ -2314,6 +2327,109 @@ charged_status! {
     a_paid_503_is_booked_at_an_estimate: 503,
     a_paid_504_is_booked_at_an_estimate: 504,
     a_paid_524_is_booked_at_an_estimate: 524,
+}
+
+/// Anthropic sends this type with status 529, and says that it can come with a 503
+/// (<https://platform.claude.com/docs/en/api/errors>).
+const ANTHROPIC_OVERLOADED: &str =
+    r#"{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#;
+/// OpenAI sends this type and code with status 503
+/// (<https://developers.openai.com/api/docs/guides/error-codes>).
+const OPENAI_OVERLOADED: &str = r#"{"error":{"message":"busy","type":"service_unavailable_error","code":"server_is_overloaded"}}"#;
+/// The words alone are no signal: a gateway can say them after the model worked.
+const SAYS_SO_IN_WORDS: &str =
+    r#"{"error":{"message":"overloaded_error: server_is_overloaded","type":"server_error"}}"#;
+
+/// A provider that says in its protocol that it is overloaded is not paid, so nothing is booked.
+/// The same status without that signal stays at the estimate.
+#[tokio::test]
+async fn a_paid_call_to_an_overloaded_provider_is_booked_at_zero() {
+    check_failures(&[
+        (Fails::Status(529), false),
+        (Fails::Says(503, OPENAI_OVERLOADED), false),
+        (Fails::Says(503, ANTHROPIC_OVERLOADED), false),
+        (Fails::Says(503, SAYS_SO_IN_WORDS), true),
+        (Fails::Says(502, "<html>overloaded</html>"), true),
+    ])
+    .await;
+}
+
+/// The ledger row of a paid call names the overload. In a stream that holds until the first
+/// output; from then on what is known is booked. The row of a shared call stays as it was.
+#[tokio::test]
+async fn the_ledger_row_of_a_paid_call_shows_that_its_provider_was_overloaded() {
+    const AT_ONCE: &str = concat!(
+        r#"data: {"error":{"message":"busy","code":"server_is_overloaded"}}"#,
+        "\n\n"
+    );
+    const AFTER_THE_ROLE: &str = concat!(
+        r#"data: {"id":"s","choices":[{"index":0,"delta":{"role":"assistant","content":""}}]}"#,
+        "\n\n",
+        r#"data: {"error":{"message":"busy","code":"server_is_overloaded"}}"#,
+        "\n\n"
+    );
+    const AFTER_OUTPUT: &str = concat!(
+        r#"data: {"id":"s","choices":[{"index":0,"delta":{"role":"assistant","content":"12345678"}}]}"#,
+        "\n\n",
+        r#"data: {"error":{"message":"busy","code":"server_is_overloaded"}}"#,
+        "\n\n"
+    );
+    const NO_SIGNAL: &str = concat!(
+        r#"data: {"id":"s","choices":[{"index":0,"delta":{"role":"assistant","content":""}}]}"#,
+        "\n\n",
+        r#"data: {"error":{"message":"overloaded","code":503}}"#,
+        "\n\n"
+    );
+
+    let db = migrated().await;
+    let licences = two_licences().await;
+    let none = figures("0", "0", false);
+    let prompt = figures("10", "0", true);
+    let begun = figures("10", "2", true);
+    for (fails, stream, booked, status) in [
+        (Fails::Status(529), false, &none, "529"),
+        (Fails::Status(529), true, &none, "529"),
+        (Fails::Status(503), false, &prompt, "503"),
+        (Fails::Streams(AT_ONCE), true, &none, "529"),
+        (Fails::Streams(AFTER_THE_ROLE), true, &none, "529"),
+        (Fails::Streams(AFTER_OUTPUT), true, &begun, "error"),
+        (Fails::Streams(NO_SIGNAL), true, &prompt, "error"),
+    ] {
+        for settings in [vec![REQUIRED], vec![]] {
+            let case = format!("{fails:?} stream={stream} settings={settings:?}");
+            sqlx::query("DELETE FROM inference_call")
+                .execute(&db.pool)
+                .await
+                .expect("an empty ledger");
+            let mut fleet = Fleet::start().await;
+            fleet.large = start_failing_provider(fails).await;
+            fleet.pool = Some(db.pool.clone());
+            let cost = Arc::new(CostWire::default());
+            let gate = Arc::new(RecordingGate::new());
+            let state = fleet.state_with(licences, gate, cost.clone(), &settings);
+            let response = call_large(&state, stream).await;
+            let _ = axum::body::to_bytes(response.into_body(), 1 << 20).await;
+            assert!(
+                state.stream_tasks().wait_idle(Duration::from_secs(5)).await,
+                "{case}"
+            );
+            let rows: Vec<Value> = sqlx::query_scalar("SELECT to_jsonb(t) FROM inference_call t")
+                .fetch_all(&db.pool)
+                .await
+                .expect("rows");
+            assert_eq!(rows.len(), 1, "{case}");
+            if settings.is_empty() {
+                assert_ne!(rows[0]["status"], "529", "{case}");
+                let events = cost.take();
+                assert_eq!(events.len(), 1, "{case}");
+                assert_eq!(events[0]["input_tokens"], "0", "{case}");
+                assert_eq!(events[0]["output_tokens"], "0", "{case}");
+            } else {
+                assert_eq!(&only_paid_event(&cost, &case), booked, "{case}");
+                assert_eq!(rows[0]["status"], status, "{case}");
+            }
+        }
+    }
 }
 
 /// Make a paid and a shared call, streamed and not, to a provider that fails each of these ways.
@@ -2700,6 +2816,14 @@ async fn a_paid_reserve_without_an_attempt_is_given_back_once() {
             assert_eq!(event["input_tokens"], "0", "{case}");
             assert_eq!(event["output_tokens"], "0", "{case}");
             assert_eq!(event["cost_usd"], "0.00000000", "{case}");
+            // A call that the router stopped has a ledger row, so it stays a request.
+            let extra: Value = serde_json::from_str(&event["usage_extra"]).expect("json");
+            let marker = if ends == "router stops" {
+                Value::Null
+            } else {
+                json!(1)
+            };
+            assert_eq!(extra["hold_release"], marker, "{case}");
         }
     }
 }
@@ -3159,8 +3283,68 @@ async fn an_anthropic_call_that_times_out_is_booked_at_an_estimate() {
 }
 
 #[tokio::test]
-async fn an_anthropic_overload_is_booked_at_an_estimate() {
-    check_anthropic(Fails::Status(529), figures("10", "0", true)).await;
+async fn an_anthropic_overload_is_booked_at_zero() {
+    // The error event is the one of <https://platform.claude.com/docs/en/build-with-claude/streaming>.
+    for fails in [
+        Fails::Status(529),
+        Fails::Says(503, ANTHROPIC_OVERLOADED),
+        Fails::Streams(concat!(
+            "event: error\n",
+            r#"data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#,
+            "\n\n"
+        )),
+        Fails::Streams(concat!(
+            r#"data: {"type":"message_start","message":{"id":"m","usage":{"input_tokens":7}}}"#,
+            "\n\n",
+            r#"data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#,
+            "\n\n"
+        )),
+    ] {
+        check_anthropic(fails, figures("0", "0", false)).await;
+    }
+}
+
+/// Once the model began to answer, also with thinking that the router does not relay, an error
+/// event is booked at what is known. An error that is not an overload is, from the start.
+#[tokio::test]
+async fn an_anthropic_stream_that_breaks_after_it_began_is_booked_at_an_estimate() {
+    for (events, output) in [
+        (
+            concat!(
+                r#"data: {"type":"message_start","message":{"id":"m","usage":{"input_tokens":7}}}"#,
+                "\n\n",
+                r#"data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":""}}"#,
+                "\n\n",
+                r#"data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#,
+                "\n\n"
+            ),
+            "0",
+        ),
+        (
+            concat!(
+                r#"data: {"type":"message_start","message":{"id":"m","usage":{"input_tokens":7}}}"#,
+                "\n\n",
+                r#"data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}"#,
+                "\n\n",
+                r#"data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"12345678"}}"#,
+                "\n\n",
+                r#"data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#,
+                "\n\n"
+            ),
+            "2",
+        ),
+        (
+            concat!(
+                r#"data: {"type":"message_start","message":{"id":"m","usage":{"input_tokens":7}}}"#,
+                "\n\n",
+                r#"data: {"type":"error","error":{"type":"api_error","message":"overloaded_error"}}"#,
+                "\n\n"
+            ),
+            "0",
+        ),
+    ] {
+        check_anthropic(Fails::Streams(events), figures("10", output, true)).await;
+    }
 }
 
 #[tokio::test]
@@ -3177,7 +3361,11 @@ async fn an_unreachable_anthropic_provider_is_booked_at_zero() {
 /// when the connection was refused or the provider turned it down.
 async fn check_anthropic(fails: Fails, expected: (String, String, bool)) {
     let licences = two_licences().await;
+    let streams = matches!(fails, Fails::Streams(_));
     for stream in [false, true] {
+        if streams && !stream {
+            continue;
+        }
         let case = format!("{fails:?} stream={stream}");
         let mut fleet = Fleet::start().await;
         fleet.large = start_failing_provider(fails).await;
@@ -3202,7 +3390,16 @@ async fn check_anthropic(fails: Fails, expected: (String, String, bool)) {
         }]);
         assert!(matches!(outcome, ReloadOutcome::Applied { .. }), "{case}");
         let response = call_large(&state, stream).await;
-        assert!(!response.status().is_success(), "{case}");
+        let status = response.status();
+        assert!(streams || !status.is_success(), "{case}");
+        let bytes = axum::body::to_bytes(response.into_body(), 1 << 20).await;
+        let text = String::from_utf8_lossy(&bytes.expect("body")).into_owned();
+        // An answer that broke must not look like a whole one.
+        assert!(!text.contains("[DONE]"), "{case}: {text}");
+        assert!(
+            !status.is_success() || text.contains("\"error\""),
+            "{case}: {text}"
+        );
         assert!(
             state.stream_tasks().wait_idle(Duration::from_secs(5)).await,
             "{case}"
