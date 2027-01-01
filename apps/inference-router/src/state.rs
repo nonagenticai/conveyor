@@ -133,6 +133,7 @@ pub struct AppState {
     deps: Arc<AppDeps>,
     admin: Arc<AdminVerifier>,
     stream_tasks: InflightTracker,
+    paid_calls: crate::paid_calls::PaidCalls,
 }
 
 impl AppState {
@@ -177,6 +178,7 @@ impl AppState {
             deps: Arc::new(deps),
             admin,
             stream_tasks: InflightTracker::new(),
+            paid_calls: crate::paid_calls::PaidCalls::default(),
         }
     }
 
@@ -259,6 +261,11 @@ impl AppState {
     /// graceful shutdown.
     pub fn stream_tasks(&self) -> InflightTracker {
         self.stream_tasks.clone()
+    }
+
+    /// The bounds on paid calls that outlive their caller or the router.
+    pub fn paid_calls(&self) -> &crate::paid_calls::PaidCalls {
+        &self.paid_calls
     }
 
     /// The `/api/admin/*` verifier. Every admin handler calls it before doing anything else.
