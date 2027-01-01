@@ -215,11 +215,11 @@ expected = hashlib.sha256(
 ).hexdigest()
 lock = json.loads((root / "served-spec.lock.json").read_text())["operations"]
 if lock.get("GET /api/actions") != expected:
-    print("batch_a_fold: served-spec.lock GET /api/actions does not hold the 1,549-action hash", file=sys.stderr)
+    print("batch_a_fold: served-spec.lock GET /api/actions does not hold the 1,551-action hash", file=sys.stderr)
     sys.exit(1)
 claims = json.loads((root / "docs/evidence/claims.json").read_text())
-if len(claims.get("rows", [])) != 4001:
-    print(f"batch_a_fold: claims ledger has {len(claims.get('rows', []))} rows, expected 4001", file=sys.stderr)
+if len(claims.get("rows", [])) != 4003:
+    print(f"batch_a_fold: claims ledger has {len(claims.get('rows', []))} rows, expected 4003", file=sys.stderr)
     sys.exit(1)
 rows = {row["id"]: row for row in claims["rows"]}
 for action in ("authoring.promote_source", "tenant_services.slot_sync_list",
