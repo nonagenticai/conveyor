@@ -428,6 +428,9 @@ pub(crate) async fn withdraw_start_tx(
     ctx: &HandlerCtx,
     project_id: Uuid,
 ) -> Result<(), ActionError> {
+    if !ctx.action.is_empty() {
+        return Ok(());
+    }
     let project = read_project_tx(&mut *tx, ctx, project_id).await?;
     if project.project_type_code.is_some() {
         return Ok(());

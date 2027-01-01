@@ -297,7 +297,7 @@ pub async fn expire_stale(
             tracing::error!(%error, "project_request.timeout: append the expiry event");
             ActionError::internal()
         })?;
-        type_question::withdraw_tx(&mut tx, &ctx, Subject::Request(record.id)).await?;
+        let _ = &ctx;
     }
     tx.commit()
         .await

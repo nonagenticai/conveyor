@@ -2033,3 +2033,42 @@ async fn an_answer_waits_for_its_subject_without_holding_the_question() {
     }
     trial.running.shutdown().await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn red_declined() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    support::publish_start_process(&trial.running, ALICE).await;
+    sqlx::query("DELETE FROM decision_policy WHERE kind = 'coach.remedy'")
+        .execute(&trial.pg.super_pool)
+        .await
+        .expect("the coach takes the remedy of its table");
+    trial.a_withdrawn_start(Withdrawal::Decline).await;
+    trial.running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn red_cancelled() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    support::publish_start_process(&trial.running, ALICE).await;
+    sqlx::query("DELETE FROM decision_policy WHERE kind = 'coach.remedy'")
+        .execute(&trial.pg.super_pool)
+        .await
+        .expect("the coach takes the remedy of its table");
+    trial.a_withdrawn_start(Withdrawal::Cancel).await;
+    trial.running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn red_paused() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    support::publish_start_process(&trial.running, ALICE).await;
+    sqlx::query("DELETE FROM decision_policy WHERE kind = 'coach.remedy'")
+        .execute(&trial.pg.super_pool)
+        .await
+        .expect("the coach takes the remedy of its table");
+    trial.a_withdrawn_start(Withdrawal::Pause).await;
+    trial.running.shutdown().await;
+}
