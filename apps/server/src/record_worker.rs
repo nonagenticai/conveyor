@@ -87,7 +87,7 @@ fn validate_docs_dir(dir: &Path) -> Result<PathBuf, String> {
 /// `root` must be a checkout of this repository: `scripts/publish-record.py`,
 /// `scripts/generate-standards.py`, `seed/output-standard.json` and
 /// `docs/evidence/conformance-gap-register.json` are read from it. `database_url` is passed to
-/// `conveyor snapshot` as `--database-url`; `None` falls back to the process environment.
+/// `conveyor snapshot` as its `DATABASE_URL`; `None` falls back to the process environment.
 pub fn generator(
     root: PathBuf,
     database_url: Option<String>,
@@ -132,6 +132,34 @@ fn snapshot(
 ) -> Result<(), String> {
     let exe = std::env::current_exe()
         .map_err(|error| format!("the conveyor binary cannot be located: {error}"))?;
+    run_snapshot(&exe, root, database_url, slug, work)
+}
+
+/// Run `conveyor snapshot` from the binary at `exe` and wait for it.
+pub fn run_snapshot(
+    exe: &Path,
+    root: &Path,
+    database_url: Option<&str>,
+    slug: &str,
+    work: &Path,
+) -> Result<(), String> {
+    run(
+        snapshot_command(exe, root, database_url, slug, work),
+        "conveyor snapshot",
+    )
+}
+
+/// The `conveyor snapshot` child of one pass.
+///
+/// Connection settings go through the child's environment, never through its arguments (#4732).
+/// Do not log this command with `{:?}`: that output contains the environment set here.
+pub fn snapshot_command(
+    exe: &Path,
+    root: &Path,
+    database_url: Option<&str>,
+    slug: &str,
+    work: &Path,
+) -> Command {
     let mut command = Command::new(exe);
     // `register::read_gaps` reads `docs/evidence/…` relative to the working directory.
     command.current_dir(root);
@@ -139,7 +167,7 @@ fn snapshot(
     command.arg(work.join("data"));
     command.arg("--outputs-dir").arg(work.join("docs"));
     if let Some(url) = database_url {
-        command.arg("--database-url").arg(url);
+        command.env("DATABASE_URL", url);
     }
     // The file inputs: the rework register is optional by flag (its absence publishes no rework
     // section). The committed issue registry was retired (conveyor#4369): the snapshot publishes
@@ -157,7 +185,7 @@ fn snapshot(
     {
         command.arg("--build-time").arg(build_time);
     }
-    run(command, "conveyor snapshot")
+    command
 }
 
 /// Step 2: derive and stamp the record from the fresh rows and the shipped pages
@@ -386,8 +414,47 @@ mod tests {
 
     use super::{
         DEFAULT_RECORD_DOCS_DIR, docs_dir_from, parse_record, publish_record_args, rendered_pages,
-        validate_docs_dir,
+        snapshot_command, validate_docs_dir,
     };
+
+    /// CHILDENV.1 and the first half of CHILDENV.3 (#4732): the address is in the child's
+    /// environment and in no argument; without one the inherited environment is left alone.
+    #[test]
+    fn the_configured_address_is_in_the_environment_and_in_no_argument() {
+        const PASSWORD: &str = "made-up-pass";
+        let address = format!("postgres://someone:{PASSWORD}@db.example:5432/records");
+        let command = |url| {
+            snapshot_command(
+                Path::new("/bin/conveyor"),
+                Path::new("/repo"),
+                url,
+                "acme",
+                Path::new("/tmp/work"),
+            )
+        };
+
+        let configured = command(Some(address.as_str()));
+        for arg in configured.get_args() {
+            let arg = arg.to_string_lossy();
+            assert!(!arg.contains(PASSWORD), "an argument holds the password");
+            assert!(!arg.contains("db.example"), "an argument holds the address");
+        }
+        assert!(
+            configured
+                .get_envs()
+                .any(|(name, value)| name == "DATABASE_URL"
+                    && value.is_some_and(|value| value == address.as_str())),
+            "the child's environment carries the address"
+        );
+
+        let inherited = command(None);
+        assert_eq!(
+            inherited.get_envs().count(),
+            0,
+            "without a configured address the inherited environment is unchanged"
+        );
+        assert!(!inherited.get_args().any(|arg| arg == "--database-url"));
+    }
 
     /// The rows come from the private snapshot; the pages from the shipped pack (#1479), and
     /// the record's own artefact pages render into the private `--html-out` dir (#1567).
