@@ -73,6 +73,8 @@ pub struct SnapshotData {
     pub programme_health: Value,
     /// Secret **metadata** — never a value, never a key id.
     pub secrets: Value,
+    /// What this build left out, in numbers. It is for the log and is never published.
+    pub report: crate::public_report::PublicReport,
 }
 
 /// Build a JSON object from owned section values by moving them in.
@@ -171,7 +173,26 @@ pub async fn snapshot_tx(
     // #1191 (SPEC_V2 §5.8, D69): each work package's spec travels with its card — the story,
     // its parsed Gherkin scenarios, the INVEST DoR and the derived DoD — so the public pack
     // carries exactly what `cards.spec_get` returns instead of a second projection.
-    attach_work_package_specs(&mut *conn, tenant, &mut cards).await?;
+    // The text of a card is published by a reviewed list and a known origin, not by default; the
+    // evidence of an approval follows its card. One function decides for both (#4720).
+    let mut report = crate::public_report::PublicReport::default();
+    let described_cards = crate::public_card_text::described_cards_tx(&mut *conn, tenant).await?;
+    let origins =
+        crate::public_approval_meta::origins_tx(&mut *conn, tenant, &described_cards).await?;
+    report.unclassified_tables =
+        crate::public_card_text::unclassified_tables_tx(&mut *conn, tenant)
+            .await?
+            .into_iter()
+            .collect();
+    attach_work_package_specs(
+        &mut *conn,
+        tenant,
+        &mut cards,
+        &described_cards,
+        &origins,
+        &mut report,
+    )
+    .await?;
     let card_types = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.code), '[]'::jsonb) FROM (
@@ -795,7 +816,7 @@ pub async fn snapshot_tx(
     // lesson names its programme, so neither needs a programme column of its own.
     // The demo record IS the designed approval row at gate `cadences.demo` (ADR 0030 §4); the
     // legacy `programme_demo_credit` table is superseded and no longer read.
-    let mut demo_credits = rows(
+    let demo_credits = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(jsonb_build_object(
                     'id', a.id::text,
@@ -1052,10 +1073,9 @@ pub async fn snapshot_tx(
     )
     .await?;
 
-    // `approval_decision` rows that record them. Explicit columns only. A decision's note is what
-    // a person typed, so it is not selected (#4599); the gate metadata follows the same rule as
-    // `work.approvals`.
-    let mut board_decisions = rows(
+    // `approval_decision` rows that record them. Explicit columns only. The gate metadata and
+    // the note follow the same rule as `work.approvals` (#4720).
+    let board_decisions = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.created_at DESC, t.id DESC), '[]'::jsonb) FROM (
              SELECT a.id, a.gate, a.kind, a.status, a.required_decisions, a.requested_by,
@@ -1064,7 +1084,7 @@ pub async fn snapshot_tx(
                          'id', d.id, 'approver_id', d.approver_id,
                          'approver_name', u.display_name, 'decision', d.decision,
                          'decided_by_kind', d.decided_by_kind,
-                         'created_at', d.created_at)
+                         'note', d.note, 'created_at', d.created_at)
                        ORDER BY d.created_at, d.id)
                        FROM approval_decision d LEFT JOIN app_user u ON u.id = d.approver_id
                       WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id),
@@ -1262,11 +1282,9 @@ pub async fn snapshot_tx(
     // never enter the public pack. A card with no checklist carries an empty list, never an
     // invented task.
     attach_card_tasks(&mut *conn, tenant, &mut cards).await?;
-    // The text of a card is published by a reviewed list and a known origin, not by default. The
-    // rows stay, so every count, the derived progress and the open-card checks read what they
+    // The rows stay, so every count, the derived progress and the open-card checks read what they
     // read before.
-    let described_cards = crate::public_card_text::described_cards_tx(&mut *conn, tenant).await?;
-    withhold_cards(&mut cards, &card_types, &described_cards);
+    withhold_cards(&mut cards, &card_types, &described_cards, &mut report);
     withhold_incidents(&mut incidents, &described_cards);
     retain_ids(&mut runs, "project_id", &bound_projects);
     let bound_runs = ids_where(&runs, "id", |_| true);
@@ -1744,12 +1762,6 @@ pub async fn snapshot_tx(
     )
     .await?;
 
-    // The last step before the sections are assembled, so every rule above has read the whole row.
-    crate::public_approval_meta::publish_reviewed_meta(&mut approvals);
-    crate::public_approval_meta::publish_reviewed_meta(&mut board_decisions);
-    crate::public_approval_meta::publish_reviewed_evidence(&mut demo_credits);
-    crate::public_approval_meta::publish_reviewed_via(&mut approval_decisions);
-
     let mut data = SnapshotData {
         programme: section! {
             "programme": programme,
@@ -1772,7 +1784,7 @@ pub async fn snapshot_tx(
             "schedules": schedules,
         },
         work: section! {
-            "card_text_rule": CARD_TEXT_RULE,
+            "card_text_rule": Value::String(CARD_TEXT_RULE.to_owned()),
             "progress": progress,
             "boards": boards,
             "lists": lists,
@@ -1891,8 +1903,13 @@ pub async fn snapshot_tx(
         secrets: section! {
             "secrets": secrets,
         },
+        report: crate::public_report::PublicReport::default(),
     };
     crate::published_capability::agree_tx(&mut *conn, tenant, &mut data).await?;
+    // The last steps, so every rule above has read the whole row.
+    origins.publish(&mut data, &mut report);
+    crate::public_replaced::withhold_tx(&mut *conn, tenant, &mut data, &mut report).await?;
+    data.report = report;
     Ok(data)
 }
 
@@ -3274,7 +3291,12 @@ fn is_described(row: &Value, described: &HashSet<uuid::Uuid>) -> bool {
 /// `card_type_id` stays only when the type is reviewed: the close check excludes start cards and
 /// the progress reads delivery cards by it. A type nobody reviewed is not named. A card with a
 /// spec also keeps the number of its scenarios.
-fn withhold_cards(cards: &mut Value, card_types: &Value, described: &HashSet<uuid::Uuid>) {
+fn withhold_cards(
+    cards: &mut Value,
+    card_types: &Value,
+    described: &HashSet<uuid::Uuid>,
+    report: &mut crate::public_report::PublicReport,
+) {
     let public_types: HashSet<String> = ids_where(card_types, "code", |code| {
         code.as_str().is_some_and(|code| {
             crate::public_card_text::listed(crate::public_card_text::PUBLIC_CARD_TYPES, code)
@@ -3284,6 +3306,7 @@ fn withhold_cards(cards: &mut Value, card_types: &Value, described: &HashSet<uui
         if is_described(row, described) {
             continue;
         }
+        *report.without_text.entry("card").or_default() += 1;
         let kept = |key: &str| row.get(key).cloned().unwrap_or(Value::Null);
         let card_type = row
             .get("card_type_id")
@@ -3342,6 +3365,9 @@ async fn attach_work_package_specs(
     conn: &mut PgConnection,
     tenant: TenantId,
     cards: &mut Value,
+    described: &HashSet<uuid::Uuid>,
+    origins: &crate::public_approval_meta::Origins,
+    report: &mut crate::public_report::PublicReport,
 ) -> Result<(), sqlx::Error> {
     let Some(card_rows) = cards.as_array_mut() else {
         return Ok(());
@@ -3418,7 +3444,11 @@ async fn attach_work_package_specs(
                 }
             }
         }
-        crate::public_approval_meta::publish_reviewed_dod(&mut dod, &json!(scenarios));
+        let shown = described.contains(&card_id)
+            && !meta
+                .as_ref()
+                .is_some_and(|meta| origins.names_withheld(meta));
+        crate::public_approval_meta::publish_dod(&mut dod, card_id, shown, report);
         let published = json!({
             "story": {
                 "persona": input.story_persona,

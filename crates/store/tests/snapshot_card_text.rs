@@ -439,9 +439,9 @@ async fn an_assignee_outside_the_tenant_is_not_named() {
     );
 }
 
-/// @verify=CARDTEXT.10 — a card without a known origin is described when the reviewed list names
-/// it with the text it has now. A later change withholds it again, and a review never outweighs an
-/// unlisted type or an enquiry.
+/// @verify=CARDTEXT.10 — a card without a known origin or of an unlisted type is described when the
+/// reviewed list names it with the text it has now. A later change withholds it again, and a
+/// review never outweighs an enquiry.
 #[tokio::test]
 async fn a_reviewed_card_is_described_until_it_changes() {
     let f = fixture().await;
@@ -452,7 +452,7 @@ async fn a_reviewed_card_is_described_until_it_changes() {
     let coach = f.card("coach", "Sweep", None, None, none()).await;
     let detail = json!({ "service": "api", "severity": "sev2" });
     let incident = f.card("incident", "Drill", None, None, detail).await;
-    let lead = f.card("crm_lead", "Sweep", None, None, none()).await;
+    let unlisted = f.card("meeting", "Sweep", None, None, none()).await;
     let enquiry = f
         .card(
             "development_chore",
@@ -477,7 +477,7 @@ async fn a_reviewed_card_is_described_until_it_changes() {
         (chore, &plain),
         (coach, &plain),
         (incident, &drill),
-        (lead, &plain),
+        (unlisted, &plain),
         (enquiry, &plain),
     ]
     .iter()
@@ -496,7 +496,10 @@ async fn a_reviewed_card_is_described_until_it_changes() {
     };
 
     assert!(described("").await.is_empty());
-    assert_eq!(described(&list).await, [chore, coach, incident].into());
+    assert_eq!(
+        described(&list).await,
+        [chore, coach, incident, unlisted].into()
+    );
     f.about(
         "UPDATE card SET name = 'Swept' WHERE tenant_id = $1 AND id = $2",
         chore,
@@ -512,5 +515,89 @@ async fn a_reviewed_card_is_described_until_it_changes() {
         incident,
     )
     .await;
-    assert!(described(&list).await.is_empty());
+    assert_eq!(described(&list).await, [unlisted].into());
+}
+
+/// @verify=CARDTEXT.12 — every column that refers to a card is classified as an enquiry or not, and
+/// a new one is found in the schema.
+#[tokio::test]
+async fn every_table_that_refers_to_a_card_is_classified() {
+    use store::public_card_text::{CARD_TABLES, card_columns_tx, unclassified};
+    let f = fixture().await;
+    let mut conn = f.db.super_pool.acquire().await.expect("a connection");
+    let columns = card_columns_tx(&mut conn).await.expect("read the schema");
+    for (table, column, _) in CARD_TABLES {
+        assert!(
+            columns.contains(&((*table).to_owned(), (*column).to_owned())),
+            "{table}.{column} is classified and does not exist"
+        );
+    }
+    assert_eq!(unclassified(columns), Vec::<(String, String)>::new());
+
+    for sql in [
+        "CREATE TABLE made_up_note (id uuid, tenant_id uuid, card_id uuid)",
+        "CREATE TABLE made_up_link (id uuid, subject uuid REFERENCES card (id))",
+    ] {
+        sqlx::query(sql)
+            .execute(&mut *conn)
+            .await
+            .expect("create a table");
+    }
+    let columns = card_columns_tx(&mut conn).await.expect("read the schema");
+    let found = [("made_up_link", "subject"), ("made_up_note", "card_id")];
+    assert_eq!(
+        unclassified(columns),
+        found.map(|(table, column)| (table.to_owned(), column.to_owned()))
+    );
+}
+
+/// @verify=CARDTEXT.13 — a table nobody classified is counted in the report of the build. Its rows
+/// are not published and the card they name keeps its text.
+#[tokio::test]
+async fn an_unclassified_table_does_not_blank_a_card() {
+    let f = fixture().await;
+    let card = f
+        .card(
+            "development_chore",
+            "Sweep",
+            Some(f.member),
+            None,
+            json!({}),
+        )
+        .await;
+    for sql in [
+        "CREATE TABLE made_up_note (tenant_id uuid, card_id uuid, body text)",
+        "GRANT SELECT ON made_up_note TO PUBLIC",
+        "CREATE TABLE made_up_secret (tenant_id uuid, card_id uuid)",
+        "REVOKE ALL ON made_up_secret FROM PUBLIC, conveyor_runtime",
+    ] {
+        sqlx::query(sql)
+            .execute(&f.db.super_pool)
+            .await
+            .expect("make a table");
+    }
+    for _ in 0..2 {
+        f.about(
+            "INSERT INTO made_up_note VALUES ($1, $2, 'Quillon Vastergard')",
+            card,
+        )
+        .await;
+    }
+
+    let data = f.snapshot().await;
+    assert_eq!(row(&data.work["cards"], card)["name"], "Sweep");
+    assert_eq!(
+        data.report.unclassified_tables,
+        [
+            ("made_up_note".to_owned(), Some(2)),
+            ("made_up_secret".to_owned(), None),
+        ]
+        .into()
+    );
+    let report = data.report.to_string();
+    assert!(report.contains("made_up_note: 2 row(s)"), "{report}");
+    assert!(!report.contains(PERSON) && !report.contains(&card.to_string()));
+    for section in [&data.work, &data.ops, &data.msp, &data.architecture] {
+        assert!(!section.to_string().contains(PERSON));
+    }
 }

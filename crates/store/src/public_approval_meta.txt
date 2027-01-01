@@ -1,36 +1,224 @@
-# The approval fields a public pack may carry (#4720). A field that is not listed here is withheld.
-# Adding a line is the review: say in the PR who reads the field and why it may be public.
+# The known fields of an approval (#4720). One line per field.
 #
-# <group> <field> <form> [words]
-#   uuid        a row id
-#   word        one of the words on the line
-#   reference   a row id, a git or content hash, `#` and an issue or pull-request number, an address
-#               of this repository's issues, pull requests, commits or runs, or a path in it
-#   target      `<noun>/<row id>[/<verb>]` or a row id
-#   evidence    references under the `evidence` fields below, at any depth
-#   scenario    the scenario key or `@verify` id of the definition-of-done row it stands in
+# <group> <place> <form> [words]
+#   group   meta: approval.meta, also as a board decision, a demo credit and the evidence of a
+#           definition-of-done row; via: approval_decision.via
+#   place   the keys down to the value; `[]` is an item of a list, `<key>` any key of a map
 #
-# A `meta` or `via` value with another form is published as the word `withheld`: the checks that read
-# the field must not find it absent. An item of an evidence list is published as `withheld` when
-# nothing of it may be public, and in a definition-of-done row also when a `dod` field in it has
-# another form. A demo credit has two marks more: `placeholder` for a placeholder text, and null for
-# an item that a check refuses for its shape. A field inside an evidence item is dropped.
+# A field that is not on the list is never published, whatever the origin of the approval is. It is
+# absent, and the report of the build has its place and the number of rows. To add a line, say in
+# the pull request who reads the field and why it may be public.
+#
+# When the origin of the approval is shown, every known field has the stored value. Otherwise only
+# ids, commits and hashes stay, and what the form allows; another value becomes the word
+# `withheld`, or `placeholder` when it was a placeholder.
+#   text    nothing more
+#   count   a number
+#   date    a date, with or without a time
+#   kind    one of the words on the line
+#   target  `<noun>/<row id>[/<verb>]` in the words below
+#   never   the field identifies the sender: it is not published and not reported
 
-# approval.meta. The closure checks compare the target; an absent target would pass them.
-meta target target
-# The contract check reads which record a board decision is about.
-meta subject_kind word contract artifact adm_profile waiver compliance_review model
-meta subject_id uuid
-# The definition-set and closure checks resolve these governed records.
-meta charter_asset_id uuid
-meta closure_asset_id uuid
-meta delegation_ref uuid
-# The rework script finds its open change request by this id.
-meta change_id uuid
-# The closure check falls back to it when a row has no requester.
-meta taken_by uuid
-# The demo-credit and definition-of-done checks need the references.
-meta evidence evidence
+meta .allowed_decisions[] text
+meta .approver_kind kind rule human agent
+meta .attempt count
+meta .baseline_id text
+meta .body_id text
+meta .cadence_id text
+meta .change_id text
+meta .charter_asset_id text
+meta .closure_asset_id text
+meta .confidence count
+meta .delegation_ref text
+meta .deliverable_id text
+meta .description text
+meta .development_project_id text
+meta .draft_document_id text
+meta .evidence.acceptance_manifest text
+meta .evidence.adopted_baseline text
+meta .evidence.adr text
+meta .evidence.artefact_id text
+meta .evidence.artefacts text
+meta .evidence.artifact_id text
+meta .evidence.baseline text
+meta .evidence.basis text
+meta .evidence.change text
+meta .evidence.charter_asset_id text
+meta .evidence.charter_gate text
+meta .evidence.charter_source text
+meta .evidence.checks.failed[] text
+meta .evidence.checks.passed text
+meta .evidence.closure_outputs[] text
+meta .evidence.closure_review_document text
+meta .evidence.closure_review_id text
+meta .evidence.closure_review_open_items text
+meta .evidence.closure_review_published_at date
+meta .evidence.closure_review_title text
+meta .evidence.content_hash text
+meta .evidence.contract text
+meta .evidence.contract_id text
+meta .evidence.contract_kind kind delivery_contract statement_of_architecture_work statement_of_intent request_for_architecture
+meta .evidence.contract_version count
+meta .evidence.cost_baseline text
+meta .evidence.cr text
+meta .evidence.date date
+meta .evidence.decided_by text
+meta .evidence.decision text
+meta .evidence.delegation text
+meta .evidence.delegation_ref text
+meta .evidence.delivery_contract_id text
+meta .evidence.deployed_matrix text
+meta .evidence.document_id text
+meta .evidence.elements count
+meta .evidence.follow_ons[] text
+meta .evidence.gap text
+meta .evidence.gate_checks text
+meta .evidence.gw_a8.id text
+meta .evidence.gw_a8.sha256 text
+meta .evidence.gw_a9.id text
+meta .evidence.gw_a9.sha256 text
+meta .evidence.inception[] text
+meta .evidence.instruction text
+meta .evidence.instrument text
+meta .evidence.issue text
+meta .evidence.kind kind baseline document governed_asset delivery_contract artifact statement_of_architecture_work statement_of_intent request_for_architecture lean_proof
+meta .evidence.live_contracts[] text
+meta .evidence.manifest text
+meta .evidence.manifest_status_pin text
+meta .evidence.merge text
+meta .evidence.merge_sha text
+meta .evidence.model text
+meta .evidence.model_id text
+meta .evidence.note text
+meta .evidence.open_at_request[] text
+meta .evidence.open_findings[] text
+meta .evidence.owner_authorisation text
+meta .evidence.owner_authorised text
+meta .evidence.p0_test text
+meta .evidence.package text
+meta .evidence.phase text
+meta .evidence.phase_code text
+meta .evidence.phase_g_compliance_review_id text
+meta .evidence.phase_g_compliance_review_level text
+meta .evidence.phase_set[] text
+meta .evidence.pr text
+meta .evidence.profile_key text
+meta .evidence.project text
+meta .evidence.project_id text
+meta .evidence.project_key text
+meta .evidence.reason text
+meta .evidence.rebuild text
+meta .evidence.receipt text
+meta .evidence.receipt_checks text
+meta .evidence.receipt_snapshot_sha text
+meta .evidence.receipt_verdict text
+meta .evidence.record text
+meta .evidence.recorded date
+meta .evidence.refactor_issue text
+meta .evidence.relationships count
+meta .evidence.reopen_decision text
+meta .evidence.reopen_evidence text
+meta .evidence.retained_assessment_id text
+meta .evidence.retrospective text
+meta .evidence.review text
+meta .evidence.review_id text
+meta .evidence.review_level text
+meta .evidence.revision_id text
+meta .evidence.revision_seq count
+meta .evidence.scenario_receipt text
+meta .evidence.scenarios[] text
+meta .evidence.schedule_baseline text
+meta .evidence.scope text
+meta .evidence.scope[] text
+meta .evidence.scope_baseline text
+meta .evidence.sha text
+meta .evidence.snapshot_manifest text
+meta .evidence.snapshot_sha text
+meta .evidence.soaw text
+meta .evidence.source text
+meta .evidence.statement_of_intent.id text
+meta .evidence.statement_of_intent.sha256 text
+meta .evidence.subject text
+meta .evidence.supersedes text
+meta .evidence.supersedes_id text
+meta .evidence.title text
+meta .evidence.unit text
+meta .evidence.views count
+meta .evidence.why text
+meta .evidence.work_packages text
+meta .evidence[] text
+meta .evidence[].acceptance text
+meta .evidence[].certificate_sha256 text
+meta .evidence[].coverage_record text
+meta .evidence[].deliverable_id text
+meta .evidence[].evidence[] text
+meta .evidence[].id text
+meta .evidence[].kind kind baseline test document governed_asset action crate delivery_contract artifact lock script statement_of_architecture_work statement_of_intent request_for_architecture lean_proof
+meta .evidence[].manifest text
+meta .evidence[].merge_sha text
+meta .evidence[].path text
+meta .evidence[].pr_number count
+meta .evidence[].proof_id text
+meta .evidence[].recorded_at date
+meta .evidence[].ref text
+meta .evidence[].review_id text
+meta .evidence[].run_id text
+meta .evidence[].scenario text
+meta .evidence[].scenario_id text
+meta .evidence[].scenario_receipt text
+meta .evidence[].scenarios.<key>.result text
+meta .evidence[].scenarios.<key>.sha text
+meta .evidence[].schema text
+meta .evidence[].spec_sha256 text
+meta .evidence[].stage text
+meta .evidence[].status text
+meta .evidence[].step_id text
+meta .evidence[].title text
+meta .evidence_source kind executed asserted
+meta .evidence_waiver text
+meta .gate text
+meta .gate_policy.floor count
+meta .gate_policy.source kind tenant default
+meta .gate_set[] text
+meta .head_sha text
+meta .implementer_id text
+meta .interruption_id text
+meta .laya_config_id text
+meta .pinned_spec_sha256 text
+meta .policy_id text
+meta .position count
+meta .process_step_id text
+meta .prompt_sha256 text
+meta .proposed_answer text
+meta .proposed_input._version count
+meta .proposed_input.action text
+meta .proposed_input.id text
+meta .proposed_input.incident_id text
+meta .proposed_input.no_action_required text
+meta .proposed_input.phase_code text
+meta .proposed_input.project_id text
+meta .proposed_input.publish text
+meta .proposed_input.reason text
+meta .reason text
+meta .resume.note text
+meta .resume.resume_approval_id text
+meta .resume.resumed_at date
+meta .resume.tranche_id text
+meta .run_id text
+meta .signature text
+meta .subject_id text
+meta .subject_kind kind contract artifact adm_profile waiver compliance_review model board
+meta .taken_by text
+meta .target target
+meta .threshold count
+meta .triage_class kind transient conveyor_defect job_defect project_decision external
+
+# approval_decision.via
+via .channel kind web internal mcp telegram webhook meeting
+via .delegation_ref text
+via .meeting_id text
+via .surface text
+via .sender_ref never
 
 # The words a target may hold; lines of one kind add up.
 words noun architecture_artifact architecture_skill_assessment artifact benefit cadence capability card
@@ -40,48 +228,3 @@ words noun project project_deliverable project_dependency register repository re
 words noun research_observation research_protocol_version secret site stakeholder strategy_brand_identity
 words noun strategy_claim task task_list trace_link tranche view_connection view_object wbs
 words verb archive autonomy close no-action-required profile retire review rotate unlink
-
-# One evidence item.
-evidence kind word governed_asset baseline lean_proof
-evidence id reference
-evidence ref reference
-evidence path reference
-evidence run_id uuid
-evidence step_id uuid
-evidence proof_id uuid
-evidence review_id uuid
-evidence document_id uuid
-evidence artifact_id uuid
-evidence contract_id uuid
-evidence model_id uuid
-evidence revision_id uuid
-evidence supersedes_id uuid
-evidence delegation_ref uuid
-evidence contract reference
-evidence baseline reference
-evidence change reference
-evidence supersedes reference
-evidence soaw reference
-evidence adr reference
-evidence cr reference
-evidence package reference
-evidence manifest reference
-evidence coverage_record reference
-evidence sha reference
-evidence content_hash reference
-evidence evidence reference
-# Demo credits only: the mark of a placeholder text under a field that is not listed.
-evidence withheld word placeholder
-
-# approval_decision.via. The delegation check resolves the reference.
-via channel word web internal mcp telegram webhook meeting
-via delegation_ref uuid
-
-# A definition-of-done row on a card.
-dod source word executed asserted
-# What an evidence item in the row proves. The checks judge an item on these fields together.
-dod scenario scenario
-dod scenario_id scenario
-dod run_id uuid
-dod step_id uuid
-dod proof_id uuid

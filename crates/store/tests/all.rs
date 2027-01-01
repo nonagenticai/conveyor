@@ -264,6 +264,8 @@ mod snapshot_delivery;
 mod snapshot_measure;
 #[path = "snapshot_progress.rs"]
 mod snapshot_progress;
+#[path = "snapshot_replaced.rs"]
+mod snapshot_replaced;
 #[path = "snapshot_scope.rs"]
 mod snapshot_scope;
 #[path = "storyboard.rs"]

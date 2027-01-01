@@ -2,8 +2,9 @@
 //!
 //! [`described_cards_tx`] is the one rule for the text of a card. The snapshot asks it, and every
 //! public file of the pack is made from the snapshot. A card is described only when its type was
-//! reviewed, its origin is known and it did not come from an enquiry. Everything else is withheld:
-//! a rule that lists what is private misses the next type, the next connector and the next import.
+//! reviewed and its origin is known, or when a reader reviewed the card itself, and never when it
+//! came from an enquiry. Everything else is withheld: a rule that lists what is private misses the
+//! next type, the next connector and the next import.
 
 use std::collections::{HashMap, HashSet};
 
@@ -27,7 +28,7 @@ pub(crate) fn listed(list: &str, name: &str) -> bool {
     !name.starts_with('#') && !name.is_empty() && list.lines().any(|line| line == name)
 }
 
-/// The cards without a known origin whose text a reader reviewed, one by one.
+/// The cards without a listed type or a known origin whose text a reader reviewed, one by one.
 ///
 /// A line is `<card id> <checksum> <date> <role of the reader>`. The checksum is
 /// [`card_text_checksum`] of the text that was read, so a later change is withheld again until it
@@ -50,10 +51,155 @@ fn is_reviewed(list: &str, card: Uuid, text: &Value) -> bool {
     })
 }
 
+/// Why a table refers to a card.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CardTable {
+    /// A row makes the card an enquiry or a customer record: the card is never described.
+    Enquiry,
+    /// A row of our own work, or one that the projection does not publish.
+    Work,
+}
+
+/// Every column that refers to a card, `(table, column, class)`.
+///
+/// `crates/store/tests/snapshot_card_text.rs` compares the list with the schema, so a migration
+/// that adds such a column fails until somebody decides what it says about the card. At run time a
+/// table that is not listed does not change the decision on a known card; its rows are not
+/// published, and [`unclassified_tables_tx`] counts them for the report of the build.
+pub const CARD_TABLES: &[(&str, &str, CardTable)] = &[
+    ("approval", "card_id", CardTable::Work),
+    ("book_coaching_session", "card_id", CardTable::Enquiry),
+    ("book_request", "lead_card_id", CardTable::Enquiry),
+    ("campaign", "lead_card_id", CardTable::Enquiry),
+    ("card", "parent_card_id", CardTable::Work),
+    ("card_label", "card_id", CardTable::Work),
+    ("card_ledger", "card_id", CardTable::Work),
+    ("coach_interruption", "coach_card_id", CardTable::Work),
+    ("coach_interruption", "interrupted_card_id", CardTable::Work),
+    ("collaboration_request", "card_id", CardTable::Work),
+    ("comment", "card_id", CardTable::Work),
+    ("company", "card_id", CardTable::Enquiry),
+    ("compliance_capa_action", "card_id", CardTable::Work),
+    ("contact", "card_id", CardTable::Enquiry),
+    (
+        "contact_company_link",
+        "company_card_id",
+        CardTable::Enquiry,
+    ),
+    (
+        "contact_company_link",
+        "contact_card_id",
+        CardTable::Enquiry,
+    ),
+    ("custom_field_value", "card_id", CardTable::Work),
+    ("decision", "card_id", CardTable::Work),
+    ("demand_sequence_enrollment", "card_id", CardTable::Enquiry),
+    ("document", "card_id", CardTable::Work),
+    ("lead", "card_id", CardTable::Enquiry),
+    ("lead_capture", "card_id", CardTable::Enquiry),
+    ("lead_handover", "card_id", CardTable::Enquiry),
+    ("lead_link", "lead_card_id", CardTable::Enquiry),
+    ("lead_qualification", "card_id", CardTable::Enquiry),
+    ("meeting", "card_id", CardTable::Work),
+    ("metric_reconciliation", "incident_card_id", CardTable::Work),
+    ("opportunity", "card_id", CardTable::Enquiry),
+    ("run", "card_id", CardTable::Work),
+    ("sales_step", "card_id", CardTable::Enquiry),
+    ("sales_transition", "card_id", CardTable::Enquiry),
+    ("sdr_handover", "card_id", CardTable::Enquiry),
+    ("sdr_qualification", "card_id", CardTable::Enquiry),
+    ("task_list", "card_id", CardTable::Work),
+    ("tool_call", "card_id", CardTable::Work),
+    ("wbs_node", "card_id", CardTable::Work),
+    ("work_package_memory", "card_id", CardTable::Work),
+    ("work_package_spec", "card_id", CardTable::Work),
+];
+
+/// Every column of the schema that refers to a card: a foreign key to `card`, or a uuid that is
+/// named `card_id` or `<role>_card_id`.
+pub async fn card_columns_tx(
+    conn: &mut PgConnection,
+) -> Result<Vec<(String, String)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT DISTINCT c.relname::text, a.attname::text
+           FROM pg_class c
+           JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
+           JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+          WHERE c.relkind IN ('r', 'p') AND a.atttypid = 'uuid'::regtype
+            AND a.attname <> 'id' AND a.attname <> 'tenant_id'
+            AND (a.attname ~ '(^|_)card_id$'
+                 OR EXISTS (SELECT 1 FROM pg_constraint k
+                             WHERE k.conrelid = c.oid AND k.contype = 'f'
+                               AND k.confrelid = 'public.card'::regclass
+                               AND a.attnum = ANY(k.conkey)))
+          ORDER BY 1, 2",
+    )
+    .fetch_all(&mut *conn)
+    .await
+}
+
+/// The columns of [`card_columns_tx`] that [`CARD_TABLES`] does not classify.
+pub fn unclassified(columns: Vec<(String, String)>) -> Vec<(String, String)> {
+    columns
+        .into_iter()
+        .filter(|(table, column)| {
+            !CARD_TABLES
+                .iter()
+                .any(|(known, name, _)| known == table && name == column)
+        })
+        .collect()
+}
+
+/// The rows that an unclassified table has for this tenant, per table. The rows stay out of the
+/// projection, which publishes a table only by a query of its own. A table that the reader of the
+/// projection may not read is reported with no number.
+pub(crate) async fn unclassified_tables_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<(String, Option<u64>)>, sqlx::Error> {
+    let mut tables: Vec<String> = unclassified(card_columns_tx(&mut *conn).await?)
+        .into_iter()
+        .map(|(table, _)| table)
+        .collect();
+    tables.dedup();
+    let mut counted = Vec::with_capacity(tables.len());
+    for table in tables {
+        let (name, readable, per_tenant): (String, bool, bool) = sqlx::query_as(
+            "SELECT quote_ident(c.relname), has_table_privilege(c.oid, 'SELECT'),
+                    EXISTS (SELECT 1 FROM pg_attribute a
+                             WHERE a.attrelid = c.oid AND a.attname = 'tenant_id'
+                               AND NOT a.attisdropped)
+               FROM pg_class c
+              WHERE c.relnamespace = 'public'::regnamespace AND c.relname = $1",
+        )
+        .bind(&table)
+        .fetch_one(&mut *conn)
+        .await?;
+        let rows = if readable {
+            let filter = if per_tenant {
+                "tenant_id = $1"
+            } else {
+                "$1::uuid IS NOT NULL"
+            };
+            let sql = format!("SELECT count(*) FROM public.{name} WHERE {filter}");
+            let count: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+                .bind(tenant.as_uuid())
+                .fetch_one(&mut *conn)
+                .await?;
+            Some(count.unsigned_abs())
+        } else {
+            None
+        };
+        counted.push((table, rows));
+    }
+    Ok(counted)
+}
+
 /// What [`described_cards_tx`] reads of a card.
 #[derive(sqlx::FromRow)]
 struct OriginCard {
     id: Uuid,
+    project_id: Uuid,
     type_code: String,
     parent_id: Option<Uuid>,
     interrupted_id: Option<String>,
@@ -62,54 +208,31 @@ struct OriginCard {
     text: Value,
 }
 
-/// The cards whose text a public surface may carry.
+/// The one decision: may a public surface describe this card of this project?
 ///
-/// - The type is in [`PUBLIC_CARD_TYPES`].
-/// - No enquiry or customer record names the card, and its `meta` has no key an enquiry writes.
-///   The type alone does not tell: a book request files its lead under a type the caller chooses.
-/// - The origin is known: a plan node names the card, it carries a programme key or a
-///   work-package spec, or a person who is a member of the tenant created it. A service writes no
-///   creator and an agent may act for a connector, so neither is an origin by itself. A coach card
-///   is named after the card it interrupted, and has the origin of that card.
-/// - A card without a known origin is described when [`REVIEWED_CARDS`] names it with the text it
-///   has now. The type, the enquiry and the two references below still count.
-/// - Two references carry a title across cards, so they are followed: the interrupted card and
-///   the parent. A coach card that names no card is withheld, unless it was reviewed: nothing here
-///   can tell what its title repeats.
-pub(crate) async fn described_cards_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-) -> Result<HashSet<Uuid>, sqlx::Error> {
-    described_cards_by_tx(conn, tenant, REVIEWED_CARDS).await
+/// - An enquiry or a customer record that names the card, or a key an enquiry writes in its
+///   `meta`, always withholds it. The type alone does not tell: a book request files its lead
+///   under a type the caller chooses.
+/// - A card that [`REVIEWED_CARDS`] names with the text it has now is described, also when its
+///   type is not listed or its origin is not known.
+/// - Any other card needs a type in [`PUBLIC_CARD_TYPES`] and a known origin: a plan node names
+///   it, it carries a programme key or a work-package spec, or a person who is a member of the
+///   tenant created it. A service writes no creator and an agent may act for a connector, so
+///   neither is an origin by itself. A coach card is named after the card it interrupted and has
+///   the origin of that card; [`described_cards_by_tx`] follows that reference.
+///
+/// Nothing depends on the project yet. A later condition on the project belongs here, so that the
+/// text of a card, its copies and its approval evidence keep following one answer.
+fn may_describe(card: &OriginCard, _project: Uuid, reviewed: bool) -> bool {
+    !card.from_enquiry
+        && (reviewed
+            || (listed(PUBLIC_CARD_TYPES, &card.type_code)
+                && (card.known_origin || card.type_code == "coach")))
 }
 
-/// [`described_cards_tx`] with another list of reviewed cards, so that a test can bring its own.
-#[doc(hidden)]
-pub async fn described_cards_by_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    reviewed_cards: &str,
-) -> Result<HashSet<Uuid>, sqlx::Error> {
-    let cards: Vec<OriginCard> = sqlx::query_as(
-        "WITH enquiry AS (
-             SELECT card_id FROM lead_capture WHERE tenant_id = $1
-             UNION SELECT card_id FROM lead WHERE tenant_id = $1
-             UNION SELECT lead_card_id FROM campaign WHERE tenant_id = $1
-             UNION SELECT lead_card_id FROM lead_link WHERE tenant_id = $1
-             UNION SELECT lead_card_id FROM book_request WHERE tenant_id = $1
-             UNION SELECT card_id FROM book_coaching_session WHERE tenant_id = $1
-             UNION SELECT card_id FROM lead_qualification WHERE tenant_id = $1
-             UNION SELECT card_id FROM lead_handover WHERE tenant_id = $1
-             UNION SELECT card_id FROM sales_transition WHERE tenant_id = $1
-             UNION SELECT card_id FROM sales_step WHERE tenant_id = $1
-             UNION SELECT card_id FROM opportunity WHERE tenant_id = $1
-             UNION SELECT card_id FROM company WHERE tenant_id = $1
-             UNION SELECT card_id FROM contact WHERE tenant_id = $1
-             UNION SELECT card_id FROM sdr_qualification WHERE tenant_id = $1
-             UNION SELECT card_id FROM sdr_handover WHERE tenant_id = $1
-             UNION SELECT card_id FROM demand_sequence_enrollment WHERE tenant_id = $1
-         )
-         SELECT c.id, t.code AS type_code, c.parent_card_id AS parent_id,
+/// The cards of a tenant with what [`may_describe`] asks. It follows a `WITH enquiry`.
+const CARDS: &str = "
+         SELECT c.id, b.project_id, t.code AS type_code, c.parent_card_id AS parent_id,
                 c.meta ->> 'interrupted_card_id' AS interrupted_id,
                 (EXISTS (SELECT 1 FROM enquiry e WHERE e.card_id = c.id)
                  OR c.meta ?| ARRAY['lead_source', 'book_request_id', 'book_followup',
@@ -138,11 +261,43 @@ pub async fn described_cards_by_tx(
                     END) AS text
            FROM card c
            JOIN card_type t ON t.id = c.card_type_id AND t.tenant_id = c.tenant_id
-          WHERE c.tenant_id = $1",
-    )
-    .bind(tenant.as_uuid())
-    .fetch_all(&mut *conn)
-    .await?;
+           JOIN board b ON b.id = c.board_id AND b.tenant_id = c.tenant_id
+          WHERE c.tenant_id = $1";
+
+/// The cards whose text a public surface may carry, by [`may_describe`].
+///
+/// Two references carry a title across cards, so they are followed: the interrupted card and the
+/// parent. A coach card that names no card is withheld, unless it was reviewed: nothing here can
+/// tell what its title repeats.
+pub(crate) async fn described_cards_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<HashSet<Uuid>, sqlx::Error> {
+    described_cards_by_tx(conn, tenant, REVIEWED_CARDS).await
+}
+
+/// [`described_cards_tx`] with another list of reviewed cards, so that a test can bring its own.
+#[doc(hidden)]
+pub async fn described_cards_by_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    reviewed_cards: &str,
+) -> Result<HashSet<Uuid>, sqlx::Error> {
+    let enquiry: Vec<String> = CARD_TABLES
+        .iter()
+        .filter(|(.., class)| *class == CardTable::Enquiry)
+        .map(|(table, column, _)| {
+            format!("SELECT {column} AS card_id FROM {table} WHERE tenant_id = $1")
+        })
+        .collect();
+    let sql = format!(
+        "WITH enquiry AS ({enquiry}) {CARDS}",
+        enquiry = enquiry.join(" UNION ")
+    );
+    let cards: Vec<OriginCard> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .fetch_all(&mut *conn)
+        .await?;
 
     let reviewed: HashSet<Uuid> = cards
         .iter()
@@ -151,11 +306,7 @@ pub async fn described_cards_by_tx(
         .collect();
     let mut described: HashMap<Uuid, &OriginCard> = cards
         .iter()
-        .filter(|card| {
-            listed(PUBLIC_CARD_TYPES, &card.type_code)
-                && !card.from_enquiry
-                && (card.known_origin || card.type_code == "coach" || reviewed.contains(&card.id))
-        })
+        .filter(|card| may_describe(card, card.project_id, reviewed.contains(&card.id)))
         .map(|card| (card.id, card))
         .collect();
     // Each pass removes at least one card, so the loop ends.

@@ -124,6 +124,8 @@ pub struct SnapshotReport {
     pub manifest_sha256: String,
     /// Platform output pages written beside the data, when `outputs_dir` was set.
     pub outputs: usize,
+    /// What the projection left out, in numbers. Empty for a run that only rehashes files.
+    pub left_out: store::public_report::PublicReport,
 }
 
 /// Why a snapshot could not be written.
@@ -453,6 +455,7 @@ pub async fn run_with_pool(
         "feedback_url": args.feedback_url,
         "redaction": "no secret values, no encryption key ids, no emails, no OIDC subjects, \
                       no session or licence tokens",
+        "publication_rule": publication_rule(),
         "files": &files,
     });
     let manifest_bytes = to_pretty_bytes(&manifest)?;
@@ -466,6 +469,7 @@ pub async fn run_with_pool(
         generated_at,
         manifest_sha256,
         outputs,
+        left_out: data.report,
     })
 }
 
@@ -563,7 +567,7 @@ fn manifest_only(args: &SnapshotArgs) -> Result<SnapshotReport, SnapshotError> {
     files.sort_by(|a, b| a.path.cmp(&b.path));
 
     let header = |key: &str| old.get(key).cloned().unwrap_or(Value::Null);
-    let manifest = json!({
+    let mut manifest = json!({
         "schema": SCHEMA,
         "generated_at": header("generated_at"),
         "tenant": header("tenant"),
@@ -573,6 +577,10 @@ fn manifest_only(args: &SnapshotArgs) -> Result<SnapshotReport, SnapshotError> {
         "redaction": header("redaction"),
         "files": &files,
     });
+    // Rehashing does not apply the rule, so a pack from before the rule stays without the entry.
+    if let Some(rule) = old.get("publication_rule") {
+        manifest["publication_rule"] = rule.clone();
+    }
     let manifest_bytes = to_pretty_bytes(&manifest)?;
     std::fs::write(&manifest_path, &manifest_bytes)?;
     let manifest_sha256 = sha256_hex(&manifest_bytes);
@@ -592,7 +600,14 @@ fn manifest_only(args: &SnapshotArgs) -> Result<SnapshotReport, SnapshotError> {
             .to_owned(),
         manifest_sha256,
         outputs: 0,
+        left_out: store::public_report::PublicReport::default(),
     })
+}
+
+/// The rule that decides what the pack shows, with its version. It covers the text of cards, the
+/// evidence of approvals and replaced rows (#4720). Raise the version when the rule changes.
+fn publication_rule() -> Value {
+    json!({"id": "card-origin", "version": 1})
 }
 
 /// Every file under `dir`, as a forward-slash path relative to `root`, excluding the root
@@ -1330,6 +1345,7 @@ mod tests {
             proofs: empty.clone(),
             programme_health: empty.clone(),
             secrets: empty.clone(),
+            report: store::public_report::PublicReport::default(),
         }
     }
 

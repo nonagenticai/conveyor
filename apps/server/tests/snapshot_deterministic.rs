@@ -933,3 +933,154 @@ async fn the_live_view_and_the_cli_write_the_same_bytes() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The rows both readers of the rule get: a described and a withheld card, each with an approval.
+async fn origins(db: &common::TestDb) -> (Uuid, std::path::PathBuf, SnapshotArgs) {
+    let tenant: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('origins', 'Origins') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("tenant");
+    sqlx::query(
+        "WITH programme AS (
+             INSERT INTO programme (tenant_id, name) VALUES ($1, 'Example') RETURNING id
+         ), project AS (
+             INSERT INTO project (tenant_id, key, name, programme_id)
+             SELECT $1, 'ORIGINS', 'Origins', id FROM programme RETURNING id
+         ), board AS (
+             INSERT INTO board (tenant_id, project_id, name, position)
+             SELECT $1, id, 'Board', 0 FROM project RETURNING id
+         ), list AS (
+             INSERT INTO list (tenant_id, board_id, name, position, kind)
+             SELECT $1, id, 'Ready', 0, 'active' FROM board RETURNING id, board_id
+         ), kind AS (
+             INSERT INTO card_type (tenant_id, code, label)
+             VALUES ($1, 'development_chore', 'Chore') RETURNING id
+         ), card AS (
+             INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, description,
+                               position, meta)
+             SELECT $1, list.board_id, list.id, kind.id, v.name, '', 1, v.meta
+               FROM list, kind, (VALUES ('Sweep', '{\"unit_key\": \"U-1\"}'::jsonb),
+                                        ('a made-up name', '{}'::jsonb)) AS v (name, meta)
+             RETURNING id
+         )
+         INSERT INTO approval (tenant_id, card_id, gate, kind, status, meta)
+         SELECT $1, id, 'closure', 'gate', 'approved', '{\"reason\": \"a made-up reason\"}' FROM card",
+    )
+    .bind(tenant)
+    .execute(&db.super_pool)
+    .await
+    .expect("the cards and their approvals");
+    let dir = std::env::temp_dir().join(format!("conveyor-origins-{}", Uuid::now_v7()));
+    std::fs::create_dir_all(&dir).expect("snapshot dir");
+    let issues = dir.join("issues.json");
+    std::fs::write(
+        &issues,
+        r#"{"provenance":{"tenant":"origins","source":"github:nonagenticai/conveyor"},"issues": []}"#,
+    )
+    .expect("write issues");
+    let args = SnapshotArgs {
+        tenant: "origins".to_owned(),
+        out: dir.clone(),
+        outputs_dir: None,
+        generated_at: Some("2026-11-12T00:00:00Z".to_owned()),
+        issues,
+        conformance: None,
+        feedback_url: "https://example.test/feedback".to_owned(),
+        database_url: None,
+        git_sha: Some("0123456789abcdef0123456789abcdef01234567".to_owned()),
+        manifest_only: false,
+        build_time: None,
+    };
+    (tenant, dir, args)
+}
+
+fn read_json(path: &Path) -> Value {
+    serde_json::from_str(&std::fs::read_to_string(path).expect("read the file")).expect("json")
+}
+
+/// @verify=APPMETA.16
+#[tokio::test]
+async fn the_live_view_and_the_pack_follow_the_same_rule() {
+    let db = common::TestDb::fresh().await;
+    let (tenant, dir, args) = origins(&db).await;
+    let report = run_with_pool(&db.runtime, args).await.expect("the pack");
+    let live = conveyor_pack::live::site_view(
+        &db.runtime,
+        conveyor_pack::live::SiteArgs {
+            tenant: conveyor_domain::TenantId::from_uuid(tenant).expect("non-nil tenant"),
+            tenant_slug: "origins",
+            issues: read_json(&dir.join("issues.json")),
+            rework: None,
+            feedback_url: "https://example.test/feedback",
+            git_sha: "unknown",
+            build_time: "unknown",
+        },
+    )
+    .await
+    .expect("the live view");
+    let script = live
+        .snapshot_js
+        .trim()
+        .trim_start_matches("window.CONVEYOR_SNAPSHOT = ")
+        .trim_end_matches(';');
+    let live: Value = serde_json::from_str(script).expect("the live sections");
+    let stored = read_json(&dir.join("work.json"));
+    for key in ["cards", "approvals", "approval_decisions"] {
+        assert_eq!(live["work"][key], stored[key], "{key}");
+    }
+    let mut names: Vec<_> = stored["cards"]
+        .as_array()
+        .expect("cards")
+        .iter()
+        .map(|card| card["name"].as_str())
+        .collect();
+    names.sort_unstable();
+    assert_eq!(names, [None, Some("Sweep")]);
+    let mut reasons: Vec<_> = stored["approvals"]
+        .as_array()
+        .expect("approvals")
+        .iter()
+        .map(|approval| approval["meta"]["reason"].as_str())
+        .collect();
+    reasons.sort_unstable();
+    assert_eq!(reasons, [Some("a made-up reason"), Some("withheld")]);
+    assert_eq!(report.left_out.without_text["card"], 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// @verify=APPMETA.18
+#[tokio::test]
+async fn the_manifest_names_the_publication_rule() {
+    let db = common::TestDb::fresh().await;
+    let (_, dir, args) = origins(&db).await;
+    run_with_pool(&db.runtime, args.clone())
+        .await
+        .expect("the pack");
+    let manifest = dir.join("manifest.json");
+    let rule = json!({"id": "card-origin", "version": 1});
+    assert_eq!(read_json(&manifest)["publication_rule"], rule);
+
+    // The installed pack gets new hashes and keeps the name of the rule.
+    let rehash = SnapshotArgs {
+        manifest_only: true,
+        ..args
+    };
+    run_with_pool(&db.runtime, rehash.clone())
+        .await
+        .expect("the new hashes");
+    assert_eq!(read_json(&manifest)["publication_rule"], rule);
+
+    // A pack from before the rule does not gain the name of a rule it was not made with.
+    let mut old = read_json(&manifest);
+    old.as_object_mut()
+        .expect("a manifest")
+        .remove("publication_rule");
+    std::fs::write(&manifest, old.to_string()).expect("write the old manifest");
+    run_with_pool(&db.runtime, rehash)
+        .await
+        .expect("the new hashes");
+    assert!(read_json(&manifest).get("publication_rule").is_none());
+    let _ = std::fs::remove_dir_all(&dir);
+}

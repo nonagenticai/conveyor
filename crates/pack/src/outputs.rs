@@ -23,6 +23,7 @@ use conveyor_domain::TenantId;
 pub use conveyor_render::markdown::render_markdown;
 use conveyor_store as store;
 use conveyor_store::document::DocumentRecord;
+use conveyor_store::public_replaced::Replacement;
 use serde::Serialize;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -233,13 +234,51 @@ pub async fn read_outputs_inputs(
     let projects = store::project::list_projects_tx(&mut tx, tenant, None, 1000).await?;
     let attachments = store::document::list_published_attachments_tx(&mut tx, tenant).await?;
     let names = author_names(&mut tx, &records).await?;
+    let replaced = store::public_replaced::replaced_documents_tx(&mut tx, tenant).await?;
     tx.rollback().await?;
+    let mut attachments = attachments;
+    withhold_replaced(&mut records, &mut attachments, &replaced);
     Ok(OutputsInputs {
         records,
         projects,
         attachments,
         names,
     })
+}
+
+/// The title of a page whose document only replaced artefacts use.
+const REPLACED_TITLE: &str = "Replaced version";
+
+/// Take the title, the text and the attachments from a document that only replaced artefacts use
+/// (#4720). Its page keeps its address and refers to the current version.
+pub(crate) fn withhold_replaced(
+    records: &mut [DocumentRecord],
+    attachments: &mut Vec<DocumentRecord>,
+    replaced: &HashMap<Uuid, Replacement>,
+) {
+    let pages: HashSet<Uuid> = records.iter().map(|record| record.id).collect();
+    for record in records {
+        let Some(to) = replaced.get(&record.id) else {
+            continue;
+        };
+        let current = match (to.document.filter(|id| pages.contains(id)), to.artefact) {
+            (Some(page), _) => format!("[Open the current version](output-{page}.html)."),
+            (None, Some(artefact)) => {
+                format!("The current version is architecture artefact `{artefact}`.")
+            }
+            (None, None) => "There is no current version.".to_owned(),
+        };
+        record.title = REPLACED_TITLE.to_owned();
+        record.body = Some(format!(
+            "# {REPLACED_TITLE}\n\nThis version was replaced, so its text is not shown. {current}\n"
+        ));
+        record.object_key = None;
+    }
+    attachments.retain(|attachment| {
+        attachment
+            .parent_document_id
+            .is_none_or(|parent| !replaced.contains_key(&parent))
+    });
 }
 
 /// One file [`write_rendered`] wrote: its name inside the outputs directory and the exact bytes.
@@ -707,6 +746,107 @@ fn escape_html(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// @verify=REPLACED.7
+    #[test]
+    fn a_replaced_page_refers_to_the_current_one() {
+        let text = "a made-up old text";
+        let [old, chained, lost, current, parent] = [1, 2, 3, 4, 5].map(Uuid::from_u128);
+        let document = |id: Uuid, parent: Option<Uuid>| -> DocumentRecord {
+            let at = chrono::DateTime::<chrono::Utc>::UNIX_EPOCH;
+            DocumentRecord {
+                id,
+                project_id: None,
+                card_id: None,
+                parent_document_id: parent,
+                kind: "document".to_owned(),
+                title: text.to_owned(),
+                status: "active".to_owned(),
+                object_key: None,
+                content_hash: None,
+                body: Some(text.to_owned()),
+                external_ref: None,
+                meta: serde_json::json!({}),
+                publishable: true,
+                category: Some("evidence".to_owned()),
+                unit: None,
+                created_by: None,
+                updated_by: None,
+                published_at: Some(at),
+                published_by: None,
+                publish_requested_at: None,
+                version: conveyor_domain::Version::new(1).expect("version"),
+                created_at: at,
+                updated_at: at,
+            }
+        };
+        let to = |artefact: u128, document: Option<Uuid>| Replacement {
+            artefact: Some(Uuid::from_u128(artefact)),
+            document,
+        };
+        let replaced = HashMap::from([
+            (old, to(40, Some(current))),
+            (chained, to(41, None)),
+            (lost, Replacement::default()),
+        ]);
+        let mut records: Vec<_> = [old, chained, lost, current]
+            .map(|id| document(id, None))
+            .into();
+        let mut attachments = vec![
+            document(parent, Some(old)),
+            document(Uuid::from_u128(6), Some(current)),
+        ];
+        withhold_replaced(&mut records, &mut attachments, &replaced);
+        assert_eq!(attachments.len(), 1, "the old attachment is not listed");
+
+        let page = |id: Uuid| {
+            let record = records
+                .iter()
+                .find(|record| record.id == id)
+                .expect("a page");
+            render_output_page(
+                record,
+                &[],
+                &attachments,
+                &HashMap::new(),
+                "2026-12-01",
+                None,
+            )
+            .expect("the page")
+            .expect("a public page")
+        };
+        for (id, leads_to) in [
+            (old, format!("href=\"output-{current}.html\"")),
+            (chained, Uuid::from_u128(41).to_string()),
+            (lost, "There is no current version.".to_owned()),
+        ] {
+            let html = page(id);
+            assert!(html.contains(&leads_to), "{html}");
+            assert!(html.contains(REPLACED_TITLE), "{html}");
+            assert!(!html.contains(text), "{html}");
+        }
+        assert!(
+            page(current).contains(text),
+            "the current page is published in full"
+        );
+        let index = render_output_index(
+            &records,
+            &[],
+            &attachments,
+            &HashMap::new(),
+            "2026-12-01",
+            None,
+        )
+        .expect("the index");
+        for id in [old, chained, lost, current] {
+            assert!(
+                index.contains(&format!("output-{id}")),
+                "the address stays: {index}"
+            );
+        }
+        // The title of the current page and its attachment.
+        assert_eq!(index.matches(text).count(), 2, "{index}");
+    }
 
     #[test]
     fn image_attachments_are_embedded_and_other_types_are_links() {

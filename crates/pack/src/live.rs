@@ -94,7 +94,11 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
         .await
         .map_err(PublishOutputsError::from)?;
     let names = crate::outputs::author_names(&mut tx, &records).await?;
+    let replaced = store::public_replaced::replaced_documents_tx(&mut tx, args.tenant).await?;
     tx.rollback().await?;
+    tracing::info!(report = %data.report, "the live view was built");
+    let (mut records, mut attachments) = (records, attachments);
+    crate::outputs::withhold_replaced(&mut records, &mut attachments, &replaced);
 
     // ⛔ The live view is the PROGRAMME's view. A project outside a programme is a session
     // fixture (a proof, a scratch reproduction), so its page row and its published documents are
@@ -210,6 +214,17 @@ pub async fn site_view_page(
     let Some(record) = view.records.iter().find(|record| record.id == id) else {
         return Ok(None);
     };
+    // The list is body-free; only the page of a replaced version has its body already.
+    if record.body.is_some() {
+        return Ok(render_output_page(
+            record,
+            &view.projects,
+            &view.attachments,
+            &view.names,
+            &view.generated_at,
+            view.commit.as_deref(),
+        )?);
+    }
     let mut tx = store::begin_scoped_read_only(pool, view.tenant).await?;
     let body = store::document::get_published_output_body_tx(&mut tx, view.tenant, id)
         .await
