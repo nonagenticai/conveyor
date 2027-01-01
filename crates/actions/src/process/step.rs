@@ -1138,9 +1138,9 @@ pub(crate) async fn judge_and_record(
         .then(|| judge::sections_missing(&row.input, &output))
         .flatten();
     // A rerun would repeat what the attempt wrote, and the answer is still not a success. So the
-    // step is rerun only when every call it made is known to have only read.
+    // step is rerun only when no call it made may have changed something the rerun would repeat.
     let may_have_written = incomplete.is_some()
-        && !judge::attempt_only_read(&output, &this_attempts_calls(pool, tenant, row).await?);
+        && !judge::may_be_rerun(&output, &this_attempts_calls(pool, tenant, row).await?);
     if let Some(reason) = incomplete.as_mut().filter(|_| may_have_written) {
         reason.push_str(" The step was not rerun, because it may already have written something.");
     }
@@ -2759,7 +2759,7 @@ async fn settle(
     .await
 }
 
-/// The tool calls this attempt of an agent step completed (#4594, #4592).
+/// The tool calls this attempt of an agent step recorded (#4594, #4592).
 ///
 /// A 5xx reruns the agent inside one attempt and the output lists the last pass only, so a write
 /// in an earlier pass is read from the attempt's own records.

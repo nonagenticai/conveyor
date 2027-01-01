@@ -10,7 +10,10 @@ use crate::support;
 
 use std::sync::{Arc, Mutex};
 
-use conveyor_actions::process::judge::{agent_checker_verdict, attempt_only_read, attempt_wrote};
+use conveyor_actions::process::judge::{
+    HARMLESS_TO_REPEAT, ROLLED_BACK_ON_FAILURE, RecordedEffect, agent_checker_verdict,
+    attempt_wrote, may_be_rerun, recorded_effect,
+};
 use conveyor_domain::procedure::CheckerRule;
 use conveyor_store::actions::AttemptToolCall;
 use conveyor_store::begin_scoped;
@@ -541,8 +544,8 @@ fn agent_output(answer: &str, calls: &[(&str, bool)]) -> Value {
     json!({"output": answer, "turns": 2, "tool_calls": calls})
 }
 
-/// The verdict of a step that was accepted only because it may have written says so, names the
-/// `cause`, and carries no score.
+/// The verdict of a step that was accepted only because it may already have written says so, names
+/// the `cause`, and carries no score.
 fn assert_withheld(verdict: &Value, cause: &str) {
     let reason = verdict["reason"].as_str().expect("a reason");
     assert!(
@@ -666,95 +669,124 @@ fn a_reason_quotes_a_tool_name_safely() {
     }
 }
 
-fn direct(name: &str) -> AttemptToolCall {
+/// The engine's own row of a call.
+fn direct(action: &str, outcome: &str) -> AttemptToolCall {
     AttemptToolCall {
-        name: name.to_owned(),
+        name: action.to_owned(),
         brokered: false,
         handler: None,
+        outcome: outcome.to_owned(),
+        http_status: None,
+        error_class: None,
     }
 }
 
-fn brokered(name: &str, handler: Option<&str>) -> AttemptToolCall {
+/// The broker's row of a call by a tool that runs `handler`.
+fn brokered(
+    handler: &str,
+    outcome: &str,
+    http_status: i32,
+    error_class: Option<&str>,
+) -> AttemptToolCall {
     AttemptToolCall {
-        name: name.to_owned(),
+        name: "vendor.orders.list".to_owned(),
         brokered: true,
-        handler: handler.map(str::to_owned),
+        handler: Some(handler.to_owned()),
+        outcome: outcome.to_owned(),
+        http_status: Some(http_status),
+        error_class: error_class.map(str::to_owned),
     }
 }
 
-/// #4594 — a brokered call always counts as a write for the checker's accept, whatever it runs.
+/// #4594, #4592 — a brokered call counts as a write for the checker unless its tool only reads.
 #[test]
 fn a_brokered_call_counts_as_a_write_for_the_checker() {
     assert!(!attempt_wrote(&[]));
-    assert!(!attempt_wrote(&[direct("cards.get")]));
-    assert!(attempt_wrote(&[direct("cards.comment")]));
-    // The tool's key is a read action's name here, and still counts.
-    assert!(attempt_wrote(&[brokered(
-        "cards.get",
-        Some("coding_workspaces.read")
-    )]));
+    for (handler, wrote) in [
+        ("coding_workspaces.apply", true),
+        ("tools.dispatch", true),
+        ("coding_workspaces.read", false),
+    ] {
+        let call = brokered(handler, "ok", 200, None);
+        assert_eq!(attempt_wrote(&[call]), wrote, "{handler}");
+    }
 }
 
-/// #4592 — a brokered call is a read only when its tool runs one action that is.
+/// #4592 — the calls the answer lists must be accounted for by the records, each by one of its own.
 #[test]
-fn an_attempt_only_read_when_every_call_is_known_to_read() {
-    let listed = |name: &str| agent_output("done", &[(name, false)]);
-    let quiet = agent_output("done", &[]);
-    let read = brokered("coding.workspaces.read", Some("coding_workspaces.read"));
+fn a_listed_call_without_its_own_record_stops_the_rerun_unless_it_is_harmless() {
+    let read = || brokered("coding_workspaces.read", "ok", 200, None);
+    let refused = || brokered("coding_workspaces.apply", "backend_error", 403, None);
+    let listed = "vendor_orders_list";
 
-    assert!(attempt_only_read(&quiet, &[]));
-    assert!(attempt_only_read(
-        &listed("cards.get"),
-        &[direct("cards.get")]
-    ));
-    assert!(attempt_only_read(&quiet, std::slice::from_ref(&read)));
-    // The output carries the name the model was given for the same call.
-    assert!(attempt_only_read(
-        &listed("coding_workspaces_read"),
-        std::slice::from_ref(&read)
-    ));
-    // A refused call changed nothing.
-    assert!(attempt_only_read(
-        &agent_output("done", &[("cards.comment", true)]),
-        &[]
-    ));
-
-    for (case, output, calls) in [
+    for (case, calls, records, rerun) in [
+        ("no call", vec![], vec![], true),
+        ("a read", vec![("cards.get", false)], vec![], true),
+        ("a failed read", vec![("cards.get", true)], vec![], true),
         (
-            "a direct write",
-            quiet.clone(),
-            vec![direct("cards.comment")],
+            "a failed write that is rolled back",
+            vec![("cards.comment", true)],
+            vec![],
+            true,
         ),
         (
-            "an unknown action",
-            quiet.clone(),
-            vec![direct("vendor.unknown")],
+            "a failed triage, harmless to repeat",
+            vec![("coach.triage", true)],
+            vec![],
+            true,
         ),
         (
-            "a brokered write next to a brokered read",
-            quiet.clone(),
-            vec![
-                read.clone(),
-                brokered("coding.workspaces.apply", Some("coding_workspaces.apply")),
-            ],
+            "a write without a record",
+            vec![("cards.comment", false)],
+            vec![],
+            false,
         ),
         (
-            "an authored tool, whose effect its author declares",
-            quiet.clone(),
-            vec![brokered("vendor.orders.list", Some("tools.dispatch"))],
+            "a failed outside write without a record",
+            vec![("coding_workspaces.apply", true)],
+            vec![],
+            false,
         ),
         (
-            "a tool whose row is gone",
-            quiet.clone(),
-            vec![brokered("vendor.orders.list", None)],
+            "a refused outside write",
+            vec![("coding_workspaces.apply", true)],
+            vec![direct("coding_workspaces.apply", "refused")],
+            true,
         ),
+        ("a brokered read", vec![(listed, false)], vec![read()], true),
         (
             "a brokered call without its ledger row",
-            listed("coding_workspaces_read"),
+            vec![(listed, false)],
             vec![],
+            false,
+        ),
+        (
+            "two brokered calls with one ledger row",
+            vec![(listed, false), (listed, false)],
+            vec![read()],
+            false,
+        ),
+        (
+            "a refused brokered call",
+            vec![(listed, true)],
+            vec![refused()],
+            true,
+        ),
+        (
+            "a brokered call that succeeded, with only the row of a refused one",
+            vec![(listed, false)],
+            vec![refused()],
+            false,
+        ),
+        (
+            "a failed brokered call, with only the row of one that succeeded",
+            vec![(listed, true)],
+            vec![read()],
+            false,
         ),
     ] {
-        assert!(!attempt_only_read(&output, &calls), "{case}");
+        let output = agent_output("done", &calls);
+        assert_eq!(may_be_rerun(&output, &records), rerun, "{case}");
     }
 }
 
@@ -772,11 +804,11 @@ async fn commenting_router(
     card: &str,
     answer: &'static str,
 ) -> (String, Arc<std::sync::atomic::AtomicBool>) {
-    calling_router("cards.comment", card, answer).await
+    flaky_router("cards.comment", card, answer).await
 }
 
 /// [`commenting_router`] for any one `action` on the card.
-async fn calling_router(
+async fn flaky_router(
     action: &str,
     card: &str,
     answer: &'static str,
@@ -972,7 +1004,7 @@ impl LeftOut {
     ) -> Self {
         let (pg, running, seeded) = fixture().await;
         let card = board_card_and_lane(&running).await;
-        let (router, down) = calling_router(
+        let (router, down) = flaky_router(
             action,
             &card,
             "## Findings\nThe card was read and its state is known.",
@@ -1224,4 +1256,939 @@ async fn ledger_brokered_call(
     .expect("ledger the brokered call")
     .rows_affected();
     assert_eq!(ledgered, 1, "the first attempt's row exists before it runs");
+}
+
+/// #4594 — a name in a list that is renamed, moved to a service or made read-only fails here, and
+/// so does one that is in both lists.
+#[test]
+fn every_action_with_a_rule_for_its_failure_is_a_registered_internal_write() {
+    for action in HARMLESS_TO_REPEAT {
+        assert!(!ROLLED_BACK_ON_FAILURE.contains(&action), "{action}");
+    }
+    for action in ROLLED_BACK_ON_FAILURE.into_iter().chain(HARMLESS_TO_REPEAT) {
+        let spec = conveyor_actions::registry::registry()
+            .get(action)
+            .unwrap_or_else(|| panic!("{action} is not registered"));
+        assert!(
+            matches!(
+                spec.handler,
+                conveyor_actions::spec::HandlerRef::Internal(_)
+            ),
+            "{action} does not run in the invocation's transaction"
+        );
+        assert_ne!(
+            spec.effect,
+            conveyor_actions::spec::Effect::Read,
+            "{action} only reads"
+        );
+    }
+}
+
+/// #4594, #4592 — the one judgement of a recorded call, on its recorded fields.
+#[test]
+fn a_recorded_call_wrote_may_have_written_or_did_not_write() {
+    use RecordedEffect::{DidNotWrite, HarmlessToRepeat, MayHaveWritten, Wrote};
+
+    for (action, outcome, expected) in [
+        ("cards.comment", "ok", Wrote),
+        ("coding_workspaces.apply", "ok", Wrote),
+        ("vendor.unknown", "ok", Wrote),
+        ("cards.get", "ok", DidNotWrite),
+        ("coding_workspaces.read", "timeout", DidNotWrite),
+        ("coding_workspaces.apply", "refused", DidNotWrite),
+        ("coding_workspaces.apply", "error", MayHaveWritten),
+        ("coding_workspaces.apply", "timeout", MayHaveWritten),
+        // A detached action has no transaction around its work.
+        ("benchmark_sandbox.edit_file", "error", MayHaveWritten),
+        ("benchmark_sandbox.edit_file", "timeout", MayHaveWritten),
+        ("vendor.unknown", "error", MayHaveWritten),
+        // Internal, but the pull request it opened is not rolled back.
+        ("development_projects.pr_open", "error", MayHaveWritten),
+        ("cards.comment", "error", DidNotWrite),
+        ("cards.comment", "timeout", DidNotWrite),
+        ("documents.compose", "error", DidNotWrite),
+        // Internal, but the decision it asked for is committed on its own. Nothing acts on it.
+        ("coach.triage", "error", HarmlessToRepeat),
+        ("coach.triage", "timeout", HarmlessToRepeat),
+        ("coach.triage", "refused", DidNotWrite),
+        ("coach.triage", "ok", Wrote),
+        // It also takes a decision, and it starts runs and moves cards.
+        ("coach.remedy", "error", MayHaveWritten),
+        ("coach.remedy", "timeout", MayHaveWritten),
+        // The dispatch of an authored tool is declared read-only; the tool may not be.
+        ("tools.dispatch", "ok", Wrote),
+    ] {
+        let call = AttemptToolCall {
+            name: action.to_owned(),
+            brokered: false,
+            handler: None,
+            outcome: outcome.to_owned(),
+            http_status: None,
+            error_class: None,
+        };
+        assert_eq!(recorded_effect(&call), expected, "{action} {outcome}");
+    }
+
+    let write = Some("coding_workspaces.apply");
+    let authored = Some("tools.dispatch");
+    let internal = Some("cards.comment");
+    for (handler, outcome, http_status, error_class, expected) in [
+        (write, "ok", Some(200), None, Wrote),
+        (authored, "ok", Some(200), None, Wrote),
+        (None, "ok", Some(200), None, Wrote),
+        (
+            Some("coding_workspaces.read"),
+            "ok",
+            Some(200),
+            None,
+            DidNotWrite,
+        ),
+        (write, "pending", None, None, MayHaveWritten),
+        (write, "refused", None, None, DidNotWrite),
+        (write, "precondition_failed", Some(412), None, DidNotWrite),
+        (
+            write,
+            "backend_error",
+            Some(504),
+            Some("action-timeout"),
+            MayHaveWritten,
+        ),
+        (
+            write,
+            "backend_error",
+            Some(502),
+            Some("action-upstream-unreachable"),
+            MayHaveWritten,
+        ),
+        (
+            write,
+            "backend_error",
+            Some(502),
+            Some("action-upstream-failed"),
+            MayHaveWritten,
+        ),
+        (write, "backend_error", None, None, MayHaveWritten),
+        (
+            write,
+            "backend_error",
+            Some(403),
+            Some("action-upstream-unauthenticated"),
+            DidNotWrite,
+        ),
+        (
+            write,
+            "check_failed",
+            Some(422),
+            Some("action-external-refused"),
+            DidNotWrite,
+        ),
+        (
+            write,
+            "check_failed",
+            Some(422),
+            Some("write_not_verified"),
+            MayHaveWritten,
+        ),
+        (
+            write,
+            "check_failed",
+            Some(422),
+            Some("scope_not_confirmed"),
+            MayHaveWritten,
+        ),
+        // The destination's own status, which the dispatch of an authored tool passes on.
+        (authored, "backend_error", Some(401), None, DidNotWrite),
+        (authored, "backend_error", Some(404), None, DidNotWrite),
+        (authored, "backend_error", Some(409), None, DidNotWrite),
+        (authored, "backend_error", Some(429), None, DidNotWrite),
+        (authored, "backend_error", Some(408), None, MayHaveWritten),
+        (authored, "backend_error", Some(302), None, MayHaveWritten),
+        (authored, "backend_error", Some(500), None, MayHaveWritten),
+        // An authored tool that ran and reported an error of its own.
+        (authored, "check_failed", Some(422), None, MayHaveWritten),
+        (
+            internal,
+            "backend_error",
+            Some(500),
+            Some("internal_error"),
+            DidNotWrite,
+        ),
+        (
+            internal,
+            "backend_error",
+            Some(502),
+            Some("tool_response_too_large"),
+            MayHaveWritten,
+        ),
+    ] {
+        let call = AttemptToolCall {
+            name: "vendor.tool".to_owned(),
+            brokered: true,
+            handler: handler.map(str::to_owned),
+            outcome: outcome.to_owned(),
+            http_status,
+            error_class: error_class.map(str::to_owned),
+        };
+        assert_eq!(recorded_effect(&call), expected, "{call:?}");
+    }
+}
+
+/// #4594 — the error code of a brokered call says whether the call was sent.
+#[test]
+fn an_error_code_proves_that_a_call_was_not_sent_only_when_it_is_raised_before_sending() {
+    let brokered = |handler: &str, http_status: i32, error_class: &str| AttemptToolCall {
+        name: "vendor.tool".to_owned(),
+        brokered: true,
+        handler: Some(handler.to_owned()),
+        outcome: match http_status {
+            422 => "check_failed",
+            _ => "backend_error",
+        }
+        .to_owned(),
+        http_status: Some(http_status),
+        error_class: Some(error_class.to_owned()),
+    };
+    for (http_status, error_class) in [
+        (503, "action-circuit-open"),
+        (503, "action-service-unconfigured"),
+        (503, "unconfigured"),
+        (409, "credential_rotation_required"),
+        (409, "tool_not_ready"),
+        (403, "tool_egress_forbidden"),
+        (500, "tool_misconfigured"),
+    ] {
+        for handler in ["coding_workspaces.apply", "tools.dispatch"] {
+            let call = brokered(handler, http_status, error_class);
+            assert_eq!(
+                recorded_effect(&call),
+                RecordedEffect::DidNotWrite,
+                "{call:?}"
+            );
+        }
+        // An action that does more than one call can raise the same code after its first one.
+        let call = brokered("benchmark_sandbox.edit_file", http_status, error_class);
+        assert_eq!(
+            recorded_effect(&call),
+            RecordedEffect::MayHaveWritten,
+            "{call:?}"
+        );
+    }
+    for (http_status, error_class) in [
+        (504, "action-timeout"),
+        (502, "action-upstream-unreachable"),
+        (502, "tool_backend_error"),
+        (422, "destination_not_allowed"),
+        (409, "idempotency-conflict"),
+        (422, "write_not_verified"),
+        (422, "scope_not_confirmed"),
+        (502, "tool_response_too_large"),
+        // A refusal this build does not know.
+        (403, "vendor_refused"),
+    ] {
+        for handler in ["coding_workspaces.apply", "tools.dispatch"] {
+            let call = brokered(handler, http_status, error_class);
+            assert_eq!(
+                recorded_effect(&call),
+                RecordedEffect::MayHaveWritten,
+                "{call:?}"
+            );
+        }
+    }
+}
+
+/// #4594 — the engine's own row for the action behind a tool does not hide that the broker's row
+/// proves the call was never sent. Any other row of that action still counts.
+#[test]
+fn a_brokered_call_that_was_never_sent_is_judged_once() {
+    let action = |outcome: &str| AttemptToolCall {
+        name: "coding_workspaces.apply".to_owned(),
+        brokered: false,
+        handler: None,
+        outcome: outcome.to_owned(),
+        http_status: None,
+        error_class: None,
+    };
+    let tool = |http_status: i32, error_class: &str| AttemptToolCall {
+        name: "coding.workspace_apply".to_owned(),
+        brokered: true,
+        handler: Some("coding_workspaces.apply".to_owned()),
+        outcome: "backend_error".to_owned(),
+        http_status: Some(http_status),
+        error_class: Some(error_class.to_owned()),
+    };
+    let unsent = || tool(503, "unconfigured");
+
+    assert!(!attempt_wrote(&[action("error"), unsent()]));
+    assert!(!attempt_wrote(&[
+        action("error"),
+        unsent(),
+        action("error"),
+        unsent()
+    ]));
+    for calls in [
+        // One row more than the unsent call accounts for: a direct call that was sent.
+        vec![action("error"), unsent(), action("error")],
+        vec![action("timeout"), unsent()],
+        vec![action("ok"), unsent()],
+        vec![action("error"), tool(502, "action-upstream-failed")],
+        // The engine refuses an open circuit with a `refused` row, so the other row is not its.
+        vec![action("error"), tool(503, "action-circuit-open")],
+        // The licence text was in an answer that was not a 4xx.
+        vec![action("error"), tool(403, "action-licence-refused")],
+    ] {
+        assert!(attempt_wrote(&calls), "{calls:?}");
+    }
+}
+
+/// A router whose turns make `calls` one after the other, and whose next turn answers `answer`.
+async fn calling_router(calls: Vec<(&'static str, String)>, answer: &'static str) -> String {
+    let app = axum::Router::new().route(
+        "/api/chat/completions",
+        axum::routing::post(move |axum::Json(body): axum::Json<Value>| {
+            let calls = calls.clone();
+            async move {
+                let made = body["messages"].as_array().map_or(0, |messages| {
+                    messages
+                        .iter()
+                        .filter(|message| message["role"] == "tool")
+                        .count()
+                });
+                let message = match calls.get(made) {
+                    None => json!({"role": "assistant", "content": answer}),
+                    Some((tool, arguments)) => json!({
+                        "role": "assistant",
+                        "content": Value::Null,
+                        "tool_calls": [{
+                            "id": format!("call-{made}"),
+                            "type": "function",
+                            "function": {"name": tool, "arguments": arguments}
+                        }]
+                    }),
+                };
+                axum::Json(json!({
+                    "id": "chatcmpl-calling",
+                    "choices": [{"index": 0, "message": message, "finish_reason": "stop"}],
+                    "usage": {"total_tokens": 3}
+                }))
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    base
+}
+
+/// How the coding service answers a write that reached it.
+#[derive(Clone, Copy, Debug)]
+enum Destination {
+    /// It answers this status.
+    Status(u16),
+    /// It takes the request and closes the connection without an answer.
+    LostConnection,
+}
+
+/// The coding service, and how many writes reached it.
+async fn coding_service(answer: Destination) -> Arc<std::sync::atomic::AtomicUsize> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use tokio::io::AsyncReadExt as _;
+
+    let delivered = Arc::new(AtomicUsize::new(0));
+    let seen = delivered.clone();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the coding stub");
+    support::set_env(
+        "CONVEYOR_EXTERNAL_CODING_URL",
+        &format!("http://{}", listener.local_addr().expect("addr")),
+    );
+    match answer {
+        Destination::Status(status) => {
+            let status = axum::http::StatusCode::from_u16(status).expect("a status");
+            let app = axum::Router::new().fallback(move || {
+                seen.fetch_add(1, Ordering::SeqCst);
+                async move { (status, axum::Json(json!({"detail": "stub"}))) }
+            });
+            tokio::spawn(async move {
+                let _ = axum::serve(listener, app).await;
+            });
+        }
+        Destination::LostConnection => {
+            tokio::spawn(async move {
+                while let Ok((mut socket, _)) = listener.accept().await {
+                    let mut request = [0_u8; 4096];
+                    if socket.read(&mut request).await.is_ok_and(|read| read > 0) {
+                        seen.fetch_add(1, Ordering::SeqCst);
+                    }
+                }
+            });
+        }
+    }
+    delivered
+}
+
+/// One started agent step whose agent makes its calls and then answers.
+struct CalledStep {
+    pg: support::Pg,
+    seeded: support::Seeded,
+    run: String,
+}
+
+impl CalledStep {
+    /// The agent makes one call and then answers nothing, which `non_empty` rejects.
+    async fn blank_after(tool: &'static str, allowed: &str, arguments: Value) -> Self {
+        Self::start(vec![(tool, arguments)], " ", "non_empty", &[allowed]).await
+    }
+
+    /// `allowed` is the agent's allowlist; `tools.call` also binds the coding toolkit.
+    /// `THE_CARD` in the arguments stands for the run's card.
+    async fn start(
+        calls: Vec<(&'static str, Value)>,
+        answer: &'static str,
+        rule: &str,
+        allowed: &[&str],
+    ) -> Self {
+        let (pg, running, seeded) = fixture().await;
+        let card = board_card_and_lane(&running).await;
+        let calls = calls
+            .into_iter()
+            .map(|(tool, arguments)| (tool, arguments.to_string().replace("THE_CARD", &card)))
+            .collect();
+        let router = calling_router(calls, answer).await;
+        support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+        let (capability, agent) = seed_agent(&pg, &seeded).await;
+        sqlx::query("UPDATE capability_agent SET allowed_actions = $2 WHERE id = $1")
+            .bind(agent)
+            .bind(allowed)
+            .execute(&pg.super_pool)
+            .await
+            .expect("allow the call");
+        let sop = publish_sop(&running, json!({"kind": "checker", "rule": rule})).await;
+        let run =
+            published_and_started(&pg, &seeded, &running, &sop, capability, agent, &card).await;
+        if allowed.contains(&"tools.call") {
+            let (status, body) = running
+                .invoke("toolkits.publish", TOKEN, json!({}), None, None, None)
+                .await;
+            assert_eq!(status, 200, "{body}");
+            let (status, body) = running
+                .invoke(
+                    "tool_bindings.create",
+                    TOKEN,
+                    json!({"run_id": run, "toolkit_key": "coding", "effect_ceiling": "write"}),
+                    None,
+                    None,
+                    None,
+                )
+                .await;
+            assert_eq!(status, 200, "{body}");
+            // The whole toolkit's schemas may not fit in the agent's prompt budget.
+            let narrowed = sqlx::query(
+                "UPDATE tool_binding SET tool_keys = ARRAY['workspace_apply'] WHERE run_id = $1::uuid",
+            )
+            .bind(&run)
+            .execute(&pg.super_pool)
+            .await
+            .expect("bind the one tool")
+            .rows_affected();
+            assert_eq!(narrowed, 1, "one binding");
+        }
+        Self { pg, seeded, run }
+    }
+
+    /// The attempt's own record of its tool calls: `(name, outcome)`.
+    async fn recorded(&self) -> Vec<(String, String)> {
+        sqlx::query_as(
+            "SELECT action, outcome FROM action_invocation
+              WHERE tenant_id = $1 AND trace_id = 'run:' || $2
+                AND idempotency_key LIKE '%:tool%'
+             UNION ALL
+             SELECT tool_key, status || ' ' || http_status FROM tool_call
+              WHERE tenant_id = $1 AND run_id = $2::uuid",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(&self.run)
+        .fetch_all(&self.pg.super_pool)
+        .await
+        .expect("the recorded calls")
+    }
+
+    /// The one write reached the service; otherwise the failure shows what the step did instead.
+    async fn assert_delivered(&self, delivered: &std::sync::atomic::AtomicUsize, case: &str) {
+        let recorded = self.recorded().await;
+        let step = step_row(&self.pg, &self.seeded, &self.run, 1, 1).await;
+        assert_eq!(
+            delivered.load(std::sync::atomic::Ordering::SeqCst),
+            1,
+            "{case}: {recorded:?}, {step:?}"
+        );
+    }
+
+    /// The step is accepted, is not queued again, and its verdict says why.
+    async fn assert_kept(&self, case: &str, cause: &str) {
+        let recorded = self.recorded().await;
+        let (status, _, error) = step_row(&self.pg, &self.seeded, &self.run, 1, 1)
+            .await
+            .expect("attempt 1");
+        assert_eq!(status, "succeeded", "{case}: {error:?} after {recorded:?}");
+        assert_eq!(
+            live_jobs(&self.pg, &self.seeded, &self.run, 1, 2).await,
+            0,
+            "{case}: a step that may have written is not rerun"
+        );
+        assert_eq!(
+            attempt_count(&self.pg, &self.seeded, &self.run).await,
+            1,
+            "{case}"
+        );
+        let verdict: Value = sqlx::query_scalar(
+            "SELECT judge FROM run_step
+              WHERE tenant_id = $1 AND run_id = $2::uuid AND position = 1 AND attempt = 1",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(&self.run)
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("the stored verdict");
+        assert_withheld(&verdict, cause);
+    }
+
+    /// The step is rejected for `cause` and its rerun is queued.
+    async fn assert_rerun(&self, case: &str, cause: &str) {
+        let recorded = self.recorded().await;
+        let (status, _, error) = step_row(&self.pg, &self.seeded, &self.run, 1, 1)
+            .await
+            .expect("attempt 1");
+        assert_eq!(status, "failed", "{case}: {error:?} after {recorded:?}");
+        assert!(
+            error.as_ref().is_some_and(|error| error.contains(cause)),
+            "{case}: {error:?}"
+        );
+        assert_eq!(
+            live_jobs(&self.pg, &self.seeded, &self.run, 1, 2).await,
+            1,
+            "{case}: a step that wrote nothing is rerun"
+        );
+    }
+}
+
+fn workspace_write() -> Value {
+    json!({"id": "ws-1", "ops": [{"op": "write", "path": "a.txt", "text": "x\n"}]})
+}
+
+/// The action an agent calls itself, and the same one behind a tool: `(tool, allowed)`.
+const DIRECT: (&str, &str) = ("coding_workspaces.apply", "coding_workspaces.apply");
+const BROKERED: (&str, &str) = ("coding_workspace_apply", "tools.call");
+
+/// A step whose one write reached the coding service, which answered `answer`, and which the
+/// attempt recorded as `expected`. The agent then gave a blank answer.
+async fn step_after_an_outside_write(
+    (tool, allowed): (&'static str, &str),
+    answer: Destination,
+    expected: (&str, &str),
+) -> CalledStep {
+    let case = format!("{allowed}, {answer:?}");
+    let delivered = coding_service(answer).await;
+    let step = CalledStep::blank_after(tool, allowed, workspace_write()).await;
+
+    execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+    step.assert_delivered(&delivered, &case).await;
+    let recorded = step.recorded().await;
+    assert!(
+        recorded
+            .iter()
+            .any(|(name, outcome)| (name.as_str(), outcome.as_str()) == expected),
+        "{case}: {recorded:?}"
+    );
+    step
+}
+
+/// #4594 — the service took the write and never answered, so it may have happened.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_not_rerun_after_a_write_whose_connection_was_lost() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_an_outside_write(
+        DIRECT,
+        Destination::LostConnection,
+        ("coding_workspaces.apply", "error"),
+    )
+    .await;
+    step.assert_kept(
+        "a_step_is_not_rerun_after_a_write_whose_connection_was_lost",
+        "gave no answer",
+    )
+    .await;
+}
+
+/// #4594 — a 5xx does not say that the write did not happen.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_not_rerun_after_a_write_answered_503() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_an_outside_write(
+        DIRECT,
+        Destination::Status(503),
+        ("coding_workspaces.apply", "error"),
+    )
+    .await;
+    step.assert_kept(
+        "a_step_is_not_rerun_after_a_write_answered_503",
+        "gave no answer",
+    )
+    .await;
+}
+
+/// #4594 — the same 5xx, behind a tool.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_not_rerun_after_a_brokered_write_answered_503() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_an_outside_write(
+        BROKERED,
+        Destination::Status(503),
+        ("coding.workspace_apply", "backend_error 502"),
+    )
+    .await;
+    step.assert_kept(
+        "a_step_is_not_rerun_after_a_brokered_write_answered_503",
+        "gave no answer",
+    )
+    .await;
+}
+
+/// #4594 — a redirect can follow a completed write, so it is not recorded as a refusal.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_not_rerun_after_a_write_answered_with_a_redirect() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_an_outside_write(
+        DIRECT,
+        Destination::Status(302),
+        ("coding_workspaces.apply", "error"),
+    )
+    .await;
+    step.assert_kept(
+        "a_step_is_not_rerun_after_a_write_answered_with_a_redirect",
+        "gave no answer",
+    )
+    .await;
+}
+
+/// #4594 — a refused write did nothing, whoever refused it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_rerun_after_a_write_answered_404() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_an_outside_write(
+        DIRECT,
+        Destination::Status(404),
+        ("coding_workspaces.apply", "refused"),
+    )
+    .await;
+    step.assert_rerun(
+        "a_step_is_rerun_after_a_write_answered_404",
+        "gave no answer",
+    )
+    .await;
+}
+
+/// #4594 — the same, refused for its credential behind a tool.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_rerun_after_a_brokered_write_answered_403() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_an_outside_write(
+        BROKERED,
+        Destination::Status(403),
+        ("coding.workspace_apply", "backend_error 403"),
+    )
+    .await;
+    step.assert_rerun(
+        "a_step_is_rerun_after_a_brokered_write_answered_403",
+        "gave no answer",
+    )
+    .await;
+}
+
+/// #4594 — the same, refused for its input behind a tool.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_rerun_after_a_brokered_write_answered_404() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_an_outside_write(
+        BROKERED,
+        Destination::Status(404),
+        ("coding.workspace_apply", "check_failed 422"),
+    )
+    .await;
+    step.assert_rerun(
+        "a_step_is_rerun_after_a_brokered_write_answered_404",
+        "gave no answer",
+    )
+    .await;
+}
+
+/// #4594 — a brokered write without an address was never sent. Its second row, of the action behind
+/// the tool, says only `error`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_rerun_after_a_brokered_write_that_was_never_sent() {
+    let _env = LAYA_ENV.lock().await;
+    support::unset_env("CONVEYOR_EXTERNAL_CODING_URL");
+    let step = CalledStep::blank_after(BROKERED.0, BROKERED.1, workspace_write()).await;
+
+    execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+    let mut recorded = step.recorded().await;
+    recorded.sort();
+    assert_eq!(
+        recorded,
+        [
+            (
+                "coding.workspace_apply".to_owned(),
+                "backend_error 503".to_owned()
+            ),
+            ("coding_workspaces.apply".to_owned(), "error".to_owned()),
+        ]
+    );
+    step.assert_rerun("never sent", "gave no answer").await;
+}
+
+/// A step whose attempt recorded `action` as timed out. The agent's own call is refused.
+///
+/// The row is the one the engine records for the timeout, under the attempt's own key: the
+/// external write's real deadline is 30 seconds, and a detached action needs a cluster.
+async fn step_after_a_timeout(action: &str) -> CalledStep {
+    let step = CalledStep::blank_after("cards.get", "cards.comment", json!({})).await;
+    let run = Uuid::parse_str(&step.run).expect("run id");
+    sqlx::query(
+        "INSERT INTO action_invocation
+             (tenant_id, action, input_hash, idempotency_key, outcome, trace_id)
+         VALUES ($1, $2, 'hash', $3, 'timeout', $4)",
+    )
+    .bind(step.seeded.tenant_id)
+    .bind(action)
+    .bind(format!(
+        "{}:tool0",
+        conveyor_store::process::process_step_idempotency_key(run, 1, 1)
+    ))
+    .bind(format!("run:{run}"))
+    .execute(&step.pg.super_pool)
+    .await
+    .expect("record the timeout");
+
+    execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+    step
+}
+
+/// #4594 — an external write that timed out may have happened.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_not_rerun_after_an_outside_write_that_timed_out() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_a_timeout("coding_workspaces.apply").await;
+    step.assert_kept("external timeout", "gave no answer").await;
+}
+
+/// #4594 — a detached action has no transaction that rolls back, so its timeout may have written.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_is_not_rerun_after_a_detached_write_that_timed_out() {
+    let _env = LAYA_ENV.lock().await;
+    let step = step_after_a_timeout("benchmark_sandbox.edit_file").await;
+    step.assert_kept("detached timeout", "gave no answer").await;
+}
+
+const HANDOVER: &str = "The decision gate is unavailable, so I hand this over.";
+
+/// The tenant's classifier, answering `class` with `confidence`.
+async fn classifier(class: &str, confidence: f64) -> LayaStub {
+    LayaStub::start(json!({"answers": {"decision": {
+        "choice": class,
+        "confidence": confidence,
+        "probabilities": {class: confidence},
+    }}}))
+    .await
+}
+
+/// A started `tools_accepted` step whose agent triages a real interruption under the shipped
+/// decision policy, makes the calls in `then`, and hands over.
+async fn triaging_step(
+    laya: Option<&LayaStub>,
+    then: Vec<(&'static str, Value)>,
+) -> (CalledStep, Uuid) {
+    let interruption = Uuid::now_v7();
+    let mut calls = vec![(
+        "coach.triage",
+        json!({
+            "interruption_id": interruption,
+            "triage_class": "transient",
+            "confidence": 0.9,
+            "narrative": "the job failed at its first step",
+        }),
+    )];
+    calls.extend(then);
+    let step = CalledStep::start(
+        calls,
+        HANDOVER,
+        "tools_accepted",
+        &["coach.triage", "cards.get"],
+    )
+    .await;
+    conveyor_store::seed_ladder::seed_decision_policies(&step.pg.owner, Some("dev-a"))
+        .await
+        .expect("seed the shipped decision policies");
+    if let Some(laya) = laya {
+        seal_laya_token(&step.pg, &step.seeded).await;
+        support::register_service_endpoint(
+            &step.pg,
+            step.seeded.tenant,
+            "decision_model",
+            &laya.base,
+            None,
+        )
+        .await;
+    }
+    sqlx::query(
+        "INSERT INTO coach_interruption
+             (id, tenant_id, coach_card_id, interrupted_card_id, failed_run_id, trigger_kind,
+              signature, signature_parts, window_ends_at)
+         SELECT $1, tenant_id, card_id, card_id, id, 'failed_run', 'sig-4594', '{}'::jsonb,
+                now() + interval '1 hour'
+           FROM run WHERE tenant_id = $2 AND id = $3::uuid",
+    )
+    .bind(interruption)
+    .bind(step.seeded.tenant_id)
+    .bind(&step.run)
+    .execute(&step.pg.super_pool)
+    .await
+    .expect("seed the interruption");
+    (step, interruption)
+}
+
+/// `(triage decisions, triaged interruptions, runs, approvals)`.
+async fn triage_traces(step: &CalledStep) -> (i64, i64, i64, i64) {
+    sqlx::query_as(
+        "SELECT (SELECT count(*) FROM decision WHERE tenant_id = $1 AND kind = 'coach.triage'),
+                (SELECT count(*) FROM coach_interruption
+                  WHERE tenant_id = $1 AND triage_class IS NOT NULL),
+                (SELECT count(*) FROM run WHERE tenant_id = $1),
+                (SELECT count(*) FROM approval WHERE tenant_id = $1)",
+    )
+    .bind(step.seeded.tenant_id)
+    .fetch_one(&step.pg.super_pool)
+    .await
+    .expect("count what the triage left")
+}
+
+/// #4594 — the coach's own case: the decision gate answers 503 `gate_unavailable`, which is
+/// recorded as `error` and not as `refused`, and the agent hands over. The step is rejected.
+///
+/// The low-confidence decision stays. The same triage again adds a second one and starts nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_coach_step_is_rejected_after_its_triage_answered_gate_unavailable() {
+    let _env = LAYA_ENV.lock().await;
+    let laya = classifier("transient", 0.1).await;
+    let (step, interruption) = triaging_step(Some(&laya), vec![]).await;
+
+    execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+    assert_eq!(
+        step.recorded().await,
+        [("coach.triage".to_owned(), "error".to_owned())]
+    );
+    assert_eq!(laya.calls(), 1, "the classifier was asked");
+    step.assert_rerun("gate unavailable", "`coach.triage`")
+        .await;
+    let once = triage_traces(&step).await;
+    assert_eq!((once.0, once.1), (1, 0), "one decision, no triage");
+
+    let running = support::Running::start(&step.pg).await;
+    let (status, body) = running
+        .invoke(
+            "coach.triage",
+            TOKEN,
+            json!({
+                "interruption_id": interruption,
+                "triage_class": "transient",
+                "confidence": 0.9,
+                "narrative": "the job failed at its first step",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 503, "{body}");
+    assert!(body.to_string().contains("gate_unavailable"), "{body}");
+    assert_eq!(
+        triage_traces(&step).await,
+        (2, 0, once.2, once.3),
+        "a second decision, and no triage, run or approval"
+    );
+}
+
+/// #4594 — the same 503 when the classifier could not be asked at all: no decision is stored.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_coach_step_is_rejected_after_its_classifier_could_not_be_reached() {
+    let _env = LAYA_ENV.lock().await;
+    let (step, _) = triaging_step(None, vec![]).await;
+
+    execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+    assert_eq!(
+        step.recorded().await,
+        [("coach.triage".to_owned(), "error".to_owned())]
+    );
+    step.assert_rerun("no classifier", "`coach.triage`").await;
+    let traces = triage_traces(&step).await;
+    assert_eq!((traces.0, traces.1), (0, 0));
+}
+
+/// #4594 — a triage that succeeded is a write, so a failed last call does not reject the step.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_coach_step_is_not_rerun_when_its_triage_succeeded_and_a_later_call_failed() {
+    let _env = LAYA_ENV.lock().await;
+    let laya = classifier("job_defect", 0.9).await;
+    let (step, _) = triaging_step(Some(&laya), vec![("cards.get", json!({}))]).await;
+
+    execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+    let recorded = step.recorded().await;
+    assert!(
+        recorded.contains(&("coach.triage".to_owned(), "ok".to_owned())),
+        "{recorded:?}"
+    );
+    step.assert_kept("triaged", "`cards.get`").await;
+    let traces = triage_traces(&step).await;
+    assert_eq!((traces.0, traces.1), (1, 1));
+}
+
+/// #4594 — a failed internal write is rolled back with its transaction, so the blank answer is
+/// rejected.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_checker_still_rejects_a_blank_answer_after_a_rolled_back_write() {
+    let _env = LAYA_ENV.lock().await;
+    let step = CalledStep::blank_after(
+        "cards.comment",
+        "cards.comment",
+        json!({"id": "THE_CARD", "body": "triage"}),
+    )
+    .await;
+    sqlx::raw_sql(
+        "CREATE FUNCTION refuse_comment() RETURNS trigger LANGUAGE plpgsql AS
+             $$ BEGIN RAISE EXCEPTION 'the disk is full' USING ERRCODE = '53100'; END $$;
+         CREATE TRIGGER refuse_comment BEFORE INSERT ON comment
+             FOR EACH ROW EXECUTE FUNCTION refuse_comment();",
+    )
+    .execute(&step.pg.super_pool)
+    .await
+    .expect("make the write fail");
+
+    execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+    let recorded = step.recorded().await;
+    assert_eq!(
+        recorded,
+        [("cards.comment".to_owned(), "error".to_owned())],
+        "the write failed in the engine"
+    );
+    step.assert_rerun("a rolled back write", "gave no answer")
+        .await;
 }
