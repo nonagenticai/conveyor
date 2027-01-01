@@ -187,8 +187,8 @@ impl Meter {
 
     /// The request broke off. Only a connection that was never made rules out that the host did
     /// the work.
-    pub(crate) fn interrupted(&self, error: &reqwest::Error) {
-        if !error.is_connect() {
+    pub(crate) fn interrupted(&self, connected: bool) {
+        if connected {
             self.delivered();
         }
     }

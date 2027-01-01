@@ -396,7 +396,7 @@ pub(crate) async fn generate_image(
             .send()
             .await
             .map_err(|error| {
-                meter.interrupted(&error);
+                meter.interrupted(!error.is_connect());
                 if error.is_timeout() {
                     ActionError::timeout(action, TIMEOUT_MS)
                 } else {
@@ -532,7 +532,7 @@ pub(crate) async fn generate_speech(
             .send()
             .await
             .map_err(|error| {
-                meter.interrupted(&error);
+                meter.interrupted(!error.is_connect());
                 if error.is_timeout() {
                     ActionError::timeout("studio.media_generate", TIMEOUT_MS)
                 } else {
@@ -712,7 +712,7 @@ pub(crate) async fn transcribe(
             .send()
             .await
             .map_err(|error| {
-                meter.interrupted(&error);
+                meter.interrupted(!error.is_connect());
                 if error.is_timeout() {
                     ActionError::timeout("studio.caption_transcribe", TRANSCRIBE_TIMEOUT_MS)
                 } else {

@@ -928,7 +928,7 @@ async fn send(
         .max(Duration::from_millis(1));
     let response = request.timeout(timeout).send().await.map_err(|error| {
         if let Some(meter) = meter {
-            meter.interrupted(&error);
+            meter.interrupted(!error.is_connect());
         }
         if error.is_timeout() {
             ActionError::timeout(ACTION, TIMEOUT_MS)

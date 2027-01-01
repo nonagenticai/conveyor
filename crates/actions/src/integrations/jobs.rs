@@ -276,7 +276,7 @@ pub(crate) async fn run_metered(call: JobCall<'_>, meter: Option<&Meter>) -> Job
                 "the async job submit leg failed"
             );
             if let Some(meter) = meter {
-                meter.interrupted(&error);
+                meter.interrupted(!error.is_connect());
             }
             return JobAttempt::Unreachable;
         }
