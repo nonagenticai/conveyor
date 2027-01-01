@@ -650,8 +650,8 @@ pub async fn set_run_plan_tx(
 }
 
 /// The documented sentinel recorded in `run.started_by` when the system itself started the run
-/// — a nil/service actor such as `wip.pull`'s delivery admission, a workflow step or a process
-/// step — rather than a person or an agent principal.
+/// — a nil/service actor such as `wip.pull`'s delivery admission or a schedule — rather than a
+/// person or an agent principal.
 ///
 /// Distinct from `NULL`, which means "no starter recorded" (a run row created before 0338, or a
 /// creation path that named no actor at all). `approval::record_decision_tx` and the meeting
@@ -720,6 +720,49 @@ pub async fn set_run_started_by_tx(
     if updated.is_none() {
         return Err(RunStoreError::NotFound);
     }
+    Ok(())
+}
+
+/// Record who started a run that a process, a workflow or the GTM engine made (conveyor#4717).
+///
+/// `account` is the person or agent whose own call made the run; `None` is a service, whatever
+/// account it acts for. An account is recorded also on a run under another run. A service records
+/// the starter of the run above it, or, for a run of its own, [`SYSTEM_STARTER`].
+///
+/// A start does not fail on who made it: an account without an `app_user` row leaves the run
+/// without a starter, as does a run above that records none.
+pub async fn record_run_starter_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    account: Option<Uuid>,
+) -> Result<(), RunStoreError> {
+    let parent: Option<Option<Uuid>> =
+        sqlx::query_scalar("SELECT parent_run_id FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(run_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let parent = parent.ok_or(RunStoreError::NotFound)?;
+    if account.is_none() && parent.is_none() {
+        return set_run_started_by_tx(conn, tenant, run_id, SYSTEM_STARTER).await;
+    }
+    sqlx::query(
+        "UPDATE run
+            SET started_by = CASE
+                    WHEN $3::uuid IS NOT NULL THEN (SELECT id FROM app_user WHERE id = $3)
+                    ELSE (SELECT above.started_by FROM run above
+                           WHERE above.tenant_id = $1 AND above.id = $4)
+                END,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .bind(account)
+    .bind(parent)
+    .execute(&mut *conn)
+    .await?;
     Ok(())
 }
 

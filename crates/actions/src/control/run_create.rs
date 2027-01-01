@@ -613,3 +613,17 @@ fn spec_store_error(
         }
     }
 }
+
+/// Record who started a run that a process, a workflow or the GTM engine just made: the account
+/// that called, and never the account a service acts for (conveyor#4717).
+pub(crate) async fn record_starter_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    run_id: Uuid,
+    action: &str,
+) -> Result<(), ActionError> {
+    let account = (ctx.actor_kind != "service" && !ctx.actor_id.is_nil()).then_some(ctx.actor_id);
+    store::run::record_run_starter_tx(&mut *tx, ctx.tenant, run_id, account)
+        .await
+        .map_err(|error| run_error(error, action))
+}

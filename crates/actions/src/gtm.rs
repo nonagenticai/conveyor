@@ -1372,6 +1372,7 @@ async fn gtm_run_start(
     let governed = store::run::insert_run_tx(&mut *tx, ctx.tenant, &new_run)
         .await
         .map_err(|error| run_store_error(error, action))?;
+    crate::control::run_create::record_starter_tx(&mut *tx, &ctx, governed.id, action).await?;
     store::run::transition_run_tx(&mut *tx, ctx.tenant, governed.id, RunStatus::Running)
         .await
         .map_err(|error| run_store_error(error, action))?;

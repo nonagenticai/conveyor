@@ -2424,8 +2424,82 @@ async fn is_run_agent_tx(
     }))
 }
 
-/// Whether the account started a run on one of these projects, as far as the record says so.
+/// Whether the account started this run, a run on one of these projects, or a run above one of
+/// them, as far as the record says so. It keeps an agent from deciding and no person.
+///
+/// A run without a recorded starter is read beside the audit record: a call of this account that
+/// succeeded in the transaction that made the run, which is what the equal `created_at` says. That
+/// is an inference and not a record of who started it. It can only exclude too many, never let
+/// somebody decide: another call of the tenant that began in the same microsecond counts as well.
+/// A service's call counts for nobody.
+/// `runs.start` names its run, so that call counts whoever created the run.
 async fn is_run_starter_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Option<Uuid>,
+    projects: &[Uuid],
+    account: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "WITH RECURSIVE judged AS (
+            SELECT id, parent_run_id, started_by, created_at FROM run
+             WHERE tenant_id = $1 AND (id = $2 OR project_id = ANY($3))
+             UNION
+            SELECT above.id, above.parent_run_id, above.started_by, above.created_at
+              FROM run above JOIN judged ON judged.parent_run_id = above.id
+             WHERE above.tenant_id = $1)
+         SELECT EXISTS (SELECT 1 FROM judged WHERE started_by = $4)
+             OR EXISTS (
+                SELECT 1 FROM judged
+                  JOIN audit_event a ON a.tenant_id = $1 AND a.created_at = judged.created_at
+                 WHERE judged.started_by IS NULL AND a.actor_id = $4
+                   AND a.actor_kind <> 'service' AND a.status = 'ok')
+             OR EXISTS (
+                SELECT 1 FROM judged
+                  JOIN audit_event a ON a.tenant_id = $1 AND a.resource_type = 'runs'
+                   AND a.resource_id = judged.id
+                 WHERE a.action = 'runs.start' AND a.actor_id = $4
+                   AND a.actor_kind <> 'service' AND a.status = 'ok')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .bind(projects)
+    .bind(account)
+    .fetch_one(&mut *conn)
+    .await
+}
+
+/// Who started a run that `runs.create`, `cards.assign` or the delivery admission made; `None` for
+/// the system and for every other run.
+///
+/// This is the starter that a person's separation of duties reads, and that tells who made the
+/// work. The starter of a run that a process, a workflow or the GTM engine made is stored in the
+/// same column and only keeps an agent from deciding ([`is_run_starter_tx`]). Those runs are told
+/// apart by what they are: a process, a workflow, a run under another one or a GTM loop.
+async fn created_run_starter_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    let starter: Option<Option<Uuid>> = sqlx::query_scalar(
+        "SELECT started_by FROM run r
+          WHERE r.tenant_id = $1 AND r.id = $2
+            AND r.kind NOT IN ('process', 'workflow')
+            AND r.process_id IS NULL AND r.workflow_id IS NULL AND r.parent_run_id IS NULL
+            AND NOT EXISTS (SELECT 1 FROM gtm_run g
+                             WHERE g.tenant_id = r.tenant_id AND g.run_id = r.id)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(starter
+        .flatten()
+        .filter(|starter| !crate::run::is_system_starter(*starter)))
+}
+
+/// Whether the account made the start card of one of these projects. An archived card counts.
+async fn made_a_start_card_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     projects: &[Uuid],
@@ -2433,8 +2507,11 @@ async fn is_run_starter_tx(
 ) -> Result<bool, sqlx::Error> {
     sqlx::query_scalar(
         "SELECT EXISTS (
-            SELECT 1 FROM run
-             WHERE tenant_id = $1 AND project_id = ANY($2) AND started_by = $3)",
+            SELECT 1 FROM card c
+              JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+              JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
+             WHERE c.tenant_id = $1 AND b.project_id = ANY($2) AND c.created_by = $3
+               AND t.code = 'project_start_request_analysis')",
     )
     .bind(tenant.as_uuid())
     .bind(projects)
@@ -2759,8 +2836,7 @@ async fn subject_makers_tx(
                     None,
                 ),
             },
-            // Who implements the project, who recorded its branch and its pull request, and who
-            // started a run on it.
+            // Who implements the project, and who recorded its branch and its pull request.
             development_gate::REVIEW_GATE | development_gate::MERGE_GATE => (
                 named("development_project_id"),
                 Some(
@@ -2769,12 +2845,7 @@ async fn subject_makers_tx(
                       UNION
                      SELECT recorded_by FROM development_step
                       WHERE tenant_id = $1 AND development_project_id = $2
-                        AND step IN ('branch', 'pull_request')
-                      UNION
-                     SELECT r.started_by FROM run r
-                       JOIN development_project p
-                         ON p.tenant_id = r.tenant_id AND p.project_id = r.project_id
-                      WHERE r.tenant_id = $1 AND p.id = $2",
+                        AND step IN ('branch', 'pull_request')",
                 ),
                 None,
             ),
@@ -2819,9 +2890,10 @@ enum RecordedMaker {
 ///
 /// The makers it names are: who the gate's card, or its run's card, is assigned to and who created
 /// it; the agent its run, or a run on a project it judges, executed as; who started a run on a
-/// project it judges; who made the gate's own subject ([`subject_makers_tx`]); on a tranche's
-/// review, who wrote the document the gate names; and on a gate that closes a project, who wrote a
-/// closure review of it, who owns the closure asset and who its cards are assigned to.
+/// project it judges, or a run above one ([`is_run_starter_tx`]); who made the gate's own subject
+/// ([`subject_makers_tx`]); on a tranche's review, who wrote the document the gate names; on a
+/// gate that closes a project, who wrote a closure review of it, who owns the closure asset and who
+/// its cards are assigned to; and on both of these, who made the start card of a project.
 ///
 /// A gate with a subject of its own needs that subject's maker on the record. A question judges no
 /// work the engine knows: there it is enough that a card, a run or whoever asked is named, so an
@@ -2829,8 +2901,9 @@ enum RecordedMaker {
 /// author of the review it is judged on now ([`judged_review_tx`]) or somebody on a card of the
 /// project it closes, besides who asked for it and who owns the closure asset: those two open the
 /// gate, and say nothing about who made what it closes. Nor does a replaced review, a card of
-/// another project, the agent a run executed as or who started one: they only keep those accounts
-/// from deciding.
+/// another project, who made a start card, the agent a run executed as or who started one: they
+/// only keep those accounts from deciding. On another gate, who started its run names somebody only
+/// when the run was made as [`created_run_starter_tx`] says.
 ///
 /// The requester and every maker the record names are refused. An account the record does not
 /// name is not found here.
@@ -2847,11 +2920,10 @@ async fn recorded_maker_tx(
         project_id: Option<Uuid>,
         requested_by: Option<Uuid>,
         meta: Value,
-        started_by: Option<Uuid>,
         run_has_agent: bool,
     }
     let judged: Judged = sqlx::query_as(
-        "SELECT a.gate, a.run_id, a.project_id, a.requested_by, a.meta, r.started_by,
+        "SELECT a.gate, a.run_id, a.project_id, a.requested_by, a.meta,
                 r.capability_agent_id IS NOT NULL AS run_has_agent
            FROM approval a
            LEFT JOIN run r ON r.tenant_id = a.tenant_id AND r.id = a.run_id
@@ -2901,20 +2973,24 @@ async fn recorded_maker_tx(
     )
     .await?;
     if is_run_agent_tx(&mut *conn, tenant, judged.run_id, &projects, account).await?
-        || is_run_starter_tx(&mut *conn, tenant, &projects, account).await?
+        || is_run_starter_tx(&mut *conn, tenant, None, &projects, account).await?
+        || (is_closure_gate(&judged.gate)
+            && made_a_start_card_tx(&mut *conn, tenant, &projects, account).await?)
     {
         return Ok(RecordedMaker::ThisAccount);
     }
     if !is_closure_gate(&judged.gate) {
+        let starter = match judged.run_id {
+            Some(run_id) => created_run_starter_tx(&mut *conn, tenant, run_id).await?,
+            None => None,
+        };
         let named = match of_the_subject {
             Some(makers) => !makers.is_empty(),
             None => {
                 !of_the_card.is_empty()
                     || judged.run_has_agent
                     || judged.requested_by.is_some()
-                    || judged
-                        .started_by
-                        .is_some_and(|starter| !crate::run::is_system_starter(starter))
+                    || starter.is_some()
             }
         };
         return Ok(if named {
@@ -3098,7 +3174,7 @@ pub async fn record_decision_tx(
     // Three stored states, none of which is refused silently:
     // - a person/agent principal: excluded through the requester position;
     // - `run::SYSTEM_STARTER`: the system itself started the run (`wip.pull`'s delivery
-    //   admission, a process/workflow step) — no person to exclude, the existing rules apply;
+    //   admission) — no person to exclude, the existing rules apply;
     // - `NULL`: no starter recorded (a pre-0338 row or a path that named no actor) — not refused
     //   across the board, the existing rules apply.
     //
@@ -3108,23 +3184,19 @@ pub async fn record_decision_tx(
     // one-person tenant must still be able to decide a delivery gate on a run they started.
     //
     // conveyor#4717: an agent that decides under the tenant's setting is excluded as the starter
-    // on every run, not only a development one, and as a maker the record names.
-    let run_starter: Option<Uuid> = match row.run_id {
-        Some(run_id) if row.kind == "development" || agent_setting.is_some() => {
-            let stored: Option<Option<Uuid>> =
-                sqlx::query_scalar("SELECT started_by FROM run WHERE tenant_id = $1 AND id = $2")
-                    .bind(tenant.as_uuid())
-                    .bind(run_id)
-                    .fetch_optional(&mut *conn)
-                    .await?;
-            stored
-                .flatten()
-                .filter(|starter| !crate::run::is_system_starter(*starter))
-        }
-        _ => None,
-    };
+    // on every run, not only a development one, whichever action made the run, and as a maker the
+    // record names. For everybody else the starter is the one of a run that `runs.create`,
+    // `cards.assign` or the delivery admission made ([`created_run_starter_tx`]).
     let requester_is_approver = requested_by == Some(decision.approver_id);
-    let starter_is_approver = run_starter == Some(decision.approver_id);
+    let starter_is_approver = match row.run_id {
+        Some(run_id) if agent_setting.is_some() => {
+            is_run_starter_tx(&mut *conn, tenant, Some(run_id), &[], decision.approver_id).await?
+        }
+        Some(run_id) if row.kind == "development" => {
+            created_run_starter_tx(&mut *conn, tenant, run_id).await? == Some(decision.approver_id)
+        }
+        _ => false,
+    };
     let recorded_maker = if agent_setting.is_some() {
         Some(recorded_maker_tx(&mut *conn, tenant, approval_id, decision.approver_id).await?)
     } else {
