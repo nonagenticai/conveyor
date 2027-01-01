@@ -4704,7 +4704,31 @@ async fn tranches_review(
             ));
         }
     }
-    // An agent role decided on the document its gate names; the review is recorded with that one.
+    // An agent role decided on the document its gate names: the review is recorded with that one, and
+    // it is the only review the document carries. `assert_review_gate_current` locked the tranche.
+    let used = store::approval::agent_review_document_used_tx(
+        &mut *tx,
+        ctx.tenant,
+        approval_id,
+        input.id,
+        document_id,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "tranches.review: read who uses the review document");
+        ActionError::internal()
+    })?;
+    if used {
+        return Err(ActionError::new(
+            409,
+            "tranche_review_document_used",
+            format!(
+                "approval {approval_id} was decided by an agent role on review document \
+                 {document_id}, and a recorded tranche review has that document already; publish a \
+                 review of this tranche and request a new {TRANCHE_REVIEW_GATE} approval"
+            ),
+        ));
+    }
     let changed = store::approval::agent_review_changed_tx(
         &mut *tx,
         ctx.tenant,
