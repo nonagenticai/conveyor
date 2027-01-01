@@ -3173,3 +3173,61 @@ async fn a_card_and_its_incident_reference_are_one_independent_ref() {
 
     running.shutdown().await;
 }
+
+/// A systemic lesson whose kata candidate predicts with an unusable noise band is refused, and
+/// neither the lesson nor a kata is stored.
+// @verify=T11-RQ09.15
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_lesson_with_an_unusable_noise_band_opens_no_kata() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let spine = support::kata::spine(&pg, &anchor.seeded).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+    for (band, stored) in [(json!("wide"), 0), (json!(-0.1), 0), (json!(0.1), 1)] {
+        let (status, body) = running
+            .invoke(
+                "lessons.propose",
+                "dev:alice",
+                json!({
+                    "statement": "The retry budget is too small",
+                    "evidence": [
+                        support::lesson::reference("card", anchor.card_a),
+                        support::lesson::reference("run", anchor.run_a),
+                    ],
+                    "meta": {
+                        "systemic": true,
+                        "kata_candidate": {
+                            "signature": "lesson-noise-band",
+                            "title": "Widen the retry budget",
+                            "rationale": "the same gap recurred",
+                            "target_ref": {"kind": "procedure", "id": "retry"},
+                            "prediction": {"threshold": 0.5, "noise_band": band},
+                            "job_binding_id": spine.binding_id.to_string(),
+                        }
+                    },
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        if stored == 0 {
+            assert_eq!(status, 422, "{band}: {body}");
+            assert_eq!(
+                body["errors"][0]["field"], "meta.kata_candidate.prediction.noise_band",
+                "{band}: {body}"
+            );
+        } else {
+            assert_eq!(status, 201, "{band}: {body}");
+        }
+        assert_eq!(lesson_count(&pg, tenant).await, stored, "{band}");
+        let katas: i64 = sqlx::query_scalar("SELECT count(*) FROM kata WHERE tenant_id = $1")
+            .bind(tenant.as_uuid())
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the katas");
+        assert_eq!(katas, stored, "{band}");
+    }
+    running.shutdown().await;
+}

@@ -803,6 +803,36 @@ pub async fn latest_eval_approval_tx(
     Ok(row.map(EvalApprovalRow::into_approval))
 }
 
+/// The split hash of a version's cases as they are now.
+///
+/// It equals the locked `split_sha256` while every case keeps its id and its side. A case that was
+/// deleted and created again has a new id and no side, so it changes this hash even when it leaves
+/// the version's digest as it was.
+pub async fn current_split_sha256_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    version_id: Uuid,
+) -> Result<String, EvalStoreError> {
+    let rows: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT id, split FROM eval_case
+          WHERE tenant_id = $1 AND version_id = $2 AND split <> 'none'
+          ORDER BY ordinal, id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(version_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut assignments: Vec<(Uuid, CaseSplit)> = Vec::with_capacity(rows.len());
+    for (case_id, stored) in rows {
+        let split = CaseSplit::from_str(&stored).map_err(|_| EvalStoreError::Vocabulary {
+            what: "eval_case.split",
+            value: stored,
+        })?;
+        assignments.push((case_id, split));
+    }
+    Ok(split_sha256(&assignments))
+}
+
 /// The facts [`conveyor_domain::eval::Readiness::evaluate`] turns into the reasons a run is
 /// refused (CONTRACT §20; the driver in Part B calls this before `eval_runs.start`).
 ///
@@ -863,24 +893,7 @@ pub async fn eval_readiness_tx(
     .fetch_one(&mut *conn)
     .await?;
 
-    let rows: Vec<(Uuid, String)> = sqlx::query_as(
-        "SELECT id, split FROM eval_case
-          WHERE tenant_id = $1 AND version_id = $2 AND split <> 'none'
-          ORDER BY ordinal, id",
-    )
-    .bind(tenant.as_uuid())
-    .bind(version_id)
-    .fetch_all(&mut *conn)
-    .await?;
-    let mut assignments: Vec<(Uuid, CaseSplit)> = Vec::with_capacity(rows.len());
-    for (case_id, stored) in rows {
-        let split = CaseSplit::from_str(&stored).map_err(|_| EvalStoreError::Vocabulary {
-            what: "eval_case.split",
-            value: stored,
-        })?;
-        assignments.push((case_id, split));
-    }
-    let recomputed_split = split_sha256(&assignments);
+    let recomputed_split = current_split_sha256_tx(&mut *conn, tenant, version_id).await?;
 
     let approved = |row: Option<EvalApproval>| {
         row.is_some_and(|approval| {

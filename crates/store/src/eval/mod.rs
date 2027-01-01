@@ -59,9 +59,9 @@ pub use cases::{
 };
 pub use evals::{
     Eval, EvalApproval, EvalVersion, NewEval, UpdateEval, cases_for_split_tx, create_version_tx,
-    eval_readiness_tx, get_eval_approval_tx, get_eval_tx, get_version_tx, insert_eval_tx,
-    latest_eval_approval_tx, list_evals_tx, list_versions_tx, lock_split_tx, transition_eval_tx,
-    update_eval_tx, version_digest_tx,
+    current_split_sha256_tx, eval_readiness_tx, get_eval_approval_tx, get_eval_tx, get_version_tx,
+    insert_eval_tx, latest_eval_approval_tx, list_evals_tx, list_versions_tx, lock_split_tx,
+    transition_eval_tx, update_eval_tx, version_digest_tx,
 };
 pub use grades::{
     EvalGrade, NewEvalGrade, TERMINAL_STATUSES, TerminalGrade, get_grade_tx, insert_pending_tx,

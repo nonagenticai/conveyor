@@ -344,6 +344,10 @@ pub enum PlanError {
     /// A retro closes while one of its findings has no lesson content.
     #[error("the retro finding {0:?} has no lesson content")]
     RetroFindingIncomplete(String),
+    /// A retro closes while a finding's kata block records a noise band no movement can be judged
+    /// by.
+    #[error("the retro finding {0:?} has an unusable noise band")]
+    RetroNoiseBandUnusable(String),
     /// A retro closes while one of its findings has no lesson.
     #[error("the retro finding {0:?} has no lesson")]
     RetroFindingWithoutLesson(String),

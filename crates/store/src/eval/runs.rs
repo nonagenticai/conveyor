@@ -350,6 +350,9 @@ pub async fn list_runs_tx(
 /// The row is locked first, so two tickers cannot both observe `queued` and both transition.
 /// `started_at` is stamped on the first entry into `running`; `finished_at` on `complete`,
 /// `partial`, `void` and `cancelled`.
+///
+/// Reopening a finished run also refreshes `last_polled_at`: nothing polls a finished run, so its
+/// old heartbeat would let the reaper void it, with its results, before the next tick.
 pub async fn transition_run_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -364,7 +367,9 @@ pub async fn transition_run_tx(
                 started_at = CASE WHEN $3 IN ('running','partial','complete') AND started_at IS NULL
                                   THEN now() ELSE started_at END,
                 finished_at = CASE WHEN $3 IN ('complete','partial','void','cancelled')
-                                   THEN COALESCE(finished_at, now()) ELSE NULL END
+                                   THEN COALESCE(finished_at, now()) ELSE NULL END,
+                last_polled_at = CASE WHEN $3 = 'running' AND status IN ('partial','complete')
+                                      THEN now() ELSE last_polled_at END
           WHERE tenant_id = $1 AND id = $2
           RETURNING {RUN_COLUMNS}"
     );

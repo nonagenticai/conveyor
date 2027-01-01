@@ -37,7 +37,7 @@ use conveyor_domain::kata::{
 use conveyor_store as store;
 use conveyor_store::kata::{
     KataAdoptionRow, KataGetRow, KataMeasurementRow, KataRevertRow, KataRow, KataStoreError,
-    NewKata, NewMeasurement, NewRevert,
+    NewKata, NewMeasurement, NewRevert, recorded_noise_band, usable_noise_band,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -394,23 +394,6 @@ async fn emit(
 
 // ── the noise band ───────────────────────────────────────────────────────────────────────
 
-fn usable_noise_band(band: f64) -> bool {
-    band.is_finite() && band >= 0.0
-}
-
-/// The band a prediction payload records, `None` when it is absent or null. `Err` carries a
-/// recorded value no movement can be judged by.
-fn recorded_noise_band(payload: Option<&Value>) -> Result<Option<f64>, &Value> {
-    match payload.and_then(|payload| payload.get("noise_band")) {
-        None | Some(Value::Null) => Ok(None),
-        Some(band) => band
-            .as_f64()
-            .filter(|number| usable_noise_band(*number))
-            .map(Some)
-            .ok_or(band),
-    }
-}
-
 /// The open check for a band inside the prediction payload: the rule of the typed field.
 fn check_predicted_band(payload: Option<&Value>) -> Result<(), ActionError> {
     recorded_noise_band(payload).map(|_| ()).map_err(|_| {
@@ -500,6 +483,11 @@ fn kata_error(error: KataStoreError, action: &str) -> ActionError {
             422,
             "no_held_out_cases",
             format!("{action}: run {run_id} graded no case on the held-out split"),
+        ),
+        KataStoreError::NoiseBandUnusable => invalid(
+            "prediction.noise_band",
+            "invalid_value",
+            "must be a finite number >= 0",
         ),
         KataStoreError::RevertTarget(detail) => ActionError::new(
             422,
@@ -1710,7 +1698,7 @@ async fn kata_measure(
                 "instrument_changed",
                 format!(
                     "kata.measure: eval version {} changed after run {run_id} was created, so the \
-                     run's numbers belong to another instrument. Restore the version's content, \
+                     run's numbers belong to another instrument. Restore the edited content, \
                      or approve both sign-offs again and start the baseline and the candidate \
                      under variant labels no run has used (`v<N>`): a used label resumes its old \
                      run. With a case added or deleted no run can start on this version: delete \
@@ -1727,16 +1715,60 @@ async fn kata_measure(
         input.candidate_run_id,
         &instrument.metric_key,
     )
-    .await
-    .map_err(|error| kata_error(error, "kata.measure"))?;
+    .await;
     let baseline_scores = store::kata::held_out_scores_tx(
         &mut *tx,
         ctx.tenant,
         input.baseline_run_id,
         &instrument.metric_key,
     )
-    .await
-    .map_err(|error| kata_error(error, "kata.measure"))?;
+    .await;
+    // The digest covers neither a case's id nor its side, so a held-out case that was deleted and
+    // created again leaves it unchanged while its scores leave the measurement. The locked split
+    // sees that. It is read after the scores, so a deletion between the two reads is caught too.
+    let current_split =
+        store::eval::current_split_sha256_tx(&mut *tx, ctx.tenant, instrument.version_id)
+            .await
+            .map_err(|error| crate::eval::eval_error(error, "kata.measure"))?;
+    if current_split != instrument.split_sha256 {
+        return Err(ActionError::new(
+            409,
+            "instrument_split_changed",
+            format!(
+                "kata.measure: the cases of eval version {} are no longer the ones its split was \
+                 locked with. A deleted case takes its scores out of the measurement, and \
+                 creating it again does not bring them back. Close this kata and open another on \
+                 a new eval version",
+                instrument.version_id
+            ),
+        ));
+    }
+    let candidate_scores = candidate_scores.map_err(|error| kata_error(error, "kata.measure"))?;
+    let baseline_scores = baseline_scores.map_err(|error| kata_error(error, "kata.measure"))?;
+    for run_id in [input.candidate_run_id, input.baseline_run_id] {
+        let (missing, cases) = store::kata::held_out_gap_tx(
+            &mut *tx,
+            ctx.tenant,
+            instrument.version_id,
+            run_id,
+            &instrument.metric_key,
+        )
+        .await
+        .map_err(|error| kata_error(error, "kata.measure"))?;
+        if missing > 0 {
+            return Err(ActionError::new(
+                409,
+                "held_out_score_missing",
+                format!(
+                    "kata.measure: run {run_id} has no `{}` score for {missing} of the {cases} \
+                     held-out cases, so the two runs are not compared on the same cases. Start \
+                     its label again without `case_ids` to run the cases it never ran, or start a \
+                     run under a label no run has used",
+                    instrument.metric_key
+                ),
+            ));
+        }
+    }
     let movement = movement(&candidate_scores, &baseline_scores).ok_or_else(|| {
         ActionError::new(
             422,

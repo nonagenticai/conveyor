@@ -770,3 +770,72 @@ async fn cadences_update_cannot_close_a_retro() {
         "the refused edit leaves the retro open"
     );
 }
+
+/// A retro does not close while a finding's kata block predicts with an unusable noise band; the
+/// findings recorded again with a usable one close it.
+// @verify=T11-RQ09.16
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_retro_with_an_unusable_noise_band_does_not_close() {
+    let (pg, running, seeded) = fixture().await;
+    let spine = support::kata::spine(&pg, &seeded).await;
+    let programme = create_programme(&running, "Retro noise band").await;
+    let project = create_project(&running).await;
+    let meta = retro_meta(&pg, seeded.tenant_id, &project).await;
+    let cadence = create_retro_cadence(&running, &programme, meta).await;
+    for (band, opened) in [(json!("wide"), 0), (json!(-0.1), 0), (json!(0.1), 1)] {
+        let findings = json!([{
+            "key": "F-1",
+            "statement": "the lease proof was missing again",
+            "evidence": ["retro:note-1", "retro:note-2"],
+            "systemic": true,
+            "kata": {
+                "signature": "lease-proof-band",
+                "title": "Pin the lease proof",
+                "rationale": "the same gap recurred",
+                "target_ref": {"kind": "procedure", "id": "lease"},
+                "prediction": {"threshold": 0.5, "noise_band": band},
+                "job_binding_id": spine.binding_id.to_string(),
+            }
+        }]);
+        let (status, body) = running
+            .invoke(
+                "retros.record_findings",
+                TOKEN,
+                json!({"cadence_id": cadence, "findings": findings}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{band}: {body}");
+        let (status, body) = running
+            .invoke(
+                "retros.close",
+                TOKEN,
+                json!({"cadence_id": cadence}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        if opened == 0 {
+            assert_eq!(status, 422, "{band}: {body}");
+            assert_eq!(
+                body["errors"][0]["code"], "noise_band_unusable",
+                "{band}: {body}"
+            );
+        } else {
+            assert_eq!(status, 200, "{band}: {body}");
+        }
+        for table in ["lesson", "kata"] {
+            let rows: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+                "SELECT count(*) FROM {table} WHERE tenant_id = $1"
+            )))
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the rows");
+            assert_eq!(rows, opened, "{band}: {table}");
+        }
+    }
+}

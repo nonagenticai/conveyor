@@ -262,3 +262,58 @@ async fn the_reaper_abandons_the_unpolled_run_and_leaves_the_live_one_alone() {
          not touched yet is still running"
     );
 }
+
+/// A finished run that is started again runs until the next tick. A reaper pass that comes first
+/// must leave it, and its result, alone.
+// @verify=T11-RQ09.14
+#[tokio::test]
+async fn the_reaper_leaves_a_resumed_complete_run_and_its_result() {
+    let db = common::TestDb::fresh().await;
+    let _ = fx::stub_base();
+    let fixture = fx::fixture(&db, &["classify: one"]).await;
+    conveyor_server::eval_runner::run_case(
+        &db.runtime,
+        "conveyor",
+        fixture.tenant,
+        fixture.run_id,
+        fixture.cases[0],
+        0,
+    )
+    .await
+    .expect("the driver ran the case");
+    run_kind(&db, fixture.tenant, "eval.run.tick").await;
+    let done = read_run(&db, fixture.tenant, fixture.run_id).await;
+    assert_eq!(done.status, "complete");
+
+    let mut tx = begin_scoped(&db.owner, fixture.tenant)
+        .await
+        .expect("scope");
+    sqlx::query(
+        "UPDATE eval_run SET last_polled_at = now() - interval '1 hour',
+                             created_at = now() - interval '1 hour'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.run_id)
+    .execute(&mut *tx)
+    .await
+    .expect("finish the run an hour ago");
+    // What `eval_runs.start` does with a used label.
+    store::eval::transition_run_tx(
+        &mut tx,
+        fixture.tenant,
+        fixture.run_id,
+        conveyor_domain::eval::RunStatus::Running,
+    )
+    .await
+    .expect("resume the run");
+    tx.commit().await.expect("commit");
+
+    run_kind(&db, fixture.tenant, "eval.reap").await;
+    let resumed = read_run(&db, fixture.tenant, fixture.run_id).await;
+    assert_eq!(resumed.status, "running", "the reaper left the resumed run");
+    run_kind(&db, fixture.tenant, "eval.run.tick").await;
+    let done = read_run(&db, fixture.tenant, fixture.run_id).await;
+    assert_eq!(done.status, "complete", "the tick finished it again");
+    assert_eq!(fx::results(&db, &fixture).await.len(), 1);
+}
