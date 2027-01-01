@@ -124,6 +124,13 @@ pub enum ApprovalStoreError {
         /// The gate that refused the decision, named for the caller.
         gate: String,
     },
+    /// An agent role was given this kind of gate, but the record names no maker of the work it
+    /// judges, so the engine cannot tell the maker from the decider (conveyor#4717).
+    #[error("gate {gate:?}: the record names no maker of the work, so a person decides it")]
+    NoMakerRecorded {
+        /// The gate that refused the decision.
+        gate: String,
+    },
     /// A closure gate was written outside the closure request. `projects.close_request` opens the
     /// project's `closure` gate with the closure asset it authorises, and a decision on it goes
     /// through `record_decision_tx`; no other writer opens one or stores one already decided.
@@ -2449,13 +2456,13 @@ enum RecordedMaker {
 /// who its cards are assigned to.
 ///
 /// A gate with a subject of its own needs that subject's maker on the record. A question judges no
-/// work the engine knows: there it is enough that a card, a run or whoever asked is named. An
-/// account the record does not name is not found here, and a closure whose record names nobody is
-/// not told apart from one made by somebody else.
+/// work the engine knows: there it is enough that a card, a run or whoever asked is named, so an
+/// agent role may decide a question whose record names only who asked it. A closing gate needs a
+/// maker besides who asked for it and who owns the closure asset: those two open the gate, and
+/// say nothing about who made what it closes. Nor does the agent its run executes as.
 ///
-/// So an agent role may still decide a closure gate whose record names no maker, and a question
-/// whose record names only who asked it. The requester and every maker the record does name are
-/// refused.
+/// The requester and every maker the record names are refused. An account the record does not
+/// name is not found here.
 async fn recorded_maker_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -2533,34 +2540,46 @@ async fn recorded_maker_tx(
             RecordedMaker::Nobody
         });
     }
-    let Some(project_id) = closing_project(judged.project_id, &judged.meta) else {
-        return Ok(RecordedMaker::Another);
-    };
     let asset_id: Option<Uuid> = judged
         .meta
         .get("closure_asset_id")
         .and_then(Value::as_str)
         .and_then(|id| id.parse().ok());
-    let made_the_closure: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM document
-                         WHERE tenant_id = $1 AND project_id = $2
-                           AND category = 'closure-review' AND created_by = $3)
-             OR EXISTS (SELECT 1 FROM governed_asset
-                         WHERE tenant_id = $1 AND id = $4 AND owner_user_id = $3)
-             OR EXISTS (SELECT 1 FROM card c
-                          JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
-                         WHERE c.tenant_id = $1 AND b.project_id = $2 AND c.assignee_id = $3)",
+    let asset_owner: Option<Uuid> = sqlx::query_scalar::<_, Option<Uuid>>(
+        "SELECT owner_user_id FROM governed_asset WHERE tenant_id = $1 AND id = $2",
     )
     .bind(tenant.as_uuid())
-    .bind(project_id)
-    .bind(account)
     .bind(asset_id)
-    .fetch_one(&mut *conn)
+    .fetch_optional(&mut *conn)
+    .await?
+    .flatten();
+    let of_the_project: Vec<Option<Uuid>> = sqlx::query_scalar(
+        "SELECT created_by FROM document
+          WHERE tenant_id = $1 AND project_id = $2 AND category = 'closure-review'
+          UNION
+         SELECT c.assignee_id FROM card c
+           JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+          WHERE c.tenant_id = $1 AND b.project_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(closing_project(judged.project_id, &judged.meta))
+    .fetch_all(&mut *conn)
     .await?;
-    Ok(if made_the_closure {
-        RecordedMaker::ThisAccount
-    } else {
+    let of_the_project: Vec<Uuid> = of_the_project.into_iter().flatten().collect();
+    if asset_owner == Some(account) || of_the_project.contains(&account) {
+        return Ok(RecordedMaker::ThisAccount);
+    }
+    let opened_the_gate =
+        |maker: Uuid| judged.requested_by == Some(maker) || asset_owner == Some(maker);
+    let named = of_the_card
+        .into_iter()
+        .chain(of_the_subject.into_iter().flatten())
+        .chain(of_the_project)
+        .any(|maker| !opened_the_gate(maker));
+    Ok(if named {
         RecordedMaker::Another
+    } else {
+        RecordedMaker::Nobody
     })
 }
 
@@ -2768,9 +2787,11 @@ pub async fn record_decision_tx(
         .into());
     }
     // conveyor#4717: an agent decides under the tenant's setting only when the record can tell it
-    // from the maker. A gate whose record names nobody is a person's to decide.
+    // from the maker. A gate whose record names nobody is a person's to decide. This is judged
+    // once, on the record the decision was taken on: an assignee is cleared when a card is
+    // released, so reading it again at use would undo a decision that was independent.
     if recorded_maker == Some(RecordedMaker::Nobody) {
-        return Err(ApprovalStoreError::HumanOnlyGate {
+        return Err(ApprovalStoreError::NoMakerRecorded {
             gate: row.gate.clone(),
         });
     }
