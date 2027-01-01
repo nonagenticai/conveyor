@@ -10,7 +10,7 @@
 # @verify=PB.4 the sync plan is idempotent and minimal
 # @verify=PB.5 the sync emits the Projects v2 GraphQL mutations for each field type
 # @verify=PB.6 a missing token or a create-required Projects permission fails closed with the exact grant
-# @verify=PB.8 the committed A3 plan projects 86 projects, 14 tranches and 321 work packages honestly
+# @verify=PB.8 the committed A3 plan projects 87 projects, 14 tranches and 323 work packages honestly
 # @verify=PB.9 the board layout document names the layout, fields, states, Status, token grants and the projects workflow default
 # @verify=PB.10 gh_runner retries a transient transport failure and raises a non-transient failure at once
 # @verify=PB.11 a draft item created before an interrupted sync is resumed by title, not duplicated
@@ -523,13 +523,13 @@ if wants PB.8; then
   run_cli "$tmp/a3.json" --plan "$A3" --json
   if [ "$RC" -eq 0 ]; then
     expect_field "$tmp/a3.json" \
-      "p['mode'] == 'projects' and p['counts']['projects'] == 86 and p['counts']['tranches'] == 14 and p['counts']['work_packages'] == 321" \
-      "PB.8 committed A3 plan projects 86 projects, 14 tranches and 321 work packages" || pb8=0
+      "p['mode'] == 'projects' and p['counts']['projects'] == 87 and p['counts']['tranches'] == 14 and p['counts']['work_packages'] == 323" \
+      "PB.8 committed A3 plan projects 87 projects, 14 tranches and 323 work packages" || pb8=0
     expect_field "$tmp/a3.json" \
-      "len(p['boards']) == 86 and sum(len(b['items']) for b in p['boards']) == 321" \
-      "PB.8 86 boards carry the 321 items" || pb8=0
+      "len(p['boards']) == 87 and sum(len(b['items']) for b in p['boards']) == 323" \
+      "PB.8 87 boards carry the 323 items" || pb8=0
     expect_field "$tmp/a3.json" \
-      "p['counts']['states'] == {'Accepted': 36, 'Blocked': 222, 'Ready': 63} and 'In delivery' not in p['counts']['states'] and 'Cancelled' not in p['counts']['states']" \
+      "p['counts']['states'] == {'Accepted': 36, 'Blocked': 222, 'Ready': 65} and 'In delivery' not in p['counts']['states'] and 'Cancelled' not in p['counts']['states']" \
       "PB.8 states are the lineage derivation only (Accepted for the eight accepted DESIGN-PUBLISH, P0 and SPEC-V2 work packages, the fifteen ARCH-* work packages, the eleven BLOG-PROGRAMME, CONTENT and T0 work packages and the two BLOG-B-023 work packages, Ready, or Blocked by open needs prerequisites)" || pb8=0
     expect_field "$tmp/a3.json" \
       "all(set(i['fields']) == set(p['fields']) for b in p['boards'] for i in b['items'])" \
@@ -552,12 +552,12 @@ if wants PB.8; then
   run_cli "$tmp/a3prog.json" --plan "$A3" --mode programme --json
   if [ "$RC" -eq 0 ]; then
     expect_field "$tmp/a3prog.json" \
-      "p['mode'] == 'programme' and len(p['groups']) == 86 and len(p['items']) == 321 and p['counts']['tranches'] == 14" \
-      "PB.8 programme mode covers the same 86 groups and 321 items" || pb8=0
+      "p['mode'] == 'programme' and len(p['groups']) == 87 and len(p['items']) == 323 and p['counts']['tranches'] == 14" \
+      "PB.8 programme mode covers the same 87 groups and 323 items" || pb8=0
   else
     bad "PB.8 A3 programme mode failed (rc=$RC)"; pb8=0
   fi
-  [ "$pb8" -eq 1 ] && ok "PB.8 the committed A3 plan projects 86 projects, 14 tranches and 321 work packages honestly (36 Accepted for the delivered DESIGN-PUBLISH, P0, SPEC-V2, ARCH-*, BLOG-PROGRAMME, CONTENT, T0 and BLOG-B-023 work packages, 63 Ready, 222 Blocked by open needs prerequisites, no invented owner, PR link or merge SHA)"
+  [ "$pb8" -eq 1 ] && ok "PB.8 the committed A3 plan projects 87 projects, 14 tranches and 323 work packages honestly (36 Accepted for the delivered DESIGN-PUBLISH, P0, SPEC-V2, ARCH-*, BLOG-PROGRAMME, CONTENT, T0 and BLOG-B-023 work packages, 65 Ready, 222 Blocked by open needs prerequisites, no invented owner, PR link or merge SHA)"
 fi
 
 # ---------------------------------------------------------------- PB.9

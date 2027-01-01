@@ -6,9 +6,9 @@
  "effective_since": "2026-12-27T00:00:00Z",
  "plan": {
   "path": "docs/plans/architecture/a3-remediation-plan.json",
-  "sha256": "dfecb7d496b4f7e3cc3192ad372530f1ab73a691fa81e92cc519e8a99cadd141",
-  "projects": 86,
-  "work_packages": 321
+  "sha256": "110bb74d0137e12f16118d76f351e5c087e5eeb019977cfeab079e037e86122b",
+  "projects": 87,
+  "work_packages": 323
  },
  "inputs": {
   "snapshot": {
@@ -7547,7 +7547,7 @@
    "4233": "legacy_issue_branch: issue/1923-run-gherkin is not wp/<project-key>-<wp8>-<slug>",
    "4251": "branch_shape: automation/issue-registry-20261227T154726Z is neither wp/<project-key>-<wp8>-<slug> nor issue/<n>-<slug>"
   },
-  "a3_work_packages_total": 321,
+  "a3_work_packages_total": 323,
   "a3_work_packages_matched_by_open_prs": 1,
   "open_prs_matched_to_work_package": 5,
   "matched_work_packages": [

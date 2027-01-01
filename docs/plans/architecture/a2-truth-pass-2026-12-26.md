@@ -65,17 +65,18 @@ was modified; governed writes stay in A4.
   (`ADM-PHASES.md` §4.1); the vision consolidation is `ARCHITECTURE-VISION.md` (dated package).
   The stale AP namespace in that package is recorded in A2-F-11; the current catalogue is
   AP-01…AP-33.
-- **A1 owner directions folded in.** The 49 rows of
+- **A1 owner directions folded in.** The 50 rows of
   `docs/plans/owner-direction-register-2026-12-26.md` (PR #3776 head `ba0e529f96`): **32
   record-derived rows are folded** into the trace matrix (their target projects are all mapped
   to capabilities: e.g. OD-10 CODING-DRILL → C-09; OD-11 CONTENT → C-12; OD-12 M0 → C-01;
   OD-23 M7 → C-09; OD-26 WEBSITE-PROSPECTS → C-10), and
   the **16 owner-confirmation rows were answered by the owner on 2026-12-27** (A2-F-21 closed);
-  OD-49 (the REMED project admission) was decided by the owner the same day. The ARCH-\* project
+  OD-49 (the REMED project admission) was decided by the owner the same day, and OD-50 (the
+  registration of 2013-THE-RESEARCHER-TOOL-SCHEMAS) on 2026-12-31. The ARCH-\* project
   placement (OD-27) is confirmed in tranche 0; the five ARCH-\* projects are
   mapped as contributing projects in the trace matrix. The matrix records the source digest of
   the A1 register after the 2026-12-27 decision recording
-  (`owner_directions_source.sha256` = `986af2bdd8adfc1e01a7b081be65a3c438e32f31f6f97f3b5d43e12ac88364ab`);
+  (`owner_directions_source.sha256` = `9512827d04dcbe2a13d43be69f39365fbd47ea067e9dfdb1eabe3872ceb09223`);
   the checker is fail-closed: it requires the register file present at the pinned path with exactly
   that sha256 and compares every row's requirement, disposition, confirm and derived state against
   the matrix and the truth-pass table. The per-row state table follows in § Owner-direction fold.
@@ -210,10 +211,12 @@ baseline stores yet.
 
 ## Owner-direction fold
 
-State and register disposition of the 49 rows of `docs/plans/owner-direction-register-2026-12-26.md`: 32 `folded`
-(record-derived; their target projects are mapped in the trace matrix) and 17 `decided` (the 16 answered by
+State and register disposition of the 50 rows of `docs/plans/owner-direction-register-2026-12-26.md`: 32 `folded`
+(record-derived; their target projects are mapped in the trace matrix) and 18 `decided` (the 16 answered by
 the owner on 2026-12-27 plus OD-49, the REMED project admission of the same day;
-`docs/plans/architecture/owner-decisions-2026-12-27.md`).
+`docs/plans/architecture/owner-decisions-2026-12-27.md`; and OD-50, the registration of
+2013-THE-RESEARCHER-TOOL-SCHEMAS, decided 2026-12-31;
+`docs/plans/architecture/owner-decisions-2026-12-29.md` §5).
 
 | Direction | State | Disposition | Confirm |
 |---|---|---|---|
@@ -266,3 +269,4 @@ the owner on 2026-12-27 plus OD-49, the REMED project admission of the same day;
 | OD-47 | folded | in-scope-architected | - |
 | OD-48 | folded | supersedes | - |
 | OD-49 | decided | new-requirement | decided |
+| OD-50 | decided | new-requirement | decided |

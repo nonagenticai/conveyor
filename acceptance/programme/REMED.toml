@@ -147,7 +147,7 @@ command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.8"
 [[scenario]]
 id = "REMED.9"
 surface = "code"
-description = "WP8 — seed/programme.json carries the 86 A3 projects at the A3 tranches and the typed needs edges (seed_rebaseline.sh A3SEED.1)"
+description = "WP8 — seed/programme.json carries the 87 A3 projects at the A3 tranches and the typed needs edges (seed_rebaseline.sh A3SEED.1)"
 command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.9"
 
 [[scenario]]

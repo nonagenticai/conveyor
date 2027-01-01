@@ -1,6 +1,6 @@
 # In-flight work lineage map — 2026-12-27 (ADR 0043)
 
-Generated from `docs/evidence/lineage/in-flight-snapshot-2026-12-27.json` (collected **2026-12-27T06:06:07Z**, `main@fd5d04e09b22`) and the A3 plan `docs/plans/architecture/a3-remediation-plan.json` (sha256 `dfecb7d496b4…`).
+Generated from `docs/evidence/lineage/in-flight-snapshot-2026-12-27.json` (collected **2026-12-27T06:06:07Z**, `main@fd5d04e09b22`) and the A3 plan `docs/plans/architecture/a3-remediation-plan.json` (sha256 `110bb74d0137…`).
 
 Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h; stale threshold 24 h. The map is deterministic from the snapshot (`python3 scripts/ci/in_flight_map.py --check`); it mutates no GitHub object.
 
@@ -8,8 +8,8 @@ Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h
 
 | Measure | Value |
 |---|---:|
-| A3 projects / tranches / work packages | 86 / 14 / 321 |
-| A3 work packages anchored | **289** of 321 (289 anchor issues, 289 compliant, 0 unlinked) |
+| A3 projects / tranches / work packages | 87 / 14 / 323 |
+| A3 work packages anchored | **289** of 323 (289 anchor issues, 289 compliant, 0 unlinked) |
 | A3 typed needs edges (project / WBS) | 203 / 3155 |
 | Pending A3 owner decisions | 0 |
 | Open PRs | 8 |
@@ -64,12 +64,12 @@ Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h
 
 ## Work-package anchors (ADR 0043)
 
-- Anchor issues in the snapshot: **289**; attached to an A3 work package: **289** of 321; compliant (label `work-package` + one valid `wp:<uuid>` + project key + milestone `T<tranche>`): **289**.
-- Work packages with no anchor issue (32): c8eaedea BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, 35fcc6f3 BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, 25b87376 OPENPLANNER-V2-DEMO-PACKAGE-ASSE, e2057f8d OPENPLANNER-V2-DEMO-PACKAGE-ASSE, bb827093 OPENPLANNER-V2-DEMO-PACKAGE-ASSE, a4ce6467 OPENPLANNER-V2-DEMO-PACKAGE-ASSE, e4069ae1 PROCESS-FLOW-PROBE-2026-12-24, 12f66bbe PROCESS-FLOW-PROBE-2026-12-24, 011f183b PROCESS-FLOW-PROBE-2026-12-24, 80fc50de PROCESS-FLOW-PROBE-2026-12-24, 23853636 PROMPT-PARTS, 990f74ee PROMPT-PARTS, 7386d18a PROMPT-PARTS, 54bb221f PROMPT-PARTS, 2cce8537 REMED, 84139457 REMED, 57785091 REMED, f4bf0a0d REMED, 43873513 REMED, 73b28e9b REMED, 1327bfd7 REMED, f7daa35f REMED, a1fbd666 REMED, c6b5e8f5 REMED, 0f0df3f4 REMED, eba21c6b RESEARCH, 25d8d84d RESEARCH, 78491f8b S06a, 8843dfdd S06a, 1464a8c0 S06a, f55ab18b S06a, d42e5e72 S06a
+- Anchor issues in the snapshot: **289**; attached to an A3 work package: **289** of 323; compliant (label `work-package` + one valid `wp:<uuid>` + project key + milestone `T<tranche>`): **289**.
+- Work packages with no anchor issue (34): 01a2cd37 2013-THE-RESEARCHER-TOOL-SCHEMAS, e90b570a 2013-THE-RESEARCHER-TOOL-SCHEMAS, c8eaedea BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, 35fcc6f3 BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, 25b87376 OPENPLANNER-V2-DEMO-PACKAGE-ASSE, e2057f8d OPENPLANNER-V2-DEMO-PACKAGE-ASSE, bb827093 OPENPLANNER-V2-DEMO-PACKAGE-ASSE, a4ce6467 OPENPLANNER-V2-DEMO-PACKAGE-ASSE, e4069ae1 PROCESS-FLOW-PROBE-2026-12-24, 12f66bbe PROCESS-FLOW-PROBE-2026-12-24, 011f183b PROCESS-FLOW-PROBE-2026-12-24, 80fc50de PROCESS-FLOW-PROBE-2026-12-24, 23853636 PROMPT-PARTS, 990f74ee PROMPT-PARTS, 7386d18a PROMPT-PARTS, 54bb221f PROMPT-PARTS, 2cce8537 REMED, 84139457 REMED, 57785091 REMED, f4bf0a0d REMED, 43873513 REMED, 73b28e9b REMED, 1327bfd7 REMED, f7daa35f REMED, a1fbd666 REMED, c6b5e8f5 REMED, 0f0df3f4 REMED, eba21c6b RESEARCH, 25d8d84d RESEARCH, 78491f8b S06a, 8843dfdd S06a, 1464a8c0 S06a, f55ab18b S06a, d42e5e72 S06a
 
 ## Live record drift
 
-- Target: A3 plan — 86 projects, 14 tranches, 321 work packages.
+- Target: A3 plan — 87 projects, 14 tranches, 323 work packages.
 - Committed record (the one the live hierarchy gate reads): 83 projects, 18 tranches, 54 work packages.
 - Projects whose live tranche differs from the A3 tranche: **28**; projects only in the live record: 0.
 - the committed programme record the live hierarchy gate reads still carries the pre-A3 83 projects / 18 tranches / 54 work packages; the A3 re-baseline (80 projects / 14 tranches / 294 work packages) is not yet recorded (A4 owner acceptance unsigned).
@@ -359,6 +359,7 @@ Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h
 
 | Project | Tranche | WPs | Anchored | In-flight items assigned |
 |---|---:|---:|---:|---:|
+| 2013-THE-RESEARCHER-TOOL-SCHEMAS | 0 | 2 | 0 | 0 |
 | ARCH-BIZ | 0 | 2 | 2 | 0 |
 | ARCH-DATA | 0 | 5 | 5 | 0 |
 | ARCH-MODEL | 0 | 3 | 3 | 0 |
@@ -477,6 +478,8 @@ Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h
 | ADR-0043-3 | decided | branch convention | — | 0 |
 | ADR-0043-4 | decided | GitHub Projects v2 write route | — | 0 |
 | ADR-0043-5 | decided | merge-queue ruleset and ADR adoption | — | 0 |
+| OD-49 | decided | REMED project admission | — | 0 |
+| OD-50 | decided | 2013 The Researcher project registration | — | 0 |
 
 ## Reproduce
 

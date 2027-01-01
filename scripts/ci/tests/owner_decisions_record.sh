@@ -4,7 +4,7 @@
 #   bash scripts/ci/tests/owner_decisions_record.sh ODREC.1
 #   ... ODREC.1 .. ODREC.8, or all
 #
-# ODREC.1  the A1 register §3, the A4 request and the A3 plan carry all 28 owner decisions dated 2026-12-27
+# ODREC.1  the A1 register §3, the A4 request and the A3 plan carry all 29 owner decisions (OD-50 dated 2026-12-31, the rest 2026-12-27)
 # ODREC.2  the A3 plan owner decisions are decided and the structural consequences hold under the checker
 # ODREC.3  the capability model and trace matrix carry C-23/C-24, C-11 active and the reversed OD-42
 # ODREC.4  remediation_plan, architecture_trace_matrix, owner_direction_register and
@@ -16,7 +16,7 @@
 # ODREC.7  the A4 acceptance dossier 2026-12-29 addendum carries the remeasured A3 plan counts
 #          and the corrected current-state count statements
 # ODREC.8  the remediation-plan and trace checkers and the A4REC.6 fixture cross-check exit 0
-#          at 28 owner decisions
+#          at 29 owner decisions
 #
 # @verify=ODREC.1
 # @verify=ODREC.2

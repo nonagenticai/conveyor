@@ -22,7 +22,7 @@ the truth pass and the committed programme mirror) and fails on:
                           reconciliation marker naming the measured 83/18/13 record;
   - open orphan finding — an orphan-class finding in the findings register not closed;
   - A1 ownership       — a truth-pass/matrix owner-direction split that is not 32 folded /
-                          17 decided rows (the 16 answered 2026-12-27 plus OD-49), or that
+                          18 decided rows (the 16 answered 2026-12-27 plus OD-49 and OD-50), or that
                           disagrees with the source digest of the A1 register.
 
 Exit 0 = the matrix is complete and orphan-free; 1 = gaps (each named); 2 = unreadable input.
@@ -58,7 +58,7 @@ PROGRAMME_MANIFEST = "programme/manifest.json"
 OWNER_REGISTER = "docs/plans/owner-direction-register-2026-12-26.md"
 
 SCHEMA = "conveyor-architecture-trace/v1"
-A1_REGISTER_SHA256 = "986af2bdd8adfc1e01a7b081be65a3c438e32f31f6f97f3b5d43e12ac88364ab"
+A1_REGISTER_SHA256 = "9512827d04dcbe2a13d43be69f39365fbd47ea067e9dfdb1eabe3872ceb09223"
 A1_REGISTER_REF = "owner-decisions-2026-12-27"
 BASELINE_MAIN = "2546fb7273fe9d1bac4915834cae18fdc2582eb2"
 BASELINE_CAPABILITY_MODEL_BLOB = "bced8385175d734b46a5cd87c583fa508cef2576"
@@ -97,8 +97,12 @@ DECIDED_DIRECTIONS = {
     "OD-01", "OD-14", "OD-22", "OD-27", "OD-33", "OD-34", "OD-35", "OD-36",
     "OD-37", "OD-38", "OD-39", "OD-40", "OD-41", "OD-42", "OD-43", "OD-44",
     "OD-49",
+    "OD-50",
 }
-# the owner answered every pending direction on 2026-12-27 (16) and decided OD-49 (REMED) the same day
+# every other decided direction carries 2026-12-27
+DECIDED_AT = {"OD-50": "2026-12-31"}
+# the owner answered every pending direction on 2026-12-27 (16) and decided OD-49 (REMED) the same day;
+# OD-50 (registration of 2013-THE-RESEARCHER-TOOL-SCHEMAS) was decided on 2026-12-31
 OWNER_DISPOSITIONS = {
     "in-scope-architected", "in-scope-unarchitected", "new-requirement",
     "supersedes", "retire",
@@ -174,7 +178,8 @@ def model_delivered_by(root: Path, universe: set[str]) -> dict[str, set[str]]:
         if not match:
             continue
         cid, raw = match.group(1), match.group(3)
-        tokens = set(re.findall(r"[A-Za-z][A-Za-z0-9-]*", raw))
+        # a project key may start with a digit (2013-THE-RESEARCHER-TOOL-SCHEMAS)
+        tokens = set(re.findall(r"[A-Za-z0-9][A-Za-z0-9-]*", raw))
         for a, b in re.findall(r"\b(S\d+)\s*[–-]\s*(S\d+)\b", raw):
             n1, n2 = int(a[1:]), int(b[1:])
             for n in range(n1, n2 + 1):
@@ -594,12 +599,12 @@ def check_matrix(matrix: object, root: Path) -> list[str]:
             gaps.append(f"owner_directions_source.ref does not name the A1 register head {A1_REGISTER_REF}")
         if source.get("sha256") != A1_REGISTER_SHA256:
             gaps.append("owner_directions_source.sha256 does not equal the pinned A1 register digest")
-    if not isinstance(ods, list) or len(ods) != 49:
-        gaps.append("owner_directions must have 49 rows (OD-01..OD-49)")
+    if not isinstance(ods, list) or len(ods) != 50:
+        gaps.append("owner_directions must have 50 rows (OD-01..OD-50)")
     else:
         ids = [o.get("id") for o in ods if isinstance(o, dict)]
-        if sorted(ids) != [f"OD-{n:02d}" for n in range(1, 50)]:
-            gaps.append("owner_directions ids are not OD-01..OD-49 exactly once")
+        if sorted(ids) != [f"OD-{n:02d}" for n in range(1, 51)]:
+            gaps.append("owner_directions ids are not OD-01..OD-50 exactly once")
         decided = {o.get("id") for o in ods if isinstance(o, dict) and o.get("state") == "decided"}
         pending = {o.get("id") for o in ods if isinstance(o, dict) and o.get("state") == "pending-owner"}
         folded = {o.get("id") for o in ods if isinstance(o, dict) and o.get("state") == "folded"}
@@ -608,7 +613,7 @@ def check_matrix(matrix: object, root: Path) -> list[str]:
         if decided != DECIDED_DIRECTIONS:
             gaps.append(f"owner_directions decided set differs: {sorted(decided ^ DECIDED_DIRECTIONS)}")
         if len(folded) != 32 or folded & decided:
-            gaps.append("owner_directions must split into 32 folded and 17 decided rows")
+            gaps.append("owner_directions must split into 32 folded and 18 decided rows")
         for o in ods:
             if not isinstance(o, dict):
                 continue
@@ -618,8 +623,9 @@ def check_matrix(matrix: object, root: Path) -> list[str]:
             if o.get("id") in DECIDED_DIRECTIONS:
                 if not str(o.get("answer") or "").strip():
                     gaps.append(f"{o.get('id')}: decided row has no answer")
-                if o.get("decided_at") != "2026-12-27":
-                    gaps.append(f"{o.get('id')}: decided_at {o.get('decided_at')!r} is not 2026-12-27")
+                want_date = DECIDED_AT.get(o.get("id"), "2026-12-27")
+                if o.get("decided_at") != want_date:
+                    gaps.append(f"{o.get('id')}: decided_at {o.get('decided_at')!r} is not {want_date}")
     return gaps
 
 
@@ -722,8 +728,8 @@ def parse_truth_directions(text: str) -> tuple[list[tuple[str, str, str, str]], 
         if m:
             rows.append((m.group(1), m.group(2), m.group(3), m.group(4)))
     gaps: list[str] = []
-    if len(rows) != 49:
-        gaps.append(f"truth-pass owner-direction table has {len(rows)} rows, expected 49")
+    if len(rows) != 50:
+        gaps.append(f"truth-pass owner-direction table has {len(rows)} rows, expected 50")
     decided = {r[0] for r in rows if r[1] == "decided"}
     pending = {r[0] for r in rows if r[1] == "pending-owner"}
     if pending:
@@ -811,9 +817,9 @@ def check_truth_pass(root: Path) -> list[str]:
         if confirm not in ("-", "owner", "decided"):
             gaps.append(f"owner-direction register {oid}: confirm {confirm!r} is not '-', 'owner' or 'decided'")
         reg_rows[oid] = (requirement, disposition, confirm)
-    if len(reg_rows) != 49:
-        gaps.append(f"owner-direction register has {len(reg_rows)} rows, expected 49")
-    expected_ids = {f"OD-{n:02d}" for n in range(1, 50)}
+    if len(reg_rows) != 50:
+        gaps.append(f"owner-direction register has {len(reg_rows)} rows, expected 50")
+    expected_ids = {f"OD-{n:02d}" for n in range(1, 51)}
     if set(reg_rows) != expected_ids:
         gaps.append(f"owner-direction register ids differ: {sorted(set(reg_rows) ^ expected_ids)[:6]}")
     matrix_ods = {}

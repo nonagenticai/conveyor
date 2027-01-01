@@ -2,7 +2,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
   "schema": "programme-plan/v1",
   "source": {
     "path": "docs/plans/architecture/a3-remediation-plan.json",
-    "sha256": "23b882935cbe54e6028348608de7f31b966285095f4392e174a1fa511ae5fc5a",
+    "sha256": "110bb74d0137e12f16118d76f351e5c087e5eeb019977cfeab079e037e86122b",
     "plan_schema": "conveyor-remediation-plan/v1",
     "measured_at": "2026-12-27"
   },
@@ -12,18 +12,18 @@ window.CONVEYOR_PROGRAMME_PLAN = {
     "url": "https://github.com/orgs/nonagenticai/projects/2"
   },
   "summary": {
-    "projects": 86,
+    "projects": 87,
     "tranches": 14,
     "retired_tranches": 4,
-    "work_packages": 321,
-    "ready": 63,
+    "work_packages": 323,
+    "ready": 65,
     "blocked": 222,
     "needs_edges": 3155,
-    "wbs_nodes": 579,
-    "phases": 172,
-    "deliverables": 86,
-    "owner_decisions": 28,
-    "owner_decisions_decided": 28,
+    "wbs_nodes": 584,
+    "phases": 174,
+    "deliverables": 87,
+    "owner_decisions": 29,
+    "owner_decisions_decided": 29,
     "owner_decisions_pending": 0,
     "tranche_states": {
       "planned": 14,
@@ -38,6 +38,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "retired": false,
       "depends_on_tranches": [],
       "projects": [
+        "2013-THE-RESEARCHER-TOOL-SCHEMAS",
         "ARCH-BIZ",
         "ARCH-DATA",
         "ARCH-MODEL",
@@ -59,8 +60,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "T0",
         "WEBSITE-PROSPECTS"
       ],
-      "work_packages": 69,
-      "ready": 33,
+      "work_packages": 71,
+      "ready": 35,
       "blocked": 0
     },
     {
@@ -412,6 +413,19 @@ window.CONVEYOR_PROGRAMME_PLAN = {
     }
   ],
   "projects": [
+    {
+      "key": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+      "name": "#2013 the researcher tool schemas are the actions closed schemas",
+      "display_name": "#2013 the researcher tool schemas are the actions closed schemas",
+      "tranche": 0,
+      "capability": "C-23",
+      "capability_name": "Research",
+      "disposition": "re-baselined",
+      "status": "active",
+      "work_packages": 2,
+      "ready": 2,
+      "blocked": 0
+    },
     {
       "key": "ARCH-BIZ",
       "name": "ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate",
@@ -1532,6 +1546,42 @@ window.CONVEYOR_PROGRAMME_PLAN = {
     }
   ],
   "work_packages": [
+    {
+      "id": "e90b570a-7eda-5ce7-bb9f-69ad3384ee6e",
+      "wp8": "e90b570a",
+      "project": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+      "project_name": "#2013 the researcher tool schemas are the actions closed schemas",
+      "tranche": 0,
+      "tranche_name": "Foundations and work-package completion",
+      "index": 0,
+      "title": "architecture contract and scope baseline",
+      "anchor_title": "T0 - Foundations and work-package completion - 2013-THE-RESEARCHER-TOOL-SCHEMAS - #2013 the researcher tool schemas are the actions closed schemas - WP0 - architecture contract and scope baseline - e90b570a",
+      "anchor_label": "wp:e90b570a-7eda-5ce7-bb9f-69ad3384ee6e",
+      "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Ae90b570a-7eda-5ce7-bb9f-69ad3384ee6e%22",
+      "state": "Ready",
+      "status": "open",
+      "needs": [],
+      "needs_count": 0,
+      "blocked_by": []
+    },
+    {
+      "id": "01a2cd37-0480-7111-a201-8dd3f2af3888",
+      "wp8": "01a2cd37",
+      "project": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+      "project_name": "#2013 the researcher tool schemas are the actions closed schemas",
+      "tranche": 0,
+      "tranche_name": "Foundations and work-package completion",
+      "index": 1,
+      "title": "Acceptance evidence for the closed researcher tool schemas",
+      "anchor_title": "T0 - Foundations and work-package completion - 2013-THE-RESEARCHER-TOOL-SCHEMAS - #2013 the researcher tool schemas are the actions closed schemas - WP1 - Acceptance evidence for the closed researcher tool schemas - 01a2cd37",
+      "anchor_label": "wp:01a2cd37-0480-7111-a201-8dd3f2af3888",
+      "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A01a2cd37-0480-7111-a201-8dd3f2af3888%22",
+      "state": "Ready",
+      "status": "open",
+      "needs": [],
+      "needs_count": 0,
+      "blocked_by": []
+    },
     {
       "id": "7a8724d2-b452-567d-8cd7-39facf777633",
       "wp8": "7a8724d2",
@@ -14189,6 +14239,20 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "source": "docs/plans/architecture/owner-decisions-2026-12-27.md §5; docs/plans/owner-direction-register-2026-12-26.md §3 (OD-49)",
       "blocks": {
         "summary": "blocks no programme project in the dependency graph; admits the REMED — Programme remediation project (tranche 0, capability C-04, 11 work packages) into the A3 plan",
+        "projects": [],
+        "tranches": []
+      }
+    },
+    {
+      "id": "OD-50",
+      "topic": "2013 The Researcher project registration",
+      "question": "how the project \"2013 The Researcher\" (2013-THE-RESEARCHER-TOOL-SCHEMAS) is registered: it exists in conveyor but is missing from the official project list and the accepted plan",
+      "status": "decided",
+      "answer": "As its own project",
+      "decided_at": "2026-12-31",
+      "source": "docs/plans/architecture/owner-decisions-2026-12-29.md §5; docs/plans/owner-direction-register-2026-12-26.md §3 (OD-50)",
+      "blocks": {
+        "summary": "blocks no programme project in the dependency graph; admits the existing project 2013-THE-RESEARCHER-TOOL-SCHEMAS (tranche 0) into the A3 plan",
         "projects": [],
         "tranches": []
       }

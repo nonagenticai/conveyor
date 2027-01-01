@@ -155,6 +155,9 @@ def scenario_3() -> list[str]:
         ok(needle in conflict, f"§5 conflict note lacks {needle!r}", gaps)
     ok("placed in tranche 0 until the owner resolves" in conflict,
        "§5 does not state the extras are not placed in tranche 0 until the owner resolves", gaps)
+    for needle in ("od-50", "2013-the-researcher-tool-schemas", "for this project only",
+                   "the other four extras", "| `od-50` | as its own project |"):
+        ok(needle in conflict, f"§5 does not record the D14 decision for one project: lacks {needle!r}", gaps)
     ok("owner-decisions-2026-12-27.md" in text, "the record does not name owner-decisions-2026-12-27.md", gaps)
     return gaps
 

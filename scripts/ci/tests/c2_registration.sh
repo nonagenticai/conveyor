@@ -18,8 +18,8 @@ check_C2REG.1() {
 import json, pathlib, sys
 s = json.loads(pathlib.Path("seed/programme.json").read_text())
 d = json.loads(pathlib.Path("seed/programme-definition.json").read_text())
-assert isinstance(s["projects"], list) and len(s["projects"]) == 86
-assert isinstance(d["projects"], dict) and len(d["projects"]) == 86
+assert isinstance(s["projects"], list) and len(s["projects"]) == 87
+assert isinstance(d["projects"], dict) and len(d["projects"]) == 87
 pk = {p["key"] for p in s["projects"]}
 assert pk == set(d["projects"]), (pk ^ set(d["projects"]))
 c2 = next((p for p in s["projects"] if p.get("key") == "C2"), None)
@@ -183,22 +183,22 @@ check_C2REG.6() {
   python3 -I - <<'PY'
 import pathlib
 store_src = pathlib.Path("crates/store/src/seed_programme.rs").read_text()
-assert "assert_eq!(definition.projects.len(), 86);" in store_src
+assert "assert_eq!(definition.projects.len(), 87);" in store_src
 store_test = pathlib.Path("crates/store/tests/seed_programme.rs").read_text()
-assert '"the programme and its 86 projects"' in store_test
-assert "assert_eq!(projects, 86);" in store_test
-assert "counts.created, 87" in store_test
+assert '"the programme and its 87 projects"' in store_test
+assert "assert_eq!(projects, 87);" in store_test
+assert "counts.created, 88" in store_test
 run_test = pathlib.Path("crates/store/tests/seed_runnability.rs").read_text()
-assert 'first[0].1.created, 87, "the programme and its 86 projects"' in run_test
-assert "first[0].1.boards_created, 85," in run_test
-assert "assert_eq!(boards, 85);" in run_test
+assert 'first[0].1.created, 88, "the programme and its 87 projects"' in run_test
+assert "first[0].1.boards_created, 86," in run_test
+assert "assert_eq!(boards, 86);" in run_test
 refresh = pathlib.Path("crates/actions/tests/programme_refresh.rs").read_text()
-assert 'output(&body)["created"], 87' in refresh
-assert 'output(&body)["boards_created"],\n        85,' in refresh
-assert '86, "the tenant owns the seeded projects"' in refresh
-assert 'output(&body)["skipped"], 87' in refresh
+assert 'output(&body)["created"], 88' in refresh
+assert 'output(&body)["boards_created"],\n        86,' in refresh
+assert '87, "the tenant owns the seeded projects"' in refresh
+assert 'output(&body)["skipped"], 88' in refresh
 safe = pathlib.Path("crates/actions/tests/safe_levels.rs").read_text()
-assert 'assert_eq!(linked, 86, "all 86 seeded projects carry a tranche");' in safe
+assert 'assert_eq!(linked, 87, "all 87 seeded projects carry a tranche");' in safe
 for t in (store_src, store_test, run_test, refresh, safe):
     assert "the programme and its 71 projects" not in t
     assert "all 71 seeded projects" not in t
@@ -234,12 +234,12 @@ run() {
   fi
 }
 
-run C2REG.1 "seed, definition and coverage agree on C2 and 86 projects" check_C2REG.1
+run C2REG.1 "seed, definition and coverage agree on C2 and 87 projects" check_C2REG.1
 run C2REG.2 "claims row carries C2" check_C2REG.2
 run C2REG.3 "SPEC_V2 rows, D100 heading and digest pin" check_C2REG.3
 run C2REG.4 "plan, inception, dossier and index name C2" check_C2REG.4
 run C2REG.5 "scope, architecture docs and diagrams include C2" check_C2REG.5
-run C2REG.6 "Rust seed tests and actions tests use 86/87/85" check_C2REG.6
+run C2REG.6 "Rust seed tests and actions tests use 87/88/86" check_C2REG.6
 run C2REG.7 "the five C2 units are attached in seed and dossier" check_C2REG.7
 
 [ "$fail" -eq 0 ]

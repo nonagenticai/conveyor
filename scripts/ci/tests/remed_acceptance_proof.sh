@@ -15,7 +15,7 @@
 # @verify=REMED.6 WP5 — a work package is Ready only when it has no unaccepted needs prerequisite
 # @verify=REMED.7 WP6 — REMED is a traced tranche 0 project under C-04 with 11 deterministic work packages
 # @verify=REMED.8 WP7 — the owner-direction note records the direction, the proposed project CLAUDE-SETUP and the WBS skeleton
-# @verify=REMED.9 WP8 — seed/programme.json carries the 86 A3 projects at the A3 tranches and the typed needs edges
+# @verify=REMED.9 WP8 — seed/programme.json carries the 87 A3 projects at the A3 tranches and the typed needs edges
 # @verify=REMED.10 WP9 — verify-project resolves the evidence root past the design-pack pages and refuses a scenario-run receipt missing source_sha/scenario_files or with a changed scenario file
 # @verify=REMED.11 WP10 — the CODET-8 re-audit keys are literal @verify tags on the keybind_gap_coding_toolkit tests
 #
@@ -42,7 +42,7 @@ ROWS=(
   "REMED.6|cmd|ok: programme-plan Ready::python3 -I scripts/ci/tests/programme_plan_ready.py|WP5 — a work package is Ready only when it has no unaccepted needs prerequisite"
   "REMED.7|harness|owner_decisions_record.sh:ODREC.6|WP6 — REMED is a traced tranche 0 project under C-04 with 11 deterministic work packages"
   "REMED.8|cmd|ok: P1.1::python3 -I scripts/ci/tests/test_claude_code_setup_docs.py P1.1|WP7 — the owner-direction note records the direction, the proposed project CLAUDE-SETUP and the WBS skeleton"
-  "REMED.9|harness|seed_rebaseline.sh:A3SEED.1|WP8 — seed/programme.json carries the 86 A3 projects at the A3 tranches and the typed needs edges"
+  "REMED.9|harness|seed_rebaseline.sh:A3SEED.1|WP8 — seed/programme.json carries the 87 A3 projects at the A3 tranches and the typed needs edges"
   "REMED.10|harness|wave2_acceptance_truth.sh:W2BEH.4|WP9 — verify-project resolves the evidence root past the design-pack pages and refuses a scenario-run receipt missing source_sha/scenario_files or with a changed scenario file"
   "REMED.11|cmd|ok: CODET.8 literal tag::grep -qF '@verify=CODET.8' crates/actions/tests/keybind_gap_coding_toolkit.rs && echo 'ok: CODET.8 literal tag on the keybind_gap_coding_toolkit test'|WP10 — the CODET-8 key is a literal @verify tag on the keybind_gap_coding_toolkit test"
 )

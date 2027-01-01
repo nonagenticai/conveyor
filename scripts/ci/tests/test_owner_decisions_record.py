@@ -79,8 +79,11 @@ ANSWERS = {
  "ADR-0043-4": "GitHub App org Projects permission",
  "ADR-0043-5": "Merge queue HEADGREEN/build-1 + Claude architect agent signs ADR adoption",
 }
-DECIDED_ODS = [k for k in ANSWERS if k.startswith("OD-")] + [OD49_ID]
-REGISTER_ANSWERS = {**ANSWERS, OD49_ID: OD49_ANSWER}
+OD50_ID = "OD-50"
+OD50_ANSWER = "As its own project"
+DECIDED_ODS = [k for k in ANSWERS if k.startswith("OD-")] + [OD49_ID, OD50_ID]
+REGISTER_ANSWERS = {**ANSWERS, OD49_ID: OD49_ANSWER, OD50_ID: OD50_ANSWER}
+DECIDED_AT = {"OD-50": "2026-12-31"}  # every other decision: 2026-12-27
 
 
 def ok(condition: bool, message: str, gaps: list[str]) -> None:
@@ -109,7 +112,7 @@ def section_table(text: str, heading: str) -> dict[str, str]:
 
 
 def scenario_1() -> list[str]:
-    """The 28 owner decisions (27 answers + OD-49) are recorded decided 2026-12-27."""
+    """The 29 owner decisions (27 answers + OD-49 + OD-50) are recorded decided with their date."""
     gaps: list[str] = []
     for path in (REGISTER, REQUEST, DECISIONS_DOC, PLAN):
         ok(path.is_file(), f"missing {path.relative_to(ROOT)}", gaps)
@@ -117,12 +120,12 @@ def scenario_1() -> list[str]:
         return gaps
     plan = load_json(PLAN)
     decisions = {d["id"]: d for d in plan.get("owner_decisions") or []}
-    ok(sorted(decisions) == sorted(REGISTER_ANSWERS), "plan owner_decisions ids differ from the 28", gaps)
+    ok(sorted(decisions) == sorted(REGISTER_ANSWERS), "plan owner_decisions ids differ from the 29", gaps)
     for did, answer in REGISTER_ANSWERS.items():
         d = decisions.get(did) or {}
         ok(d.get("status") == "decided", f"{did}: plan status is {d.get('status')!r}", gaps)
         ok(d.get("answer") == answer, f"{did}: plan answer differs from the owner answer", gaps)
-        ok(d.get("decided_at") == "2026-12-27", f"{did}: plan decided_at is {d.get('decided_at')!r}", gaps)
+        ok(d.get("decided_at") == DECIDED_AT.get(did, "2026-12-27"), f"{did}: plan decided_at is {d.get('decided_at')!r}", gaps)
 
     register = REGISTER.read_text(encoding="utf-8")
     reg_rows = {}
@@ -131,7 +134,7 @@ def scenario_1() -> list[str]:
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
             if len(cells) == 9:
                 reg_rows[cells[0]] = cells
-    ok(len(reg_rows) == 49, f"register has {len(reg_rows)} rows, expected 49", gaps)
+    ok(len(reg_rows) == 50, f"register has {len(reg_rows)} rows, expected 50", gaps)
     for did in DECIDED_ODS:
         ok((reg_rows.get(did) or [""] * 9)[8] == "decided", f"{did}: register confirm is not decided", gaps)
     for did, cells in reg_rows.items():
@@ -157,7 +160,7 @@ def scenario_1() -> list[str]:
         ok(o.get("state") == "decided" and o.get("confirm") == "decided",
            f"{did}: matrix owner direction is not decided", gaps)
         ok(o.get("answer") == REGISTER_ANSWERS[did], f"{did}: matrix answer differs", gaps)
-        ok(o.get("decided_at") == "2026-12-27", f"{did}: matrix decided_at differs", gaps)
+        ok(o.get("decided_at") == DECIDED_AT.get(did, "2026-12-27"), f"{did}: matrix decided_at differs", gaps)
 
     truth = TRUTH.read_text(encoding="utf-8")
     for did in DECIDED_ODS:
@@ -286,7 +289,7 @@ def scenario_5() -> list[str]:
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
             if len(cells) == 9:
                 reg[cells[0]] = cells
-    ok(len(reg) == 49, f"register has {len(reg)} rows, expected 49", gaps)
+    ok(len(reg) == 50, f"register has {len(reg)} rows, expected 50", gaps)
     row = reg.get(OD49_ID) or []
     ok(len(row) == 9, "register OD-49 row is missing or malformed", gaps)
     if len(row) == 9:
@@ -303,11 +306,11 @@ def scenario_5() -> list[str]:
 
     matrix = load_json(MATRIX)
     ods = {o.get("id"): o for o in matrix.get("owner_directions") or []}
-    ok(len(ods) == 49, f"matrix owner_directions has {len(ods)} rows, expected 49", gaps)
+    ok(len(ods) == 50, f"matrix owner_directions has {len(ods)} rows, expected 50", gaps)
     ok(sum(1 for o in ods.values() if o.get("state") == "folded") == 32,
        "matrix owner_directions does not keep 32 folded rows", gaps)
-    ok(sum(1 for o in ods.values() if o.get("state") == "decided") == 17,
-       "matrix owner_directions does not carry 17 decided rows", gaps)
+    ok(sum(1 for o in ods.values() if o.get("state") == "decided") == 18,
+       "matrix owner_directions does not carry 18 decided rows", gaps)
     o49 = ods.get(OD49_ID) or {}
     ok(o49.get("state") == "decided" and o49.get("confirm") == "decided",
        "matrix OD-49 is not decided", gaps)
@@ -371,12 +374,12 @@ def scenario_6() -> list[str]:
     for index in range(11):
         ok((f"REMED.{index + 1}", "REMED") in inventory,
            f"scenario_inventory lacks REMED.{index + 1}", gaps)
-    ok(plan.get("scope", {}).get("traced_projects") == 86, "plan scope.traced_projects is not 86", gaps)
+    ok(plan.get("scope", {}).get("traced_projects") == 87, "plan scope.traced_projects is not 87", gaps)
     after = plan.get("after") or {}
-    ok(after.get("traced_projects") == 86, "after.traced_projects is not 86", gaps)
-    ok(after.get("work_packages") == 321, "after.work_packages is not 321", gaps)
-    ok(after.get("phases") == 172, "after.phases is not 172", gaps)
-    ok(after.get("deliverables") == 86, "after.deliverables is not 86", gaps)
+    ok(after.get("traced_projects") == 87, "after.traced_projects is not 87", gaps)
+    ok(after.get("work_packages") == 323, "after.work_packages is not 323", gaps)
+    ok(after.get("phases") == 174, "after.phases is not 174", gaps)
+    ok(after.get("deliverables") == 87, "after.deliverables is not 87", gaps)
     ok("REMED" in ((plan.get("dispositions") or {}).get("owner_decision_projects") or {}).get("new_projects", []),
        "REMED is not in dispositions.owner_decision_projects.new_projects", gaps)
 
@@ -390,7 +393,7 @@ def scenario_6() -> list[str]:
     for row in matrix.get("trace") or []:
         if row.get("capability") == "C-04":
             ok("REMED" in (row.get("projects") or []), f"trace row C-04/{row.get('requirement')} omits REMED", gaps)
-    ok(matrix.get("scope", {}).get("projects") == 86, "trace matrix scope.projects is not 86", gaps)
+    ok(matrix.get("scope", {}).get("projects") == 87, "trace matrix scope.projects is not 87", gaps)
     ok("REMED" in model, "capability model does not name REMED", gaps)
     c04_line = next((l for l in model.splitlines() if l.startswith("| **C-04** |")), "")
     ok("REMED" in c04_line, "capability-model C-04 Delivered-by omits REMED", gaps)
@@ -421,9 +424,9 @@ def scenario_7() -> list[str]:
         "owner_decisions": len(plan.get("owner_decisions") or []),
     }
     expected = {
-        "projects": 86, "wbs_nodes": 579, "phases": 172, "work_packages": 321,
-        "deliverables": 86, "wbs_dependencies": 3155, "project_dependencies": 203,
-        "tranches": 14, "owner_decisions": 28,
+        "projects": 87, "wbs_nodes": 584, "phases": 174, "work_packages": 323,
+        "deliverables": 87, "wbs_dependencies": 3155, "project_dependencies": 203,
+        "tranches": 14, "owner_decisions": 29,
     }
     for key, value in expected.items():
         ok(counts[key] == value, f"plan {key} is {counts[key]}, expected {value}", gaps)
@@ -433,15 +436,21 @@ def scenario_7() -> list[str]:
         marker = "## 8. Addendum"
         ok(marker in text and "2026-12-29" in text,
            "A4 dossier lacks the dated 2026-12-29 addendum", gaps)
-        addendum = text.split(marker, 1)[1] if marker in text else ""
+        addendum = text.split(marker, 1)[1].split("## 9. Addendum", 1)[0] if marker in text else ""
         for needle in ("86 projects", "579", "172 phases", "321 work packages", "86 deliverables",
                        "3,155", "203", "14 tranches", "28", "OD-49", "python3 -I",
                        "wbs_nodes", "Counter"):
             ok(needle in addendum, f"A4 dossier addendum missing {needle!r}", gaps)
-        for needle in ("Projects (86)", "Architecture contracts (86)",
-                       "WBS skeleton (172 phases, 321 work packages, 86 deliverables) and 86 scope baselines",
-                       "the 321 WBS work packages", "321 work_package cards",
-                       "86 architecture contract requests", "§8"):
+        marker9 = "## 9. Addendum"
+        ok(marker9 in text and "2027-01-01" in text, "A4 dossier lacks the dated 2027-01-01 addendum", gaps)
+        latest = text.split(marker9, 1)[1] if marker9 in text else ""
+        for needle in ("87 projects", "584", "174 phases", "323 work packages", "87 deliverables",
+                       "3155", "203", "owner_decisions 29", "OD-50"):
+            ok(needle in latest, f"A4 dossier 2027-01-01 addendum missing {needle!r}", gaps)
+        for needle in ("Projects (87)", "Architecture contracts (87)",
+                       "WBS skeleton (174 phases, 323 work packages, 87 deliverables) and 87 scope baselines",
+                       "the 323 WBS work packages", "323 work_package cards",
+                       "87 architecture contract requests", "§8", "§9"):
             ok(needle in text, f"A4 dossier current-state statement missing {needle!r}", gaps)
         for stale in ("Projects (80)", "Architecture contracts (80)", "80 scope baselines",
                       "80 architecture contract requests", "310 work_package"):
@@ -454,14 +463,14 @@ def scenario_7() -> list[str]:
 
 
 def scenario_8() -> list[str]:
-    """ODREC.8 — the plan checkers and the A4 fixture cross-check are green at 28 decisions."""
+    """ODREC.8 — the plan checkers and the A4 fixture cross-check are green at 29 decisions."""
     gaps: list[str] = []
     plan = load_json(PLAN)
     decisions = plan.get("owner_decisions") or []
-    ok(len(decisions) == 28, f"plan owner_decisions has {len(decisions)}, expected 28", gaps)
+    ok(len(decisions) == 29, f"plan owner_decisions has {len(decisions)}, expected 29", gaps)
     by_id = {d.get("id"): d for d in decisions}
     ok(sorted(by_id) == sorted(REGISTER_ANSWERS),
-       "plan owner_decisions ids are not the 27 answered plus OD-49", gaps)
+       "plan owner_decisions ids are not the 27 answered plus OD-49 and OD-50", gaps)
     od49 = by_id.get(OD49_ID) or {}
     ok(od49.get("status") == "decided", f"OD-49 plan status is {od49.get('status')!r}", gaps)
     ok(od49.get("answer") == OD49_ANSWER, "OD-49 plan answer differs from the owner answer", gaps)

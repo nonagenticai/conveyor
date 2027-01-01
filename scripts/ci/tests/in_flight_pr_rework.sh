@@ -325,8 +325,8 @@ assert s["open_prs"] == len(rows)
 for disp in ("single_wp_pr", "duplicate_work_package_pr", "duplicate_closing_issue",
              "legacy_in_flight", "automation_exempt"):
     assert s["dispositions"][disp] == [r["number"] for r in rows if r["disposition"] == disp]
-assert d["plan"]["projects"] == 86
-assert d["plan"]["work_packages"] == 321
+assert d["plan"]["projects"] == 87
+assert d["plan"]["work_packages"] == 323
 assert d["inputs"]["snapshot"]["open_prs"], "snapshot must embed the enumerated open PRs"
 PY
   # Tampered dispositions and tampered counts must be refused.

@@ -6,9 +6,9 @@
 #   bash scripts/ci/tests/seed_rebaseline.sh A3SEED.3
 #   bash scripts/ci/tests/seed_rebaseline.sh all
 #
-# A3SEED.1  seed/programme.json carries the 86 A3 projects at the A3 tranches and 203 typed needs edges
-# A3SEED.2  seed/programme-definition.json carries the 14 tranches, 86 project rows, 14 benefits,
-#           18 links, the 579-node WBS skeleton and the 3,155 typed needs edges
+# A3SEED.1  seed/programme.json carries the 87 A3 projects at the A3 tranches and 203 typed needs edges
+# A3SEED.2  seed/programme-definition.json carries the 14 tranches, 87 project rows, 14 benefits,
+#           18 links, the 584-node WBS skeleton and the 3,155 typed needs edges
 # A3SEED.3  the readers and seed-pin harnesses pass on the re-baselined seed
 #
 # Offline: reads committed files only; no network, no clock, no database.
@@ -48,8 +48,8 @@ a2 = json.loads(
 projects = {p["key"]: p for p in seed["projects"]}
 plan_by = {p["key"]: p for p in plan["projects"]}
 problems = []
-if len(seed["projects"]) != 86:
-    problems.append(f"seed carries {len(seed['projects'])} projects, expected 86")
+if len(seed["projects"]) != 87:
+    problems.append(f"seed carries {len(seed['projects'])} projects, expected 87")
 if sorted(projects) != sorted(plan_by):
     problems.append(
         f"seed project keys differ from the A3 plan: {sorted(set(projects) ^ set(plan_by))[:6]}"
@@ -136,7 +136,7 @@ projects = defn.get("projects") or {}
 plan_keys = sorted(p["key"] for p in plan["projects"])
 if sorted(projects) != plan_keys:
     problems.append(
-        f"definition project rows differ from the A3 86 keys: {sorted(set(projects) ^ set(plan_keys))[:6]}"
+        f"definition project rows differ from the A3 87 keys: {sorted(set(projects) ^ set(plan_keys))[:6]}"
     )
 for key, entry in projects.items():
     if not isinstance(entry, dict) or not isinstance(entry.get("programme_stage"), str) or not entry["programme_stage"].strip():
@@ -172,8 +172,8 @@ for l in links:
 
 wbs = defn.get("wbs_nodes") or []
 kinds = collections.Counter(n.get("kind") for n in wbs)
-if len(wbs) != 579 or kinds != {"phase": 172, "work_package": 321, "deliverable": 86}:
-    problems.append(f"WBS nodes {len(wbs)} with kinds {dict(kinds)}, expected 579 (172/321/86)")
+if len(wbs) != 584 or kinds != {"phase": 174, "work_package": 323, "deliverable": 87}:
+    problems.append(f"WBS nodes {len(wbs)} with kinds {dict(kinds)}, expected 584 (174/323/87)")
 plan_nodes = {n["id"] for n in plan["wbs_nodes"]}
 if {n.get("id") for n in wbs} != plan_nodes:
     problems.append("WBS node ids differ from the A3 skeleton")

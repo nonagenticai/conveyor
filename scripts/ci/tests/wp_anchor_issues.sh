@@ -490,10 +490,10 @@ plan = json.load(open(sys.argv[1], encoding="utf-8"))
 report = json.load(open(sys.argv[2], encoding="utf-8"))
 projects = plan.get("projects") or []
 wps = [n for n in plan.get("wbs_nodes") or [] if n.get("kind") == "work_package"]
-assert len(projects) == 86, len(projects)
-assert len(wps) == 321, len(wps)
+assert len(projects) == 87, len(projects)
+assert len(wps) == 323, len(wps)
 counts = report.get("counts") or {}
-assert counts.get("work_packages_total") == 321, counts
+assert counts.get("work_packages_total") == 323, counts
 assert counts.get("work_packages_total") == len(wps), counts
 # GitHub caps label names at 50 chars: every project-key label must fit, and a >50-char
 # project key must be truncated deterministically rather than used raw.

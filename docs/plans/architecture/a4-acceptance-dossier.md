@@ -77,7 +77,7 @@ Independent recomputation over the artefacts (not only the checkers):
   `owner-decisions-2026-12-27.md`); the 3 untranched snapshot rows are registered as projects and
   the 9 orphan WBS phases are re-homed to M5V by the 2026-12-27 decisions (owner-confirmed). The
   A3 plan's `owner_decisions` now carries 28 entries: those 27 plus OD-49 (REMED — Programme
-  remediation, decided 2026-12-27; §8).
+  remediation, decided 2026-12-27; §8). Since 2026-12-31 it carries 29, with OD-50 (§9).
 
 **Verdict: PASS** on the A1–A3 verification, with the known findings in §2 and the open owner
 acts of §5. No blocking defect was found in A1–A3.
@@ -110,7 +110,7 @@ The dry-run recording plan records 13 precise gaps (`docs/evidence/architecture/
 | `surface-wbs-dependency` | engine surface | no governed action creates WBS-to-WBS `needs` edges (3,155 edges) |
 | `surface-programme-definition-jobs` | engine surface | no governed action records the 4 programme-definition jobs (`jobs.create` is an organisation catalogue position) |
 | `prerequisite-charter-gate` | prerequisite | `projects.baseline` requires an approved `charter` gate per project |
-| `prerequisite-work-package-card` | prerequisite | the 321 WBS work packages (294 at the 2026-12-26 A3 head; §8) carry no `card_id`; `projects.baseline` requires one per work_package |
+| `prerequisite-work-package-card` | prerequisite | the 323 WBS work packages (294 at the 2026-12-26 A3 head; 321 on 2026-12-29, §8; §9) carry no `card_id`; `projects.baseline` requires one per work_package |
 | `prerequisite-approval-distinct` | prerequisite | baseline gates and architecture contracts are approved only by a distinct approver |
 | `prerequisite-tranche-change-ref` | prerequisite | `tranches.update baseline_ref` needs an approved change register item (`--change-ref`) |
 | `prerequisite-owner-acceptance` | gate | the owner has not accepted the re-baseline; `--apply` refuses with zero writes until `--decision-ref` is a published decision document |
@@ -135,7 +135,9 @@ The dry-run recording plan records 13 precise gaps (`docs/evidence/architecture/
 > and authorise tranche 0 on the accepted baseline.
 
 Counts remeasured 2026-12-29 in §8: 86 projects, 86 architecture contract requests, the 86-project
-WBS skeleton (172 phases, 321 work packages, 86 deliverables) and 86 scope baselines.
+WBS skeleton (172 phases, 321 work packages, 86 deliverables) and 86 scope baselines. Counts
+remeasured 2027-01-01 in §9: 87 projects, 87 architecture contract requests, the 87-project WBS
+skeleton (174 phases, 323 work packages, 87 deliverables) and 87 scope baselines.
 
 **Baselines re-recorded** (the record acts run through governed actions via
 `scripts/programme-rebaseline-record.py` and `scripts/programme-record.py`; the programme
@@ -147,10 +149,10 @@ reads the approved baseline id in preflight and **never calls `programmes.baseli
 |---|---|---|
 | Programme **management**, **governance** and **boundary** baselines | precondition, outside the recorder: `programmes.baseline` then `programmes.baseline_approve` (distinct approver) | the owner/Board approves; a session never does; the recorder reads the approved baseline and cites it on `tranches.update` |
 | Programme definition — benefits and links | `benefits.update` (relabel the live GEMBA profile `B8-LIVE-GEMBA`; B-LOOP single-project id), `benefits.unlink` (15 legacy prose links, 1 mis-filed B7 link, 1 old GEMBA output), `benefits.link` (14 schedule links where the trace fields are complete) | programme-definition `jobs` stay seed-only (gap) |
-| Projects (86) | `projects.programme_meta` (`tranche`, `adm_phase`, `output_class`, `depends_on`), `project_dependencies.create` kind `needs` (203 typed edges) | read-back per project |
+| Projects (87) | `projects.programme_meta` (`tranche`, `adm_phase`, `output_class`, `depends_on`), `project_dependencies.create` kind `needs` (203 typed edges) | read-back per project |
 | Tranches 0–13 (re-baselined) + 14–17 (superseded history) | `tranches.update` 0–13 (name, entry/exit criteria, and `baseline_ref` once `--change-ref` and the approved programme baseline exist), `tranches.retire` 14–17 with the superseded reason | recorded from `planned`; old reviews stay as history |
-| Architecture contracts (86) | `architecture.contracts_request` per traced project (kind by ADM phase, mandatory artefacts, compliance gate); Board decision + `architecture.contracts_approve` by a distinct approver | requester never approves |
-| WBS skeleton (172 phases, 321 work packages, 86 deliverables) and 86 scope baselines | `projects.baseline` kind=`scope` with the project's WBS (requires its approved charter gate and a `card_id` per work_package) | baseline gate approved by a distinct approver; WBS dependency edges are an engine gap |
+| Architecture contracts (87) | `architecture.contracts_request` per traced project (kind by ADM phase, mandatory artefacts, compliance gate); Board decision + `architecture.contracts_approve` by a distinct approver | requester never approves |
+| WBS skeleton (174 phases, 323 work packages, 87 deliverables) and 87 scope baselines | `projects.baseline` kind=`scope` with the project's WBS (requires its approved charter gate and a `card_id` per work_package) | baseline gate approved by a distinct approver; WBS dependency edges are an engine gap |
 | Untranched rows (3) | `projects.archive` — blocked on the engine surface (only `closed` accepted) | no doomed write; DEC-PROBES pending |
 | Tranche 0 authorisation | `tranches.reopen` `to_state=authorised` under an approved `tranche.reopen` gate naming tranche 0, **only** after the owner's acceptance is recorded | blocked today by `registry-tranches-reopen` and `surface-authorise-planned-genesis` |
 
@@ -195,6 +197,9 @@ document).
 above plus `OD-49` (REMED — Programme remediation, tranche 0, capability C-04, 11 work packages,
 decided 2026-12-27); see §8.
 
+**Update 2026-12-31:** the A3 plan's `owner_decisions` now records 29 entries — the 28 above plus
+`OD-50` (registration of 2013-THE-RESEARCHER-TOOL-SCHEMAS as its own project, tranche 0); see §9.
+
 | Decision | Blocks |
 |---|---|
 | OD-01 | GEMBA-WALK in tranche 0 — whether the Gemba Walk stays programme scope |
@@ -231,15 +236,15 @@ decided 2026-12-27); see §8.
   offline harness (A4REC.1–7), the owner decision request and the runbook
   (`docs/plans/procedures/programme-rebaseline-record.md`).
 - **Blocked on the owner:** the acceptance decision document (`--decision-ref`); the 27 owner
-  decisions are answered (2026-12-27) and recorded (the A3 plan now carries 28 `owner_decisions`
-  including OD-49; §8), but no record write happens before the acceptance is signed and
+  decisions are answered (2026-12-27) and recorded (the A3 plan now carries 29 `owner_decisions`
+  including OD-49 and OD-50; §9), but no record write happens before the acceptance is signed and
   published.
 - **Blocked on merges:** PR #3780 (issue #3728) for `tranches.reopen`. (A3, PR #3810, is on
   main; PR #3804 for ADR 0043's decisions landed with #3800 — its 5 decisions are recorded decided
   2026-12-27.)
 - **Blocked on the engine surface:** planned-genesis tranche-0 authorisation, archiving an active
   untranched row, WBS dependency edges, programme-definition jobs; and per-project charter gates
-  and 321 work_package cards before scope baselines (§8).
+  and 323 work_package cards before scope baselines (§9).
 
 ## 7. Evidence
 
@@ -310,3 +315,23 @@ ok: remediation plan clean — 86 projects re-baselined, 203 typed needs edges, 
 The current-state statements in §3 and §6 and the owner-decision sections §1 and §5 carry these
 counts and point back to this addendum; the 2026-12-26 verification evidence JSON remains the
 dated historical measurement.
+
+## 9. Addendum — 2027-01-01 remeasurement (OD-50)
+
+The registration of 2013-THE-RESEARCHER-TOOL-SCHEMAS (`OD-50`, decided 2026-12-31; change
+`01a2cd45-e6cf-7106-b940-080b944d8b04`) adds one existing project to the A3 plan, the programme seed
+and the trace matrix. §8 stays the dated 2026-12-29 measurement. The counting command of §8 now
+prints:
+
+```text
+projects 87
+wbs_nodes 584 {'phase': 174, 'work_package': 323, 'deliverable': 87}
+wbs_dependencies 3155
+project_dependencies 203
+tranches 14
+owner_decisions 29
+```
+
+In total 87 projects, 174 phases, 323 work packages and 87 deliverables. The project has no `needs`
+prerequisite and no project needs it, so both dependency counts stay as they were. Capabilities (24),
+requirements (24) and trace rows (42) do not change.

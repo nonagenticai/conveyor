@@ -72,6 +72,20 @@ complements `docs/plans/architecture/owner-decisions-2026-12-27.md` (the 27 deci
   `OD-38` PROMPT-PARTS → tranche 9, `DEC-PROBES` OPENPLANNER-V2-DEMO-PACKAGE-ASSE → tranche 4 and
   PROCESS-FLOW-PROBE-2026-12-24 → tranche 8; `OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2` is not in the A3
   plan. The extras are **not** placed in tranche 0 until the owner resolves the conflict.
+- **D14 decided for one extra (`OD-50`, 2026-12-31).** The owner decided that `2013-THE-RESEARCHER-TOOL-SCHEMAS` is
+  registered as its own project in tranche 0, in the official project list and the accepted plan.
+  The conflict above is closed for this project only; the other four extras named in D14 stay as
+  they are and wait for the owner.
+
+  | Decision | Owner answer (2026-12-31) |
+  |---|---|
+  | `OD-50` | As its own project |
+
+  The owner did not decide the capability and the requirement. C-23 (Research) and RQ-15 (Research
+  capability) were proposed by the maker of the change and judged fitting by the approver of change
+  `01a2cd45-e6cf-7106-b940-080b944d8b04` (approval `01a2cd45-e7d0-778b-ab6f-e5e156e8e828`,
+  2026-12-31). D14 names RESEARCH only as a candidate: RESEARCH in tranche 7 stays the one owner of
+  C-23, and this project contributes to it. The decision accepts, closes and places nothing else.
 - The 2026-12-27 owner decisions stay as recorded in `owner-decisions-2026-12-27.md`; nothing here
   rewrites them (D11 is superseded by D14 only as stated in §2).
 - The acceptance form in `docs/plans/architecture/a4-owner-decision-request-2026-12-26.md` §4 is the

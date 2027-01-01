@@ -5,6 +5,44 @@
   },
   "projects": [
     {
+      "description": "As a blog researcher agent, I want each researcher tool JSON schema to be the action own closed input schema, so that a malformed argument is refused at the tool boundary instead of reaching the action and failing there. 4 scenarios (TOOLSCHEMA.1-4).",
+      "id": "01a26578-4af3-756e-92b3-71c0e0697bc3",
+      "key": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+      "meta": {
+        "adm_phase": "g",
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "expected_outputs": [
+          "project-brief",
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "measured_status": "built",
+        "plan": "docs/plans/03-DELIVERY.md",
+        "plan_status": "active",
+        "track": "programme",
+        "tranche": 0
+      },
+      "name": "#2013 the researcher tool schemas are the actions closed schemas",
+      "repo_url": "nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
       "description": "Capability record (plan: docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md)",
       "id": "01a27f47-3fd4-78c2-bd0c-0ed18c679408",
       "key": "A1",

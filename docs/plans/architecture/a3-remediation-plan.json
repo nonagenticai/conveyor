@@ -5,23 +5,23 @@
   "capabilities_scheduled": 24,
   "claimed_status_violation_clusters": 0,
   "claimed_status_violation_edges": 0,
-  "deliverables": 86,
+  "deliverables": 87,
   "dependency_edges": 203,
   "orphan_phases": 0,
   "orphan_phases_dispositioned": 9,
   "owner_decisions_pending": 0,
-  "phases": 172,
-  "projects_with_work_package": 86,
+  "phases": 174,
+  "projects_with_work_package": 87,
   "projects_without_work_package": 0,
   "same_tranche_edges": 0,
-  "traced_projects": 86,
+  "traced_projects": 87,
   "tranche_inversions": 0,
   "tranches": 14,
   "typed_needs_edges": 203,
   "untranched_rows_dispositioned": 3,
   "untyped_edges": 0,
   "wbs_dependencies": 3155,
-  "work_packages": 321
+  "work_packages": 323
  },
  "baseline": {
   "a2_trace_matrix_blob": "7641dde3145da82b37506eb7449bf307053a2bc7",
@@ -2043,7 +2043,8 @@
    "new_projects": [
     "RESEARCH",
     "PROMPT-PARTS",
-    "REMED"
+    "REMED",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS"
    ],
    "orphan_phase_owner": "M5V",
    "registered_probe_projects": [
@@ -5642,6 +5643,21 @@
    "source": "docs/plans/architecture/owner-decisions-2026-12-27.md \u00a75; docs/plans/owner-direction-register-2026-12-26.md \u00a73 (OD-49)",
    "status": "decided",
    "topic": "REMED project admission"
+  },
+  {
+   "answer": "As its own project",
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph; admits the existing project 2013-THE-RESEARCHER-TOOL-SCHEMAS (tranche 0) into the A3 plan",
+    "tranches": []
+   },
+   "decided_at": "2026-12-31",
+   "id": "OD-50",
+   "question": "how the project \"2013 The Researcher\" (2013-THE-RESEARCHER-TOOL-SCHEMAS) is registered: it exists in conveyor but is missing from the official project list and the accepted plan",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-29.md \u00a75; docs/plans/owner-direction-register-2026-12-26.md \u00a73 (OD-50)",
+   "status": "decided",
+   "topic": "2013 The Researcher project registration"
   }
  ],
  "project_baselines": [],
@@ -13656,6 +13672,94 @@
     ]
    },
    "scenario_status": "behavioural"
+  },
+  {
+   "architecture_contract": {
+    "adm_phase": "g",
+    "adm_phase_source": "programme record (project.meta.adm_phase)",
+    "compliance_gate": {
+     "artefact": "compliance_review",
+     "gate": null,
+     "phase": "g",
+     "status": "pending-baseline (A4)"
+    },
+    "mandatory_artefacts": [
+     "compliance_review"
+    ],
+    "plateau": "hld"
+   },
+   "benefits": [],
+   "boundary": "owns the closed input schemas of the seven researcher tools and the acceptance evidence for them; contributes to C-23 (Research), whose one canonical owner stays RESEARCH in tranche 7; owns no application-service, component, interface or data subject",
+   "canonical_components": [],
+   "canonical_interfaces": [],
+   "capability": "C-23",
+   "capability_name": "Research",
+   "declared_outputs": [
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:project-brief",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:evidence",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:inception-analysis",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:architecture-analysis",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:architecture-design",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:architecture-artifact",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:statement-of-architecture-work",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:delivery-contract",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:compliance-review",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:project-wbs",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:project-baseline",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:project-registers",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:change-control",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:user-stories",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:acceptance-criteria",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:definition-of-ready",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:definition-of-done",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:closure-review"
+   ],
+   "disposition": "re-baselined",
+   "id": "01a26578-4af3-756e-92b3-71c0e0697bc3",
+   "key": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+   "meta": {
+    "tranche": 0
+   },
+   "name": "#2013 the researcher tool schemas are the actions closed schemas",
+   "outcome": "As a blog researcher agent, I want each researcher tool JSON schema to be the action own closed input schema, so that a malformed argument is refused at the tool boundary instead of reaching the action and failing there. 4 scenarios (TOOLSCHEMA.1-4).",
+   "output_class": null,
+   "outputs_recorded": [],
+   "requirements": [
+    "RQ-15"
+   ],
+   "scenario_ids": [
+    "TOOLSCHEMA.1",
+    "TOOLSCHEMA.2",
+    "TOOLSCHEMA.3",
+    "TOOLSCHEMA.4",
+    "BOARDREPAIR.1"
+   ],
+   "scenarios": [
+    "TOOLSCHEMA.1",
+    "TOOLSCHEMA.2",
+    "TOOLSCHEMA.3",
+    "TOOLSCHEMA.4",
+    "BOARDREPAIR.1"
+   ],
+   "status": "active",
+   "supporting_components": [],
+   "tranche": 0,
+   "tranche_before": null,
+   "wbs": {
+    "deliverables": [
+     "01a2c52c-5448-7d4e-90c4-6578d5386544"
+    ],
+    "needs": [],
+    "phases": [
+     "7c1ce094-5be4-5cdc-a488-448f267623d1",
+     "92478a21-3b10-5053-a021-a9462004e3b4"
+    ],
+    "work_packages": [
+     "e90b570a-7eda-5ce7-bb9f-69ad3384ee6e",
+     "01a2cd37-0480-7111-a201-8dd3f2af3888"
+    ]
+   },
+   "scenario_status": "behavioural"
   }
  ],
  "scenario_inventory": [
@@ -15073,6 +15177,31 @@
    "id": "svc-42.4",
    "project": "T8",
    "source": "acceptance/programme/T8.toml"
+  },
+  {
+   "id": "TOOLSCHEMA.1",
+   "project": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+   "source": "scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh"
+  },
+  {
+   "id": "TOOLSCHEMA.2",
+   "project": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+   "source": "scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh"
+  },
+  {
+   "id": "TOOLSCHEMA.3",
+   "project": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+   "source": "crates/actions/tests/agent_run.rs"
+  },
+  {
+   "id": "TOOLSCHEMA.4",
+   "project": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+   "source": "crates/actions/tests/research_evidence.rs"
+  },
+  {
+   "id": "BOARDREPAIR.1",
+   "project": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+   "source": "crates/actions/tests/development_project.rs"
   }
  ],
  "schema": "conveyor-remediation-plan/v1",
@@ -15090,7 +15219,7 @@
   "owner_subjects": 138,
   "requirements": 24,
   "seed_projects": 75,
-  "traced_projects": 86,
+  "traced_projects": 87,
   "tranches": 14,
   "untranched_rows": [
    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
@@ -15889,6 +16018,11 @@
       "basis": "a2-trace-matrix capability.projects (Delivered-by \u222a primary)",
       "project": "RESEARCH",
       "role": "canonical-owner"
+     },
+     {
+      "basis": "a2-trace-matrix capability.projects (Delivered-by \u222a primary)",
+      "project": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+      "role": "contributing"
      }
     ],
     "canonical_owner_project": "RESEARCH",
@@ -18483,6 +18617,7 @@
    "name": "Foundations and work-package completion",
    "number": 0,
    "projects": [
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS",
     "ARCH-BIZ",
     "ARCH-DATA",
     "ARCH-MODEL",
@@ -47558,6 +47693,113 @@
    ],
    "status": "open",
    "title": "REMED \u2014 Programme remediation: declared outputs and accepted evidence"
+  },
+  {
+   "id": "7c1ce094-5be4-5cdc-a488-448f267623d1",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 0,
+   "project_id": "01a26578-4af3-756e-92b3-71c0e0697bc3",
+   "project_key": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+   "status": "open",
+   "title": "2013-THE-RESEARCHER-TOOL-SCHEMAS \u2014 Architecture and contract (ADM g, hld)"
+  },
+  {
+   "id": "92478a21-3b10-5053-a021-a9462004e3b4",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a26578-4af3-756e-92b3-71c0e0697bc3",
+   "project_key": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+   "status": "open",
+   "title": "2013-THE-RESEARCHER-TOOL-SCHEMAS \u2014 Delivery and closure"
+  },
+  {
+   "id": "e90b570a-7eda-5ce7-bb9f-69ad3384ee6e",
+   "kind": "work_package",
+   "outputs": [
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:architecture-design"
+   ],
+   "parent_id": "7c1ce094-5be4-5cdc-a488-448f267623d1",
+   "position": 0,
+   "project_id": "01a26578-4af3-756e-92b3-71c0e0697bc3",
+   "project_key": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+   "requirements": [
+    "RQ-15"
+   ],
+   "scenarios": [
+    "TOOLSCHEMA.1",
+    "TOOLSCHEMA.2",
+    "TOOLSCHEMA.3",
+    "TOOLSCHEMA.4",
+    "BOARDREPAIR.1"
+   ],
+   "status": "open",
+   "title": "2013-THE-RESEARCHER-TOOL-SCHEMAS \u2014 architecture contract and scope baseline"
+  },
+  {
+   "id": "01a2cd37-0480-7111-a201-8dd3f2af3888",
+   "kind": "work_package",
+   "outputs": [
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:evidence"
+   ],
+   "parent_id": "92478a21-3b10-5053-a021-a9462004e3b4",
+   "position": 0,
+   "project_id": "01a26578-4af3-756e-92b3-71c0e0697bc3",
+   "project_key": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+   "requirements": [
+    "RQ-15"
+   ],
+   "scenarios": [
+    "TOOLSCHEMA.1",
+    "TOOLSCHEMA.2",
+    "TOOLSCHEMA.3",
+    "TOOLSCHEMA.4",
+    "BOARDREPAIR.1"
+   ],
+   "status": "open",
+   "title": "2013-THE-RESEARCHER-TOOL-SCHEMAS \u2014 Acceptance evidence for the closed researcher tool schemas"
+  },
+  {
+   "benefits": [],
+   "id": "01a2c52c-5448-7d4e-90c4-6578d5386544",
+   "kind": "deliverable",
+   "outputs": [
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:project-brief",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:evidence",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:inception-analysis",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:architecture-analysis",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:architecture-design",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:architecture-artifact",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:statement-of-architecture-work",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:delivery-contract",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:compliance-review",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:project-wbs",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:project-baseline",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:project-registers",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:change-control",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:user-stories",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:acceptance-criteria",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:definition-of-ready",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:definition-of-done",
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:closure-review"
+   ],
+   "parent_id": "92478a21-3b10-5053-a021-a9462004e3b4",
+   "position": 0,
+   "project_id": "01a26578-4af3-756e-92b3-71c0e0697bc3",
+   "project_key": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+   "requirements": [
+    "RQ-15"
+   ],
+   "scenarios": [
+    "TOOLSCHEMA.1",
+    "TOOLSCHEMA.2",
+    "TOOLSCHEMA.3",
+    "TOOLSCHEMA.4",
+    "BOARDREPAIR.1"
+   ],
+   "status": "open",
+   "title": "2013-THE-RESEARCHER-TOOL-SCHEMAS \u2014 #2013 the researcher tool schemas are the actions closed schemas: declared outputs and accepted evidence"
   }
  ]
 }

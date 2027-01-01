@@ -43,7 +43,7 @@ TAXONOMY = "docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.m
 SCHEMA = "conveyor-remediation-plan/v1"
 SNAPSHOT_SCHEMA = "conveyor-a3-snapshot-input/v1"
 EXPECTED_SCOPE = {
-    "traced_projects": 86,
+    "traced_projects": 87,
     "seed_projects": 75,
     "capabilities": 24,
     "capability_owners": 24,
@@ -83,6 +83,7 @@ REQUIRED_OWNER_DECISIONS = [
     "ADR-0043-4",
     "ADR-0043-5",
     "OD-49",
+    "OD-50",
 ]
 REQUIRED_DUPLICATE_FINDINGS = ["A2-F-04", "A2-F-07", "A2-F-10", "A2-F-16", "A2-F-19", "A2-F-20", "A2-F-24"]
 BENEFIT_PROJECTS_WITHOUT_DELIVERABLE = ["A1", "C1", "M3", "M4", "M5A", "W1"]

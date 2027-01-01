@@ -175,9 +175,9 @@ async fn the_programme_seed_gives_every_active_project_a_board() {
     let first = seed_programme(&db.super_pool, Some("run-prog"))
         .await
         .expect("the programme seeds");
-    assert_eq!(first[0].1.created, 87, "the programme and its 86 projects");
+    assert_eq!(first[0].1.created, 88, "the programme and its 87 projects");
     assert_eq!(
-        first[0].1.boards_created, 85,
+        first[0].1.boards_created, 86,
         "every non-archived project gets a board; `S06a` is archived and stays board-less"
     );
 
@@ -186,7 +186,7 @@ async fn the_programme_seed_gives_every_active_project_a_board() {
         .fetch_one(&db.super_pool)
         .await
         .expect("count projects");
-    assert_eq!(projects, 86);
+    assert_eq!(projects, 87);
 
     let boardless: Vec<String> = sqlx::query_scalar(
         "SELECT p.key FROM project p
@@ -232,7 +232,7 @@ async fn the_programme_seed_gives_every_active_project_a_board() {
         .fetch_one(&db.super_pool)
         .await
         .expect("count boards");
-    assert_eq!(boards, 85);
+    assert_eq!(boards, 86);
 }
 
 /// A tenant with no board template gets its projects and a warning, never invented lanes.
@@ -244,7 +244,7 @@ async fn the_programme_seed_invents_no_lane_list_without_a_template() {
     let first = seed_programme(&db.super_pool, Some("run-none"))
         .await
         .expect("the programme seeds without a template");
-    assert_eq!(first[0].1.created, 87);
+    assert_eq!(first[0].1.created, 88);
     assert_eq!(first[0].1.boards_created, 0);
 
     let boards: i64 = sqlx::query_scalar("SELECT count(*) FROM board WHERE tenant_id = $1")

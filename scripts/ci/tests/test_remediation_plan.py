@@ -32,7 +32,9 @@ REQUIRED_DECISIONS = [
     "DEC-M3-DEFERRAL", "DEC-M7", "DEC-W1", "DEC-ASSET", "DEC-ORPHAN-WBS", "DEC-PROBES",
     *(f"ADR-0043-{n}" for n in range(1, 6)),
     "OD-49",
+    "OD-50",
 ]
+DECIDED_AT = {"OD-50": "2026-12-31"}  # every other decision: 2026-12-27
 
 
 def load_checker():
@@ -64,9 +66,9 @@ def scenario_1() -> list[str]:
     gaps: list[str] = []
     gaps.extend(gaps_of(PLAN))
     projects = PLAN.get("projects") or []
-    ok(len(projects) == 86, f"projects count is {len(projects)}, expected 86", gaps)
+    ok(len(projects) == 87, f"projects count is {len(projects)}, expected 87", gaps)
     ok(sorted(e.get("key") for e in projects) == A2_TRACED,
-       "project keys are not exactly the 86 traced A2 projects", gaps)
+       "project keys are not exactly the 87 traced A2 projects", gaps)
     for entry in projects:
         key = entry.get("key")
         for field in ("outcome", "boundary", "capability", "architecture_contract",
@@ -202,9 +204,9 @@ def scenario_4() -> list[str]:
     wps = [n for n in nodes if n.get("kind") == "work_package"]
     phases = [n for n in nodes if n.get("kind") == "phase"]
     deliverables = [n for n in nodes if n.get("kind") == "deliverable"]
-    ok(len(phases) == 172, f"phases: {len(phases)}, expected 172", gaps)
-    ok(len(wps) == 321, f"work packages: {len(wps)}, expected 321", gaps)
-    ok(len(deliverables) == 86, f"deliverables: {len(deliverables)}, expected 86", gaps)
+    ok(len(phases) == 174, f"phases: {len(phases)}, expected 174", gaps)
+    ok(len(wps) == 323, f"work packages: {len(wps)}, expected 323", gaps)
+    ok(len(deliverables) == 87, f"deliverables: {len(deliverables)}, expected 87", gaps)
     remed = [p for p in PLAN.get("projects") or [] if p.get("key") == "REMED"]
     ok(len(remed) == 1 and remed[0].get("capability") == "C-04" and remed[0].get("tranche") == 0,
        "REMED is not one tranche 0 project under C-04", gaps)
@@ -293,18 +295,18 @@ def scenario_5() -> list[str]:
 
 
 def scenario_6() -> list[str]:
-    """The 28 owner decisions are recorded decided 2026-12-27 with answer and date."""
+    """The 29 owner decisions are recorded decided with answer and date (OD-50 2026-12-31, the rest 2026-12-27)."""
     gaps: list[str] = []
     gaps.extend(gaps_of(PLAN))
     decisions = PLAN.get("owner_decisions") or []
-    ok(len(decisions) == 28, f"owner decisions: {len(decisions)}, expected 28", gaps)
+    ok(len(decisions) == 29, f"owner decisions: {len(decisions)}, expected 29", gaps)
     by_id = {d.get("id"): d for d in decisions}
     for did in REQUIRED_DECISIONS:
         ok(did in by_id, f"owner decision {did} missing", gaps)
     for d in decisions:
         ok(d.get("status") == "decided", f"{d.get('id')}: status {d.get('status')!r}", gaps)
         ok(bool(str(d.get("answer") or "").strip()), f"{d.get('id')}: no owner answer", gaps)
-        ok(d.get("decided_at") == "2026-12-27", f"{d.get('id')}: decided_at {d.get('decided_at')!r}", gaps)
+        ok(d.get("decided_at") == DECIDED_AT.get(d.get("id"), "2026-12-27"), f"{d.get('id')}: decided_at {d.get('decided_at')!r}", gaps)
         ok(bool((d.get("blocks") or {}).get("summary")), f"{d.get('id')}: no blocks summary", gaps)
     for key in ("M3", "M6", "M7"):
         ok(key in ((by_id.get("DEC-M3-DEFERRAL") or {}).get("blocks") or {}).get("projects", []),
@@ -361,7 +363,7 @@ def scenario_7() -> list[str]:
             "| Untyped edges | 28 | 0 |",
             "| Tranche inversions | 0 | 0 |",
             "| Same-tranche edges | 6 | 0 |",
-            "| Projects with ≥1 work package | 12 | 86 |",
+            "| Projects with ≥1 work package | 12 | 87 |",
             "| Orphan WBS phases | 9 | 0 |",
             "| Claimed-status violation clusters | 3 | 0 |",
             "| Benefit projects without a deliverable | 6 | 0 |",

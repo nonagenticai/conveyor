@@ -27,7 +27,7 @@ window.ScopePack = (function () {
         name: "Strategy",
         purpose: "Mandate, portfolio, programme, benefits and tranches — the objectives and the money.",
         rows: "programme, portfolio, benefit_profile, programme_tranche",
-        projects: ["P0", "T1", "T10", "T11", "RESEARCH"],
+        projects: ["P0", "T1", "T10", "T11", "RESEARCH", "2013-THE-RESEARCHER-TOOL-SCHEMAS"],
       },
       {
         name: "Tactical programme and architecture management",
@@ -125,7 +125,7 @@ window.ScopePack = (function () {
       },
       {
         name: "Measurement and improvement",
-        projects: ["T11", "S17", "S18", "S19", "S20", "S21", "C1", "C2", "RESEARCH"],
+        projects: ["T11", "S17", "S18", "S19", "S20", "S21", "C1", "C2", "RESEARCH", "2013-THE-RESEARCHER-TOOL-SCHEMAS"],
       },
     ],
     loop: [

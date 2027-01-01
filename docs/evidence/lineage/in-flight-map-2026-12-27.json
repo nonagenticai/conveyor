@@ -4,6 +4,7 @@
    "name": "Foundations and work-package completion",
    "number": 0,
    "projects": [
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS",
     "ARCH-BIZ",
     "ARCH-DATA",
     "ARCH-MODEL",
@@ -26,7 +27,7 @@
     "WEBSITE-PROSPECTS"
    ],
    "state": "planned",
-   "work_packages": 69
+   "work_packages": 71
   },
   {
    "name": "Portfolio, measurement and capability planning",
@@ -200,6 +201,36 @@
   }
  ],
  "a3_work_packages": [
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "01a2cd37-0480-7111-a201-8dd3f2af3888",
+   "in_flight_items": [],
+   "outputs": [
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:evidence"
+   ],
+   "project_key": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+   "status": "open",
+   "title": "2013-THE-RESEARCHER-TOOL-SCHEMAS \u2014 Acceptance evidence for the closed researcher tool schemas",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "e90b570a-7eda-5ce7-bb9f-69ad3384ee6e",
+   "in_flight_items": [],
+   "outputs": [
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS:architecture-design"
+   ],
+   "project_key": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+   "status": "open",
+   "title": "2013-THE-RESEARCHER-TOOL-SCHEMAS \u2014 architecture contract and scope baseline",
+   "tranche": 0
+  },
   {
    "anchor_gaps": [],
    "anchor_issue": 3857,
@@ -4992,12 +5023,12 @@
   "plan": {
    "owner_decisions_pending": 0,
    "path": "docs/plans/architecture/a3-remediation-plan.json",
-   "projects": 86,
-   "sha256": "dfecb7d496b4f7e3cc3192ad372530f1ab73a691fa81e92cc519e8a99cadd141",
+   "projects": 87,
+   "sha256": "110bb74d0137e12f16118d76f351e5c087e5eeb019977cfeab079e037e86122b",
    "tranches": 14,
    "typed_project_needs_edges": 203,
    "typed_wbs_needs_edges": 3155,
-   "work_packages": 321
+   "work_packages": 323
   },
   "snapshot": {
    "collected_at": "2026-12-27T06:06:07Z",
@@ -17435,6 +17466,26 @@
    "status": "decided",
    "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 5)",
    "topic": "merge-queue ruleset and ADR adoption"
+  },
+  {
+   "blocks_projects": [],
+   "blocks_tranches": [],
+   "blocks_work_package_count": 0,
+   "blocks_work_packages": [],
+   "id": "OD-49",
+   "status": "decided",
+   "summary": "blocks no programme project in the dependency graph; admits the REMED \u2014 Programme remediation project (tranche 0, capability C-04, 11 work packages) into the A3 plan",
+   "topic": "REMED project admission"
+  },
+  {
+   "blocks_projects": [],
+   "blocks_tranches": [],
+   "blocks_work_package_count": 0,
+   "blocks_work_packages": [],
+   "id": "OD-50",
+   "status": "decided",
+   "summary": "blocks no programme project in the dependency graph; admits the existing project 2013-THE-RESEARCHER-TOOL-SCHEMAS (tranche 0) into the A3 plan",
+   "topic": "2013 The Researcher project registration"
   }
  ],
  "repository": "nonagenticai/conveyor",
@@ -17454,13 +17505,13 @@
    "anchor_issues_total": 289,
    "anchor_issues_unlinked": 0,
    "owner_decisions_pending": 0,
-   "projects": 86,
+   "projects": 87,
    "tranches": 14,
    "typed_project_needs_edges": 203,
    "typed_wbs_needs_edges": 3155,
-   "work_packages": 321,
+   "work_packages": 323,
    "work_packages_anchored": 289,
-   "work_packages_without_anchor": 32
+   "work_packages_without_anchor": 34
   },
   "compliance": {
    "compliant": 19,
@@ -17524,9 +17575,9 @@
    "e_unmatched_needs_owner": 49
   },
   "live_record_drift": {
-   "a3_projects": 86,
+   "a3_projects": 87,
    "a3_tranches": 14,
-   "a3_work_packages": 321,
+   "a3_work_packages": 323,
    "live_projects": 83,
    "live_record_snapshot": "docs/design/data/programme.json + docs/design/data/msp.json",
    "live_tranches": 18,

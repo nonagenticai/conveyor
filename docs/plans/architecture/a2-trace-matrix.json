@@ -1668,6 +1668,7 @@
    "canonical_owner": "RESEARCH",
    "domain": "measurement_data",
    "model_delivered_by": [
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS",
     "RESEARCH"
    ],
    "name": "Research",
@@ -1678,9 +1679,11 @@
    "outcomes": [],
    "owner_seat": "R-H12",
    "primary_projects": [
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS",
     "RESEARCH"
    ],
    "projects": [
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS",
     "RESEARCH"
    ],
    "requirements": [
@@ -2221,13 +2224,22 @@
    "id": "OD-49",
    "requirement": "CR-OD-49: admit the REMED \u2014 Programme remediation project (tranche 0, capability C-04, 11 work packages) into the A3 plan",
    "state": "decided"
+  },
+  {
+   "answer": "As its own project",
+   "confirm": "decided",
+   "decided_at": "2026-12-31",
+   "disposition": "new-requirement",
+   "id": "OD-50",
+   "requirement": "CR-OD-50: register the existing project 2013-THE-RESEARCHER-TOOL-SCHEMAS as its own project in tranche 0",
+   "state": "decided"
   }
  ],
  "owner_directions_source": {
-  "note": "The A1 register at the pinned path is required present and its sha256 must equal the pinned digest; the checker compares every row's requirement, disposition, confirm, answer and decided_at with the matrix and the truth-pass table. Owner decisions recorded 2026-12-27.",
+  "note": "The A1 register at the pinned path is required present and its sha256 must equal the pinned digest; the checker compares every row's requirement, disposition, confirm, answer and decided_at with the matrix and the truth-pass table. Owner decisions recorded 2026-12-27; OD-50 recorded 2026-12-31.",
   "path": "docs/plans/owner-direction-register-2026-12-26.md",
   "ref": "issue/4157-owner-decisions-record (owner-decisions-2026-12-27)",
-  "sha256": "986af2bdd8adfc1e01a7b081be65a3c438e32f31f6f97f3b5d43e12ac88364ab"
+  "sha256": "9512827d04dcbe2a13d43be69f39365fbd47ea067e9dfdb1eabe3872ceb09223"
  },
  "owners": [
   {
@@ -3250,6 +3262,33 @@
   }
  ],
  "projects": {
+  "2013-THE-RESEARCHER-TOOL-SCHEMAS": {
+   "capability": "C-23",
+   "name": "#2013 the researcher tool schemas are the actions closed schemas",
+   "outputs": [
+    "project-brief",
+    "evidence",
+    "inception-analysis",
+    "architecture-analysis",
+    "architecture-design",
+    "architecture-artifact",
+    "statement-of-architecture-work",
+    "delivery-contract",
+    "compliance-review",
+    "project-wbs",
+    "project-baseline",
+    "project-registers",
+    "change-control",
+    "user-stories",
+    "acceptance-criteria",
+    "definition-of-ready",
+    "definition-of-done",
+    "closure-review"
+   ],
+   "source": "owner decision OD-50 (2026-12-31); programme record project 01a26578-4af3-756e-92b3-71c0e0697bc3",
+   "status": "active",
+   "tranche": 0
+  },
   "A1": {
    "capability": "C-17",
    "name": "Agent layer capability record",
@@ -6180,6 +6219,7 @@
     "GO-09"
    ],
    "projects": [
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS",
     "RESEARCH"
    ],
    "source": "docs/plans/research-capability/README.md; owner decision OD-34 (2026-12-27)",
@@ -6209,7 +6249,7 @@
   "capabilities": 24,
   "capability_owners": 24,
   "owners": 138,
-  "projects": 86,
+  "projects": 87,
   "requirements": 24,
   "seed_benefit_profiles": 12,
   "seed_projects": 75,
@@ -7045,6 +7085,7 @@
    ],
    "outcomes": [],
    "projects": [
+    "2013-THE-RESEARCHER-TOOL-SCHEMAS",
     "RESEARCH"
    ],
    "requirement": "RQ-15"

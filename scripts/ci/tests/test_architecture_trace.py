@@ -128,13 +128,13 @@ def scenario_3() -> list[str]:
     gaps.extend(chk.check_matrix(matrix, ROOT))
     scope = matrix.get("scope") or {}
     for key, want in (("capabilities", 24), ("capability_owners", 24), ("requirements", 24),
-                      ("projects", 86), ("seed_projects", 75), ("benefit_records", 14),
+                      ("projects", 87), ("seed_projects", 75), ("benefit_records", 14),
                       ("seed_benefit_profiles", 12), ("owners", 138), ("trace_rows", 42),
                       ("wbs_outputs", 13)):
         ok(scope.get(key) == want, f"scope.{key} is {scope.get(key)!r}, expected {want}", gaps)
     ok(len(matrix["capabilities"]) == 24, "capabilities count is not 24", gaps)
     ok(len(matrix["requirements"]) == 24, "requirements count is not 24", gaps)
-    ok(len(matrix["projects"]) == 86, "projects count is not 86", gaps)
+    ok(len(matrix["projects"]) == 87, "projects count is not 87", gaps)
     ok(isinstance(matrix["outputs"], list) and len(matrix["outputs"]) == 13,
        "outputs is not the 13-entry list", gaps)
     for b in chk.SEED_BENEFITS:
@@ -264,10 +264,10 @@ def scenario_7() -> list[str]:
     gaps.extend(chk.check_truth_pass(ROOT))
     matrix = copy.deepcopy(MATRIX)
     ods = matrix.get("owner_directions") or []
-    ok(len(ods) == 49, f"owner_directions has {len(ods)} rows", gaps)
+    ok(len(ods) == 50, f"owner_directions has {len(ods)} rows", gaps)
     ok(sum(1 for o in ods if o.get("state") == "folded") == 32, "needs 32 folded rows", gaps)
-    ok(sum(1 for o in ods if o.get("state") == "decided") == 17, "needs 17 decided rows", gaps)
-    ok(all(o.get("answer") and o.get("decided_at") == "2026-12-27"
+    ok(sum(1 for o in ods if o.get("state") == "decided") == 18, "needs 18 decided rows", gaps)
+    ok(all(o.get("answer") and o.get("decided_at") == chk.DECIDED_AT.get(o.get("id"), "2026-12-27")
            for o in ods if o.get("state") == "decided"), "decided rows must carry the answer and date", gaps)
     source = matrix.get("owner_directions_source") or {}
     ok(source.get("sha256") == chk.A1_REGISTER_SHA256, "A1 register digest is not the pinned source digest", gaps)

@@ -531,7 +531,7 @@ plan = json.load(open(sys.argv[2], encoding="utf-8"))
 snap = json.load(open(sys.argv[3], encoding="utf-8"))
 wps = [n for n in plan.get("wbs_nodes") or [] if n.get("kind") == "work_package"]
 assert report["schema"] == "in-flight-lineage-map/v1"
-assert len(report["a3_work_packages"]) == len(wps) == 321
+assert len(report["a3_work_packages"]) == len(wps) == 323
 a3 = report["summary"]["a3"]
 anchors = snap.get("work_package_anchors") or []
 anchor_wps = {l[3:] for a in anchors for l in a.get("labels") or [] if l.startswith("wp:")}
@@ -545,15 +545,15 @@ for item in report["items"]:
     if item.get("work_package_status") == "matched" and item.get("work_package") in anchored_ids:
         assert "no_anchor_issue" not in item["gaps"], item["key"]
         assert item["anchor_issue"] in anchors and isinstance(item["anchor_issue"], int)
-assert a3["work_packages"] == 321
-assert a3["projects"] == 86 and a3["tranches"] == 14
+assert a3["work_packages"] == 323
+assert a3["projects"] == 87 and a3["tranches"] == 14
 assert report["summary"]["items_total"] == len(report["items"]) > 0
 assert set(report["summary"]["dispositions"]) == {"in_flight_wp_pr", "task_issue", "superseded", "non_programme", "needs_owner"}
 assert set(report["lists"]) == {"a_reterm_as_wp_pr", "b_need_anchor_or_rework", "c_duplicate_wp_or_lane", "d_stale_superseded_lanes", "e_unmatched_needs_owner"}
 print("ok")
 PY
   then
-    ok "IFM.8 the committed map carries 321 A3 work packages, 86 projects, 14 tranches and resolves every anchor issue"
+    ok "IFM.8 the committed map carries 323 A3 work packages, 87 projects, 14 tranches and resolves every anchor issue"
   else
     bad "IFM.8 committed map structure assertion failed"
   fi
