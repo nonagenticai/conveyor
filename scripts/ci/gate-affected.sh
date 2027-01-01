@@ -1033,7 +1033,7 @@ run_named "check 5: migration ledger" python3 scripts/check-migration-ledger.py 
 # serial below.
 check5_specs=()
 # The CI speed budgets and platform evidence (#2097): the same ledger and gate-text check the
-# full gate runs, so a stale or unmeasured row cannot ride into a PR. Skipped in a fixture or
+# full gate runs, so an unmeasured or invalid row cannot ride into a PR. Skipped in a fixture or
 # sandbox tree that does not carry the checker (`--self-test`, the selection fixtures).
 if [ -f scripts/ci/perf-budgets.py ]; then
   check5_specs+=("perf budgets + platform evidence|python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json")

@@ -141,3 +141,15 @@ jobs:
           args=(--repo "$GITHUB_REPOSITORY")
           if [ "$DRY_RUN" != "true" ]; then args+=(--apply); fi
           python3 scripts/ci/issue_integrity.py --unproven-closures "${args[@]}"
+      - name: platform measurements that are too old are in one issue
+        # It stands here for the schedule and the issue permission of this job. Their age does not
+        # fail a pull request (scripts/ci/perf-budgets.py), so this step is what makes it visible.
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(--age-issue "$GITHUB_REPOSITORY")
+          if [ "$DRY_RUN" != "true" ]; then args+=(--apply); fi
+          python3 scripts/ci/perf-budgets.py "${args[@]}"
