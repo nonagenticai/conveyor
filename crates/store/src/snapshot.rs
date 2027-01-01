@@ -253,22 +253,30 @@ pub async fn snapshot_tx(
                     d.decision, d.decided_by_kind,
                     -- The setting an agent decided under is published by named fields, and who
                     -- made it only as: a person, yes or unknown.
-                    CASE WHEN jsonb_typeof(d.via) = 'object'
-                              AND (d.via ? 'agent_role' OR d.via ? 'agent_setting')
-                         THEN d.via || jsonb_build_object('agent_setting',
+                    CASE WHEN jsonb_typeof(shown.via) = 'object'
+                              AND (shown.via ? 'agent_role' OR shown.via ? 'agent_setting')
+                         THEN shown.via || jsonb_build_object('agent_setting',
                                   jsonb_strip_nulls(jsonb_build_object(
-                                      'gate', COALESCE(d.via #>> '{agent_setting,gate}', 'unknown'),
-                                      'role', COALESCE(d.via #>> '{agent_setting,role}', 'unknown'),
+                                      'gate', COALESCE(shown.via #>> '{agent_setting,gate}', 'unknown'),
+                                      'role', COALESCE(shown.via #>> '{agent_setting,role}', 'unknown'),
                                       'set_by_person',
-                                          COALESCE(d.via #>> '{agent_setting,set_by_person}', 'unknown'),
+                                          COALESCE(shown.via #>> '{agent_setting,set_by_person}', 'unknown'),
                                       'set_at',
-                                          COALESCE(d.via #>> '{agent_setting,set_at}', 'unknown'),
+                                          COALESCE(shown.via #>> '{agent_setting,set_at}', 'unknown'),
                                       'expires',
-                                          COALESCE(d.via #>> '{agent_setting,expires}', 'unknown'),
-                                      'expires_at', d.via #>> '{agent_setting,expires_at}')))
-                         ELSE d.via END AS via,
+                                          COALESCE(shown.via #>> '{agent_setting,expires}', 'unknown'),
+                                      'expires_at', shown.via #>> '{agent_setting,expires_at}')))
+                         ELSE shown.via END AS via,
                     d.created_at
-               FROM approval_decision d LEFT JOIN app_user u ON u.id = d.approver_id
+               FROM approval_decision d
+               -- The admin command is published as the route, without the member it acted for.
+              CROSS JOIN LATERAL (
+                    SELECT CASE WHEN jsonb_typeof(d.via) = 'object'
+                                     AND (d.via ? 'admin_command' OR d.via ? 'on_behalf_of')
+                                THEN (d.via - 'on_behalf_of')
+                                     || jsonb_build_object('route', 'through the admin command')
+                                ELSE d.via END AS via) shown
+               LEFT JOIN app_user u ON u.id = d.approver_id
               WHERE d.tenant_id = $1
          ) t",
         tenant_id,
@@ -400,7 +408,11 @@ pub async fn snapshot_tx(
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.kind, t.key), '[]'::jsonb) FROM (
              SELECT id, kind, key, title, status, version, supersedes_id,
                     superseded_by_id, project_id, owner_user_id, phase_code, effort, reach,
-                    impact, confidence, links, meta, created_at, updated_at
+                    impact, confidence, links,
+                    -- Who approved it stays in the record; its kind and time are published.
+                    CASE WHEN jsonb_typeof(meta -> 'approval') = 'object'
+                         THEN meta #- '{approval,approver_id}' ELSE meta END AS meta,
+                    created_at, updated_at
                FROM governed_asset WHERE tenant_id = $1
          ) t",
         tenant_id,
@@ -931,7 +943,10 @@ pub async fn snapshot_tx(
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.phase_code, t.plateau, t.title, t.id), '[]'::jsonb) FROM (
              SELECT a.id, a.project_id, a.artifact_type_id, a.phase_code, a.plateau,
                     a.artifact_kind, a.title, a.status, a.artifact_version, a.change_initiative,
-                    a.purpose, a.stakeholders, a.scope, a.document_id, a.contract_id, a.meta,
+                    a.purpose, a.stakeholders, a.scope, a.document_id, a.contract_id,
+                    -- As for a governed asset: the kind and the time, not the account.
+                    CASE WHEN jsonb_typeof(a.meta -> 'approval') = 'object'
+                         THEN a.meta #- '{approval,approver_id}' ELSE a.meta END AS meta,
                     a.version, a.created_at, a.updated_at, a.supersedes_id, a.superseded_by_id,
                     COALESCE((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.position, e.axis_a, e.axis_b)
                                 FROM architecture_artifact_entry e
