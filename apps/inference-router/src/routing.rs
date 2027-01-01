@@ -402,6 +402,8 @@ pub const OUTCOME_EMPTY: &str = "empty";
 pub const OUTCOME_EMPTY_RESULT: &str = "empty_result";
 /// The attempt failed; `ProviderAttempt::failure` says how.
 pub const OUTCOME_ERROR: &str = "error";
+/// The call ended before the attempt did: nobody knows what it would have answered.
+pub const OUTCOME_ABORTED: &str = "aborted";
 
 /// The `path` label: how this attempt was reached. Fixed at dispatch and never derived from
 /// traffic, so the four values partition every attempt exactly once — the reference's
@@ -449,6 +451,8 @@ pub struct ProviderAttempt {
     /// The provider had this paid call and did not refuse it, so it may charge for it whether or
     /// not it reported usage. Always false for a call on the shared budget.
     pub chargeable: bool,
+    /// The characters this attempt's answer generated. A stream counts its own.
+    pub generated_chars: i64,
 }
 
 /// A failed attempt, reduced to what the ledger and the cost event may safely carry.
@@ -1428,14 +1432,16 @@ impl RouterService {
             .is_some_and(|provider| is_commercial(&catalog, provider))
     }
 
-    /// The attempt under way at `dialled`, or before dispatch the one the request starts with, for
-    /// a call that ends before dispatch reports one. `None` when no single provider is named.
+    /// The attempt under way at `dialled` for policy hop `hop`, or before dispatch the one the
+    /// request starts with, for a call that ends before dispatch reports one. `None` when no single
+    /// provider is named.
     pub(crate) fn pending_attempt(
         &self,
         request: &ChatCompletionRequest,
         x_provider: Option<&str>,
         policy: Option<&[ResolvedHop]>,
         dialled: Option<&str>,
+        hop: Option<i16>,
         latency: Duration,
     ) -> Option<ProviderAttempt> {
         let identity = |hop: &ResolvedHop| {
@@ -1445,8 +1451,8 @@ impl RouterService {
                 None => target.provider.clone(),
             }
         };
-        let hop = policy.and_then(|hops| match dialled {
-            Some(name) => hops.iter().find(|hop| identity(hop) == name),
+        let hop = policy.and_then(|hops| match hop {
+            Some(index) => hops.iter().find(|hop| hop.index == index),
             None => hops.first(),
         });
         let provider = match (dialled, hop) {
@@ -1456,14 +1462,15 @@ impl RouterService {
         };
         Some(ProviderAttempt {
             provider,
-            path: if hop.is_some() {
-                PATH_ROUTED
-            } else {
-                PATH_PINNED
+            path: match (hop.is_some(), request.stream) {
+                (true, false) => PATH_ROUTED,
+                (true, true) => PATH_ROUTED_STREAM,
+                (false, false) => PATH_PINNED,
+                (false, true) => PATH_PINNED_STREAM,
             },
             model_override: None,
             latency,
-            outcome: OUTCOME_ERROR,
+            outcome: OUTCOME_ABORTED,
             usage: None,
             failure: None,
             bodies: None,
@@ -1473,6 +1480,7 @@ impl RouterService {
             served_model: None,
             provider_request_id: None,
             chargeable: false,
+            generated_chars: 0,
         })
     }
 
@@ -2174,6 +2182,7 @@ impl RouterService {
             let model_override = Some(hop.hop.model.as_str());
             attempted.push(attempt_name.clone());
             let started = Instant::now();
+            provider::progress::at_hop(hop.index);
             let result =
                 open_stream(&provider, &attempt_name, model_override, request, options).await;
             attempts.push(attempt_of_stream(
@@ -2187,6 +2196,7 @@ impl RouterService {
                 attempt.credential_id = credential_id;
                 attempt.hop_index = Some(hop.index);
                 attempt.hop_reason = Some(hop_reason(hop));
+                provider::progress::attribute(attempt);
             }
             match result {
                 Ok(served) => {
@@ -2760,6 +2770,7 @@ impl RouterService {
             let model_override = Some(hop.hop.model.as_str());
             attempted.push(attempt_name.clone());
             let started = Instant::now();
+            provider::progress::at_hop(hop.index);
             let result =
                 dispatch_complete(&attempt_name, &provider, request, model_override, options).await;
             attempts.push(attempt_of(
@@ -2773,6 +2784,7 @@ impl RouterService {
                 attempt.credential_id = credential_id;
                 attempt.hop_index = Some(hop.index);
                 attempt.hop_reason = Some(hop_reason(hop));
+                provider::progress::attribute(attempt);
             }
             match result {
                 Ok(upstream) => {
@@ -2928,17 +2940,20 @@ fn attempt_of(
             .ok()
             .and_then(|upstream| upstream.response.provider_request_id.clone()),
         chargeable: chargeable(result.as_ref().err()),
+        generated_chars: result
+            .as_ref()
+            .map_or(0, |upstream| generated_chars(&upstream.response)),
     };
     provider::progress::finish(&attempt);
     attempt
 }
 
-/// Whether the provider may charge for the paid attempt that just ended. It had the request and
-/// either answered, or failed without saying that it did no work.
+/// Whether the provider may charge for the paid attempt that just ended. It had the request, and it
+/// is not certain that nothing ran. Certain is only a 4xx: the provider turned the request itself
+/// down. A 408 is not one of those, and a 5xx can come from a gateway after the model worked.
 fn chargeable(failure: Option<&UpstreamError>) -> bool {
     let refused = match failure {
-        // 408, 504 and 524 report that the model was still at work.
-        Some(UpstreamError::Status { status, .. }) => !matches!(status, 408 | 504 | 524),
+        Some(UpstreamError::Status { status, .. }) => (400..500).contains(status) && *status != 408,
         Some(
             UpstreamError::BadRequest { .. }
             | UpstreamError::QueueRejected { .. }
@@ -2947,6 +2962,22 @@ fn chargeable(failure: Option<&UpstreamError>) -> bool {
         _ => false,
     };
     provider::progress::contacted() && !refused
+}
+
+/// The characters a provider generated, counted as [`crate::stream::StreamCapture`] counts a
+/// stream's.
+fn generated_chars(response: &ChatCompletionResponse) -> i64 {
+    let count = |text: &str| text.chars().count() as i64;
+    let mut chars = 0;
+    for choice in &response.choices {
+        let message = &choice.message;
+        chars += message.content.as_str().map_or(0, count);
+        chars += message.reasoning_content.as_deref().map_or(0, count);
+        for call in message.tool_calls.iter().flatten() {
+            chars += count(&call.function.name) + count(&call.function.arguments);
+        }
+    }
+    chars
 }
 
 /// The upstream model id for an explicit provider route (Laya small route or hint canary):
@@ -3118,6 +3149,7 @@ fn attempt_of_stream(
         served_model: None,
         provider_request_id: None,
         chargeable: chargeable(failure),
+        generated_chars: 0,
     };
     provider::progress::finish(&attempt);
     attempt

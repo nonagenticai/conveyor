@@ -17,6 +17,8 @@ pub struct Progress {
     pub finished: Vec<ProviderAttempt>,
     /// The attempt under way, by the name its cost event carries.
     pub provider: Option<String>,
+    /// The policy hop of the attempt under way; `None` outside a tenant policy.
+    pub hop: Option<i16>,
     /// The latest attempt's request went out. False while it waits for a concurrency slot.
     pub contacted: bool,
     /// The caller left.
@@ -64,6 +66,11 @@ pub fn contact() {
     let _ = PROGRESS.try_with(|progress| progress.send_modify(|state| state.contacted = true));
 }
 
+/// The next attempt is the one of policy hop `index`.
+pub fn at_hop(index: i16) {
+    let _ = PROGRESS.try_with(|progress| progress.send_modify(|state| state.hop = Some(index)));
+}
+
 /// The connection was refused: the request never went out after all.
 pub fn unreached() {
     let _ = PROGRESS.try_with(|progress| progress.send_modify(|state| state.contacted = false));
@@ -85,6 +92,19 @@ pub fn finish(attempt: &ProviderAttempt) {
                 bodies: None,
                 ..attempt.clone()
             });
+        });
+    });
+}
+
+/// The attempt that just ended, now with its policy hop.
+pub fn attribute(attempt: &ProviderAttempt) {
+    let _ = PROGRESS.try_with(|progress| {
+        progress.send_modify(|state| {
+            if let Some(finished) = state.finished.last_mut() {
+                finished.credential_id = attempt.credential_id;
+                finished.hop_index = attempt.hop_index;
+                finished.hop_reason = attempt.hop_reason;
+            }
         });
     });
 }

@@ -65,13 +65,19 @@ There is no cross-replica limiter.
     or not, is a `no_active_budget`. A paid attempt whose provider had the request and reported no usage
     is settled at an estimate (four characters a token: the prompt plus what was generated) with
     `usage_extra.estimated: 1`. That covers a caller that left, an answer without figures, a
-    timeout (also HTTP 408, 504 and 524), an unreadable or empty answer, and a connection that
-    broke, before the first chunk of a stream or after it. Zero is booked when the provider
-    answered with any other error status, when the connection was refused, and when the call never
-    left the queue for a provider slot.
+    timeout, an unreadable or empty answer, any 5xx (a gateway can send one after the model worked),
+    an HTTP 408, and a connection that broke, before the first chunk of a stream or after it. Zero
+    is booked only when it is certain that nothing ran: any other 4xx, a refused connection, and a
+    call that never left the queue for a provider slot.
   - A paid non-streaming call runs on after its caller left, to book the provider's figures. It
-    makes no further attempt. Per licence and replica 4 such calls may run; one more is ended at
-    once and booked at the estimate. Each ends at the latest 590 seconds after its reserve.
+    makes no further attempt. While 4 such calls of one licence run on a replica, that replica
+    refuses the licence's next paid call with a 429 `too_many_abandoned_calls` and a `Retry-After`,
+    before billing or a provider is asked. Calls that were already let in are not cut short. As a
+    last resort an abandoned call ends 590 seconds after its reserve; it is booked at the prompt
+    estimate, because nothing of an unfinished non-streaming answer is known.
+  - A paid call that ends before its answer has one ledger row, with status 499 when its caller left
+    and 503 when the router stopped, and counts as an `aborted` attempt. Once a stream's head went
+    out its row says `client_disconnect` in both cases.
   - A paid reserve asks billing for a 600 second hold, the longest billing accepts, whatever
     `INFERENCE_ROUTER_BUDGET_GATE_RESERVE_TTL_SECONDS` says. A call whose caller keeps waiting
     longer than that outlives its hold. A booking of 0 tokens does not release the hold in billing;
