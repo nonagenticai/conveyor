@@ -1129,7 +1129,8 @@ async fn a_high_risk_exception_is_renewed_on_an_admissible_board_decision() {
 /// delegation it names, and those of the seats in its sitting.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_decisions_of_a_board_carry_a_high_risk_exception() {
-    let (pg, running, seeded) = fixture().await;
+    // The delegation is published in a project, whose board needs the catalogue.
+    let (pg, running, seeded) = support::close::fixture().await;
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let future = date_in(60);
     register(&pg, "dev:reviewer", "service").await;
