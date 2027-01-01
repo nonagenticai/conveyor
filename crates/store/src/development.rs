@@ -692,7 +692,7 @@ pub async fn protected_paths_tx(
 /// The implementers of the development projects that deliver pull request `number` of `slug`, each
 /// with whoever started a delivery run of this pull request: the project whose lane is the pull
 /// request's head branch, or that recorded this number. A delivery run names its pull request in the
-/// gates it opens.
+/// step that opened it and in the gates it opens.
 pub async fn implementers_for_pull_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -705,9 +705,13 @@ pub async fn implementers_for_pull_tx(
                 ARRAY(SELECT r.started_by FROM run r
                        WHERE r.tenant_id = p.tenant_id AND r.project_id = p.project_id
                          AND r.executor_kind = 'delivery' AND r.started_by IS NOT NULL
-                         AND EXISTS (SELECT 1 FROM approval a
-                                      WHERE a.tenant_id = r.tenant_id AND a.run_id = r.id
-                                        AND a.meta->>'pr_number' = $3))
+                         AND (EXISTS (SELECT 1 FROM approval a
+                                       WHERE a.tenant_id = r.tenant_id AND a.run_id = r.id
+                                         AND a.meta->>'pr_number' = $3)
+                              OR EXISTS (SELECT 1 FROM run_step o
+                                          WHERE o.tenant_id = r.tenant_id AND o.run_id = r.id
+                                            AND o.action = 'github.pulls_create'
+                                            AND o.output->>'number' = $3)))
            FROM development_project p
            LEFT JOIN development_step s
              ON s.tenant_id = p.tenant_id AND s.development_project_id = p.id

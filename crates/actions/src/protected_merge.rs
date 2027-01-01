@@ -621,7 +621,8 @@ async fn objection_tx(
         .await
         .map_err(database)?;
     let (mut approvers, mut by_agent, mut all_count) = (Vec::new(), false, true);
-    let mut sole_holder = false;
+    // The one person of a tenant whose policy allows it decides on a run they started.
+    let mut bound_by_start = Vec::new();
     for decision in store::protected_approval::approving_tx(&mut *conn, tenant, approval)
         .await
         .map_err(database)?
@@ -634,7 +635,9 @@ async fn objection_tx(
         let person = decision.decided_by_kind == "human"
             && decision.account_kind.as_deref() == Some("human");
         by_agent |= agent;
-        sole_holder |= person && decision.sole_holder;
+        if !(person && decision.sole_holder) {
+            bound_by_start.extend(decision.approver_id);
+        }
         all_count &= agent || person;
         approvers.extend(decision.approver_id);
     }
@@ -673,8 +676,10 @@ async fn objection_tx(
             "approval {approval} was decided by its requester, the implementer or whoever is merging"
         )));
     }
-    // The one person of a tenant whose policy allows it decides on a run they started.
-    if by(&starters) && !sole_holder {
+    if starters
+        .iter()
+        .any(|starter| bound_by_start.contains(starter))
+    {
         return Ok(Some(format!(
             "approval {approval} was decided by somebody who started a delivery run of the change"
         )));
