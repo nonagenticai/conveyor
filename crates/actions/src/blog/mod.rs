@@ -6907,6 +6907,21 @@ async fn review_waive(
         "expires_at": input.expires_at,
     });
     let decided_by_kind = review_decision_kind_tx(tx, &ctx, ctx.actor_id).await?;
+    // A waiver approves, so on a governed gate it is a person's act (conveyor#4717). A closing gate
+    // takes no review outcome from anybody: the writer below refuses it with its own reason.
+    if decided_by_kind != "human"
+        && !conveyor_store::approval::is_closure_gate(&input.gate)
+        && crate::control::policies::is_governed_name_tx(&mut *tx, ctx.tenant, &input.gate).await?
+    {
+        return Err(crate::control::approvals::person_only(
+            ctx.action,
+            &format!(
+                "only a person waives a rule of the governed gate {:?}; the gate itself is decided \
+                 through approvals.decide",
+                input.gate
+            ),
+        ));
+    }
     let approval = conveyor_store::approval::record_review_outcome_tx(
         &mut *tx,
         ctx.tenant,

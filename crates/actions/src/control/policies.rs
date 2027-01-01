@@ -19,7 +19,8 @@ use conveyor_domain::DeciderKind;
 use conveyor_domain::development::{ApproverKind, AutoMergeConditions};
 use conveyor_store as store;
 use conveyor_store::approval_policy::{
-    AgentRole, ApprovalPolicy, ApprovalRequirement, SelfApproval, agent_role_refusal, always_person,
+    AGENT_ROLE_GATES, AgentRole, ApprovalPolicy, ApprovalRequirement, SelfApproval,
+    agent_role_refusal, always_person,
 };
 use serde_json::json;
 use sqlx::PgConnection;
@@ -99,6 +100,48 @@ fn known_action(name: &str) -> Result<&'static crate::spec::ActionSpec, ActionEr
             format!("no action named {name:?}"),
         )
     })
+}
+
+/// Whether `name` is a governed gate's: a decision on it is taken through `approvals.decide` and
+/// by its rules. **The one list of governed names**, for what is recorded beside a decision
+/// (`review.waive`).
+///
+/// Governed are the name of an action, compiled or imported by the tenant, a gate policy's name, a
+/// gate that can be given to an agent role, one that stays with a person, and every gate the tenant
+/// has stored a policy for. A gate keeps the name it was opened with, so the name is compared
+/// without the spaces around it and in lower case too.
+pub(crate) async fn is_governed_name_tx(
+    conn: &mut PgConnection,
+    tenant: store::TenantId,
+    name: &str,
+) -> Result<bool, ActionError> {
+    let given = name.trim();
+    let lower = given.to_lowercase();
+    for name in [given, lower.as_str()] {
+        if crate::registry::registry().get(name).is_some()
+            || is_gate_policy(name)
+            || AGENT_ROLE_GATES.contains(&name)
+            || always_person(name)
+        {
+            return Ok(true);
+        }
+        let policy = store::approval_policy::get(&mut *conn, tenant, name)
+            .await
+            .map_err(|error| policy_error(error, "read the policy of a gate"))?;
+        if policy.is_some() {
+            return Ok(true);
+        }
+        let imported = store::actions::approved_registry_by_name(&mut *conn, name)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "policies: read the tenant's imported action");
+                ActionError::internal()
+            })?;
+        if imported.is_some() {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// `approval_policies.list` — every policy this tenant has set, by action name.
