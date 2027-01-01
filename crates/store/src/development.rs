@@ -275,7 +275,7 @@ pub async fn list_tx(
                  FROM development_project d \
                  JOIN project p ON p.id = d.project_id AND p.tenant_id = d.tenant_id \
                  LEFT JOIN LATERAL ( \
-                     SELECT step, created_at FROM development_step \
+                     SELECT split_part(step, '@', 1) AS step, created_at FROM development_step \
                       WHERE tenant_id = d.tenant_id AND development_project_id = d.id \
                       ORDER BY created_at DESC, id DESC LIMIT 1 \
                  ) s ON true \
