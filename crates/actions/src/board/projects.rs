@@ -1371,7 +1371,7 @@ pub(crate) fn asked_by_person(ctx: &HandlerCtx) -> bool {
 /// The actor kinds that are a person: a person's own account, and the operator's command line when
 /// it acts as a named member. Every other kind is not, one that is added later included.
 pub(crate) fn is_person(actor_kind: &str) -> bool {
-    matches!(actor_kind, "user" | "human")
+    matches!(actor_kind, "user" | "human" | "agent")
 }
 
 pub(crate) async fn record_pending_start(

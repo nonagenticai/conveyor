@@ -2033,3 +2033,29 @@ async fn an_answer_waits_for_its_subject_without_holding_the_question() {
     }
     trial.running.shutdown().await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn red_agents_start() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    support::publish_start_process(&trial.running, ALICE).await;
+    sqlx::query("DELETE FROM decision_policy WHERE kind = 'coach.remedy'")
+        .execute(&trial.pg.super_pool)
+        .await
+        .expect("the coach takes the remedy of its table");
+    trial.an_agents_start().await;
+    trial.running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn red_agents_retry() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    support::publish_start_process(&trial.running, ALICE).await;
+    sqlx::query("DELETE FROM decision_policy WHERE kind = 'coach.remedy'")
+        .execute(&trial.pg.super_pool)
+        .await
+        .expect("the coach takes the remedy of its table");
+    trial.an_agents_retry().await;
+    trial.running.shutdown().await;
+}
