@@ -46,7 +46,7 @@ use conveyor_domain::organisation::{ReleaseAnatomy, parse_release_anatomy};
 /// than carried into a run's context.
 pub const MAX_RESPONSE_BYTES: usize = 1024 * 1024;
 
-/// The error class of a call that was redirected and did not end in a 2xx. Only the ledger says
+/// The error class of a write that was redirected and did not end in a 2xx. Only the ledger says
 /// it; the caller gets the destination's answer unchanged.
 pub const DESTINATION_REDIRECTED: &str = "destination_redirected";
 
@@ -834,13 +834,20 @@ async fn invoke_call(
 
     // The response size of a refusal that came from the broker itself is the problem document's.
     let (status, http_status, error_class, error_message) = match &outcome {
-        // The status answers the request the redirect led to, not the call (#4594).
-        Ok(outcome) if outcome.redirected && !(200..=299).contains(&outcome.status) => (
-            "backend_error",
-            Some(i32::from(outcome.status)),
-            Some(DESTINATION_REDIRECTED),
-            None,
-        ),
+        // The status answers the request the redirect led to, not the call (#4594). The tool's
+        // declared effect decides and not the method: a tool may write with a `GET`.
+        Ok(outcome)
+            if outcome.redirected
+                && effect != Effect::Read
+                && !(200..=299).contains(&outcome.status) =>
+        {
+            (
+                "backend_error",
+                Some(i32::from(outcome.status)),
+                Some(DESTINATION_REDIRECTED),
+                None,
+            )
+        }
         Ok(outcome) => {
             let status = match outcome.status {
                 200..=299 => "ok",

@@ -324,8 +324,8 @@ pub struct InvokeOutcome {
     /// The `action_invocation` row this call wrote; `None` on a replay (a replay writes no new
     /// row). The copilot's turn record cites it (S10 §5.4 `tool_calls[].invocation_id`).
     pub invocation_id: Option<Uuid>,
-    /// The call was not a `GET` and its destination answered it with a redirect that was followed,
-    /// so `status` is not the answer to the call itself (#4594). For the ledger; no caller sees it.
+    /// The destination of an authored tool answered with a redirect that was followed, so `status`
+    /// is not the answer to the call itself (#4594). For the ledger; no caller sees it.
     pub redirected: bool,
 }
 

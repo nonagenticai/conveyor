@@ -2879,7 +2879,7 @@ pub(crate) async fn invoke_destination(
                     .unwrap_or_else(|_| json!({"body": String::from_utf8_lossy(&bytes)}))
             };
             let mut outcome = InvokeOutcome::new(status, body);
-            outcome.redirected = method != "GET" && followed.load(Ordering::SeqCst);
+            outcome.redirected = followed.load(Ordering::SeqCst);
             Ok(outcome)
         }
         other => Err(ActionError::new(

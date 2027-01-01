@@ -1559,27 +1559,33 @@ async fn a_step_that_hands_over_is_not_rerun_after_a_write_answered_503() {
     step.assert_kept("handover", "stopped after its call").await;
 }
 
-/// The authored tool `vendor.create`, bound to the step's run. It posts to `/items` of a service
-/// that stores the item, redirects to it with a 303, and answers 404 there.
+/// The authored tool `vendor.create`, bound to the step's run. It sends `method` to `/items` of a
+/// service that does the work, redirects to `/items/1` with `status`, and answers 404 there.
 ///
-/// Returns how many posts and how many reads of the item the service got.
-async fn bind_a_redirecting_tool(step: &CalledStep) -> [Arc<std::sync::atomic::AtomicUsize>; 2] {
+/// Returns how many calls `/items` and `/items/1` got.
+async fn bind_a_redirecting_tool(
+    step: &CalledStep,
+    method: &str,
+    effect: &str,
+    status: u16,
+) -> [Arc<std::sync::atomic::AtomicUsize>; 2] {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    let (posts, reads) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
-    let (posted, read) = (posts.clone(), reads.clone());
+    let (calls, follows) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+    let (called, followed) = (calls.clone(), follows.clone());
+    let redirect = axum::http::StatusCode::from_u16(status).expect("a redirect status");
     let app = axum::Router::new()
         .route(
             "/items",
-            axum::routing::post(move || {
-                posted.fetch_add(1, Ordering::SeqCst);
-                async { axum::response::Redirect::to("/items/1") }
+            axum::routing::any(move || {
+                called.fetch_add(1, Ordering::SeqCst);
+                async move { (redirect, [(axum::http::header::LOCATION, "/items/1")]) }
             }),
         )
         .route(
             "/items/1",
-            axum::routing::get(move || {
-                read.fetch_add(1, Ordering::SeqCst);
+            axum::routing::any(move || {
+                followed.fetch_add(1, Ordering::SeqCst);
                 async { (axum::http::StatusCode::NOT_FOUND, axum::Json(json!({}))) }
             }),
         );
@@ -1605,9 +1611,9 @@ async fn bind_a_redirecting_tool(step: &CalledStep) -> [Arc<std::sync::atomic::A
          made AS (
              INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, effect, timeout_secs,
                                handler_action, source_id, destination, status)
-             SELECT $1, kit.id, 'create', '{\"type\": \"object\"}'::jsonb, 'write', 30,
+             SELECT $1, kit.id, 'create', '{\"type\": \"object\"}'::jsonb, $4, 30,
                     'tools.dispatch', source.id,
-                    '{\"kind\": \"openapi\", \"method\": \"POST\", \"path\": \"/items\"}'::jsonb,
+                    jsonb_build_object('kind', 'openapi', 'method', $5::text, 'path', '/items'),
                     'published'
                FROM kit, source)
          INSERT INTO tool_binding (tenant_id, run_id, toolkit_id, effect_ceiling)
@@ -1616,27 +1622,36 @@ async fn bind_a_redirecting_tool(step: &CalledStep) -> [Arc<std::sync::atomic::A
     .bind(step.seeded.tenant_id)
     .bind(&step.run)
     .bind(&base)
+    .bind(effect)
+    .bind(method)
     .execute(&step.pg.super_pool)
     .await
     .expect("bind the authored tool");
-    [posts, reads]
+    [calls, follows]
 }
 
-/// #4594 — an authored tool's client follows a redirect, so the status it ends with is not the
-/// answer to the write. Here the write was done, and the page it leads to is missing.
+/// A step whose authored tool was redirected, and how the broker recorded that call.
 ///
-/// This checks the record, because the record decides when the call is in an earlier pass of the
-/// attempt. In the last pass the step is kept anyway: the output does not mark this call as failed.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_authored_write_that_was_redirected_is_recorded_as_possibly_done() {
-    let _env = LAYA_ENV.lock().await;
+/// The record is checked because it decides when the call is in an earlier pass of the attempt. In
+/// the last pass the step is kept anyway: the output does not mark this call as failed.
+async fn step_after_a_redirect(
+    method: &str,
+    effect: &str,
+    status: u16,
+) -> (
+    CalledStep,
+    Vec<conveyor_store::actions::AttemptToolCall>,
+    Option<String>,
+) {
+    let case = format!("{method} declared {effect}, {status}");
     let step = CalledStep::blank_after("vendor_create", "tools.call", json!({})).await;
-    let [posts, reads] = bind_a_redirecting_tool(&step).await;
+    let [calls, follows] = bind_a_redirecting_tool(&step, method, effect, status).await;
 
     execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
 
-    step.assert_delivered(&posts, "the write").await;
-    step.assert_delivered(&reads, "the page it leads to").await;
+    step.assert_delivered(&calls, &case).await;
+    step.assert_delivered(&follows, &format!("{case}: the address it leads to"))
+        .await;
     let run = Uuid::parse_str(&step.run).expect("run id");
     let step_id: Uuid = sqlx::query_scalar(
         "SELECT id FROM run_step
@@ -1650,7 +1665,7 @@ async fn an_authored_write_that_was_redirected_is_recorded_as_possibly_done() {
     let mut tx = begin_scoped(&step.pg.runtime, step.seeded.tenant)
         .await
         .expect("scope");
-    let calls = conveyor_store::actions::attempt_tool_calls(
+    let recorded = conveyor_store::actions::attempt_tool_calls(
         &mut tx,
         step.seeded.tenant,
         run,
@@ -1659,17 +1674,55 @@ async fn an_authored_write_that_was_redirected_is_recorded_as_possibly_done() {
     )
     .await
     .expect("the attempt's calls");
-    assert!(attempt_wrote(&calls), "{calls:?}");
-    let recorded = calls
+    let call = recorded
         .iter()
         .find(|call| call.name == "vendor.create")
         .expect("the brokered call");
-    assert_eq!(recorded.http_status, Some(404));
+    assert_eq!(call.http_status, Some(404), "{case}");
+    let class = call.error_class.clone();
+    (step, recorded, class)
+}
+
+/// The call is recorded as one that may have written, and the step is not run again.
+async fn assert_redirected_write(method: &str, status: u16) {
+    let (step, recorded, class) = step_after_a_redirect(method, "write", status).await;
     assert_eq!(
-        recorded.error_class.as_deref(),
-        Some("destination_redirected")
+        class.as_deref(),
+        Some("destination_redirected"),
+        "{method} {status}"
     );
+    assert!(attempt_wrote(&recorded), "{method} {status}: {recorded:?}");
     step.assert_kept("redirected", "gave no answer").await;
+}
+
+/// #4594 — an authored tool's client follows a redirect, so the status it ends with is not the
+/// answer to the write. Here the write was done, and the page it leads to is missing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_authored_write_that_was_redirected_is_recorded_as_possibly_done() {
+    let _env = LAYA_ENV.lock().await;
+    assert_redirected_write("POST", 303).await;
+}
+
+/// #4594 — the same after a redirect that sends the write itself again, to the new address.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_authored_write_that_was_sent_on_is_recorded_as_possibly_done() {
+    let _env = LAYA_ENV.lock().await;
+    assert_redirected_write("POST", 307).await;
+}
+
+/// #4594 — the tool's declared effect decides, not the method: a `GET` can be declared a write.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_redirected_get_that_is_declared_a_write_is_recorded_as_possibly_done() {
+    let _env = LAYA_ENV.lock().await;
+    assert_redirected_write("GET", 302).await;
+}
+
+/// #4594 — and a redirected read keeps the record it had.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_redirected_read_is_not_recorded_as_possibly_done() {
+    let _env = LAYA_ENV.lock().await;
+    let (_, _, class) = step_after_a_redirect("GET", "read", 302).await;
+    assert_eq!(class, None);
 }
 
 /// #4594 — a detached action has no transaction that rolls back, so its timeout may have written.
