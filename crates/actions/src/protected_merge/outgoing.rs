@@ -3583,6 +3583,85 @@ mod tests {
         }
     }
 
+    /// @verify=PROTMERGE.15 — a text beside a shell or `eval` can be what it runs, wherever it
+    /// stands.
+    #[test]
+    fn a_text_beside_a_shell_is_judged_as_a_command() {
+        let judged = |tool: &str, input: &Value| in_tool("", tool, input);
+        for command in [
+            json!("sh -ce 'gh pr merge 7'"),
+            json!("bash -cx 'gh pr view 7 && gh pr merge 7'"),
+            json!("bash -c -- 'gh pr merge 7'"),
+            json!("true && eval 'gh pr merge 7'"),
+            json!("if true; then eval \"gh pr merge 7\"; fi"),
+            json!("command eval 'gh pr merge 7'"),
+            json!("echo 'gh pr merge 7' | sh"),
+            json!("CMD='gh pr merge 7'; bash -c \"$CMD\""),
+            json!("$SHELL -c 'gh pr merge 7'"),
+            json!("cat > land.sh <<'EOF'\ngh pr merge 7\nEOF\nbash land.sh"),
+            json!(["sh", "-ce", "gh pr merge 7"]),
+            json!(["env", "bash", "-cl", "gh pr merge 7"]),
+        ] {
+            let input = json!({"command": command});
+            let found = judged("execute_command", &input);
+            assert_eq!(found.len(), 1, "{input}: {found:?}");
+            assert_eq!(found[0].kind, Kind::Unpinned, "{input}");
+        }
+        for (tool, arguments) in [
+            ("bash", json!(["-c", "gh pr merge 7"])),
+            ("run", json!(["-lc", "gh pr view 7; gh pr merge 7"])),
+        ] {
+            let found = judged(tool, &json!({"args": arguments}));
+            assert_eq!(found.len(), 1, "{tool} {arguments}: {found:?}");
+        }
+        for command in [
+            "sh -ce 'gh pr view 7'",
+            "bash scripts/check.sh && git commit -m 'docs: the merge queue'",
+            "git commit -m 'gh pr merge 7' && ls scripts",
+            "eval 'gh pr list --search merge'",
+        ] {
+            let input = json!({"command": command});
+            assert_eq!(judged("execute_command", &input), vec![], "{command}");
+        }
+    }
+
+    /// @verify=PROTMERGE.15 — the arguments of `gh` can start with an option.
+    #[test]
+    fn the_arguments_of_gh_can_start_with_an_option() {
+        for (arguments, repo) in [
+            (json!(["-R", "acme/site", "pr", "merge", "7"]), "acme/site"),
+            (json!(["--repo=acme/site", "pr", "merge", "7"]), "acme/site"),
+            (
+                json!(["-X", "PUT", "api", "repos/acme/site/pulls/7/merge"]),
+                "acme/site",
+            ),
+        ] {
+            for input in [
+                json!({"args": arguments}),
+                json!({"command": "gh", "args": arguments}),
+            ] {
+                let found = in_tool("", "gh", &input);
+                assert_eq!(found.len(), 1, "{input}: {found:?}");
+                assert_eq!(found[0].repo.as_deref(), Some(repo), "{input}");
+            }
+        }
+        for arguments in [
+            json!(["-R", "acme/site", "pr", "view", "7"]),
+            json!([
+                "-R",
+                "acme/site",
+                "pr",
+                "create",
+                "--body",
+                "then gh pr merge 7"
+            ]),
+            json!(["-R", "acme/site", "run", "list"]),
+        ] {
+            let input = json!({"args": arguments});
+            assert_eq!(in_tool("", "gh", &input), vec![], "{input}");
+        }
+    }
+
     /// @verify=PROTMERGE.15 — an address in a command line is judged like the request it makes, for
     /// `gh`, `curl` and `wget`, and also where a variable holds a part of it.
     #[test]
