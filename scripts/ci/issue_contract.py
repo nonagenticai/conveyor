@@ -1586,10 +1586,11 @@ def package_gaps(
 # tranche's accepted scope baseline and every `needs` prerequisite work package is accepted.
 # The sequencing record travels as a plain dict (no I/O here; `scripts/ci/sequencing.py` loads
 # it): the programme's tranche rows, projects, WBS nodes, project baselines and the optional
-# typed work-package `needs` edges. Only Phase R gate-repair units are exempt. The gate is in
-# force only when the record establishes exactly one active tranche (state `authorised` or
-# `in_review`); before the A4 re-baseline sets one it reports not-in-force rather than freezing
-# the queue.
+# typed work-package `needs` edges. For the units listed in `PHASE_R_GATE_REPAIR_UNITS` only the
+# active-tranche condition lapses; those in `OPEN_PREREQUISITE_UNITS` may also have open
+# prerequisites. The gate is in force only when the record establishes exactly one active tranche
+# (state `authorised` or `in_review`); before the A4 re-baseline sets one it reports not-in-force
+# rather than freezing the queue.
 ACTIVE_TRANCHE_STATES = frozenset({"authorised", "in_review"})
 WP_LABEL_PREFIX = "wp:"
 # Work-package PR lineage (ADR 0043, accepted 2026-12-26; scripts/ci/work_package_lineage.py).
@@ -1601,11 +1602,17 @@ TASK_LABEL = "task"
 UUID_IN_RE = re.compile(
     r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 )
-# The plan exempts only Phase R gate-repair units. The exemption is an explicit allowlist of
-# the existing unit issues (2026-12-25 remediation U3.1-U3.5 and R2) — never a text match: a
-# brief that merely cites the remediation plan or says "remediation A4" does not bypass the gate.
+# The plan exempts only Phase R gate-repair units; #4675 and later entries name the owner direction
+# that added them. The exemption is an explicit allowlist of the existing unit
+# issues (2026-12-25 remediation U3.1-U3.5 and R2) — never a text match: a brief that merely cites
+# the remediation plan or says "remediation A4" does not bypass the gate.
 # The 2026-12-31 owner-direction entry for 4675 (Telegram channel connector security hardening,
-# stop-the-bleed) is added to the allowlist pending a tranche-0 work package.
+# stop-the-bleed) was added to the allowlist without a work package; its change is merged.
+# In the readiness and PR checks (`sequencing_gaps`) an entry lifts one condition: that the brief's
+# Tranche and the work package's project are the active tranche. The work package must still be in
+# its own project's accepted scope baseline with accepted `needs` prerequisites, except for
+# `OPEN_PREREQUISITE_UNITS` below. Without a unique active tranche an entry is exempt (#4290).
+# The order step of the online claim (`board.py:claim_order_gaps`) does not read this list.
 PHASE_R_GATE_REPAIR_UNITS = frozenset(
     {
         3733,  # U3.1 verify-project behavioural checks
@@ -1615,13 +1622,31 @@ PHASE_R_GATE_REPAIR_UNITS = frozenset(
         3737,  # U3.3 claims proof
         3788,  # R2 sequencing enforcement mechanics
         4290,  # B6a gate repairs (Python) — scope_coverage alignment, fail-closed sequencing, G9
-        4675,  # owner direction 2026-12-31: Telegram channel connector security hardening (stop-the-bleed), exempt pending a tranche-0 work package
+        4675,  # owner direction 2026-12-31: Telegram channel connector security hardening (stop-the-bleed)
+        # owner direction 2026-12-31 (14:36Z): one-time exception straight to main for these units
+        4593,
+        4628,
+        4630,
+        4633,
     }
 )
+# Asked whether these four units may go to main although the work packages they build on are not
+# accepted yet, the owner chose "Yes, let them go" (2026-12-31). For them alone a recorded
+# `needs` prerequisite may have the status `open`; any other status or an absent one is refused.
+# Remove a unit here and above once it is merged.
+OPEN_PREREQUISITE_UNITS = frozenset({4593, 4628, 4630, 4633})
+
+
+def open_prerequisites_allowed(issue_number) -> bool:
+    """Whether this unit issue may go ahead of `needs` prerequisites whose status is still `open`."""
+    try:
+        return int(issue_number) in OPEN_PREREQUISITE_UNITS
+    except (TypeError, ValueError):
+        return False
 
 
 def phase_r_exempt(issue_number) -> bool:
-    """Whether this unit issue is an allowlisted Phase R gate-repair unit."""
+    """Whether this unit issue is allowlisted: the active-tranche condition lapses for it."""
     try:
         number = int(issue_number)
     except (TypeError, ValueError):
@@ -1940,12 +1965,16 @@ def project_needs_edges(sequencing_table) -> dict[str, list[str]]:
     return edges
 
 
-def wp_prerequisite_gaps(wp_id, sequencing_table, *, label: str | None = None) -> list[str]:
+def wp_prerequisite_gaps(
+    wp_id, sequencing_table, *, label: str | None = None, allow_open: bool = False
+) -> list[str]:
     """Why a work package's `needs` prerequisites are not accepted (empty = accepted).
 
     Reads both edge sources: direct work-package `needs` edges (`wbs_dependencies` / node
     `meta.depends_on`/`needs`) and the real project-key `needs` edges in the snapshot's
     `dependencies.edges` (every work-package node of a prerequisite project must be accepted).
+    `allow_open=True` (`OPEN_PREREQUISITE_UNITS`) also passes the status `open`: any other status,
+    an absent prerequisite and a prerequisite project without work packages are still gaps.
     """
     if not isinstance(sequencing_table, dict):
         return []
@@ -1959,6 +1988,7 @@ def wp_prerequisite_gaps(wp_id, sequencing_table, *, label: str | None = None) -
     def status_of(row: dict) -> str:
         return str(row.get("status") or "").strip().lower()
 
+    passing = {"accepted", "open"} if allow_open else {"accepted"}
     gaps: list[str] = []
     for prerequisite in wp_needs_edges(sequencing_table).get(str(wp_id), []):
         pre_node = nodes.get(prerequisite)
@@ -1968,7 +1998,7 @@ def wp_prerequisite_gaps(wp_id, sequencing_table, *, label: str | None = None) -
                 "from the WBS record"
             )
             continue
-        if status_of(pre_node) != "accepted":
+        if status_of(pre_node) not in passing:
             title = pre_node.get("title") or prerequisite
             gaps.append(
                 f"`needs` prerequisite work package {prerequisite} ({title}) for {subject} "
@@ -2004,7 +2034,7 @@ def wp_prerequisite_gaps(wp_id, sequencing_table, *, label: str | None = None) -
                 )
                 continue
             for pre_node in prerequisite_wps:
-                if status_of(pre_node) == "accepted":
+                if status_of(pre_node) in passing:
                     continue
                 title = pre_node.get("title") or pre_node.get("id")
                 gaps.append(
@@ -2015,12 +2045,17 @@ def wp_prerequisite_gaps(wp_id, sequencing_table, *, label: str | None = None) -
     return list(dict.fromkeys(gaps))
 
 
-def wp_baseline_gaps(labels, sequencing_table) -> list[str]:
+def wp_baseline_gaps(
+    labels, sequencing_table, *, any_tranche: bool = False, open_prerequisites: bool = False
+) -> list[str]:
     """Why the issue's `wp:<uuid>` labels are outside the active tranche's accepted baseline.
 
     Empty when the sequencing gate is not in force (no unique active tranche) or every work
     package passes: belongs to a project in the authorised active tranche, is listed in that
     project's accepted scope baseline, and every `needs` prerequisite work package is accepted.
+    `any_tranche=True` (an allowlisted unit) drops only the active-tranche condition: the
+    baseline is the work package's own project's in either case. `open_prerequisites=True` lets
+    its recorded `needs` prerequisites still be `open`.
     """
     if not isinstance(sequencing_table, dict):
         return []
@@ -2065,7 +2100,7 @@ def wp_baseline_gaps(labels, sequencing_table) -> list[str]:
                 "not recorded"
             )
             continue
-        if project_tranche not in live:
+        if project_tranche not in live and not any_tranche:
             listed = ", ".join(str(number) for number in live)
             gaps.append(
                 f"work package `{label}` belongs to project {project_key} in tranche "
@@ -2087,7 +2122,9 @@ def wp_baseline_gaps(labels, sequencing_table) -> list[str]:
             )
             continue
         gaps.extend(
-            wp_prerequisite_gaps(wp_id, sequencing_table, label=f"`{label}`")
+            wp_prerequisite_gaps(
+                wp_id, sequencing_table, label=f"`{label}`", allow_open=open_prerequisites
+            )
         )
     return list(dict.fromkeys(gaps))
 
@@ -2226,14 +2263,15 @@ def sequencing_gaps(
 
     `sequencing_table=None` with no configured source keeps the pre-sequencing contract intact
     (callers without a programme record). A configured but unreadable source fails closed
-    naming it. Only an allowlisted Phase R gate-repair unit issue (`issue_number` in
-    `PHASE_R_GATE_REPAIR_UNITS`) is exempt — a brief that merely mentions the remediation plan
-    is not. With no unique authorised active tranche the state is unprovable and the gate fails
-    closed: it returns a gap naming the measured tranche state rather than an empty list
-    (#4290). An all-retired, paused or stopped tranche record has no work-authorised tranche
-    and also fails closed (planned, authorised, in_review and closed remain workable). The
-    Programme Tranche must be in the work-authorised set and every `wp:<uuid>` work package
-    must belong to that tranche's
+    naming it. For an allowlisted unit issue (`issue_number` in `PHASE_R_GATE_REPAIR_UNITS`) only
+    the tranche condition lapses: its Tranche and its work package's project may be of a tranche
+    that is not work-authorised; every other check still applies, except that a unit in
+    `OPEN_PREREQUISITE_UNITS` may have open `needs` prerequisites. A brief that merely mentions the
+    remediation plan is not allowlisted. With no work-authorised tranche (every tranche retired,
+    paused or stopped) the state is unprovable and the gate fails closed: it returns a gap rather
+    than an empty list, except for an allowlisted unit (#4290). Planned, authorised, in_review and
+    closed tranches are work-authorised. Otherwise the Programme Tranche must be in the
+    work-authorised set and every `wp:<uuid>` work package must belong to that tranche's
     accepted scope baseline with accepted `needs` prerequisites (direct work-package edges and
     the real project-key `dependencies.edges`).
     """
@@ -2247,10 +2285,11 @@ def sequencing_gaps(
     if not isinstance(sequencing_table, dict):
         source = sequencing_source or "sequencing table"
         return [f"programme sequencing record {source} is unreadable (not a JSON object)"]
-    if phase_r_exempt(issue_number):
-        return []
+    any_tranche = phase_r_exempt(issue_number)
     live = work_tranches(sequencing_table)
     if not live:
+        if any_tranche:
+            return []
         return [
             "the programme sequencing state is unprovable: no work-authorised tranche "
             "(planned, authorised, in_review or closed) is declared; the sequencing gate "
@@ -2265,11 +2304,18 @@ def sequencing_gaps(
             f"`Programme` Tranche {value!r} does not resolve to a work-authorised "
             f"(non-retired) tranche ({listed})"
         )
-    elif number not in live:
+    elif number not in live and not any_tranche:
         gaps.append(
             f"`Programme` Tranche {number} is not a work-authorised (non-retired) tranche ({listed})"
         )
-    gaps.extend(wp_baseline_gaps(labels or [], sequencing_table))
+    gaps.extend(
+        wp_baseline_gaps(
+            labels or [],
+            sequencing_table,
+            any_tranche=any_tranche,
+            open_prerequisites=open_prerequisites_allowed(issue_number),
+        )
+    )
     return gaps
 
 
