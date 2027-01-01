@@ -163,7 +163,7 @@
           "crates/actions/tests/sop_ingestion.rs::a_false_precondition_stops_the_run",
           "crates/actions/tests/sop_ingestion.rs::an_unreviewed_source_cannot_bind"
         ],
-        "output_digest": "sha256:c7cb7e3de3643a84fe2988df86f853de00ac3380e1bfe631dcef1d275efb1d3c",
+        "output_digest": "sha256:ccd4657eb8ab40a8c126b5de24fa492539afe59a6b3ad16fc50b752afd2e5bec",
         "schema": "gate-content/v1",
         "script": "scripts/check-t16-sop-gate.py",
         "snapshot": {
@@ -171,7 +171,7 @@
           "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {
-          "crates/actions/src/capability/capabilities.rs": "sha256:9d00707d6066a84b0d55d6dcc8f2455916497d1a1df606a4c14df95440364bf9",
+          "crates/actions/src/capability/capabilities.rs": "sha256:802bc82cb83d6398c876b5c1e289b6da786baa20283abf97886bbacb1e7570b7",
           "crates/actions/src/invoke.rs": "sha256:e3271142bc0b253059f3d1981eb446cf4ce4c04fbdff1b1ac11c3907fe02c58c",
           "crates/actions/src/procedure/convert/bpmn.rs": "sha256:06b1a7758c75b3cde661e62e3f2ee9200bb0e07c3dd18d341fafe9a3b574eff4",
           "crates/actions/src/procedure/convert/drawio.rs": "sha256:56328fc4bcf5bf62800456cadfd4cd260c8ed42a69b3a8aacf0a7dd09fc1443d",
@@ -185,8 +185,8 @@
           "crates/actions/src/process/call.rs": "sha256:d53100d01e56708a7510c3927f4506c5579fa6dba368db827ceb468ac641a996",
           "crates/actions/src/process/judge.rs": "sha256:19fa70a9cf43ca63e6b4ab6f19571f581895847f73468d3c1b62ecea3214ee61",
           "crates/actions/src/process/mod.rs": "sha256:194758d0fd246c3195a10992bcc6b65e06fddbeb6ce700c067c907c6ef2e0a9b",
-          "crates/actions/src/process/processes.rs": "sha256:0c4a41f03243d8f3e2a6f1dd2d1dec0539ef776d682f778f63abb9841f7ae65f",
-          "crates/actions/src/process/runs.rs": "sha256:ba9424101a96ea9746eb97aa500248ed4b9453f2ff1d4ef47221ad04a3d9c834",
+          "crates/actions/src/process/processes.rs": "sha256:054d63b121cb94cdee0e688031cff11358de94e6030f94d46ffab2908c4abe49",
+          "crates/actions/src/process/runs.rs": "sha256:062d4a61ab68592e6874bd01648118e8bf452a3aedfac23a52f45c71bbbd2853",
           "crates/actions/src/process/step.rs": "sha256:cd2e6013c56ad7ce18345487c924520dd89ffc20fe4391a123498bcfa000bd83",
           "crates/actions/src/process/trace.rs": "sha256:f0ca5cd8bd2ac5d743ef79f9b439618b519ab3154eaedd3464fae33cfa66a4ca",
           "crates/actions/src/process/views.rs": "sha256:9c4a461cc2952f6eb8c7fc9aa9480dde174c717e396edf4e58930731f4f37a4c",
@@ -226,7 +226,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t16-sop-gate: evidence at b6b1e34816e182af05953381f631569ab45386b7 covers all 16 named tests\n"
+      "stdout": "t16-sop-gate: evidence at 835d3540af743b03809176ebf022cf18493dab88 covers all 16 named tests\n"
     },
     {
       "check": "scope_coverage",

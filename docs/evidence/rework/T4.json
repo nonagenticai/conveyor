@@ -186,7 +186,7 @@
           "crates/actions/tests/coach.rs::a_systemic_class_without_a_pinned_instrument_escalates",
           "crates/actions/tests/coach.rs::a_transient_class_opens_no_kata"
         ],
-        "output_digest": "sha256:b1f987746f0bb49c9c490d19863aae3d103a7f5383ca2345dbf2031d600d2c1b",
+        "output_digest": "sha256:ad23061fe26a8365225598caa7e13f769d854ef78fb835bbc46c89477149d9f7",
         "schema": "gate-content/v1",
         "script": "scripts/check-t4-coach-gate.py",
         "snapshot": {
@@ -230,7 +230,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t4-coach-gate: evidence at b6b1e34816e182af05953381f631569ab45386b7 covers all 12 named tests\n"
+      "stdout": "t4-coach-gate: evidence at 835d3540af743b03809176ebf022cf18493dab88 covers all 12 named tests\n"
     },
     {
       "check": null,
