@@ -59,14 +59,10 @@ pub struct ReadSpec {
 }
 
 impl ReadSpec {
-    /// The project detail endpoint returns a project alongside related
-    /// collections. Keep the original payload for actions and drill-downs.
+    /// The rows a read's table draws. A record view keeps its whole answer as the one row, so a
+    /// column key addresses the nested record the server returned (`project.name`), exactly as
+    /// the other detail screens do (`run.status`).
     pub fn table_rows<'a>(&self, response: &'a Value) -> Vec<&'a Value> {
-        if self.get.as_deref() == Some("/api/projects/$project_id")
-            && let Some(project) = response.get("project").filter(|item| item.is_object())
-        {
-            return vec![project];
-        }
         rows(response)
     }
 
@@ -863,12 +859,18 @@ mod tests {
             .iter()
             .find(|s| s.path == "/projects/:project_id")
             .unwrap();
-        let project = json!({"name":"Delivery", "meta":{"phase":"Discovery"}});
+        let project = json!({"name":"Delivery", "status":"active", "phase_code":"Discovery"});
         let view = json!({"project":project, "boards":[{"name":"Private board"}]});
         let read = &screen.reads[0];
-        assert_eq!(read.table_rows(&view), vec![&project]);
-        assert_eq!(read.table_rows(&project), vec![&project]);
-        assert_eq!(cell(read.table_rows(&view)[0], "meta.phase"), "Discovery");
+        // The row is the whole answer; every column addresses the nested project.
+        assert_eq!(read.table_rows(&view), vec![&view]);
+        let row = read.table_rows(&view)[0];
+        let values: Vec<_> = read
+            .columns
+            .iter()
+            .map(|column| cell(row, &column.key))
+            .collect();
+        assert_eq!(values, ["Delivery", "active", "Discovery"]);
         assert_eq!(screen.reads[1].table_rows(&view), vec![&view]);
     }
 

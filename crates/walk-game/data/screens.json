@@ -819,11 +819,11 @@
           "columns": [
             {
               "label": "Project",
-              "key": "name"
+              "key": "project.name"
             },
             {
               "label": "Status",
-              "key": "status"
+              "key": "project.status"
             },
             {
               "label": "Boards",
@@ -4181,7 +4181,7 @@
             },
             {
               "label": "Phase",
-              "key": "meta.phase"
+              "key": "phase_code"
             }
           ],
           "row_route": "/projects/:project_id"
@@ -4984,7 +4984,7 @@
             },
             {
               "label": "Phase",
-              "key": "meta.phase"
+              "key": "phase_code"
             }
           ],
           "row_route": "/projects/:project_id"
@@ -5051,15 +5051,15 @@
           "columns": [
             {
               "label": "Project",
-              "key": "name"
+              "key": "project.name"
             },
             {
               "label": "Status",
-              "key": "status"
+              "key": "project.status"
             },
             {
               "label": "Phase",
-              "key": "meta.phase"
+              "key": "project.phase_code"
             }
           ]
         },
@@ -5202,15 +5202,15 @@
           "columns": [
             {
               "label": "Project",
-              "key": "name"
+              "key": "project.name"
             },
             {
               "label": "Key",
-              "key": "key"
+              "key": "project.key"
             },
             {
               "label": "Status",
-              "key": "status"
+              "key": "project.status"
             }
           ]
         },
@@ -5861,7 +5861,7 @@
             },
             {
               "label": "Phase",
-              "key": "meta.phase"
+              "key": "phase_code"
             },
             {
               "label": "Evidence",

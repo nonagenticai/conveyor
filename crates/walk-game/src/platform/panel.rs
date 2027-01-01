@@ -35,6 +35,8 @@ pub const EDIT: &str = "platform.edit";
 pub const SIGN_OUT: &str = "platform.signout";
 /// Opens the whole card on a phone, where a settled session shows only a name.
 pub const ACCOUNT: &str = "platform.account";
+/// Clears the last server refusal from the account panel (or its dialog).
+pub const DISMISS: &str = "platform.dismiss";
 
 /// The phone's account dialog.
 const DIALOG: &str = "account";
@@ -46,6 +48,9 @@ pub(crate) struct Account {
     tenant: Option<String>,
     slug: String,
     memberships: Vec<Membership>,
+    status: Status,
+    problem: Option<String>,
+    notice: Option<String>,
     can_create: bool,
     can_edit: bool,
 }
@@ -60,24 +65,79 @@ impl Account {
                 rt.memberships.clone(),
             )
         });
+        let (status, _, _, problem, notice) = state_now();
         Self {
             principal,
             tenant,
             slug,
             memberships,
+            status,
+            problem,
+            notice,
             can_create: can_create(),
             can_edit: can_edit(),
         }
     }
 }
 
-/// A signed-in session with nothing to report. Every other state keeps its whole card in view.
-fn settled() -> bool {
+/// The session as the panel and the dialog both read it: status, title, workspace slug, the
+/// last refusal and the session notice.
+fn state_now() -> (
+    Status,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+) {
     runtime::with(|rt| {
-        rt.status == Status::SignedIn
-            && rt.problem.is_none()
-            && rt.error.as_deref().is_none_or(str::is_empty)
+        let status = rt.status;
+        let title = match (&rt.principal, status) {
+            (_, Status::TenantRequired) => "Choose a workspace".to_string(),
+            (Some((display, _)), Status::SignedIn) if !display.is_empty() => display.clone(),
+            _ => match status {
+                Status::Booting => "Connecting".to_string(),
+                Status::SignedOut => {
+                    if rt.error.is_some() {
+                        "Signed out".to_string()
+                    } else {
+                        "Guest session".to_string()
+                    }
+                }
+                Status::TenantRequired => unreachable!(),
+                Status::SignedIn => "Signed in".to_string(),
+                Status::NoWorkspace => "No workspace membership".to_string(),
+                Status::Error => "Sign-in unavailable".to_string(),
+            },
+        };
+        let subtitle = (!rt.tenant_slug.is_empty()).then(|| rt.tenant_slug.clone());
+        let problem = rt.problem.as_ref().map(|problem| problem.text());
+        let notice = rt
+            .error
+            .clone()
+            .filter(|text| !text.is_empty() && status != Status::Booting);
+        (status, title, subtitle, problem, notice)
     })
+}
+
+/// The short label the beside-location card shows for a state that still needs attention.
+fn compact_title(status: Status, title: &str) -> String {
+    match status {
+        Status::TenantRequired => "Workspace".to_string(),
+        Status::NoWorkspace => "No workspace".to_string(),
+        Status::Error => "Can't sign in".to_string(),
+        Status::Booting => "Connecting".to_string(),
+        Status::SignedOut => "Signed out".to_string(),
+        Status::SignedIn => short_name(title),
+    }
+}
+
+/// Clearing the last refusal has no dedicated runtime call; `with` is the public accessor, and
+/// the revision bump is what [`sync`] rebuilds the panel on.
+fn dismiss_problem() {
+    runtime::with(|rt| {
+        rt.problem = None;
+        rt.revision += 1;
+    });
 }
 
 fn can_create() -> bool {
@@ -123,7 +183,8 @@ pub fn sync(
 }
 
 /// Keeps the open account dialog true to the session. It closes when the person, the workspace
-/// or the layout changes, and when the card itself has something to say.
+/// or the layout changes, and rebuilds in place when the state (a refusal, a notice, the
+/// memberships) or the theme changes.
 pub(crate) fn account(
     mut commands: Commands,
     theme: Res<Theme>,
@@ -140,7 +201,7 @@ pub(crate) fn account(
     let same = shown
         .as_ref()
         .is_none_or(|was| was.principal == now.principal && was.tenant == now.tenant);
-    if !same || !settled() || !style::compact_viewport(&windows, &scale) {
+    if !same || !style::compact_viewport(&windows, &scale) {
         modal::close_modal(&mut commands, &mut stack, DIALOG);
         *shown = None;
         return;
@@ -160,24 +221,40 @@ fn open_account(commands: &mut Commands, tokens: &Tokens, stack: &mut ModalStack
     if stack.top().is_some() {
         return;
     }
-    let (name, slug) = runtime::with(|rt| {
-        let name = rt.principal.as_ref().map(|(display, _)| display.clone());
-        (name, rt.tenant_slug.clone())
-    });
+    let (status, title, subtitle, problem, notice) = state_now();
+    let offline = status == Status::Error
+        && problem.is_none()
+        && subtitle.is_none()
+        && runtime::demo_available();
+    let refused = problem.is_some();
     let dialog = modal::open_modal(
         commands,
         tokens,
         stack,
         ModalSpec {
             key: DIALOG,
-            title: name
-                .filter(|name| !name.is_empty())
-                .unwrap_or_else(|| "Signed in".to_string()),
+            title,
             width: 320.,
         },
     );
-    if !slug.is_empty() {
+    if let Some(slug) = subtitle {
         style::spawn_line(commands, dialog, tokens, TextRole::Hint, slug);
+    }
+    if let Some(problem) = problem {
+        style::spawn_line(commands, dialog, tokens, TextRole::Hint, problem);
+    }
+    if let Some(notice) = notice.filter(|_| !offline) {
+        let line = style::spawn_line(commands, dialog, tokens, TextRole::Hint, notice);
+        commands.entity(line).insert(UiKey::new("account.notice"));
+    }
+    if status == Status::NoWorkspace {
+        style::spawn_line(
+            commands,
+            dialog,
+            tokens,
+            TextRole::Hint,
+            "Your account is not a member of any workspace. Ask an administrator to add you, or sign out.",
+        );
     }
     let row = commands
         .spawn(Node {
@@ -188,7 +265,7 @@ fn open_account(commands: &mut Commands, tokens: &Tokens, stack: &mut ModalStack
         })
         .id();
     commands.entity(dialog).add_child(row);
-    let mut buttons = spawn_session_actions(commands, row, tokens);
+    let mut buttons = spawn_state_actions(commands, row, tokens, status, offline, refused);
     let close = button::spawn_button(
         commands,
         dialog,
@@ -217,52 +294,29 @@ fn open_account(commands: &mut Commands, tokens: &Tokens, stack: &mut ModalStack
 }
 
 fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
-    let (status, title, subtitle) = runtime::with(|rt| {
-        let title = match (&rt.principal, rt.status) {
-            (_, Status::TenantRequired) => "Choose a workspace".to_string(),
-            (Some((display, _)), Status::SignedIn) if !display.is_empty() => display.clone(),
-            _ => match rt.status {
-                Status::Booting => "Connecting".to_string(),
-                Status::SignedOut => {
-                    if rt.error.is_some() {
-                        "Signed out".to_string()
-                    } else {
-                        "Guest session".to_string()
-                    }
-                }
-                Status::TenantRequired => unreachable!(),
-                Status::SignedIn => "Signed in".to_string(),
-                Status::NoWorkspace => "No workspace membership".to_string(),
-                Status::Error => "Sign-in unavailable".to_string(),
-            },
-        };
-        let subtitle = (!rt.tenant_slug.is_empty()).then(|| rt.tenant_slug.clone());
-        (rt.status, title, subtitle)
-    });
-
-    // A short status and sign-in button fit next to the location. Keep
-    // detailed errors, workspace choice and actions in the scrolling panel.
-    let problem = runtime::with(|rt| rt.problem.as_ref().map(|problem| problem.text()));
-    let notice = runtime::with(|rt| {
-        let status = rt.status;
-        rt.error
-            .clone()
-            .filter(|text| !text.is_empty() && status != Status::Booting)
-    });
+    let (status, title, subtitle, problem, notice) = state_now();
+    let settled = status == Status::SignedIn && problem.is_none() && notice.is_none();
     let guest = status == Status::SignedOut && problem.is_none() && notice.is_none();
-    let collapsed = narrow && settled();
+    let compact = narrow && !tiny;
+    let collapsed = narrow && settled;
     let compact_error =
-        status == Status::Error && problem.is_none() && subtitle.is_none() && narrow && !tiny;
-    let beside_location = compact_error || (guest || collapsed) && narrow && !tiny;
+        status == Status::Error && problem.is_none() && subtitle.is_none() && compact;
+    // Any other unresolved state keeps the same beside-location card as the settled account:
+    // the compact card opens the whole dialog, so it never covers the navigation rows.
+    let compact_attention = compact && !settled && !guest && !compact_error;
+    let beside_location = compact;
     // This boot never reached the server: there is no session to end and nothing to explain, and
     // the card must stay above the navigation row.
     let offline = compact_error && runtime::demo_available();
+    let refused = problem.is_some();
     let title = if offline {
         "Offline".to_string()
     } else if compact_error {
         "Can't sign in".to_string()
     } else if collapsed {
         short_name(&title)
+    } else if compact_attention {
+        compact_title(status, &title)
     } else {
         title
     };
@@ -307,7 +361,7 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
                 overflow: Overflow::scroll_y(),
                 ..style::panel_node(
                     tokens,
-                    if guest || collapsed || compact_error {
+                    if guest || collapsed || compact_error || compact_attention {
                         6.
                     } else {
                         9.
@@ -323,7 +377,7 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
         heading_node.width = Val::Auto;
         heading_node.flex_grow = 1.;
     }
-    if collapsed {
+    if collapsed || compact_attention {
         heading_node.min_width = Val::Px(0.);
         heading_node.overflow = Overflow::clip();
     }
@@ -339,8 +393,8 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
                 ..default()
             },
             BackgroundColor(style::color(match status {
-                Status::SignedIn => tokens.success,
                 Status::Error => tokens.danger,
+                Status::SignedIn if settled => tokens.success,
                 _ => tokens.sunset,
             })),
         ))
@@ -362,29 +416,31 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
         min_width: Val::Px(0.0),
         ..default()
     });
-    if collapsed {
+    if collapsed || (compact_attention && status == Status::SignedIn) {
         commands
             .entity(label)
             .insert((UiKey::new("platform.name"), TextLayout::no_wrap()));
     }
-    if let Some(subtitle) = subtitle.filter(|_| !collapsed) {
-        style::spawn_line(commands, panel, tokens, TextRole::Hint, subtitle);
-    }
-
-    if let Some(problem) = problem {
-        style::spawn_line(commands, panel, tokens, TextRole::Hint, problem);
-    }
-    if let Some(notice) = notice.filter(|_| !offline) {
-        style::spawn_line(commands, panel, tokens, TextRole::Hint, notice);
-    }
-    if status == Status::NoWorkspace {
-        style::spawn_line(
-            commands,
-            panel,
-            tokens,
-            TextRole::Hint,
-            "Your account is not a member of any workspace. Ask an administrator to add you, or sign out.",
-        );
+    if !compact_attention {
+        if let Some(subtitle) = subtitle.filter(|_| !collapsed) {
+            style::spawn_line(commands, panel, tokens, TextRole::Hint, subtitle);
+        }
+        if let Some(problem) = problem {
+            style::spawn_line(commands, panel, tokens, TextRole::Hint, problem);
+        }
+        if let Some(notice) = notice.filter(|_| !offline) {
+            let line = style::spawn_line(commands, panel, tokens, TextRole::Hint, notice);
+            commands.entity(line).insert(UiKey::new("platform.notice"));
+        }
+        if status == Status::NoWorkspace {
+            style::spawn_line(
+                commands,
+                panel,
+                tokens,
+                TextRole::Hint,
+                "Your account is not a member of any workspace. Ask an administrator to add you, or sign out.",
+            );
+        }
     }
 
     let mut button_row = style::row_node(tokens);
@@ -396,100 +452,174 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
     let row = commands.spawn(button_row).id();
     commands.entity(panel).add_child(row);
 
-    match status {
-        Status::SignedOut | Status::Error => {
-            let sign_in = button::spawn_button(
-                commands,
-                row,
-                tokens,
-                &ButtonSpec {
-                    key: SIGN_IN.to_string(),
-                    label: "Sign in".to_string(),
-                    kind: ButtonKind::Primary,
-                },
-            );
-            if narrow {
-                commands
-                    .entity(sign_in)
-                    .entry::<Node>()
-                    .and_modify(move |mut n| {
-                        n.min_height = Val::Px(44.);
-                        if beside_location {
-                            n.flex_grow = 1.;
-                        }
-                    });
+    if compact_attention || collapsed {
+        spawn_account_button(commands, row, tokens, beside_location);
+    } else {
+        match status {
+            Status::SignedOut | Status::Error => {
+                let sign_in = spawn_sign_in(commands, row, tokens);
+                if narrow {
+                    commands
+                        .entity(sign_in)
+                        .entry::<Node>()
+                        .and_modify(move |mut n| {
+                            n.min_height = Val::Px(44.);
+                            if beside_location {
+                                n.flex_grow = 1.;
+                            }
+                        });
+                }
+                if status == Status::Error && !offline {
+                    spawn_sign_out(commands, row, tokens);
+                }
             }
-            commands
-                .entity(sign_in)
-                .observe(|_: On<Activate>| runtime::sign_in());
-            if status == Status::Error && !offline {
+            Status::TenantRequired => {
+                // One button per membership the server named; the rule re-checks the id, so the
+                // click can only ever select a real row (#1546).
+                spawn_tenant_choices(commands, row, tokens);
+            }
+            Status::SignedIn => {
+                spawn_session_actions(commands, row, tokens);
+            }
+            Status::NoWorkspace => {
                 spawn_sign_out(commands, row, tokens);
             }
+            Status::Booting => {}
         }
-        Status::TenantRequired => {
-            // One button per membership the server named; the rule re-checks the id, so the
-            // click can only ever select a real row (#1546).
-            let memberships = runtime::with(|rt| rt.memberships.clone());
-            for membership in memberships {
-                let label = if membership.name.is_empty() {
-                    membership.slug.clone()
-                } else {
-                    membership.name.clone()
-                };
-                let key = format!("platform.tenant.{}", membership.slug);
-                let id = membership.id.clone();
-                let choose = button::spawn_button(
-                    commands,
-                    row,
-                    tokens,
-                    &ButtonSpec {
-                        key,
-                        label,
-                        kind: ButtonKind::Primary,
-                    },
-                );
-                commands
-                    .entity(choose)
-                    .observe(move |_: On<Activate>| runtime::choose_tenant(&id));
-            }
+        if refused {
+            spawn_dismiss(commands, row, tokens);
         }
-        Status::SignedIn if collapsed => {
-            let account = button::spawn_button(
-                commands,
-                row,
-                tokens,
-                &ButtonSpec {
-                    key: ACCOUNT.to_string(),
-                    label: "Account".to_string(),
-                    kind: ButtonKind::Default,
-                },
-            );
-            commands
-                .entity(account)
-                .entry::<Node>()
-                .and_modify(move |mut n| {
-                    n.min_height = Val::Px(44.);
-                    if beside_location {
-                        n.flex_grow = 1.;
-                    }
-                });
-            commands.entity(account).observe(
-                |_: On<Activate>,
-                 mut commands: Commands,
-                 theme: Res<Theme>,
-                 mut stack: ResMut<ModalStack>| {
-                    open_account(&mut commands, &theme.tokens, &mut stack);
-                },
-            );
-        }
-        Status::SignedIn => {
-            spawn_session_actions(commands, row, tokens);
-        }
-        Status::NoWorkspace => {
-            spawn_sign_out(commands, row, tokens);
-        }
-        Status::Booting => {}
     }
+}
+
+/// The phone's account button: opens the whole card in a dialog beside the location.
+fn spawn_account_button(
+    commands: &mut Commands,
+    row: Entity,
+    tokens: &Tokens,
+    beside_location: bool,
+) -> Entity {
+    let account = button::spawn_button(
+        commands,
+        row,
+        tokens,
+        &ButtonSpec {
+            key: ACCOUNT.to_string(),
+            label: "Account".to_string(),
+            kind: ButtonKind::Default,
+        },
+    );
+    commands
+        .entity(account)
+        .entry::<Node>()
+        .and_modify(move |mut n| {
+            n.min_height = Val::Px(44.);
+            if beside_location {
+                n.flex_grow = 1.;
+            }
+        });
+    commands.entity(account).observe(
+        |_: On<Activate>,
+         mut commands: Commands,
+         theme: Res<Theme>,
+         mut stack: ResMut<ModalStack>| {
+            open_account(&mut commands, &theme.tokens, &mut stack);
+        },
+    );
+    account
+}
+
+fn spawn_sign_in(commands: &mut Commands, parent: Entity, tokens: &Tokens) -> Entity {
+    let sign_in = button::spawn_button(
+        commands,
+        parent,
+        tokens,
+        &ButtonSpec {
+            key: SIGN_IN.to_string(),
+            label: "Sign in".to_string(),
+            kind: ButtonKind::Primary,
+        },
+    );
+    commands
+        .entity(sign_in)
+        .observe(|_: On<Activate>| runtime::sign_in());
+    sign_in
+}
+
+/// One button per membership the server named; the rule re-checks the id, so the click can only
+/// ever select a real row (#1546).
+fn spawn_tenant_choices(commands: &mut Commands, parent: Entity, tokens: &Tokens) -> Vec<Entity> {
+    let memberships = runtime::with(|rt| rt.memberships.clone());
+    let mut buttons = Vec::new();
+    for membership in memberships {
+        let label = if membership.name.is_empty() {
+            membership.slug.clone()
+        } else {
+            membership.name.clone()
+        };
+        let key = format!("platform.tenant.{}", membership.slug);
+        let id = membership.id.clone();
+        let choose = button::spawn_button(
+            commands,
+            parent,
+            tokens,
+            &ButtonSpec {
+                key,
+                label,
+                kind: ButtonKind::Primary,
+            },
+        );
+        commands
+            .entity(choose)
+            .observe(move |_: On<Activate>| runtime::choose_tenant(&id));
+        buttons.push(choose);
+    }
+    buttons
+}
+
+/// The account dialog's controls for the current state, including Dismiss for a refusal.
+fn spawn_state_actions(
+    commands: &mut Commands,
+    row: Entity,
+    tokens: &Tokens,
+    status: Status,
+    offline: bool,
+    refused: bool,
+) -> Vec<Entity> {
+    let mut buttons = match status {
+        Status::SignedOut | Status::Error => {
+            let mut buttons = vec![spawn_sign_in(commands, row, tokens)];
+            if status == Status::Error && !offline {
+                buttons.push(spawn_sign_out(commands, row, tokens));
+            }
+            buttons
+        }
+        Status::TenantRequired => spawn_tenant_choices(commands, row, tokens),
+        Status::SignedIn => spawn_session_actions(commands, row, tokens),
+        Status::NoWorkspace => vec![spawn_sign_out(commands, row, tokens)],
+        Status::Booting => Vec::new(),
+    };
+    if refused {
+        buttons.push(spawn_dismiss(commands, row, tokens));
+    }
+    buttons
+}
+
+fn spawn_dismiss(commands: &mut Commands, parent: Entity, tokens: &Tokens) -> Entity {
+    let dismiss = button::spawn_button(
+        commands,
+        parent,
+        tokens,
+        &ButtonSpec {
+            key: DISMISS.to_string(),
+            label: "Dismiss".to_string(),
+            kind: ButtonKind::Default,
+        },
+    );
+    commands
+        .entity(dismiss)
+        .observe(|_: On<Activate>| dismiss_problem());
+    dismiss
 }
 
 /// The signed-in controls: the workspace switcher, the decision writes and sign out.

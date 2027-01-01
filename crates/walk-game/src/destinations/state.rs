@@ -792,6 +792,11 @@ pub fn submit_write(mut object: Value) {
     }) else {
         return;
     };
+    // A grant revoked after the form was described (workspace switch, manifest refresh) sends
+    // nothing; the demo answers its local samples without a manifest.
+    if !is_demo() && !runtime::granted(&write.action) {
+        return;
+    }
     let approval = object
         .as_object_mut()
         .and_then(|map| map.remove("approval_id"))
@@ -1067,6 +1072,9 @@ pub fn board_pick_lane(lane_id: &str) {
     }) else {
         return;
     };
+    if !runtime::granted(&board.action) {
+        return;
+    }
     with(|state| {
         if let Some(current) = state.board.as_mut() {
             current.form.attempts += 1;
@@ -1089,6 +1097,9 @@ pub fn board_submit(mut object: Value) {
     let (Some(sent), Some(board)) = (sent(), board_action_state()) else {
         return;
     };
+    if !runtime::granted(&board.action) {
+        return;
+    }
     let approval = object
         .as_object_mut()
         .and_then(|map| map.remove("approval_id"))
@@ -1397,6 +1408,11 @@ pub fn action_submit(mut object: Value) {
     if action_state.form.describe != DescribeStatus::Ready {
         return;
     }
+    // A grant revoked after the form opened sends nothing; the demo answers its local samples
+    // without a manifest.
+    if !is_demo() && !runtime::granted(&action_state.spec.action) {
+        return;
+    }
     if let (Some(base), Some(map)) = (action_state.input.as_object(), object.as_object_mut()) {
         for (key, value) in base {
             if !map.contains_key(key) {
@@ -1509,6 +1525,9 @@ pub fn console_select(action: &str) {
         touch();
         return;
     }
+    if !runtime::granted(action) {
+        return;
+    }
     with(|state| {
         state.console = Some(action_form(action));
         state.revision += 1;
@@ -1581,6 +1600,9 @@ pub fn console_submit(mut object: Value) {
     };
     let action = form.action.clone();
     if action.is_empty() || form.describe != DescribeStatus::Ready {
+        return;
+    }
+    if !runtime::granted(&action) {
         return;
     }
     let approval = object

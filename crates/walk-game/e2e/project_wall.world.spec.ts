@@ -155,10 +155,24 @@ const ALL_PROJECT = [
  */
 async function projectFixture(
   page: Page,
-  options: { manifest?: string[] } = {},
+  options: { manifest?: string[]; phase_code?: string } = {},
 ): Promise<{ calls: ActionCall[] }> {
   const calls: ActionCall[] = [];
   const manifest = options.manifest ?? ALL_PROJECT;
+  // `GET /api/projects/<id>` answers `{project, boards, repositories}`; a project carries its
+  // delivery phase on `phase_code`, and one without a phase omits the key (#4772).
+  const project = {
+    id: PROJECT,
+    key: "PRJ",
+    name: "Conveyor delivery",
+    description: "Fixture project",
+    status: "closed",
+    ...(options.phase_code === undefined ? {} : { phase_code: options.phase_code }),
+    programme_id: null,
+    portfolio_id: "pf1",
+    meta: { close_reason: "scope delivered" },
+    version: 3,
+  };
   await sealApi(page);
   await page.context().addCookies([
     { name: "conveyor_dev", value: "project-wall-fixture", url: "http://127.0.0.1:8977" },
@@ -179,17 +193,7 @@ async function projectFixture(
   await page.route("**/api/projects/11111111-1111-4111-8111-111111111111", (route) =>
     route.fulfill({
       json: {
-        project: {
-          id: PROJECT,
-          key: "PRJ",
-          name: "Conveyor delivery",
-          description: "Fixture project",
-          status: "closed",
-          programme_id: null,
-          portfolio_id: "pf1",
-          meta: { close_reason: "scope delivered" },
-          version: 3,
-        },
+        project,
         boards: [],
         repositories: [],
       },
@@ -499,4 +503,34 @@ test("the project wall shows denied reads honestly and never fabricates evidence
   for (const key of ["pw.baseline.0", "pw.register.0", "pw.raci.0", "pw.spec.0.0", "pw.unproven.0"]) {
     expect((await snapshot(page)).nodes[key], `${key} is absent`).toBeUndefined();
   }
+});
+
+// ── #4772: the Project table reads the nested project and its delivery phase ─────────────────
+
+test("@verify=PROJREAD.2 the_project_screen_shows_name_status_and_phase", async ({ page }) => {
+  test.setTimeout(t(120_000));
+  await projectFixture(page, { phase_code: "build" });
+  await openGame(page);
+  await shellSignedIn(page);
+  await openHash(page, `#/floor/4/dest/projects/${PROJECT}`);
+  await waitNode(page, "pw.project");
+  const cell = async (index: number) =>
+    (await snapshot(page)).texts[`dest.read.0.table.row.0.cell.${index}`];
+  await expect.poll(async () => cell(0)).toBe("Conveyor delivery");
+  await expect.poll(async () => cell(1)).toBe("closed");
+  await expect.poll(async () => cell(2)).toBe("build");
+});
+
+test("@verify=PROJREAD.3 a_project_without_a_phase_shows_a_dash", async ({ page }) => {
+  test.setTimeout(t(120_000));
+  await projectFixture(page);
+  await openGame(page);
+  await shellSignedIn(page);
+  await openHash(page, `#/floor/4/dest/projects/${PROJECT}`);
+  await waitNode(page, "pw.project");
+  const cell = async (index: number) =>
+    (await snapshot(page)).texts[`dest.read.0.table.row.0.cell.${index}`];
+  await expect.poll(async () => cell(0)).toBe("Conveyor delivery");
+  await expect.poll(async () => cell(1)).toBe("closed");
+  await expect.poll(async () => cell(2)).toBe("-");
 });

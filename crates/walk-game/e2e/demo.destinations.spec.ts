@@ -58,7 +58,7 @@ declare global {
     __walkGame: {
       platform: () => Platform;
       destinations: () => DestinationState;
-      ui: () => { nodes: Record<string, Rect> };
+      ui: () => { nodes: Record<string, Rect>; texts: Record<string, string> };
     };
   }
 }
@@ -75,6 +75,11 @@ async function destinationState(page: Page): Promise<DestinationState> {
 /** Reads the canvas nodes the panel currently draws. */
 async function uiNodes(page: Page): Promise<Record<string, Rect>> {
   return page.evaluate(() => window.__walkGame.ui().nodes);
+}
+
+/** Reads the canvas text values the panel currently draws, by UiKey. */
+async function uiTexts(page: Page): Promise<Record<string, string>> {
+  return page.evaluate(() => window.__walkGame.ui().texts);
 }
 
 async function waitForSignedOut(page: Page): Promise<void> {
@@ -472,4 +477,54 @@ test("@verify=DEMO.6 the demo tour is network-free", async ({ page }, testInfo) 
     body: JSON.stringify(resources, null, 2),
     contentType: "application/json",
   });
+});
+
+// #4772: the demo's Boards answer takes the real list route's form — items of
+// `{project, boards}` — so each row names its project and status instead of a dash.
+test("@verify=PROJREAD.7 the_demo_boards_screen_names_each_project", async ({ page }) => {
+  test.setTimeout(t(180_000));
+  await page.goto("/");
+  await waitForSignedOut(page);
+  await openDestination(page, "/boards", 5);
+  await waitForNode(page, "dest.demo.label");
+  await page.waitForFunction(
+    () => {
+      const state = window.__walkGame?.destinations?.();
+      return (
+        state !== undefined &&
+        state.open === "/boards" &&
+        state.reads.length > 0 &&
+        state.reads.every((read) => read.status === "ready")
+      );
+    },
+    undefined,
+    { timeout: t(30_000) },
+  );
+
+  // The first read is the Boards list (the literal GET of `/api/projects?include=boards`).
+  await expect
+    .poll(async () => (await uiTexts(page))["dest.read.0.table.row.0.cell.0"])
+    .toBe("Meridian access");
+  await expect
+    .poll(async () => (await uiTexts(page))["dest.read.0.table.row.0.cell.1"])
+    .toBe("active");
+  await expect
+    .poll(async () => (await uiTexts(page))["dest.read.0.table.row.1.cell.0"])
+    .toBe("Branch onboarding");
+  await expect
+    .poll(async () => (await uiTexts(page))["dest.read.0.table.row.1.cell.1"])
+    .toBe("paused");
+
+  // Every row the demo list draws names a project and a status — never a dash or a blank.
+  const rows = (await destinationState(page)).reads[0].rows;
+  expect(rows, "the demo Boards list draws several projects").toBeGreaterThanOrEqual(2);
+  const texts = await uiTexts(page);
+  for (let row = 0; row < rows; row += 1) {
+    const name = texts[`dest.read.0.table.row.${row}.cell.0`];
+    const status = texts[`dest.read.0.table.row.${row}.cell.1`];
+    expect(name, `boards row ${row} project name`).toBeTruthy();
+    expect(name, `boards row ${row} project name`).not.toBe("—");
+    expect(status, `boards row ${row} project status`).toBeTruthy();
+    expect(status, `boards row ${row} project status`).not.toBe("—");
+  }
 });

@@ -80,6 +80,16 @@ pub fn rooms(stations: Vec<StationRecord>, tree: &PortfolioTree, staff: &Staffin
     groups.into_iter().map(|(_, _, room)| room).collect()
 }
 
+/// Whether `id` is among the desks drawn on its storey: the first [`DYNAMIC_SLOTS`] tenant
+/// stations in the level's order. A station past them is laid out as overflow and invisible.
+pub fn drawn(rooms: &[Room], level: u32, id: &str) -> bool {
+    rooms
+        .iter()
+        .filter(|room| room.level == level)
+        .take(DYNAMIC_SLOTS.len())
+        .any(|room| room.id == id)
+}
+
 /// Bring the selected page of a storey to the front of the renderer's
 /// fixed slot budget. Keep every other desk reachable by stable ID.
 pub fn show_page(rooms: &mut [Room], id: &str) -> Option<u32> {
@@ -243,6 +253,39 @@ mod tests {
         }
         assert_eq!(show_page(&mut desks, "project:deleted"), None);
     }
+    #[test]
+    fn a_station_past_the_slots_is_not_drawn_until_its_page_is_paged_in() {
+        let mut desks: Vec<_> = (0..42)
+            .map(|i| {
+                let mut room = StationRecord {
+                    id: format!("project:{i}"),
+                    kind: RecordKind::Project,
+                    label: format!("Project {i}"),
+                    role: String::new(),
+                    task: "Standalone".into(),
+                    link: String::new(),
+                }
+                .to_room();
+                room.level = 4;
+                room
+            })
+            .collect();
+        let visible = desks[DYNAMIC_SLOTS.len() - 1].id.clone();
+        let behind = desks[DYNAMIC_SLOTS.len()].id.clone();
+        let last = desks.last().unwrap().id.clone();
+        assert!(drawn(&desks, 4, &visible));
+        assert!(!drawn(&desks, 4, &behind));
+        assert!(!drawn(&desks, 4, &last));
+        assert!(!drawn(&desks, 3, &visible), "the slot budget is per storey");
+        // A deep-linked desk sitting past the drawn slots is paged to the front by `show_page`,
+        // so the sheet can open on a desk the floor actually lays out.
+        assert_eq!(show_page(&mut desks, &last), Some(4));
+        assert!(drawn(&desks, 4, &last));
+        let floor = map_floor(&desks.iter().filter(|r| r.level == 4).collect::<Vec<_>>());
+        assert!(floor.points.iter().any(|point| point.room == last));
+        assert!(!floor.overflow.contains(&last));
+    }
+
     #[test]
     fn line_and_future_operating_scopes_do_not_disappear() {
         for kind in ["department", "capability", "tenant", "operations", "future"] {

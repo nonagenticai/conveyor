@@ -12,6 +12,7 @@
 //! before the exchange.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
 use std::task::{Context, Poll, Waker};
@@ -132,6 +133,9 @@ pub struct Runtime {
     pub route: route::Route,
     /// The workspace an ended session left the route in, for the next choice to compare.
     route_tenant: Option<String>,
+    /// The workspace each history entry that names records belongs to, by normalised fragment:
+    /// a popped entry owned by another workspace is scrubbed, never restored.
+    history_owner: HashMap<String, String>,
     /// Whether the page loaded with a floor, room or destination in its address bar.
     pub boot_deep_link: bool,
     /// The subscribed topic, if a stream is open.
@@ -1572,12 +1576,22 @@ fn leave_workspace(left: Option<&str>, now: &str) {
         let current = route_now();
         let route = current.clone().without_records();
         if route != current {
+            // Replace, never push: the entry that named the old workspace's records is the one
+            // that must stop naming them, so Back cannot land on the pre-scrub fragment.
             // Pending, or the mirror would write the still selected station back.
-            write_route(route.clone());
+            replace_route(route.clone());
             mark_pending(route);
         }
     }
-    with(|rt| rt.route_tenant = Some(now.to_owned()));
+    with(|rt| {
+        rt.route_tenant = Some(now.to_owned());
+        // A route that survived the change (a guest deep link, the same workspace signing in
+        // again) now belongs to this workspace.
+        if has_records(&rt.route) {
+            let hash = rt.route.hash();
+            rt.history_owner.insert(hash, now.to_owned());
+        }
+    });
 }
 
 /// The player's tenant choice (#1546): names one of their own memberships and then loads what
@@ -1872,9 +1886,49 @@ fn recover_stream() {
 
 // ── history ─────────────────────────────────────────────────────────────────────────────
 
-/// Takes the fragment the browser restored (`None` when nothing is pending).
+/// Whether the route names workspace records: a tenant station room or a destination's record
+/// parameter. [`route::Route::without_records`] is the single rule for what belongs to a
+/// workspace, so a shared fragment like `#/floor/4/room/op9` never counts as records.
+fn has_records(route: &route::Route) -> bool {
+    route.clone().without_records() != *route
+}
+
+/// Takes the fragment the browser restored (`None` when nothing is pending). An entry that
+/// names records owned by another workspace is scrubbed and replaced in place before it reaches
+/// the world, so Back can never restore the old workspace's record ids.
 pub fn take_pop() -> Option<String> {
-    with(|rt| rt.pop.take())
+    let hash = with(|rt| rt.pop.take())?;
+    let route = route::Route::parse(&hash);
+    let key = route.hash();
+    let (current, owner) = with(|rt| {
+        let current = if rt.status == Status::SignedIn {
+            rt.tenant.clone()
+        } else {
+            None
+        };
+        (current, rt.history_owner.get(&key).cloned())
+    });
+    let Some(current) = current else {
+        return Some(hash);
+    };
+    if !has_records(&route) {
+        return Some(hash);
+    }
+    if owner.as_deref().is_some_and(|owner| owner != current) {
+        let clean = route.without_records();
+        let clean_hash = clean.hash();
+        let _ = call("replaceHash", &[JsValue::from_str(&clean_hash)]);
+        with(|rt| {
+            rt.route = clean;
+            rt.route_tenant = Some(current);
+        });
+        touch();
+        return Some(clean_hash);
+    }
+    with(|rt| {
+        rt.history_owner.insert(key, current);
+    });
+    Some(hash)
 }
 
 /// The route the URL currently names.
@@ -1907,18 +1961,34 @@ pub fn settle_route(value: route::Route) {
 /// Records the route the world settled on and writes it to the history. The first write
 /// replaces the entry state; later ones push.
 pub fn write_route(value: route::Route) {
+    write_history(value, false);
+}
+
+/// Replaces the current history entry instead of pushing one: a workspace change scrubs its
+/// record ids this way so the entry that named them is overwritten, not left behind for Back.
+fn replace_route(value: route::Route) {
+    write_history(value, true);
+}
+
+fn write_history(value: route::Route, replace: bool) {
     let hash = value.hash();
-    let first = with(|rt| {
-        let first = !rt.pushed;
+    let records = has_records(&value);
+    let replace = with(|rt| {
+        let replace = replace || !rt.pushed;
         rt.pushed = true;
         rt.route = value;
-        first
+        if records
+            && rt.status == Status::SignedIn
+            && let Some(tenant) = rt.tenant.clone()
+        {
+            rt.history_owner.insert(hash.clone(), tenant);
+        }
+        replace
     });
-    if first {
-        let _ = call("replaceHash", &[JsValue::from_str(&hash)]);
-    } else {
-        let _ = call("pushHash", &[JsValue::from_str(&hash)]);
-    }
+    let _ = call(
+        if replace { "replaceHash" } else { "pushHash" },
+        &[JsValue::from_str(&hash)],
+    );
     touch();
 }
 

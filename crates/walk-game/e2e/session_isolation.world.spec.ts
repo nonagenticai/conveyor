@@ -505,13 +505,23 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }
       await modal().toBeNull();
       await collapsed();
 
-      // A refused write replaces the dialog with the whole card, which carries the reason.
+      // A refused write keeps the account dialog open with the reason and a Dismiss control,
+      // over the compact account card — never the whole card over the navigation rows.
       await press(page, "platform.account");
       await press(page, "platform.create");
-      await modal().toBeNull();
-      await expect.poll(() => shows("platform.signout")).toBe(true);
-      expect(await shows("platform.account")).toBe(false);
+      await modal().toBe("account");
+      for (const key of ["platform.dismiss", "platform.signout", "platform.account"]) {
+        await expect.poll(() => shows(key), { message: key }).toBe(true);
+      }
+      expect((await ui(page)).nodes["platform.account"][3]).toBeGreaterThanOrEqual(44);
       await page.screenshot({ path: info.outputPath("account-refused.png") });
+      await press(page, "platform.dismiss");
+      await modal().toBe("account");
+      await expect.poll(() => shows("platform.dismiss")).toBe(false);
+      await press(page, "account.close");
+      await modal().toBeNull();
+      await collapsed();
+      await press(page, "platform.account");
       await press(page, "platform.signout");
       await status(page, "signed-out");
     });

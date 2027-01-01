@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use crate::destinations::screens;
 use crate::destinations::state::{self, ReadStatus};
-use crate::model::work_package;
+use crate::model::{project_wall, work_package};
 use crate::platform::route::Route;
 use crate::platform::runtime;
 use crate::ui::render::focus::UiKey;
@@ -47,8 +47,8 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
     // The project line is honest about what the project read answered.
     match state::read_status(PROJECT_READ) {
         ReadStatus::Ready(value) => {
-            let name = value
-                .get("name")
+            let name = project_wall::project_of(&value)
+                .and_then(|project| project.get("name"))
                 .and_then(Value::as_str)
                 .map(str::trim)
                 .filter(|name| !name.is_empty())

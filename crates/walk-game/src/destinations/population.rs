@@ -301,11 +301,10 @@ pub(crate) fn sync(
     let frames = runtime::sse_frames();
     let grants = grants();
     let now = time.elapsed_secs_f64();
-    let selected = if selection.is_changed() {
-        selection.room.clone()
-    } else {
-        None
-    };
+    // A deep link or restored route can settle the selection before the tenant snapshot lands;
+    // the selected station must still be paged into the drawn slots once its desk exists.
+    let changed = selection.is_changed();
+    let selected = selection.room.clone();
     let launch = with(|n| {
         let ended = n.session.is_some() && n.session != session;
         if n.session != session || n.grants != grants {
@@ -319,14 +318,14 @@ pub(crate) fn sync(
             };
             crate::world::install_positions(None, true);
         }
+        if changed {
+            n.focus = None;
+        }
         if let Some(id) = selected.as_deref()
             && crate::model::population::dynamic_kind(id).is_some()
             && let Some(room) = n.rooms.iter().find(|r| r.id == id)
-            && n.rooms
-                .iter()
-                .filter(|r| r.level == room.level)
-                .take(crate::model::layout::DYNAMIC_SLOTS.len())
-                .all(|r| r.id != id)
+            && !tenant_floor::drawn(&n.rooms, room.level, id)
+            && n.focus.as_deref().is_none_or(|focus| focus == id)
         {
             n.focus = Some(id.to_owned());
             n.dirty = true;

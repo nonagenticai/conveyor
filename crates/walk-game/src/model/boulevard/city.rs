@@ -672,4 +672,29 @@ mod tests {
                 .any(|(at, n)| (at.z - front + 0.03).abs() < 1e-3 && n.z < 0.)
         );
     }
+
+    #[test]
+    fn the_merged_district_mesh_stays_within_its_vertex_budget() {
+        // Counts measured from the builders. `city::build` is 123_168
+        // vertices (41_056 triangles) for daylight and 21_366 (7_122) for
+        // glow. Merged with the 11 parked cars `environment::spawn_viaduct`
+        // appends via `vehicle::build` (3_792 vertices each, lights off),
+        // the daylight mesh is 164_880 vertices and 54_960 triangles. That
+        // function also appends the viaduct and terrace, which live in
+        // world/environment.rs and are outside this guard. Only vertex work
+        // is bounded; frame time on a phone needs a real device run.
+        let (mut city, glow) = build();
+        assert!(city.points.len() <= 123_168, "{}", city.points.len());
+        assert!(city.points.len() / 3 <= 41_056);
+        assert!(glow.points.len() <= 21_366, "{}", glow.points.len());
+        assert!(glow.points.len() / 3 <= 7_122);
+        let parked = parked();
+        assert_eq!(parked.len(), 11);
+        for (i, (x, z, turns)) in parked.into_iter().enumerate() {
+            let car = super::super::vehicle::build([0.4, 0.4, 0.4], i % 3 == 0, false);
+            city.append(&car, Vec3::new(x, -0.03, z), turns);
+        }
+        assert!(city.points.len() <= 164_880, "{}", city.points.len());
+        assert!(city.points.len() / 3 <= 54_960);
+    }
 }

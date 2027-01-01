@@ -924,7 +924,7 @@ test("a player assumes a configured role and the saved viewpoint returns on relo
 
 // ── #3586: work-package gallery, Andon–Kata case chain and the Kata tower lift ───────────────
 
-test("the work-package station opens its gallery with story, scenarios, readiness and evidence", async ({ page }) => {
+test("@verify=PROJREAD.1 the_work_package_gallery_names_its_project", async ({ page }) => {
   test.setTimeout(t(180_000));
   await shellFixture(page, {
     manifest: ["runs.list", "cards.spec_get", "search.query"],
@@ -964,8 +964,16 @@ test("the work-package station opens its gallery with story, scenarios, readines
       },
     },
   });
+  // The route answers `{project, boards, repositories}` — the nested project record, never a
+  // flat project at the top of the body (#4772).
   await page.route("**/api/projects/p1", (route) =>
-    route.fulfill({ json: { name: "Delivery", key: "PRJ-1", status: "active" } }),
+    route.fulfill({
+      json: {
+        project: { id: "p1", name: "Delivery", key: "PRJ-1", status: "active" },
+        boards: [],
+        repositories: [],
+      },
+    }),
   );
   await page.goto("/#/floor/5/room/cellWP-101");
   await page.waitForFunction(() => {

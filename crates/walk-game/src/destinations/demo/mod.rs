@@ -345,6 +345,18 @@ fn programme_metrics(programme: Option<&String>) -> Option<Value> {
     Some(envelope)
 }
 
+/// One sample project in the contract's own field names. The bundled workspace stores its
+/// delivery phase under `meta.phase`; the server answers `phase_code` at the top of the project.
+fn project_row(row: &Value) -> Value {
+    let mut project = row.clone();
+    if project.get("phase_code").is_none_or(Value::is_null)
+        && let Some(phase) = row.pointer("/meta/phase").cloned()
+    {
+        project["phase_code"] = phase;
+    }
+    project
+}
+
 /// The raw GET body for a catalog `get` path (e.g. "/api/projects?limit=50&include=boards" -> projects.boards.json).
 pub fn read_get(path: &str) -> Option<Value> {
     let path_only = path.split('?').next()?.trim_matches('/');
@@ -369,9 +381,17 @@ pub fn read_get(path: &str) -> Option<Value> {
             .cloned()
     };
     match parts.as_slice() {
-        ["api", "projects"] => Some(json!({"items":sample["projects"]})),
+        ["api", "projects"] => {
+            let projects: Vec<Value> = sample["projects"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(project_row)
+                .collect();
+            Some(json!({"items":projects}))
+        }
         ["api", "projects", id] => {
-            let project = find("projects", id)?;
+            let project = project_row(&find("projects", id)?);
             Some(json!({"project":project,"cards":project_cards(&sample, id)}))
         }
         ["api", "boards", id] => find("boards", id),

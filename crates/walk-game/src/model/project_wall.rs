@@ -75,7 +75,9 @@ fn page_rows(value: &Value) -> Vec<&Value> {
     Vec::new()
 }
 
-fn project_of(view: &Value) -> Option<&Value> {
+/// The project a `GET /api/projects/$project_id` answer carries: the record nested under
+/// `project`, or the value itself when a caller already holds the bare project.
+pub fn project_of(view: &Value) -> Option<&Value> {
     if let Some(project) = view.get("project").filter(|project| project.is_object()) {
         return Some(project);
     }

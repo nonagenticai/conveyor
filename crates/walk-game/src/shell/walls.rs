@@ -98,10 +98,17 @@ async fn invoke(expected: &Access, action: &str, input: Value) -> Result<Value, 
 
 async fn read_group(access: &Access, kind: ScopeKind) -> Result<Vec<ScopeOption>, String> {
     match kind {
-        ScopeKind::Project => runtime::get_json(PROJECTS_GET)
-            .await
-            .map_err(|problem| problem.text())
-            .map(|output| walls::project_options(&output)),
+        ScopeKind::Project => {
+            // The project list has no action grant of its own; it still belongs to the access
+            // the modal rendered for, so a moved session, tenant or manifest sends nothing.
+            if Access::current().as_ref() != Some(access) {
+                return Err("The active tenant or role changed.".into());
+            }
+            runtime::get_json(PROJECTS_GET)
+                .await
+                .map_err(|problem| problem.text())
+                .map(|output| walls::project_options(&output))
+        }
         ScopeKind::Programme => invoke(access, PROGRAMMES, json!({"limit": 200}))
             .await
             .map(|output| walls::programme_options(&output)),

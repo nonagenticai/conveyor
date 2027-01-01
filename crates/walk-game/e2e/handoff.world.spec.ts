@@ -247,8 +247,16 @@ async function handoffFixture(
       json: { actions: manifest.map((name) => ({ name, idempotent: true })) },
     }),
   );
+  // The route answers `{project, boards, repositories}` — the nested project record, never a
+  // flat project at the top of the body (#4772).
   await page.route(`**/api/projects/${PROJECT}`, (route) =>
-    route.fulfill({ json: { name: "Delivery", key: "PRJ-1", status: "active" } }),
+    route.fulfill({
+      json: {
+        project: { id: PROJECT, name: "Delivery", key: "PRJ-1", status: "active" },
+        boards: [],
+        repositories: [],
+      },
+    }),
   );
   await page.route("**/api/actions/*/invocations", async (route) => {
     const request = route.request();
@@ -392,6 +400,10 @@ test("the work-package gallery shows approval decisions with rationale and proje
   test.setTimeout(t(150_000));
   const fixture = await handoffFixture(page);
   await openWorkPackage(page);
+  // The gallery names the nested project from the answer the real route gives (#4772).
+  await expect
+    .poll(async () => (await snapshot(page)).texts["wp.project"] ?? "")
+    .toBe("Project - Delivery");
   await waitNode(page, "wp.approval.0");
   await expect
     .poll(async () => (await snapshot(page)).texts["wp.approval.0"] ?? "")

@@ -116,6 +116,7 @@ pub fn face_direction(face: usize, u: f32, v: f32) -> Dir {
 /// The cheap stand-in for a prefiltered radiance map: a centre sample plus a ring, which for a
 /// sky this smooth is indistinguishable from the real convolution at these face sizes.
 pub fn cone(dir: Dir, spread: f32) -> [f32; 3] {
+    let dir = normalize(dir);
     if spread <= 0.0 {
         return sky(dir);
     }
@@ -353,6 +354,21 @@ mod tests {
         let data = cube(8, 4, |_| 0.0);
         let texels: u32 = (0..4).map(|level| 6 * (8 >> level) * (8 >> level)).sum();
         assert_eq!(data.len() as u32, texels * 8);
+    }
+
+    #[test]
+    fn a_cone_does_not_depend_on_the_length_of_its_direction() {
+        // `cube` passes `face_direction`, whose corner vectors are up to √3 long.
+        let unit = normalize([1.0, 1.0, 1.0]);
+        let corner = face_direction(4, 1.0, 1.0);
+        let from_unit = cone(unit, 0.5);
+        let from_corner = cone(corner, 0.5);
+        for channel in 0..3 {
+            assert!(
+                (from_unit[channel] - from_corner[channel]).abs() < 1e-4,
+                "unit {from_unit:?} vs corner {from_corner:?}"
+            );
+        }
     }
 
     #[test]

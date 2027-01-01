@@ -1,9 +1,11 @@
 {
   "items": [
     {
-      "id": "meridian",
-      "name": "Meridian access",
-      "status": "active",
+      "project": {
+        "id": "meridian",
+        "name": "Meridian access",
+        "status": "active"
+      },
       "boards": [
         {
           "id": "access",
@@ -12,9 +14,11 @@
       ]
     },
     {
-      "id": "onboarding",
-      "name": "Branch onboarding",
-      "status": "paused",
+      "project": {
+        "id": "onboarding",
+        "name": "Branch onboarding",
+        "status": "paused"
+      },
       "boards": [
         {
           "id": "branch",
@@ -23,8 +27,10 @@
       ]
     },
     {
-      "name": "Usage inventory → parity/parity.yaml",
-      "status": "closed",
+      "project": {
+        "name": "Usage inventory → parity/parity.yaml",
+        "status": "closed"
+      },
       "boards": [
         {
           "name": "Parity delivery"
@@ -35,8 +41,10 @@
       ]
     },
     {
-      "name": "UI spike — Leptos CSR vs Leptos SSR",
-      "status": "closed",
+      "project": {
+        "name": "UI spike — Leptos CSR vs Leptos SSR",
+        "status": "closed"
+      },
       "boards": [
         {
           "name": "UI spike evaluation"
@@ -44,8 +52,10 @@
       ]
     },
     {
-      "name": "Skeleton — workspace, tenancy, auth, jobs, SSE",
-      "status": "closed",
+      "project": {
+        "name": "Skeleton — workspace, tenancy, auth, jobs, SSE",
+        "status": "closed"
+      },
       "boards": [
         {
           "name": "Skeleton delivery"
@@ -56,8 +66,10 @@
       ]
     },
     {
-      "name": "Domain and schema — aggregates, state machines, baseline domain migration",
-      "status": "closed",
+      "project": {
+        "name": "Domain and schema — aggregates, state machines, baseline domain migration",
+        "status": "closed"
+      },
       "boards": [
         {
           "name": "Domain modelling"
@@ -65,8 +77,10 @@
       ]
     },
     {
-      "name": "Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest",
-      "status": "active",
+      "project": {
+        "name": "Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest",
+        "status": "active"
+      },
       "boards": [
         {
           "name": "Action registry delivery"
@@ -77,8 +91,10 @@
       ]
     },
     {
-      "name": "Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE",
-      "status": "closed",
+      "project": {
+        "name": "Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE",
+        "status": "closed"
+      },
       "boards": [
         {
           "name": "Board feature delivery"
@@ -86,8 +102,10 @@
       ]
     },
     {
-      "name": "Audience research",
-      "status": "active",
+      "project": {
+        "name": "Audience research",
+        "status": "active"
+      },
       "boards": [
         {
           "name": "Research intake"
@@ -98,8 +116,10 @@
       ]
     },
     {
-      "name": "Delivery assurance",
-      "status": "active",
+      "project": {
+        "name": "Delivery assurance",
+        "status": "active"
+      },
       "boards": [
         {
           "name": "Delivery assurance"

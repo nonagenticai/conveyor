@@ -14,6 +14,16 @@ import { t } from "./timeouts";
 //   @verify=WALK.TENANT.6 a stale or forged workspace is dropped
 //   @verify=WALK.SUPER.1 the game shows a no-workspace state for a workspace-less platform admin
 //
+// Issue #4766: the session notice is visible where the player is — an expired session is
+// announced on the open destination screen and in the panel, and is never shown to a guest or
+// after an ordinary sign-out.
+//
+//   @verify=EXPIRY.1 an open screen says that the session has expired
+//   @verify=EXPIRY.2 the panel says that the session has expired
+//   @verify=EXPIRY.3 a guest does not see the expiry text
+//   @verify=EXPIRY.4 signing out does not show the expiry text
+//   @verify=EXPIRY.5 signing in again clears the expiry text
+//
 // The harness is tenant.spec.ts's: the game host serves the wasm page and every `/api` request
 // is answered by this spec, with `/config.json` set to OIDC mode and the token endpoint at a
 // stub issuer, so a stored refresh token drives boot resume and a 401 drives the single-flight
@@ -358,13 +368,94 @@ async function storageSnapshot(page: Page) {
   });
 }
 
+type UiSnapshot = {
+  nodes: Record<string, Rect>;
+  texts: Record<string, string>;
+  modal: string | null;
+};
+
+type DestinationsSnapshot = {
+  open: string | null;
+  reads: { action: string; status: string }[];
+};
+
 declare global {
   interface Window {
     __walkGame: {
       platform: () => Platform;
-      ui: () => { nodes: Record<string, Rect> };
+      ui: () => UiSnapshot;
+      destinations: () => DestinationsSnapshot;
     };
   }
+}
+
+/** The frame's read-only UI facts, once the bridge exists (also across a navigation). */
+async function readUi(page: Page): Promise<UiSnapshot> {
+  await page.waitForFunction(() => window.__walkGame?.ui !== undefined, undefined, {
+    timeout: t(20_000),
+  });
+  return page.evaluate(() => window.__walkGame.ui());
+}
+
+/** Every visible keyed text the game draws right now, as one string. */
+async function visibleText(page: Page): Promise<string> {
+  return Object.values((await readUi(page)).texts).join("\n");
+}
+
+/** Opens a destination in the game's hash route and waits for the screen to open. */
+async function openDestination(page: Page, path: string): Promise<void> {
+  await page.evaluate((target) => {
+    location.hash = `#/floor/5/dest${target}`;
+  }, path);
+  await page.waitForFunction(
+    (wanted) => window.__walkGame?.destinations?.()?.open === wanted,
+    path,
+    { timeout: t(20_000) },
+  );
+}
+
+/** Waits until the open screen's reads have settled (nothing loading when Refresh is clicked). */
+async function readsSettled(page: Page, path: string): Promise<void> {
+  await page.waitForFunction(
+    (wanted) => {
+      const snapshot = window.__walkGame?.destinations?.();
+      return (
+        snapshot !== undefined &&
+        snapshot.open === wanted &&
+        snapshot.reads.length > 0 &&
+        snapshot.reads.every((read) => read.status === "ready")
+      );
+    },
+    path,
+    { timeout: t(30_000) },
+  );
+}
+
+const UNAUTHORIZED: Answer = {
+  status: 401,
+  body: {
+    type: "unauthorized",
+    status: 401,
+    title: "Unauthorized",
+    detail: "the access token has expired",
+  },
+};
+
+/** Boot gets the first token; the renewal is refused; any later sign-in gets fresh tokens. */
+function expiryToken(call: number): Answer {
+  if (call === 1) {
+    return {
+      status: 200,
+      body: { access_token: "access-1", refresh_token: "refresh-2", expires_in: 300 },
+    };
+  }
+  if (call === 2) {
+    return { status: 400, body: { error: "invalid_grant", error_description: "Token is not active" } };
+  }
+  return {
+    status: 200,
+    body: { access_token: `access-${call}`, refresh_token: `refresh-${call + 1}`, expires_in: 300 },
+  };
 }
 
 test("@verify=WALK.SESSION.1 the game renews an expired access token transparently", async ({
@@ -748,4 +839,169 @@ test("@verify=WALK.SUPER.1 the game shows a no-workspace state for a workspace-l
     { timeout: t(20_000) },
   );
   expect(harness.logoutUrls).toHaveLength(1);
+});
+
+// @verify=EXPIRY.1 — the open screen says the session expired and offers Sign in.
+test("an_open_screen_says_that_the_session_has_expired", async ({ page }) => {
+  test.setTimeout(t(180_000));
+  let armed = false;
+  await installOidc(page, {
+    memberships: [NONAGENTIC],
+    manifest: ["portfolios.list", "programmes.list", "portfolio.in_flight", "value_stream_budgets.list", "stakeholders.list", "metrics.flow", "positions.chart", "raci.matrix"],
+    token: expiryToken,
+    action: (row) => (armed && row.action === "portfolios.list" ? UNAUTHORIZED : null),
+  });
+
+  await bootWithStoredSession(page, { refresh: "refresh-1", tenant: NONAGENTIC.tenantId });
+  await waitForStatus(page, "signed-in");
+  await page.waitForFunction(() => (window.__walkGame?.platform?.()?.manifestCount ?? 0) > 0);
+  await openDestination(page, "/portfolio");
+  await readsSettled(page, "/portfolio");
+
+  // The next read meets an expired bearer and the renewal is refused.
+  armed = true;
+  await clickKey(page, "dest.refresh");
+  await waitForStatus(page, "signed-out");
+
+  await expect
+    .poll(async () => (await readUi(page)).texts["dest.gate.error"] ?? "", { timeout: t(30_000) })
+    .toContain("session expired");
+  const shown = await readUi(page);
+  expect(shown.nodes["dest.signin"]).toBeDefined();
+  expect(shown.texts["dest.demo.label"]).toBeUndefined();
+  expect(await visibleText(page)).not.toContain("Demo data");
+});
+
+// @verify=EXPIRY.2 — with no screen open the panel says the session expired and offers Sign in.
+// The panel notice line carries UiKey `platform.notice` (panel.rs), so the assertion reads the
+// visible text, not the stored `platform().error`.
+test("the_panel_says_that_the_session_has_expired", async ({ page }) => {
+  test.setTimeout(t(180_000));
+  let armed = false;
+  await installOidc(page, {
+    memberships: [NONAGENTIC],
+    manifest: ["decisions.list", "decisions.create", "decisions.update"],
+    token: expiryToken,
+    action: (row) => (armed && row.action === "decisions.create" ? UNAUTHORIZED : null),
+  });
+
+  await bootWithStoredSession(page, { refresh: "refresh-1", tenant: NONAGENTIC.tenantId });
+  await waitForStatus(page, "signed-in");
+  await page.waitForFunction(() => (window.__walkGame?.platform?.()?.manifestCount ?? 0) > 0);
+  expect(await page.evaluate(() => window.__walkGame.destinations().open)).toBeNull();
+
+  armed = true;
+  await clickKey(page, "platform.create");
+  await waitForStatus(page, "signed-out");
+
+  await page.waitForFunction(
+    () => window.__walkGame.ui().nodes["platform.signin"] !== undefined,
+    undefined,
+    { timeout: t(20_000) },
+  );
+  await expect
+    .poll(async () => (await readUi(page)).texts["platform.notice"] ?? "", { timeout: t(30_000) })
+    .toContain("session expired");
+  const shown = await readUi(page);
+  expect(shown.nodes["platform.signin"]).toBeDefined();
+  expect(shown.texts["dest.gate.error"]).toBeUndefined();
+  expect(shown.texts["platform.notice"] ?? "").not.toContain("Demo data");
+});
+
+// @verify=EXPIRY.3 — a guest sees the demo label, never the expiry text.
+test("a_guest_does_not_see_the_expiry_text", async ({ page }) => {
+  test.setTimeout(t(180_000));
+  await installOidc(page, { memberships: [NONAGENTIC] });
+
+  await page.goto("/");
+  await waitForStatus(page, "signed-out");
+  await openDestination(page, "/portfolio");
+
+  await expect
+    .poll(async () => (await readUi(page)).texts["dest.demo.label"] ?? "", { timeout: t(20_000) })
+    .toBe("Demo data - sign in for your tenant");
+  const shown = await readUi(page);
+  expect(shown.nodes["dest.signin"]).toBeDefined();
+  expect(shown.texts["dest.gate.error"]).toBeUndefined();
+  expect(shown.texts["platform.notice"]).toBeUndefined();
+  expect((await visibleText(page)).toLowerCase()).not.toContain("session expired");
+});
+
+// @verify=EXPIRY.4 — an ordinary sign-out leaves no expiry text anywhere.
+test("signing_out_does_not_show_the_expiry_text", async ({ page }) => {
+  test.setTimeout(t(180_000));
+  await installOidc(page, { memberships: [NONAGENTIC] });
+  // Keep the game on screen: the issuer's end-session page answers 204 instead of navigating.
+  await page.route(
+    (url) => url.pathname.endsWith("/protocol/openid-connect/logout"),
+    (route) => route.fulfill({ status: 204 }),
+  );
+
+  await bootWithStoredSession(page, { refresh: "refresh-1", tenant: NONAGENTIC.tenantId });
+  await waitForStatus(page, "signed-in");
+  await page.waitForFunction(() => (window.__walkGame?.platform?.()?.manifestCount ?? 0) > 0);
+
+  await clickKey(page, "platform.signout");
+  await waitForStatus(page, "signed-out");
+  await page.waitForFunction(
+    () => window.__walkGame.ui().nodes["platform.signin"] !== undefined,
+    undefined,
+    { timeout: t(20_000) },
+  );
+
+  const shown = await readUi(page);
+  expect(shown.texts["platform.notice"]).toBeUndefined();
+  expect(shown.texts["dest.gate.error"]).toBeUndefined();
+  expect(shown.nodes["platform.signin"]).toBeDefined();
+  expect((await visibleText(page)).toLowerCase()).not.toContain("session expired");
+  expect((await platform(page)).error).toBeNull();
+});
+
+// @verify=EXPIRY.5 — signing in again removes the expiry text.
+test("signing_in_again_clears_the_expiry_text", async ({ page }) => {
+  test.setTimeout(t(180_000));
+  let armed = false;
+  await installOidc(page, {
+    memberships: [NONAGENTIC],
+    manifest: ["portfolios.list", "programmes.list", "portfolio.in_flight", "value_stream_budgets.list", "stakeholders.list", "metrics.flow", "positions.chart", "raci.matrix"],
+    token: expiryToken,
+    action: (row) => (armed && row.action === "portfolios.list" ? UNAUTHORIZED : null),
+  });
+  // The issuer's authorization endpoint returns to the game with a code at once.
+  await page.route(
+    (url) => url.pathname.endsWith("/protocol/openid-connect/auth"),
+    (route) => {
+      const asked = new URL(route.request().url()).searchParams;
+      const back = `${asked.get("redirect_uri")}?code=code-1&state=${asked.get("state")}`;
+      return route.fulfill({
+        contentType: "text/html",
+        body: `<script>location.replace(${JSON.stringify(back)})</script>`,
+      });
+    },
+  );
+
+  await bootWithStoredSession(page, { refresh: "refresh-1", tenant: NONAGENTIC.tenantId });
+  await waitForStatus(page, "signed-in");
+  await page.waitForFunction(() => (window.__walkGame?.platform?.()?.manifestCount ?? 0) > 0);
+  await openDestination(page, "/portfolio");
+  await readsSettled(page, "/portfolio");
+
+  armed = true;
+  await clickKey(page, "dest.refresh");
+  await waitForStatus(page, "signed-out");
+  await expect
+    .poll(async () => (await readUi(page)).texts["dest.gate.error"] ?? "", { timeout: t(30_000) })
+    .toContain("session expired");
+
+  // Sign in again from the screen: the authorization-code round trip returns signed in.
+  armed = false;
+  await clickKey(page, "dest.signin");
+  await waitForStatus(page, "signed-in");
+  await page.waitForFunction(() => (window.__walkGame?.platform?.()?.manifestCount ?? 0) > 0);
+
+  const shown = await readUi(page);
+  expect(shown.texts["dest.gate.error"]).toBeUndefined();
+  expect(shown.texts["platform.notice"]).toBeUndefined();
+  expect((await visibleText(page)).toLowerCase()).not.toContain("session expired");
+  expect((await platform(page)).error).toBeNull();
 });

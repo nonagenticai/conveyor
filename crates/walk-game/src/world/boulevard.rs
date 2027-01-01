@@ -3,7 +3,7 @@
 use super::environment::{scenery, upload};
 use super::lighting::Lighting;
 use crate::model::boulevard::{LANES, PAVEMENT_TOP, SPACING, panels::Panels, position};
-use crate::model::boulevard::{car_presence, shops, vehicle, walker_presence};
+use crate::model::boulevard::{shops, vehicle};
 use bevy::{light::NotShadowCaster, prelude::*};
 
 #[derive(Component)]
@@ -129,7 +129,6 @@ pub(super) fn drive(
     for (car, mut pose) in &mut cars {
         let x = position(car.lane, car.offset, time.elapsed_secs());
         pose.translation.x = x;
-        pose.scale = Vec3::splat(car_presence(x));
     }
     let night = lighting.night.blend();
     let wet = lighting.rain.blend();
@@ -171,7 +170,6 @@ pub(crate) struct Pedestrian {
     pub(super) phase: f32,
     lane: usize,
     offset: f32,
-    height: f32,
 }
 
 /// Only B3 can see beneath the canopy. Keep these rigs out of the office
@@ -196,7 +194,6 @@ pub(super) fn stroll(
         for (_, person, mut pose) in &mut walkers {
             let (x, _) = boulevard::stroll(person.lane, person.offset, now);
             pose.translation.x = x;
-            pose.scale = Vec3::splat(person.height * walker_presence(x));
         }
         return;
     }
@@ -215,7 +212,6 @@ pub(super) fn stroll(
                 Pedestrian {
                     lane,
                     offset,
-                    height: scale,
                     speed: speed / scale,
                     phase: (index as f32 * 0.33 + lane as f32 * 0.57).fract(),
                 },

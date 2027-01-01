@@ -371,6 +371,18 @@ fn drafts_of(
     drafts
 }
 
+/// The non-blank session notice stored on an ended session (#4430, #4766), if any.
+fn notice_on(message: Option<String>) -> Option<String> {
+    message.filter(|text| !text.trim().is_empty())
+}
+
+/// Whether a signed-out screen must show that notice instead of the guest tour. An expired
+/// session carries `EXPIRED_NOTICE`, so it is never mistaken for a guest (#4766); an ordinary
+/// sign-out stores no notice and falls back to the guest pages.
+fn is_signed_out_notice(status: runtime::Status, notice: Option<&str>) -> bool {
+    status == runtime::Status::SignedOut && notice.is_some_and(|text| !text.trim().is_empty())
+}
+
 pub(super) fn delivery_open() -> bool {
     state::open_spec().is_some_and(|s| {
         matches!(
@@ -611,6 +623,10 @@ fn spawn(
     // The session gate: every state is rendered honestly, and nothing below — the note, the
     // reads, the writes, the console — is drawn until a signed-in session has its manifest.
     let status = runtime::status();
+    // A notice stored on the ended session (#4430, #4766): the expiry sentence when a renewal
+    // was refused, or another reason the sign-in failed. A signed-out page that carries one is
+    // not a guest, and must never wear the demo label.
+    let notice = notice_on(runtime::error_message());
     match status {
         runtime::Status::SignedIn if runtime::manifest_len() > 0 => {}
         runtime::Status::Booting => {
@@ -626,7 +642,9 @@ fn spawn(
                 .insert(UiKey::new("dest.gate.booting"));
             return;
         }
-        runtime::Status::SignedOut | runtime::Status::Error if state::is_demo() => {
+        runtime::Status::SignedOut | runtime::Status::Error
+            if state::is_demo() && !is_signed_out_notice(status, notice.as_deref()) =>
+        {
             let line = style::spawn_line(
                 commands,
                 root,
@@ -703,6 +721,33 @@ fn spawn(
                     runtime::choose_tenant(&id);
                 });
             }
+            return;
+        }
+        // An ended session that carries a notice — an expired session above all (#4766) —
+        // says so on the open screen it lies over, and offers the way back in. The screen is
+        // not the guest tour here: no demo label, no samples.
+        runtime::Status::SignedOut if is_signed_out_notice(status, notice.as_deref()) => {
+            let line = style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Label,
+                notice.clone().unwrap_or_default(),
+            );
+            commands.entity(line).insert(UiKey::new("dest.gate.error"));
+            let sign_in = button::spawn_button(
+                commands,
+                root,
+                tokens,
+                &ButtonSpec {
+                    key: "dest.signin".to_string(),
+                    label: "Sign in".to_string(),
+                    kind: ButtonKind::Primary,
+                },
+            );
+            commands.entity(sign_in).observe(|_: On<Activate>| {
+                runtime::sign_in();
+            });
             return;
         }
         runtime::Status::Error | runtime::Status::SignedOut => {
@@ -2688,6 +2733,27 @@ mod tests {
         );
         assert_eq!(action_key("cards.update"), "dest.action.cards-update");
         assert_eq!(action_key("cards.update"), action_key("cards.update"));
+    }
+
+    /// #4766: an expired session is a signed-out state with a notice, never the guest tour; a
+    /// guest's sign-out and a blank message are not a notice.
+    #[test]
+    fn a_signed_out_notice_replaces_the_guest_tour() {
+        let expired = Some("Your session expired — sign in again.");
+        assert!(is_signed_out_notice(runtime::Status::SignedOut, expired));
+        assert!(!is_signed_out_notice(runtime::Status::SignedOut, None));
+        assert!(!is_signed_out_notice(
+            runtime::Status::SignedOut,
+            Some("  ")
+        ));
+        assert!(!is_signed_out_notice(runtime::Status::SignedIn, expired));
+        assert!(!is_signed_out_notice(runtime::Status::Error, expired));
+        assert_eq!(notice_on(None), None);
+        assert_eq!(notice_on(Some(String::new())), None);
+        assert_eq!(
+            notice_on(expired.map(str::to_string)),
+            expired.map(str::to_string)
+        );
     }
 
     /// P4.1: preserved state belongs to one instance. A different open path keeps nothing.
