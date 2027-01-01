@@ -56,8 +56,8 @@ requester.
 - The rows of a second attempt are stored with their commit in the step name (`ci@<sha>`). During a
   rollout the previous release runs beside the new one, and it reads plain names: it sees the first
   attempt only, GitHub refuses its merge of a head that moved, and the database refuses a step that
-  it adds. Before a return to that release, run `scripts/undo-0346-development-step.sql`; it stops
-  with an error when a second attempt is on record.
+  it adds. The way back to that release, also when the undo script stops, is in
+  `migrations/README.md` under "Rollback across a migration".
 - It ends as done only when a file changed, or when the agent answers the finding with a reason. An
   answer pushes nothing, stands word for word in the pull request, and goes to the same reviewer.
 - After three reworks on the same text of the package it stops: the card says so and goes to the
@@ -85,7 +85,7 @@ fails the run nor uses up a round.
 | Stop | What happens |
 |---|---|
 | Three rounds without a pass | `delivery_authoring_exhausted`; nothing is pushed |
-| The spending limit of the release | before each model call the highest possible cost is worked out from the request's length and a cap on the answer. If that does not fit in what is left, the run ends: `delivery_budget_reached` |
+| The spending limit of the release | before each model call the highest possible cost is worked out from the request's length and a cap on the answer, and noted under the round's step. If that does not fit in what is left, the run ends: `delivery_budget_reached`. A call whose cost never becomes known (no answer, a server error, a crash) keeps counting at that highest cost, also after a restart |
 | A model without a price | `delivery_model_unpriced`; also when a router answered from an unpriced model earlier in the run |
 | A guarded file, or a build file the package does not name | `delivery_change_refused` |
 | A script that the repository's own checks call, or a changed `scripts` or tool key in `package.json` | `delivery_change_refused`, also when the package names the file |
@@ -183,6 +183,10 @@ The minimum and the likely case are estimates; no authoring run has been measure
 from the limits in the code. A coach run after the last rework comes on top. A model without a price
 in conveyor's own price table is refused, so the limit in money follows from that table.
 
+**Highest cost of one change** with a limit of L per run: 4 × L for the first run and three reworks,
+and 1 USD for the coach. For L = 1 USD that is 5 USD. The known limits below name what can come on
+top. An outage uses up the limit too: every failed call counts at its highest cost.
+
 **Steps and what each must show**
 
 1. Before any model call: list the repositories that the test tenant's App token can reach. It is
@@ -237,8 +241,12 @@ in conveyor's own price table is refused, so the limit in money follows from tha
   check's name only.
 - The test counts come from jobs that run the change's code.
 - One toolchain is checked. The pull request names the others the repository shows.
-- The limit covers recorded calls. A call whose answer was lost may have cost money that no record
-  shows.
+- The limit counts what conveyor sends. When the model router tries a second provider for one call,
+  the provider of the failed try may bill it too, and conveyor does not see that.
+- The first answer from another model than the one that was asked is counted at its own price after
+  it arrived, so that one call may cost more than was worked out for it.
+- The coach's run is not an authoring run. It stops once its 1 USD is recorded, so its last call may
+  pass that, and a call of unknown cost counts as nothing there.
 - A refused commit is reported with the coding service's error code and one short line of plain
   words. Addresses, paths, identifiers, names of machines and anything about a secret are left out, so the line can
   miss the part that matters; conveyor's own log keeps the start of the answer.

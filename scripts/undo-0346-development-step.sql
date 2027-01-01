@@ -5,8 +5,9 @@
 --     psql "$DATABASE_URL" --single-transaction -v ON_ERROR_STOP=1 -f scripts/undo-0346-development-step.sql
 --
 -- It stops with an error, and changes nothing, when a second attempt is on record. The earlier
--- release cannot see that attempt: it would neither merge, deploy nor close such a project. Keep
--- the newer release then, or repair forward. The evidence itself is never removed.
+-- release cannot see that attempt: it would neither merge, deploy nor close such a project. What to
+-- do then, step by step, is in migrations/README.md ("Rollback across a migration"). The evidence
+-- itself is never removed.
 LOCK TABLE development_step IN ACCESS EXCLUSIVE MODE;
 
 -- The table's owner is bound by row-level security too, and would see no row without a tenant.

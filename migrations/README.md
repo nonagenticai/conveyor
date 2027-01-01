@@ -36,11 +36,31 @@ and the rollback action both read:
   database to the matching schema generation through the gated ops path, with the restore
   recorded as the rollback evidence.
 
-**Before you start a release from before `0346`**, run `scripts/undo-0346-development-step.sql` as
-the schema owner (the command is in the file). It restores the earlier schema, or it stops with an
-error when a second attempt of a delivery is on record. That release then cannot finish such a
-project: keep the newer release, or repair forward. Nothing runs this script by itself. A release
-that is started without it still reads the first attempt only and is refused when it adds a step.
+**Back to a release from before `0346`.**
+
+1. Run the undo script as the schema owner, while the newer release still runs:
+   `psql "$DATABASE_URL" --single-transaction -v ON_ERROR_STOP=1 -f scripts/undo-0346-development-step.sql`
+   Keep a copy of the script: the revert removes it from the tree.
+2. It succeeded: merge the revert at once. Until the earlier release runs everywhere, a pod of the
+   newer release that restarts applies `0346` again. Look when the rollout is done:
+   `SELECT version FROM _sqlx_migrations WHERE version = 346;` must return no row. If it returns
+   one, run the script again; if it stops this time, follow the emergency route.
+3. It stopped with `a second attempt is on record`: nothing changed. Write down the projects that
+   the error names. If you can wait, keep the newer release and repair forward.
+
+**Emergency: the script stopped and the newer release must go.**
+
+1. Merge the revert without the undo. Leave the rows, the trigger and the ledger row of `0346` as
+   they are; the earlier release starts on this schema.
+2. The earlier release runs safely. It sees first attempts only and the database refuses a step that
+   it adds to a second attempt. Only the projects that the error names are stuck: it cannot merge,
+   deploy or close them. Do not finish them by hand.
+3. A pod of the newer release that restarts during the rollout finds `0346` applied and changes
+   nothing. Only after a successful undo would it apply `0346` again.
+4. Repair the newer release and deploy it. The stuck projects go on where they were.
+
+Nothing runs the script by itself. If somebody forgets it, the earlier release is as safe as in the
+emergency, and only projects with a second attempt are stuck.
 
 The `migrate` init container also re-applies `scripts/grants-runtime.sql` after every run; a
 new table is invisible to `conveyor_runtime` until that happens, so never grant from inside a
@@ -90,8 +110,9 @@ migration file, and records the block's files here.
 | `issue/3769-router-judge` | `0337`–`0337` | `0337_capability_agent_timeout_bound_1560.sql` (`capability_agent.timeout_secs` bound raised 1,500 s → 1,560 s, conveyor#3769 P6; renumbered from 0336) |
 | `lane/c1-delivery-charter-workspace` | `0338`–`0338` | `0338_run_started_by.sql` (`run.started_by`, the run's starter so a run-scoped delivery gate refuses their decision, conveyor#4371 Batch B finding 3; reserved above Batch A's `0333`–`0337`) |
 | `issue/4675-telegram-channel-hardening` | `0339`–`0339` | `0339_telegram_bot_identity.sql` (partial unique index enforcing one active Telegram binding per bot identity across tenants, conveyor#4675) |
-| `issue/4713-delivery-authoring` | `0346`–`0346` | `0346_development_step_per_commit.sql` (a second attempt's `development_step` rows carry their commit in the step name, so a reworked change adds its own rows and the previous release never mixes two attempts; undo: `scripts/undo-0346-development-step.sql`, conveyor#4713; `0340`–`0345`, `0347` and `0348` are held by open lanes) |
+| `issue/4713-delivery-authoring` | `0346`–`0346` | `0346_development_step_per_commit.sql` (a second attempt's `development_step` rows carry their commit in the step name, so a reworked change adds its own rows and the previous release never mixes two attempts; undo: `scripts/undo-0346-development-step.sql`, conveyor#4713; `0340`–`0345` are held by open lanes) |
+| held for an open lane | `0347`–`0347` | no file yet; the number is given out and not free (conveyor#4626) |
+| `issue/4597-standing-project-exit` | `0348`–`0348` | the standing-project declaration table; its file arrives with that lane (conveyor#4597) |
 
 Merged through `0331_tranche_reopen.sql`. The latest migration is `0346_development_step_per_commit.sql`;
-the next free number is `0347`. Open lanes that are not in the table hold `0348` and may hold `0347`: take
-`0349` after a look at the other branches.
+the next free number is `0349`.
