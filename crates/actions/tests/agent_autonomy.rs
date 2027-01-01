@@ -222,8 +222,136 @@ pub(crate) async fn reviewed_by_another(pg: &support::Pg, project: &str) {
     assert!(authored.rows_affected() > 0, "the project has a review");
 }
 
+/// A published review written by `author`, in `project` or in none.
+async fn published_review(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    category: &str,
+    project: Option<Uuid>,
+    author: Option<Uuid>,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO document
+             (tenant_id, project_id, title, category, body, created_by, published_at, published_by)
+         VALUES ($1, $2, 'The review', $3, 'The review.', $4, now(), $5) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .bind(category)
+    .bind(author)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the review")
+}
+
+/// Change one review document with this assignment.
+async fn change_the_review(pg: &support::Pg, review: Uuid, assignment: &str) {
+    let changed = sqlx::query(sqlx::AssertSqlSafe(format!(
+        "UPDATE document SET {assignment} WHERE id = $1"
+    )))
+    .bind(review)
+    .execute(&pg.super_pool)
+    .await
+    .expect("change the review");
+    assert_eq!(changed.rows_affected(), 1, "{assignment}");
+}
+
+/// What a `tranches.review` gate holds: the tranche it is about, and the input of the call it
+/// authorises, which names the review document.
+fn tranche_review_meta(tranche: Uuid, review: Option<Uuid>) -> Value {
+    let mut meta = json!({"target": format!("tranche/{tranche}/review")});
+    if let Some(review) = review {
+        meta["proposed_input"] = json!({"id": tranche, "document_id": review});
+    }
+    meta
+}
+
+/// An agent as the executor runs it: the account it acts with, and its configuration.
+pub(crate) struct RunAgent {
+    pub(crate) account: Uuid,
+    capability: Uuid,
+    configured: Uuid,
+}
+
+/// Configure an agent that runs execute as. Its account signs in with no token of these tests: its
+/// decision goes to the action directly.
+pub(crate) async fn run_agent(pg: &support::Pg, seeded: &support::Seeded, key: &str) -> RunAgent {
+    let account: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, email, display_name, kind)
+         VALUES ($1, 'builder@dev.invalid', 'builder', 'agent') RETURNING id",
+    )
+    .bind(store::identity::agent_subject(seeded.tenant, key))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the run agent's account");
+    let capability: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, 'autonomy.build', 'Build', 'active') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the capability");
+    let configured: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability_agent (tenant_id, capability_id, key, role, status, model_ref)
+         VALUES ($1, $2, $3, 'tool_agent', 'active', 'local-llm') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(capability)
+    .bind(key)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the capability agent");
+    RunAgent {
+        account,
+        capability,
+        configured,
+    }
+}
+
+/// A run on `project` that executes as `agent`.
+pub(crate) async fn run_executed_by(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    project: Uuid,
+    agent: &RunAgent,
+) {
+    let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the run");
+    let run = store::run::NewRun {
+        capability_id: Some(agent.capability),
+        capability_agent_id: Some(agent.configured),
+        ..store::run::NewRun::new(project, None)
+    };
+    store::run::insert_run_tx(&mut tx, seeded.tenant, &run)
+        .await
+        .expect("insert the run");
+    tx.commit().await.expect("commit the run");
+}
+
+/// The gate cannot tell an agent from the maker, so it stays pending for a person.
+async fn names_no_maker(
+    running: &support::Running,
+    pg: &support::Pg,
+    agent: &str,
+    gate: Uuid,
+    what: &str,
+) {
+    let (status, body) = decide(running, agent, gate, None).await;
+    assert_eq!(status, 403, "{what}: {body}");
+    assert_eq!(body["type"], "human_only_gate", "{what}: {body}");
+    assert!(
+        body.to_string().contains("names no maker of the work"),
+        "{what}: {body}"
+    );
+    still_pending(pg, gate, what).await;
+}
+
 /// A pending closing gate asked for by `seeded`, on a project or a tranche of its own. Its review
-/// is written by `author`; without one there is no review, and the record names no maker.
+/// is written by `author`, and a tranche's gate names it; without one there is no review, and the
+/// record names no maker.
 pub(crate) async fn closing_gate(
     pg: &support::Pg,
     seeded: &support::Seeded,
@@ -256,29 +384,29 @@ pub(crate) async fn closing_gate(
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert the project");
-    let (category, project_id, target) = if gate == "tranches.review" {
-        ("tranche-review", None, format!("tranche/{tranche}/review"))
+    let category = if gate == "tranches.review" {
+        "tranche-review"
     } else {
-        (
-            "closure-review",
-            Some(project),
-            format!("project/{project}/close"),
-        )
+        "closure-review"
     };
-    if let Some(author) = author {
-        sqlx::query(
-            "INSERT INTO document (tenant_id, project_id, title, category, body, created_by)
-             VALUES ($1, $2, 'The review', $3, 'The review.', $4)",
+    let review = match author {
+        Some(author) => {
+            Some(published_review(pg, seeded, category, Some(project), Some(author)).await)
+        }
+        None => None,
+    };
+    if gate == "tranches.review" {
+        return gate_about(
+            pg,
+            seeded,
+            gate,
+            None,
+            &tranche_review_meta(tranche, review),
         )
-        .bind(seeded.tenant_id)
-        .bind(project)
-        .bind(category)
-        .bind(author)
-        .execute(&pg.super_pool)
-        .await
-        .expect("insert the review");
+        .await;
     }
-    gate_about(pg, seeded, gate, project_id, &json!({"target": target})).await
+    let meta = json!({"target": format!("project/{project}/close")});
+    gate_about(pg, seeded, gate, Some(project), &meta).await
 }
 
 /// Put the project's closure gate back to pending, without its decision.
@@ -1361,16 +1489,7 @@ async fn the_recorded_maker_of_a_gates_subject_does_not_decide() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert the project");
-    sqlx::query(
-        "INSERT INTO document (tenant_id, project_id, title, category, body, created_by)
-         VALUES ($1, $2, 'Tranche review', 'tranche-review', 'The review.', $3)",
-    )
-    .bind(seeded.tenant_id)
-    .bind(project)
-    .bind(maker_id)
-    .execute(&pg.super_pool)
-    .await
-    .expect("insert the tranche review");
+    let review = published_review(&pg, &seeded, "tranche-review", Some(project), made).await;
     let process: Uuid = sqlx::query_scalar(
         "INSERT INTO process (tenant_id, key, title, owner_user_id)
          VALUES ($1, 'autonomy-process', 'Autonomy process', $2) RETURNING id",
@@ -1456,7 +1575,7 @@ async fn the_recorded_maker_of_a_gates_subject_does_not_decide() {
         (
             "tranches.review",
             None,
-            json!({"target": format!("tranche/{tranche}/review")}),
+            tranche_review_meta(tranche, Some(review)),
         ),
     ] {
         let (status, body) = ask_for_the_setting(&running, gate).await;
@@ -1665,35 +1784,7 @@ async fn the_makers_a_run_and_a_project_name_do_not_decide() {
         role_chosen(&pg, &seeded, gate, "quality").await;
     }
 
-    // The run's agent has an account of its own, which signs in with no token of these tests: its
-    // decision goes to the action directly.
-    let key = "autonomy.builder";
-    let run_agent: Uuid = sqlx::query_scalar(
-        "INSERT INTO app_user (oidc_subject, email, display_name, kind)
-         VALUES ($1, 'builder@dev.invalid', 'builder', 'agent') RETURNING id",
-    )
-    .bind(store::identity::agent_subject(seeded.tenant, key))
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("insert the run agent's account");
-    let capability: Uuid = sqlx::query_scalar(
-        "INSERT INTO capability (tenant_id, code, label, status)
-         VALUES ($1, 'autonomy.build', 'Build', 'active') RETURNING id",
-    )
-    .bind(seeded.tenant_id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("insert the capability");
-    let configured: Uuid = sqlx::query_scalar(
-        "INSERT INTO capability_agent (tenant_id, capability_id, key, role, status, model_ref)
-         VALUES ($1, $2, $3, 'tool_agent', 'active', 'local-llm') RETURNING id",
-    )
-    .bind(seeded.tenant_id)
-    .bind(capability)
-    .bind(key)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("insert the capability agent");
+    let builder = run_agent(&pg, &seeded, "autonomy.builder").await;
     let gate = gate_on_a_run(
         &pg,
         &seeded,
@@ -1707,12 +1798,12 @@ async fn the_makers_a_run_and_a_project_name_do_not_decide() {
           WHERE id = (SELECT run_id FROM approval WHERE id = $1)",
     )
     .bind(gate)
-    .bind(configured)
-    .bind(capability)
+    .bind(builder.configured)
+    .bind(builder.capability)
     .execute(&pg.super_pool)
     .await
     .expect("the run executes as the agent");
-    let refused = decide_as_agent(&pg, &seeded, run_agent, gate)
+    let refused = decide_as_agent(&pg, &seeded, builder.account, gate)
         .await
         .expect_err("the agent the run executes as does not decide");
     assert_eq!(refused.status, 403, "{}", refused.detail);
@@ -1756,8 +1847,324 @@ async fn the_makers_a_run_and_a_project_name_do_not_decide() {
     assert_eq!(body["type"], "implementer_cannot_decide", "{body}");
     still_pending(&pg, gate, "the assignee of a card of the project").await;
 
+    // The agent that another run on the project executed as.
+    run_executed_by(&pg, &seeded, project_id, &builder).await;
+    let refused = decide_as_agent(&pg, &seeded, builder.account, gate)
+        .await
+        .expect_err("the agent of a run on the project does not decide its closure");
+    assert_eq!(refused.status, 403, "{}", refused.detail);
+    assert_eq!(refused.code, "implementer_cannot_decide");
+    still_pending(&pg, gate, "the agent of a run on the project").await;
+
     let (status, body) = decide(&running, &judge, gate, None).await;
     assert_eq!(status, 200, "an independent agent: {body}");
+}
+
+/// An agent role decides a tranche review only when its gate names the published review document of
+/// that tranche, written by an account on the record that neither asks for the gate nor decides it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_tranche_review_is_decided_by_an_agent_only_on_the_review_its_gate_names() {
+    let (pg, running, seeded) = fixture().await;
+    let gate_name = "tranches.review";
+    role_chosen(&pg, &seeded, gate_name, "quality").await;
+    let (maker_id, maker) = agent_account(&pg, &seeded, "maker-agent").await;
+    let (judge_id, judge) = agent_account(&pg, &seeded, "judge-agent").await;
+    let author = Some(review_author(&pg).await);
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'Two tranches') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the programme");
+    let mut tranches: Vec<(Uuid, Uuid)> = Vec::new();
+    for number in [1, 2] {
+        let tranche: Uuid = sqlx::query_scalar(
+            "INSERT INTO programme_tranche (tenant_id, programme_id, number)
+             VALUES ($1, $2, $3) RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(programme)
+        .bind(number)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("insert the tranche");
+        let project: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name, programme_id, tranche_id)
+             VALUES ($1, $2, 'The work of a tranche', $3, $4) RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(format!("TRANCHE-WORK-{number}"))
+        .bind(programme)
+        .bind(tranche)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("insert the project");
+        tranches.push((tranche, project));
+    }
+    let [(earlier, earlier_project), (tranche, project)] = tranches[..] else {
+        panic!("two tranches");
+    };
+    let recorded = published_review(&pg, &seeded, "tranche-review", None, author).await;
+    sqlx::query(
+        "INSERT INTO programme_tranche_review
+             (tenant_id, tranche_id, decision, evidence, reviewed_by, document_id)
+         VALUES ($1, $2, 'continue', '{\"note\": \"the earlier tranche\"}', $3, $4)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(earlier)
+    .bind(seeded.user_id)
+    .bind(recorded)
+    .execute(&pg.super_pool)
+    .await
+    .expect("record the review of the earlier tranche");
+    let of_the_earlier = published_review(
+        &pg,
+        &seeded,
+        "tranche-review",
+        Some(earlier_project),
+        author,
+    )
+    .await;
+    let labelled = published_review(&pg, &seeded, "tranche-review", None, author).await;
+    change_the_review(&pg, labelled, "unit = 'tranche-1'").await;
+    let draft = published_review(&pg, &seeded, "tranche-review", Some(project), author).await;
+    change_the_review(&pg, draft, "published_at = NULL, published_by = NULL").await;
+    let anonymous = published_review(&pg, &seeded, "tranche-review", Some(project), None).await;
+    let other = published_review(&pg, &seeded, "closure-review", Some(project), author).await;
+    let by_another = published_review(&pg, &seeded, "tranche-review", None, author).await;
+    let mut another_call = tranche_review_meta(tranche, Some(by_another));
+    another_call["proposed_input"]["id"] = json!(earlier);
+
+    for (what, meta) in [
+        ("no document", tranche_review_meta(tranche, None)),
+        (
+            "the recorded review of an earlier tranche",
+            tranche_review_meta(tranche, Some(recorded)),
+        ),
+        (
+            "a review from the project of an earlier tranche",
+            tranche_review_meta(tranche, Some(of_the_earlier)),
+        ),
+        (
+            "a review of another tranche by its unit",
+            tranche_review_meta(tranche, Some(labelled)),
+        ),
+        ("a draft", tranche_review_meta(tranche, Some(draft))),
+        (
+            "a review without an author on the record",
+            tranche_review_meta(tranche, Some(anonymous)),
+        ),
+        (
+            "a document of another category",
+            tranche_review_meta(tranche, Some(other)),
+        ),
+        ("the input of another tranche", another_call),
+    ] {
+        let what = format!("the gate names {what}");
+        // A card with a maker of its own does not stand in for the review.
+        let card = card_made_by(&pg, &seeded, author, None).await;
+        let gate = gate_about(&pg, &seeded, gate_name, None, &meta).await;
+        sqlx::query("UPDATE approval SET card_id = $2 WHERE id = $1")
+            .bind(gate)
+            .bind(card)
+            .execute(&pg.super_pool)
+            .await
+            .expect("put the gate on a card");
+        names_no_maker(&running, &pg, &judge, gate, &what).await;
+        let (status, body) = decide(&running, REVIEWER, gate, None).await;
+        assert_eq!(status, 200, "a person, {what}: {body}");
+    }
+
+    // A review without a project has an author as well.
+    let own = published_review(&pg, &seeded, "tranche-review", None, Some(maker_id)).await;
+    let gate = gate_about(
+        &pg,
+        &seeded,
+        gate_name,
+        None,
+        &tranche_review_meta(tranche, Some(own)),
+    )
+    .await;
+    the_maker_does_not_decide_and_another_agent_does(
+        &pg,
+        &running,
+        &maker,
+        &judge,
+        gate,
+        "the author of a review without a project",
+    )
+    .await;
+    let rows = decision_rows(&pg, gate).await;
+    assert_eq!(rows[0]["approver_id"], judge_id.to_string(), "{rows:?}");
+    assert_eq!(
+        rows[0]["via"]["review_document"]["id"],
+        own.to_string(),
+        "the decision keeps the review it judged: {rows:?}"
+    );
+
+    // Nor does the agent that a run on a project of the tranche executed as.
+    let builder = run_agent(&pg, &seeded, "autonomy.builder").await;
+    run_executed_by(&pg, &seeded, project, &builder).await;
+    let meta = tranche_review_meta(tranche, Some(by_another));
+    let gate = gate_about(&pg, &seeded, gate_name, None, &meta).await;
+    let refused = decide_as_agent(&pg, &seeded, builder.account, gate)
+        .await
+        .expect_err("the agent of a run on the tranche's project does not decide");
+    assert_eq!(refused.code, "implementer_cannot_decide");
+    still_pending(&pg, gate, "the agent of a run in the tranche").await;
+}
+
+/// The maker of a closure is known by the project's own current review: not by a review of another
+/// project, one that is withdrawn, unpublished or replaced, a card elsewhere, or a run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_closure_is_decided_by_an_agent_only_on_the_projects_current_review() {
+    let (pg, running, seeded) = fixture().await;
+    let (_, judge) = agent_account(&pg, &seeded, "judge-agent").await;
+    let author = Some(review_author(&pg).await);
+    let builder = run_agent(&pg, &seeded, "autonomy.builder").await;
+    let category = "closure-review";
+    for gate_name in ["closure", "projects.close", "pm.close"] {
+        role_chosen(&pg, &seeded, gate_name, "quality").await;
+        for what in [
+            "a review of another project",
+            "a gate of another project",
+            "a withdrawn review",
+            "a draft",
+            "a review that the requester replaced",
+            "a card of another project",
+            "a run",
+        ] {
+            let gate = closing_gate(&pg, &seeded, gate_name, None).await;
+            let project: Uuid = sqlx::query_scalar("SELECT project_id FROM approval WHERE id = $1")
+                .bind(gate)
+                .fetch_one(&pg.super_pool)
+                .await
+                .expect("the gate's project");
+            let elsewhere = card_made_by(&pg, &seeded, author, author).await;
+            let other: Uuid = sqlx::query_scalar(
+                "SELECT b.project_id FROM card c JOIN board b ON b.id = c.board_id
+                  WHERE c.id = $1",
+            )
+            .bind(elsewhere)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the other project");
+            match what {
+                "a review of another project" => {
+                    published_review(&pg, &seeded, category, Some(other), author).await;
+                }
+                "a gate of another project" => {
+                    published_review(&pg, &seeded, category, Some(other), author).await;
+                    sqlx::query("UPDATE approval SET project_id = $2 WHERE id = $1")
+                        .bind(gate)
+                        .bind(other)
+                        .execute(&pg.super_pool)
+                        .await
+                        .expect("file the gate under the other project");
+                }
+                "a withdrawn review" => {
+                    let review =
+                        published_review(&pg, &seeded, category, Some(project), author).await;
+                    change_the_review(&pg, review, "status = 'deleted'").await;
+                }
+                "a draft" => {
+                    let review =
+                        published_review(&pg, &seeded, category, Some(project), author).await;
+                    change_the_review(&pg, review, "published_at = NULL, published_by = NULL")
+                        .await;
+                }
+                "a review that the requester replaced" => {
+                    published_review(&pg, &seeded, category, Some(project), author).await;
+                    let asked = Some(seeded.user_id);
+                    published_review(&pg, &seeded, category, Some(project), asked).await;
+                }
+                "a card of another project" => {
+                    sqlx::query("UPDATE approval SET card_id = $2 WHERE id = $1")
+                        .bind(gate)
+                        .bind(elsewhere)
+                        .execute(&pg.super_pool)
+                        .await
+                        .expect("put the gate on the card");
+                }
+                _ => run_executed_by(&pg, &seeded, project, &builder).await,
+            }
+            let what = format!("{gate_name}, the record has only {what}");
+            names_no_maker(&running, &pg, &judge, gate, &what).await;
+            let (status, body) = decide(&running, REVIEWER, gate, None).await;
+            assert_eq!(status, 200, "a person, {what}: {body}");
+        }
+    }
+}
+
+/// An agent's decision on a closure is about the review that was current then. A review published
+/// or changed since needs a new decision; a person's decision keeps its own rule.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_close_relies_on_an_agents_decision_while_its_review_is_current() {
+    for gate_name in ["closure", "projects.close"] {
+        let (pg, running, seeded) = fixture().await;
+        let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
+        let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+        role_chosen(&pg, &seeded, gate_name, "quality").await;
+        reviewed_by_another(&pg, &project).await;
+        let of_the_close = || async {
+            let input = json!({
+                "gate": "projects.close", "kind": "action", "action": "projects.close",
+                "input": {"id": project},
+                "evidence_waiver_reason": "the subject is the target",
+            });
+            let (status, body) = running
+                .invoke("approvals.request", TOKEN, input, None, None, None)
+                .await;
+            assert_eq!(status, 200, "ask for the close: {body}");
+            let gate: Uuid = text(output(&body), "id").parse().expect("the gate's id");
+            gate
+        };
+        let (judged, approval) = if gate_name == "closure" {
+            let approval = close_approval(&pg, &running, &seeded, &project).await;
+            (reopen_closure_gate(&pg, &project).await, approval)
+        } else {
+            let gate = of_the_close().await;
+            (gate, gate)
+        };
+        let (status, body) = decide(&running, &agent, judged, None).await;
+        assert_eq!(status, 200, "{gate_name}: {body}");
+
+        let newer = sqlx::query(
+            "INSERT INTO document (tenant_id, project_id, title, category, body, content_hash,
+                                   created_by, published_at, published_by)
+             SELECT tenant_id, project_id, title, category, body, content_hash,
+                    created_by, now(), published_by
+               FROM document
+              WHERE project_id = $1::uuid AND category = 'closure-review'",
+        )
+        .bind(&project)
+        .execute(&pg.super_pool)
+        .await
+        .expect("publish a newer closure review");
+        assert_eq!(newer.rows_affected(), 1);
+        let (status, body) = close_with(&running, &project, approval).await;
+        assert_eq!(status, 409, "{gate_name}, a newer review: {body}");
+        assert_eq!(
+            body["type"], "closure_document_stale",
+            "{gate_name}: {body}"
+        );
+        assert_eq!(project_status(&running, &project).await, "active");
+
+        // A new decision on the newer review carries the close.
+        let (judged, approval) = if gate_name == "closure" {
+            let gate = close_request(&running, &project, &delegation).await;
+            (gate.parse().expect("the new closure gate"), approval)
+        } else {
+            let gate = of_the_close().await;
+            (gate, gate)
+        };
+        let (status, body) = decide(&running, &agent, judged, None).await;
+        assert_eq!(status, 200, "{gate_name}, the newer review: {body}");
+        let (status, body) = close_with(&running, &project, approval).await;
+        assert_eq!(status, 200, "{gate_name}, decided again: {body}");
+        assert_eq!(project_status(&running, &project).await, "closed");
+    }
 }
 
 /// `approvals.decide` by an account of the kind agent, called on the registry itself.
@@ -2263,6 +2670,7 @@ async fn a_decision_keeps_the_setting_it_relied_on() {
     restore_the_setting(&pg, &seeded, "closure").await;
     let claimed = json!({
         "channel": "web", "agent_role": "release", "agent_setting": {"role": "release"},
+        "review_document": {"id": "claimed"},
     });
     for (approver, kind) in [
         (agent_id, DeciderKind::Agent),
@@ -2293,6 +2701,11 @@ async fn a_decision_keeps_the_setting_it_relied_on() {
         if kind == DeciderKind::Agent {
             assert_eq!(via["agent_role"], "quality", "{via}");
             assert_eq!(via["agent_setting"]["role"], "quality", "{via}");
+            let judged = via["review_document"]["id"].as_str();
+            assert!(
+                judged.is_some_and(|id| id.parse::<Uuid>().is_ok()),
+                "the review on the record: {via}"
+            );
             assert_eq!(
                 via["agent_setting"]["set_by"],
                 seeded.user_id.to_string(),

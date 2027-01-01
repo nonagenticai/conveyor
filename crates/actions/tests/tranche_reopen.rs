@@ -2225,6 +2225,77 @@ async fn a_review_by_an_agent_role_counts_while_its_setting_stands() {
     assert_eq!(tranche_row(&pg, tenant, next).await["state"], "authorised");
 }
 
+/// conveyor#4717: a review that an agent role decided is recorded with the document the agent
+/// judged, as it was then. After a person's decision the action's own rules for the document hold.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_review_by_an_agent_role_is_recorded_with_the_document_it_judged() {
+    for by_an_agent in [true, false] {
+        let (pg, running, seeded, programme, delegation) = review_fixture().await;
+        let tenant = seeded.tenant_id;
+        let genesis = tranche(&pg, tenant, programme, 0, "planned").await;
+        let input = review_input(
+            &pg,
+            &running,
+            &seeded,
+            programme,
+            genesis,
+            &delegation,
+            "continue",
+        )
+        .await;
+        let document = input["document_id"].as_str().expect("the review document");
+        let mut with_another = input.clone();
+        with_another["document_id"] = json!(
+            support::tranche_review_document(&running, "dev:alice", &programme.to_string()).await
+        );
+        if by_an_agent {
+            role_chosen(&pg, &seeded, "tranches.review", "quality").await;
+            sqlx::query("UPDATE document SET created_by = $2 WHERE id = $1::uuid")
+                .bind(document)
+                .bind(review_author(&pg).await)
+                .execute(&pg.super_pool)
+                .await
+                .expect("record the author of the tranche review");
+            register(&pg, support::REVIEWER, "agent").await;
+        }
+        let gate = support::review_gate(&running, "dev:alice", &input).await;
+        if !by_an_agent {
+            let (status, body) = review_under(&running, &with_another, gate).await;
+            assert_eq!(status, 200, "a person's decision: {body}");
+            continue;
+        }
+
+        let refused = |status: u16, body: &Value, what: &str| {
+            assert_eq!(status, 409, "{what}: {body}");
+            assert_eq!(
+                body["type"], "tranche_review_document_changed",
+                "{what}: {body}"
+            );
+        };
+        let (status, body) = review_under(&running, &with_another, gate).await;
+        refused(status, &body, "another document");
+        for (step, what) in [(1, "changed"), (-1, "as it was judged")] {
+            sqlx::query("UPDATE document SET version = version + $2 WHERE id = $1::uuid")
+                .bind(document)
+                .bind(i64::from(step))
+                .execute(&pg.super_pool)
+                .await
+                .expect("store another revision");
+            let (status, body) = review_under(&running, &input, gate).await;
+            if step == 1 {
+                refused(status, &body, what);
+                assert_eq!(reviews(&pg, tenant, genesis).await, Vec::<Value>::new());
+            } else {
+                assert_eq!(status, 200, "{what}: {body}");
+            }
+        }
+        assert_eq!(
+            reviews(&pg, tenant, genesis).await[0]["document_id"],
+            document
+        );
+    }
+}
+
 /// conveyor#4717: authorising a tranche by reopening it stays a person's, also when a policy row
 /// names an agent role for that gate and the stored decision names the same role.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
