@@ -33,8 +33,8 @@
       ]
     }
   ],
-  "recorded_at": "2027-01-01T04:11:31Z",
-  "source_sha": "063f2e315420d76521a1c6d69a0b952ada036955",
+  "recorded_at": "2027-01-01T04:26:33Z",
+  "source_sha": "310512dd66a743953f007d67e379581c88231209",
   "scenario_files": {
     "acceptance/programme/P0.toml": "sha256:f58b6a8a20adc17701075701f416f70821645b81681fa09b97fb5d7722e83345",
     "scripts/programme-record.py": "sha256:14ea97a30cbfe996a6798bab48a0758baf99550c5a1af34a49dedaa6dbdc02b1",

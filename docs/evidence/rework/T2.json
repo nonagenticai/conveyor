@@ -12,10 +12,10 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "baseline 01a2005c-5a4f-7eb5-a004-ccb5545eb6fb approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
+      "detail": "no approved baseline is a frozen snapshot approved by someone other than its taker that freezes a work package and a deliverable",
       "id": "T2-baseline",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T2, std-safe-epic-t2:T2",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T2, project_started_before_prerequisite_done:T2",
       "id": "T2-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T2 (P1), std-safe-epic-t2:T2 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T2 (P1), project_started_before_prerequisite_done:T2 (P1), work_package_dor_unmet:T2 (P1)",
       "id": "T2-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -169,7 +169,7 @@
           "crates/actions/tests/documents_compose_gate.rs::a_declared_generated_draft_cannot_attach_a_card",
           "crates/actions/tests/documents_compose_gate.rs::a_person_authored_output_may_attach"
         ],
-        "output_digest": "sha256:8cc1b46402fbdc21398181e853d1791d0ee6adf264db94430a5cdea12f707e6a",
+        "output_digest": "sha256:28660591be52709d032294f7a82a3b1284a5c29f66d339a80b03e2c9c1a42318",
         "schema": "gate-content/v1",
         "script": "scripts/check-t2-decision-ladder-gate.py",
         "snapshot": {
@@ -177,7 +177,7 @@
           "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {
-          "crates/actions/src/board/projects.rs": "sha256:ba0dfb4773946ed01a6f779967506ba0c2464283a827db0caceb5983820f6001",
+          "crates/actions/src/board/projects.rs": "sha256:c5850ea6db9420fe3e89e546762ef83d17c54b3c151f00d79419a8906bc76063",
           "crates/actions/src/coach.rs": "sha256:b73267cc8457bf35a75b87b27e85760c39e9d4489d6d0d178b40a04c762d1332",
           "crates/actions/src/control/approvals.rs": "sha256:27e573c73af7a9fbd1b045ec230766474196c86ddc948614aab500c8c166690c",
           "crates/actions/src/control/run_create.rs": "sha256:f96e9e0a478d5079e7d66a888453897221a3dbf3fb6b6adbd17f9622fca8a6d8",
@@ -237,7 +237,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t2-decision-ladder-gate: evidence at 1578ecded95cf25d0a1561c01154dd7e45b11d03 covers all 22 named tests\n"
+      "stdout": "t2-decision-ladder-gate: evidence at 310512dd66a743953f007d67e379581c88231209 covers all 22 named tests\n"
     },
     {
       "check": "benefit_baseline",
@@ -251,7 +251,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source d42651b96bd2342223e32f47a276990c491e25c4 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for CLOWN.T2.1, CLOWN.T2.2, RULESP4.1, RULESP4.2, RULESP4.3, T2.1, T2.2, T2.3",
+      "detail": "1 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source 310512dd66a743953f007d67e379581c88231209 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for CLOWN.T2.1, CLOWN.T2.2, RULESP4.1, RULESP4.2, RULESP4.3, T2.1, T2.2, T2.3",
       "id": "T2-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -299,7 +299,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T2-wsjf' did not pass; the gate check 'T2-artefact-standard' did not pass; the gate check 'T2-rework' did not pass",
+      "detail": "the gate check 'T2-baseline' did not pass; the gate check 'T2-wsjf' did not pass; the gate check 'T2-artefact-standard' did not pass; the gate check 'T2-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -307,13 +307,14 @@
     }
   ],
   "failures": [
+    "T2-baseline (P0): no approved baseline is a frozen snapshot approved by someone other than its taker that freezes a work package and a deliverable",
     "T2-wsjf (P0): WBS nodes without WSJF inputs: 01a2b639-81b2-7d63-9e3b-7050aa36170d: every value input is zero, 01a2b639-81d7-7675-971e-76f9d7188309: every value input is zero, 01a2b639-8200-73cf-a261-ff0033d97f2b: every value input is zero, 01a2b639-8222-70c6-a327-e853b4e34f54: every value input is zero, 01a2b639-823c-7d98-b047-984aba8e5658: every value input is zero, 01a2b639-8257-7277-b15f-33e84d64967d: every value input is zero, 01a2b639-8270-7756-847b-9f355dbf449c: every value input is zero, 01a2b639-828a-70b7-909d-ed55ccc8ca39: every value input is zero, 01a2b639-82a3-7fef-9905-92e785101b27: every value input is zero",
-    "T2-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T2, std-safe-epic-t2:T2",
-    "T2-rework (P0): 2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T2 (P1), std-safe-epic-t2:T2 (P1)",
-    "gate (P0): the gate check 'T2-wsjf' did not pass; the gate check 'T2-artefact-standard' did not pass; the gate check 'T2-rework' did not pass"
+    "T2-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T2, project_started_before_prerequisite_done:T2",
+    "T2-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T2 (P1), project_started_before_prerequisite_done:T2 (P1), work_package_dor_unmet:T2 (P1)",
+    "gate (P0): the gate check 'T2-baseline' did not pass; the gate check 'T2-wsjf' did not pass; the gate check 'T2-artefact-standard' did not pass; the gate check 'T2-rework' did not pass"
   ],
   "gate": "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
-  "generated_at": "2026-12-29T17:12:57.586676+00:00",
+  "generated_at": "2027-01-01T04:27:25.871345+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T2.toml",
   "name": "Decision ladder",
@@ -327,4 +328,3 @@
   "verdict": "red",
   "warnings": []
 }
-
