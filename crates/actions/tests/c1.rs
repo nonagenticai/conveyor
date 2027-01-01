@@ -1106,6 +1106,17 @@ async fn digest_now(pg: &support::Pg, anchor: &support::kata::Anchor, version_id
 
 /// Replace the input of one held-out case through its action.
 async fn edit_case(running: &support::Running, token: &str, case_id: Uuid, input: &str) {
+    edit_case_and_answer(running, token, case_id, input, Value::Null).await;
+}
+
+/// Replace the input and the answer key of one case through its action.
+async fn edit_case_and_answer(
+    running: &support::Running,
+    token: &str,
+    case_id: Uuid,
+    input: &str,
+    expected: Value,
+) {
     let (status, body) = running
         .invoke(
             "eval_cases.update",
@@ -1113,6 +1124,7 @@ async fn edit_case(running: &support::Running, token: &str, case_id: Uuid, input
             json!({
                 "id": case_id,
                 "input": input,
+                "expected": expected,
                 "tags": [],
                 "attachments": [],
                 "source": "handwritten",
@@ -1570,14 +1582,23 @@ async fn finished_run(
     let run = &output(&body)["run"];
     assert_eq!(run["status"], "queued", "{variant} is a new run: {body}");
     let run_id = Uuid::parse_str(run["id"].as_str().expect("run id")).expect("run uuid");
+    finish_run(pg, run_id, score, None).await;
+    run_id
+}
+
+/// Grade the cases a run has no result for, all but `without`, and complete the run.
+async fn finish_run(pg: &support::Pg, run_id: Uuid, score: f64, without: Option<Uuid>) {
     sqlx::query(
         "INSERT INTO eval_case_result (tenant_id, eval_run_id, case_id, rep, status, grade, model)
          SELECT r.tenant_id, r.id, c.id, 0, 'ok', jsonb_build_object('pass', $2::float8), 'fixture'
            FROM eval_run r JOIN eval_case c ON c.version_id = r.version_id
-          WHERE r.id = $1",
+          WHERE r.id = $1 AND c.id IS DISTINCT FROM $3
+            AND NOT EXISTS (SELECT 1 FROM eval_case_result d
+                             WHERE d.eval_run_id = r.id AND d.case_id = c.id)",
     )
     .bind(run_id)
     .bind(score)
+    .bind(without)
     .execute(&pg.super_pool)
     .await
     .expect("grade the run");
@@ -1586,7 +1607,78 @@ async fn finished_run(
         .execute(&pg.super_pool)
         .await
         .expect("finish the run");
-    run_id
+}
+
+/// The gates an `eval_not_ready` refusal names, as its sentence lists them.
+fn missing_gates(body: &Value) -> Vec<String> {
+    assert_eq!(body["type"], "eval_not_ready", "{body}");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    let (_, gates) = detail
+        .rsplit_once(": ")
+        .expect("the refusal lists its gates");
+    gates.split(", ").map(str::to_owned).collect()
+}
+
+/// The cases of a version as `(id, input, split)`, in order.
+async fn cases_in(pg: &support::Pg, version_id: Uuid) -> Vec<(Uuid, String, String)> {
+    sqlx::query_as("SELECT id, input, split FROM eval_case WHERE version_id = $1 ORDER BY ordinal")
+        .bind(version_id)
+        .fetch_all(&pg.super_pool)
+        .await
+        .expect("the version's cases")
+}
+
+/// Open a kata on a version and walk it to its proposed change.
+async fn proposed_change(
+    running: &support::Running,
+    anchor: &support::kata::Anchor,
+    version_id: Uuid,
+    signature: &str,
+) -> String {
+    let target = format!("process:{signature}");
+    let kata_id = open_change(running, anchor, version_id, signature, &target, 0.1).await;
+    let candidate = format!("{target}:v2");
+    walk_to_proposed(running, anchor, &kata_id, version_id, &candidate).await;
+    kata_id
+}
+
+/// Close a kata and measure its change in a new one, on a new version of its eval.
+async fn measured_on_a_new_version(
+    pg: &support::Pg,
+    running: &support::Running,
+    anchor: &support::kata::Anchor,
+    eval_id: &str,
+    kata_id: &str,
+    signature: &str,
+) {
+    let (status, closed) = running
+        .invoke(
+            "kata.close",
+            anchor.token,
+            json!({
+                "kata_id": kata_id,
+                "outcome": "inconclusive",
+                "reason": "the instrument lost a case",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{closed}");
+    let version_id = next_version(running, anchor, eval_id).await;
+    sign_off(running, anchor, eval_id).await;
+    draw_split(running, anchor, eval_id).await;
+    let baseline = finished_run(pg, running, anchor, eval_id, "v2", 0.4).await;
+    let candidate = finished_run(pg, running, anchor, eval_id, "v3", 0.9).await;
+    let reopened = proposed_change(running, anchor, version_id, signature).await;
+    let (status, measured) = measure_runs(running, anchor, &reopened, candidate, baseline).await;
+    assert_eq!(status, 200, "{measured}");
+    assert_eq!(
+        output(&measured)["measurement"]["verdict"],
+        "improved",
+        "{measured}"
+    );
 }
 
 async fn measure_runs(
@@ -1612,17 +1704,25 @@ async fn measure_runs(
         .await
 }
 
-/// The refusal names both ways on: unused variant labels, and a new eval version.
+/// The refusal names every way on that the two tests below walk.
 fn names_the_way_out(body: &Value) {
     assert_eq!(body["type"], "instrument_changed", "{body}");
     let detail = body["detail"].as_str().unwrap_or_default();
-    for way in ["variant labels no run has used", "a new eval version"] {
+    for way in [
+        "Restore the edited content",
+        "approve both sign-offs again",
+        "variant labels no run has used",
+        "a used label resumes its old run",
+        "delete the added case",
+        "close this kata and open another on a new eval version",
+    ] {
         assert!(detail.contains(way), "the refusal names {way:?}: {body}");
     }
 }
 
 /// After an edited case the old labels lead back to the old runs, so "run again" alone is no way
-/// out. The refusal names the one that works, and it does: new labels on the edited version.
+/// out. The refusal names the two that work, and they do: the old content back, or new sign-offs
+/// and new labels on the edited version.
 // @verify=T11-RQ09.4
 #[tokio::test]
 async fn an_edited_instrument_is_measured_by_runs_under_new_labels() {
@@ -1634,33 +1734,34 @@ async fn an_edited_instrument_is_measured_by_runs_under_new_labels() {
     let baseline = finished_run(&pg, &running, &anchor, &eval_id, "baseline", 0.4).await;
     let candidate = finished_run(&pg, &running, &anchor, &eval_id, "v1", 0.9).await;
     let measured_digest = digest_now(&pg, &anchor, version_id).await;
-    let kata_id = open_change(
-        &running,
-        &anchor,
-        version_id,
-        "rq09-labels",
-        "process:labels",
-        0.1,
-    )
-    .await;
-    walk_to_proposed(&running, &anchor, &kata_id, version_id, "process:labels:v2").await;
+    let restored = proposed_change(&running, &anchor, version_id, "rq09-restored").await;
+    let kata_id = proposed_change(&running, &anchor, version_id, "rq09-labels").await;
 
-    let case_id: Uuid = sqlx::query_scalar(
-        "SELECT id FROM eval_case WHERE version_id = $1 AND split = 'test' ORDER BY ordinal LIMIT 1",
-    )
-    .bind(version_id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("a held-out case");
-    edit_case(&running, anchor.token, case_id, "a harder question").await;
-    let (status, refused) = measure_runs(&running, &anchor, &kata_id, candidate, baseline).await;
+    let (case_id, question, _) = cases_in(&pg, version_id)
+        .await
+        .into_iter()
+        .find(|(_, _, split)| split == "test")
+        .expect("a held-out case");
+    let answer = json!({"label": "yes"});
+    let harder = "a harder question";
+    edit_case_and_answer(&running, anchor.token, case_id, harder, answer.clone()).await;
+    let (status, refused) = measure_runs(&running, &anchor, &restored, candidate, baseline).await;
     assert_eq!(status, 409, "{refused}");
     names_the_way_out(&refused);
 
-    // The edit voided both sign-offs, and a used label answers with its old run.
+    // The first way: the content is put back, and the old runs count again.
+    edit_case_and_answer(&running, anchor.token, case_id, &question, answer.clone()).await;
+    let (status, measured) = measure_runs(&running, &anchor, &restored, candidate, baseline).await;
+    assert_eq!(status, 200, "{measured}");
+
+    // The second way. The edit voids both sign-offs, and a used label answers with its old run.
+    edit_case_and_answer(&running, anchor.token, case_id, harder, answer).await;
+    let (status, refused) = measure_runs(&running, &anchor, &kata_id, candidate, baseline).await;
+    assert_eq!(status, 409, "{refused}");
+    names_the_way_out(&refused);
     let (status, unsigned) = start_run(&running, &anchor, &eval_id, "v2").await;
     assert_eq!(status, 409, "{unsigned}");
-    assert_eq!(unsigned["type"], "eval_not_ready", "{unsigned}");
+    assert_eq!(missing_gates(&unsigned), ["eval_inputs", "eval_grading"]);
     sign_off(&running, &anchor, &eval_id).await;
     let (status, resumed) = start_run(&running, &anchor, &eval_id, "v1").await;
     assert_eq!(status, 201, "{resumed}");
@@ -1693,93 +1794,184 @@ async fn an_added_or_deleted_case_is_undone_or_needs_a_new_version() {
     let (eval_id, version_id) = signed_instrument(&running, &anchor).await;
     let baseline = finished_run(&pg, &running, &anchor, &eval_id, "baseline", 0.4).await;
     let candidate = finished_run(&pg, &running, &anchor, &eval_id, "v1", 0.9).await;
-    let mut katas = Vec::new();
-    for signature in ["rq09-added", "rq09-deleted"] {
-        let target = format!("process:{signature}");
-        let kata_id = open_change(&running, &anchor, version_id, signature, &target, 0.1).await;
-        walk_to_proposed(
-            &running,
-            &anchor,
-            &kata_id,
-            version_id,
-            &format!("{target}:v2"),
-        )
-        .await;
-        katas.push(kata_id);
-    }
+    let with_added = proposed_change(&running, &anchor, version_id, "rq09-added").await;
+    let with_deleted = proposed_change(&running, &anchor, version_id, "rq09-deleted").await;
 
     let added = add_case(&running, &anchor, version_id, "one more question").await;
-    let (status, refused) = measure_runs(&running, &anchor, &katas[0], candidate, baseline).await;
+    let (status, refused) = measure_runs(&running, &anchor, &with_added, candidate, baseline).await;
     assert_eq!(status, 409, "{refused}");
     names_the_way_out(&refused);
     sign_off(&running, &anchor, &eval_id).await;
     let (status, unsplit) = start_run(&running, &anchor, &eval_id, "v2").await;
     assert_eq!(status, 409, "no new run on this version: {unsplit}");
-    assert_eq!(unsplit["type"], "eval_not_ready", "{unsplit}");
+    assert_eq!(missing_gates(&unsplit), ["split_incomplete"]);
     delete_case(&running, &anchor, version_id, &added).await;
-    let (status, measured) = measure_runs(&running, &anchor, &katas[0], candidate, baseline).await;
+    let (status, measured) =
+        measure_runs(&running, &anchor, &with_added, candidate, baseline).await;
     assert_eq!(status, 200, "{measured}");
 
-    let held_out: Uuid = sqlx::query_scalar(
-        "SELECT id FROM eval_case WHERE version_id = $1 AND split = 'test' ORDER BY ordinal LIMIT 1",
-    )
-    .bind(version_id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("a held-out case");
+    let (held_out, _, _) = cases_in(&pg, version_id)
+        .await
+        .into_iter()
+        .find(|(_, _, split)| split == "test")
+        .expect("a held-out case");
     delete_case(&running, &anchor, version_id, &held_out.to_string()).await;
-    let (status, refused) = measure_runs(&running, &anchor, &katas[1], candidate, baseline).await;
+    let (status, refused) =
+        measure_runs(&running, &anchor, &with_deleted, candidate, baseline).await;
     assert_eq!(status, 409, "{refused}");
     names_the_way_out(&refused);
     sign_off(&running, &anchor, &eval_id).await;
     let (status, stale) = start_run(&running, &anchor, &eval_id, "v2").await;
     assert_eq!(status, 409, "no new run on this version: {stale}");
-    assert_eq!(stale["type"], "eval_not_ready", "{stale}");
+    assert_eq!(missing_gates(&stale), ["split_stale"]);
+    measured_on_a_new_version(
+        &pg,
+        &running,
+        &anchor,
+        &eval_id,
+        &with_deleted,
+        "rq09-deleted",
+    )
+    .await;
+    running.shutdown().await;
+}
 
-    let (status, closed) = running
+/// Deleting the cases from a held-out one to the last and creating them again gives the version
+/// its old digest back, but not the scores of the deleted cases. The locked split refuses it.
+// @verify=T11-RQ09.11
+#[tokio::test]
+async fn a_held_out_case_created_again_does_not_shrink_the_measurement() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    support::kata::reviewer(&pg).await;
+    let running = support::Running::start(&pg).await;
+    let (eval_id, version_id) = signed_instrument(&running, &anchor).await;
+    let baseline = finished_run(&pg, &running, &anchor, &eval_id, "baseline", 0.4).await;
+    let candidate = finished_run(&pg, &running, &anchor, &eval_id, "v1", 0.9).await;
+    let measured_digest = digest_now(&pg, &anchor, version_id).await;
+    let kata_id = proposed_change(&running, &anchor, version_id, "rq09-again").await;
+
+    let cases = cases_in(&pg, version_id).await;
+    let last_held_out = cases
+        .iter()
+        .rposition(|(_, _, split)| split == "test")
+        .expect("a held-out case");
+    for (case_id, _, _) in &cases[last_held_out..] {
+        delete_case(&running, &anchor, version_id, &case_id.to_string()).await;
+    }
+    for (_, question, _) in &cases[last_held_out..] {
+        add_case(&running, &anchor, version_id, question).await;
+    }
+    assert_eq!(digest_now(&pg, &anchor, version_id).await, measured_digest);
+
+    let (status, refused) = measure_runs(&running, &anchor, &kata_id, candidate, baseline).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "instrument_split_changed", "{refused}");
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("Close this kata and open another on a new eval version"),
+        "{refused}"
+    );
+    measured_on_a_new_version(&pg, &running, &anchor, &eval_id, &kata_id, "rq09-again").await;
+    running.shutdown().await;
+}
+
+/// A run started on part of the cases is complete without a score for every held-out case. It is
+/// not measured until its label was started again for the rest.
+// @verify=T11-RQ09.12
+#[tokio::test]
+async fn a_run_without_every_held_out_score_is_not_measured() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    support::kata::reviewer(&pg).await;
+    let running = support::Running::start(&pg).await;
+    let (eval_id, version_id) = signed_instrument(&running, &anchor).await;
+    let baseline = finished_run(&pg, &running, &anchor, &eval_id, "baseline", 0.4).await;
+    let cases = cases_in(&pg, version_id).await;
+    let (left_out, _, _) = cases
+        .iter()
+        .find(|(_, _, split)| split == "test")
+        .expect("a held-out case");
+    let covered: Vec<Uuid> = cases
+        .iter()
+        .map(|(id, _, _)| *id)
+        .filter(|id| id != left_out)
+        .collect();
+    let (status, started) = running
         .invoke(
-            "kata.close",
+            "eval_runs.start",
             anchor.token,
-            json!({
-                "kata_id": katas[1],
-                "outcome": "inconclusive",
-                "reason": "the instrument lost a case",
-            }),
+            json!({"eval_id": eval_id, "variant": "v1", "case_ids": covered}),
             None,
             None,
             None,
         )
         .await;
-    assert_eq!(status, 200, "{closed}");
-    let version_id = next_version(&running, &anchor, &eval_id).await;
-    sign_off(&running, &anchor, &eval_id).await;
-    draw_split(&running, &anchor, &eval_id).await;
-    let baseline = finished_run(&pg, &running, &anchor, &eval_id, "v2", 0.4).await;
-    let candidate = finished_run(&pg, &running, &anchor, &eval_id, "v3", 0.9).await;
-    let reopened = open_change(
-        &running,
-        &anchor,
-        version_id,
-        "rq09-deleted",
-        "process:rq09-deleted",
-        0.1,
-    )
-    .await;
-    walk_to_proposed(
-        &running,
-        &anchor,
-        &reopened,
-        version_id,
-        "process:rq09-deleted:v2",
-    )
-    .await;
-    let (status, measured) = measure_runs(&running, &anchor, &reopened, candidate, baseline).await;
+    assert_eq!(status, 201, "{started}");
+    let run = &output(&started)["run"];
+    let candidate = Uuid::parse_str(run["id"].as_str().expect("run id")).expect("run uuid");
+    finish_run(&pg, candidate, 0.9, Some(*left_out)).await;
+    let kata_id = proposed_change(&running, &anchor, version_id, "rq09-partial").await;
+
+    for (a, b) in [(candidate, baseline), (baseline, candidate)] {
+        let (status, refused) = measure_runs(&running, &anchor, &kata_id, a, b).await;
+        assert_eq!(status, 409, "{refused}");
+        assert_eq!(refused["type"], "held_out_score_missing", "{refused}");
+        let detail = refused["detail"].as_str().unwrap_or_default();
+        for part in [
+            candidate.to_string().as_str(),
+            "1 of the 2 held-out cases",
+            "without `case_ids`",
+        ] {
+            assert!(
+                detail.contains(part),
+                "the refusal names {part:?}: {refused}"
+            );
+        }
+    }
+
+    let (status, resumed) = start_run(&running, &anchor, &eval_id, "v1").await;
+    assert_eq!(status, 201, "{resumed}");
+    assert_eq!(output(&resumed)["run"]["id"], candidate.to_string());
+    assert_eq!(output(&resumed)["skipped_slots"], 3, "{resumed}");
+    finish_run(&pg, candidate, 0.9, None).await;
+    let (status, measured) = measure_runs(&running, &anchor, &kata_id, candidate, baseline).await;
     assert_eq!(status, 200, "{measured}");
-    assert_eq!(
-        output(&measured)["measurement"]["verdict"],
-        "improved",
-        "{measured}"
-    );
+    assert_eq!(output(&measured)["measurement"]["candidate_cases"], 2);
+    running.shutdown().await;
+}
+
+/// Starting a used label again reopens its finished run. Nothing polled that run while it was
+/// finished, and the reaper must not take its old heartbeat for an abandoned run.
+// @verify=T11-RQ09.13
+#[tokio::test]
+async fn a_finished_run_that_is_resumed_has_a_fresh_heartbeat() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    support::kata::reviewer(&pg).await;
+    let running = support::Running::start(&pg).await;
+    let (eval_id, _) = signed_instrument(&running, &anchor).await;
+    let finished = finished_run(&pg, &running, &anchor, &eval_id, "v1", 0.9).await;
+    sqlx::query(
+        "UPDATE eval_run SET last_polled_at = now() - interval '1 hour',
+                             created_at = now() - interval '1 hour' WHERE id = $1",
+    )
+    .bind(finished)
+    .execute(&pg.super_pool)
+    .await
+    .expect("finish the run an hour ago");
+
+    let (status, resumed) = start_run(&running, &anchor, &eval_id, "v1").await;
+    assert_eq!(status, 201, "{resumed}");
+    assert_eq!(output(&resumed)["run"]["id"], finished.to_string());
+    let mut tx = begin_scoped(&pg.owner, anchor.seeded.tenant)
+        .await
+        .expect("scope");
+    let cutoff = chrono::Utc::now() - chrono::Duration::minutes(5);
+    let stale = conveyor_store::eval::stale_runs_tx(&mut tx, anchor.seeded.tenant, cutoff)
+        .await
+        .expect("the reaper's selection");
+    assert!(stale.is_empty(), "the resumed run is not abandoned");
     running.shutdown().await;
 }
 
