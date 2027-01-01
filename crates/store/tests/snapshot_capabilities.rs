@@ -201,16 +201,7 @@ async fn process_rows(f: &Fixture, process: &Process, key: &str, named: &Named) 
     .fetch_one(pool)
     .await
     .expect("insert the run step");
-    let artifact: Uuid = sqlx::query_scalar(
-        "INSERT INTO architecture_artifact
-             (tenant_id, phase_code, plateau, artifact_kind, title, meta)
-         VALUES ($1, 'b', 'hld', 'diagram', 'A process diagram', $2) RETURNING id",
-    )
-    .bind(f.seeded.tenant)
-    .bind(json!({"process_id": process.id, "process_key": key}))
-    .fetch_one(pool)
-    .await
-    .expect("insert the artefact");
+    let artifact = artifact(f, json!({"process_id": process.id, "process_key": key})).await;
     sqlx::query("UPDATE job_binding SET process_id = $1 WHERE id = $2")
         .bind(process.id)
         .bind(named.binding)
@@ -230,6 +221,32 @@ async fn process_rows(f: &Fixture, process: &Process, key: &str, named: &Named) 
         artifact,
         approval: project_approval(f, "processes.publish", json!({"target": process.id})).await,
     }
+}
+
+/// An architecture artefact with this `meta`.
+async fn artifact(f: &Fixture, meta: Value) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO architecture_artifact
+             (tenant_id, phase_code, plateau, artifact_kind, title, meta)
+         VALUES ($1, 'b', 'hld', 'diagram', 'A process diagram', $2) RETURNING id",
+    )
+    .bind(f.seeded.tenant)
+    .bind(meta)
+    .fetch_one(&f.db.super_pool)
+    .await
+    .expect("insert the artefact")
+}
+
+/// A published procedure with this key.
+async fn procedure(f: &Fixture, key: &str) {
+    sqlx::query(
+        "INSERT INTO procedure (tenant_id, key, title, status) VALUES ($1, $2, $2, 'published')",
+    )
+    .bind(f.seeded.tenant)
+    .bind(key)
+    .execute(&f.db.super_pool)
+    .await
+    .expect("insert the procedure");
 }
 
 /// An approval of the seeded project, with one recorded decision.
@@ -856,6 +873,9 @@ async fn the_exported_rows_agree_with_the_process_and_agent_lists() {
     };
     let released = process(&f, "quayside", 1, "published").await;
     let drafted = process(&f, "airship", 1, "draft").await;
+    procedure(&f, "airship").await;
+    process(&f, "balloon", 1, "draft").await;
+    let without_procedure = artifact(&f, json!({"process_key": "balloon"})).await;
     let kept = named_rows(&f, &harbour, "one").await;
     let emptied = named_rows(&f, &preparing, "two").await;
     let kept_rows = process_rows(&f, &released, "quayside", &kept).await;
@@ -970,10 +990,14 @@ async fn the_exported_rows_agree_with_the_process_and_agent_lists() {
         row(artifacts, kept_rows.artifact)["meta"],
         json!({"process_id": released.id, "process_key": "quayside"})
     );
-    // An artefact keeps the key: the procedure of the same name is listed under it.
+    // An artefact keeps the key of a listed procedure, and no other unlisted key.
     assert_eq!(
         row(artifacts, emptied_rows.artifact)["meta"],
         json!({"process_id": null, "process_key": "airship"})
+    );
+    assert_eq!(
+        row(artifacts, without_procedure)["meta"],
+        json!({"process_key": null})
     );
 
     // An approval follows the row it is about, and its decisions follow the approval.
@@ -983,6 +1007,74 @@ async fn the_exported_rows_agree_with_the_process_and_agent_lists() {
     assert!(find(approvals, emptied_rows.approval).is_none());
     let decisions = data.work["approval_decisions"].to_string();
     assert!(decisions.contains(&kept_rows.approval.to_string()));
+}
+
+/// @verify=EXPREL.5
+#[tokio::test]
+async fn the_process_keys_agree_in_every_section() {
+    let f = fixture("exprel-keys").await;
+    let pool = &f.db.super_pool;
+    let harbour = capability(&f, "harbour", "harbour-agent", "active", None).await;
+    process(&f, "quayside", 1, "published").await;
+    process(&f, "quayside", 2, "draft").await;
+    process(&f, "airship", 1, "draft").await;
+    let unit = named_rows(&f, &harbour, "one").await.unit;
+    // The same value in every section: both fields, a listed and an unlisted key, nested or not.
+    let meta = json!({"names": {
+        "process_key": "airship",
+        "child_process_key": "quayside",
+        "calls": [{"process_key": "quayside"}, {"child_process_key": "airship"}],
+        "title": "airship",
+    }});
+    let expected = json!({"names": {
+        "process_key": null,
+        "child_process_key": "quayside",
+        "calls": [{"process_key": "quayside"}, {"child_process_key": null}],
+        "title": "airship",
+    }});
+    sqlx::query("UPDATE project SET meta = meta || $1 WHERE id = $2")
+        .bind(&meta)
+        .bind(f.seeded.project)
+        .execute(pool)
+        .await
+        .expect("name the keys on the project");
+    let cadence: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_cadence (tenant_id, programme_id, kind, period, meta)
+         VALUES ($1, $2, 'demo', 'one', $3) RETURNING id",
+    )
+    .bind(f.seeded.tenant)
+    .bind(f.seeded.programme)
+    .bind(&meta)
+    .fetch_one(pool)
+    .await
+    .expect("insert the cadence");
+    sqlx::query("UPDATE development_closure SET live_check = $1 WHERE development_project_id = $2")
+        .bind(&meta)
+        .bind(unit)
+        .execute(pool)
+        .await
+        .expect("name the keys on the closure");
+    let decision = board_decision(&f, "architecture_board", meta, "Agreed").await;
+    sqlx::query("UPDATE approval SET project_id = $1 WHERE id = $2")
+        .bind(f.seeded.project)
+        .bind(decision)
+        .execute(pool)
+        .await
+        .expect("give the decision a project");
+    let data = export(&f).await;
+
+    let project = row(&data.programme["projects"], f.seeded.project);
+    assert_eq!(project["meta"]["names"], expected["names"]);
+    assert_eq!(row(&data.msp["cadences"], cadence)["meta"], expected);
+    let unit = row(&data.delivery["units"], unit);
+    assert_eq!(unit["closure"]["live_check"], expected);
+    // One approval reads the same in both lists that carry it.
+    for list in [
+        &data.work["approvals"],
+        &data.architecture["board_decisions"],
+    ] {
+        assert_eq!(row(list, decision)["meta"], expected);
+    }
 }
 
 /// An active architecture board.
@@ -1049,6 +1141,8 @@ async fn the_board_decisions_agree_with_the_lists() {
     let published = capability(&f, "harbour", "harbour-agent", "active", None).await;
     let preparing = capability(&f, "zeppelin", "zeppelin-agent", "draft", None).await;
     let drafted = process(&f, "airship", 1, "draft").await;
+    process(&f, "quayside", 1, "published").await;
+    process(&f, "quayside", 2, "draft").await;
     let body = board(&f).await;
     let shape = |capability: &Capability| {
         json!({
@@ -1063,7 +1157,7 @@ async fn the_board_decisions_agree_with_the_lists() {
     let gate = "architecture_board";
     let note = "Agreed on harbour";
     let kept = board_decision(&f, gate, target(&published, published.id.to_string()), note).await;
-    let kept_all = [
+    let mut kept_all = vec![
         kept,
         board_decision(&f, "board", target(&published, "harbour".to_owned()), note).await,
         board_decision(&f, gate, shape(&published), note).await,
@@ -1074,7 +1168,23 @@ async fn the_board_decisions_agree_with_the_lists() {
         )
         .await,
         board_decides(&f, body, Value::Null).await,
+        board_decides(
+            &f,
+            body,
+            json!({"process": "quayside", "agent": "agent:harbour-agent"}),
+        )
+        .await,
     ];
+    // A process key stays while one version is listed under it.
+    for listed in [
+        "quayside",
+        "process:quayside",
+        "harbour-agent",
+        "agent:harbour-agent",
+    ] {
+        let meta = target(&published, listed.to_owned());
+        kept_all.push(board_decision(&f, gate, meta, note).await);
+    }
 
     let note = "Agreed on zeppelin";
     for (gate, meta) in [
@@ -1090,6 +1200,13 @@ async fn the_board_decisions_agree_with_the_lists() {
             target(&preparing, "capability:zeppelin".to_owned()),
         ),
         (gate, shape(&preparing)),
+        (gate, target(&preparing, "airship".to_owned())),
+        ("board", target(&preparing, "process:airship".to_owned())),
+        (gate, target(&preparing, "zeppelin-agent".to_owned())),
+        (
+            "design_board",
+            target(&preparing, "agent:zeppelin-agent".to_owned()),
+        ),
     ] {
         board_decision(&f, gate, meta, note).await;
     }
@@ -1100,13 +1217,21 @@ async fn the_board_decisions_agree_with_the_lists() {
         json!({"minute": format!("The board read {} in full.", preparing.id)}),
         json!([{"process": drafted.id}]),
         json!("zeppelin"),
+        json!({"process": "airship"}),
+        json!(["process:airship"]),
+        json!({"agent": "zeppelin-agent"}),
+        json!(["agent:zeppelin-agent"]),
     ] {
         board_decides(&f, body, evidence).await;
     }
-    // The same rule holds for an approval and for a demo credit.
-    let cited = project_approval(&f, "projects.close", json!({"evidence": ["zeppelin"]})).await;
-    let credit = project_approval(&f, "cadences.demo", json!({"evidence": ["zeppelin"]})).await;
-    let kept_credit = project_approval(&f, "cadences.demo", json!({"evidence": ["harbour"]})).await;
+    // The same rule holds for the evidence of a demo credit.
+    let mut credits_left_out = Vec::new();
+    for name in ["zeppelin", "process:airship", "zeppelin-agent"] {
+        let meta = json!({"evidence": [name]});
+        credits_left_out.push(project_approval(&f, "cadences.demo", meta).await);
+    }
+    let meta = json!({"evidence": ["harbour", "process:quayside", "harbour-agent"]});
+    let kept_credit = project_approval(&f, "cadences.demo", meta).await;
     let data = export(&f).await;
 
     // The whole list is compared: a row that stayed with an emptied id would not be found by id.
@@ -1128,7 +1253,71 @@ async fn the_board_decisions_agree_with_the_lists() {
     row(credits, kept_credit);
     row(&data.work["approvals"], kept_credit);
     let text = format!("{data:?}");
-    for id in [cited, credit] {
+    for id in credits_left_out {
+        assert!(!text.contains(&id.to_string()), "the export names {id}");
+    }
+}
+
+/// @verify=EXPREL.6
+#[tokio::test]
+async fn an_ordinary_approval_stays_with_its_evidence() {
+    let f = fixture("exprel-ordinary").await;
+    let preparing = capability(&f, "content", "content-agent", "draft", None).await;
+    let drafted = process(&f, "airship", 1, "draft").await;
+    let meta = json!({
+        "target": "content",
+        "evidence": [
+            {"kind": "content"},
+            "content",
+            "process:airship",
+            {"agent": "content-agent"},
+            {"capability_id": preparing.id, "process_id": drafted.id},
+            preparing.id,
+            format!("capability:{}", preparing.id),
+        ],
+    });
+    let stays = project_approval(&f, "projects.close", meta).await;
+    let by_key = json!({"target": "process:airship"});
+    let stays_by_key = project_approval(&f, "projects.close", by_key.clone()).await;
+    // The target rule is the same as before: an id at any gate, a code at a capability gate.
+    let by_id = project_approval(&f, "projects.close", json!({"target": preparing.id})).await;
+    let by_code = project_approval(&f, "capabilities.publish", json!({"target": "content"})).await;
+    let data = export(&f).await;
+
+    let approvals = &data.work["approvals"];
+    assert_eq!(
+        row(approvals, stays)["meta"],
+        json!({
+            "target": "content",
+            "evidence": [
+                {"kind": "content"},
+                "content",
+                "process:airship",
+                {"agent": "content-agent"},
+                {"capability_id": null, "process_id": null},
+            ],
+        })
+    );
+    assert_eq!(row(approvals, stays_by_key)["meta"], by_key);
+    assert!(find(approvals, by_id).is_none());
+    assert!(find(approvals, by_code).is_none());
+    let votes = &data.work["approval_decisions"];
+    let voted: HashSet<&str> = votes
+        .as_array()
+        .expect("the votes")
+        .iter()
+        .filter_map(|vote| vote["approval_id"].as_str())
+        .collect();
+    for (approval, has_vote) in [
+        (stays, true),
+        (stays_by_key, true),
+        (by_id, false),
+        (by_code, false),
+    ] {
+        assert_eq!(voted.contains(&*approval.to_string()), has_vote);
+    }
+    let text = format!("{data:?}");
+    for id in [preparing.id, drafted.id] {
         assert!(!text.contains(&id.to_string()), "the export names {id}");
     }
 }
@@ -1139,11 +1328,17 @@ async fn a_similar_code_stays() {
     let f = fixture("exprel-similar").await;
     capability(&f, "zeppelin", "zeppelin-agent", "draft", None).await;
     let similar = capability(&f, "zeppelin-dock", "dock-agent", "active", None).await;
+    process(&f, "airship", 1, "draft").await;
     let body = board(&f).await;
     let evidence = json!({
         "capability": similar.code,
-        "refs": ["capability:zeppelin-dock", "zeppelin_dock"],
-        "minute": "The zeppelin dock opens in May.",
+        "refs": [
+            "capability:zeppelin-dock",
+            "zeppelin_dock",
+            "process:airship-two",
+            "agent:zeppelin-agent-two",
+        ],
+        "minute": "The zeppelin dock opens for the airship in May.",
     });
     let decided = board_decides(&f, body, evidence.clone()).await;
     let target = json!({"target": "zeppelin-dock"});

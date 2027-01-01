@@ -23,6 +23,9 @@ const UUID_LEN: usize = 36;
 /// The gates whose approvals are board decisions; `snapshot_tx` selects by the same names.
 const BOARD_GATES: [&str; 3] = ["architecture_board", "design_board", "board"];
 
+/// The gate of a demo credit; the `demo_credits` rows are rendered from its approvals.
+const DEMO_GATE: &str = "cadences.demo";
+
 /// The fields that name a process by its key.
 const PROCESS_KEY_FIELDS: [&str; 2] = ["process_key", "child_process_key"];
 
@@ -36,6 +39,8 @@ struct Unlisted {
     codes: HashSet<String>,
     /// Process keys of which no version is listed.
     process_keys: HashSet<String>,
+    /// Agent keys.
+    agent_keys: HashSet<String>,
     /// The names those agents act under: a reviewer, an owner, an assignee.
     names: HashSet<String>,
 }
@@ -104,7 +109,8 @@ async fn read_tx(conn: &mut PgConnection, tenant: TenantId) -> Result<Unlisted, 
     for (id, key, principal, display_name) in agents {
         unlisted.ids.insert(id);
         unlisted.ids.extend(principal);
-        unlisted.names.insert(key);
+        unlisted.names.insert(key.clone());
+        unlisted.agent_keys.insert(key);
         unlisted.names.extend(display_name);
     }
     for (id, key, key_is_listed) in processes {
@@ -156,51 +162,55 @@ impl Unlisted {
         for row in rows_mut(&mut data.organisation, "jobs") {
             self.drop_codes(row);
         }
-        // An artefact's `process_key` is kept: the procedure of the same name is listed under it.
-        for section in [&mut data.config, &mut data.work] {
-            self.empty_process_keys(section);
-        }
-
-        for section in [
-            &mut data.programme,
-            &mut data.organisation,
-            &mut data.config,
-            &mut data.work,
-            &mut data.msp,
-            &mut data.artefacts,
-            &mut data.architecture,
-            &mut data.compliance,
-            &mut data.ops,
-            &mut data.measure,
-            &mut data.delivery,
-            &mut data.proofs,
-            &mut data.programme_health,
-            &mut data.secrets,
-        ] {
+        self.empty_all_process_keys(data);
+        for section in sections_mut(data) {
             self.empty_names(section);
         }
     }
 
+    /// Empty the process keys of every section. An artefact's `meta.process_key` also names the
+    /// procedure of that key, so it is kept while the export lists such a procedure.
+    fn empty_all_process_keys(&self, data: &mut SnapshotData) {
+        let procedures: HashSet<String> = data.config["procedures"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|row| row["key"].as_str().map(str::to_owned))
+            .collect();
+        let kept: Vec<Option<String>> = rows_mut(&mut data.architecture, "artifacts")
+            .map(|row| row["meta"]["process_key"].as_str().map(str::to_owned))
+            .map(|key| key.filter(|key| procedures.contains(key)))
+            .collect();
+        for section in sections_mut(data) {
+            self.empty_process_keys(section);
+        }
+        for (row, key) in rows_mut(&mut data.architecture, "artifacts").zip(kept) {
+            if let Some(key) = key {
+                row["meta"]["process_key"] = Value::String(key);
+            }
+        }
+    }
+
     /// Whether an approval is about a row the lists do not carry. Its `meta` names the row as the
-    /// `target` of a gate, or as the `subject_id` and the `evidence` of a board decision.
+    /// `target` of a gate or as the `subject_id` of a board decision. A board decision names it by
+    /// code or key as well, and a board decision or a demo credit also through its `evidence`.
     fn is_subject_of(&self, approval: &Value) -> bool {
         let meta = &approval["meta"];
         let target = &meta["target"];
-        // Only these gates name a capability by its code.
-        let names_by_code = approval["gate"]
-            .as_str()
-            .is_some_and(|gate| gate.starts_with("capabilities.") || BOARD_GATES.contains(&gate));
+        let gate = approval["gate"].as_str().unwrap_or_default();
+        let is_board = BOARD_GATES.contains(&gate);
         self.has_id(target)
             || self.has_id(&meta["subject_id"])
-            || (names_by_code && self.has_code_reference(target))
-            || self.is_named_in(&meta["evidence"])
+            || (gate.starts_with("capabilities.") && self.has_code_reference(target))
+            || (is_board && self.has_reference(target))
+            || ((is_board || gate == DEMO_GATE) && self.is_named_in(&meta["evidence"]))
     }
 
-    /// Whether evidence names an unlisted row: an id anywhere in a text, or a code as a whole
-    /// value. A code is often a plain word, so a word inside a sentence is not a reference.
+    /// Whether evidence names an unlisted row: an id anywhere in a text, or a code or key
+    /// as a whole value. Either is often a plain word, so a word inside a sentence is no reference.
     fn is_named_in(&self, evidence: &Value) -> bool {
         match evidence {
-            Value::String(text) => self.contains_id(text) || self.has_code_reference(evidence),
+            Value::String(text) => self.contains_id(text) || self.has_reference(evidence),
             Value::Array(items) => items.iter().any(|item| self.is_named_in(item)),
             Value::Object(fields) => fields
                 .iter()
@@ -230,14 +240,14 @@ impl Unlisted {
 
     /// Whether a value is an unlisted code, written `<code>` or `capability:<code>`.
     fn has_code_reference(&self, value: &Value) -> bool {
-        value.as_str().is_some_and(|text| {
-            let text = text.trim();
-            let code = ["capability:", "capability/"]
-                .iter()
-                .find_map(|prefix| text.strip_prefix(prefix))
-                .unwrap_or(text);
-            self.codes.contains(code)
-        })
+        is_reference(value, "capability", &self.codes)
+    }
+
+    /// Whether a value is an unlisted code, process key or agent key, bare or behind its kind.
+    fn has_reference(&self, value: &Value) -> bool {
+        self.has_code_reference(value)
+            || is_reference(value, "process", &self.process_keys)
+            || is_reference(value, "agent", &self.agent_keys)
     }
 
     fn drop_codes(&self, row: &mut Value) {
@@ -299,6 +309,38 @@ impl Unlisted {
             }
         }
     }
+}
+
+/// Whether a whole value is one of `names`, written `<name>`, `<kind>:<name>` or `<kind>/<name>`.
+fn is_reference(value: &Value, kind: &str, names: &HashSet<String>) -> bool {
+    value.as_str().is_some_and(|text| {
+        let text = text.trim();
+        let name = text
+            .strip_prefix(kind)
+            .and_then(|rest| rest.strip_prefix([':', '/']))
+            .unwrap_or(text);
+        names.contains(name)
+    })
+}
+
+/// Every section of the export.
+fn sections_mut(data: &mut SnapshotData) -> [&mut Value; 14] {
+    [
+        &mut data.programme,
+        &mut data.organisation,
+        &mut data.config,
+        &mut data.work,
+        &mut data.msp,
+        &mut data.artefacts,
+        &mut data.architecture,
+        &mut data.compliance,
+        &mut data.ops,
+        &mut data.measure,
+        &mut data.delivery,
+        &mut data.proofs,
+        &mut data.programme_health,
+        &mut data.secrets,
+    ]
 }
 
 fn rows_mut<'a>(section: &'a mut Value, list: &str) -> impl Iterator<Item = &'a mut Value> {
