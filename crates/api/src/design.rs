@@ -30,7 +30,7 @@
 //! outputs index are one built view, refreshed by one task per process (`design/refresh.rs`); a
 //! request never builds. An output page is rendered from that view and its own body, and is a 404
 //! before the view is asked for when its row is not public (#4715). Every request asks the
-//! database whether a published document, attachment, project or card in the view was
+//! database whether a published document, attachment, project, card or capability in the view was
 //! withdrawn. If so the whole view is dropped, because one row can stand in several sections of
 //! one file. Every other row follows with the next build. Until a new build has succeeded, and
 //! when a view cannot be checked, the answer is a `503`; an output page then asks again by itself.

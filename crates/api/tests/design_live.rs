@@ -941,8 +941,8 @@ async fn an_unpublished_document_leaves_every_public_file() {
     }
 }
 
-/// @verify=DFRESH.6 @verify=DVIEW.8 — a fresh view has nothing withdrawn, whatever kind of row it shows, and
-/// each way a row stops being public is counted.
+/// @verify=DFRESH.6 @verify=DVIEW.8 — a fresh view of 2,700 published documents has nothing
+/// withdrawn, whatever kind of row it shows, and each way a row stops being public is counted.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
     use conveyor_store::public_rows::{PublicRows, withdrawn_tx};
@@ -1044,6 +1044,59 @@ async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
     document(None, None).await;
     document(Some(alone), None).await;
     document(Some(test_row), None).await;
+    let capability = async |status: &str| -> Uuid {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO capability (tenant_id, code, label, status)
+             VALUES ($1, 'made-up-' || $2::text, 'made up', $2::text) RETURNING id",
+        )
+        .bind(owner)
+        .bind(status)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("capability");
+        id
+    };
+    let listed = capability("active").await;
+    let retired = capability("retired").await;
+    let draft = capability("draft").await;
+
+    // The size of a large tenant: every kind of project, and an own publication instant per row.
+    for (rows, insert) in [
+        (
+            2_696,
+            "INSERT INTO document (tenant_id, project_id, kind, title, status, body, publishable,
+                                   published_at)
+             SELECT $1::uuid, ($2::uuid[])[1 + n % 4], 'document', 'd', 'active', 'text', true,
+                    now() - n * interval '61.000007 seconds'
+               FROM generate_series(1, 2696) AS n",
+        ),
+        (
+            300,
+            "INSERT INTO document (tenant_id, project_id, parent_document_id, kind, title, status,
+                                   object_key)
+             SELECT $1::uuid, project_id, id, 'attachment', 'a', 'active', 'attachments/a'
+               FROM document
+              WHERE tenant_id = $1 AND project_id = ($2::uuid[])[1]
+                AND parent_document_id IS NULL
+              ORDER BY published_at LIMIT 300",
+        ),
+        (
+            1_000,
+            "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
+             SELECT $1::uuid, c.board_id, c.list_id, c.card_type_id, 'c', 1 + n
+               FROM card c JOIN board b ON b.id = c.board_id
+              CROSS JOIN generate_series(1, 500) AS n
+              WHERE c.tenant_id = $1 AND b.project_id = ANY($2::uuid[]) AND c.position = 0",
+        ),
+    ] {
+        let added = sqlx::query(insert)
+            .bind(owner)
+            .bind(vec![Some(bound), Some(alone), Some(test_row), None])
+            .execute(&pg.super_pool)
+            .await
+            .expect(insert);
+        assert_eq!(added.rows_affected(), rows, "{insert}");
+    }
 
     let pool = conveyor_store::connect(&pg.runtime_url)
         .await
@@ -1062,13 +1115,28 @@ async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
     )
     .await
     .expect("the view");
-    let rows: PublicRows = view.shown;
-    assert_eq!(rows.documents.len(), 4, "{rows:?}");
-    assert_eq!(rows.attachments, [attachment]);
-    assert_eq!(rows.projects.len(), 2, "{rows:?}");
-    assert_eq!(rows.programme_projects.len(), 2, "{rows:?}");
-    assert_eq!(rows.cards.len(), 4, "{rows:?}");
-    assert!(cards.iter().all(|id| rows.cards.contains(id)), "{rows:?}");
+    let rows: PublicRows = view.shown.clone();
+    assert_eq!(rows.documents.len(), 2_700);
+    assert_eq!(rows.attachments.len(), 301);
+    assert!(rows.attachments.contains(&attachment));
+    assert_eq!(rows.projects.len(), 2, "{:?}", rows.projects);
+    assert_eq!(rows.programme_projects.len(), 2);
+    assert_eq!(rows.cards.len(), 1_004);
+    assert!(cards.iter().all(|id| rows.cards.contains(id)));
+    assert!(
+        [listed, retired]
+            .iter()
+            .all(|id| rows.capabilities.contains(id))
+    );
+    assert!(!rows.capabilities.contains(&draft));
+    // As the server reads it: the same role, and the time limit of one check.
+    let limit = std::time::Duration::from_secs(8);
+    let mut tx = conveyor_store::begin_scoped_read_only_for(&pool, tenant, limit)
+        .await
+        .expect("begin");
+    let fresh = withdrawn_tx(&mut tx, tenant, &rows).await;
+    assert_eq!(fresh.expect("within the limit"), 0, "a fresh view");
+    tx.rollback().await.expect("rollback");
 
     // Each change runs in a transaction that is rolled back, so every case starts from the view.
     let withdrawn = async |change: &'static str, id: Uuid| -> i64 {
@@ -1088,6 +1156,10 @@ async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
     for (edit, id) in [
         ("UPDATE document SET title = 'renamed' WHERE id = $1", shown),
         ("UPDATE card SET name = 'renamed' WHERE id = $1", cards[0]),
+        (
+            "UPDATE capability SET status = 'retired' WHERE id = $1",
+            listed,
+        ),
     ] {
         assert_eq!(withdrawn(edit, id).await, 0, "{edit}");
     }
@@ -1119,9 +1191,27 @@ async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
             bound,
         ),
         ("DELETE FROM card WHERE id = $1", cards[0]),
+        (
+            "UPDATE capability SET status = 'draft' WHERE id = $1",
+            listed,
+        ),
     ] {
         assert!(withdrawn(change, id).await > 0, "{change}");
     }
+
+    // A page whose body is withdrawn after the check is no page.
+    let page = async || {
+        conveyor_pack::live::site_view_page(&pool, &view, shown)
+            .await
+            .expect("the page read")
+    };
+    assert!(page().await.is_some());
+    sqlx::query("UPDATE document SET published_at = NULL WHERE id = $1")
+        .bind(shown)
+        .execute(&pg.super_pool)
+        .await
+        .expect("withdraw");
+    assert!(page().await.is_none());
 }
 
 /// @verify=DVIEW.15 — publishing a published row keeps its instant, so it is no withdrawal; a

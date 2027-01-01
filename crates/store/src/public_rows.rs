@@ -7,7 +7,8 @@
 //! The predicates follow the ones the view is built with (`crate::snapshot::snapshot_tx` and the
 //! outputs index): a published, active document inside the portfolio; an active attachment of a
 //! published parent; a project bound to a programme or in flight, and not marked as a test row; a
-//! card on a board of a shown project. A row that merely changed is not withdrawn: the next
+//! card on a board of a shown project; a published or retired capability
+//! (`crate::published_capability`). A row that merely changed is not withdrawn: the next
 //! rebuild shows the change. That includes one case the view's own rule would leave out, a
 //! project outside a programme that lost its last board.
 
@@ -32,6 +33,8 @@ pub struct PublicRows {
     pub programme_projects: Vec<Uuid>,
     /// Every shown card.
     pub cards: Vec<Uuid>,
+    /// Every listed capability. The names the other rows give it leave with the whole view.
+    pub capabilities: Vec<Uuid>,
 }
 
 /// `event.seq` is taken when the event is written and visible when its transaction commits, so a
@@ -97,7 +100,12 @@ pub async fn withdrawn_tx(
                    SELECT 1 FROM card c
                      JOIN board b ON b.id = c.board_id AND b.tenant_id = c.tenant_id
                     WHERE c.tenant_id = $1 AND c.id = shown.id
-                      AND b.project_id = ANY($5::uuid[])))",
+                      AND b.project_id = ANY($5::uuid[])))
+         + (SELECT count(*) FROM unnest($8::uuid[]) AS shown(id)
+             WHERE NOT EXISTS (
+                   SELECT 1 FROM capability c
+                    WHERE c.tenant_id = $1 AND c.id = shown.id
+                      AND c.status IN ('active', 'retired')))",
     )
     .bind(tenant.as_uuid())
     .bind(documents)
@@ -106,6 +114,7 @@ pub async fn withdrawn_tx(
     .bind(&shown.projects)
     .bind(&shown.programme_projects)
     .bind(&shown.cards)
+    .bind(&shown.capabilities)
     .fetch_one(&mut *conn)
     .await
 }

@@ -240,6 +240,9 @@ fn shown_rows(
             .collect(),
         programme_projects: projects.iter().map(|project| project.id).collect(),
         cards: rows(&data.work, "cards").map(|(id, _)| id).collect(),
+        capabilities: rows(&data.config, "capabilities")
+            .map(|(id, _)| id)
+            .collect(),
     }
 }
 
@@ -249,7 +252,7 @@ fn shown_rows(
 /// requested document's body ([`store::document::get_published_output_body_tx`], one unique-key
 /// lookup) and renders that one page with the same renderer as the CLI pack, so the bytes are
 /// identical. `Ok(None)` when `id` is not a published output this view serves (absent, private,
-/// or outside the programme).
+/// or outside the programme), or when its body was withdrawn after the view was checked.
 pub async fn site_view_page(
     pool: &PgPool,
     view: &SiteView,
@@ -263,6 +266,10 @@ pub async fn site_view_page(
         .await
         .map_err(PublishOutputsError::from)?;
     tx.rollback().await?;
+    // Only a byte-backed output has no body of its own.
+    if body.is_none() && record.object_key.is_none() {
+        return Ok(None);
+    }
     let mut record = record.clone();
     record.body = body.map(|body| redact_text(&body));
     Ok(render_output_page(
