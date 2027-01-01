@@ -707,11 +707,11 @@ fn an_attempt_only_read_when_every_call_is_known_to_read() {
         &listed("cards.get"),
         &[direct("cards.get")]
     ));
-    assert!(attempt_only_read(&quiet, &[read.clone()]));
+    assert!(attempt_only_read(&quiet, std::slice::from_ref(&read)));
     // The output carries the name the model was given for the same call.
     assert!(attempt_only_read(
         &listed("coding_workspaces_read"),
-        &[read.clone()]
+        std::slice::from_ref(&read)
     ));
     // A refused call changed nothing.
     assert!(attempt_only_read(
