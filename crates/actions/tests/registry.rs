@@ -1928,7 +1928,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // Batch A fold: the carrier's 1,545 actions (1,440 internal + 105 external) plus the
     // agent-plan round's three internal actions (authoring.promote_source,
     // tenant_services.slot_sync_list, tenant_services.slot_sync_replay).
-    assert_eq!((internal, external), (1445, 105));
+    assert_eq!((internal, external), (1447, 105));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

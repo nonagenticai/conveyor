@@ -1170,7 +1170,6 @@ async fn dispatch_group_5(
     kind: &str,
     payload: &serde_json::Value,
 ) -> Result<(), JobFailure> {
-    let db = |error: sqlx::Error| JobFailure::retryable(format!("database: {error}"));
     match kind {
         // The purge half of `documents.delete`: the action writes the tombstone and enqueues this; the job
         // removes the object and clears the pointer. Split this way, a bucket outage cannot make a delete

@@ -115,12 +115,20 @@ impl Keyring {
 }
 
 /// The keys of this process, read from the environment once.
+static KEYRING: OnceLock<Option<Keyring>> = OnceLock::new();
+
 pub fn keyring() -> Result<&'static Keyring, KeyUnavailable> {
-    static KEYRING: OnceLock<Option<Keyring>> = OnceLock::new();
     KEYRING
         .get_or_init(|| Keyring::parse(std::env::var(FINGERPRINT_KEY_ENV).ok().as_deref()).ok())
         .as_ref()
         .ok_or(KeyUnavailable)
+}
+
+/// Reset the cached keyring so a test can change the environment mid-process. Compiled only in
+/// debug (test) builds; the release binary has no way to change the key after it first reads it.
+#[cfg(debug_assertions)]
+pub fn reset_keyring_for_tests() {
+    KEYRING.take();
 }
 
 /// An address as the whole service compares it: trimmed and in lower case.

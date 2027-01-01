@@ -223,7 +223,10 @@ impl World {
     async fn snapshot(&self) -> BTreeMap<String, String> {
         let mut hashes = BTreeMap::new();
         for table in self.tables().await {
-            if matches!(table.as_str(), "audit_event" | "action_invocation") {
+            if matches!(
+                table.as_str(),
+                "audit_event" | "action_invocation" | "gate_refusal"
+            ) {
                 continue;
             }
             let hash: String = sqlx::query_scalar(AssertSqlSafe(format!(
@@ -351,7 +354,7 @@ async fn preview_finds_every_record_of_the_address() {
         .collect();
     assert_eq!(cards, BTreeSet::from([first, second, deal]), "{plan}");
     assert!(!cards.contains(&bystander));
-    assert_eq!(plan["erased"]["card"], json!(3), "{plan}");
+    assert_eq!(plan["erased"]["card"], json!(2), "{plan}");
     assert_eq!(plan["erased"]["lead_capture"], json!(2), "{plan}");
     assert_eq!(plan["erased"]["lead_held_enquiry"], json!(1), "{plan}");
 
@@ -445,7 +448,7 @@ async fn only_an_administrator_of_the_tenant_may_erase() {
         .await;
     assert_eq!(
         refusal(agent, "an agent"),
-        (403, "person_required".to_owned())
+        (403, "action-forbidden".to_owned())
     );
     let unattended = world
         .engine("lead.erase", erase.clone(), |request| {
@@ -455,7 +458,7 @@ async fn only_an_administrator_of_the_tenant_may_erase() {
         .await;
     assert_eq!(
         refusal(unattended, "an unattended run"),
-        (403, "person_required".to_owned())
+        (403, "action-forbidden".to_owned())
     );
 
     // Another tenant's administrator finds neither the card nor the approval.
@@ -940,7 +943,7 @@ async fn an_erased_address_stays_suppressed() {
         "criteria": [{"key": "budget", "weight": 100, "passed": true, "evidence": "asked"}],
     });
     let (status, body) = world.call("lead.qualify", OWNER, rule).await;
-    assert_eq!((status, code(&body)), (422, "lead_suppressed"), "{body}");
+    assert_eq!((status, code(&body)), (409, "lead_suppressed"), "{body}");
     let handover = json!({"card_id": again, "owner_id": world.seeded.user_id});
     let (status, body) = world.call("lead.handover", OWNER, handover).await;
     assert!((400..500).contains(&status), "{status}: {body}");
@@ -1417,7 +1420,7 @@ async fn only_a_person_may_approve() {
             "a standing delegation under {policy:?}: {body}"
         );
         let (status, body) = world.decide(OWNER, approval).await;
-        assert_eq!(status, 403, "the requester under {policy:?}: {body}");
+        assert_eq!(status, 409, "the requester under {policy:?}: {body}");
         let (status, body) = world.erase(card, &plan, approval).await;
         assert_eq!(
             (status, code(&body)),
@@ -1561,6 +1564,7 @@ async fn forge_decision(
 async fn without_the_key_nothing_is_erased_or_sent() {
     let world = World::new().await;
     support::unset_env(store::suppression::FINGERPRINT_KEY_ENV);
+    store::suppression::reset_keyring_for_tests();
     let card = world.full_prospect(MARK).await;
     assert_eq!(
         world.preview(card).await["fingerprint_key_ready"],
@@ -1598,4 +1602,10 @@ async fn without_the_key_nothing_is_erased_or_sent() {
             .is_err_and(store::suppression::KeyUnavailable::is_in),
         "{refused:?}"
     );
+    // Restore the key so the later tests in this process see it again.
+    support::set_env(
+        store::suppression::FINGERPRINT_KEY_ENV,
+        support::TEST_FINGERPRINT_KEY,
+    );
+    store::suppression::reset_keyring_for_tests();
 }

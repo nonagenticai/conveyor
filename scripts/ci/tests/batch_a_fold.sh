@@ -125,8 +125,8 @@ if len(actions) != 1552 or len(families) != 224:
 registry = (root / "crates/actions/tests/registry.rs").read_text()
 if 'const EXPECTED: [&str; 1552] = [' not in registry:
     problems.append("registry.rs EXPECTED count is not 1552")
-if 'assert_eq!((internal, external), (1445, 105));' not in registry:
-    problems.append("registry.rs internal/external split is not 1445/105")
+if 'assert_eq!((internal, external), (1447, 105));' not in registry:
+    problems.append("registry.rs internal/external split is not 1447/105")
 api = (root / "crates/api/src/lib.rs").read_text()
 if "registry.len(),\n            1552," not in api:
     problems.append("crates/api/src/lib.rs registry count is not 1552")

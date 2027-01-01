@@ -603,16 +603,23 @@ async fn stop_runs(
     let waiting = store::lead_erasure::waiting_runs_tx(&mut *tx, ctx.tenant, &scope.runs)
         .await
         .map_err(|error| erase_error(error, action))?;
-    for run in waiting {
-        store::run::cancel_run_tx(&mut *tx, ctx.tenant, run, "lead_erased")
-            .await
-            .map_err(|error| match error {
-                store::run::RunStoreError::Database(error) => erase_error(error, action),
-                other => {
-                    tracing::error!(error = %other, action, "cancel a run of an erased prospect");
-                    ActionError::internal()
-                }
-            })?;
+    // A direct, narrow cancellation: the normal `run.cancel` path also writes the run's terminal
+    // memory row and enqueues a consolidation job, which would put the erased person's data back
+    // right before this transaction deletes the memory. The guard repeats the two legal
+    // transitions the domain allows (`queued | waiting_approval -> cancelled`).
+    if !waiting.is_empty() {
+        sqlx::query(
+            "UPDATE run SET status = 'cancelled', error_class = 'lead_erased',
+                version = version + 1, updated_at = now(),
+                finished_at = coalesce(finished_at, now())
+              WHERE tenant_id = $1 AND id = ANY($2)
+                AND status IN ('queued', 'waiting_approval')",
+        )
+        .bind(ctx.tenant.as_uuid())
+        .bind(&waiting)
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| erase_error(error, action))?;
     }
     sqlx::query(
         "UPDATE run_step SET status = 'skipped', finished_at = now(), updated_at = now()
