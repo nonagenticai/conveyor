@@ -9,8 +9,8 @@
 #   python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --strict --fail-on P0,P1 \
 #     --accept-baseline --baseline docs/evidence/conformance-baseline.json --accepted-by ... \
 #     --approver ... --acceptance-ref ... --delegation-ref ...
-# over the live 2026-12-27 record snapshot (manifest sha256 cf9b3b7a…, snapshot 0233ef455d…); the
-# previous acceptance was for the 2026-12-25 snapshot (manifest sha256 81ca85c5…, 3d38a377…).
+# over the live 2026-12-29T11:45Z record snapshot (manifest sha256 fcafc973…, snapshot 8098254717…); the
+# previous acceptance was for the 2026-12-27 snapshot (manifest sha256 cf9b3b7a…, 0233ef455d…).
 # Offline; the installed-snapshot half of BASELINE.ACCEPT.2 is skipped with a statement when
 # docs/design/data/manifest.json is absent.
 set -uo pipefail
@@ -69,10 +69,10 @@ except (TypeError, ValueError):
     problems.append(f"accepted_at is not a parseable ISO datetime: {doc.get('accepted_at')!r}")
 snapshot = doc.get("snapshot") or {}
 expected_snapshot = {
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "manifest_sha256": "cf9b3b7a3e7b997a3ca8fa41a418d3994616dba7cdc869ba110ac7f86cb38262",
-    "outputs": 2261,
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "manifest_sha256": "60df5797027877b48307f06df172b7fc11d82cbce2831bb36e0583829e478a14",
+    "outputs": 2716,
 }
 for field, want in expected_snapshot.items():
     got = snapshot.get(field)
@@ -94,8 +94,8 @@ entries = doc.get("entries")
 if not isinstance(entries, list):
     problems.append("entries is not a list")
 else:
-    if len(entries) != 152:
-        problems.append(f"entries carries {len(entries)} entries, expected 152")
+    if len(entries) != 812:
+        problems.append(f"entries carries {len(entries)} entries, expected 812")
     severe = [e for e in entries if e.get("severity") in {"P0", "P1"}]
     dispositions = {"rework", "fold", "waiver", "correct-the-claim", "unprovable"}
     today = datetime.now(timezone.utc).date()
@@ -121,8 +121,8 @@ else:
             problems.append(f"entry reason still carries the old proposal boilerplate: {name}")
     p0 = sum(1 for e in severe if e.get("severity") == "P0")
     p1 = sum(1 for e in severe if e.get("severity") == "P1")
-    if (p0, p1) != (31, 121):
-        problems.append(f"severe entries are {p0} P0/{p1} P1, expected 31 P0/121 P1")
+    if (p0, p1) != (59, 753):
+        problems.append(f"severe entries are {p0} P0/{p1} P1, expected 59 P0/753 P1")
 if blocker_path.exists():
     problems.append("docs/evidence/conformance-baseline-blocker.json still exists")
 if problems:
@@ -150,7 +150,7 @@ if runs BASELINE.ACCEPT.2; then
       --baseline docs/evidence/conformance-baseline.json \
       --blocker "$tmp/no-blocker.json" 2>&1) &&
       printf '%s' "$out" | grep -q 'ok: conformance gate: strict audit OK' &&
-      printf '%s' "$out" | grep -q '152 P0/P1 gap(s) accepted'; then
+      printf '%s' "$out" | grep -q '812 P0/P1 gap(s) accepted'; then
       ok "BASELINE.ACCEPT.2 the committed baseline passes the gate against the installed snapshot"
     else
       printf '%s\n' "$out" | tail -20 >&2

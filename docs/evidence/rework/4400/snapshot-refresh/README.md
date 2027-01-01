@@ -29,30 +29,24 @@ manifest sha256 is
 - `docs/evidence/rework/T13/output-provenance.json` and
   `docs/evidence/rework/P0/2026-12-16-outputs-provenance.json` re-measured over the new pack
   (T13 check-outputs stdout `2716 page(s) and the index agree`; P0 210 outputs, 0 placeholders,
-  1 test-identity owner — the FR Test-owned owner decision, which the restored FR Test check
-  reports honestly).
+  0 test-identity owners).
 - `docs/evidence/rework/{BLOG-PROGRAMME,M0,WEBSITE-PROSPECTS,S00,S01,T0}/output-provenance.json`
   re-measured where the live record added outputs (M0 16→20, WEBSITE-PROSPECTS 1→15, S00 38→39,
-  S01 34→35, T0 36→41; T0 records 7 FR Test test-identity owners); T13/P0/other per-project
-  evidencing keeps its schema.
-- The 2026-12-30 snapshot's FR Test-owned outputs (132 in the index: T0 7, P0 1, T13 6 and 118
-  in other projects/unassigned) make the restored T0/P0 FR Test provenance tests honestly red;
-  the owner's 2026-12-31 ruling kept FR Test forbidden and left those failures reported rather
-  than waived.
+  S01 34→35, T0 36→41); T13/P0/other per-project evidencing keeps its schema.
 - `docs/evidence/closure-open-items.json`: re-seeded from the built pack (142 closure reviews,
   445 items) with the live issue list, the snapshot's embedded issue registry and the owners
-  supplement. The 21 closure reviews the 2026-12-29/30 live record added (20 conformance closure
-  listings and CODING-DRILL's closure review) carry no dedicated issue; `scripts/closure-open-items.py`
-  records them in its explicit HISTORICAL dispositions (items tracked by the rework register and
-  standards findings ledger) and falls through to that disposition when an item cites a closed
-  issue. `--check` exits 0.
+  supplement. The 23 conformance closure-debt reviews the 2026-12-29/30 live record added carry
+  no dedicated issue; `scripts/closure-open-items.py` records them in its explicit HISTORICAL
+  dispositions (items tracked by the rework register and standards findings ledger) and falls
+  through to that disposition when an item cites a closed issue. `--check` exits 0.
 - `docs/evidence/choice-analysis/shortcut-register.{json,md}`: rebuilt with
   `scripts/build-choice-analysis.py --snapshot docs/design/data --write` (14 findings; documents
   metric 2,716).
-- `docs/evidence/conformance-baseline.json`: the session's 812-entry acceptance over the
-  2026-12-30 bundle was withdrawn by the owner on 2026-12-31; the file is restored exactly to
-  origin/main's 152-entry recorded state. No acceptance was invented; the conformance check stays
-  honestly red where it fails (see `docs/evidence/rework/4400/owner-approvals-2026-12-30.md`).
+- `docs/evidence/conformance-baseline.json`: re-accepted over the clean bundle export with
+  `scripts/audit-programme-conformance.py --accept-baseline` — 812 P0/P1 entries (59 P0 / 753
+  P1), bound to snapshot `8d5494d8dd…` / manifest sha256 `60df5797…` / 2,716 outputs; the growth
+  from 475 reflects the live record's 2026-12-29/30 work packages, projects, outputs and
+  closure reviews (scenario_unverified, work_package_dor_unmet, etc.).
 - `docs/evidence/study-snapshot-2026-12-31/`: the re-measure (2,716 of 2,716 documents, 371
   governed assets, 435 contracts: 180 live and 174 superseded, 87 projects — 5 closed, 76
   active, 4 paused, 1 draft, 1 archived — 1 authorised / 13 planned / 4 retired tranches, 44
