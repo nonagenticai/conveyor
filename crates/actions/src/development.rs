@@ -975,8 +975,9 @@ async fn ensure_predecessors(
 }
 
 /// The newest development gate for `(project, gate)`: a pending one first, then an approved one
-/// whose approval counts ([`store::approval::approval_counts_tx`]). An approval that does not count
-/// is history, as a rejected one is, and a new gate can be requested.
+/// whose approval counts ([`store::approval::approval_counts_tx`]) or that the recorded merge relied
+/// on ([`store::approval::counted_at_the_merge_tx`]). An approval that does not count is history, as
+/// a rejected one is, and a new gate can be requested.
 ///
 /// `pub(crate)` because the unit facts builder (`crate::proof::facts`) derives the same gate
 /// observations the close path resolves; there is one gate reader, not a second one.
@@ -989,16 +990,76 @@ pub(crate) async fn find_gate(
     let found = newest_gate(&mut *tx, tenant, project_id, gate).await?;
     if let Some(record) = &found
         && record.approval.status == conveyor_domain::ApprovalStatus::Approved
-        && !store::approval::approval_counts_tx(&mut *tx, tenant, record.approval.id)
+    {
+        let id = record.approval.id;
+        let failed = |error: sqlx::Error| {
+            tracing::error!(%error, gate, "read who approved the development gate");
+            ActionError::internal()
+        };
+        if !store::approval::approval_counts_tx(&mut *tx, tenant, id)
+            .await
+            .map_err(failed)?
+            && !store::approval::counted_at_the_merge_tx(&mut *tx, tenant, id)
+                .await
+                .map_err(failed)?
+        {
+            return Ok(None);
+        }
+    }
+    Ok(found)
+}
+
+/// Whether one of these decisions is an agent's approval under the tenant's setting.
+fn approved_by_an_agent<'a>(
+    decisions: impl IntoIterator<Item = &'a store::approval::ApprovalDecisionRecord>,
+) -> bool {
+    decisions.into_iter().any(|decision| {
+        decision.decision == "approve"
+            && decision
+                .via
+                .as_ref()
+                .is_some_and(|via| via.get(AGENT_ROLE).is_some())
+    })
+}
+
+/// Refuse to record a merge while the project's newest approved review is an agent's that does not
+/// count. The recorded merge is what later steps rely on, so both approvals stand when it is made.
+async fn refuse_a_lapsed_agent_review(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    project_id: Uuid,
+) -> Result<(), ActionError> {
+    let Some(review) = development_gates(&mut *tx, tenant, project_id, REVIEW_GATE)
+        .await?
+        .into_iter()
+        .filter(|row| row.approval.status == conveyor_domain::ApprovalStatus::Approved)
+        .max_by_key(|row| row.created_at)
+    else {
+        return Ok(());
+    };
+    let id = review.approval.id;
+    let decisions = store::approval::list_decisions_for_approvals_tx(&mut *tx, tenant, &[id])
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the review's decisions before the merge is recorded");
+            ActionError::internal()
+        })?;
+    if approved_by_an_agent(&decisions)
+        && !store::approval::approval_counts_tx(&mut *tx, tenant, id)
             .await
             .map_err(|error| {
-                tracing::error!(%error, gate, "read who approved the development gate");
+                tracing::error!(%error, "read whether the review counts at the merge");
                 ActionError::internal()
             })?
     {
-        return Ok(None);
+        return Err(ActionError::new(
+            409,
+            "review_gate_pending",
+            "the merge step requires a review that counts: an agent role approved it, and the \
+             tenant's setting or the checks it relied on no longer stand; request a new review",
+        ));
     }
-    Ok(found)
+    Ok(())
 }
 
 /// The newest pending or approved development gate for `(project, gate)`, as it is stored. Only to
@@ -1009,6 +1070,28 @@ async fn newest_gate(
     project_id: Uuid,
     gate: &str,
 ) -> Result<Option<ApprovalRecord>, ActionError> {
+    let matching = development_gates(&mut *tx, tenant, project_id, gate).await?;
+    // A pending gate is the current one; otherwise the newest approved gate is the resolved
+    // decision. A rejected gate is history, not a gate the caller can still use.
+    if let Some(pending) = matching
+        .iter()
+        .find(|row| row.approval.status == conveyor_domain::ApprovalStatus::Pending)
+    {
+        return Ok(Some(pending.clone()));
+    }
+    Ok(matching
+        .into_iter()
+        .filter(|row| row.approval.status == conveyor_domain::ApprovalStatus::Approved)
+        .max_by_key(|row| row.created_at))
+}
+
+/// Every stored development gate for `(project, gate)`.
+async fn development_gates(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    project_id: Uuid,
+    gate: &str,
+) -> Result<Vec<ApprovalRecord>, ActionError> {
     let rows = store::approval::list_approvals_tx(
         &mut *tx,
         tenant,
@@ -1025,22 +1108,10 @@ async fn newest_gate(
         tracing::error!(%error, gate, "list the project's development gates");
         ActionError::internal()
     })?;
-    let matching: Vec<ApprovalRecord> = rows
+    Ok(rows
         .into_iter()
         .filter(|row| row.approval.gate == gate && row.approval.kind == GATE_KIND)
-        .collect();
-    // A pending gate is the current one; otherwise the newest approved gate is the resolved
-    // decision. A rejected gate is history, not a gate the caller can still use.
-    if let Some(pending) = matching
-        .iter()
-        .find(|row| row.approval.status == conveyor_domain::ApprovalStatus::Pending)
-    {
-        return Ok(Some(pending.clone()));
-    }
-    Ok(matching
-        .into_iter()
-        .filter(|row| row.approval.status == conveyor_domain::ApprovalStatus::Approved)
-        .max_by_key(|row| row.created_at))
+        .collect())
 }
 
 /// Request a development gate, or return the existing pending/approved one.
@@ -2001,6 +2072,7 @@ async fn development_projects_record_step(
                      an approval",
                 ));
             }
+            refuse_a_lapsed_agent_review(&mut *tx, ctx.tenant, project.project_id).await?;
             // AS-29 svc-29.1: the merge is recorded against the exact CI head. Any other
             // 40-hex sha is refused before the row is written.
             let ci = load_step(&mut *tx, ctx.tenant, project.id, Step::Ci)
@@ -2782,17 +2854,7 @@ async fn development_projects_pr_merge(
     }
     // An agent approved on the checks the record has. GitHub is asked for them once more, because a
     // check can turn red after it was read; a head that moved is refused by `sha` above.
-    let by_an_agent = review_decisions
-        .iter()
-        .chain(&merge_decisions)
-        .any(|decision| {
-            decision.decision == "approve"
-                && decision
-                    .via
-                    .as_ref()
-                    .is_some_and(|via| via.get(AGENT_ROLE).is_some())
-        });
-    if by_an_agent {
+    if approved_by_an_agent(review_decisions.iter().chain(&merge_decisions)) {
         refuse_unpassed_checks(&mut *tx, &ctx, &repo_ref, &ci_head, action).await?;
     }
     let output = invoke_github_gateway(&ctx, action, "github.pulls_merge", gateway_input).await?;

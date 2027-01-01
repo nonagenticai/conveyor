@@ -274,8 +274,8 @@ pub fn always_person(gate: &str) -> bool {
         )
 }
 
-/// The dotted gates whose subject has a recorded maker (`approval::subject_makers_tx`), so the
-/// engine can keep the maker from deciding.
+/// The dotted gates whose record can name a maker (`approval::recorded_maker_tx`), so the engine can
+/// keep the maker from deciding.
 const MAKER_IS_RECORDED: [&str; 11] = [
     "projects.close",
     "pm.close",

@@ -7,7 +7,8 @@
 //! * the review and the merge gate can be given to an agent role
 //!   ([`crate::approval_policy::agent_setting_for`]). An agent then also needs the recorded checks
 //!   of the exact commit the gate judges: [`unproven_checks_tx`], read when it decides and again
-//!   when its decision is used;
+//!   when its decision is used, which is the merge. Later steps rely on the recorded merge
+//!   ([`crate::approval::counted_at_the_merge_tx`]);
 //! * the merge gate can have an earned auto-merge policy (SPEC_V2 §6.4). Its decision is recognised
 //!   by the terms its one writer records ([`is_earned_auto_merge`]).
 //!

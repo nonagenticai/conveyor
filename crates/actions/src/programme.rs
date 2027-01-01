@@ -594,7 +594,8 @@ pub(crate) async fn stale_close_approval(
 }
 
 /// Refuse a close whose named destructive-action approval predates the current scope baseline or
-/// the project's last reopening.
+/// the project's last reopening, or was decided by an agent role on another closure review than the
+/// project's current one.
 ///
 /// The invoke boundary has already proved the approval authorises this action and target, but an
 /// approval is not used up by a close, so its age is read here. `None` means the tenant's policy
@@ -607,10 +608,28 @@ pub(crate) async fn assert_close_approval_current(
     let Some(approval_id) = ctx.approval_id else {
         return Ok(());
     };
-    match stale_close_approval(&mut *tx, ctx.tenant, project, approval_id).await? {
-        Some(stale) => Err(stale.refusal(ctx.action)),
+    if let Some(stale) = stale_close_approval(&mut *tx, ctx.tenant, project, approval_id).await? {
+        return Err(stale.refusal(ctx.action));
+    }
+    match agent_review_changed(&mut *tx, ctx.tenant, approval_id).await? {
+        Some(detail) => Err(ActionError::new(409, "closure_document_stale", detail)),
         None => Ok(()),
     }
+}
+
+/// Why an agent role's decision on this closing gate is not about the project's current closure
+/// review, or `None` when it is or when a person decided.
+async fn agent_review_changed(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<Option<String>, ActionError> {
+    approval_store::agent_review_changed_tx(&mut *tx, tenant, approval_id, None)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "close gate: read the review an agent role judged");
+            ActionError::internal()
+        })
 }
 
 /// The one close gate every writer that reaches `closed` calls.
@@ -990,7 +1009,9 @@ async fn assert_closure_decision_document_current_tx(
 /// content_hash, so the old decision no longer describes what is being closed.
 ///
 /// `approvals.decide` records the document it saw when the project has a published one. A decision
-/// from another writer carries none, and only a decision that names a document is judged here.
+/// from another writer carries none, and only a decision that names a document is judged here. An
+/// agent role's decision is also about the project's newest review: one published since asks for a
+/// new decision.
 pub(crate) async fn stale_closure_document_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -1058,7 +1079,7 @@ pub(crate) async fn stale_closure_document_tx(
             )));
         }
     }
-    Ok(None)
+    agent_review_changed(&mut *tx, tenant, gate_id).await
 }
 
 /// The embedded output standard. `include_str!` fails the build if the file moves.

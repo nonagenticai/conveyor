@@ -4704,6 +4704,25 @@ async fn tranches_review(
             ));
         }
     }
+    // An agent role decided on the document its gate names; the review is recorded with that one.
+    let changed = store::approval::agent_review_changed_tx(
+        &mut *tx,
+        ctx.tenant,
+        approval_id,
+        Some(document_id),
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "tranches.review: read the review an agent role judged");
+        ActionError::internal()
+    })?;
+    if let Some(detail) = changed {
+        return Err(ActionError::new(
+            409,
+            "tranche_review_document_changed",
+            detail,
+        ));
+    }
     let reviewer = store::approval::deciding_approver_tx(&mut *tx, ctx.tenant, approval_id)
         .await
         .map_err(|error| store_error(error, ctx.action))?
