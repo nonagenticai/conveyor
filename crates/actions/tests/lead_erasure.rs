@@ -1291,8 +1291,8 @@ async fn the_erasure_function_is_narrow() {
 
     let after = world.snapshot().await;
     assert_eq!(
-        before.get("lead_handover").is_some(),
-        after.get("lead_handover").is_some()
+        before.contains_key("lead_handover"),
+        after.contains_key("lead_handover")
     );
     let theirs = world.rows_with("xvcolleague").await;
     assert!(

@@ -36,7 +36,6 @@ pub async fn finish(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<
         .and_then(Value::as_str)
         .and_then(|raw| Uuid::parse_str(raw).ok())
         .ok_or_else(|| JobFailure::permanent("lead.erase.finish needs an erasure_id"))?;
-    let db = |error: sqlx::Error| JobFailure::retryable(format!("database: {error}"));
 
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(db)?;
     let ids = store::lead_erasure::erased_ids_tx(&mut tx, tenant, erasure)
