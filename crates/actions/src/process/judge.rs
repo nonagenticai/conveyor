@@ -471,10 +471,11 @@ pub enum RecordedEffect {
 /// - it calls no service, object store or host;
 /// - it invokes no other action, because that one commits on its own.
 ///
-/// Being internal is not enough: `coach.remedy` is missing because it can take a ladder decision,
-/// which is committed even when the remedy then fails, and because it starts runs and moves cards.
-/// An action that is not here counts as one that may have written, unless it is in
-/// [`HARMLESS_TO_REPEAT`].
+/// Being internal is not enough. `coach.remedy` is missing because it can take a ladder decision,
+/// which is committed even when the remedy then fails. It is not in [`HARMLESS_TO_REPEAT`] either:
+/// its remedies can start a run or move a card, and it has not been shown that nothing those reach
+/// works outside the transaction. An action that is not here counts as one that may have written,
+/// unless it is in [`HARMLESS_TO_REPEAT`].
 pub const ROLLED_BACK_ON_FAILURE: [&str; 7] = [
     "cards.comment",
     "cards.spec_put",
@@ -511,10 +512,11 @@ const NEVER_SENT: [&str; 7] = [
 
 /// Error codes that say nothing about the effect, whatever their status is.
 ///
-/// The broker refuses an answer it had already received, the destination answered a redirect, or
-/// an earlier call with the same key is still running.
-const NO_PROOF: [&str; 5] = [
+/// The broker refuses an answer it had already received, the status is that of the request a
+/// redirect led to, or an earlier call with the same key is still running.
+const NO_PROOF: [&str; 6] = [
     "destination_not_allowed",
+    crate::broker::DESTINATION_REDIRECTED,
     "idempotency-conflict",
     "scope_not_confirmed",
     "tool_response_too_large",
@@ -583,8 +585,12 @@ pub fn recorded_effect(call: &conveyor_store::actions::AttemptToolCall) -> Recor
     match call.outcome.as_str() {
         "ok" => return Wrote,
         // For an external call the engine records `refused` for its own refusals and for the
-        // destination's 4xx only. An internal action that called a service and then refused is not
-        // told apart.
+        // destination's 4xx to the call itself only.
+        //
+        // Known limit: an internal action can call a service, or another action that commits on
+        // its own, and then answer a 4xx. Its row says `refused` too, and is read here as "did not
+        // write". By an estimate from the source more than a hundred registered actions have such
+        // a path, so no list is kept.
         "refused" | "precondition_failed" => return DidNotWrite,
         "check_failed" | "backend_error" | "error" | "timeout" => {}
         // A call still pending, or a result this build does not know.
@@ -614,9 +620,10 @@ pub fn recorded_effect(call: &conveyor_store::actions::AttemptToolCall) -> Recor
 fn brokered_refusal(call: &conveyor_store::actions::AttemptToolCall, action: Option<&str>) -> bool {
     let client_error = matches!(call.http_status, Some(400..=499));
     match call.error_class.as_deref() {
-        // The destination's own status. 408 says that it stopped waiting, and a 422 is also how
-        // an authored tool that ran reports its own error.
-        None => client_error && !matches!(call.http_status, Some(408 | 422)),
+        // The destination's own status. 408, 425 and 429 ask the caller to wait and do not prove
+        // that nothing was done; the engine reads them the same way from a compiled service. A 422
+        // is also how an authored tool that ran reports its own error.
+        None => client_error && !matches!(call.http_status, Some(408 | 422 | 425 | 429)),
         Some(class) if action.is_some_and(is_sent_elsewhere) => {
             NEVER_SENT.contains(&class) || EXTERNAL_REFUSED.contains(&class)
         }
@@ -632,8 +639,12 @@ fn brokered_refusal(call: &conveyor_store::actions::AttemptToolCall, action: Opt
 /// Whether `row` is the second row of brokered calls that were never sent.
 ///
 /// The engine leaves an `error` row for the action behind the tool as well, and that row does not
-/// say that nothing was sent. A missing address is the one cause that always leaves both, so each
-/// such call accounts for one row; a row more than that is a call of its own.
+/// say that nothing was sent. A missing address or credential leaves both, so each such call
+/// accounts for one row; a row more than that is a call of its own.
+///
+/// An address that cannot be joined to the action's path has the same code and leaves only the
+/// broker's row. It can then account for the row of another call of that action, but only when the
+/// tenant changed the address during the attempt.
 fn is_the_row_of_an_unsent_call(
     row: &conveyor_store::actions::AttemptToolCall,
     calls: &[conveyor_store::actions::AttemptToolCall],
@@ -670,7 +681,8 @@ pub fn attempt_wrote(calls: &[conveyor_store::actions::AttemptToolCall]) -> bool
 /// Whether an attempt may be rerun for a section its answer left out: no call it made, in any pass,
 /// may have changed something that the rerun would repeat (#4592).
 ///
-/// The records of all passes decide, by [`attempt_wrote`]. A failed call that is harmless to repeat
+/// The records of all passes decide, by [`attempt_wrote`], within the limit that
+/// [`recorded_effect`] names. A failed call that is harmless to repeat
 /// does not stop the rerun, as it does not stop a checker's reject.
 ///
 /// The output lists the calls of the last pass, and shows what a lost record hides: a call without
@@ -757,9 +769,10 @@ fn quotable(name: &str) -> String {
 /// `tools_accepted` also rejects an answer given after the last tool call was refused or failed;
 /// an earlier error the agent recovered from does not count.
 ///
-/// A reject reruns the whole step, so a step that may have written is never rejected here: its
-/// rerun would repeat the write, or be refused for it and lose the work that did succeed. It is
-/// accepted with [`withheld_rejection`]. The output lists the agent's last pass only, so the
+/// A reject reruns the whole step, so a step whose record says that it may have written is not
+/// rejected here: its rerun would repeat the write, or be refused for it and lose the work that did
+/// succeed. It is accepted with [`withheld_rejection`]. The record has a limit, which
+/// [`recorded_effect`] names. The output lists the agent's last pass only, so the
 /// executor also asks [`attempt_wrote`].
 pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
     let verdict = checker_verdict(rule, output);

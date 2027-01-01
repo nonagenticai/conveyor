@@ -374,7 +374,7 @@ pub(crate) async fn generate_image(
     {
         JobAttempt::Answer { status, body, .. } => (status, bytes::Bytes::from(body)),
         // A destination with no /v1/jobs surface (BYO vendor): the sync route.
-        JobAttempt::Unsupported => {
+        JobAttempt::Unsupported { .. } => {
             let response = licence_headers(
                 client
                     .post(join_endpoint(&base, IMAGES_PATH))
@@ -499,7 +499,7 @@ pub(crate) async fn generate_speech(
         // The host answers the legacy narration body with the JSON envelope carrying
         // `audio_base64` (the same body the sync route returns).
         JobAttempt::Answer { status, body, .. } => (status, bytes::Bytes::from(body)),
-        JobAttempt::Unsupported => {
+        JobAttempt::Unsupported { .. } => {
             let response = licence_headers(
                 client
                     .post(join_endpoint(&base, SPEECH_PATH))
@@ -651,7 +651,7 @@ pub(crate) async fn transcribe(
         // The ASR job stores the TranscriptionResponse JSON: `segments[].{start,end,text,words}`
         // is the same shape this transport reads from `/api/transcribe`.
         JobAttempt::Answer { status, body, .. } => (status, bytes::Bytes::from(body)),
-        JobAttempt::Unsupported => {
+        JobAttempt::Unsupported { .. } => {
             let part = reqwest::multipart::Part::bytes(bytes)
                 .file_name("upload")
                 .mime_str(content_type)

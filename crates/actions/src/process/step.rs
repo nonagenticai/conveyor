@@ -2784,8 +2784,8 @@ async fn this_attempts_calls(
     Ok(calls)
 }
 
-/// The checker's verdict on an agent step, which never rejects an attempt that may have written
-/// (#4594).
+/// The checker's verdict on an agent step, which does not reject an attempt whose record says that
+/// it may have written (#4594). [`judge::recorded_effect`] names the limit of that record.
 async fn agent_checker_verdict(
     pool: &PgPool,
     tenant: TenantId,

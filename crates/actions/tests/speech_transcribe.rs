@@ -967,3 +967,131 @@ async fn transcribe_runs_as_an_async_job_when_the_host_offers_one() {
     assert_eq!(rows.len(), 1, "one transcription, one transcript document");
     assert_eq!(rows[0].1["content_type"], "text/plain");
 }
+
+/// The outcomes recorded for `produce.speech`: of the call itself, and of its metered work.
+async fn speech_outcomes(pg: &support::Pg) -> (Vec<String>, Vec<String>) {
+    let calls = sqlx::query_scalar(
+        "SELECT outcome FROM action_invocation WHERE action = 'produce.speech' ORDER BY created_at",
+    )
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("the recorded calls");
+    let metered = sqlx::query_scalar("SELECT outcome FROM inference_call ORDER BY created_at")
+        .fetch_all(&pg.super_pool)
+        .await
+        .expect("the metered calls");
+    (calls, metered)
+}
+
+/// A speech host that answers the submission of a job with `submit`, and every question about the
+/// job with 403.
+async fn stub_job_host_refusing_the_poll(submit: axum::http::StatusCode) -> String {
+    let app = axum::Router::new()
+        .route(
+            "/v1/jobs",
+            axum::routing::post(move || async move {
+                (
+                    submit,
+                    axum::Json(json!({"id": "job-1", "status": "queued"})),
+                )
+            }),
+        )
+        .route(
+            "/v1/jobs/{id}",
+            axum::routing::get(|| async {
+                (
+                    axum::http::StatusCode::FORBIDDEN,
+                    axum::Json(json!({"detail": "no"})),
+                )
+            }),
+        );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the job stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    base
+}
+
+/// #4594 — `refused` says that the host did nothing. A 4xx to a question about a job it had
+/// already taken does not say that; the same 4xx to the submission does.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refusal_after_the_job_was_taken_is_recorded_as_an_error() {
+    for (submit, outcome) in [
+        (axum::http::StatusCode::ACCEPTED, "error"),
+        (axum::http::StatusCode::FORBIDDEN, "refused"),
+    ] {
+        let pg = support::Pg::fresh().await;
+        let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+        seal_licence_token(&pg, &seeded).await;
+        let base = stub_job_host_refusing_the_poll(submit).await;
+        support::register_service_endpoint(&pg, seeded.tenant, "tts", &base, None).await;
+
+        let error = invoke(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            request(
+                "produce.speech",
+                seeded.user_id,
+                json!({"text": "a short line", "voice": "af_heart"}),
+            ),
+        )
+        .await
+        .expect_err("the host refused");
+
+        assert!(
+            (400..=499).contains(&error.status),
+            "{submit}: the caller still gets the refusal: {error:?}"
+        );
+        let outcome = vec![outcome.to_owned()];
+        assert_eq!(
+            speech_outcomes(&pg).await,
+            (outcome.clone(), outcome),
+            "{submit}"
+        );
+    }
+}
+
+/// #4594 — the host did the work and its result could not be stored: the call is still recorded.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_call_whose_result_could_not_be_stored_is_recorded_as_an_error() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seal_licence_token(&pg, &seeded).await;
+    let (base, hits) = stub_refusing_host(
+        "/api/tts/synthesize",
+        200,
+        json!({
+            "audio_base64": "this is not base64",
+            "sample_rate": 24_000,
+            "duration_sec": 0.0,
+            "provider": "kokoro",
+            "voice": "af_heart",
+            "format": "wav",
+            "speech_seconds": 0.0,
+            "pause_seconds": 0.0,
+        }),
+    )
+    .await;
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &base, None).await;
+
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "produce.speech",
+            seeded.user_id,
+            json!({"text": "a short line", "voice": "af_heart"}),
+        ),
+    )
+    .await
+    .expect_err("the audio cannot be stored");
+
+    assert_eq!(error.code, "artefact_invalid", "{error:?}");
+    assert_eq!(hits.load(Ordering::SeqCst), 1, "the host did the work");
+    assert_eq!(speech_outcomes(&pg).await.0, ["error"]);
+}

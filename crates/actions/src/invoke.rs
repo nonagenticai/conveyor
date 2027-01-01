@@ -324,6 +324,9 @@ pub struct InvokeOutcome {
     /// The `action_invocation` row this call wrote; `None` on a replay (a replay writes no new
     /// row). The copilot's turn record cites it (S10 §5.4 `tool_calls[].invocation_id`).
     pub invocation_id: Option<Uuid>,
+    /// The call was not a `GET` and its destination answered it with a redirect that was followed,
+    /// so `status` is not the answer to the call itself (#4594). For the ledger; no caller sees it.
+    pub redirected: bool,
 }
 
 impl InvokeOutcome {
@@ -335,6 +338,7 @@ impl InvokeOutcome {
             etag: None,
             replayed: false,
             invocation_id: None,
+            redirected: false,
         }
     }
 }
@@ -3148,6 +3152,7 @@ async fn invoke_detached(
                     etag: None,
                     replayed: true,
                     invocation_id: None,
+                    redirected: false,
                 }),
                 Lookup::ConflictHash => Err(ActionError::idempotency(
                     "the same Idempotency-Key names a different input",
@@ -3254,6 +3259,7 @@ async fn invoke_detached(
         etag: output.etag,
         replayed: false,
         invocation_id: Some(invocation_id),
+        redirected: false,
     })
 }
 
@@ -3319,6 +3325,7 @@ async fn invoke_internal(
                     etag: None,
                     replayed: true,
                     invocation_id: None,
+                    redirected: false,
                 }),
                 Lookup::ConflictHash => Err(ActionError::idempotency(
                     "the same Idempotency-Key names a different input",
@@ -3385,6 +3392,7 @@ async fn invoke_internal(
                 etag: output.etag,
                 replayed: false,
                 invocation_id: Some(invocation_id),
+                redirected: false,
             })
         }
         Ok(Err(error)) => {
@@ -4191,6 +4199,7 @@ async fn invoke_external(
                     etag: None,
                     replayed: true,
                     invocation_id: None,
+                    redirected: false,
                 }),
                 Lookup::ConflictHash => Err(ActionError::idempotency(
                     "the same Idempotency-Key names a different input",
@@ -4966,6 +4975,8 @@ async fn invoke_external(
     // a direct call (no broker) has no sink and records nothing.
     let progress_key = crate::progress::lookup(ctx.tenant, request.request_id.as_deref());
     let mut job_unreachable = false;
+    // The host had taken the job, so no later answer says that nothing was done (#4594).
+    let mut job_accepted = false;
     let result = if let (Some(kind), Some(job_body)) = (job_kind, job_input.as_ref()) {
         match crate::integrations::jobs::run(crate::integrations::jobs::JobCall {
             client: &client,
@@ -4984,7 +4995,9 @@ async fn invoke_external(
                 status,
                 body,
                 retry_after,
+                accepted,
             } => {
+                job_accepted = accepted;
                 // `media.transcribe` speaks the OpenAI transcription dialect, whose default
                 // answer is `{text, usage}`; the ASR job stores the richer TranscriptionResponse,
                 // so project a successful job answer to the shape the sync route answers.
@@ -4996,7 +5009,8 @@ async fn invoke_external(
                 Ok(Ok((status, bytes::Bytes::from(body), retry_after)))
             }
             crate::integrations::jobs::JobAttempt::Timeout => Err(()),
-            crate::integrations::jobs::JobAttempt::Unsupported => {
+            crate::integrations::jobs::JobAttempt::Unsupported { accepted } => {
+                job_accepted = accepted;
                 send_sync_request(
                     builder,
                     call.captures_usage,
@@ -5068,24 +5082,25 @@ async fn invoke_external(
             let failure_ctx = failure_ctx.clone();
             let failure_hash = failure_hash.clone();
             let settled = failure_settled.clone();
+            // `refused` says that the destination did nothing (#4594). Only its own 4xx to the call
+            // itself does: a redirect or a licence text in another answer came after the call was
+            // delivered, and so did everything a host answers about a job it had taken.
+            let answered_otherwise =
+                matches!(refusal, Some((Some(status), _)) if !(400..=499).contains(&status));
+            let outcome = match error.outcome() {
+                "refused" if answered_otherwise || job_accepted => "error",
+                outcome => outcome,
+            };
             // The row this arm wrote, when the call was metered and carried a usage context. A
             // refusal tuple with no base (a non-metered action) writes nothing.
             let refusal_row = match (refusal_base.as_ref(), refusal) {
                 (Some(base), Some((status_code, cause))) => Some(FailureRefusal {
                     status_code,
                     cause,
-                    outcome: error.outcome(),
+                    outcome,
                     ..base.clone()
                 }),
                 _ => None,
-            };
-            // `refused` says that the destination did nothing (#4594). Only its own 4xx does; a
-            // redirect or a licence text in another answer came after the call was delivered.
-            let answered_otherwise =
-                matches!(refusal, Some((Some(status), _)) if !(400..=499).contains(&status));
-            let outcome = match error.outcome() {
-                "refused" if answered_otherwise => "error",
-                outcome => outcome,
             };
             async move {
                 if breaker {
@@ -5351,12 +5366,41 @@ async fn invoke_external(
         tracing::warn!(%error, action = call.name, alias, "reset the credential refusal count");
     }
 
+    // The service has done the work, so whatever fails from here on is recorded as an `error` of a
+    // call that was made, whatever status the caller gets (#4594). When the
+    // database itself is what fails, this record can fail too.
+    let unstored = |error: ActionError| {
+        let settled = claim_settled.clone();
+        let input_hash = &input_hash;
+        async move {
+            record_failure(
+                pool,
+                call.name,
+                call.version,
+                ctx,
+                input_hash,
+                request,
+                "error",
+                "error",
+                elapsed,
+                None,
+            )
+            .await;
+            settle_claim(&settled);
+            Err(error)
+        }
+    };
     // S09 §5.2: a declared artefact is written HERE, in the engine, not by a handler — the same rule
     // the ledger row follows one block below. The external call already happened, so the fact it
     // produced is committed in its own transaction; a failure is a real failure of the action's
     // contract (it promised a document) and is recorded as such.
     let output = match call.artefact {
-        Some(artefact) => materialise_artefact(pool, call.name, ctx, *artefact, output).await?,
+        Some(artefact) => {
+            match materialise_artefact(pool, call.name, ctx, *artefact, output).await {
+                Ok(output) => output,
+                Err(error) => return unstored(error).await,
+            }
+        }
         None => output,
     };
 
@@ -5415,61 +5459,69 @@ async fn invoke_external(
     } else {
         None
     };
-    let response = InvocationResponse::new(output, request.request_id.clone(), elapsed as u64);
-    let body = serde_json::to_value(&response).map_err(ActionError::serialize)?;
-    let mut tx = store::begin_scoped(pool, ctx.tenant)
+    let stored = async {
+        let response = InvocationResponse::new(output, request.request_id.clone(), elapsed as u64);
+        let body = serde_json::to_value(&response).map_err(ActionError::serialize)?;
+        let mut tx = store::begin_scoped(pool, ctx.tenant)
+            .await
+            .map_err(|_| ActionError::internal())?;
+        store::actions::set_statement_timeout(&mut tx, BOOKKEEPING_TIMEOUT_MS)
+            .await
+            .map_err(|_| ActionError::internal())?;
+        let invocation_id = match record_bookkeeping(
+            &mut tx,
+            ctx.tenant,
+            call.name,
+            call.version,
+            &call.spec_hash,
+            ctx,
+            &input_hash,
+            request,
+            "ok",
+            elapsed,
+            "ok",
+            200,
+            &body,
+            capture.as_ref(),
+        )
         .await
-        .map_err(|_| ActionError::internal())?;
-    store::actions::set_statement_timeout(&mut tx, BOOKKEEPING_TIMEOUT_MS)
-        .await
-        .map_err(|_| ActionError::internal())?;
-    let invocation_id = match record_bookkeeping(
-        &mut tx,
-        ctx.tenant,
-        call.name,
-        call.version,
-        &call.spec_hash,
-        ctx,
-        &input_hash,
-        request,
-        "ok",
-        elapsed,
-        "ok",
-        200,
-        &body,
-        capture.as_ref(),
-    )
-    .await
-    {
-        Ok(id) => id,
-        Err(error) => {
-            let _ = tx.rollback().await;
-            return Err(error);
-        }
-    };
-    if let Some((run_id, id)) = &coding_job_ref {
-        match store::run::set_external_ref_tx(&mut tx, ctx.tenant, *run_id, id).await {
-            Ok(true) => {}
-            Ok(false) => {
-                tracing::warn!(
-                    action = call.name,
-                    run = %run_id,
-                    "the usage context names no run in this tenant; coding job id not recorded"
-                );
-            }
+        {
+            Ok(id) => id,
             Err(error) => {
-                tracing::error!(
-                    %error,
-                    action = call.name,
-                    run = %run_id,
-                    "record the coding job id on the run"
-                );
                 let _ = tx.rollback().await;
-                return Err(ActionError::internal());
+                return Err(error);
+            }
+        };
+        if let Some((run_id, id)) = &coding_job_ref {
+            match store::run::set_external_ref_tx(&mut tx, ctx.tenant, *run_id, id).await {
+                Ok(true) => {}
+                Ok(false) => {
+                    tracing::warn!(
+                        action = call.name,
+                        run = %run_id,
+                        "the usage context names no run in this tenant; coding job id not recorded"
+                    );
+                }
+                Err(error) => {
+                    tracing::error!(
+                        %error,
+                        action = call.name,
+                        run = %run_id,
+                        "record the coding job id on the run"
+                    );
+                    let _ = tx.rollback().await;
+                    return Err(ActionError::internal());
+                }
             }
         }
+        tx.commit().await.map_err(|_| ActionError::internal())?;
+        Ok::<_, ActionError>((invocation_id, body))
     }
-    tx.commit().await.map_err(|_| ActionError::internal())?;
+    .await;
+    let (invocation_id, body) = match stored {
+        Ok(stored) => stored,
+        Err(error) => return unstored(error).await,
+    };
     // The response is saved: the row is now a replay, not a claim.
     if let Some(settled) = &claim_settled {
         settled.store(true, Ordering::SeqCst);
@@ -5480,6 +5532,7 @@ async fn invoke_external(
         etag: None,
         replayed: false,
         invocation_id: Some(invocation_id),
+        redirected: false,
     })
 }
 

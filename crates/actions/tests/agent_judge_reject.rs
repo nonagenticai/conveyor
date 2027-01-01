@@ -1413,7 +1413,7 @@ fn a_recorded_call_wrote_may_have_written_or_did_not_write() {
         ("coach.triage", "timeout", HarmlessToRepeat),
         ("coach.triage", "refused", DidNotWrite),
         ("coach.triage", "ok", Wrote),
-        // It also takes a decision, and it starts runs and moves cards.
+        // The decision it can take is committed on its own, and its remedies reach further.
         ("coach.remedy", "error", MayHaveWritten),
         ("coach.remedy", "timeout", MayHaveWritten),
         // The dispatch of an authored tool is declared read-only; the tool may not be.
@@ -1501,9 +1501,20 @@ fn a_recorded_call_wrote_may_have_written_or_did_not_write() {
         (authored, "backend_error", Some(401), None, DidNotWrite),
         (authored, "backend_error", Some(404), None, DidNotWrite),
         (authored, "backend_error", Some(409), None, DidNotWrite),
-        (authored, "backend_error", Some(429), None, DidNotWrite),
         (authored, "backend_error", Some(408), None, MayHaveWritten),
+        // As for a compiled service, whose 408, 425 and 429 are recorded as an error.
+        (authored, "backend_error", Some(425), None, MayHaveWritten),
+        (authored, "backend_error", Some(429), None, MayHaveWritten),
+        // A redirect that could not be followed.
         (authored, "backend_error", Some(302), None, MayHaveWritten),
+        // A redirect that was followed: the status is that of the request it led to.
+        (
+            authored,
+            "backend_error",
+            Some(404),
+            Some("destination_redirected"),
+            MayHaveWritten,
+        ),
         (authored, "backend_error", Some(500), None, MayHaveWritten),
         // An authored tool that ran and reported an error of its own.
         (authored, "check_failed", Some(422), None, MayHaveWritten),
@@ -1691,6 +1702,8 @@ enum Destination {
     Status(u16),
     /// It takes the request and closes the connection without an answer.
     LostConnection,
+    /// It takes the request and keeps the connection open without an answer.
+    Silent,
 }
 
 /// The coding service, and how many writes reached it.
@@ -1725,6 +1738,18 @@ async fn coding_service(answer: Destination) -> Arc<std::sync::atomic::AtomicUsi
                     if socket.read(&mut request).await.is_ok_and(|read| read > 0) {
                         seen.fetch_add(1, Ordering::SeqCst);
                     }
+                }
+            });
+        }
+        Destination::Silent => {
+            tokio::spawn(async move {
+                let mut open = Vec::new();
+                while let Ok((mut socket, _)) = listener.accept().await {
+                    let mut request = [0_u8; 4096];
+                    if socket.read(&mut request).await.is_ok_and(|read| read > 0) {
+                        seen.fetch_add(1, Ordering::SeqCst);
+                    }
+                    open.push(socket);
                 }
             });
         }
@@ -2055,8 +2080,8 @@ async fn a_step_is_rerun_after_a_brokered_write_that_was_never_sent() {
 
 /// A step whose attempt recorded `action` as timed out. The agent's own call is refused.
 ///
-/// The row is the one the engine records for the timeout, under the attempt's own key: the
-/// external write's real deadline is 30 seconds, and a detached action needs a cluster.
+/// The row is the one the engine records for the timeout, under the attempt's own key: a detached
+/// action needs a cluster.
 async fn step_after_a_timeout(action: &str) -> CalledStep {
     let step = CalledStep::blank_after("cards.get", "cards.comment", json!({})).await;
     let run = Uuid::parse_str(&step.run).expect("run id");
@@ -2080,12 +2105,150 @@ async fn step_after_a_timeout(action: &str) -> CalledStep {
     step
 }
 
-/// #4594 — an external write that timed out may have happened.
+/// #4594 — an external write that timed out may have happened. This waits for the action's real
+/// deadline of 30 seconds.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_step_is_not_rerun_after_an_outside_write_that_timed_out() {
     let _env = LAYA_ENV.lock().await;
-    let step = step_after_a_timeout("coding_workspaces.apply").await;
+    let step = step_after_an_outside_write(
+        DIRECT,
+        Destination::Silent,
+        ("coding_workspaces.apply", "timeout"),
+    )
+    .await;
     step.assert_kept("external timeout", "gave no answer").await;
+}
+
+/// #4594 — the same rule for an agent that does answer, after a last write that failed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_that_hands_over_is_not_rerun_after_a_write_answered_503() {
+    let _env = LAYA_ENV.lock().await;
+    let delivered = coding_service(Destination::Status(503)).await;
+    let step = CalledStep::start(
+        vec![(DIRECT.0, workspace_write())],
+        HANDOVER,
+        "tools_accepted",
+        &[DIRECT.1],
+    )
+    .await;
+
+    execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+    step.assert_delivered(&delivered, "handover").await;
+    step.assert_kept("handover", "stopped after its call").await;
+}
+
+/// The authored tool `vendor.create`, bound to the step's run. It posts to `/items` of a service
+/// that stores the item, redirects to it with a 303, and answers 404 there.
+///
+/// Returns how many posts and how many reads of the item the service got.
+async fn bind_a_redirecting_tool(step: &CalledStep) -> [Arc<std::sync::atomic::AtomicUsize>; 2] {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let (posts, reads) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+    let (posted, read) = (posts.clone(), reads.clone());
+    let app = axum::Router::new()
+        .route(
+            "/items",
+            axum::routing::post(move || {
+                posted.fetch_add(1, Ordering::SeqCst);
+                async { axum::response::Redirect::to("/items/1") }
+            }),
+        )
+        .route(
+            "/items/1",
+            axum::routing::get(move || {
+                read.fetch_add(1, Ordering::SeqCst);
+                async { (axum::http::StatusCode::NOT_FOUND, axum::Json(json!({}))) }
+            }),
+        );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the vendor stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+
+    sqlx::query(
+        "WITH source AS (
+             INSERT INTO tool_source
+                 (tenant_id, key, title, kind, base_url, auth_adapter, egress)
+             VALUES ($1, 'vendor', 'Vendor', 'openapi', $3, 'none', '[\"127.0.0.1\"]'::jsonb)
+             RETURNING id),
+         kit AS (
+             INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, owner, status,
+                                  auth_adapter)
+             VALUES ($1, 'vendor', 1, 'Vendor', 'vendor', 'tenant', 'published', 'none')
+             RETURNING id),
+         made AS (
+             INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, effect, timeout_secs,
+                               handler_action, source_id, destination, status)
+             SELECT $1, kit.id, 'create', '{\"type\": \"object\"}'::jsonb, 'write', 30,
+                    'tools.dispatch', source.id,
+                    '{\"kind\": \"openapi\", \"method\": \"POST\", \"path\": \"/items\"}'::jsonb,
+                    'published'
+               FROM kit, source)
+         INSERT INTO tool_binding (tenant_id, run_id, toolkit_id, effect_ceiling)
+         SELECT $1, $2::uuid, kit.id, 'write' FROM kit",
+    )
+    .bind(step.seeded.tenant_id)
+    .bind(&step.run)
+    .bind(&base)
+    .execute(&step.pg.super_pool)
+    .await
+    .expect("bind the authored tool");
+    [posts, reads]
+}
+
+/// #4594 — an authored tool's client follows a redirect, so the status it ends with is not the
+/// answer to the write. Here the write was done, and the page it leads to is missing.
+///
+/// This checks the record, because the record decides when the call is in an earlier pass of the
+/// attempt. In the last pass the step is kept anyway: the output does not mark this call as failed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_authored_write_that_was_redirected_is_recorded_as_possibly_done() {
+    let _env = LAYA_ENV.lock().await;
+    let step = CalledStep::blank_after("vendor_create", "tools.call", json!({})).await;
+    let [posts, reads] = bind_a_redirecting_tool(&step).await;
+
+    execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+    step.assert_delivered(&posts, "the write").await;
+    step.assert_delivered(&reads, "the page it leads to").await;
+    let run = Uuid::parse_str(&step.run).expect("run id");
+    let step_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+    )
+    .bind(step.seeded.tenant_id)
+    .bind(run)
+    .fetch_one(&step.pg.super_pool)
+    .await
+    .expect("attempt 1");
+    let mut tx = begin_scoped(&step.pg.runtime, step.seeded.tenant)
+        .await
+        .expect("scope");
+    let calls = conveyor_store::actions::attempt_tool_calls(
+        &mut tx,
+        step.seeded.tenant,
+        run,
+        step_id,
+        &conveyor_store::process::process_step_idempotency_key(run, 1, 1),
+    )
+    .await
+    .expect("the attempt's calls");
+    assert!(attempt_wrote(&calls), "{calls:?}");
+    let recorded = calls
+        .iter()
+        .find(|call| call.name == "vendor.create")
+        .expect("the brokered call");
+    assert_eq!(recorded.http_status, Some(404));
+    assert_eq!(
+        recorded.error_class.as_deref(),
+        Some("destination_redirected")
+    );
+    step.assert_kept("redirected", "gave no answer").await;
 }
 
 /// #4594 — a detached action has no transaction that rolls back, so its timeout may have written.
