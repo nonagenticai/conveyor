@@ -85,16 +85,17 @@ control. Never sign the decision.
    forbids both. Re-use a committed review pack; do not re-author one.
 7. **A re-baseline goes through change control**, never through the review; the review does not
    rewrite the baseline. Record the change request as its own row.
-8. **Hand the review to the sponsoring group.** The approval gate records the decision with a
-   distinct approver and a delegation reference; if the decision is not recorded, the review is
-   pending, not passed.
+8. **Hand the review to the sponsoring group.** A person other than the requester decides
+   the `tranches.review` gate; a delegation alone does not decide it, and an agent does only where
+   the tenant gave that gate to an agent role. `delegation_ref` is the review's own evidence. If the
+   decision is not recorded, the review is pending, not passed.
 
 ## Record
 
 | Output | Where |
 |---|---|
 | Review document | `documents.compose` with `meta.category='tranche-review'`; Evidence / Benefit status / Risk register / Decision |
-| Review decision | `tranches.review` with `{id, decision, evidence:{baselines, benefit_status, risk_register}, delegation_ref}` by the sponsoring group |
+| Review decision | `tranches.review` with `{id, decision, evidence:{baselines, benefit_status, risk_register}, delegation_ref}` under the approval a person of the sponsoring group gave |
 | Tranche state | `programme_tranche` row; `programme.json` |
 | Reconciliation | issue comment with the three-column table and the date |
 | Live act | `tranches.review` (the sponsoring group's decision) read back by `tranches.review_list`; the review document by `documents.compose`, read back by `documents.get` |

@@ -15,7 +15,7 @@
     {
       "id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "display_name": "FR Test",
-      "why": "Owner ruling 2026-12-31: only live Claude sessions may use the FR Test account, so its decisions stored as human are not a person's either."
+      "why": "A test account that AI agent sessions sign in with. Used by agents, so its decisions are never a person's, also those stored as human."
     }
   ]
 }
