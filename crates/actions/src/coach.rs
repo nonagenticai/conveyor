@@ -49,6 +49,7 @@ use serde_json::{Value, json};
 use sqlx::{Connection, PgConnection, PgPool};
 use uuid::Uuid;
 
+use crate::board::projects::{START_PROCESS_KEY, StartOutcome, StartProjectMode, ask_for_type_tx};
 use crate::board::pull::service_request;
 use crate::board::views::CardCreateIn;
 use crate::invoke::{ActionError, HandlerCtx, invoke};
@@ -515,6 +516,27 @@ async fn apply_effect_tx(
                             "the failed run has no published process to rerun",
                         )
                     })?;
+            // Without a type the run would fail again. The project waits for its type and then
+            // starts by itself; the coach's own step asks nobody, so many open cases do not
+            // become a question each.
+            if process_key == START_PROCESS_KEY
+                && let Some(StartOutcome::Pending { reason, detail }) = ask_for_type_tx(
+                    &mut *tx,
+                    ctx,
+                    board.project_id,
+                    card.card.id,
+                    StartProjectMode::Handoff,
+                )
+                .await?
+            {
+                return Ok(json!({
+                    "kind": "retry",
+                    "run_id": null,
+                    "process_key": process_key,
+                    "waits_for": reason,
+                    "reason": detail,
+                }));
+            }
             let run_id =
                 start_process_tx(&mut *tx, ctx, card.card.id, &process_key, failed.inputs).await?;
             Ok(json!({

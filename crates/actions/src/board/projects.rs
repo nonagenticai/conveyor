@@ -871,7 +871,6 @@ pub(crate) async fn start_project_tx(
             tx,
             ctx.tenant,
             project_id,
-            &project.key,
             mode,
             state == Some(START_STATE_STARTED),
             action,
@@ -886,9 +885,7 @@ pub(crate) async fn start_project_tx(
         return Ok(StartOutcome::AlreadyStarted);
     }
 
-    if project.project_type_code.is_none()
-        && let Some(waiting) = ask_for_type_tx(&mut *tx, &ctx, project_id, card_id, mode).await?
-    {
+    if let Some(waiting) = ask_for_type_tx(&mut *tx, &ctx, project_id, card_id, mode).await? {
         return Ok(waiting);
     }
 
@@ -904,7 +901,6 @@ pub(crate) async fn start_project_tx(
             tx,
             ctx.tenant,
             project_id,
-            &project.key,
             mode,
             state == Some(START_STATE_STARTED),
             action,
@@ -1006,15 +1002,34 @@ pub(crate) async fn start_project_tx(
 /// Ask for the type of a project that has none before its first run (conveyor#4714): without a
 /// type the run would fail at its first card move. `None` lets the start go on.
 ///
+/// The one check of every way to start: the start seam, the start process however it is started
+/// (`process_runs.start`, `runs.regenerate`, the coach's retry), and a plain or workflow run on the
+/// start card (`runs.create`, `cards.assign`, `workflow_runs.start`). A run on any other card is
+/// not a start.
+///
 /// The type is asked for only when it is what stops the start: a live run, a missing or
 /// mismatched start process and every start gate keep their own answer.
-async fn ask_for_type_tx(
+pub(crate) async fn ask_for_type_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     project_id: Uuid,
     card_id: Uuid,
     mode: StartProjectMode,
 ) -> Result<Option<StartOutcome>, ActionError> {
+    if load_project(&mut *tx, ctx.tenant, project_id)
+        .await?
+        .project_type_code
+        .is_some()
+    {
+        return Ok(None);
+    }
+    let on_start_card = store::card::get_card_record_tx(&mut *tx, ctx.tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, ctx.action))?
+        .is_some_and(|card| card.card_type_code == START_CARD_TYPE_CODE);
+    if !on_start_card {
+        return Ok(None);
+    }
     if store::run::live_run_for_card_tx(&mut *tx, ctx.tenant, card_id)
         .await
         .map_err(|error| run_error(error, ctx.action))?
@@ -1117,6 +1132,12 @@ async fn ask_and_wait_tx(
     Ok(asked)
 }
 
+/// What a project without a start card says, and what a person can do about it. The card type is
+/// named by its label, as the board shows it.
+const START_CARD_MISSING: &str = "This project is not started, because its start card is missing. \
+     Restore the card from the board's archive, or add a card of the type \"Project start request \
+     analysis\" to the project's board. Then start the project again.";
+
 /// The outcome when a project has no live start card: `Execute` refuses `409 start_card_missing`;
 /// a `Handoff` records on the project that it did not start and why. Only a project that did start
 /// earlier is `AlreadyStarted`.
@@ -1124,7 +1145,6 @@ async fn missing_start_card(
     tx: &mut PgConnection,
     tenant: conveyor_store::TenantId,
     project_id: Uuid,
-    project_key: &str,
     mode: StartProjectMode,
     started: bool,
     action: &str,
@@ -1133,20 +1153,14 @@ async fn missing_start_card(
         return Err(ActionError::new(
             409,
             "start_card_missing",
-            format!(
-                "project {project_key} has no active {START_CARD_TYPE_CODE} start card; create \
-                 the project through projects.create or restore its start card"
-            ),
+            START_CARD_MISSING,
         ));
     }
     if started {
         return Ok(StartOutcome::AlreadyStarted);
     }
     let reason = "start_card_missing".to_owned();
-    let detail = "This project is not started, because its start card is missing. Restore the \
-                  card from the board's archive, or ask an administrator to create the project \
-                  again."
-        .to_owned();
+    let detail = START_CARD_MISSING.to_owned();
     record_pending_start(tx, tenant, project_id, &reason, &detail, action).await?;
     Ok(StartOutcome::Pending { reason, detail })
 }

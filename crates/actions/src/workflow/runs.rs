@@ -192,6 +192,17 @@ pub async fn start_published_tx(
     // inside a started process and is not re-gated.
     if parent.is_none() {
         crate::programme::assert_project_can_start(&mut *tx, ctx.tenant, project_id).await?;
+        // A run on the start card is the project's start, which needs the project's type.
+        if let Some(card) = &card {
+            crate::board::projects::ask_for_type_tx(
+                &mut *tx,
+                ctx,
+                project_id,
+                card.id,
+                crate::board::projects::StartProjectMode::Execute,
+            )
+            .await?;
+        }
     }
 
     // SPEC_V2 §5.8 (D69): a ROOT run on a work package starts only from an INVEST-ready spec —

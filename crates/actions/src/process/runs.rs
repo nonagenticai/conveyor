@@ -413,6 +413,19 @@ pub(crate) async fn process_runs_start(
         return Err(card_type_mismatch(&process));
     }
 
+    // The start process on the start card is the project's start, which needs the project's type.
+    // Another process there, such as the coach's question to a person, is not a start.
+    if input.parent_run_id.is_none() && process.key == crate::board::projects::START_PROCESS_KEY {
+        crate::board::projects::ask_for_type_tx(
+            &mut *tx,
+            &ctx,
+            board.project_id,
+            input.card_id,
+            crate::board::projects::StartProjectMode::Execute,
+        )
+        .await?;
+    }
+
     // The cord stops this row by its scope: the run's project, the project's programme and the
     // card's own work package. A tenant cord still stops every row.
     crate::control::run_create::ensure_andon_tx(

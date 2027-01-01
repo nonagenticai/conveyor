@@ -178,6 +178,17 @@ pub(crate) async fn create_bound_run_tx(
         .await
         .map_err(|error| store_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("board"))?;
+    // A run on the start card is the project's start, which needs the project's type. Ahead of the
+    // routing decision below: that row refers to the project, and the question is asked in a
+    // transaction of its own that locks the project.
+    crate::board::projects::ask_for_type_tx(
+        &mut *tx,
+        ctx,
+        board.project_id,
+        card.id,
+        crate::board::projects::StartProjectMode::Execute,
+    )
+    .await?;
     // SPEC_V2 §5.1: the binding read path resolves the project's effective configuration from
     // its programme's `shared_config` and the project overrides. When the resolved document
     // carries a `binding` section the run input names it, so a project binding inherits its

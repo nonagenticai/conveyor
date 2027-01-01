@@ -1011,7 +1011,8 @@ fn coach_panel(
                                         <td><StatusPill status=text(&row, "state")/></td>
                                         <td>{text(&row, "signature")}</td>
                                         <td>{text(&row, "triage_class")}</td>
-                                        <td>{row.get("remedy").map(|remedy| text(remedy, "remedy_class")).unwrap_or_else(|| "—".to_owned())}</td>
+                                        <td>{row.get("remedy").map(|remedy| text(remedy, "remedy_class")).unwrap_or_else(|| "—".to_owned())}
+                                            {row.pointer("/remedy/detail/effect/reason").and_then(Value::as_str).map(|why| view! { <p class="muted">{why.to_owned()}</p> })}</td>
                                     </tr>
                                 }).collect_view()}
                             </tbody>
