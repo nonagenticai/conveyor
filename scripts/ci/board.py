@@ -1969,7 +1969,7 @@ def claim_check(
         return 2
     try:
         guard_issues = (
-            open_unit_issues(repo)
+            open_package_issues(repo)
             if parse_ts(raw["createdAt"]).date() >= contract.QUEUE_GUARD_SINCE
             else None
         )
@@ -2305,6 +2305,32 @@ def open_unit_issues(repo: str) -> list[dict]:
     )
 
 
+def open_package_issues(repo: str) -> list[dict]:
+    """Every open unit issue and work-package anchor the Package guard may join.
+
+    A work-package anchor carries `work-package` + `wp:<uuid>` rather than the legacy `unit`
+    label, so the queue-regeneration package guard must read both label sets; the platform
+    lane and readiness counts keep using `open_unit_issues` (units only).
+    """
+    pinned = os.environ.get("BOARD_OPEN_UNITS_JSON", "").strip()
+    if pinned:
+        return json.loads(pinned)
+    rows: list[dict] = []
+    seen: set[int] = set()
+    for label in (UNIT, contract.WORK_PACKAGE_LABEL):
+        for row in json.loads(
+            gh(
+                "issue", "list", "--repo", repo, "--state", "open", "--label", label,
+                "--limit", "200", "--json", "number,title,labels,createdAt,body",
+            )
+        ):
+            number = row.get("number")
+            if isinstance(number, int) and number not in seen:
+                seen.add(number)
+                rows.append(row)
+    return rows
+
+
 def not_ready_rows(
     repo: str, tranche: dict | None = None, sequencing: dict | None = None
 ) -> list[dict]:
@@ -2466,7 +2492,7 @@ def check_dor(
         return 2
     try:
         guard_issues = (
-            open_unit_issues(repo)
+            open_package_issues(repo)
             if parse_ts(raw["createdAt"]).date() >= contract.QUEUE_GUARD_SINCE
             else None
         )
@@ -2583,7 +2609,7 @@ def branch_claim(
         return 0
     try:
         guard_issues = (
-            open_unit_issues(repo)
+            open_package_issues(repo)
             if parse_ts(raw["createdAt"]).date() >= contract.QUEUE_GUARD_SINCE
             else None
         )
@@ -2705,7 +2731,7 @@ def check_contract(
         tranche = tranche_context(DEFAULT_TRANCHE_SOURCE)
     try:
         guard_issues = (
-            open_unit_issues(repo)
+            open_package_issues(repo)
             if parse_ts(raw["createdAt"]).date() >= contract.QUEUE_GUARD_SINCE
             else None
         )

@@ -80,7 +80,7 @@ async fn base_input(
     evidence["snapshot_sha"] = json!("0123456789abcdef0123456789abcdef01234567");
     json!({
         "id": tranche,
-        "decision": "continue",
+        "decision": "pause",
         "delegation_ref": delegation,
         "document_id": document,
         "evidence": evidence,
@@ -152,5 +152,5 @@ async fn a_review_without_its_document_is_refused() {
         .invoke_approved("tranches.review", "dev:alice", input, None, gate)
         .await;
     assert_eq!(status, 200, "{reviewed}");
-    assert_eq!(output(&reviewed)["state"], "closed");
+    assert_eq!(output(&reviewed)["state"], "paused");
 }

@@ -14,6 +14,17 @@ use uuid::Uuid;
 use crate::parent::{Parent, ParentError, ensure_parent_tx};
 use crate::version_of;
 
+/// The automatic-pull / PI-materialisation default when a lane has no explicit `wip_limit`:
+/// three active cards per board. A NULL `wip_limit` no longer means unlimited for automatic
+/// card movement; a person moving cards by hand keeps the existing unlimited default.
+pub const DEFAULT_AUTOMATIC_WIP_LIMIT: i32 = 3;
+
+/// The one effective automatic card limit: an explicit lane `wip_limit` keeps precedence,
+/// otherwise [`DEFAULT_AUTOMATIC_WIP_LIMIT`]. Used by `wip.pull` and `materialise_pi_tx`.
+pub fn automatic_wip_limit(configured: Option<i32>) -> i32 {
+    configured.unwrap_or(DEFAULT_AUTOMATIC_WIP_LIMIT)
+}
+
 /// A list to create.
 #[derive(Clone, Debug)]
 pub struct NewList {

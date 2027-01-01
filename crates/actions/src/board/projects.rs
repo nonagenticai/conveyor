@@ -877,6 +877,53 @@ pub(crate) async fn start_project_tx(
         return Ok(StartOutcome::AlreadyStarted);
     }
 
+    // #4677/#4690 one shared automatic-start brake: every Handoff caller (creation,
+    // activation, cadence tick/plan, pending retry, wip.pull, driver) reaches this point, and
+    // an unattended start is refused to a pending with a named reason unless the project is
+    // standalone or its tranche is the closure turn and `authorised`/`in_review`. Explicit
+    // `projects.execute` (StartProjectMode::Execute) bypasses only this brake, not the
+    // work-authorisation predicate.
+    if mode == StartProjectMode::Handoff {
+        let gate = store::spine::automatic_project_start_gate_tx(&mut *tx, ctx.tenant, project_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "projects.start: read the automatic-start brake");
+                ActionError::internal()
+            })?;
+        let refusal = match gate {
+            store::spine::AutomaticStartGate::Allowed
+            | store::spine::AutomaticStartGate::Standalone => None,
+            store::spine::AutomaticStartGate::Missing => Some((
+                "tranche_not_authorised".to_owned(),
+                format!(
+                    "project {} belongs to a programme that declares no tranche row",
+                    project.id
+                ),
+            )),
+            store::spine::AutomaticStartGate::NotClosureTurn { number, turn } => Some((
+                "not_closure_turn".to_owned(),
+                format!(
+                    "project {} sits in tranche {number}, not the closure turn {}; automatic                      starts wait for the closure turn",
+                    project.id,
+                    turn.map(|value| value.to_string())
+                        .unwrap_or_else(|| "none".to_owned())
+                ),
+            )),
+            store::spine::AutomaticStartGate::TrancheNotAuthorised { state } => Some((
+                "tranche_not_authorised".to_owned(),
+                format!(
+                    "project {} sits in tranche state {state}; automatic starts require                      authorised or in_review",
+                    project.id
+                ),
+            )),
+        };
+        if let Some((reason, detail)) = refusal {
+            record_pending_start(&mut *tx, ctx.tenant, project_id, &reason, &detail, action)
+                .await?;
+            return Ok(StartOutcome::Pending { reason, detail });
+        }
+    }
+
     // Every project-start run declares its spend ceiling (D45 / #526): the start process's first
     // step is `agent.run`, which calls `inference.chat` and `enforce_run_budget` refuses a run
     // with no ceiling. A project override in `meta.limits.cost_budget_usd` is validated; an
@@ -1019,6 +1066,29 @@ pub async fn handoff_project_start(
     Ok(outcome)
 }
 
+/// #4677 brake: at most this many pending projects are started per cadence tick. Only a new run
+/// counts; a project that stays pending or is refused does not use up a start. Other eligible
+/// pending projects stay pending for a later tick.
+pub const MAX_PENDING_START_RETRIES_PER_TICK: usize = 2;
+
+/// The most projects one unattended pass (the pending retry, or the driver for one tranche)
+/// tries to start, successful or not. It bounds what a pass costs when many projects are stuck.
+pub const MAX_UNATTENDED_START_ATTEMPTS_PER_PASS: usize = 10;
+
+/// Record, in its own transaction, that an unattended pass is about to try `project_id`.
+///
+/// It commits before the attempt: a refused start rolls its own transaction back, and the pass
+/// must still remember that it tried.
+pub async fn mark_start_attempt(
+    pool: &PgPool,
+    tenant: conveyor_store::TenantId,
+    project_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    let mut tx = store::begin_scoped(pool, tenant).await?;
+    store::project::mark_project_start_attempt_tx(&mut tx, tenant, project_id).await?;
+    tx.commit().await
+}
+
 /// Retry every active project in `tenant` whose start is still pending (#2654 P9, UF9.1).
 ///
 /// `projects.create`, activation, cadence materialisation and `wip.pull` record a pending start
@@ -1028,6 +1098,15 @@ pub async fn handoff_project_start(
 /// still missing stays pending (the seam rewrites the named reason); a ready one starts exactly
 /// one run (or re-attaches to a live one) and the existing `record_started_meta` clears the
 /// pending state. Returns the run ids of the starts this pass created.
+///
+/// #4677 brake: an unattended pass cannot start work merely because a tranche is live. A
+/// programme-bound project is retried only when its tranche is the closure turn (the
+/// lowest-numbered non-retired, non-closed tranche of its programme) and that tranche carries
+/// the pre-#4677 authorisation state (`authorised` or `in_review`); other programme-bound
+/// pending projects stay pending. A standalone project (no programme) keeps its legacy pending
+/// retry path. One tick starts at most [`MAX_PENDING_START_RETRIES_PER_TICK`] projects and tries at
+/// most [`MAX_UNATTENDED_START_ATTEMPTS_PER_PASS`], the longest untried first, so projects whose
+/// start keeps failing neither block the ones behind them nor make a tick more expensive.
 ///
 /// The listing runs in a tenant-scoped transaction because `project` is FORCE-RLS. A failure on
 /// one project rolls that project back and is logged; the remaining projects are still retried.
@@ -1042,9 +1121,41 @@ pub async fn retry_pending_project_starts(
             ActionError::internal()
         })?;
         let rows: Vec<Uuid> = sqlx::query_scalar(
-            "SELECT id FROM project
-              WHERE tenant_id = $1 AND status = 'active' AND meta->>'start_state' = $2
-              ORDER BY created_at, id",
+            "SELECT p.id
+               FROM project p
+              WHERE p.tenant_id = $1
+                AND p.status = 'active'
+                AND p.meta->>'start_state' = $2
+                AND (
+                     p.programme_id IS NULL
+                     OR EXISTS (
+                         SELECT 1
+                           FROM programme_tranche t
+                          WHERE t.tenant_id = p.tenant_id
+                            AND t.programme_id = p.programme_id
+                            AND t.state IN ('authorised', 'in_review')
+                            AND t.number = (
+                                 SELECT MIN(turn.number)
+                                   FROM programme_tranche turn
+                                  WHERE turn.tenant_id = p.tenant_id
+                                    AND turn.programme_id = p.programme_id
+                                    AND turn.state NOT IN ('closed', 'retired'))
+                            AND t.id = COALESCE(
+                                 p.tranche_id,
+                                 (SELECT legacy.id
+                                    FROM programme_tranche legacy
+                                   WHERE legacy.tenant_id = p.tenant_id
+                                     AND legacy.programme_id = p.programme_id
+                                     AND legacy.number = CASE
+                                         WHEN p.meta->>'tranche' ~ '^[0-9]+$'
+                                         THEN (p.meta->>'tranche')::int
+                                         ELSE NULL
+                                     END
+                                   LIMIT 1))
+                     )
+                )
+              ORDER BY (p.meta->>'start_attempted_at') COLLATE \"C\" NULLS FIRST,
+                       p.created_at, p.id",
         )
         .bind(tenant.as_uuid())
         .bind(START_STATE_PENDING)
@@ -1062,7 +1173,18 @@ pub async fn retry_pending_project_starts(
     };
 
     let mut started = Vec::new();
-    for project_id in pending {
+    // Other eligible pending projects stay pending for a later tick (#4677 brake).
+    for project_id in pending
+        .into_iter()
+        .take(MAX_UNATTENDED_START_ATTEMPTS_PER_PASS)
+    {
+        if started.len() >= MAX_PENDING_START_RETRIES_PER_TICK {
+            break;
+        }
+        if let Err(error) = mark_start_attempt(pool, tenant, project_id).await {
+            tracing::warn!(%error, %project_id, "projects.start: record the retry");
+            continue;
+        }
         let mut tx = match store::begin_scoped(pool, tenant).await {
             Ok(tx) => tx,
             Err(error) => {
@@ -1780,8 +1902,10 @@ async fn transition_project(
     Ok(project_view(&project, &boards))
 }
 
-/// Activate a draft (or paused) project. A programme project activates only inside an authorised
-/// tranche: the start gate reads the tranche, never the caller's intent.
+/// Activate a draft (or paused) project. Every planned/authorised/in_review/closed tranche is
+/// work-authorised automatically (#4677); a programme project activates there and is refused
+/// in a paused, stopped, retired or undeclared tranche. The automatic start after activation
+/// still obeys the shared closure-turn/authorisation brake (Handoff mode).
 #[crate::action(
     name = "projects.activate",
     version = 1,
@@ -1817,7 +1941,8 @@ async fn projects_activate(
                 ActionError::internal()
             })?;
         // Fail closed: a programme project with no tranche row is a data defect, not an
-        // ungoverned project. Only an authorised (or already closed) tranche lets it start.
+        // ungoverned project. Every non-retired tranche is work-authorised automatically
+        // (#4677); only a retired tranche refuses activation.
         match state {
             store::spine::ProjectTrancheState::Missing => {
                 return Err(ActionError::new(
@@ -1830,12 +1955,15 @@ async fn projects_activate(
                 ));
             }
             store::spine::ProjectTrancheState::State { number, state } => {
-                if !matches!(state.as_str(), "authorised" | "closed") {
+                if !matches!(
+                    state.as_str(),
+                    "planned" | "authorised" | "in_review" | "closed"
+                ) {
                     return Err(ActionError::new(
                         409,
                         "tranche_not_authorised",
                         format!(
-                            "project {} sits in tranche {number} whose state is '{state}'",
+                            "project {} sits in {state} tranche {number}; paused, stopped and retired tranches are not work-authorised",
                             project.id
                         ),
                     ));

@@ -266,15 +266,44 @@ async fn a_seeded_tranche_one_project_starts_after_the_continue_review() {
     .expect("the seeded T1 project");
     let tenant = TenantId::from_uuid(seeded.tenant).expect("tenant id");
 
-    // The seed asserts no authorisation: every tranche starts planned, so the tranche-1
-    // project is refused until a review authorises it.
+    // #4677: every non-retired tranche is work-authorised automatically — the seeded planned
+    // tranche-1 project starts without a per-tranche authorisation gate.
     let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
-    let refused = assert_project_tranche_authorised_tx(&mut tx, tenant, project).await;
-    tx.rollback().await.expect("rollback");
+    let allowed = assert_project_tranche_authorised_tx(&mut tx, tenant, project).await;
+    tx.commit().await.expect("commit");
     assert!(
-        refused.is_err(),
-        "a seeded planned tranche cannot start: {refused:?}"
+        allowed.is_ok(),
+        "a seeded planned tranche is work-authorised: {allowed:?}"
     );
+
+    // Paused and stopped tranches refuse work even though the plan is work-authorised.
+    for state in ["paused", "stopped"] {
+        sqlx::query("UPDATE programme_tranche SET state = $2 WHERE tenant_id = $1 AND number = 1")
+            .bind(seeded.tenant)
+            .bind(state)
+            .execute(&db.super_pool)
+            .await
+            .expect("set tranche state");
+        let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+        let refused = assert_project_tranche_authorised_tx(&mut tx, tenant, project).await;
+        tx.rollback().await.expect("rollback");
+        assert!(
+            matches!(
+                refused,
+                Err(conveyor_store::spine::PlanStoreError::Illegal(
+                    conveyor_domain::spine::PlanError::TrancheNotAuthorised
+                ))
+            ),
+            "a seeded {state} tranche is refused: {refused:?}"
+        );
+    }
+    sqlx::query(
+        "UPDATE programme_tranche SET state = 'planned' WHERE tenant_id = $1 AND number = 1",
+    )
+    .bind(seeded.tenant)
+    .execute(&db.super_pool)
+    .await
+    .expect("restore planned tranche 1");
 
     // The continue review's effect: a review row of the tranche, named by
     // authorisation_review_id, is what authorises the start. The review's own evidence

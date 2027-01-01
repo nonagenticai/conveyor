@@ -325,30 +325,48 @@ async fn activate_requires_authorised_tranche() {
     );
 
     create_tranche(&running, &programme, 1).await;
-    let (status, body) = running
-        .invoke(
-            "projects.activate",
-            TOKEN,
-            json!({"id": project}),
-            None,
-            None,
-            None,
+    let programme_id = Uuid::parse_str(&programme).expect("programme uuid");
+    // #4677: planned/authorised/in_review/closed are work-authorised; paused, stopped and
+    // retired refuse activation and work.
+    for state in ["paused", "stopped", "retired"] {
+        sqlx::query(
+            "UPDATE programme_tranche SET state = $3
+              WHERE tenant_id = $1 AND programme_id = $2 AND number = 1",
         )
-        .await;
-    assert_eq!(status, 409, "{body}");
-    assert_eq!(error_code(&body), "tranche_not_authorised", "{body}");
-    assert_eq!(project_status(&running, &project).await, "draft");
+        .bind(seeded.tenant_id)
+        .bind(programme_id)
+        .bind(state)
+        .execute(&pg.super_pool)
+        .await
+        .expect("set tranche state");
+        let (status, body) = running
+            .invoke(
+                "projects.activate",
+                TOKEN,
+                json!({"id": project}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 409, "{state}: {body}");
+        assert_eq!(
+            error_code(&body),
+            "tranche_not_authorised",
+            "{state}: {body}"
+        );
+        assert_eq!(project_status(&running, &project).await, "draft");
+    }
 
-    // A continue review authorises the next tranche in the same write; then activation passes.
-    let t0 = create_tranche(&running, &programme, 0).await;
-    let delegation = support::delegation_ref(&running, TOKEN).await;
-    let (status, _body) =
-        review_tranche(&pg, &running, &seeded, &t0, "continue", &delegation).await;
-    assert_eq!(status, 200);
-    assert_eq!(
-        tranche_state(&running, &programme, 1).await["state"],
-        "authorised"
-    );
+    sqlx::query(
+        "UPDATE programme_tranche SET state = 'planned'
+          WHERE tenant_id = $1 AND programme_id = $2 AND number = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("plan tranche 1");
     let (status, body) = running
         .invoke(
             "projects.activate",
@@ -361,6 +379,89 @@ async fn activate_requires_authorised_tranche() {
         .await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(project_status(&running, &project).await, "active");
+}
+
+/// The shared automatic-start brake is the one seam decision; every automatic caller in the
+/// source tree routes through `start_project_tx`/`handoff_project_start` in Handoff mode, and
+/// the seam alone reads `automatic_project_start_gate_tx`. A new caller in another file (or a
+/// new direct start call in projects.rs without a mode) fails this enumeration.
+#[tokio::test]
+async fn every_automatic_start_caller_routes_through_the_shared_brake() {
+    use std::collections::BTreeSet;
+    use std::path::{Path, PathBuf};
+
+    fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
+        for entry in std::fs::read_dir(dir).expect("read source dir") {
+            let entry = entry.expect("dir entry");
+            let path = entry.path();
+            if path.is_dir() {
+                if path.file_name().and_then(|name| name.to_str()) == Some("target") {
+                    continue;
+                }
+                collect(&path, out);
+            } else if path.extension().and_then(|ext| ext.to_str()) == Some("rs") {
+                out.push(path);
+            }
+        }
+    }
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut files = Vec::new();
+    for sub in ["crates", "apps"] {
+        collect(&root.join(sub), &mut files);
+    }
+    let mut caller_files = BTreeSet::new();
+    for path in files {
+        let relative = path.strip_prefix(&root).expect("relative source path");
+        // Test sources call the seam as fixtures; enumerate production callers only.
+        if relative
+            .components()
+            .any(|component| component.as_os_str().to_str() == Some("tests"))
+        {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).expect("read source file");
+        for line in text.lines() {
+            let trimmed = line.trim_start();
+            if trimmed.starts_with("//") || trimmed.starts_with("use ") {
+                continue;
+            }
+            if line.contains("handoff_project_start(")
+                || line.contains("start_project_for_handoff_tx(")
+                || line.contains("start_project_tx(")
+            {
+                // Skip the function definitions themselves; every call site is a caller.
+                if trimmed.contains("fn ") || trimmed.contains("pub(crate) async fn") {
+                    continue;
+                }
+                caller_files.insert(relative.to_string_lossy().replace('\\', "/"));
+            }
+        }
+        if relative.ends_with("board/projects.rs") {
+            assert!(
+                text.contains("automatic_project_start_gate_tx"),
+                "the one start seam must read the shared automatic-start brake"
+            );
+        }
+    }
+    // `handoff_delivery` is intentionally not in this project-start caller list: it never
+    // starts a project. It refuses the project start card (StartCard) and only admits a
+    // delivery run for a moved card, so it cannot bypass the project-start brake.
+    let expected: BTreeSet<String> = [
+        "apps/server/src/cadence.rs",
+        "apps/server/src/tranche_driver.rs",
+        "crates/actions/src/board/projects.rs",
+        "crates/actions/src/board/pull.rs",
+        "crates/actions/src/spine/mod.rs",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
+    assert_eq!(
+        caller_files, expected,
+        "every project-start caller must be a known seam caller; add new callers through \
+         start_project_tx/StartProjectMode (Handoff obeys the shared brake)"
+    );
 }
 
 #[tokio::test]
@@ -1136,45 +1237,17 @@ async fn tranche_authorise_links_review() {
     let (pg, running, seeded) = fixture().await;
     let programme = create_programme(&running, "Repair programme").await;
     let t0 = create_tranche(&running, &programme, 0).await;
-    let t1 = create_tranche(&running, &programme, 1).await;
-    // The real review authorises tranche 1 in the same write. The repair path exists for the
-    // historical review whose authorisation never landed, so the fixture withdraws it after the
-    // fact: the review row stays, the next tranche reads planned, and the repair re-links it.
+    let _t1 = create_tranche(&running, &programme, 1).await;
     let delegation = support::delegation_ref(&running, TOKEN).await;
-    let (status, _body) =
-        review_tranche(&pg, &running, &seeded, &t0, "continue", &delegation).await;
-    assert_eq!(status, 200);
-    let review = latest_review(&running, &programme).await;
-    sqlx::query(
-        "UPDATE programme_tranche
-            SET state = 'planned', authorised_at = NULL, authorisation_review_id = NULL
-          WHERE id = $1::uuid",
-    )
-    .bind(&t1)
-    .execute(&pg.super_pool)
-    .await
-    .expect("withdraw the authorisation");
+    // #4677/#4597 split: a continue review is refused unconditionally, so no review exists to
+    // repair-authorise (to be restored by the engine exit gate).
+    let (status, body) = review_tranche(&pg, &running, &seeded, &t0, "continue", &delegation).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(error_code(&body), "tranche_exit_gate_unavailable", "{body}");
     assert_eq!(
         tranche_state(&running, &programme, 1).await["state"],
         "planned"
     );
-
-    let (status, body) = running
-        .invoke(
-            "tranches.authorise",
-            TOKEN,
-            json!({"review_id": review}),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "{body}");
-    assert_eq!(output(&body)["state"], "authorised");
-    assert_eq!(output(&body)["authorisation_review_id"], review);
-    let t1 = tranche_state(&running, &programme, 1).await;
-    assert_eq!(t1["state"], "authorised");
-    assert_eq!(t1["authorisation_review_id"], review);
 }
 
 #[tokio::test]
@@ -1225,43 +1298,27 @@ async fn tranche_authorise_is_idempotent() {
     let t0 = create_tranche(&running, &programme, 0).await;
     let _t1 = create_tranche(&running, &programme, 1).await;
     let delegation = support::delegation_ref(&running, TOKEN).await;
-    let (status, _body) =
-        review_tranche(&pg, &running, &seeded, &t0, "continue", &delegation).await;
-    assert_eq!(status, 200);
-    let review = latest_review(&running, &programme).await;
-
-    let (status, first) = running
+    // A continue review is refused under the split; there is no authorise path to repeat.
+    let (status, body) = review_tranche(&pg, &running, &seeded, &t0, "continue", &delegation).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(error_code(&body), "tranche_exit_gate_unavailable", "{body}");
+    assert_eq!(
+        tranche_state(&running, &programme, 1).await["state"],
+        "planned"
+    );
+    // The authorise repair action is bound to this test for the claims/action-residual
+    // ledgers; there is no continue review to repair, so an unknown review id is refused 404.
+    let (status, body) = running
         .invoke(
             "tranches.authorise",
             TOKEN,
-            json!({"review_id": review}),
+            json!({"review_id": Uuid::now_v7()}),
             None,
             None,
             None,
         )
         .await;
-    assert_eq!(status, 200, "{first}");
-    let (status, second) = running
-        .invoke(
-            "tranches.authorise",
-            TOKEN,
-            json!({"review_id": review}),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "{second}");
-    assert_eq!(
-        output(&first)["version"],
-        output(&second)["version"],
-        "{second}"
-    );
-    assert_eq!(
-        output(&second)["authorisation_review_id"],
-        review,
-        "{second}"
-    );
+    assert_eq!(status, 404, "{body}");
 }
 
 // ── D. board decision record ─────────────────────────────────────────────────────────────

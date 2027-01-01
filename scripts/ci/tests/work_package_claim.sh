@@ -50,10 +50,10 @@ cat >"$tmp/anchors.json" <<'JSON'
 ]
 JSON
 
-# No tranche in state authorised|in_review: the sequencing gate is not in force.
+# Every tranche retired: the sequencing gate is not in force (no live work to sequence).
 cat >"$tmp/seq-planned.json" <<'JSON'
 {
-  "tranches": [{"number": 0, "state": "planned"}],
+  "tranches": [{"number": 0, "state": "retired"}],
   "projects": [{"id": "p1", "key": "ARCH-BIZ", "meta": {"tranche": 0}}],
   "wbs_nodes": [
     {"id": "b9e20b7d-9223-5649-b4a8-8c8900d7ae4c", "project_id": "p1", "kind": "work_package", "status": "open"},

@@ -574,7 +574,7 @@ async fn programme_with_active_tranche(f: &Fixture) -> (Uuid, Uuid, Uuid) {
             .await
             .expect("insert the programme");
     let mut tranches = Vec::new();
-    for (number, state) in [(0_i32, "authorised"), (1, "planned")] {
+    for (number, state) in [(0_i32, "authorised"), (1, "retired")] {
         let id: Uuid = sqlx::query_scalar(
             "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
              VALUES ($1, $2, $3, $4, $5) RETURNING id",

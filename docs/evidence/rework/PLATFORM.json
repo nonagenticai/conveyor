@@ -70,7 +70,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "17 mandatory artefact package(s) open: tranche_exit_unmet:tranche-14, tranche_exit_unmet:tranche-16, tranche_review_without_authorisation:tranche-14, tranche_review_without_authorisation:tranche-16, benefit_profile_incomplete:programme, project_in_unauthorised_tranche:PLATFORM, std-msp-benefit-evaluation-b10:PLATFORM, std-msp-benefit-evaluation-b11:PLATFORM, +9 more",
+      "detail": "4 mandatory artefact package(s) open: tranche_exit_unmet:tranche-14, tranche_exit_unmet:tranche-16, tranche_review_without_authorisation:tranche-14, tranche_review_without_authorisation:tranche-16",
       "id": "PLATFORM-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -79,7 +79,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "7 unresolved P0/P1 package(s): tranche_exit_unmet:tranche-14 (P0), tranche_exit_unmet:tranche-16 (P0), tranche_review_without_authorisation:tranche-14 (P0), tranche_review_without_authorisation:tranche-16 (P0), std-delivery-tranche-summary-tranche-17:PLATFORM (P1), benefit_profile_incomplete:programme (P1), project_in_unauthorised_tranche:PLATFORM (P1)",
+      "detail": "12 unresolved P0/P1 package(s): tranche_exit_unmet:tranche-14 (P0), tranche_exit_unmet:tranche-16 (P0), tranche_review_without_authorisation:tranche-14 (P0), tranche_review_without_authorisation:tranche-16 (P0), scenario_unverified:PLATFORM#1 (P1), scenario_unverified:PLATFORM#2 (P1), scenario_unverified:PLATFORM#3 (P1), scenario_unverified:PLATFORM#4 (P1), +4 more",
       "id": "PLATFORM-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -88,7 +88,7 @@
     {
       "check": "scope_coverage",
       "description": "every PLATFORM baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "4 baseline item(s) map to 7 @verify scenario(s); 7 passing keyed scenario run(s) at source e3ec03e76dbc9e080670cb551493de7cbca8d807 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7",
+      "detail": "4 baseline item(s) map to 7 @verify scenario(s); 7 passing keyed scenario run(s) at source 063f2e315420d76521a1c6d69a0b952ada036955 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7",
       "id": "PLATFORM-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -118,8 +118,8 @@
         },
         "source_files": {},
         "test_files": {
-          "crates/actions/tests/plan_spine.rs": "sha256:2c1962e84b33b9a2e65cf7f2dd350e6b08122670d36dd79b2fb21705a4343b23",
-          "crates/actions/tests/rework_path.rs": "sha256:726266baf96d5a99a4eb80f6bd24541b15ef477dfa5634b5ad803ef74e69ca3f"
+          "crates/actions/tests/plan_spine.rs": "sha256:c1fb3704ffae0cbd66a885303378bcfea8a40292a8da13cfaae62822c7a23dda",
+          "crates/actions/tests/rework_path.rs": "sha256:906a0324163b06484e2b29b11b2f6560fb6ffa4b5a039585d5a6f86aeacfda2a"
         },
         "tests_passed": [
           "crates/actions/tests/rework_path.rs::an_existing_project_is_chartered_then_baselined",
@@ -153,12 +153,12 @@
   ],
   "failures": [
     "PLATFORM-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-315c-7f4d-aed6-ecbb0ba66799: every value input is zero, 01a2b634-3177-774e-9e84-c216d3f30dd2: every value input is zero, 01a2b634-3190-749c-9eb8-5fd61044c31c: every value input is zero, 01a2b634-31a9-7532-8c65-8e39946133eb: every value input is zero, 01a2b634-31c2-79de-bba2-a291e2de332f: every value input is zero, 01a2b634-31db-7835-9417-f6a62d14c82a: every value input is zero, 01a2b634-31f4-7adc-b598-3fd07786b660: every value input is zero, 01a2b634-320f-76b7-9bf6-698a82624508: every value input is zero, 01a2b634-3228-74b3-8bee-31d03591fe94: every value input is zero",
-    "PLATFORM-artefact-standard (P1): 17 mandatory artefact package(s) open: tranche_exit_unmet:tranche-14, tranche_exit_unmet:tranche-16, tranche_review_without_authorisation:tranche-14, tranche_review_without_authorisation:tranche-16, benefit_profile_incomplete:programme, project_in_unauthorised_tranche:PLATFORM, std-msp-benefit-evaluation-b10:PLATFORM, std-msp-benefit-evaluation-b11:PLATFORM, +9 more",
-    "PLATFORM-rework (P0): 7 unresolved P0/P1 package(s): tranche_exit_unmet:tranche-14 (P0), tranche_exit_unmet:tranche-16 (P0), tranche_review_without_authorisation:tranche-14 (P0), tranche_review_without_authorisation:tranche-16 (P0), std-delivery-tranche-summary-tranche-17:PLATFORM (P1), benefit_profile_incomplete:programme (P1), project_in_unauthorised_tranche:PLATFORM (P1)",
+    "PLATFORM-artefact-standard (P1): 4 mandatory artefact package(s) open: tranche_exit_unmet:tranche-14, tranche_exit_unmet:tranche-16, tranche_review_without_authorisation:tranche-14, tranche_review_without_authorisation:tranche-16",
+    "PLATFORM-rework (P0): 12 unresolved P0/P1 package(s): tranche_exit_unmet:tranche-14 (P0), tranche_exit_unmet:tranche-16 (P0), tranche_review_without_authorisation:tranche-14 (P0), tranche_review_without_authorisation:tranche-16 (P0), scenario_unverified:PLATFORM#1 (P1), scenario_unverified:PLATFORM#2 (P1), scenario_unverified:PLATFORM#3 (P1), scenario_unverified:PLATFORM#4 (P1), +4 more",
     "gate (P0): the gate check 'PLATFORM-wsjf' did not pass; the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass"
   ],
   "gate": "The standing platform row carries an approved charter and a baseline; it does not close.",
-  "generated_at": "2026-12-29T02:40:02.629363+00:00",
+  "generated_at": "2027-01-01T04:14:38.265940+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/PLATFORM.toml",
   "name": "CI, runners and platform",

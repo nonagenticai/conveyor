@@ -108,10 +108,11 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
   `depends_on_tranches` prerequisite is complete (`tranche_incomplete`,
   `tranche_dependency_open`). `scripts/ci/branch_model.py:rollup_verdict` is the resolver.
 - **Order.** The programme record's `needs` edges fix the order: within a project a work package
-  is ready only when every `needs` prerequisite is `accepted`; a project is admitted only in the
-  unique active tranche (when one is in force) with its project-level `needs` complete; a tranche
-  waits on its `depends_on_tranches`. `branch_model.py:order_verdict` prints ready/blocked and the
-  deterministic topological order.
+  is ready only when every `needs` prerequisite is `accepted`; a project starts work in any live
+  (non-retired) tranche, and its project-level `needs` prerequisites must be complete (FULLY DONE)
+  at start (`assert_project_can_start` / `branch_model.py:order_verdict`); a tranche waits on its
+  `depends_on_tranches`. `branch_model.py:order_verdict` prints ready/blocked and the deterministic
+  topological order.
 - **Per-level CI budget.** Task commits push to `wp/**` and run only the free `preflight.yml`
   compile loop. The project's one PR (carrying its work packages as commits) runs one `ci-public`
   `pull_request` suite (the eight required contexts plus `branch-model`), no merge queue, strict

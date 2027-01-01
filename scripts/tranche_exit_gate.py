@@ -27,6 +27,7 @@ id (`tranches.review` input `id`) or by the review id (`tranches.authorise` inpu
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 from typing import Any, Callable
 
@@ -60,6 +61,63 @@ def members(projects: list[dict[str, Any]], tranche: int) -> list[dict[str, Any]
         and str((project.get("meta") or {}).get("tranche")) == str(tranche)
     ]
     return sorted(found, key=lambda project: str(project.get("key") or ""))
+
+
+HEX_SHA_CHARS = frozenset("0123456789abcdefABCDEF")
+
+
+def sha_problems(
+    sha: Any,
+    *,
+    main_ref: str | None = None,
+    floor_sha: str | None = None,
+    repo: Path | str | None = None,
+) -> list[str]:
+    """Why an accepted snapshot sha cannot be proven (#4677).
+
+    The accepted snapshot sha must be a 40-character hex commit id; when `main_ref` is given it
+    must be an ancestor of (or equal to) that ref, and when `floor_sha` is given the snapshot
+    must be at or after the round floor (the floor is an ancestor of the snapshot). Membership
+    is proven with `git merge-base --is-ancestor` against `repo` (default the repository root).
+    """
+    problems: list[str] = []
+    text = str(sha or "").strip()
+    if len(text) != 40 or any(character not in HEX_SHA_CHARS for character in text):
+        return [f"accepted snapshot sha {text!r} is not a 40-character hex commit id"]
+    root = str(repo if repo is not None else ROOT)
+
+    def ancestor(older: str, newer: str) -> bool | None:
+        try:
+            completed = subprocess.run(
+                ["git", "-C", root, "merge-base", "--is-ancestor", older, newer],
+                capture_output=True,
+                text=True,
+            )
+        except OSError:
+            return None
+        return completed.returncode == 0
+
+    if main_ref:
+        proven = ancestor(text, str(main_ref))
+        if proven is None:
+            problems.append("git is unavailable to prove the snapshot sha's ancestry of main")
+        elif not proven:
+            problems.append(
+                f"accepted snapshot sha {text} is not in the ancestry of {main_ref}"
+            )
+    if floor_sha:
+        floor = str(floor_sha).strip()
+        if len(floor) != 40 or any(character not in HEX_SHA_CHARS for character in floor):
+            problems.append(f"round floor sha {floor!r} is not a 40-character hex commit id")
+        else:
+            proven = ancestor(floor, text)
+            if proven is None:
+                problems.append("git is unavailable to prove the snapshot sha is at or after the round floor")
+            elif not proven:
+                problems.append(
+                    f"accepted snapshot sha {text} is before the round floor {floor}"
+                )
+    return problems
 
 
 def manifest_problems(
@@ -180,9 +238,21 @@ def judge_snapshot_docs(
     evidence_dir: Path,
     tranche: int,
     expect_sha: str | None = None,
+    main_ref: str | None = None,
+    floor_sha: str | None = None,
+    repo: Path | str | None = None,
 ) -> dict[str, Any]:
-    """Judge a tranche from snapshot documents and an evidence directory."""
+    """Judge a tranche from snapshot documents and an evidence directory.
+
+    `expect_sha` is the review's accepted snapshot sha (not the fresh tip of main); when given,
+    it must equal the manifest's `git_sha` and pass `sha_problems` (40-hex, an ancestor of
+    `main_ref` when given, at or after `floor_sha` when given).
+    """
     problems = manifest_problems(manifest, expect_sha)
+    if expect_sha is not None:
+        problems.extend(
+            sha_problems(expect_sha, main_ref=main_ref, floor_sha=floor_sha, repo=repo)
+        )
     head = (
         str(manifest.get("git_sha") or "").strip()
         if isinstance(manifest, dict)
@@ -216,11 +286,23 @@ def judge_snapshot(
     evidence_dir: Path,
     tranche: int,
     expect_sha: str | None = None,
+    main_ref: str | None = None,
+    floor_sha: str | None = None,
+    repo: Path | str | None = None,
 ) -> dict[str, Any]:
     """Judge a tranche from a snapshot directory and an evidence directory."""
     manifest = json.loads((snapshot / "manifest.json").read_text(encoding="utf-8"))
     programme = json.loads((snapshot / "programme.json").read_text(encoding="utf-8"))
-    return judge_snapshot_docs(manifest, programme, evidence_dir, tranche, expect_sha)
+    return judge_snapshot_docs(
+        manifest,
+        programme,
+        evidence_dir,
+        tranche,
+        expect_sha,
+        main_ref=main_ref,
+        floor_sha=floor_sha,
+        repo=repo,
+    )
 
 
 def resolve_tranche_number(

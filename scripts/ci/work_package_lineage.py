@@ -348,28 +348,42 @@ def project_tranche_number(record: dict[str, Any], project: dict[str, Any]) -> i
     return number
 
 
-def active_tranche(record: dict[str, Any]) -> tuple[int | None, str]:
-    """The unique active tranche number (state authorised|in_review), or (None, reason)."""
-    active: list[int] = []
+def work_tranches(record: dict[str, Any]) -> list[int]:
+    """The work-authorised tranche numbers: planned/authorised/in_review/closed (#4677).
+
+    Paused, stopped and retired tranches are excluded, matching the engine predicate.
+    """
+    live: list[int] = []
     for row in record["tranches"]:
         state = _string(row.get("state")).strip().lower()
-        if state not in ACTIVE_TRANCHE_STATES:
+        if state not in {"planned", "authorised", "in_review", "closed"}:
             continue
         number = _int_value(row.get("number"))
-        if number is not None and number not in active:
-            active.append(number)
-    active.sort()
-    if len(active) == 1:
-        return active[0], ""
-    if not active:
-        return None, "no tranche is in state authorised|in_review"
-    listed = ", ".join(str(number) for number in active)
-    return None, f"{len(active)} tranches are authorised ({listed}); expected exactly one active tranche"
+        if number is not None and number not in live:
+            live.append(number)
+    live.sort()
+    return live
+
+
+def active_tranche(record: dict[str, Any]) -> tuple[int | None, str]:
+    """The unique live tranche number, or (None, reason)."""
+    live = work_tranches(record)
+    if len(live) == 1:
+        return live[0], ""
+    if not live:
+        return None, "no work-authorised tranche is declared"
+    listed = ", ".join(str(number) for number in live)
+    return None, f"{len(live)} work-authorised tranches are live ({listed})"
 
 
 def sequencing_state(record: dict[str, Any]) -> dict[str, Any]:
-    active, reason = active_tranche(record)
-    return {"in_force": active is not None, "active_tranche": active, "reason": reason}
+    live = work_tranches(record)
+    return {
+        "in_force": bool(live),
+        "active_tranche": live[0] if len(live) == 1 else None,
+        "work_tranches": live,
+        "reason": "" if live else "no work-authorised tranche is declared",
+    }
 
 
 def wp_needs_edges(record: dict[str, Any]) -> dict[str, list[str]]:
@@ -934,22 +948,30 @@ def sequencing_gaps(record: dict[str, Any], resolved: dict[str, Any]) -> list[Ga
     """Tranche, accepted-baseline and `needs`-prerequisite gaps for a resolved work package."""
     state = sequencing_state(record)
     if not state["in_force"]:
-        return []
+        return [
+            Gap(
+                "sequencing_tranche",
+                "the programme sequencing state is unprovable: no work-authorised tranche "
+                "(planned, authorised, in_review or closed) is declared; the sequencing gate "
+                "fails closed",
+            )
+        ]
     node = resolved.get("node")
     project = resolved.get("project")
     wp_id = resolved.get("wp_id")
     if not node or not project or not wp_id:
         return []
-    active = state["active_tranche"]
+    live = state.get("work_tranches") or []
     gaps: list[Gap] = []
     project_key = resolved.get("project_key") or ""
     tranche_number = resolved.get("tranche_number")
-    if tranche_number != active:
+    if tranche_number not in live:
+        listed = ", ".join(str(number) for number in live)
         gaps.append(
             Gap(
                 "sequencing_tranche",
                 f"work package {wp_id} belongs to project {project_key} in tranche "
-                f"{tranche_number}, not the authorised active tranche {active}",
+                f"{tranche_number}, not a work-authorised tranche ({listed})",
             )
         )
         return gaps

@@ -10,6 +10,7 @@
 use crate::common;
 
 use conveyor_actions::InvokeRequest;
+use conveyor_actions::board::projects::MAX_UNATTENDED_START_ATTEMPTS_PER_PASS;
 use conveyor_auth::Role;
 use conveyor_domain::TenantId;
 use conveyor_store as store;
@@ -277,4 +278,270 @@ async fn pending_project_start_retried_when_ready() {
     .await
     .expect("the project start meta after the second tick");
     assert_eq!(state_after.as_deref(), Some("started"));
+}
+
+async fn cadence_run_count(db: &common::TestDb, tenant: TenantId, project: Uuid) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND project_id = $2")
+        .bind(tenant.as_uuid())
+        .bind(project)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count the project's runs")
+}
+
+async fn cadence_start_state(
+    db: &common::TestDb,
+    tenant: TenantId,
+    project: Uuid,
+) -> Option<String> {
+    sqlx::query_scalar("SELECT meta->>'start_state' FROM project WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(project)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("the project start state")
+}
+
+/// @verify=UF9.1 — the unattended cadence retry is capped per tick and obeys the #4677 brake:
+/// only pending projects in the authorised closure turn auto-start; non-closure and planned
+/// tranches stay pending.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cadence_pending_retry_caps_and_skips_non_closure_and_planned_tranches() {
+    let fixture = Fixture::new().await;
+    let (status, _, body) = fixture
+        .call("programmes.create", json!({"name": "Cadence brake"}))
+        .await;
+    assert_eq!(status, 201, "programmes.create: {body}");
+    let programme_id = id_of(&body["output"]["id"]);
+    let (status, _, body) = fixture
+        .call(
+            "tranches.create",
+            json!({"programme_id": programme_id, "number": 1, "name": "T0"}),
+        )
+        .await;
+    assert_eq!(status, 201, "tranches.create first: {body}");
+    let tranche_one = id_of(&body["output"]["id"]);
+    sqlx::query(
+        "UPDATE programme_tranche SET state = 'authorised' WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(tranche_one)
+    .execute(&fixture.db.super_pool)
+    .await
+    .expect("authorise the closure tranche");
+    let (status, _, body) = fixture
+        .call(
+            "tranches.create",
+            json!({"programme_id": programme_id, "number": 2, "name": "T1"}),
+        )
+        .await;
+    assert_eq!(status, 201, "tranches.create second: {body}");
+    let tranche_two = id_of(&body["output"]["id"]);
+
+    let mut closure_projects = Vec::new();
+    for key in ["ALPHA", "BRAVO", "CHARLIE"] {
+        let (status, _, created) = fixture
+            .call(
+                "projects.create",
+                json!({
+                    "title": format!("Project {key}"),
+                    "key": key,
+                    "programme_id": programme_id,
+                    "tranche_id": tranche_one,
+                }),
+            )
+            .await;
+        assert_eq!(status, 201, "projects.create {key}: {created}");
+        let id = id_of(&created["output"]["id"]);
+        let (status, _, activated) = fixture.call("projects.activate", json!({"id": id})).await;
+        assert_eq!(status, 200, "projects.activate {key}: {activated}");
+        closure_projects.push(id);
+    }
+    let (status, _, created) = fixture
+        .call(
+            "projects.create",
+            json!({
+                "title": "Project LATER",
+                "key": "LATER",
+                "programme_id": programme_id,
+                "tranche_id": tranche_two,
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "projects.create LATER: {created}");
+    let later = id_of(&created["output"]["id"]);
+    let (status, _, activated) = fixture
+        .call("projects.activate", json!({"id": later}))
+        .await;
+    assert_eq!(status, 200, "projects.activate LATER: {activated}");
+
+    fixture.publish_start_process().await;
+    for id in closure_projects.iter().chain(std::iter::once(&later)) {
+        assert_eq!(
+            cadence_start_state(&fixture.db, fixture.tenant, *id)
+                .await
+                .as_deref(),
+            Some("pending"),
+            "pending before the tick: {id}"
+        );
+    }
+
+    conveyor_server::cadence::tick(&fixture.db.runtime, "conveyor", fixture.tenant)
+        .await
+        .expect("the first tick");
+    let mut started = 0i64;
+    let mut pending = 0i64;
+    for id in &closure_projects {
+        started += cadence_run_count(&fixture.db, fixture.tenant, *id).await;
+        if cadence_start_state(&fixture.db, fixture.tenant, *id)
+            .await
+            .as_deref()
+            == Some("pending")
+        {
+            pending += 1;
+        }
+    }
+    assert_eq!(started, 2, "the per-tick cap holds");
+    assert_eq!(
+        pending, 1,
+        "the remaining eligible pending project stays pending"
+    );
+    assert_eq!(
+        cadence_run_count(&fixture.db, fixture.tenant, later).await,
+        0,
+        "a planned tranche is not retried automatically"
+    );
+    assert_eq!(
+        cadence_start_state(&fixture.db, fixture.tenant, later)
+            .await
+            .as_deref(),
+        Some("pending")
+    );
+
+    conveyor_server::cadence::tick(&fixture.db.runtime, "conveyor", fixture.tenant)
+        .await
+        .expect("the second tick");
+    let mut total = 0i64;
+    for id in &closure_projects {
+        total += cadence_run_count(&fixture.db, fixture.tenant, *id).await;
+    }
+    assert_eq!(
+        total, 3,
+        "the second tick starts the remaining eligible project"
+    );
+    assert_eq!(
+        cadence_run_count(&fixture.db, fixture.tenant, later).await,
+        0,
+        "a planned tranche still does not start"
+    );
+    assert_eq!(
+        cadence_start_state(&fixture.db, fixture.tenant, later)
+            .await
+            .as_deref(),
+        Some("pending")
+    );
+
+    conveyor_server::cadence::tick(&fixture.db.runtime, "conveyor", fixture.tenant)
+        .await
+        .expect("the third tick");
+    let mut after = 0i64;
+    for id in &closure_projects {
+        after += cadence_run_count(&fixture.db, fixture.tenant, *id).await;
+    }
+    assert_eq!(after, 3, "a later tick creates no second start run");
+}
+
+/// Create one active standalone project whose start is pending; `stuck` gives it a spend ceiling
+/// the start seam refuses, so every retry of it fails.
+async fn pending_project(fixture: &Fixture, title: &str, stuck: bool) -> Uuid {
+    let (status, _, created) = fixture
+        .call("projects.create", json!({ "title": title }))
+        .await;
+    assert_eq!(status, 201, "projects.create {title}: {created}");
+    let id = id_of(&created["output"]["id"]);
+    if stuck {
+        sqlx::query(
+            "UPDATE project
+                SET meta = meta || '{\"limits\": {\"cost_budget_usd\": -1}}'::jsonb
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(fixture.tenant.as_uuid())
+        .bind(id)
+        .execute(&fixture.db.super_pool)
+        .await
+        .expect("give the project a refused spend ceiling");
+    }
+    id
+}
+
+/// #4677/#4690: two older projects whose start keeps being refused must not use up the slots of
+/// the startable project behind them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pending_start_behind_two_stuck_ones_is_retried_in_the_same_tick() {
+    let fixture = Fixture::new().await;
+    let stuck = [
+        pending_project(&fixture, "Stuck one", true).await,
+        pending_project(&fixture, "Stuck two", true).await,
+    ];
+    let ready = pending_project(&fixture, "Ready", false).await;
+    fixture.publish_start_process().await;
+
+    conveyor_server::cadence::tick(&fixture.db.runtime, "conveyor", fixture.tenant)
+        .await
+        .expect("the tick");
+    assert_eq!(
+        cadence_run_count(&fixture.db, fixture.tenant, ready).await,
+        1,
+        "the startable project starts although two older ones are stuck"
+    );
+    for id in stuck {
+        assert_eq!(cadence_run_count(&fixture.db, fixture.tenant, id).await, 0);
+        assert_eq!(
+            cadence_start_state(&fixture.db, fixture.tenant, id)
+                .await
+                .as_deref(),
+            Some("pending")
+        );
+    }
+}
+
+/// #4677/#4690: more stuck projects than one tick may try. The tick stays bounded and the next
+/// one begins with the project that has not been tried.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_pending_retry_bounds_its_attempts_and_rotates_past_stuck_projects() {
+    let fixture = Fixture::new().await;
+    for index in 0..MAX_UNATTENDED_START_ATTEMPTS_PER_PASS {
+        pending_project(&fixture, &format!("Stuck {index:02}"), true).await;
+    }
+    let ready = pending_project(&fixture, "Ready", false).await;
+    fixture.publish_start_process().await;
+
+    conveyor_server::cadence::tick(&fixture.db.runtime, "conveyor", fixture.tenant)
+        .await
+        .expect("the first tick");
+    let tried: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project WHERE tenant_id = $1 AND meta ? 'start_attempted_at'",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .fetch_one(&fixture.db.super_pool)
+    .await
+    .expect("count the tried projects");
+    assert_eq!(
+        usize::try_from(tried).expect("a count"),
+        MAX_UNATTENDED_START_ATTEMPTS_PER_PASS,
+        "one tick tries a bounded number of projects"
+    );
+    assert_eq!(
+        cadence_run_count(&fixture.db, fixture.tenant, ready).await,
+        0
+    );
+
+    conveyor_server::cadence::tick(&fixture.db.runtime, "conveyor", fixture.tenant)
+        .await
+        .expect("the second tick");
+    assert_eq!(
+        cadence_run_count(&fixture.db, fixture.tenant, ready).await,
+        1,
+        "the untried project goes first in the next tick"
+    );
 }

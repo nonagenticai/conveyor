@@ -24,6 +24,7 @@
 #   NOT in scripts/ci/design-pack.sh's DATA list, while the evaluator itself (nine_gate_evaluator.py)
 #   is wired in DATA against the real T0 snapshot (conveyor#4330, close plan B5); its @verify ids
 #   are unique and complete.
+# @verify=UNLOCK.4 the CI gate entry point passes a clean project and fails a FAIL/UNKNOWN project naming the gate
 # @verify=NINEGATE.6 G7 is PASS only when the merge SHA is contained in a live version with a complete
 #   green live run (walk_live.py proof): a newer merge, an incomplete run and an unreadable proof
 #   FAIL it with the reason, although every CI pin passes.
@@ -41,34 +42,25 @@ cd "$ROOT" || exit 2
 
 scenario="${1:-}"
 case "$scenario" in
-  ""|NINEGATE.1|NINEGATE.2|NINEGATE.3|NINEGATE.4|NINEGATE.5|NINEGATE.6|NINEGATE.7) ;;
+  ""|NINEGATE.1|NINEGATE.2|NINEGATE.3|NINEGATE.4|NINEGATE.5|NINEGATE.6|NINEGATE.7|UNLOCK.4) ;;
   *) echo "nine_gate_evaluator: unknown scenario $scenario" >&2; exit 2 ;;
 esac
 
 python3 -I - "$scenario" <<'PY'
 from __future__ import annotations
 
-import hashlib
 import json
-import os
 import pathlib
 import subprocess
 import sys
 import tempfile
 
 ROOT = pathlib.Path.cwd()
-EVAL = ROOT / "scripts" / "ci" / "nine_gate_evaluator.py"
-KEY = "FIXTURE"
-SHA = "a" * 40
-SOURCE_SHA = "c" * 40
-RUN_ID = "00000000-0000-4000-8000-000000000001"
-SCENARIO_FILE = "fixture-scenario.sh"
-SCENARIO_BODY = b"#!/usr/bin/env bash\necho fixture scenario ok\n"
-TEST_REL = "crates/actions/tests/pin_fixture.rs"
-SOURCE_REL = "crates/actions/src/pin_fixture.rs"
-FILTER = TEST_REL + "::fixture_test_passes"
-TEST_SOURCE = "#[test]\nfn fixture_test_passes() {\n    assert_eq!(2 + 2, 4);\n}\n"
-APP_SOURCE = "pub fn fixture_value() -> i32 {\n    42\n}\n"
+sys.dont_write_bytecode = True
+# The fixture project shared by the evaluator harnesses: scripts/ci/tests/nine_gate_fixture.py.
+sys.path.insert(0, str(ROOT / "scripts" / "ci" / "tests"))
+from nine_gate_fixture import EVAL, KEY, SHA, build, live_record, run_eval, stub_gh, write_json  # noqa: E402
+
 ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
 GATES = [f"G{n}" for n in range(1, 10)]
 FAILURES: list[str] = []
@@ -83,630 +75,6 @@ def ok(identifier: str, reason: str) -> None:
     print(f"ok: {identifier} {reason}")
 
 
-def write_json(path: pathlib.Path, document) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
-
-
-def digest(text: str) -> str:
-    return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def manifest_for(mode: str, tree: pathlib.Path) -> str:
-    if mode == "unknown":
-        return '''[project]
-key = "FIXTURE"
-name = "Nine-gate unknown fixture"
-gate = "the fixture is a document-only deliverable"
-evidence_class = "document"
-gate_checks = ["FIXTURE-baseline"]
-
-[[check]]
-id = "FIXTURE-baseline"
-check = "project_baseline"
-severity = "P0"
-'''
-    return f'''[project]
-key = "FIXTURE"
-name = "Nine-gate fixture"
-gate = "the fixture behaviour is delivered and proved"
-evidence_class = "behavioural"
-gate_checks = ["FIXTURE-baseline", "FIXTURE-scope", "FIXTURE-gate", "FIXTURE-benefit"]
-
-[[check]]
-id = "FIXTURE-baseline"
-check = "project_baseline"
-severity = "P0"
-
-[[check]]
-id = "FIXTURE-scope"
-check = "scope_coverage"
-severity = "P0"
-
-[[check]]
-id = "FIXTURE-gate"
-kind = "command"
-severity = "P0"
-description = "the fixture test is proved by a recorded CI evidence pin"
-command = \'\'\'python3 -I scripts/verify-project.py --ci-evidence-pin FIXTURE --check-id FIXTURE-gate --tree-root {tree} --filter '{FILTER}' || exit 1\'\'\'
-
-[[check]]
-id = "FIXTURE-benefit"
-check = "benefit_measurement"
-severity = "P0"
-description = "the project's own benefit is measured through a recorded transition (#4290 G9)"
-
-[[scenario]]
-verify = "FIX.1"
-surface = "code"
-
-[[scenario]]
-verify = "FIX.2"
-surface = "code"
-
-[[scope]]
-kind = "requirement"
-id = "R1"
-scenarios = ["FIX.1"]
-
-[[scope]]
-kind = "output"
-id = "O1"
-scenarios = ["FIX.2"]
-
-[[scope]]
-kind = "output"
-id = "O2"
-scenarios = ["FIX.1"]
-
-[[scope]]
-kind = "benefit"
-id = "B1"
-scenarios = ["FIX.1"]
-'''
-
-
-def baseline_doc(kind: str = "scope") -> dict:
-    return {
-        "id": f"baseline-{kind}",
-        "project_id": "project-1",
-        "kind": kind,
-        "approved_by": "approver-1",
-        "taken_by": "taker-1",
-        "snapshot": {
-            "frozen": True,
-            "project_id": "project-1",
-            "register": [
-                {"id": "req-1", "code": "R1", "kind": "requirement", "title": "The gate refuses an unproved call"},
-                {"id": "benefit-1", "code": "B1", "kind": "benefit", "title": "Predictable delivery"},
-            ],
-            "wbs": [
-                {"id": "out-1", "code": "O1", "kind": "deliverable", "title": "The delivered behaviour"},
-                {"id": "wp-fixture", "code": "O2", "kind": "work_package", "title": "Nine-gate fixture work package"},
-            ],
-        },
-    }
-
-
-def build(base: pathlib.Path, mode: str) -> dict:
-    """mode: green | red | unknown."""
-    (base / ".git").mkdir(exist_ok=True)
-    (base / SCENARIO_FILE).write_bytes(SCENARIO_BODY)
-    data = base / "docs" / "design" / "data"
-    data.mkdir(parents=True, exist_ok=True)
-    tree = base / "tree"
-    green = mode == "green"
-    project_meta = {"tranche": 0}
-    if green:
-        project_meta["closure_outputs"] = ["closure-review"]
-        project_meta["track"] = "v2"
-    write_json(
-        data / "programme.json",
-        {
-            "programme": [{"id": "prog-1", "name": "Nine-gate fixture programme"}],
-            "projects": [
-                {
-                    "key": KEY,
-                    "id": "project-1",
-                    "name": "Nine-gate fixture",
-                    "programme_id": "prog-1",
-                    "status": "closed" if mode == "red" else "active",
-                    "meta": project_meta,
-                }
-            ]
-        },
-    )
-    msp = {
-        "schema": "design-snapshot/v1",
-        "benefit_dependencies": [],
-        "benefit_links": [],
-        "benefit_measurements": [],
-        "benefit_profiles": [],
-        "benefit_realisation": [],
-        "benefit_transitions": [],
-        "business_capabilities": [],
-        "cadences": [],
-        "demo_credits": [],
-        "dependencies": {},
-        "epics": [],
-        "features": [],
-        "lessons": [],
-        "pi_confidence_votes": [],
-        "pi_objectives": [],
-        "pi_risks": [],
-        "plan_bindings": [],
-        "predictability": [],
-        "programme_baselines": [],
-        "project_dependencies": [],
-        "register_items": [],
-        "stakeholder_profiles": [],
-        "strategic_themes": [],
-        "stream_matrix": {},
-        "teams": [],
-        "tranche_reconciliation": [],
-        "tranche_reviews": [],
-        "tranche_teams": [],
-        "value_stream_budgets": [],
-        "value_streams": [],
-        "tranches": [
-            {
-                "id": "tranche-0",
-                "number": 0,
-                "name": "Tranche 0",
-                "programme_id": "prog-1",
-                "state": "planned" if mode == "unknown" else "authorised",
-            }
-        ],
-        "wbs_nodes": [],
-        "wbs_dependencies": [],
-        "dependencies": {},
-    }
-    if mode == "red":
-        msp["wbs_nodes"] = [
-            {
-                "id": "wp-unfinished",
-                "project_id": "project-1",
-                "kind": "work_package",
-                "status": "accepted",
-                "title": "Unfinished work package",
-                "card_id": "card-unfinished",
-                "evidence": ["no/such/evidence.md"],
-            }
-        ]
-    if green:
-        msp["project_baselines"] = [baseline_doc("scope"), baseline_doc("schedule"), baseline_doc("cost")]
-        msp["wbs_nodes"] = [
-            {
-                "id": "out-1",
-                "kind": "deliverable",
-                "status": "accepted",
-                "project_id": "project-1",
-                "title": "The delivered behaviour",
-                "job_size": 5,
-                "business_value": 5,
-                "time_criticality": 3,
-                "risk_reduction": 3,
-            },
-            {
-                "id": "wp-fixture",
-                "project_id": "project-1",
-                "kind": "work_package",
-                "title": "Nine-gate fixture work package",
-                "status": "accepted",
-                "card_id": "card-1",
-                "evidence": ["docs/SPEC.md"],
-            },
-        ]
-        msp["demo_credits"] = [
-            {
-                "id": "credit-1",
-                "deliverable_id": "out-1",
-                "cadence_id": "cadence-1",
-                "credited_at": "2026-12-27T00:00:00Z",
-                "evidence": ["acceptance/programme/FIXTURE.toml"],
-            }
-        ]
-        msp["register_items"] = [
-            {
-                "id": f"reg-{kind}",
-                "kind": kind,
-                "project_id": "project-1",
-                "status": "closed" if kind == "risk" else "accepted",
-                "title": f"The {kind} register row",
-                "body": f"The {kind} register row is recorded with its disposition.",
-            }
-            for kind in ("risk", "issue", "assumption", "dependency")
-        ]
-        msp["benefit_profiles"] = [
-            {
-                "id": "bp-fixture",
-                "project_id": "project-1",
-                "baseline": {
-                    "value": 5,
-                    "unit": "decisions/week",
-                    "measured_at": "2026-12-01",
-                    "method": "action ledger count",
-                    "evidence": "fixture-evidence",
-                },
-            }
-        ]
-        msp["benefit_transitions"] = [
-            {
-                "id": "bt-fixture",
-                "benefit_id": "bp-fixture",
-                "baseline_measured_at": "2026-12-01",
-                "enacted_at": "2026-12-10",
-                "post_measured_at": "2026-12-27",
-                "post_value": 7,
-                "evidence": ["fixture-evidence"],
-            }
-        ]
-    elif mode != "red":
-        msp["project_baselines"] = [baseline_doc()]
-    else:
-        msp["project_baselines"] = []
-    write_json(data / "msp.json", msp)
-    architecture = {
-        "contracts": [],
-        "compliance_reviews": [],
-        "waivers": [],
-        "artifacts": [],
-        "links": [],
-        "board": [],
-        "board_decisions": [],
-        "board_problems": [],
-        "iterations": [],
-        "maturity": [],
-        "maturity_plan": [],
-        "nonfunctional_requirements": [],
-        "phase_nodes": [],
-        "phase_progress": [],
-        "principles_catalogs_missing_board_decision": [],
-        "profiles": [],
-        "skills": [],
-        "standard": [],
-    }
-    if green:
-        architecture["contracts"] = [
-            {
-                "id": "contract-1",
-                "project_id": "project-1",
-                "kind": "delivery_contract",
-                "status": "live",
-                "approval_id": "gate-board-1",
-                "requested_by": "requester-1",
-                "approved_by": "board-approver-1",
-            }
-        ]
-        architecture["compliance_reviews"] = [
-            {
-                "id": "review-1",
-                "contract_id": "contract-1",
-                "project_id": "project-1",
-                "level": "compliant",
-                "evidence": {
-                    "delegation_ref": "delegation-1",
-                    "checks": [
-                        {
-                            "check": "the acceptance manifest",
-                            "evidence": "acceptance/programme/FIXTURE.toml",
-                        }
-                    ],
-                },
-            }
-        ]
-    write_json(data / "architecture.json", architecture)
-    work = {
-        "approvals": [],
-        "approval_decisions": [],
-        "boards": [],
-        "lists": [],
-        "cards": [],
-        "runs": [],
-        "card_types": [],
-    }
-    if green:
-        work["approvals"] = [
-            {
-                "id": "gate-charter-1",
-                "gate": "charter",
-                "project_id": "project-1",
-                "status": "approved",
-                "requested_by": "requester-1",
-                "created_at": "2026-12-27T00:00:00Z",
-            },
-            {
-                "id": "gate-closure-1",
-                "gate": "closure",
-                "project_id": "project-1",
-                "status": "approved",
-                "requested_by": "requester-1",
-                "created_at": "2026-12-27T00:00:00Z",
-                "meta": {
-                    "closure_asset_id": "asset-closure-1",
-                    "delegation_ref": "delegation-1",
-                },
-            },
-            {
-                "id": "gate-board-1",
-                "gate": "architecture_board",
-                "project_id": "project-1",
-                "status": "approved",
-                "requested_by": "board-approver-1",
-                "created_at": "2026-12-27T00:00:00Z",
-                "meta": {"subject_kind": "contract", "subject_id": "contract-1"},
-            },
-        ]
-        work["approval_decisions"] = [
-            {
-                "id": "dec-closure-1",
-                "approval_id": "gate-closure-1",
-                "decision": "approve",
-                "decided_by_kind": "human",
-                "approver_id": "approver-human-1",
-                "created_at": "2026-12-27T00:00:00Z",
-            }
-        ]
-        # The work projection carries the work-package card spec and a succeeded scenario run so
-        # the audit's work_packages check (work_package_missing, work_package_dor_unmet,
-        # scenario_unverified) is clean on the green fixture.
-        work["cards"] = [
-            {
-                "id": "card-1",
-                "spec": {
-                    "story": {"persona": "owner", "action": "see the gate", "benefit": "trust"},
-                    "feature": "Feature: nine-gate fixture\n  Scenario: FIX.1\n    @verify=FIX.1 the fixture passes\n",
-                    "scenarios": [{"key": "FIX.1", "verify": "FIX.1"}],
-                    "dor": {
-                        name: {"met": True, "evidence": "fixture evidence"}
-                        for name in ("independent", "negotiable", "valuable",
-                                     "estimable", "small", "testable")
-                    },
-                    "dod": [
-                        {
-                            "scenario": "FIX.1",
-                            "verified": True,
-                            "evidence": [{"scenario": "FIX.1", "run_id": RUN_ID}],
-                        }
-                    ],
-                    "version": 1,
-                },
-            }
-        ]
-        work["runs"] = [
-            {
-                "id": RUN_ID,
-                "card_id": "card-1",
-                "status": "succeeded",
-                "scenario_keys": ["FIX.1"],
-                "work_package_spec_version": 1,
-            }
-        ]
-        work["run_steps"] = [
-            {
-                "id": "00000000-0000-4000-8000-000000000002",
-                "run_id": RUN_ID,
-                "status": "succeeded",
-                "action": "verify.command",
-                "scenario_keys": ["FIX.1"],
-            }
-        ]
-    write_json(data / "work.json", work)
-    artefacts = {"documents": [], "governed_assets": []}
-    if green:
-        artefacts["governed_assets"] = [
-            {
-                "id": "asset-closure-1",
-                "status": "approved",
-                "owner_user_id": "requester-1",
-                "kind": "closure",
-                "title": "Closure — FIXTURE",
-            }
-        ]
-    write_json(data / "artefacts.json", artefacts)
-    write_json(data / "config.json", {"capabilities": []})
-    write_json(data / "measure.json", {"inference": {"by_project": []}})
-    write_json(
-        data / "organisation.json", {"bindings": [], "departments": [], "jobs": []}
-    )
-    write_json(data / "manifest.json", {"git_sha": SHA, "generated_at": "2026-12-27T00:00:00Z"})
-    design_docs = base / "docs" / "design" / "docs"
-    design_docs.mkdir(parents=True, exist_ok=True)
-    outputs = []
-    if green:
-        outputs = [
-            {
-                "id": "out-closure-review",
-                "project_id": "project-1",
-                "project_key": KEY,
-                "category": "closure-review",
-                "title": "Closure review — FIXTURE",
-                "path": "docs/output-fixture-closure-review.html",
-                "published_at": "2026-12-27T00:00:00Z",
-            },
-            {
-                "id": "delegation-1",
-                "project_id": "project-1",
-                "project_key": KEY,
-                "category": "decision",
-                "title": "Standing delegation",
-                "path": "docs/output-fixture-delegation.html",
-                "published_at": "2026-12-27T00:00:00Z",
-            },
-        ]
-    (design_docs / "outputs.js").write_text(
-        "window.CONVEYOR_OUTPUTS = " + json.dumps({"schema": "v1", "outputs": outputs}) + ";\n",
-        encoding="utf-8",
-    )
-    if green:
-        (design_docs / "output-fixture-closure-review.html").write_text(
-            "# Closure review — FIXTURE\n\n## Open items\n\nNone.\n\n## Decision\n\nCompliant.\n",
-            encoding="utf-8",
-        )
-        (design_docs / "output-fixture-delegation.html").write_text(
-            "# Standing delegation\n", encoding="utf-8"
-        )
-
-    manifest_path = base / "acceptance" / "programme" / f"{KEY}.toml"
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_text = manifest_for(mode, tree)
-    manifest_path.write_text(manifest_text, encoding="utf-8")
-
-    evidence = base / "docs" / "evidence" / "rework" / KEY
-    evidence.mkdir(parents=True, exist_ok=True)
-    verify_script = ROOT / "scripts" / "verify-project.py"
-    verify_text = verify_script.read_text(encoding="utf-8")
-    (base / "scripts").mkdir(parents=True, exist_ok=True)
-    (base / "scripts" / "verify-project.py").write_text(verify_text, encoding="utf-8")
-    if mode != "unknown":
-        runs = {
-            "schema": "scenario-runs/v1",
-            "project": KEY,
-            "snapshot": {"git_sha": SHA},
-            "source_sha": SOURCE_SHA,
-            "scenario_files": {
-                SCENARIO_FILE: "sha256:" + hashlib.sha256(SCENARIO_BODY).hexdigest(),
-                f"acceptance/programme/{KEY}.toml": digest(manifest_text),
-                "scripts/verify-project.py": digest(verify_text),
-            },
-            "runs": [
-                {
-                    "id": "run-1",
-                    "command": f"bash {SCENARIO_FILE}",
-                    "status": "passed",
-                    "scenario_keys": ["FIX.1", "FIX.2"],
-                    "exit": 0,
-                }
-            ],
-        }
-        write_json(evidence / "scenario-runs.json", runs)
-
-        test_file = tree / TEST_REL
-        source_file = tree / SOURCE_REL
-        test_file.parent.mkdir(parents=True, exist_ok=True)
-        source_file.parent.mkdir(parents=True, exist_ok=True)
-        test_file.write_text(TEST_SOURCE, encoding="utf-8")
-        source_file.write_text(APP_SOURCE, encoding="utf-8")
-        stdout = "fixture_test_passes passed\n"
-        pin = {
-            "schema": "gate-evidence/v1",
-            "project": KEY,
-            "check_id": "FIXTURE-gate",
-            "run_id": "3141592653",
-            "commit": SHA,
-            "ran_at": "2026-12-27T00:00:00Z",
-            "filters": [FILTER],
-            "exit": 0,
-            "tests_passed": [FILTER],
-            "test_files": {TEST_REL: digest(TEST_SOURCE)},
-            "source_files": {SOURCE_REL: digest(APP_SOURCE)},
-            "stdout": stdout,
-            "stderr": "",
-            "output_digest": digest(stdout),
-        }
-        write_json(tree / "docs" / "evidence" / "rework" / KEY / "ci-evidence.json", pin)
-
-    verdict = "UNPROVEN" if mode == "red" else "PROVEN"
-    write_json(
-        base / "claims.json",
-        {
-            "version": 1,
-            "schema": "claims/v1",
-            "rows": [
-                {
-                    "id": f"project:{KEY}",
-                    "kind": "project",
-                    "verdict": verdict,
-                    "claim": f"the project {KEY} is delivered to its acceptance row",
-                }
-            ],
-        },
-    )
-    write_json(base / "closure-seed.json", {"reviews": []})
-    write_json(base / "closure-owners.json", {"issues": []})
-    return {
-        "base": base,
-        "data": data,
-        "tree": tree,
-        "evidence": base / "docs" / "evidence" / "rework",
-        "manifest_dir": base / "acceptance" / "programme",
-        "claims": base / "claims.json",
-        "out": base / "out",
-    }
-
-
-def live_record(**evidence) -> dict:
-    """What walk-live.yml publishes after a complete live pass on SHA."""
-    key = "apps/walk/features/x.feature::/x opens"
-    row = {"status": "verified", "grounded_scenario": key, "run_id": "job-1", "result": "passed"}
-    summary = {}
-    for kind in ("routes", "actions"):
-        summary.update({f"{kind}_total": 1, f"{kind}_verified": 1, f"{kind}_verified_or_excluded": 1})
-        summary.update({f"{kind}_{name}": 0 for name in ("absent", "ungrounded", "registered", "excluded")})
-    return {
-        "schema": 1, "baseline": {"git_sha": SHA}, "summary": summary,
-        "routes": [{"pattern": "/x", "walk": "/x", **row}], "actions": [{"name": "x.read", **row}],
-        "evidence": {
-            "mode": "job", "complete": True, "baseline_sha": SHA,
-            "target": {"deployed_sha": SHA, "deployed_sha_after": SHA, "run_id": 4100},
-            "counts": {"scenarios_total": 1, "scenarios_passed": 1, "scenarios_failed": 0,
-                       "scenarios_unavailable": 0, "scenarios_without_run": 0},
-            "run_ids": {key: "job-1"}, **evidence,
-        },
-    }
-
-
-def stub_gh(base: pathlib.Path, record: dict | None, compare: str = "identical") -> str:
-    """A PATH whose `gh` answers the reads of walk_live.py proof; without a record it fails."""
-    tools = base / "bin"
-    tools.mkdir(exist_ok=True)
-    write_json(base / "live-record.json", record)
-    write_json(base / "live-run.json", {"path": ".github/workflows/walk-live.yml", "head_branch": "main",
-                                        "event": "push", "conclusion": "success"})
-    write_json(base / "live-corpus.json", {"data": {"repository": {"object": {"entries": [
-        {"name": "x.feature", "object": {"text": "Feature: x\n  Scenario: /x opens\n    Given x\n"}}]}}}})
-    script = tools / "gh"
-    script.write_text(
-        "#!/bin/sh\n"
-        + ("echo 'HTTP 404' >&2; exit 1\n" if record is None else
-           f'case "$*" in\n  *"/compare/"*) echo {compare} ;;\n'
-           f"  *\"/actions/runs/4100/jobs\"*) echo walk-corpus; echo 'publish {SHA}' ;;\n"
-           f"  *\"/actions/runs/4100\"*) cat '{base / 'live-run.json'}' ;;\n"
-           f"  *\"graphql\"*) cat '{base / 'live-corpus.json'}' ;;\n"
-           f"  *\"/contents/\"*) cat '{base / 'live-record.json'}' ;;\n  *) exit 9 ;;\nesac\n"),
-        encoding="utf-8",
-    )
-    script.chmod(0o755)
-    return f"{tools}{os.pathsep}{os.environ['PATH']}"
-
-
-def run_eval(fixture: dict, *, path: str | None = None, json_mode: bool = True, receipts_dir: pathlib.Path | None = None) -> subprocess.CompletedProcess:
-    argv = [
-        sys.executable,
-        str(EVAL),
-        "--project", KEY,
-        "--snapshot", str(fixture["data"]),
-        "--evidence-dir", str(fixture["evidence"]),
-        "--receipts-dir", str(receipts_dir if receipts_dir is not None else fixture["evidence"]),
-        "--manifest-dir", str(fixture["manifest_dir"]),
-        "--claims-ledger", str(fixture["claims"]),
-        "--baseline", str(fixture["base"] / "no-accepted-baseline.json"),
-        "--standard", str(ROOT / "governance" / "conformance.json"),
-        "--seed-dir", str(ROOT / "seed"),
-        "--repo-root", str(ROOT),
-        "--tree-root", str(fixture["tree"]),
-        "--closure-seed", str(fixture["base"] / "closure-seed.json"),
-        "--closure-outputs", str(fixture["base"] / "docs" / "design" / "docs"),
-        "--closure-registry", "",
-        "--closure-owners", str(fixture["base"] / "closure-owners.json"),
-        "--out", str(fixture["out"]),
-    ]
-    if json_mode:
-        argv.append("--json")
-    env = {**os.environ, "PATH": path or stub_gh(fixture["base"], live_record())}
-    return subprocess.run(argv, cwd=str(ROOT), capture_output=True, text=True, timeout=600, env=env)
-
-
 def parse_doc(proc: subprocess.CompletedProcess) -> dict | None:
     try:
         return json.loads(proc.stdout)
@@ -717,6 +85,57 @@ def parse_doc(proc: subprocess.CompletedProcess) -> dict | None:
 
 def gate(doc: dict, gate_id: str) -> dict:
     return ((doc.get("projects") or {}).get(KEY) or {}).get("gates", {}).get(gate_id, {})
+
+
+def g6_closure_turn_cases(tmp: pathlib.Path) -> None:
+    """#4677: G6 composes the engine's closure turn, not the old authorised/closed state."""
+    cases = []
+    for name, state, verdict, needle in (
+        ("paused", "paused", "FAIL", "paused"),
+        ("planned", "planned", "PASS", ""),
+        ("out-of-turn", "planned", "FAIL", "closure turn 0"),
+        ("retired", "retired", "FAIL", "retired"),
+    ):
+        fixture = build(tmp / name, "green")
+        msp_path = fixture["data"] / "msp.json"
+        msp = json.loads(msp_path.read_text(encoding="utf-8"))
+        if name == "out-of-turn":
+            programme_path = fixture["data"] / "programme.json"
+            programme = json.loads(programme_path.read_text(encoding="utf-8"))
+            for project in programme.get("projects") or []:
+                if isinstance(project, dict) and project.get("key") == KEY:
+                    project.setdefault("meta", {})["tranche"] = 1
+            write_json(programme_path, programme)
+            msp["tranches"].append(
+                {
+                    "id": "tranche-1",
+                    "number": 1,
+                    "name": "Tranche 1",
+                    "programme_id": "prog-1",
+                    "state": "planned",
+                }
+            )
+        for tranche in msp.get("tranches") or []:
+            if isinstance(tranche, dict) and tranche.get("number") == 0:
+                tranche["state"] = state
+        write_json(msp_path, msp)
+        cases.append((name, fixture, verdict, needle))
+    for name, fixture, verdict, needle in cases:
+        proc = run_eval(fixture)
+        doc = parse_doc(proc)
+        if doc is None:
+            return
+        row = gate(doc, "G6")
+        if row.get("verdict") != verdict:
+            fail(
+                f"NINEGATE.1 G6 closure-turn {name}: verdict {row.get('verdict')}, expected {verdict}: "
+                f"{row.get('detail')!r}"
+            )
+        elif needle and needle not in str(row.get("detail")):
+            fail(
+                f"NINEGATE.1 G6 closure-turn {name}: detail does not name {needle!r}: "
+                f"{row.get('detail')!r}"
+            )
 
 
 def scenario_1() -> None:
@@ -762,6 +181,7 @@ def scenario_1() -> None:
         for gate_id in GATES:
             if f"  {gate_id} " not in text_proc.stdout:
                 fail(f"NINEGATE.1 the printed report has no {gate_id} row")
+        g6_closure_turn_cases(pathlib.Path(tmp))
         if FAILURES:
             return
         ok("NINEGATE.1", "G1..G9 printed for FIXTURE with PASS/FAIL/UNKNOWN, checker and evidence (exit, receipt, sha); summary matches")
@@ -996,6 +416,48 @@ def scenario_7() -> None:
     ok("NINEGATE.7", "G6 answers as the engine's close gate on registers, packages, scope change, baselines and output class")
 
 
+def scenario_unlock4() -> None:
+    with tempfile.TemporaryDirectory(prefix="unlock-4-") as tmp:
+        root = pathlib.Path(tmp)
+        green = build(root / "green", "green")
+        green_proc = run_eval(green)
+        if green_proc.returncode != 0:
+            fail(f"UNLOCK.4 the clean project did not pass the gate: exit {green_proc.returncode}: {green_proc.stderr[:300]}")
+            return
+        green_doc = parse_doc(green_proc)
+        if green_doc is None:
+            return
+        if any(gate(green_doc, gid).get("verdict") != "PASS" for gid in GATES):
+            fail(f"UNLOCK.4 the clean project has a non-PASS gate: {green_doc.get('projects')}")
+        red = build(root / "red", "red")
+        red_proc = run_eval(red)
+        if red_proc.returncode == 0:
+            fail("UNLOCK.4 the failing project passed the gate (exit 0)")
+            return
+        red_doc = parse_doc(red_proc)
+        if red_doc is None:
+            return
+        if gate(red_doc, "G1").get("verdict") != "FAIL":
+            fail(f"UNLOCK.4 the failing project's G1 is {gate(red_doc, 'G1').get('verdict')!r}")
+        if "G1" not in (red_proc.stderr + red_proc.stdout):
+            fail("UNLOCK.4 the failed gate did not name G1")
+        unknown = build(root / "unknown", "unknown")
+        unknown_proc = run_eval(unknown)
+        if unknown_proc.returncode == 0:
+            fail("UNLOCK.4 the UNKNOWN-gate project passed the gate (exit 0)")
+            return
+        unknown_doc = parse_doc(unknown_proc)
+        if unknown_doc is None:
+            return
+        if gate(unknown_doc, "G8").get("verdict") != "UNKNOWN":
+            fail(f"UNLOCK.4 the unknown project's G8 is {gate(unknown_doc, 'G8').get('verdict')!r}")
+        if "G8" not in (unknown_proc.stderr + unknown_proc.stdout):
+            fail("UNLOCK.4 the UNKNOWN gate did not name G8")
+        if FAILURES:
+            return
+        ok("UNLOCK.4", "the CI gate entry point passes a clean project and fails a FAIL/UNKNOWN project naming the gate")
+
+
 SCENARIOS = {
     "NINEGATE.1": scenario_1,
     "NINEGATE.2": scenario_2,
@@ -1004,6 +466,7 @@ SCENARIOS = {
     "NINEGATE.5": scenario_5,
     "NINEGATE.6": scenario_6,
     "NINEGATE.7": scenario_7,
+    "UNLOCK.4": scenario_unlock4,
 }
 selected = [ONLY] if ONLY else list(SCENARIOS)
 for identifier in selected:

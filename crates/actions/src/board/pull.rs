@@ -37,7 +37,7 @@ use super::{list_error, store_error};
 pub struct PullOutcome {
     /// Cards already in the active lane.
     pub busy: i64,
-    /// The active lane's cap (`None` = no cap).
+    /// The effective active-lane cap (explicit `wip_limit`, or the automatic default 3).
     pub limit: Option<i32>,
     /// Cards moved to active.
     pub moved: usize,
@@ -68,6 +68,50 @@ pub async fn wip_pull(
     // #2604 P3: the board's pull is a launch path too — a card on a project that may not start
     // is refused by the same project-start authority as process, workflow and project starts.
     crate::programme::assert_project_can_start(&mut tx, tenant, board.project_id).await?;
+    // #4677/#4690 one shared automatic-start brake: the pull only runs for a board whose
+    // project is standalone or whose tranche is the closure turn in `authorised`/`in_review`;
+    // planned is not auto-pulled, and paused/stopped/retired refuse.
+    match store::spine::automatic_project_start_gate_tx(&mut tx, tenant, board.project_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "wip.pull: read the automatic-start brake");
+            ActionError::internal()
+        })? {
+        store::spine::AutomaticStartGate::Allowed
+        | store::spine::AutomaticStartGate::Standalone => {}
+        store::spine::AutomaticStartGate::Missing => {
+            return Err(ActionError::new(
+                409,
+                "tranche_not_authorised",
+                format!(
+                    "project {} belongs to a programme that declares no tranche row; automatic pull is refused",
+                    board.project_id
+                ),
+            ));
+        }
+        store::spine::AutomaticStartGate::NotClosureTurn { number, turn } => {
+            return Err(ActionError::new(
+                409,
+                "tranche_not_closure_turn",
+                format!(
+                    "project {} sits in tranche {number}, not the closure turn {}; automatic pull waits for the closure turn",
+                    board.project_id,
+                    turn.map(|value| value.to_string())
+                        .unwrap_or_else(|| "none".to_owned())
+                ),
+            ));
+        }
+        store::spine::AutomaticStartGate::TrancheNotAuthorised { state } => {
+            return Err(ActionError::new(
+                409,
+                "tranche_not_authorised",
+                format!(
+                    "project {} sits in {state} tranche; automatic pull requires authorised or in_review (paused and stopped refuse)",
+                    board.project_id
+                ),
+            ));
+        }
+    }
     let intake = store::list::list_of_kind_tx(&mut tx, tenant, board_id, ListKind::Intake)
         .await
         .map_err(|error| list_error(error, action))?
@@ -79,15 +123,13 @@ pub async fn wip_pull(
     let busy = store::card::count_live_cards_in_list_tx(&mut tx, tenant, active.list.id)
         .await
         .map_err(|error| store_error(error, action))?;
-    let limit = active.list.wip_limit;
-    // `None` is the old RM `effective_wip_limit = null`: no limit. A cap that is already met
-    // selects nothing, so the job is a no-op rather than an error. `busy` is a live-card count
-    // (never negative); a negative stored cap clamps to zero, as the old formula did.
+    // A missing `wip_limit` is the small automatic default (3 active cards per board), never
+    // unlimited; an explicit lane limit keeps precedence. A cap that is already met selects
+    // nothing, so the job is a no-op rather than an error. `busy` is a live-card count (never
+    // negative); a negative stored cap clamps to zero, as the old formula did.
+    let limit = store::list::automatic_wip_limit(active.list.wip_limit);
     let slots = match wip_slots(
-        match limit {
-            None => WipLimit::Unlimited,
-            Some(cap) => WipLimit::Capped(u32::try_from(cap.max(0)).unwrap_or(u32::MAX)),
-        },
+        WipLimit::Capped(u32::try_from(limit.max(0)).unwrap_or(u32::MAX)),
         u32::try_from(busy).unwrap_or(u32::MAX),
     ) {
         WipSlots::Unlimited => i64::MAX,
@@ -117,7 +159,7 @@ pub async fn wip_pull(
 
     let mut outcome = PullOutcome {
         busy,
-        limit,
+        limit: Some(limit),
         ..PullOutcome::default()
     };
     let restore_lane = RestoreLane {

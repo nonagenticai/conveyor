@@ -450,11 +450,11 @@ async fn review_and_record() {
         .running
         .invoke_approved("tranches.review", "dev:alice", input, None, gate)
         .await;
-    assert_eq!(status, 200, "the tranche review records: {reviewed}");
+    // #4677/#4597 split: continue/close are refused until the engine exit gate exists.
+    assert_eq!(status, 409, "the continue review is refused: {reviewed}");
     assert_eq!(
-        reviewed["output"]["state"],
-        json!("closed"),
-        "the review closes the tranche: {reviewed}"
+        reviewed["type"], "tranche_exit_gate_unavailable",
+        "the refusal is the typed exit-gate-unavailable error: {reviewed}"
     );
 
     let contract = arch::live_contract(f, &fx.project, "delivery_contract", "f").await;

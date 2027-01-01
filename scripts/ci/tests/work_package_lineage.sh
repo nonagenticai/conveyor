@@ -122,7 +122,7 @@ def write(name, payload):
 
 
 tranches = [
-    {"id": "t0", "number": 0, "state": "closed", "authorised_at": None},
+    {"id": "t0", "number": 0, "state": "retired", "authorised_at": None},
     {"id": "t1", "number": 1, "state": "closed", "authorised_at": "2026-12-01T00:00:00+00:00"},
     {
         "id": "t2",
@@ -199,7 +199,7 @@ record = {
     "wbs_dependencies": [],
 }
 write("record.json", record)
-write("record_no_active.json", dict(record, tranches=[dict(t, state="closed") for t in tranches]))
+write("record_no_active.json", dict(record, tranches=[dict(t, state="retired") for t in tranches]))
 write(
     "record_multi_active.json",
     dict(record, tranches=tranches + [{"id": "t3", "number": 3, "state": "authorised"}]),
@@ -755,19 +755,15 @@ if wants WPPR.4; then
   expect_refused "$tmp/o4missing" sequencing_prerequisite_missing "WPPR.4 prerequisite absent" || w4=0
   run_cli "$tmp/o4none" --record "$tmp/record_no_active.json" --pr "$tmp/pr_other.json" \
     --issues "$tmp/issues.json" --json
-  if expect_ready "$tmp/o4none" "WPPR.4 no active tranche"; then
-    expect_field "$tmp/o4none" "p['sequencing']['in_force'] is False and p['sequencing']['active_tranche'] is None" "WPPR.4 gate not in force (none)" || w4=0
-  else
-    w4=0
-  fi
-  run_cli "$tmp/o4multi" --record "$tmp/record_multi_active.json" --pr "$tmp/pr_other.json" \
+  expect_refused "$tmp/o4none" sequencing_tranche "WPPR.4 all-retired fails closed" || w4=0
+  run_cli "$tmp/o4multi" --record "$tmp/record_multi_active.json" --pr "$tmp/pr_needs_pre.json" \
     --issues "$tmp/issues.json" --json
-  if expect_ready "$tmp/o4multi" "WPPR.4 several active tranches"; then
-    expect_field "$tmp/o4multi" "p['sequencing']['in_force'] is False and p['sequencing']['active_tranche'] is None" "WPPR.4 gate not in force (several)" || w4=0
+  if expect_ready "$tmp/o4multi" "WPPR.4 several live tranches"; then
+    expect_field "$tmp/o4multi" "p['sequencing']['in_force'] is True and p['sequencing']['active_tranche'] is None and p['sequencing']['work_tranches']==[1, 2, 3]" "WPPR.4 several live tranches are all work-authorised" || w4=0
   else
     w4=0
   fi
-  [ "$w4" -eq 1 ] && ok "WPPR.4 sequencing refuses out-of-tranche, baseline-absent and unaccepted-prerequisite work; in-sequence ready; not in force with zero/several active tranches"
+  [ "$w4" -eq 1 ] && ok "WPPR.4 sequencing refuses a retired-tranche, baseline-absent and unaccepted-prerequisite work; in-sequence ready; several live tranches are work-authorised in parallel; all-retired fails closed"
 fi
 
 # ---------------------------------------------------------------- WPPR.5
@@ -1313,9 +1309,9 @@ if wants WPL.2; then
   out=$($B --contract-body "$tmp/wpl-anchor-body.md" --tranche-table "$MULTI_JSON" \
     --sequencing-table "$MULTI_JSON" --labels "$tmp/wpl-wplabel.json" \
     --issue-created 2026-12-26 --json 2>&1) || rc=$?
-  if [ "$rc" -ne 1 ] || [[ "$out" != *'unprovable'* ]]; then
+  if [ "$rc" -ne 1 ] || [[ "$out" != *'names no WBS node in the sequencing record'* ]]; then
     wpl2=0
-    bad "WPL.2 a work-package anchor under an unprovable sequencing state was not refused as unprovable (rc=$rc): $out"
+    bad "WPL.2 a work-package anchor absent from the sequencing record was not refused on it (rc=$rc): $out"
   fi
   # An anchor with no wp:<uuid> identity (label or Programme Work package row) is refused.
   printf '## Work-package anchor\n\nNo identity here.\n' >"$tmp/wpl-anchor-nowp.md"
@@ -1411,7 +1407,7 @@ lineage_tree "$tmp/wpl-tree"
 printf '[]\n' >"$tmp/wpl-prs-empty.json"
 labels_file "$tmp/wpl-p-labels-task.json" task T1 wp:wp-ok
 labels_file "$tmp/wpl-p-labels-anchor.json" work-package T1 wp:wp-ok
-labels_file "$tmp/wpl-p-labels-other.json" work-package T1 wp:wp-other
+labels_file "$tmp/wpl-p-labels-other.json" work-package T1 wp:wp-unlisted
 cat >"$tmp/wpl-p-task.json" <<'JSON'
 {"number": 4501, "head_ref": "issue/1233-task-slice", "created_at": "2026-12-27T10:00:00Z", "labels": [], "state": "OPEN"}
 JSON

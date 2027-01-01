@@ -36,6 +36,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -69,12 +71,24 @@ def judge(
     evidence_dir: Path,
     tranche: int,
     expect_sha: str | None = None,
+    main_ref: str | None = None,
+    floor_sha: str | None = None,
+    repo: Path | str | None = None,
 ) -> dict[str, Any]:
     manifest = load_json(snapshot / "manifest.json")
     programme = load_json(snapshot / "programme.json")
     if not isinstance(programme, dict):
         fail(f"{snapshot / 'programme.json'} is not a JSON object")
-    return gate.judge_snapshot_docs(manifest, programme, evidence_dir, tranche, expect_sha)
+    return gate.judge_snapshot_docs(
+        manifest,
+        programme,
+        evidence_dir,
+        tranche,
+        expect_sha,
+        main_ref=main_ref,
+        floor_sha=floor_sha,
+        repo=repo,
+    )
 
 
 def print_report(report: dict[str, Any]) -> None:
@@ -234,6 +248,45 @@ def self_test() -> int:
     if report["ready"] or not report["blocking"]:
         failures.append("an empty tranche reported ready")
 
+    # #4677: the accepted snapshot sha is judged as an ancestor of main at or after the round
+    # floor, not as the tip of main. Build a tiny git history to prove both rules.
+    git_root = work / "git-repo"
+    git_root.mkdir()
+    env = {**os.environ, "GIT_AUTHOR_NAME": "fixture", "GIT_AUTHOR_EMAIL": "fixture@example.invalid",
+           "GIT_COMMITTER_NAME": "fixture", "GIT_COMMITTER_EMAIL": "fixture@example.invalid"}
+    subprocess.run(["git", "-C", str(git_root), "init", "-q"], check=True, env=env)
+    commits: list[str] = []
+    for index in range(3):
+        subprocess.run(
+            ["git", "-C", str(git_root), "commit", "--allow-empty", "-q", "-m", f"c{index}"],
+            check=True,
+            env=env,
+        )
+        commits.append(
+            subprocess.run(
+                ["git", "-C", str(git_root), "rev-parse", "HEAD"],
+                check=True,
+                capture_output=True,
+                text=True,
+                env=env,
+            ).stdout.strip()
+        )
+    floor, accepted, tip = commits
+    if gate.sha_problems(accepted, main_ref=tip, floor_sha=floor, repo=git_root):
+        failures.append("an accepted ancestor snapshot at or after the floor was refused")
+    if accepted == tip:
+        failures.append("the fixture did not build three distinct commits")
+    if not any(
+        "not in the ancestry" in line
+        for line in gate.sha_problems("f" * 40, main_ref=tip, repo=git_root)
+    ):
+        failures.append("a snapshot sha that is not an ancestor of main was not refused")
+    if not any(
+        "before the round floor" in line
+        for line in gate.sha_problems(floor, floor_sha=tip, repo=git_root)
+    ):
+        failures.append("a snapshot sha older than the round floor was not refused")
+
     if failures:
         for failure in failures:
             print(f"SELFTEST FAIL: {failure}", file=sys.stderr)
@@ -251,9 +304,19 @@ def main() -> None:
         "--expect-sha",
         metavar="SHA",
         help=(
-            "the fresh head sha the snapshot manifest git_sha must equal (for example "
-            "$(git rev-parse origin/main)); a snapshot at another sha is refused"
+            "the review's accepted snapshot sha (evidence.snapshot_sha) the manifest git_sha "
+            "must equal; a different sha is refused"
         ),
+    )
+    parser.add_argument(
+        "--main-ref",
+        metavar="REF",
+        help="the main ref the accepted snapshot sha must be an ancestor of (e.g. origin/main)",
+    )
+    parser.add_argument(
+        "--floor-sha",
+        metavar="SHA",
+        help="the round-floor commit the accepted snapshot sha must be at or after",
     )
     parser.add_argument("--json-out", type=Path)
     parser.add_argument("--self-test", action="store_true")
@@ -263,7 +326,12 @@ def main() -> None:
     if args.tranche is None or not args.snapshot:
         fail("--tranche and --snapshot are required (or --self-test)")
     report = judge(
-        Path(args.snapshot), args.evidence_dir, args.tranche, expect_sha=args.expect_sha
+        Path(args.snapshot),
+        args.evidence_dir,
+        args.tranche,
+        expect_sha=args.expect_sha,
+        main_ref=args.main_ref,
+        floor_sha=args.floor_sha,
     )
     if args.json_out:
         args.json_out.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")

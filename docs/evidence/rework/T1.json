@@ -12,10 +12,10 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "baseline 01a1ff8a-b4f0-7e6e-9cc7-4231076e1039 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
+      "detail": "no approved baseline is a frozen snapshot approved by someone other than its taker that freezes a work package and a deliverable",
       "id": "T1-baseline",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T1",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T1, project_started_before_prerequisite_done:T1",
       "id": "T1-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T1 (P1)",
+      "detail": "4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T1 (P1), project_started_before_prerequisite_done:T1 (P1), scenario_unverified:T1 (P1), work_package_dor_unmet:T1 (P1)",
       "id": "T1-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -166,7 +166,7 @@
         },
         "source_files": {},
         "test_files": {
-          "crates/actions/tests/plan_spine.rs": "sha256:2c1962e84b33b9a2e65cf7f2dd350e6b08122670d36dd79b2fb21705a4343b23"
+          "crates/actions/tests/plan_spine.rs": "sha256:c1fb3704ffae0cbd66a885303378bcfea8a40292a8da13cfaae62822c7a23dda"
         },
         "tests_passed": [
           "crates/actions/tests/plan_spine.rs::a_baseline_does_not_move_when_rows_change",
@@ -203,7 +203,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 26 @verify scenario(s); 26 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for RULESP1.1, RULESP1.2, RULESP2.1, RULESP2.2, RULESP3.1, RULESP3.2, T1.1, T1.2, T1.3, svc-01.1, svc-01.2, svc-01.3, svc-01.4, svc-01.5, svc-03.1, svc-03.2, svc-03.3, svc-03.4, svc-05.1, svc-05.2, svc-05.3, svc-05.4, svc-13.1, svc-13.2, svc-13.3, svc-13.4",
+      "detail": "1 baseline item(s) map to 26 @verify scenario(s); 26 passing keyed scenario run(s) at source 063f2e315420d76521a1c6d69a0b952ada036955 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for RULESP1.1, RULESP1.2, RULESP2.1, RULESP2.2, RULESP3.1, RULESP3.2, T1.1, T1.2, T1.3, svc-01.1, svc-01.2, svc-01.3, svc-01.4, svc-01.5, svc-03.1, svc-03.2, svc-03.3, svc-03.4, svc-05.1, svc-05.2, svc-05.3, svc-05.4, svc-13.1, svc-13.2, svc-13.3, svc-13.4",
       "id": "T1-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -290,7 +290,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T1-wsjf' did not pass; the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass",
+      "detail": "the gate check 'T1-baseline' did not pass; the gate check 'T1-wsjf' did not pass; the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -298,13 +298,14 @@
     }
   ],
   "failures": [
+    "T1-baseline (P0): no approved baseline is a frozen snapshot approved by someone other than its taker that freezes a work package and a deliverable",
     "T1-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-ed88-7c13-9a32-e02c14732a53: every value input is zero, 01a2b637-eda4-7cbc-8893-047c4408cd83: every value input is zero, 01a2b637-edc7-7cde-8e18-2473f12da2a2: every value input is zero, 01a2b637-ede9-72e6-8461-4561d7eb57d3: every value input is zero, 01a2b637-ee25-706c-b192-e02192437f46: every value input is zero, 01a2b637-ee71-7a4a-8d36-a1f6f39c6660: every value input is zero, 01a2b637-eebd-7595-93e9-35eea72d502c: every value input is zero, 01a2b637-ef0b-7ab9-b2f4-9cedaf555c53: every value input is zero, 01a2b637-ef49-7f40-ba13-ec257cbcd0a8: every value input is zero",
-    "T1-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T1",
-    "T1-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T1 (P1)",
-    "gate (P0): the gate check 'T1-wsjf' did not pass; the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass"
+    "T1-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T1, project_started_before_prerequisite_done:T1",
+    "T1-rework (P0): 4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T1 (P1), project_started_before_prerequisite_done:T1 (P1), scenario_unverified:T1 (P1), work_package_dor_unmet:T1 (P1)",
+    "gate (P0): the gate check 'T1-baseline' did not pass; the gate check 'T1-wsjf' did not pass; the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass"
   ],
   "gate": "one project with a baseline, a change request and a refused self-approval; WSJF recomputes from inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names its five levels",
-  "generated_at": "2026-12-28T18:53:45.907785+00:00",
+  "generated_at": "2027-01-01T04:14:46.051276+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T1.toml",
   "name": "Plan spine \u2014 WBS, baselines, registers, cadence, tranches, benefits",

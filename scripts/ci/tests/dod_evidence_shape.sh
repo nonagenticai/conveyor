@@ -11,7 +11,13 @@
 # @verify=DODEV.4 the WBS-node evidence path rule is not weakened by the DoD evidence change
 #
 # Runnable scenarios drive the live evaluator over throwaway snapshots (no network, no design
-# pack required) and check the G3 `wbs_accepted_without_verified_dod` verdict and detail.
+# pack required). The fixture project passes all nine gates, so only the row under test varies:
+#   accepted evidence -> exit 0 and nine PASS verdicts;
+#   refused evidence  -> exactly the blocking exit 1 (#4677 UNLOCK.4), with the expected G3 verdict
+#                        and detail, the other eight gates PASS, a summary that counts the verdicts,
+#                        and no other word on stderr. A crash, a usage error, a wrong exit code or a
+#                        false verdict elsewhere is never a refusal; DODEV.1 proves that with
+#                        evaluators that crash or misreport.
 #
 # Usage: bash scripts/ci/tests/dod_evidence_shape.sh [DODEV.1|DODEV.2|DODEV.3|DODEV.4|all]
 set -uo pipefail
@@ -35,6 +41,7 @@ import json
 import subprocess
 import sys
 import uuid
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(sys.argv[1]).resolve()
@@ -42,7 +49,13 @@ CASE = sys.argv[2]
 TMP = Path(sys.argv[3])
 RULE = "wbs_accepted_without_verified_dod"
 EVAL = ROOT / "scripts" / "ci" / "nine_gate_evaluator.py"
-KEY = "A"
+sys.dont_write_bytecode = True
+# The fixture project shared by the evaluator harnesses: scripts/ci/tests/nine_gate_fixture.py.
+sys.path.insert(0, str(ROOT / "scripts" / "ci" / "tests"))
+from nine_gate_fixture import KEY, build, run_eval, write_json  # noqa: E402
+
+GATES = [f"G{n}" for n in range(1, 10)]
+BLOCKED = 1  # the evaluator's exit when a gate is FAIL or UNKNOWN
 KEY_SCENARIO = "fixture-scenario"
 VERIFY = "FIX.1"
 CARD = "card-1"
@@ -84,18 +97,12 @@ REAL_STEP = step_row("step-1", "run-1")
 
 
 def fail(message: str) -> None:
-    print(message, file=sys.stderr)
-    raise SystemExit(1)
+    raise SystemExit(message)
 
 
 def require(condition: bool, message: str) -> None:
     if not condition:
         fail(message)
-
-
-def write(path: Path, value) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value), encoding="utf-8")
 
 
 def spec(dod_evidence, verified) -> dict:
@@ -147,160 +154,101 @@ def snapshot(
     absent: tuple = (),
     null: tuple = (),
     verified=True,
-) -> tuple[Path, Path]:
-    snap = base / "snap"
-    write(
-        snap / "manifest.json",
-        {
-            "schema": "design-snapshot/v1",
-            "git_sha": "test-head",
-            "generated_at": "2026-12-29T00:00:00Z",
-        },
-    )
-    write(
-        snap / "programme.json",
-        {
-            "programme": [{"id": "pg1", "name": "fixture", "status": "active"}],
-            "projects": [
-                {
-                    "id": "pA",
-                    "key": KEY,
-                    "programme_id": "pg1",
-                    "status": "active",
-                    "created_at": "2026-12-29T00:00:00Z",
-                    "meta": {"tranche": 4},
-                }
-            ],
-        },
-    )
-    msp = {
-        "tranches": [
-            {
-                "id": "tr-4",
-                "number": 4,
-                "state": "in_review",
-                "entry_criteria": "x",
-                "exit_criteria": "y",
-            }
-        ],
-        "tranche_reviews": [],
-        "project_baselines": [],
-        "wbs_dependencies": [],
-        "dependencies": {},
-        "wbs_nodes": [
-            {
-                "id": "wp-1",
-                "project_id": "pA",
-                "kind": "work_package",
-                "title": "fixture work package",
-                "status": "accepted",
-                "card_id": CARD,
-                "evidence": (
-                    ["docs/SPEC.md"] if node_evidence is None else node_evidence
-                ),
-            }
-        ],
-    }
-    write(snap / "artefacts.json", {"governed_assets": [], "documents": []})
-    write(
-        snap / "architecture.json",
-        {
-            "profiles": [],
-            "standard": [],
-            "artifacts": [],
-            "links": [],
-            "contracts": [],
-            "compliance_reviews": [],
-            "waivers": [],
-            "board": [],
-            "board_decisions": [],
-            "board_problems": [],
-            "iterations": [],
-            "maturity": [],
-            "maturity_plan": [],
-            "nonfunctional_requirements": [],
-            "phase_nodes": [],
-            "phase_progress": [],
-            "principles_catalogs_missing_board_decision": [],
-            "skills": [],
-        },
-    )
-    write(snap / "coverage.json", {"projects": []})
-    work = {
-        "cards": [{"id": CARD, "spec": spec(dod_evidence, verified)}],
-        "runs": [REAL_RUN] if runs is None else runs,
-        "run_steps": [REAL_STEP] if run_steps is None else run_steps,
-    }
+) -> dict:
+    """The nine-gate green project, with its work package accepted on the evidence under test."""
+    fixture = build(base, "green")
+    msp = json.loads((fixture["data"] / "msp.json").read_text(encoding="utf-8"))
+    work = json.loads((fixture["data"] / "work.json").read_text(encoding="utf-8"))
+    package = next(node for node in msp["wbs_nodes"] if node["kind"] == "work_package")
+    package["status"] = "accepted"
+    package["card_id"] = CARD
+    package["evidence"] = ["docs/SPEC.md"] if node_evidence is None else node_evidence
+    work["cards"] = [{"id": CARD, "spec": spec(dod_evidence, verified)}]
+    work["runs"] = [REAL_RUN] if runs is None else runs
+    work["run_steps"] = [REAL_STEP] if run_steps is None else run_steps
     for name in absent:
         (msp if name in msp else work).pop(name)
     for name in null:
         (msp if name in msp else work)[name] = None
-    write(snap / "msp.json", msp)
-    write(snap / "work.json", work)
-    write(base / "claims.json", {"version": 1, "schema": "claims/v1", "rows": []})
-    write(base / "closure-seed.json", {"reviews": []})
-    write(base / "closure-owners.json", {"issues": []})
-    (base / "outputs").mkdir(parents=True, exist_ok=True)
-    (base / "evidence").mkdir(parents=True, exist_ok=True)
-    (base / "manifests").mkdir(parents=True, exist_ok=True)
-    return snap, base / "evidence"
+    write_json(fixture["data"] / "msp.json", msp)
+    write_json(fixture["data"] / "work.json", work)
+    return fixture
 
 
-def run_snapshot(name: str, repo_root: Path = ROOT, **kwargs) -> tuple[str, str]:
-    base = TMP / name
-    snap, evidence = snapshot(base, **kwargs)
-    proc = subprocess.run(
-        [
-            sys.executable,
-            str(EVAL),
-            "--project", KEY,
-            "--snapshot", str(snap),
-            "--evidence-dir", str(evidence),
-            "--receipts-dir", str(evidence),
-            "--manifest-dir", str(base / "manifests"),
-            "--claims-ledger", str(base / "claims.json"),
-            "--standard", str(ROOT / "governance" / "conformance.json"),
-            "--seed-dir", str(ROOT / "seed"),
-            "--repo-root", str(repo_root),
-            "--tree-root", str(ROOT),
-            "--closure-seed", str(base / "closure-seed.json"),
-            "--closure-outputs", str(base / "outputs"),
-            "--closure-registry", "",
-            "--closure-owners", str(base / "closure-owners.json"),
-            "--out", str(base / "out"),
-            "--json",
-        ],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=300,
-    )
+def run_snapshot(
+    name: str,
+    want: str,
+    repo_root: Path = ROOT,
+    evaluator: Path = EVAL,
+    also: dict[str, str] | None = None,
+    **kwargs,
+) -> str:
+    """Evaluate one snapshot; require the G3 verdict `want` and the exit code it stands for.
+
+    Returns the G3 detail. PASS needs exit 0; FAIL or UNKNOWN needs the blocking exit. Every other
+    gate must PASS, except those `also` names with their verdict (a projection G3 reads and another
+    gate reads too). The summary must count the verdicts, and stderr must hold one line per
+    blocking gate and nothing else, so a crash note cannot hide beside a report.
+    """
+    proc = run_eval(snapshot(TMP / name, **kwargs), repo_root=repo_root, evaluator=evaluator)
+    said = f"{proc.stdout[:300]}{proc.stderr[-600:]}"
+    require("Traceback" not in proc.stderr, f"{name}: the evaluator crashed: {said}")
+    code = 0 if want == "PASS" else BLOCKED
     require(
-        proc.returncode == 0,
-        f"{name}: evaluator exit {proc.returncode}: {proc.stdout[:300]}{proc.stderr[:300]}",
+        proc.returncode == code,
+        f"{name}: evaluator exit {proc.returncode}, expected {code} for G3 {want}: {said}",
     )
     try:
-        doc = json.loads(proc.stdout)
-    except json.JSONDecodeError:
-        fail(f"{name}: evaluator did not print JSON: {proc.stdout[:300]}{proc.stderr[:300]}")
-    gate = ((doc.get("projects") or {}).get(KEY) or {}).get("gates", {}).get("G3", {})
-    return str(gate.get("verdict") or ""), str(gate.get("detail") or "")
+        project = json.loads(proc.stdout)["projects"][KEY]
+        gates = project["gates"]
+    except (json.JSONDecodeError, KeyError, TypeError):
+        fail(f"{name}: evaluator did not print the project's gates: {said}")
+    require(sorted(gates) == GATES, f"{name}: evaluator printed gates {sorted(gates)}")
+    verdict, detail = str(gates["G3"].get("verdict")), str(gates["G3"].get("detail"))
+    require(verdict == want, f"{name}: expected G3 {want} ({RULE}), got {verdict}: {detail}")
+    verdicts = {gate: str(row.get("verdict")) for gate, row in gates.items()}
+    expected = {gate: "PASS" for gate in GATES} | {"G3": want} | (also or {})
+    require(verdicts == expected, f"{name}: gate verdicts {verdicts}, expected {expected}")
+    counts = {verdict: n for verdict, n in project.get("summary", {}).items() if n}
+    require(
+        counts == dict(Counter(verdicts.values())),
+        f"{name}: the summary {counts} does not count the verdicts {verdicts}",
+    )
+    blocking = [gate for gate in GATES if verdicts[gate] != "PASS"]
+    said_lines = proc.stderr.splitlines()
+    named = [
+        gate
+        for line in said_lines
+        for gate in blocking
+        if line.startswith(f"nine_gate_evaluator: FAILED {KEY} {gate} {verdicts[gate]}: ")
+    ]
+    require(
+        named == blocking and len(said_lines) == len(blocking),
+        f"{name}: stderr is not one line per blocking gate {blocking}: {said}",
+    )
+    return detail
 
 
 def expect_absent(name: str, **kwargs) -> None:
-    verdict, detail = run_snapshot(name, **kwargs)
-    require(
-        verdict == "PASS",
-        f"{name}: expected G3 PASS (no {RULE}), got {verdict}: {detail}",
-    )
+    run_snapshot(name, "PASS", **kwargs)
 
 
 def expect_refused(name: str, needle: str, want: str = "FAIL", **kwargs) -> None:
-    verdict, detail = run_snapshot(name, **kwargs)
-    require(verdict == want, f"{name}: expected G3 {want} ({RULE}), got {verdict}: {detail}")
+    detail = run_snapshot(name, want, **kwargs)
     require(RULE in detail, f"{name}: G3 detail does not name {RULE}: {detail}")
     require(needle in detail, f"{name}: G3 detail does not name {needle!r}: {detail}")
+
+
+def expect_harness_red(name: str, needle: str, evaluator_source: str, check, **kwargs) -> None:
+    """`check` must go red, saying `needle`, when the evaluator is replaced by this source."""
+    evaluator = TMP / f"{name}.py"
+    evaluator.write_text(evaluator_source, encoding="utf-8")
+    try:
+        check(name, evaluator=evaluator, **kwargs)
+    except SystemExit as red:
+        require(needle in str(red), f"{name}: red for another reason than {needle!r}: {red}")
+        return
+    fail(f"{name}: the harness accepted an evaluator that crashed or misreported")
 
 
 def cite(**reference) -> list:
@@ -418,12 +366,17 @@ if CASE == "DODEV.1":
 
     for name in ("run_steps", "runs", "cards", "wbs_nodes"):
         for how in ("absent", "null"):
-            verdict, detail = run_snapshot(
-                f"no-{name}-{how}", dod_evidence=cite(run="run-1"), **{how: (name,)}
+            detail = run_snapshot(
+                f"no-{name}-{how}",
+                "UNKNOWN",
+                # G6 reads the accepted deliverables from the same projection.
+                also={"G6": "FAIL"} if name == "wbs_nodes" else None,
+                dod_evidence=cite(run="run-1"),
+                **{how: (name,)},
             )
             require(
-                verdict == "UNKNOWN" and f"the snapshot carries no {name} projection" in detail,
-                f"no-{name}-{how}: expected G3 UNKNOWN naming {name}, got {verdict}: {detail}",
+                f"the snapshot carries no {name} projection" in detail,
+                f"no-{name}-{how}: G3 detail does not name {name}: {detail}",
             )
     # A definite refusal is not softened to UNKNOWN by the missing step data.
     expect_refused(
@@ -502,6 +455,98 @@ if CASE == "DODEV.1":
         run_steps=media_step,
     )
 
+    # A crash also exits 1, so the exit code alone never proves a refusal. Each evaluator below is
+    # the real one, broken in one way; the harness must go red and say why.
+    broken = f"""import importlib.util, sys
+spec = importlib.util.spec_from_file_location("evaluator", {str(EVAL)!r})
+evaluator = importlib.util.module_from_spec(spec)
+sys.modules["evaluator"] = evaluator
+spec.loader.exec_module(evaluator)
+"""
+    boom = "def boom(args):\n    raise RuntimeError('fixture crash')\n"
+    forged = dict(dod_evidence=cite(run="run-missing"))
+    unknown_run = "that is not in the snapshot's runs"
+
+    def refused(name: str, **kwargs) -> None:
+        expect_refused(name, unknown_run, **kwargs)
+
+    # Unbroken, the same wrapper is accepted: the reds below come from the break alone.
+    wrapper = TMP / "wrapper-unbroken.py"
+    wrapper.write_text(broken + "sys.exit(evaluator.main())\n", encoding="utf-8")
+    refused("wrapper-unbroken-refused", evaluator=wrapper, **forged)
+    expect_absent("wrapper-unbroken-valid", evaluator=wrapper, dod_evidence=cite(run="run-1"))
+
+    crash = broken + boom + "evaluator.evaluate = boom\nsys.exit(evaluator.main())\n"
+    expect_harness_red("crash-refused", "the evaluator crashed", crash, refused, **forged)
+    expect_harness_red(
+        "crash-valid", "the evaluator crashed", crash, expect_absent, dod_evidence=cite(run="run-1")
+    )
+    expect_harness_red(
+        "crash-after-the-report",
+        "the evaluator crashed",
+        broken + boom + "evaluator.main()\nboom(None)\n",
+        refused,
+        **forged,
+    )
+    for code in (0, 2, 3):
+        expect_harness_red(
+            f"refused-exit-{code}",
+            f"evaluator exit {code}, expected 1",
+            broken + f"evaluator.main()\nsys.exit({code})\n",
+            refused,
+            **forged,
+        )
+    expect_harness_red(
+        "valid-exit-1",
+        "evaluator exit 1, expected 0",
+        broken + "evaluator.main()\nsys.exit(1)\n",
+        expect_absent,
+        dod_evidence=cite(run="run-1"),
+    )
+    # A report that is right about G3 and wrong elsewhere is not a refusal either.
+    def misreport(edit: str) -> str:
+        return (
+            broken
+            + "real = evaluator.evaluate\n"
+            + "def evaluate(*args, **kwargs):\n"
+            + "    doc, code = real(*args, **kwargs)\n"
+            + f"    project = doc['projects'][{KEY!r}]\n"
+            + f"    {edit}\n"
+            + "    return doc, code\n"
+            + "evaluator.evaluate = evaluate\nsys.exit(evaluator.main())\n"
+        )
+
+    expect_harness_red(
+        "false-fail-on-g7",
+        "gate verdicts",
+        misreport("project['gates']['G7']['verdict'] = 'FAIL'"),
+        refused,
+        **forged,
+    )
+    for check_name, check, kwargs in (
+        ("refused", refused, forged),
+        ("valid", expect_absent, dict(dod_evidence=cite(run="run-1"))),
+    ):
+        expect_harness_red(
+            f"false-summary-{check_name}",
+            "does not count the verdicts",
+            misreport("project['summary'] = {'PASS': 7, 'FAIL': 2, 'UNKNOWN': 0}"),
+            check,
+            **kwargs,
+        )
+        expect_harness_red(
+            f"crash-note-{check_name}",
+            "stderr is not one line per blocking gate",
+            broken
+            + "code = evaluator.main()\n"
+            + "print('thread main crashed', file=sys.stderr)\nsys.exit(code)\n",
+            check,
+            **kwargs,
+        )
+    expect_harness_red(
+        "silent-exit-1", "did not print the project's gates", "raise SystemExit(1)\n", refused, **forged
+    )
+
 elif CASE == "DODEV.2":
     expect_absent("step-valid", dod_evidence=cite(step="step-1"))
     expect_absent("step-valid-with-run", dod_evidence=cite(step="step-1", run="run-1"))
@@ -573,7 +618,11 @@ elif CASE == "DODEV.2":
     )
     for value in (False, None, "false", "true", 1):
         expect_refused(
-            f"verified-{value!r}", "is not verified", dod_evidence=cite(run="run-1"), verified=value
+            # No quotes in the name: it is a directory, and the fixture's `gh` reads it in a shell.
+            f"verified-{type(value).__name__}-{value}",
+            "is not verified",
+            dod_evidence=cite(run="run-1"),
+            verified=value,
         )
 
 elif CASE == "DODEV.3":

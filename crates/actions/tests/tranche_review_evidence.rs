@@ -91,7 +91,7 @@ async fn a_review_without_blueprint_alignment_is_refused() {
 
     let input = json!({
         "id": tranche,
-        "decision": "continue",
+        "decision": "pause",
         "delegation_ref": delegation,
         "document_id": document,
         "evidence": evidence,
@@ -111,7 +111,7 @@ async fn a_review_without_blueprint_alignment_is_refused() {
     full["snapshot_sha"] = json!("0123456789abcdef0123456789abcdef01234567");
     let input = json!({
         "id": tranche,
-        "decision": "continue",
+        "decision": "pause",
         "delegation_ref": delegation,
         "document_id": document,
         "evidence": full,
@@ -121,7 +121,7 @@ async fn a_review_without_blueprint_alignment_is_refused() {
         .invoke_approved("tranches.review", "dev:alice", input, None, gate)
         .await;
     assert_eq!(status, 200, "{reviewed}");
-    assert_eq!(output(&reviewed)["state"], "closed");
+    assert_eq!(output(&reviewed)["state"], "paused");
 }
 
 /// A full four-class evidence object for the tranche's programme.
@@ -188,9 +188,8 @@ async fn a_programme_close_needs_a_review_and_a_plan() {
     );
 }
 
-/// @verify=LIFE.6 — v1-p83-1: the tranche's `authorised` state is only an authorisation when
-/// its `authorisation_review_id` names the `continue` review that set it. Removing the typed
-/// link (state kept) refuses the close; restoring it authorises past the tranche gate.
+/// @verify=LIFE.6 — #4677: every non-retired tranche is work-authorised automatically, so a
+/// missing review link does not refuse the close; a retired tranche is refused closure.
 #[tokio::test(flavor = "multi_thread")]
 async fn authorisation_and_review_evidence_are_typed() {
     let (pg, running, seeded) = fixture().await;
@@ -210,7 +209,8 @@ async fn authorisation_and_review_evidence_are_typed() {
     .expect("the project's tranche");
     let review = review.expect("the fixture linked its continue review");
 
-    // Presence-only: the state says authorised but no review is cited.
+    // #4677: a live tranche is work-authorised automatically — unlinking the review changes
+    // nothing; the close moves past the tranche gate to the next gate (closure_gate_missing).
     sqlx::query(
         "UPDATE programme_tranche SET authorisation_review_id = NULL
           WHERE tenant_id = $1 AND id = $2",
@@ -223,25 +223,25 @@ async fn authorisation_and_review_evidence_are_typed() {
     let (status, refused) = support::close::close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 409, "{refused}");
     assert_eq!(
-        refused["type"], "closure_tranche_not_authorised",
-        "the bare state is not an authorisation: {refused}"
+        refused["type"], "closure_gate_missing",
+        "a live tranche needs no review link: {refused}"
     );
 
-    // The typed review link restores the authority: the close moves past the tranche gate.
-    sqlx::query(
-        "UPDATE programme_tranche SET authorisation_review_id = $3
-          WHERE tenant_id = $1 AND id = $2",
-    )
-    .bind(seeded.tenant_id)
-    .bind(tranche)
-    .bind(review)
-    .execute(&pg.super_pool)
-    .await
-    .expect("relink the review");
-    let (status, refused) = support::close::close(&pg, &running, &seeded, &project).await;
-    assert_eq!(status, 409, "{refused}");
-    assert_eq!(
-        refused["type"], "closure_gate_missing",
-        "the cited review authorises the tranche: {refused}"
-    );
+    // Paused, stopped and retired tranches are refused closure.
+    for state in ["paused", "stopped", "retired"] {
+        sqlx::query("UPDATE programme_tranche SET state = $3 WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(tranche)
+            .bind(state)
+            .execute(&pg.super_pool)
+            .await
+            .expect("set tranche state");
+        let (status, refused) = support::close::close(&pg, &running, &seeded, &project).await;
+        assert_eq!(status, 409, "{state}: {refused}");
+        assert_eq!(
+            refused["type"], "closure_tranche_not_authorised",
+            "a {state} tranche refuses the close: {refused}"
+        );
+    }
+    let _ = review;
 }

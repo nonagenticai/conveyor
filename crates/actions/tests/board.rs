@@ -1091,6 +1091,9 @@ async fn projects_execute_refuses_an_open_dependency() {
         )
         .await;
     assert_eq!(status, 200, "{closed}");
+    // #4677 G8: a closed prerequisite is FULLY DONE only with a clean published closure review.
+    support::close::publish_closure_review(&pg, seeded.tenant, &running, &dependency_id, "None.")
+        .await;
 
     // #2609: `projects.execute` now dispatches the tenant's published start process; publish
     // the ready start process so the unblocked execute has real work to start.
