@@ -34,6 +34,7 @@
   {"issues": [4777], "what": "test dates count from today", "ruling": "owner decision of 2027-01-01, two repairs with a hard date", "conditions": "an independent review at the exact head, and every check green; only after the owner approved its text and figures"},
   {"issues": [4778], "what": "export: released processes and agents only", "ruling": "owner decision of 2027-01-01, 11:07 UTC", "conditions": "an independent review at the exact head, and every check green; a written undo; only after #4633"},
   {"issues": [4779], "what": "the issue list is there right after a fresh start", "ruling": "owner decision of 2027-01-01, the Issues screen", "conditions": "an independent review at the exact head, and every check green; only after the owner approved its text and figures"},
-  {"issues": [4781], "what": "an agent with the whole coding toolkit fits its context budget", "ruling": "owner decision of 2027-01-01, yes, and onto the list", "conditions": "an independent review at the exact head, and every check green; only after #4594 and #4592; only after the owner approved its text and figures"}
+  {"issues": [4781], "what": "an agent with the whole coding toolkit fits its context budget", "ruling": "owner decision of 2027-01-01, yes, and onto the list", "conditions": "an independent review at the exact head, and every check green; only after #4594 and #4592; only after the owner approved its text and figures"},
+  {"issues": [4785], "what": "the measurements are renewed and an old measurement is reported instead of stopping a change", "ruling": "owner decision of 2027-01-01 (the 10 January repair)", "conditions": "an independent review at the exact head, and every check green; only after the owner approved its text and figures"}
  ]
 }
