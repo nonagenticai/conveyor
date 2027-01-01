@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — T13 — Registrations at the gateway reach strata · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — T13 — Registrations at the gateway reach strata</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>T13 — Registrations at the gateway reach strata</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c8b4-1e27-7805-86ba-d2975f2c2ed3:T13</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As tenant administrator, I want my registrations at the gateway to be pushed to strata, so that strata calls the provider I registered instead of skipping it.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 5 row(s)</p>
+<ul>
+<li>@verify=TSPG.1.1 · TSPG.1.1 a gateway registration is saved with the tenant&#x27;s own token · Given an embedding registration at https://api.nonagentic.ai/embedding/v1 with a tenant token; the host resolves to a non-public address · When the slot outbox is drained · Then strata receives that base URL and that token</li>
+<li>@verify=TSPG.1.2 · TSPG.1.2 the credential of a gateway registration was minted by the deployment · Given a gateway registration whose sealed token is a minted licence envelope · When the slot outbox is drained · Then strata is not called and the row completes with the skip reason minted_credential</li>
+<li>@verify=TSPG.1.3 · TSPG.1.3 the gateway host on another port · Given a registration at the gateway host on port 8443 · When the slot outbox is drained · Then strata is not called and the row records why it was skipped</li>
+<li>@verify=TSPG.1.4 · TSPG.1.4 a URL only resembles the gateway · Given http, another port, a trailing root dot, userinfo and lookalike host names · When each URL is classified · Then none of them is the estate gateway</li>
+<li>@verify=TSPG.2.1 · TSPG.2.1 registrations were skipped before the rule changed · Given two gateway registrations whose latest rows were skipped under the old rule; one registration skipped because its address is not public · When the released skips are requeued and drained · Then only the two gateway registrations are pushed; a second requeue enqueues nothing</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · No open blocked-by: the issue lists only related issues, and the branch exists.</li>
+<li>negotiable · met · The outcomes in the scenarios are fixed; names, messages and refusal codes that no scenario states are settled at delivery.</li>
+<li>valuable · met · The so-that names the benefit: strata calls the provider I registered instead of skipping it.</li>
+<li>estimable · met · Baseline: branches issue/4604-router-sizes at d1a3b55eb5 and issue/4630-gateway-slot-sync at 9bf19f4d3a, compared with main on 2026-12-30. The main files are listed here; the full list is the branch&#x27;s difference from main.</li>
+<li>small · met · One outcome, one issue, one branch, one pull request.</li>
+<li>testable · met · 5 scenarios, each with its own @verify id and a named test in #4630.</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 5 row(s)</p>
+<ul>
+<li>tspg-1-1-a-gateway-registration-is-saved-with-the-tenant-s-own-token · open · no evidence</li>
+<li>tspg-1-2-the-credential-of-a-gateway-registration-was-minted-by-the-deployment · open · no evidence</li>
+<li>tspg-1-3-the-gateway-host-on-another-port · open · no evidence</li>
+<li>tspg-1-4-a-url-only-resembles-the-gateway · open · no evidence</li>
+<li>tspg-2-1-registrations-were-skipped-before-the-rule-changed · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c8b4-1e27-7805-86ba-d2975f2c2ed3:T13</code>).</p>
+    </main>
+  </body>
+</html>

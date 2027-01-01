@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — M1 As-is audit of the merqi applications · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="a3aeb0ab5d52d278a7d1fe0e66ec4cbd48b576261a3df7202b12484211b1c914" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c287-0b97-7012-94c0-80bd3addd30a" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a3aeb0ab5d52d278a7d1fe0e66ec4cbd48b576261a3df7202b12484211b1c914</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c287-0b97-7012-94c0-80bd3addd30a</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Evidence — M1</h1>
+<h2>Claim</h2>
+<p>M1 — As-is audit of the merqi applications is <code>active</code>. The live record carries 2 architecture contract(s), 14 WBS node(s), 4 architecture artefact(s) and 7 published output(s) at snapshot <code>3b660425ab8904ef5a39a66ee9829cfa4fbd9cd5</code>.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Committed receipt <code>docs/evidence/rework/M1.json</code>: verdict <code>red</code>, 2 pass / 6 fail at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T18:52:25.537516+00:00).
+<ul>
+<li>failing check: M1-review (P0): no Phase-G compliance review for the project's live contract</li>
+<li>failing check: paperwork (P0): gate check(s) M1-inventory are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = "document" for a document-only deliverable or r</li>
+<li>failing check: M1-inventory (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>failing check: not-behavioural (P0): the gate is discharged by no behavioural check (a scenario run keyed by @verify id, a live-probe receipt for a live surface, CI evidence pinned to the merge SHA, or a content-bou</li>
+<li>failing check: scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every s</li>
+<li>failing check: gate (P0): the gate check 'M1-review' did not pass; the gate check 'M1-inventory' did not pass</li>
+</ul>
+</li>
+<li>Acceptance manifest <code>acceptance/programme/M1.toml</code>: 4 check(s): <code>M1-project</code>, <code>M1-review</code>, <code>M1-waivers</code>, <code>M1-inventory</code></li>
+<li>published output: <code>epic</code> — 'Epic — As-is audit of the merqi applications' (<code>01a2c200-691f-75a1-bb91-97690727bf34</code>)</li>
+<li>published output: <code>closure-review</code> — 'Closure Review — As-is audit of the merqi applications' (<code>01a2c201-3fea-70f9-be8b-5c3225d3df0d</code>)</li>
+<li>published output: <code>user-stories</code> — 'User Stories — As-is audit of the merqi applications' (<code>01a2c201-eda6-727d-a932-1d9e91d2867d</code>)</li>
+<li>published output: <code>acceptance-criteria</code> — 'Acceptance Criteria — As-is audit of the merqi applications' (<code>01a2c202-8b99-70f0-b5c5-46a152631e0c</code>)</li>
+<li>published output: <code>definition-of-ready</code> — 'Definition Of Ready — As-is audit of the merqi applications' (<code>01a2c203-29a8-7665-b44b-6f5751a0ffc4</code>)</li>
+<li>published output: <code>definition-of-done</code> — 'Definition Of Done — As-is audit of the merqi applications' (<code>01a2c203-cdd5-7693-90b7-2d7f98d14694</code>)</li>
+<li>published output: <code>architecture-artifact-instance</code> — 'Architecture artefacts — M1 — As-is audit of the merqi applications' (<code>01a2c24d-8596-7038-b625-12415fdf11f7</code>)</li>
+</ul>
+<h2>Verification</h2>
+<p>Repeat: <code>python3 scripts/verify-project.py --project M1</code> (acceptance manifest <code>acceptance/programme/M1.toml</code>); the snapshot is re-measured from the live primary with <code>conveyor snapshot --tenant nonagentic</code> at origin/main <code>3b660425ab8904ef5a39a66ee9829cfa4fbd9cd5</code>.</p>
+<h2>Links</h2>
+<ul>
+<li><code>docs/output-01a2c200-691f-75a1-bb91-97690727bf34.html</code></li>
+<li><code>docs/output-01a2c201-3fea-70f9-be8b-5c3225d3df0d.html</code></li>
+<li><code>docs/output-01a2c201-eda6-727d-a932-1d9e91d2867d.html</code></li>
+<li><code>docs/output-01a2c202-8b99-70f0-b5c5-46a152631e0c.html</code></li>
+<li><code>docs/output-01a2c203-29a8-7665-b44b-6f5751a0ffc4.html</code></li>
+<li><code>docs/output-01a2c203-cdd5-7693-90b7-2d7f98d14694.html</code></li>
+<li><code>docs/output-01a2c24d-8596-7038-b625-12415fdf11f7.html</code></li>
+<li>contract <code>01a2b65b-8ff9-7631-a5fc-2d7742c3339d</code> (<code>statement_of_architecture_work</code>, draft)</li>
+<li>contract <code>01a2c217-87f4-78c5-8ecb-9f7a40599237</code> (<code>delivery_contract</code>, live)</li>
+<li>plan <code>docs/plans/merqi/M1/capability-inventory.md</code></li>
+</ul>
+<h2>Gap</h2>
+<ul>
+<li>audit gap <code>project_in_unauthorised_tranche</code> (P1): project is active in tranche 1 whose state is 'planned'</li>
+<li>audit gap <code>project_started_before_prerequisite_done</code> (P1): project is active: needs prerequisite M0 is not FULLY DONE (status 'active')</li>
+<li>audit gap <code>unpublished_declared_output</code> (P1): declared outputs are not published: architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, delivery-contract, evidence, inception-analysis, project-basel</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>As-is audit of the merqi applications · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

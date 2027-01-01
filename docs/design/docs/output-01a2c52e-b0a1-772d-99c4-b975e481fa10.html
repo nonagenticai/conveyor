@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>WEBSITE-PROSPECTS — architecture analysis · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="0646a6f3322c12f9b3c18d3b72ebfad3c1981b84ca760eec564ba9837b45a324" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c57b-8843-70d3-bcda-7bd9ad7a5823" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>0646a6f3322c12f9b3c18d3b72ebfad3c1981b84ca760eec564ba9837b45a324</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c57b-8843-70d3-bcda-7bd9ad7a5823</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Architecture and analysis pack — WEBSITE-PROSPECTS</h1>
+<h2>Current state</h2>
+<p>Leads, contacts and companies are card types on one project board with five lanes. A connector writes through the same action engine as the console. The project owns no service, component, interface or data subject of its own (delivery contract <code>01a2c219-b907-7778-8340-4026023cfdcc</code>).</p>
+<h2>Options considered</h2>
+<ul>
+<li>Conveyor-native CRM on the existing board: chosen by the owner on 2026-12-10 (recorded in #2125).</li>
+<li>Archive or retire the project: rejected in decision record 0039, because the board holds live intake cards.</li>
+</ul>
+<p>No cost or performance comparison is recorded.</p>
+<h2>Risks</h2>
+<ul>
+<li>Over-wide connector rights: checked by scenario 3.</li>
+<li>Cross-tenant links: checked by scenario 8.</li>
+<li>Duplicate capture on retry: checked by scenario 5.</li>
+</ul>
+<h2>Dependency map</h2>
+<p>The project row records no <code>depends_on</code>. The capture connector (#2125) feeds the board. Closure waits for the tranche 0 exit gate.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Website prospects · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

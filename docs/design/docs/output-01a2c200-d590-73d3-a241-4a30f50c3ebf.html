@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — Decision-forum governance (follow-on) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="93d8e31170e93d2533bb38ba6afa5b414c61a5ab1ba7f322d2e68d59a00b2daf" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c200-e9cf-7e95-b331-c3191ac4b86c" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>93d8e31170e93d2533bb38ba6afa5b414c61a5ab1ba7f322d2e68d59a00b2daf</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c200-e9cf-7e95-b331-c3191ac4b86c</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Epic — T19F Decision-forum governance (follow-on)</h1>
+<h2>Epic</h2>
+<p>Follow-on: docs/plans/T19F-meeting-bindings.md. The declared gate: A policy change is authored through the tenant's authoring route and published as a new immutable meeting_type version while an in-flight meeting keeps its pinned version; a board subject decision is taken in a board sitting with one approval_decision row per qualifying seat carrying via='meeting'; a cadence row names its meeting type and materialises exactly one meeting; the direct architecture.board_decide path is unchanged; and the project's closure review defers closure to the tranche-6 review.</p>
+<p>The live project row <code>01a210ba-b6cb-76cc-82a3-a2b45cfb498f</code> is <code>active</code> at version 14 (tranche 6, phase g, track v2, measured_status built).</p>
+<h2>Features</h2>
+<table><thead><tr><th>Clause</th><th>Acceptance</th><th>Evidence</th></tr></thead><tbody>
+<tr><td><code>T19F-project</code></td><td>T19F is active in the live record (reopened by the 2026-12-27 record reset; its closure review remains published)</td><td>project check in <code>acceptance/programme/T19F.toml</code></td></tr>
+<tr><td><code>T19F-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td><td>project_baseline check in <code>acceptance/programme/T19F.toml</code></td></tr>
+<tr><td><code>T19F-charter</code></td><td>the charter asset exists and the charter gate is approved</td><td>command check in <code>acceptance/programme/T19F.toml</code></td></tr>
+<tr><td><code>T19F-contract</code></td><td>a live board-approved delivery contract exists</td><td>contract check in <code>acceptance/programme/T19F.toml</code></td></tr>
+<tr><td><code>T19F-review</code></td><td>the Phase-G review cites a published standing delegation</td><td>review check in <code>acceptance/programme/T19F.toml</code></td></tr>
+<tr><td><code>T19F-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td><td>waivers check in <code>acceptance/programme/T19F.toml</code></td></tr>
+<tr><td><code>T19F-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td><td>pi_cadence check in <code>acceptance/programme/T19F.toml</code></td></tr>
+<tr><td><code>T19F-pi-plan</code></td><td>the project tranche's PI plan is published</td><td>pi_plan check in <code>acceptance/programme/T19F.toml</code></td></tr>
+<tr><td><code>T19F-pi-objectives</code></td><td>the project tranche's PI objectives are published</td><td>pi_objectives check in <code>acceptance/programme/T19F.toml</code></td></tr>
+<tr><td><code>T19F-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td><td>wsjf check in <code>acceptance/programme/T19F.toml</code></td></tr>
+<tr><td><code>T19F-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td><td>demo_credits check in <code>acceptance/programme/T19F.toml</code></td></tr>
+<tr><td><code>T19F-lessons</code></td><td>the tranche retro produced at least one lesson</td><td>lessons check in <code>acceptance/programme/T19F.toml</code></td></tr>
+<tr><td><code>T19F-product</code></td><td>no open P0 product finding remains for the project</td><td>product_findings check in <code>acceptance/programme/T19F.toml</code></td></tr>
+<tr><td><code>T19F-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td><td>artefact_standard check in <code>acceptance/programme/T19F.toml</code></td></tr>
+<tr><td><code>T19F-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td><td>rework_resolution check in <code>acceptance/programme/T19F.toml</code></td></tr>
+<tr><td><code>T19F-live-gate</code></td><td>the live decision-forum gate passes on the record</td><td>command check in <code>acceptance/programme/T19F.toml</code></td></tr>
+<tr><td><code>T19F-forum-gate</code></td><td>the declared decision-forum gate clauses map to the named executable tests and the closure review, and the manifest binds the live gate</td><td>command check in <code>acceptance/programme/T19F.toml</code></td></tr>
+</tbody></table>
+<p>WBS work packages and deliverables recorded for the project:</p>
+<table><thead><tr><th>Node</th><th>Kind</th><th>Status</th><th>Acceptance</th></tr></thead><tbody>
+<tr><td><code>01a22872-790a-7458-bb0c-cdcfa4cfff33</code></td><td>deliverable</td><td>accepted</td><td>not yet recorded</td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>Acceptance manifest: <code>acceptance/programme/T19F.toml</code> (17 checks, gate_checks: T19F-project, T19F-baseline, T19F-charter, T19F-contract, T19F-review, T19F-waivers, T19F-pi-cadence, T19F-pi-plan, T19F-pi-objectives, T19F-wsjf, T19F-demo-credits, T19F-lessons, T19F-product, T19F-artefact-standard, T19F-rework, T19F-live-gate, T19F-forum-gate).</li>
+<li>Baselines: scope <code>01a22872-7915-7078-81c6-532c8b9bcf86</code> (approved by conveyor-approver at 2026-11-29T17:55:20.441335+00:00); schedule <code>01a22872-8145-7f25-80b2-0505ed64d41d</code> (approved by conveyor-approver at 2026-11-29T17:55:22.537075+00:00); cost <code>01a22872-8fd7-77d9-93ca-b50edc7872ca</code> (approved by conveyor-approver at 2026-11-29T17:55:26.2709+00:00).</li>
+<li>Contracts: statement_of_architecture_work <code>01a210bd-ba25-78c1-a363-3eea5aa71335</code> (superseded); statement_of_architecture_work <code>01a23d08-9287-7d14-a939-e97f9638d745</code> (live); statement_of_intent <code>01a23f96-6499-7e59-ab04-b215131dedb8</code> (live); delivery_contract <code>01a210bd-f408-778a-b67e-9b6cf36ca62a</code> (superseded); delivery_contract <code>01a210c8-7ea8-7dc9-8104-700ecfe2905b</code> (superseded); delivery_contract <code>01a211db-1c05-78c9-8607-fea6634193e8</code> (superseded); delivery_contract <code>01a2288f-c1ba-7dcc-8df1-86379414add5</code> (superseded); delivery_contract <code>01a23d08-1fa2-72a2-86f5-71d99474aa9a</code> (superseded); delivery_contract <code>01a27f99-5245-701d-ab8b-667b14cb8608</code> (live); statement_of_intent <code>01a2b660-173d-75c8-bacb-2d7f15308089</code> (draft); review <code>01a27f9a-1dc3-731e-92c6-80d66cab5992</code> (level compliant, contract <code>01a27f99-5245-701d-ab8b-667b14cb8608</code>); review <code>01a23fc8-4359-779c-9b65-e352b911e71f</code> (level compliant, contract <code>01a23d08-1fa2-72a2-86f5-71d99474aa9a</code>); review <code>01a22890-2445-7ca0-bac4-57b413e2eb7a</code> (level compliant, contract <code>01a2288f-c1ba-7dcc-8df1-86379414add5</code>); review <code>01a22873-044b-71e1-8afd-d3801ab46a6d</code> (level compliant, contract <code>01a210c8-7ea8-7dc9-8104-700ecfe2905b</code>); review <code>01a210be-4ded-728e-96ba-d4805b5f9b29</code> (level conformant, contract <code>01a210bd-f408-778a-b67e-9b6cf36ca62a</code>); review <code>01a210be-3a02-75f3-b39d-5309d7a2cd92</code> (level conformant, contract <code>01a210bd-ba25-78c1-a363-3eea5aa71335</code>).</li>
+<li>Published record: 36 outputs across 22 categories.</li>
+<li>Plan: <code>docs/plans/T19F-meeting-bindings.md</code>.</li>
+<li>Declared outputs: project-brief, evidence, inception-analysis, architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>WBS node</th><th>Business value</th><th>Time criticality</th><th>Risk reduction</th><th>Job size</th><th>WSJF</th></tr></thead><tbody>
+<tr><td>Decision-forum governance — versioned policy, bound board sittings and</td><td>9</td><td>6</td><td>10</td><td>14</td><td>(9 + 6 + 10) / 14 = 1.8</td></tr>
+</tbody></table>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision-forum governance (follow-on) · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

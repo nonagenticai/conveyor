@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — PLATFORM — architecture contract and scope baseline · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — PLATFORM — architecture contract and scope baseline</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>PLATFORM — architecture contract and scope baseline</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c1ac-1c0e-7e2f-9f62-d8144121d58b:PLATFORM</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As the PLATFORM delivery team, I want PLATFORM — architecture contract and scope baseline, so that CI, runners and platform — delivers the Software delivery capability (C-09); gate: not recorded in seed.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 7 row(s)</p>
+<ul>
+<li>@verify=PLATFORM.1 · PLATFORM.1 an existing project is chartered, approved by a distinct principal and baselined (crates/actions/tests/rework_path.rs::an_existing_project_is_chartered_then_baselined) · Given the PLATFORM project record and work package 01a2c1ac-273a-743d-a31d-c204ab939466 · When the acceptance command runs: bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.1 · Then the check exits 0 and scenario PLATFORM.1 passes</li>
+<li>@verify=PLATFORM.2 · PLATFORM.2 an approved baseline is frozen and does not move when rows change (crates/actions/tests/plan_spine.rs::a_baseline_does_not_move_when_rows_change) · Given the PLATFORM project record and work package 01a2c1ac-273a-743d-a31d-c204ab939466 · When the acceptance command runs: bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.2 · Then the check exits 0 and scenario PLATFORM.2 passes</li>
+<li>@verify=PLATFORM.3 · PLATFORM.3 a project baseline change cannot self-approve (crates/actions/tests/plan_spine.rs::a_project_baseline_change_cannot_self_approve) · Given the PLATFORM project record and work package 01a2c1ac-273a-743d-a31d-c204ab939466 · When the acceptance command runs: bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.3 · Then the check exits 0 and scenario PLATFORM.3 passes</li>
+<li>@verify=PLATFORM.4 · PLATFORM.4 a rework verdict reopens a closed project exactly once (crates/actions/tests/rework_path.rs::a_rework_verdict_reopens_a_closed_project_exactly_once) · Given the PLATFORM project record and work package 01a2c1ac-273a-743d-a31d-c204ab939466 · When the acceptance command runs: bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.4 · Then the check exits 0 and scenario PLATFORM.4 passes</li>
+<li>@verify=PLATFORM.5 · PLATFORM.5 a closed project without the rework verdict is refused (crates/actions/tests/rework_path.rs::a_closed_project_without_the_rework_verdict_is_refused) · Given the PLATFORM project record and work package 01a2c1ac-273a-743d-a31d-c204ab939466 · When the acceptance command runs: bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.5 · Then the check exits 0 and scenario PLATFORM.5 passes</li>
+<li>@verify=PLATFORM.6 · PLATFORM.6 an archived project is not reopenable (crates/actions/tests/rework_path.rs::an_archived_project_is_not_reopenable) · Given the PLATFORM project record and work package 01a2c1ac-273a-743d-a31d-c204ab939466 · When the acceptance command runs: bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.6 · Then the check exits 0 and scenario PLATFORM.6 passes</li>
+<li>@verify=PLATFORM.7 · PLATFORM.7 reopening a project requires a reason and a decision reference (crates/actions/tests/rework_path.rs::the_reason_and_decision_reference_are_required) · Given the PLATFORM project record and work package 01a2c1ac-273a-743d-a31d-c204ab939466 · When the acceptance command runs: bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.7 · Then the check exits 0 and scenario PLATFORM.7 passes</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · the WBS node 01a2c1ac-273a-743d-a31d-c204ab939466 carries no blocked-by dependency in the snapshot wbs_dependencies graph (no open blocked-by: none)</li>
+<li>negotiable · met · the outcome is fixed by the WBS node 01a2c1ac-273a-743d-a31d-c204ab939466 and the PLATFORM acceptance manifest; the implementation settles at delivery</li>
+<li>valuable · met · the story&#x27;s so-that names the benefit: CI, runners and platform — delivers the Software delivery capability (C-09); gate: not recorded in seed</li>
+<li>estimable · met · baseline main@bded11bbf2; files: card 01a2c1ac-1c0e-7e2f-9f62-d8144121d58b, WBS node 01a2c1ac-273a-743d-a31d-c204ab939466, acceptance/programme/PLATFORM.toml</li>
+<li>small · met · one work package, one card 01a2c1ac-1c0e-7e2f-9f62-d8144121d58b, one delivery PR</li>
+<li>testable · met · every scenario carries @verify; acceptance/programme/PLATFORM.toml records 7 scenario command(s)</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 7 row(s)</p>
+<ul>
+<li>platform-1-an-existing-project-is-chartered-approved-by-a-distinct-principal-and-baselined-crates-actions-tests-rework-path-rs-an-existing-project-is-chartered-then-baselined · open · no evidence</li>
+<li>platform-2-an-approved-baseline-is-frozen-and-does-not-move-when-rows-change-crates-actions-tests-plan-spine-rs-a-baseline-does-not-move-when-rows-change · open · no evidence</li>
+<li>platform-3-a-project-baseline-change-cannot-self-approve-crates-actions-tests-plan-spine-rs-a-project-baseline-change-cannot-self-approve · open · no evidence</li>
+<li>platform-4-a-rework-verdict-reopens-a-closed-project-exactly-once-crates-actions-tests-rework-path-rs-a-rework-verdict-reopens-a-closed-project-exactly-once · open · no evidence</li>
+<li>platform-5-a-closed-project-without-the-rework-verdict-is-refused-crates-actions-tests-rework-path-rs-a-closed-project-without-the-rework-verdict-is-refused · open · no evidence</li>
+<li>platform-6-an-archived-project-is-not-reopenable-crates-actions-tests-rework-path-rs-an-archived-project-is-not-reopenable · open · no evidence</li>
+<li>platform-7-reopening-a-project-requires-a-reason-and-a-decision-reference-crates-actions-tests-rework-path-rs-the-reason-and-decision-reference-are-required · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c1ac-1c0e-7e2f-9f62-d8144121d58b:PLATFORM</code>).</p>
+    </main>
+  </body>
+</html>
