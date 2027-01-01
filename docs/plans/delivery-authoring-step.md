@@ -146,6 +146,10 @@ without it is an error. After a `409` the run reads the branch again. The commit
 and a digest of its content, so a run that lost the answer to its push finds its commit and adopts
 it; any other commit is somebody else's.
 
+A run that lost the answer to its merge reads the pull request again. When it is merged at exactly
+the approved commit and the checks there are green, the run records that merge and goes on. When it
+was merged at another commit or closed without a merge, the run ends and says so.
+
 The run's rows say which workspaces it opened. Every way out closes them, and the next dispatch of a
 cancelled run does too.
 
@@ -252,6 +256,13 @@ top. An outage uses up the limit too: every failed call counts at its highest co
   miss the part that matters; conveyor's own log keeps the start of the answer.
 - A crash between creating a workspace and recording it leaves one that the coding service's expiry
   removes.
+- When the answer to creating a workspace is lost, the next try makes a second one. The first stays
+  open until the coding service's expiry removes it.
+- When the answer to a push is lost on the run's last try, the commit is on the branch but not on
+  record. An undo does not recognise it as the agent's and refuses; a person puts it back.
+- A merge whose answer was lost is taken over once GitHub's list of pull requests shows it. If the
+  list still shows the pull request as open at the next try, the second merge is refused and the run
+  ends as failed. Look at the pull request before you start a new run.
 - The person who started the run, or is its implementer, cannot answer its question: the existing
   separation rule applies to every gate.
 - The sign-off names the account of the repository's credential. That must be the App the coding

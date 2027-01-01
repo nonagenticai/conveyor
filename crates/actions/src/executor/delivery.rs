@@ -28,7 +28,8 @@
 //! 7. the human merge gate (`development_projects.merge_gate`): the run parks again;
 //! 8. `github.pulls_merge`, squashed and pinned to that head sha, then
 //!    `development_projects.record_step` for `merge`. CI is read again at the head just before
-//!    the merge: a red check or a head that moved since the gate refuses the merge;
+//!    the merge: a red check or a head that moved since the gate refuses the merge. A pull request
+//!    that GitHub already merged at exactly that head (the answer was lost) is not merged again;
 //! 9. `delivery.receipt` — the run's receipt, then the run finishes `succeeded`.
 //!
 //! Every leg is one `run_step` row at its own position (attempt 1); a retried dispatch skips the
@@ -1323,7 +1324,7 @@ async fn chain(
         None => {
             // Read CI again at the pull request head just before the merge: a red check or a
             // head that moved since the gate must not merge.
-            recheck_ci_at_merge(&ctx, pr_number, &head_sha).await?;
+            let done = recheck_ci_at_merge(&ctx, pr_number, &head_sha).await?;
             let input = json!({
                 "op": "pulls_merge",
                 "repo": ctx.repo,
@@ -1334,14 +1335,20 @@ async fn chain(
                 "sha": head_sha,
             });
             start_step(&ctx, STEP_MERGE, "github.pulls_merge", &input, Vec::new()).await?;
-            let body = step_action(
-                &ctx,
-                STEP_MERGE,
-                "github.pulls_merge",
-                input,
-                Some(step_key(&ctx, STEP_MERGE)),
-            )
-            .await?;
+            let body = match done {
+                // An earlier dispatch merged it and lost the answer, or a person merged it.
+                Some(sha) => json!({"sha": sha, "merged": true, "adopted": true}),
+                None => {
+                    step_action(
+                        &ctx,
+                        STEP_MERGE,
+                        "github.pulls_merge",
+                        input,
+                        Some(step_key(&ctx, STEP_MERGE)),
+                    )
+                    .await?
+                }
+            };
             if body.get("merged").and_then(Value::as_bool) == Some(false) {
                 return Err(refuse_run(
                     ctx.pool,
@@ -1944,11 +1951,15 @@ async fn adopt_open_pull(
 /// The gate judged the checks at `head_sha`; the merge is pinned to that head, so a red check, a
 /// head that moved, or checks that are still running stop the merge here rather than landing a
 /// commit nobody's CI judged.
+///
+/// Answers the merge commit when GitHub already merged the pull request at exactly this head and
+/// its checks are green; the caller then has nothing left to merge. A merge of another head, a
+/// pull request closed without a merge, and a merge whose commit GitHub does not name are refused.
 async fn recheck_ci_at_merge(
     ctx: &Delivery<'_>,
     pr_number: u64,
     head_sha: &str,
-) -> Result<(), Stop> {
+) -> Result<Option<String>, Stop> {
     sync_facts(ctx, "merge_recheck").await?;
     let sha = head_sha.to_ascii_lowercase();
     let pull = synced_pull(ctx, pr_number).await?;
@@ -1962,18 +1973,37 @@ async fn recheck_ci_at_merge(
     let (at_head, elsewhere): (Vec<_>, Vec<_>) =
         runs.into_iter().partition(|run| run.head_sha == sha);
 
-    let (class, detail) = if let Some(pull) = pull.filter(|pull| pull.head_sha != sha) {
+    let merged = pull.as_ref().is_some_and(|pull| pull.merged);
+    let merge_sha = pull
+        .as_ref()
+        .filter(|pull| pull.merged)
+        .and_then(|pull| pull.merge_commit_sha.clone());
+    let (class, detail) = if let Some(pull) = pull.as_ref().filter(|pull| pull.head_sha != sha) {
+        let what = if merged { "was merged at" } else { "moved to" };
         (
             "delivery_ci_stale",
             format!(
-                "pull request #{pr_number} moved to {} before the merge; the checks and gates at \
-                 {sha} no longer judge it",
+                "pull request #{pr_number} {what} {} before this run merged it; the checks and \
+                 gates at {sha} do not judge that commit",
                 pull.head_sha
+            ),
+        )
+    } else if !merged && pull.as_ref().is_some_and(|pull| pull.state == "closed") {
+        (
+            "delivery_merge_refused",
+            format!("pull request #{pr_number} was closed without a merge at {sha}"),
+        )
+    } else if merged && merge_sha.is_none() {
+        (
+            "delivery_response_unreadable",
+            format!(
+                "pull request #{pr_number} is merged at {sha}, but GitHub does not name the merge \
+                 commit"
             ),
         )
     } else {
         match head_checks(&at_head, &ctx.required_checks) {
-            HeadChecks::Green(_) => return Ok(()),
+            HeadChecks::Green(_) => return Ok(merge_sha),
             HeadChecks::Pending => {
                 return Err(defer_step(
                     ctx,
@@ -1984,6 +2014,14 @@ async fn recheck_ci_at_merge(
                 )
                 .await);
             }
+            // Not `delivery_ci_red`: that starts a rework, and this code is already merged.
+            HeadChecks::Red(names) if merged => (
+                "delivery_merge_refused",
+                format!(
+                    "pull request #{pr_number} is already merged at {sha}, but these GitHub \
+                     checks failed there: {names}"
+                ),
+            ),
             HeadChecks::Red(names) => (
                 rework::CI_RED,
                 format!("the GitHub checks at {sha} failed before the merge: {names}"),
@@ -2012,6 +2050,10 @@ async fn recheck_ci_at_merge(
                 }
             }
         }
+    };
+    let detail = match merge_sha {
+        Some(commit) => format!("{detail}; GitHub names {commit} as its merge commit"),
+        None => detail,
     };
     Err(refuse_run(
         ctx.pool,
