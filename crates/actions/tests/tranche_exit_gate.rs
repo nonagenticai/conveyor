@@ -2055,6 +2055,51 @@ async fn a_tranche_returned_to_the_plan_keeps_its_new_approval_when_its_neighbou
     assert_eq!(w.reviews(second).await.len(), 2);
 }
 
+/// A `continue` whose authorisation of the next tranche is missing can be linked afterwards. That
+/// link decides nothing about the next tranche, so an approval given before it still counts.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_approval_stays_valid_when_a_missing_review_link_is_repaired_later() {
+    let w = World::new().await;
+    let programme = w.programme().await;
+    let first = w.tranche(&programme, 0, "planned").await;
+    let second = w.tranche(&programme, 1, "planned").await;
+    let neighbour = w.input(&programme, first, "continue").await;
+    assert_ended(&w.review(&neighbour).await);
+    let review = w.tranche_row(second).await["authorisation_review_id"].clone();
+    assert!(review.is_string(), "the continue links its review");
+
+    // The record as it is when the authorisation never landed.
+    w.execute(
+        "UPDATE programme_tranche
+            SET state = 'planned', authorised_at = NULL, authorisation_review_id = NULL
+          WHERE tenant_id = $1 AND id = $2",
+        second,
+    )
+    .await;
+    let input = w.input(&programme, second, "close").await;
+    let approved = w.gate(TRANCHE_REVIEW_GATE, &input).await;
+
+    let repaired = w
+        .running
+        .invoke(
+            "tranches.authorise",
+            ALICE,
+            json!({"review_id": review}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(repaired.0, 200, "{}", repaired.1);
+    let row = w.tranche_row(second).await;
+    assert_eq!(row["state"], "authorised", "{row}");
+    assert_eq!(row["authorisation_review_id"], review, "{row}");
+
+    assert_ended(&w.under(TRANCHE_REVIEW_GATE, &input, approved).await);
+    assert_eq!(w.state(second).await, "closed");
+    assert_eq!(w.reviews(second).await.len(), 1);
+}
+
 /// A `continue` review that carries no verdict of the gate never passed it, so it authorises no
 /// next tranche.
 #[tokio::test(flavor = "multi_thread")]
