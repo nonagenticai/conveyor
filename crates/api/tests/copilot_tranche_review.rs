@@ -246,7 +246,7 @@ async fn a_proposal_to_end_a_tranche_without_a_commit_is_refused_not_internal() 
     assert_eq!(status, 201, "{body}");
     assert_eq!(body["turn"]["meta"]["status"], "refused", "{body}");
     let answer = body["turn"]["body"].as_str().expect("the answer");
-    assert!(answer.contains("names the commit"), "{answer}");
+    assert!(answer.contains("must name the revision"), "{answer}");
     assert!(answer.contains("snapshot_sha"), "{answer}");
     assert!(body["proposal_id"].is_null(), "{body}");
     let proposals: Vec<Value> =

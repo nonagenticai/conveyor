@@ -1445,8 +1445,9 @@ pub async fn judge_review_request_tx(
     if !ends_tranche(&input.decision) {
         return Ok(None);
     }
-    let target =
-        target_tranches_review(&input).map_err(|detail| invalid("input", "missing", &detail))?;
+    // A continue or close that names no commit is the same refusal the review action gives: the
+    // person deciding sees the reason, not a generic schema error.
+    let target = target_tranches_review(&input).map_err(|_| tranche_review_unpinned())?;
     let sha = review_snapshot_sha(&input.evidence).unwrap_or_default();
     let refused = |error| spine_error(error, TRANCHE_REVIEW_GATE);
     let tranche = store::spine::get_tranche_tx(&mut *tx, tenant, input.id)
