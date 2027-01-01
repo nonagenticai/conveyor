@@ -12,6 +12,8 @@ mod actions_available;
 mod agent_autonomy;
 #[path = "agent_autonomy_development.rs"]
 mod agent_autonomy_development;
+#[path = "agent_autonomy_starters.rs"]
+mod agent_autonomy_starters;
 #[path = "agent_budget.rs"]
 mod agent_budget;
 #[path = "agent_decides_gate.rs"]

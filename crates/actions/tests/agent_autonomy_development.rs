@@ -22,6 +22,7 @@ use crate::agent_autonomy::{
     CHANGES_TO_THE_SETTING, agent_account, auto_policy, change_the_setting, gate_status,
     restore_the_setting, role_chosen, run_agent, run_executed_by, run_started_by, still_pending,
 };
+use crate::agent_autonomy_starters::{run_of, started_by_the_default_routes, starter_of};
 use crate::development_pr_actions::{
     Fixture, REPO_SLUG, SERIAL, head_sha, ready_to_merge, request,
 };
@@ -706,4 +707,63 @@ async fn the_earned_auto_merge_policy_carries_the_merge() {
 
     store_via(rows[0]["via"].clone()).await;
     work.merges().await;
+}
+
+/// The work is a project that `who` started by `process_runs.start`, `projects.execute` or
+/// `projects.create`. An agent that did decides neither its review nor its merge, and another agent
+/// decides both; a person who did decides both.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_that_started_the_projects_work_decides_neither_review_nor_merge() {
+    let _serial = SERIAL.lock().await;
+    for (tag, by_an_agent) in [("started-agent", true), ("started-person", false)] {
+        let work = Work::new(tag).await;
+        work.checks_passed().await;
+        let fx = &work.fx;
+        store::seed::catalogue(&fx.pg.owner)
+            .await
+            .expect("the catalogue seed");
+        let running = support::Running::start(&fx.pg).await;
+        let (agent, _) = agent_account(&fx.pg, &fx.seeded, "starter-agent").await;
+        let (judge, _) = agent_account(&fx.pg, &fx.seeded, "judge-agent").await;
+        let (who, kind) = if by_an_agent {
+            (agent, "agent")
+        } else {
+            (fx.reviewer, "user")
+        };
+        let started = started_by_the_default_routes(&fx.pg, &running, &fx.seeded, who, kind).await;
+        for (route, project) in started {
+            sqlx::query("UPDATE development_project SET project_id = $2 WHERE id = $1::uuid")
+                .bind(&work.dev)
+                .bind(project)
+                .execute(&fx.pg.super_pool)
+                .await
+                .expect("the work belongs to the started project");
+            for (gate, action) in [(REVIEW, REVIEW_ACTION), (MERGE, MERGE)] {
+                role_chosen(&fx.pg, &fx.seeded, gate, "quality").await;
+                let what = format!("{gate}, {route} by a {kind}");
+                let approval = work.gate(action).await;
+                if by_an_agent {
+                    let refused = work
+                        .agent_decides(who, approval, "approve")
+                        .await
+                        .expect_err(&what);
+                    assert_eq!(refused.status, 403, "{what}: {}", refused.detail);
+                    assert_eq!(refused.code, "implementer_cannot_decide", "{what}");
+                    still_pending(&fx.pg, approval, &what).await;
+                    work.agent_decides(judge, approval, "approve")
+                        .await
+                        .unwrap_or_else(|error| {
+                            panic!("{what}: {} — {}", error.code, error.detail)
+                        });
+                } else {
+                    work.person_approves(approval).await;
+                }
+                assert_eq!(gate_status(&fx.pg, approval).await, "approved", "{what}");
+            }
+            let run = run_of(&fx.pg, project).await;
+            if by_an_agent {
+                assert_eq!(starter_of(&fx.pg, run).await, Some(who), "{route}");
+            }
+        }
+    }
 }

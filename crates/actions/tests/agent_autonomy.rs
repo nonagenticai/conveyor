@@ -135,7 +135,7 @@ async fn gate_for(
     .expect("insert a pending gate")
 }
 
-async fn decide(
+pub(crate) async fn decide(
     running: &support::Running,
     login: &str,
     approval: Uuid,
@@ -223,7 +223,7 @@ pub(crate) async fn reviewed_by_another(pg: &support::Pg, project: &str) {
 }
 
 /// A published review written by `author`, in `project` or in none.
-async fn published_review(
+pub(crate) async fn published_review(
     pg: &support::Pg,
     seeded: &support::Seeded,
     category: &str,
@@ -373,7 +373,7 @@ pub(crate) async fn run_started_by(
 }
 
 /// The gate cannot tell an agent from the maker, so it stays pending for a person.
-async fn names_no_maker(
+pub(crate) async fn names_no_maker(
     running: &support::Running,
     pg: &support::Pg,
     agent: &str,
@@ -486,7 +486,7 @@ async fn card_made_by(
 }
 
 /// A card with these recorded makers, on a board of its own in `project`.
-async fn card_on(
+pub(crate) async fn card_on(
     pg: &support::Pg,
     seeded: &support::Seeded,
     project: Uuid,
@@ -1376,7 +1376,7 @@ async fn publication_gate(running: &support::Running, procedure: Uuid) -> Uuid {
 }
 
 /// A pending gate that names its subject in `meta`, requested by a person.
-async fn gate_about(
+pub(crate) async fn gate_about(
     pg: &support::Pg,
     seeded: &support::Seeded,
     gate: &str,
@@ -2139,7 +2139,7 @@ async fn a_closure_is_decided_by_an_agent_only_on_the_projects_current_review() 
 }
 
 /// The project that a gate of [`closing_gate`] is about, as work of the tranche it reviews.
-async fn work_of_the_gate(pg: &support::Pg, gate: Uuid) -> Uuid {
+pub(crate) async fn work_of_the_gate(pg: &support::Pg, gate: Uuid) -> Uuid {
     sqlx::query_scalar(
         "UPDATE project p SET tranche_id = t.id
            FROM approval a, programme_tranche t
