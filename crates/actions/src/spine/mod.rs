@@ -25,7 +25,7 @@ use conveyor_domain::spine::{
     ISSUE_CATEGORIES, ISSUE_SEVERITIES, PlanError, RESPONSE_CATEGORIES, WbsKind, WsjfInputs,
     tranche_review_has_evidence, wsjf,
 };
-use conveyor_domain::{ApprovalError, DeciderKind, Decision, DecisionKind, ListKind};
+use conveyor_domain::{ApprovalError, DeciderKind, Decision, DecisionKind, ListKind, TenantId};
 use conveyor_store as store;
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
@@ -275,17 +275,20 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
             "tranche_close_not_terminal",
             "the tranche has a later tranche; only the last live tranche can close terminally",
         ),
-        PlanStoreError::Illegal(PlanError::TrancheNotClosureTurn { number, turn }) => {
+        PlanStoreError::Illegal(PlanError::TrancheDependencyOpen { number, detail }) => {
             ActionError::new(
                 409,
-                "tranche_not_closure_turn",
-                format!(
-                    "tranche {number} is not the closure turn; tranche {turn} is the lowest-numbered unclosed tranche"
-                ),
+                "tranche_dependency_open",
+                format!("tranche {number} depends on unfinished work: {detail}"),
             )
         }
-        PlanStoreError::Illegal(PlanError::TrancheExitGateUnavailable { detail }) => {
-            ActionError::new(409, "tranche_exit_gate_unavailable", detail)
+        PlanStoreError::Illegal(PlanError::TrancheExitGateRefused { detail }) => ActionError::new(
+            409,
+            "tranche_exit_gate_refused",
+            format!("the tranche cannot end: {detail}"),
+        ),
+        PlanStoreError::Illegal(PlanError::StandingDeclarationRefused { detail }) => {
+            ActionError::new(409, "standing_declaration_refused", detail)
         }
         PlanStoreError::Illegal(PlanError::TrancheExitSetUnmet { criterion }) => invalid(
             "evidence",
@@ -1370,18 +1373,91 @@ pub struct TrancheReviewIn {
 /// The gate a tranche review is decided under (`tranches.review`).
 pub const TRANCHE_REVIEW_GATE: &str = "tranches.review";
 
-/// The approval target of a tranche review: the exact tranche the gate authorises.
+/// The part every approval target of a tranche review starts with: the tranche.
 ///
-/// Shared by the `tranches.review` action's approval target and the tranche driver's review
-/// request (`apps/server/src/tranche_driver.rs`), so the gate the driver opens and the gate the
-/// action requires cannot disagree.
+/// The tranche driver (`apps/server/src/tranche_driver.rs`) asks for a review under this text alone.
+/// It names no outcome, so an approval of it authorises no review.
 pub fn tranche_review_target(tranche_id: Uuid) -> String {
     format!("tranche/{tranche_id}/review")
 }
 
 /// `tranches.review`'s approval target: what the gate authorises, computed from the input alone.
+///
+/// The person deciding reads the outcome here and, for a review that ends the tranche, the commit
+/// it is judged at. The approval authorises that outcome at that commit and nothing else, so an
+/// input that ends the tranche without naming a commit has no target.
 fn target_tranches_review(input: &TrancheReviewIn) -> Result<String, String> {
-    Ok(tranche_review_target(input.id))
+    tranche_review_approval_target(
+        input.id,
+        &input.decision,
+        review_snapshot_sha(&input.evidence).as_deref(),
+    )
+}
+
+/// The target of an approval for one review outcome of a tranche: `continue` and `close` with the
+/// full commit they are judged at, `pause` and `stop` without one.
+pub fn tranche_review_approval_target(
+    tranche_id: Uuid,
+    decision: &str,
+    sha: Option<&str>,
+) -> Result<String, String> {
+    let target = tranche_outcome_target(tranche_id, decision);
+    if !ends_tranche(decision) {
+        return Ok(target);
+    }
+    let sha = sha.filter(|sha| is_git_sha(sha)).ok_or_else(|| {
+        "a review that continues or closes a tranche names the commit it is judged at in \
+         evidence.snapshot_sha (40 hex characters)"
+            .to_owned()
+    })?;
+    Ok(format!("{target} at commit {}", sha.to_ascii_lowercase()))
+}
+
+/// The line about the judged commit that an approval request for this action shows the person
+/// deciding it; `None` for any other request.
+pub(crate) async fn review_request_note_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    action: Option<&str>,
+    input: Option<&Value>,
+) -> Result<Option<String>, ActionError> {
+    let (Some(TRANCHE_REVIEW_GATE), Some(input)) = (action, input) else {
+        return Ok(None);
+    };
+    let input: TrancheReviewIn = serde_json::from_value(input.clone())
+        .map_err(|error| invalid("input", "invalid_value", error.to_string()))?;
+    let Some(sha) = review_snapshot_sha(&input.evidence).filter(|_| ends_tranche(&input.decision))
+    else {
+        return Ok(None);
+    };
+    let tranche = store::spine::get_tranche_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("tranche"))?;
+    store::tranche_exit::describe_snapshot_tx(&mut *tx, ctx.tenant, &tranche, &sha)
+        .await
+        .map(Some)
+        .map_err(|error| spine_error(error, ctx.action))
+}
+
+/// The approval target of one review outcome, without its commit.
+fn tranche_outcome_target(tranche_id: Uuid, decision: &str) -> String {
+    format!("{} {}", tranche_review_target(tranche_id), decision.trim())
+}
+
+/// Whether a review decision ends the tranche, and so passes the exit gate.
+fn ends_tranche(decision: &str) -> bool {
+    matches!(decision.trim(), "continue" | "close")
+}
+
+/// The commit a review names: `snapshot_sha`, or the nested `snapshot.git_sha` when that is absent.
+fn review_snapshot_sha(evidence: &Value) -> Option<String> {
+    evidence
+        .get("snapshot_sha")
+        .or_else(|| evidence.pointer("/snapshot/git_sha"))
+        .and_then(Value::as_str)
+        .filter(|sha| is_git_sha(sha))
+        .map(str::to_ascii_lowercase)
 }
 
 /// `tranches.update`; `If-Match` is required.
@@ -4622,19 +4698,17 @@ fn tranche_review_unpinned() -> ActionError {
 /// approved after the review it was requested for.
 async fn assert_review_gate_current(
     tx: &mut PgConnection,
-    ctx: &HandlerCtx,
-    tranche_id: Uuid,
+    tenant: TenantId,
+    tranche: &store::spine::TrancheRecord,
+    ends_tranche: bool,
     approval_id: Uuid,
 ) -> Result<(), ActionError> {
-    let Some(floor) = store::spine::tranche_gate_floor_tx(&mut *tx, ctx.tenant, tranche_id)
+    let floor = store::spine::tranche_gate_floor_tx(&mut *tx, tenant, tranche.id)
         .await
-        .map_err(|error| spine_error(error, ctx.action))?
-    else {
-        return Ok(());
-    };
+        .map_err(|error| spine_error(error, TRANCHE_REVIEW_GATE))?;
     let requested_at: DateTime<Utc> =
         sqlx::query_scalar("SELECT created_at FROM approval WHERE tenant_id = $1 AND id = $2")
-            .bind(ctx.tenant.as_uuid())
+            .bind(tenant.as_uuid())
             .bind(approval_id)
             .fetch_one(&mut *tx)
             .await
@@ -4642,7 +4716,9 @@ async fn assert_review_gate_current(
                 tracing::error!(%error, "tranches.review: read the gate's request time");
                 ActionError::internal()
             })?;
-    if requested_at < floor {
+    if let Some(floor) = floor
+        && requested_at < floor
+    {
         return Err(ActionError::new(
             409,
             "tranche_review_approval_stale",
@@ -4651,6 +4727,26 @@ async fn assert_review_gate_current(
                  authorised, reopened, paused or stopped at {}; request a new {TRANCHE_REVIEW_GATE} approval",
                 requested_at.to_rfc3339(),
                 floor.to_rfc3339(),
+            ),
+        ));
+    }
+    // A standing declaration made after the request changes what the decider was asked.
+    if ends_tranche
+        && store::tranche_exit::standing_declaration_newer_than_tx(
+            &mut *tx,
+            tenant,
+            tranche,
+            requested_at,
+        )
+        .await
+        .map_err(|error| spine_error(error, TRANCHE_REVIEW_GATE))?
+    {
+        return Err(ActionError::new(
+            409,
+            "tranche_review_approval_stale",
+            format!(
+                "a member project was declared standing after approval {approval_id} was \
+                 requested; request a new {TRANCHE_REVIEW_GATE} approval"
             ),
         ));
     }
@@ -4678,46 +4774,47 @@ async fn tranches_review(
     // The MSP decision is dual-controlled: the executor requests the gate, a distinct delegate
     // decides it, and this action records the delegate's decision. The approval target is the
     // exact tranche review the gate authorises.
-    let target = target_tranches_review(&input)
-        .map_err(|detail| invalid("input", "invalid_value", &detail))?;
-    // #4677 split: the engine exit gate is not built yet. Continue/close are refused
-    // unconditionally, before any caller-supplied evidence or tranche_exit block is read.
-    if matches!(input.decision.trim(), "continue" | "close") {
-        return Err(ActionError::new(
-            409,
-            "tranche_exit_gate_unavailable",
-            "#4677/#4597: the engine tranche exit gate is not built yet; tranche closing/continuing is refused until it exists",
-        ));
-    }
-    let approval_id = crate::control::approvals::require_approval_tx(
+    let ends_tranche = ends_tranche(&input.decision);
+    // No approval can name the commit of a review that names none. The gate itself is still judged
+    // first, so a review under a pending gate is refused for that.
+    let sha = review_snapshot_sha(&input.evidence);
+    let approval_id = match require_review_approval_tx(
         &mut *tx,
-        &ctx,
-        TRANCHE_REVIEW_GATE,
-        &target,
+        ctx.tenant,
+        input.id,
+        &input.decision,
+        sha.as_deref(),
         ctx.approval_id,
     )
-    .await?;
-    if input.decision.trim() == "close" {
-        // #4677: a terminal tranche close is a person's decision. A rule/agent approval is not
-        // a person's decision; the engine refuses it on the HTTP/MCP review path.
-        let decisions =
-            store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[approval_id])
-                .await
-                .map_err(|error| {
-                    tracing::error!(%error, "tranches.review: read the close decisions");
-                    ActionError::internal()
-                })?;
-        let human = decisions
-            .iter()
-            .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
-        if !human {
-            return Err(ActionError::new(
-                409,
-                "tranche_close_human_decision_required",
-                "a terminal tranche close is a person's decision; the review gate carries no human approval decision",
-            ));
+    .await
+    {
+        Ok(approval_id) => approval_id,
+        // The approval is for this tranche, and the review itself names no commit.
+        Err(refused)
+            if ends_tranche
+                && sha.is_none()
+                && matches!(
+                    refused.code,
+                    "tranche_review_outcome_not_approved" | "tranche_review_commit_not_approved"
+                ) =>
+        {
+            return Err(if tranche_review_has_evidence(&input.evidence) {
+                tranche_review_unpinned()
+            } else {
+                spine_error(
+                    PlanStoreError::Illegal(PlanError::TrancheReviewEvidenceMissing),
+                    ctx.action,
+                )
+            });
         }
-    }
+        Err(refused) => return Err(refused),
+    };
+    // Who may end a tranche is the tenant's approval policy, a person by default (#4597).
+    let deciders = if ends_tranche {
+        tranche_end_deciders_tx(&mut *tx, ctx.tenant, approval_id).await?
+    } else {
+        Vec::new()
+    };
     crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, input.delegation_ref).await?;
     // SPEC_V2 §8.3 and the programme-manager procedure: a review row without its document is
     // incomplete. The field is optional in the schema only so recorded journal inputs from
@@ -4735,7 +4832,7 @@ async fn tranches_review(
         .await
         .map_err(|error| spine_error(error, ctx.action))?
         .ok_or_else(|| ActionError::resource_not_found("tranche"))?;
-    assert_review_gate_current(&mut *tx, &ctx, input.id, approval_id).await?;
+    assert_review_gate_current(&mut *tx, ctx.tenant, &tranche, ends_tranche, approval_id).await?;
     let document = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
         .await
         .map_err(|error| {
@@ -4795,6 +4892,7 @@ async fn tranches_review(
                 "delegation_ref".to_owned(),
                 Value::String(input.delegation_ref.to_string()),
             );
+            map.remove("decided_by");
             Value::Object(map)
         }
         Value::Null => serde_json::json!({
@@ -4808,6 +4906,9 @@ async fn tranches_review(
             ));
         }
     };
+    if ends_tranche {
+        evidence["decided_by"] = Value::Array(deciders);
+    }
     // v1-tr2-2 — once the evidence is complete enough for the §8.3 check to pass, it must also
     // name the revision it judged, or the review is not pinned to anything reproducible. The
     // flat `snapshot_sha` is canonical; the nested `snapshot.git_sha` the pack emits is accepted
@@ -4844,6 +4945,529 @@ async fn tranches_review(
     .map_err(|error| spine_error(error, ctx.action))?;
     emit_spine_event(&mut *tx, &ctx, "programme_tranche", record.id, "reviewed").await?;
     Ok(HandlerOutput::ok(tranche_out(&record)).with_etag(etag_of(record.version)))
+}
+
+/// Prove that `approval_id` was decided the way the tenant's approval policy asks, and return who
+/// decided it and of what kind.
+///
+/// `require_approval_tx` has proved that the gate is approved for this target. The decision writer
+/// also admits a decision that only cites a published delegation; such a decision does not count
+/// here, because a delegation is not the tenant's setting for this action. The setting is read
+/// through `approval_policy::allows_approver_kind`, whose default is a person. The requester never
+/// counts as the decider.
+async fn policy_deciders_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    gate: &'static str,
+    approval_id: Uuid,
+) -> Result<Vec<Value>, ActionError> {
+    let internal = |error: &dyn std::fmt::Display| {
+        tracing::error!(%error, gate, "read the gate's deciders");
+        ActionError::internal()
+    };
+    let record = store::approval::get_approval_tx(&mut *tx, tenant, approval_id)
+        .await
+        .map_err(|error| internal(&error))?
+        .ok_or_else(|| ActionError::resource_not_found("approval"))?;
+    let decisions =
+        store::approval::list_decisions_for_approvals_tx(&mut *tx, tenant, &[approval_id])
+            .await
+            .map_err(|error| internal(&error))?;
+    let mut deciders = Vec::new();
+    let mut refused = Vec::new();
+    for decision in decisions
+        .iter()
+        .filter(|decision| decision.decision == "approve")
+    {
+        if record.requested_by == Some(decision.approver_id) {
+            return Err(ActionError::new(
+                409,
+                "requester_cannot_decide",
+                format!("approval {approval_id} was decided by whoever requested it"),
+            ));
+        }
+        let kind = DeciderKind::ALL
+            .into_iter()
+            .find(|kind| kind.as_str() == decision.decided_by_kind);
+        let allowed = match kind {
+            Some(kind) => {
+                store::approval_policy::allows_approver_kind(&mut *tx, tenant, gate, kind)
+                    .await
+                    .map_err(|error| internal(&error))?
+            }
+            None => false,
+        };
+        if allowed {
+            deciders.push(serde_json::json!({
+                "approver_id": decision.approver_id,
+                "kind": decision.decided_by_kind,
+            }));
+        } else {
+            refused.push(decision.decided_by_kind.as_str());
+        }
+    }
+    if deciders.is_empty() || deciders.len() < usize::from(record.approval.required_decisions) {
+        return Err(ActionError::new(
+            409,
+            "decider_not_allowed",
+            format!(
+                "the tenant's approval policy for {gate} does not allow the deciders of approval \
+                 {approval_id} (not counted: {refused:?}); a delegation does not change the policy"
+            ),
+        ));
+    }
+    Ok(deciders)
+}
+
+/// Whether `approval_id` would still authorise the review `decision` of a tranche at commit `sha`,
+/// with the reason when it does not. It writes nothing.
+///
+/// This is every check `tranches.review` makes on its approval, through the same functions: the
+/// approval is approved for this outcome at this commit, was decided the way the tenant's policy
+/// asks, and is from the current review round. It does not judge the tranche itself; that is
+/// `store::tranche_exit::tranche_exit_gate_tx`. A refusal with status 500 means a read failed, so
+/// it says nothing about the approval.
+pub async fn tranche_review_approval_holds_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    tranche: &store::spine::TrancheRecord,
+    decision: &str,
+    sha: Option<&str>,
+    approval_id: Uuid,
+) -> Result<(), ActionError> {
+    tranche_review_approval_target(tranche.id, decision, sha)
+        .map_err(|detail| invalid("sha", "invalid_value", &detail))?;
+    require_review_approval_tx(
+        &mut *tx,
+        tenant,
+        tranche.id,
+        decision,
+        sha,
+        Some(approval_id),
+    )
+    .await?;
+    if ends_tranche(decision) {
+        tranche_end_deciders_tx(&mut *tx, tenant, approval_id).await?;
+    }
+    tranche_review_request_current_tx(&mut *tx, tenant, tranche, decision, sha, approval_id).await
+}
+
+/// Whether the request `approval_id`, whatever its status, is still the one for the review
+/// `decision` of a tranche at commit `sha`, with the reason when it is not. It writes nothing.
+///
+/// Current means: it names this outcome at this commit, it was made in the current review round,
+/// and no member was declared standing after it. Whether it was approved, and by whom, is what
+/// [`tranche_review_approval_holds_tx`] adds. A refusal with status 500 means a read failed.
+pub async fn tranche_review_request_current_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    tranche: &store::spine::TrancheRecord,
+    decision: &str,
+    sha: Option<&str>,
+    approval_id: Uuid,
+) -> Result<(), ActionError> {
+    let target = tranche_review_approval_target(tranche.id, decision, sha)
+        .map_err(|detail| invalid("sha", "invalid_value", &detail))?;
+    if let Err(refused) = crate::control::approvals::requested_for_target_tx(
+        &mut *tx,
+        tenant,
+        TRANCHE_REVIEW_GATE,
+        &target,
+        approval_id,
+    )
+    .await
+    {
+        return Err(explain_review_target_tx(
+            &mut *tx,
+            tenant,
+            tranche.id,
+            decision,
+            &target,
+            Some(approval_id),
+            refused,
+        )
+        .await
+        .unwrap_or_else(|other| other));
+    }
+    let ends_tranche = ends_tranche(decision);
+    assert_review_gate_current(&mut *tx, tenant, tranche, ends_tranche, approval_id).await
+}
+
+/// Require an approved gate for exactly this review. An approval of this tranche's review that
+/// does not carry it is refused by the real reason: it is from an earlier round, or for another
+/// outcome, or for another commit.
+async fn require_review_approval_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    tranche_id: Uuid,
+    decision: &str,
+    sha: Option<&str>,
+    approval_id: Option<Uuid>,
+) -> Result<Uuid, ActionError> {
+    let outcome = tranche_outcome_target(tranche_id, decision);
+    let target = tranche_review_approval_target(tranche_id, decision, sha)
+        .unwrap_or_else(|_| outcome.clone());
+    let refused = match crate::control::approvals::approved_for_target_tx(
+        &mut *tx,
+        tenant,
+        TRANCHE_REVIEW_GATE,
+        &target,
+        approval_id,
+    )
+    .await
+    {
+        Ok(approval_id) => return Ok(approval_id),
+        Err(refused) => refused,
+    };
+    Err(explain_review_target_tx(
+        &mut *tx,
+        tenant,
+        tranche_id,
+        decision,
+        &target,
+        approval_id,
+        refused,
+    )
+    .await
+    .unwrap_or_else(|other| other))
+}
+
+/// Turn the refusal of an approval that names another target into the real reason. Any other
+/// refusal is returned as it is; the error side is a failed read or an approval that is not
+/// current.
+async fn explain_review_target_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    tranche_id: Uuid,
+    decision: &str,
+    target: &str,
+    approval_id: Option<Uuid>,
+    refused: ActionError,
+) -> Result<ActionError, ActionError> {
+    let (Some(approval_id), "approval_wrong_target") = (approval_id, refused.code) else {
+        return Ok(refused);
+    };
+    let outcome = tranche_outcome_target(tranche_id, decision);
+    let approved = store::approval::approval_meta_tx(&mut *tx, tenant, approval_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "tranches.review: read the approved review");
+            ActionError::internal()
+        })?
+        .as_ref()
+        .and_then(|meta| meta.get("target"))
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    if !approved.starts_with(&tranche_review_target(tranche_id)) {
+        return Ok(refused);
+    }
+    let tranche = store::spine::get_tranche_tx(&mut *tx, tenant, tranche_id)
+        .await
+        .map_err(|error| spine_error(error, TRANCHE_REVIEW_GATE))?
+        .ok_or_else(|| ActionError::resource_not_found("tranche"))?;
+    assert_review_gate_current(
+        &mut *tx,
+        tenant,
+        &tranche,
+        ends_tranche(decision),
+        approval_id,
+    )
+    .await?;
+    let (code, what) = if approved == outcome || approved.starts_with(&format!("{outcome} at ")) {
+        ("tranche_review_commit_not_approved", "commit")
+    } else {
+        ("tranche_review_outcome_not_approved", "outcome")
+    };
+    Ok(ActionError::new(
+        409,
+        code,
+        format!(
+            "approval {approval_id} is for {approved:?} and this review is for {target:?}; a \
+             review needs a {TRANCHE_REVIEW_GATE} approval that names the same {what}"
+        ),
+    ))
+}
+
+/// Who decided the end of a tranche, as the tenant's approval policy asks.
+///
+/// Where the tenant wants a person, as it does by default, a decision without one is refused by
+/// that name.
+async fn tranche_end_deciders_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<Vec<Value>, ActionError> {
+    let refused = match policy_deciders_tx(&mut *tx, tenant, TRANCHE_REVIEW_GATE, approval_id).await
+    {
+        Ok(deciders) => return Ok(deciders),
+        Err(refused) => refused,
+    };
+    if refused.code != "decider_not_allowed" {
+        return Err(refused);
+    }
+    let person = store::approval_policy::allows_approver_kind(
+        &mut *tx,
+        tenant,
+        TRANCHE_REVIEW_GATE,
+        DeciderKind::Human,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "tranches.review: read the approval policy");
+        ActionError::internal()
+    })?;
+    if person {
+        return Err(ActionError::new(
+            409,
+            "tranche_close_human_decision_required",
+            "ending a tranche is a person's decision in this tenant; the review gate does not \
+             carry it, and a delegation does not replace it",
+        ));
+    }
+    Err(refused)
+}
+
+/// The gate a standing-project declaration is set or retired under.
+pub const STANDING_PROJECT_GATE: &str = "tranches.standing_project_set";
+
+/// One open work package named in a standing declaration.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StandingNodeIn {
+    /// The work package.
+    pub id: Uuid,
+    /// Its current title.
+    pub title: String,
+}
+
+/// `tranches.standing_project_set` — declare a project standing, or retire its declaration.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StandingProjectSetIn {
+    /// The project.
+    pub project_id: Uuid,
+    /// `declare | retire`.
+    pub operation: String,
+    /// Why.
+    pub reason: String,
+    /// `declare`: the open work packages that run on and never block a tranche's end.
+    #[serde(default)]
+    pub ongoing_nodes: Vec<StandingNodeIn>,
+    /// `declare`: every other open work package; each still blocks a tranche's end.
+    #[serde(default)]
+    pub open_nodes: Vec<StandingNodeIn>,
+    /// `retire`: the declaration to retire.
+    #[serde(default)]
+    pub declaration_id: Option<Uuid>,
+}
+
+/// The approval target of `tranches.standing_project_set`: everything the approver decides on,
+/// with the open work packages by title and id.
+fn target_standing_project_set(input: &StandingProjectSetIn) -> Result<String, String> {
+    let reason = input.reason.trim();
+    if reason.is_empty() {
+        return Err("a standing declaration is set or retired with a reason".to_owned());
+    }
+    let project = input.project_id;
+    match (input.operation.trim(), input.declaration_id) {
+        ("declare", None) => {
+            let list = |nodes: &[StandingNodeIn]| {
+                if nodes.is_empty() {
+                    return "none".to_owned();
+                }
+                let mut nodes: Vec<&StandingNodeIn> = nodes.iter().collect();
+                nodes.sort_by_key(|node| node.id);
+                nodes
+                    .iter()
+                    .map(|node| format!("{:?} ({})", node.title, node.id))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            };
+            Ok(format!(
+                "project/{project}/standing/declare; runs on and never blocks: {}; open and still \
+                 blocks: {}; reason: {reason}",
+                list(&input.ongoing_nodes),
+                list(&input.open_nodes),
+            ))
+        }
+        ("declare", Some(_)) => Err("declare names no declaration_id".to_owned()),
+        ("retire", Some(declaration))
+            if input.ongoing_nodes.is_empty() && input.open_nodes.is_empty() =>
+        {
+            Ok(format!(
+                "project/{project}/standing/retire/{declaration}; reason: {reason}"
+            ))
+        }
+        ("retire", _) => Err("retire names the declaration_id and no work packages".to_owned()),
+        (other, _) => Err(format!("operation is declare or retire, not {other:?}")),
+    }
+}
+
+/// A standing-project declaration as the actions return it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StandingDeclarationOut {
+    /// The declaration.
+    pub id: Uuid,
+    /// The programme.
+    pub programme_id: Uuid,
+    /// The standing project.
+    pub project_id: Uuid,
+    /// `active | retired`.
+    pub status: String,
+    /// Why the project is standing.
+    pub reason: String,
+    /// The open work packages that run on, `[{id, title}]`.
+    pub ongoing_nodes: Value,
+    /// The other open work packages the approver was shown, `[{id, title}]`.
+    pub open_nodes: Value,
+    /// The gate that approved it.
+    pub approval_id: Uuid,
+    /// Who decided it.
+    pub declared_by: Uuid,
+    /// When it was declared.
+    pub declared_at: DateTime<Utc>,
+    /// Why it was retired.
+    pub retired_reason: Option<String>,
+    /// The gate that approved the retirement.
+    pub retired_approval_id: Option<Uuid>,
+    /// Who decided the retirement.
+    pub retired_by: Option<Uuid>,
+    /// When it was retired.
+    pub retired_at: Option<DateTime<Utc>>,
+    /// The version a tranche review names.
+    pub version: i64,
+}
+
+fn standing_declaration_out(
+    record: store::spine::StandingDeclarationRecord,
+) -> StandingDeclarationOut {
+    StandingDeclarationOut {
+        id: record.id,
+        programme_id: record.programme_id,
+        project_id: record.project_id,
+        status: record.status,
+        reason: record.reason,
+        ongoing_nodes: record.ongoing_nodes,
+        open_nodes: record.open_nodes,
+        approval_id: record.approval_id,
+        declared_by: record.declared_by,
+        declared_at: record.declared_at,
+        retired_reason: record.retired_reason,
+        retired_approval_id: record.retired_approval_id,
+        retired_by: record.retired_by,
+        retired_at: record.retired_at,
+        version: record.version,
+    }
+}
+
+/// Declare a project standing, or retire its declaration, under an approval that names exactly
+/// that.
+#[crate::action(
+    name = "tranches.standing_project_set",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant",
+    approval_target = "target_standing_project_set"
+)]
+async fn tranches_standing_project_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: StandingProjectSetIn,
+) -> Result<HandlerOutput<StandingDeclarationOut>, ActionError> {
+    let target = target_standing_project_set(&input)
+        .map_err(|detail| invalid("input", "invalid_value", &detail))?;
+    let approval_id = crate::control::approvals::require_approval_tx(
+        &mut *tx,
+        &ctx,
+        STANDING_PROJECT_GATE,
+        &target,
+        ctx.approval_id,
+    )
+    .await?;
+    policy_deciders_tx(&mut *tx, ctx.tenant, STANDING_PROJECT_GATE, approval_id).await?;
+    let decider = store::approval::deciding_approver_tx(&mut *tx, ctx.tenant, approval_id)
+        .await
+        .map_err(|error| store_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("approving decision"))?;
+    let (record, op) = if let Some(declaration_id) = input.declaration_id {
+        let record = store::spine::retire_standing_project_tx(
+            &mut *tx,
+            ctx.tenant,
+            input.project_id,
+            declaration_id,
+            input.reason.trim(),
+            approval_id,
+            decider,
+        )
+        .await;
+        (record, "retired")
+    } else {
+        let nodes = |nodes: Vec<StandingNodeIn>| {
+            nodes
+                .into_iter()
+                .map(|node| store::spine::StandingNode {
+                    id: node.id,
+                    title: node.title,
+                })
+                .collect()
+        };
+        let record = store::spine::declare_standing_project_tx(
+            &mut *tx,
+            ctx.tenant,
+            input.project_id,
+            input.reason.trim(),
+            &store::spine::StandingNodes {
+                ongoing: nodes(input.ongoing_nodes),
+                other_open: nodes(input.open_nodes),
+            },
+            approval_id,
+            decider,
+        )
+        .await;
+        (record, "declared")
+    };
+    let record = record.map_err(|error| spine_error(error, ctx.action))?;
+    emit_spine_event(
+        &mut *tx,
+        &ctx,
+        "programme_standing_declaration",
+        record.id,
+        op,
+    )
+    .await?;
+    let etag = etag_of(record.version);
+    Ok(HandlerOutput::ok(standing_declaration_out(record)).with_etag(etag))
+}
+
+/// List a programme's standing-project declarations, retired ones included.
+#[crate::action(
+    name = "tranches.standing_project_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn tranches_standing_project_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: TrancheReviewListIn,
+) -> Result<Page<StandingDeclarationOut>, ActionError> {
+    let records =
+        store::spine::list_standing_declarations_tx(&mut *tx, ctx.tenant, input.programme_id)
+            .await
+            .map_err(|error| spine_error(error, ctx.action))?;
+    Ok(Page {
+        items: records.into_iter().map(standing_declaration_out).collect(),
+        next_cursor: None,
+    })
 }
 
 /// The gate a paused tranche's resume is authorised under.

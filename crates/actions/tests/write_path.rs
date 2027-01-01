@@ -1237,17 +1237,45 @@ async fn tranche_authorise_links_review() {
     let (pg, running, seeded) = fixture().await;
     let programme = create_programme(&running, "Repair programme").await;
     let t0 = create_tranche(&running, &programme, 0).await;
-    let _t1 = create_tranche(&running, &programme, 1).await;
+    let t1 = create_tranche(&running, &programme, 1).await;
+    // The real review authorises tranche 1 in the same write. The repair path exists for the
+    // historical review whose authorisation never landed, so the fixture withdraws it after the
+    // fact: the review row stays, the next tranche reads planned, and the repair re-links it.
     let delegation = support::delegation_ref(&running, TOKEN).await;
-    // #4677/#4597 split: a continue review is refused unconditionally, so no review exists to
-    // repair-authorise (to be restored by the engine exit gate).
-    let (status, body) = review_tranche(&pg, &running, &seeded, &t0, "continue", &delegation).await;
-    assert_eq!(status, 409, "{body}");
-    assert_eq!(error_code(&body), "tranche_exit_gate_unavailable", "{body}");
+    let (status, _body) =
+        review_tranche(&pg, &running, &seeded, &t0, "continue", &delegation).await;
+    assert_eq!(status, 200);
+    let review = latest_review(&running, &programme).await;
+    sqlx::query(
+        "UPDATE programme_tranche
+            SET state = 'planned', authorised_at = NULL, authorisation_review_id = NULL
+          WHERE id = $1::uuid",
+    )
+    .bind(&t1)
+    .execute(&pg.super_pool)
+    .await
+    .expect("withdraw the authorisation");
     assert_eq!(
         tranche_state(&running, &programme, 1).await["state"],
         "planned"
     );
+
+    let (status, body) = running
+        .invoke(
+            "tranches.authorise",
+            TOKEN,
+            json!({"review_id": review}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "authorised");
+    assert_eq!(output(&body)["authorisation_review_id"], review);
+    let t1 = tranche_state(&running, &programme, 1).await;
+    assert_eq!(t1["state"], "authorised");
+    assert_eq!(t1["authorisation_review_id"], review);
 }
 
 #[tokio::test]
@@ -1298,27 +1326,43 @@ async fn tranche_authorise_is_idempotent() {
     let t0 = create_tranche(&running, &programme, 0).await;
     let _t1 = create_tranche(&running, &programme, 1).await;
     let delegation = support::delegation_ref(&running, TOKEN).await;
-    // A continue review is refused under the split; there is no authorise path to repeat.
-    let (status, body) = review_tranche(&pg, &running, &seeded, &t0, "continue", &delegation).await;
-    assert_eq!(status, 409, "{body}");
-    assert_eq!(error_code(&body), "tranche_exit_gate_unavailable", "{body}");
-    assert_eq!(
-        tranche_state(&running, &programme, 1).await["state"],
-        "planned"
-    );
-    // The authorise repair action is bound to this test for the claims/action-residual
-    // ledgers; there is no continue review to repair, so an unknown review id is refused 404.
-    let (status, body) = running
+    let (status, _body) =
+        review_tranche(&pg, &running, &seeded, &t0, "continue", &delegation).await;
+    assert_eq!(status, 200);
+    let review = latest_review(&running, &programme).await;
+
+    let (status, first) = running
         .invoke(
             "tranches.authorise",
             TOKEN,
-            json!({"review_id": Uuid::now_v7()}),
+            json!({"review_id": review}),
             None,
             None,
             None,
         )
         .await;
-    assert_eq!(status, 404, "{body}");
+    assert_eq!(status, 200, "{first}");
+    let (status, second) = running
+        .invoke(
+            "tranches.authorise",
+            TOKEN,
+            json!({"review_id": review}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{second}");
+    assert_eq!(
+        output(&first)["version"],
+        output(&second)["version"],
+        "{second}"
+    );
+    assert_eq!(
+        output(&second)["authorisation_review_id"],
+        review,
+        "{second}"
+    );
 }
 
 // ── D. board decision record ─────────────────────────────────────────────────────────────

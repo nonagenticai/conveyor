@@ -461,7 +461,7 @@ async fn tranche_review_persists_decision_and_evidence() {
     let baseline = evidence["baselines"][0].clone();
     let input = json!({
         "id": tranche,
-        "decision": "pause",
+        "decision": "continue",
         "delegation_ref": delegation,
         "document_id": document,
         "evidence": evidence
@@ -471,7 +471,7 @@ async fn tranche_review_persists_decision_and_evidence() {
         .invoke_approved("tranches.review", "dev:alice", input, None, gate)
         .await;
     assert_eq!(status, 200, "{reviewed}");
-    assert_eq!(output(&reviewed)["state"], "paused");
+    assert_eq!(output(&reviewed)["state"], "closed");
     let review_version = headers_version(&reviewed);
 
     let (status, reviews) = running
@@ -488,7 +488,7 @@ async fn tranche_review_persists_decision_and_evidence() {
     let rows = output(&reviews)["items"].as_array().expect("review items");
     assert_eq!(rows.len(), 1, "{reviews}");
     assert_eq!(rows[0]["tranche_id"], tranche);
-    assert_eq!(rows[0]["decision"], "pause");
+    assert_eq!(rows[0]["decision"], "continue");
     assert_eq!(rows[0]["evidence"]["baselines"][0], baseline);
 
     let tranche_etag = format!("\"{review_version}\"");

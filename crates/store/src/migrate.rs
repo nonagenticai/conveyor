@@ -1310,6 +1310,9 @@ mod tests {
                 // conveyor#4675: one active Telegram binding per bot identity, globally
                 // (0339_telegram_bot_identity.sql).
                 (339, "telegram bot identity".to_owned()),
+                // conveyor#4597: the standing-project declaration the tranche exit gate reads
+                // (0348_standing_project.sql; 0340-0347 are held by other lanes).
+                (348, "standing project".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

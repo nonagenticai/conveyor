@@ -1191,10 +1191,10 @@ async fn a_resumed_tranche_reviews_again_and_authorises_its_successor() {
     // before the resume is refused and writes nothing.
     let refused =
         try_review_tranche(&pg, &running, &seeded, tranche1, "continue", &delegation).await;
-    let refused = refused.expect_err("continue is refused while the exit gate is unavailable");
+    let refused = refused.expect_err("a paused tranche's pause is its one review");
     assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(
-        refused.code, "tranche_exit_gate_unavailable",
+        refused.code, "tranche_already_reviewed",
         "{}",
         refused.detail
     );
@@ -1223,38 +1223,51 @@ async fn a_resumed_tranche_reviews_again_and_authorises_its_successor() {
     .expect("resume the tranche");
     assert_eq!(outcome.status, 200, "{}", outcome.body);
 
-    // #4677/#4597 split: the resumed tranche still cannot continue/close until the engine
-    // exit gate exists; the resume itself works and no second review or successor authorisation
-    // is written (to be restored by the exit gate).
-    let refused =
-        try_review_tranche(&pg, &running, &seeded, tranche1, "continue", &delegation).await;
-    let refused = refused.expect_err("continue is refused until the engine exit gate exists");
-    assert_eq!(refused.status, 409, "{}", refused.detail);
-    assert_eq!(
-        refused.code, "tranche_exit_gate_unavailable",
-        "{}",
-        refused.detail
-    );
-    let (state1, reviews1, state2): (String, i64, String) = sqlx::query_as(
-        "SELECT t.state,
-                (SELECT count(*) FROM programme_tranche_review
-                  WHERE tenant_id = $1 AND tranche_id = t.id),
-                (SELECT state FROM programme_tranche
-                  WHERE tenant_id = $1 AND id = $2)
-           FROM programme_tranche t WHERE t.tenant_id = $1 AND t.id = $3",
+    // The second, dated review — the programme's forward path — is recordable on the resumed
+    // tranche, and its `continue` authorises tranche 2 in the same write.
+    review_tranche(&pg, &running, &seeded, tranche1, "continue", &delegation).await;
+    let (state1, reviews1): (String, i64) = sqlx::query_as(
+        "SELECT state, (SELECT count(*) FROM programme_tranche_review
+                         WHERE tenant_id = $1 AND tranche_id = $2)
+           FROM programme_tranche WHERE tenant_id = $1 AND id = $2",
     )
     .bind(seeded.tenant_id)
-    .bind(tranche2)
     .bind(tranche1)
     .fetch_one(&pg.super_pool)
     .await
-    .expect("read tranche states");
+    .expect("read tranche 1");
+    assert_eq!(state1, "closed", "the continue review closes the tranche");
     assert_eq!(
-        state1, "in_review",
-        "the resume keeps the tranche in review"
+        reviews1, 2,
+        "the pause and the resumed continue are both on record"
     );
-    assert_eq!(reviews1, 1, "only the pause review remains");
-    assert_eq!(state2, "planned", "no successor is authorised");
+    let (state2, authorisation): (String, Option<Uuid>) = sqlx::query_as(
+        "SELECT state, authorisation_review_id FROM programme_tranche
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(tranche2)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read tranche 2");
+    assert_eq!(
+        state2, "authorised",
+        "the continue review authorises tranche 2"
+    );
+    let latest: Uuid = sqlx::query_scalar(
+        "SELECT id FROM programme_tranche_review
+          WHERE tenant_id = $1 AND tranche_id = $2 AND decision = 'continue'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(tranche1)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the resumed continue review");
+    assert_eq!(
+        authorisation,
+        Some(latest),
+        "tranche 2 is authorised by the resumed review, never by the pause"
+    );
 }
 
 /// v1-tr2-2 — a tranche review must name the snapshot it judged. Evidence that carries the

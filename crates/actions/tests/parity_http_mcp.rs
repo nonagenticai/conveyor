@@ -165,21 +165,11 @@ struct Sample {
     /// Every sample added from 2026-11-09 on sets this; the 201 older ones are recorded as a
     /// known gap rather than widened silently.
     expect_status: Option<u16>,
-    /// The error `type` the refusal body must carry, when the sample names it, so a 409 cannot
-    /// pass on some other refusal that happens to share the status.
-    expect_code: Option<&'static str>,
 }
 
 /// Set the status both transports must produce.
 fn expecting(mut sample: Sample, status: u16) -> Sample {
     sample.expect_status = Some(status);
-    sample
-}
-
-/// Set the status both transports must produce and the refusal `type` the body must name.
-fn expecting_code(mut sample: Sample, status: u16, code: &'static str) -> Sample {
-    sample.expect_status = Some(status);
-    sample.expect_code = Some(code);
     sample
 }
 
@@ -197,14 +187,6 @@ fn assert_outcome(sample: &Sample, http: u16, mcp_result: &Value, body: &Value) 
         "{}: HTTP answered {http}, expected {expected}: {body}",
         sample.name
     );
-    if let Some(code) = sample.expect_code {
-        assert_eq!(
-            body.get("type").and_then(Value::as_str),
-            Some(code),
-            "{}: the refusal is not {code}: {body}",
-            sample.name
-        );
-    }
     let is_error = mcp_result
         .get("isError")
         .and_then(Value::as_bool)
@@ -240,7 +222,6 @@ fn plain(name: &'static str, input: Value, if_match: Option<&'static str>) -> Sa
         prepare: false,
         deterministic: false,
         expect_status: None,
-        expect_code: None,
     }
 }
 
@@ -253,7 +234,6 @@ fn on_prepared(name: &'static str, if_match: Option<&'static str>) -> Sample {
         prepare: true,
         deterministic: false,
         expect_status: None,
-        expect_code: None,
     }
 }
 
@@ -275,7 +255,6 @@ fn prepared_field(
         prepare: true,
         deterministic: false,
         expect_status: None,
-        expect_code: None,
     }
 }
 
@@ -298,7 +277,6 @@ fn prepared_fields(
         prepare: true,
         deterministic: false,
         expect_status: None,
-        expect_code: None,
     }
 }
 
@@ -323,7 +301,6 @@ fn read_of(name: &'static str, field: &'static str) -> Sample {
         prepare: false,
         deterministic: true,
         expect_status: None,
-        expect_code: None,
     }
 }
 
@@ -6059,6 +6036,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("tranche_teams.add", json!({}), None),
         plain("tranche_teams.list", json!({}), None),
         plain("tranche_teams.remove", json!({}), None),
+        plain("tranches.standing_project_list", json!({}), None),
+        plain("tranches.standing_project_set", json!({}), None),
         plain("value_stream_budgets.create", json!({}), None),
         plain("value_stream_budgets.get", json!({}), None),
         plain("value_stream_budgets.list", json!({}), None),
@@ -6165,7 +6144,6 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             prepare: true,
             deterministic: false,
             expect_status: Some(200),
-            expect_code: None,
         },
         // #1725 P8 (S10): the video transport submits and stores a clip; the stub answers a
         // terminal succeeded job so both transports exercise the real document write.
@@ -6224,7 +6202,6 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             prepare: true,
             deterministic: false,
             expect_status: Some(200),
-            expect_code: None,
         },
         Sample {
             name: "analyse.extract_frames",
@@ -6235,7 +6212,6 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             prepare: true,
             deterministic: false,
             expect_status: Some(200),
-            expect_code: None,
         },
         Sample {
             name: "produce.redesign",
@@ -6247,7 +6223,6 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             prepare: true,
             deterministic: false,
             expect_status: Some(200),
-            expect_code: None,
         },
         // ── #1804: the storyboard panel board ─────────────────────────────────────────────
         // The empty body is the deterministic 422 boundary for the writes; `storyboards.list`
@@ -6293,7 +6268,6 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             prepare: false,
             deterministic: true,
             expect_status: None,
-            expect_code: None,
         },
         plain("me.get", json!({}), None),
         plain("tenants.get", json!({}), None),
@@ -6521,7 +6495,6 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 prepare: true,
                 deterministic: false,
                 expect_status: None,
-                expect_code: None,
             },
             200,
         ),
@@ -6855,7 +6828,6 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             prepare: true,
             deterministic: false,
             expect_status: None,
-            expect_code: None,
         },
         on_prepared("projects.close", None),
         // U4's closure request: a random project id is a uniform 404 on both transports, which
@@ -6951,7 +6923,6 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             prepare: true,
             deterministic: false,
             expect_status: Some(200),
-            expect_code: None,
         },
         // The publish action's refusal without a configured repository is still one contract on
         // both transports; the configured path is covered by `publish_job` and the live proof.
@@ -8017,7 +7988,6 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             prepare: true,
             deterministic: false,
             expect_status: Some(200),
-            expect_code: None,
         },
         plain("repositories.list", json!({}), None),
         on_prepared("repositories.delete", Some("\"1\"")),
@@ -8383,7 +8353,6 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 prepare: false,
                 deterministic: false,
                 expect_status: None,
-                expect_code: None,
             }
         },
         {
@@ -11233,10 +11202,9 @@ fn spine_samples() -> Vec<Sample> {
                     "id": ctx.pop("tranches.review"),
                     "decision": "continue",
                     "evidence": {},
-                    "delegation_ref": Uuid::now_v7(),
                 })
             });
-            expecting_code(sample, 409, "tranche_exit_gate_unavailable")
+            expecting(sample, 422)
         },
         {
             let mut sample = plain("tranches.list", json!({}), None);

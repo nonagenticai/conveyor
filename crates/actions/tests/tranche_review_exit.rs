@@ -114,75 +114,58 @@ async fn an_unmet_exit_set_blocks_the_review() {
     let (pg, running, seeded) = fixture().await;
     let programme = create_programme(&running, "Exit programme").await;
     let tranche = create_last_tranche(&running, &programme).await;
-    let tranche_uuid = Uuid::parse_str(&tranche).expect("the tranche id");
     let delegation = support::delegation_ref(&running, "dev:alice").await;
     let document = support::tranche_review_document(&running, "dev:alice", &programme).await;
-    let before_row: (String, Option<Uuid>) = sqlx::query_as(
-        "SELECT state, authorisation_review_id FROM programme_tranche
-          WHERE tenant_id = $1 AND id = $2",
-    )
-    .bind(seeded.tenant_id)
-    .bind(tranche_uuid)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("the tranche row");
-    let before_reviews: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM programme_tranche_review
-          WHERE tenant_id = $1 AND tranche_id = $2",
-    )
-    .bind(seeded.tenant_id)
-    .bind(tranche_uuid)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("count the review rows");
 
-    let cases = [
-        ("no exit set", Value::Null),
-        (
-            "unmet exit set",
-            json!([{"criterion": "definition set accepted", "met": false, "evidence": "not yet"}]),
-        ),
-        (
-            "all met",
-            json!([{"criterion": "definition set accepted", "met": true,
-                    "evidence": "the definition set is accepted"}]),
-        ),
-    ];
-    for (label, exit_set) in cases {
-        let input = review_input(&pg, &seeded, &tranche, &delegation, &document, exit_set).await;
-        let gate = support::review_gate(&running, "dev:alice", &input).await;
-        let (status, refused) = running
-            .invoke_approved("tranches.review", "dev:alice", input, None, gate)
-            .await;
-        assert_eq!(status, 409, "{label}: {refused}");
-        assert_eq!(
-            refused["type"], "tranche_exit_gate_unavailable",
-            "{label}: {refused}"
-        );
-        let text = refused.to_string();
-        assert!(text.contains("#4677/#4597"), "{label}: {text}");
-        assert!(text.contains("not built yet"), "{label}: {text}");
-        let row: (String, Option<Uuid>) = sqlx::query_as(
-            "SELECT state, authorisation_review_id FROM programme_tranche
-              WHERE tenant_id = $1 AND id = $2",
-        )
-        .bind(seeded.tenant_id)
-        .bind(tranche_uuid)
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("read the tranche row");
-        assert_eq!(row, before_row, "{label}: tranche changed");
-        let reviews: i64 = sqlx::query_scalar(
-            "SELECT count(*) FROM programme_tranche_review
-              WHERE tenant_id = $1 AND tranche_id = $2",
-        )
-        .bind(seeded.tenant_id)
-        .bind(tranche_uuid)
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("count review rows");
-        assert_eq!(reviews, before_reviews, "{label}: review row written");
-    }
+    // A close with no exit-set assessment is refused.
+    let input = review_input(&pg, &seeded, &tranche, &delegation, &document, Value::Null).await;
+    let gate = support::review_gate(&running, "dev:alice", &input).await;
+    let (status, refused) = running
+        .invoke_approved("tranches.review", "dev:alice", input, None, gate)
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert!(
+        refused.to_string().contains("tranche_exit_set_unmet"),
+        "the refusal names the unmet criterion: {refused}"
+    );
+
+    // An assessment that names the criterion but marks it unmet is refused too.
+    let input = review_input(
+        &pg,
+        &seeded,
+        &tranche,
+        &delegation,
+        &document,
+        json!([{"criterion": "definition set accepted", "met": false, "evidence": "not yet"}]),
+    )
+    .await;
+    let gate = support::review_gate(&running, "dev:alice", &input).await;
+    let (status, refused) = running
+        .invoke_approved("tranches.review", "dev:alice", input, None, gate)
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert!(
+        refused.to_string().contains("tranche_exit_set_unmet"),
+        "{refused}"
+    );
+
+    // Every declared criterion met: the close is recorded.
+    let input = review_input(
+        &pg,
+        &seeded,
+        &tranche,
+        &delegation,
+        &document,
+        json!([{"criterion": "definition set accepted", "met": true,
+                "evidence": "the definition set is accepted"}]),
+    )
+    .await;
+    let gate = support::review_gate(&running, "dev:alice", &input).await;
+    let (status, reviewed) = running
+        .invoke_approved("tranches.review", "dev:alice", input, None, gate)
+        .await;
+    assert_eq!(status, 200, "{reviewed}");
+    assert_eq!(output(&reviewed)["state"], "closed");
 }
 
 /// @verify=LIFE.4 — PMP §8.4: the closure reads and names every baseline, not only the scope
@@ -230,136 +213,299 @@ async fn a_pmp_closure_reads_every_baseline() {
     assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
 }
 
-/// @verify=UNLOCK.2 — #4677/#4597 split: continue and close are refused unconditionally
-/// until the engine exit gate exists; no review is recorded and no tranche moves.
+async fn insert_tranche(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    programme: &str,
+    number: i32,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, state)
+         VALUES ($1, $2, $3, 'planned') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(programme).expect("the programme id"))
+    .bind(number)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the tranche")
+}
+
+/// The tranches of a programme as (number, state), lowest first.
+async fn tranche_states(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    programme: &str,
+) -> Vec<(i32, String)> {
+    sqlx::query_as(
+        "SELECT number, state FROM programme_tranche
+          WHERE tenant_id = $1 AND programme_id = $2 ORDER BY number",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(programme).expect("the programme id"))
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the tranches")
+}
+
+/// Record the review under a gate that a person approved for exactly this review.
+async fn review(running: &support::Running, input: &Value) -> (u16, Value) {
+    let gate = support::review_gate(running, "dev:alice", input).await;
+    running
+        .invoke_approved("tranches.review", "dev:alice", input.clone(), None, gate)
+        .await
+}
+
+/// @verify=UNLOCK.2 — a tranche closes as soon as its own work and its prerequisites are finished,
+/// whatever its number (owner ruling 2026-12-31), and by default a person decides it. The name is
+/// from the time before the engine exit gate existed (#4597).
 #[tokio::test(flavor = "multi_thread")]
 async fn close_and_continue_reviews_are_refused_until_the_engine_exit_gate_exists() {
     let (pg, running, seeded) = fixture().await;
-    let programme = create_programme(&running, "Refused closing programme").await;
-    let tranche = create_last_tranche(&running, &programme).await;
     let delegation = support::delegation_ref(&running, "dev:alice").await;
-    let document = support::tranche_review_document(&running, "dev:alice", &programme).await;
 
-    for decision in ["close", "continue"] {
-        let mut input = review_input(
-            &pg,
-            &seeded,
-            &tranche,
-            &delegation,
-            &document,
-            json!([{"criterion": "definition set accepted", "met": true,
-                    "evidence": "the definition set is accepted"}]),
-        )
-        .await;
-        input["decision"] = json!(decision);
-        let gate = support::review_gate(&running, "dev:alice", &input).await;
-        let (status, refused) = running
-            .invoke_approved("tranches.review", "dev:alice", input, None, gate)
-            .await;
-        assert_eq!(status, 409, "{decision}: {refused}");
-        assert_eq!(
-            refused["type"], "tranche_exit_gate_unavailable",
-            "{decision}: {refused}"
-        );
-        let text = refused.to_string();
-        assert!(text.contains("#4677/#4597"), "{decision}: {text}");
-        assert!(text.contains("not built yet"), "{decision}: {text}");
-        assert!(
-            text.contains("closing/continuing is refused"),
-            "{decision}: {text}"
-        );
+    // Tranches 12 and 13 close while 1 to 11 are still in the plan.
+    let programme = create_programme(&running, "Side by side programme").await;
+    let document = support::tranche_review_document(&running, "dev:alice", &programme).await;
+    let mut tranches = Vec::new();
+    for number in 1..=13 {
+        tranches.push(insert_tranche(&pg, &seeded, &programme, number).await);
     }
-    let state: (String, Option<Uuid>) = sqlx::query_as(
-        "SELECT state, authorisation_review_id FROM programme_tranche WHERE tenant_id = $1 AND id = $2",
+    let (twelfth, last) = (tranches[11].to_string(), tranches[12].to_string());
+    let mut states: Vec<(i32, String)> = (1..=13).map(|n| (n, "planned".to_owned())).collect();
+    for (tranche, decision, after) in [
+        (&twelfth, "continue", ["closed", "authorised"]),
+        (&last, "close", ["closed", "closed"]),
+    ] {
+        let mut input =
+            review_input(&pg, &seeded, tranche, &delegation, &document, Value::Null).await;
+        input["decision"] = json!(decision);
+        let (status, body) = review(&running, &input).await;
+        assert_eq!(status, 200, "{decision}: {body}");
+        assert_eq!(output(&body)["state"], "closed", "{decision}: {body}");
+        states[11].1 = after[0].to_owned();
+        states[12].1 = after[1].to_owned();
+        assert_eq!(tranche_states(&pg, &seeded, &programme).await, states);
+    }
+
+    // A rule's decision does not close a tranche; a person's does.
+    let programme = create_programme(&running, "Person decides programme").await;
+    let document = support::tranche_review_document(&running, "dev:alice", &programme).await;
+    let only = insert_tranche(&pg, &seeded, &programme, 0).await;
+    let input = review_input(
+        &pg,
+        &seeded,
+        &only.to_string(),
+        &delegation,
+        &document,
+        Value::Null,
+    )
+    .await;
+    let by_rule: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, requested_by, meta)
+         VALUES ($1, $2, 'action', 'approved', $3, jsonb_build_object('target', $4::text))
+         RETURNING id",
     )
     .bind(seeded.tenant_id)
-    .bind(Uuid::parse_str(&tranche).expect("tranche uuid"))
+    .bind(conveyor_actions::spine::TRANCHE_REVIEW_GATE)
+    .bind(seeded.user_id)
+    .bind(format!(
+        "{} close at commit {}",
+        conveyor_actions::spine::tranche_review_target(only),
+        support::SNAPSHOT_SHA
+    ))
     .fetch_one(&pg.super_pool)
     .await
-    .expect("read the tranche state");
-    assert_eq!(state, ("planned".to_owned(), None));
+    .expect("insert the approval");
+    sqlx::query(
+        "INSERT INTO approval_decision
+             (tenant_id, approval_id, approver_id, decision, decided_by_kind)
+         VALUES ($1, $2, $3, 'approve', 'rule')",
+    )
+    .bind(seeded.tenant_id)
+    .bind(by_rule)
+    .bind(support::reviewer_id(&pg).await)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the rule's decision");
+    let (status, refused) = running
+        .invoke_approved("tranches.review", "dev:alice", input.clone(), None, by_rule)
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        refused["type"], "tranche_close_human_decision_required",
+        "{refused}"
+    );
+    assert_eq!(
+        tranche_states(&pg, &seeded, &programme).await,
+        [(0, "planned".to_owned())]
+    );
+    let (status, body) = review(&running, &input).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "closed", "{body}");
 }
 
-/// @verify=UNLOCK.3 — no caller-supplied `tranche_exit` combination (missing, malformed,
-/// fabricated green members, mismatched snapshot, or empty evidence) gets past the refusal;
-/// there is no green path through the engine until the follow-up exit gate exists.
+/// @verify=UNLOCK.3 — the facts come from the record: nothing the caller writes about the exit
+/// replaces a merge or a closed member that is not on record, and an older merged commit passes
+/// although it is not the tip. The name is from the time before the engine exit gate existed.
 #[tokio::test(flavor = "multi_thread")]
 async fn no_caller_supplied_exit_evidence_gets_past_the_refusal() {
     let (pg, running, seeded) = fixture().await;
     let programme = create_programme(&running, "Evidence cannot pass programme").await;
-    let tranche = create_last_tranche(&running, &programme).await;
     let delegation = support::delegation_ref(&running, "dev:alice").await;
     let document = support::tranche_review_document(&running, "dev:alice", &programme).await;
-    let sha = "0123456789abcdef0123456789abcdef01234567";
+    let first = insert_tranche(&pg, &seeded, &programme, 0).await;
+    let last = insert_tranche(&pg, &seeded, &programme, 1).await;
+    let programme_id = Uuid::parse_str(&programme).expect("the programme id");
+    let closed = support::closed_member(&pg, &seeded, programme_id, first).await;
+    let open = support::closed_member(&pg, &seeded, programme_id, last).await;
+    let set_status = async |status: &str| {
+        sqlx::query("UPDATE project SET status = $3 WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(open)
+            .bind(status)
+            .execute(&pg.super_pool)
+            .await
+            .expect("set the member's status");
+    };
+    let open_key: String =
+        sqlx::query_scalar("SELECT key FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(open)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the member");
+    let claim = |sha: &str, members: Value| json!({"snapshot_sha": sha, "main_sha": sha, "floor_sha": sha, "members": members});
+    let green = |sha: &str| {
+        json!({"verdict": "green", "checks": [{"id": "member-project", "result": "pass"}],
+               "snapshot": {"git_sha": sha}})
+    };
+    let refused_naming = |outcome: (u16, Value), named: &str, what: &str| {
+        let (status, refused) = outcome;
+        assert_eq!(status, 409, "{what}: {refused}");
+        assert_eq!(
+            refused["type"], "tranche_exit_gate_refused",
+            "{what}: {refused}"
+        );
+        assert!(refused.to_string().contains(named), "{what}: {refused}");
+    };
 
-    let mut fabricated_members = serde_json::Map::new();
-    fabricated_members.insert(
-        "M-anything".to_owned(),
-        json!({
-            "verdict": "green",
-            "checks": [{"id": "member-project", "result": "pass"}],
-            "snapshot": {"git_sha": sha},
-        }),
-    );
-    let variants: Vec<(&str, Value)> = vec![
-        (
-            "missing tranche_exit",
-            json!({
-                "id": tranche, "decision": "close", "delegation_ref": delegation,
-                "document_id": document,
-                "evidence": support::tranche_review_evidence(&pg, &seeded, Uuid::parse_str(&tranche).expect("tranche uuid")).await,
-            }),
-        ),
-        (
-            "empty evidence",
-            json!({
-                "id": tranche, "decision": "close", "delegation_ref": delegation,
-                "document_id": document, "evidence": {},
-            }),
-        ),
+    // An open member: no exit block the caller sends makes it closed.
+    set_status("active").await;
+    let other_sha = "fedcba9876543210fedcba9876543210fedcba98";
+    let mut members = serde_json::Map::new();
+    members.insert(open_key.clone(), green(support::SNAPSHOT_SHA));
+    for (what, block) in [
+        ("no exit block", Value::Null),
+        ("an exit block that is not an object", json!("green")),
+        ("an empty exit block", json!({})),
         (
             "fabricated green members",
-            json!({
-                "id": tranche, "decision": "close", "delegation_ref": delegation,
-                "document_id": document,
-                "evidence": {
-                    "baselines": [], "benefit_status": [], "risk_register": [],
-                    "blueprint_alignment": [], "snapshot_sha": sha,
-                    "tranche_exit": {
-                        "snapshot_sha": sha, "main_sha": sha, "floor_sha": sha,
-                        "members": Value::Object(fabricated_members.clone()),
-                    },
-                },
-            }),
+            claim(support::SNAPSHOT_SHA, Value::Object(members.clone())),
         ),
         (
-            "fabricated continue evidence",
-            json!({
-                "id": tranche, "decision": "continue", "delegation_ref": delegation,
-                "document_id": document,
-                "evidence": {
-                    "snapshot_sha": sha,
-                    "tranche_exit": {
-                        "snapshot_sha": sha, "main_sha": sha, "floor_sha": sha,
-                        "members": Value::Object(fabricated_members.clone()),
-                    },
-                },
-            }),
+            "an exit block for another commit",
+            claim(other_sha, Value::Object(members.clone())),
         ),
-    ];
-    for (name, input) in variants {
-        let gate = support::review_gate(&running, "dev:alice", &input).await;
-        let (status, refused) = running
-            .invoke_approved("tranches.review", "dev:alice", input, None, gate)
-            .await;
-        assert_eq!(status, 409, "{name}: {refused}");
-        assert_eq!(
-            refused["type"], "tranche_exit_gate_unavailable",
-            "{name}: {refused}"
-        );
-        assert!(
-            refused.to_string().contains("#4677/#4597"),
-            "{name}: {refused}"
-        );
+    ] {
+        let mut input = review_input(
+            &pg,
+            &seeded,
+            &last.to_string(),
+            &delegation,
+            &document,
+            Value::Null,
+        )
+        .await;
+        input["evidence"]["tranche_exit"] = block;
+        refused_naming(review(&running, &input).await, &open_key, what);
     }
+    // The same for a `continue`.
+    let mut input = review_input(
+        &pg,
+        &seeded,
+        &first.to_string(),
+        &delegation,
+        &document,
+        Value::Null,
+    )
+    .await;
+    input["decision"] = json!("continue");
+    sqlx::query("UPDATE project SET status = 'active' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(closed)
+        .execute(&pg.super_pool)
+        .await
+        .expect("open the other member");
+    input["evidence"]["tranche_exit"] =
+        claim(support::SNAPSHOT_SHA, Value::Object(members.clone()));
+    refused_naming(
+        review(&running, &input).await,
+        "the project is active, not closed",
+        "a fabricated continue",
+    );
+    set_status("closed").await;
+
+    // A commit without a merge on record stays unknown, whatever the caller claims.
+    let mut input = review_input(
+        &pg,
+        &seeded,
+        &last.to_string(),
+        &delegation,
+        &document,
+        Value::Null,
+    )
+    .await;
+    input["evidence"]["snapshot_sha"] = json!(other_sha);
+    input["evidence"]["tranche_exit"] = claim(other_sha, Value::Object(members));
+    refused_naming(
+        review(&running, &input).await,
+        "is on the default branch is unknown",
+        "a commit that is not merged",
+    );
+
+    // Merged, but before this review round began.
+    sqlx::query(
+        "UPDATE programme_tranche SET state = 'authorised', authorised_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(last)
+    .execute(&pg.super_pool)
+    .await
+    .expect("authorise the tranche");
+    support::merge_commit(
+        &pg,
+        &seeded,
+        open,
+        other_sha,
+        "main",
+        "2020-01-01T00:00:00Z",
+    )
+    .await;
+    refused_naming(
+        review(&running, &input).await,
+        "before this review round began",
+        "a commit from before the round",
+    );
+    let states = tranche_states(&pg, &seeded, &programme).await;
+    assert_eq!(
+        states,
+        [(0, "planned".to_owned()), (1, "authorised".to_owned())]
+    );
+
+    // An older merged commit passes; a later merge is the tip by now.
+    input["evidence"]["snapshot_sha"] = json!(support::SNAPSHOT_SHA);
+    support::merge_commit(
+        &pg,
+        &seeded,
+        open,
+        "6666666666666666666666666666666666666666",
+        "main",
+        "2100-06-01T00:00:00Z",
+    )
+    .await;
+    let (status, body) = review(&running, &input).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "closed", "{body}");
 }

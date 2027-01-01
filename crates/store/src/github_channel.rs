@@ -838,6 +838,47 @@ pub async fn merge_by_sha_tx(
     .await
 }
 
+/// Whether the content of merge `merge_sha` had reached `branch` by `by`.
+///
+/// It did when the merge itself went into `branch`, or when a chain of later pull requests, each
+/// merged from the branch the one before went into, ends there. Only synced facts are read: a link
+/// without a stored merge breaks the chain.
+pub async fn merge_reached_branch_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    repository_id: Uuid,
+    merge_sha: &str,
+    branch: &str,
+    by: DateTime<Utc>,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "WITH RECURSIVE reached (ref, at) AS (
+             SELECT m.base_ref, m.merged_at
+               FROM github_merge_fact m
+              WHERE m.tenant_id = $1 AND m.repository_id = $2 AND m.merge_sha = $3
+                AND m.merged_at <= $5
+             UNION
+             SELECT up.base_ref, up.merged_at
+               FROM reached
+               JOIN github_pull_request_fact pull
+                 ON pull.tenant_id = $1 AND pull.repository_id = $2
+                AND pull.head_ref = reached.ref
+               JOIN github_merge_fact up
+                 ON up.tenant_id = $1 AND up.repository_id = $2
+                AND up.pull_number = pull.number
+              WHERE reached.ref <> $4 AND up.merged_at >= reached.at AND up.merged_at <= $5
+         )
+         SELECT EXISTS (SELECT 1 FROM reached WHERE ref = $4)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(repository_id)
+    .bind(merge_sha)
+    .bind(branch)
+    .bind(by)
+    .fetch_one(&mut *conn)
+    .await
+}
+
 /// The recorded history of one fact, oldest first.
 pub async fn fact_history_tx(
     conn: &mut PgConnection,

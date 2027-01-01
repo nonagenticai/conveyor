@@ -742,31 +742,20 @@ pub(crate) async fn assert_project_can_close(
         return Ok(());
     }
     if project.programme_id.is_some() {
-        // #4677: temporary, until #4597 judges each tranche on its own work and dependencies.
-        // A project closes only in the closure turn — the
-        // lowest-numbered non-retired tranche not yet closed; a retired or undeclared tranche
-        // is refused as before.
+        // A project closes in any live tranche (#4597); a retired, paused, stopped or undeclared
+        // tranche is refused.
         spine_store::assert_project_tranche_can_close_tx(&mut *tx, tenant, project_id)
             .await
             .map_err(|error| match error {
-                spine_store::PlanStoreError::Illegal(
-                    conveyor_domain::spine::PlanError::TrancheNotClosureTurn { number, turn },
-                ) => ActionError::new(
-                    409,
-                    "closure_tranche_not_authorised",
-                    format!(
-                        "project tranche {number} cannot close: the closure turn is tranche {turn}, the lowest-numbered unclosed tranche"
-                    ),
-                ),
                 spine_store::PlanStoreError::Illegal(
                     conveyor_domain::spine::PlanError::TrancheNotAuthorised,
                 ) => ActionError::new(
                     409,
                     "closure_tranche_not_authorised",
-                    "the project's tranche is retired or undeclared; only a live tranche can close",
+                    "the project's tranche is retired, paused, stopped or undeclared; a project closes only in a live tranche",
                 ),
                 other => {
-                    tracing::error!(error = %other, "close gate: tranche closure turn");
+                    tracing::error!(error = %other, "close gate: tranche state");
                     ActionError::internal()
                 }
             })?;

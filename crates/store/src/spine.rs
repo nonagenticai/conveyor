@@ -18,6 +18,7 @@ use conveyor_domain::spine::{
 };
 use conveyor_domain::{Approval, TenantId};
 use rust_decimal::Decimal;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::{AssertSqlSafe, PgConnection};
 use uuid::Uuid;
@@ -29,6 +30,7 @@ use crate::positions::{
     position_holds_class_tx, position_root_tx, positions_list_tx,
 };
 use crate::raci::{RaciStoreError, raci_accountable_tx};
+use crate::tranche_exit::{EXIT_GATE_SCHEMA, exit_refused, tranche_exit_gate_tx};
 
 /// The plan spine's failures.
 #[derive(Debug, thiserror::Error)]
@@ -1934,6 +1936,309 @@ pub async fn tranche_gate_floor_tx(
     .await?)
 }
 
+/// The next tranche of the programme that is in the plan: the lowest higher number that is not
+/// retired (#4677: 14-17 are retired, so 13 is the last one).
+async fn next_live_tranche_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    tranche: &TrancheRecord,
+    lock: bool,
+) -> Result<Option<TrancheRecord>, PlanStoreError> {
+    let lock = if lock { "FOR UPDATE" } else { "" };
+    let sql = format!(
+        "SELECT {TRANCHE_COLUMNS} FROM programme_tranche
+          WHERE tenant_id = $1 AND programme_id = $2 AND number > $3
+            AND state <> 'retired'
+          ORDER BY number
+          LIMIT 1 {lock}"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(tranche.programme_id)
+        .bind(tranche.number)
+        .fetch_optional(&mut *conn)
+        .await?)
+}
+
+/// The decision that ends a tranche, given the next one in the plan.
+fn ending_decision(next: Option<&TrancheRecord>) -> &'static str {
+    if next.is_some() { "continue" } else { "close" }
+}
+
+/// Which review decision ends this tranche now: `continue` while a later tranche is in the plan,
+/// `close` for the last one. It reads only, and [`review_tranche_tx`] applies the same rule.
+pub async fn tranche_ending_decision_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    tranche: &TrancheRecord,
+) -> Result<&'static str, PlanStoreError> {
+    let next = next_live_tranche_tx(&mut *conn, tenant, tranche, false).await?;
+    Ok(ending_decision(next.as_ref()))
+}
+
+/// The closure turn: the lowest-numbered tranche of the programme that is neither closed nor
+/// retired, or `None` when there is none.
+///
+/// Only the automatic start of work asks for it. Closing does not (#4597): a tranche waits for its
+/// recorded dependencies, never for a lower number.
+async fn closure_turn_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Uuid,
+) -> Result<Option<i32>, PlanStoreError> {
+    Ok(sqlx::query_scalar(
+        "SELECT MIN(number) FROM programme_tranche
+          WHERE tenant_id = $1 AND programme_id = $2
+            AND state NOT IN ('closed', 'retired')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme_id)
+    .fetch_one(&mut *conn)
+    .await?)
+}
+
+// ── programme_standing_declaration ─────────────────────────────────────────────────────
+
+/// One open work package a standing declaration names.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StandingNode {
+    /// The work package.
+    pub id: Uuid,
+    /// Its title when the declaration was approved.
+    pub title: String,
+}
+
+/// The open work packages of a project, split the way the approver saw them.
+#[derive(Clone, Debug, Default)]
+pub struct StandingNodes {
+    /// Accepted as running on: they do not block a tranche's end.
+    pub ongoing: Vec<StandingNode>,
+    /// Every other open work package: they still block it.
+    pub other_open: Vec<StandingNode>,
+}
+
+/// One declaration that a project is standing (conveyor#4597).
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct StandingDeclarationRecord {
+    /// The row id.
+    pub id: Uuid,
+    /// The programme.
+    pub programme_id: Uuid,
+    /// The standing project.
+    pub project_id: Uuid,
+    /// `active | retired`.
+    pub status: String,
+    /// Why the project is standing.
+    pub reason: String,
+    /// The open work packages accepted as running on, `[{id, title}]`.
+    pub ongoing_nodes: Value,
+    /// The other open work packages the approver was shown, `[{id, title}]`.
+    pub open_nodes: Value,
+    /// The gate that approved the declaration.
+    pub approval_id: Uuid,
+    /// Who decided it.
+    pub declared_by: Uuid,
+    /// When it was declared.
+    pub declared_at: DateTime<Utc>,
+    /// Why it was retired.
+    pub retired_reason: Option<String>,
+    /// The gate that approved the retirement.
+    pub retired_approval_id: Option<Uuid>,
+    /// Who decided the retirement.
+    pub retired_by: Option<Uuid>,
+    /// When it was retired.
+    pub retired_at: Option<DateTime<Utc>>,
+    /// The version a tranche review names.
+    pub version: i64,
+}
+
+const STANDING_COLUMNS: &str = "id, programme_id, project_id, status, reason, ongoing_nodes, \
+    open_nodes, approval_id, declared_by, declared_at, retired_reason, retired_approval_id, \
+    retired_by, retired_at, version";
+
+fn standing_refused(detail: impl Into<String>) -> PlanStoreError {
+    PlanStoreError::Illegal(PlanError::StandingDeclarationRefused {
+        detail: detail.into(),
+    })
+}
+
+/// The declaration in force for a project, share-locked against a retirement.
+pub async fn active_standing_declaration_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Option<StandingDeclarationRecord>, PlanStoreError> {
+    let sql = format!(
+        "SELECT {STANDING_COLUMNS} FROM programme_standing_declaration
+          WHERE tenant_id = $1 AND project_id = $2 AND status = 'active' FOR SHARE"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .fetch_optional(&mut *conn)
+        .await?)
+}
+
+/// Refuse an approval that already set or retired a declaration.
+async fn assert_standing_approval_unused_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<(), PlanStoreError> {
+    let used: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM programme_standing_declaration
+             WHERE tenant_id = $1 AND (approval_id = $2 OR retired_approval_id = $2)
+        )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if used {
+        return Err(standing_refused(format!(
+            "approval {approval_id} has already been used"
+        )));
+    }
+    Ok(())
+}
+
+/// Declare a project standing.
+///
+/// `nodes` must be exactly the project's open work packages with their current titles. The
+/// approval names the same lists, so whoever decided it saw every open package and which of them
+/// stop counting. The caller has proved the approval.
+pub async fn declare_standing_project_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    reason: &str,
+    nodes: &StandingNodes,
+    approval_id: Uuid,
+    declared_by: Uuid,
+) -> Result<StandingDeclarationRecord, PlanStoreError> {
+    let project: Option<(Option<Uuid>, String)> = sqlx::query_as(
+        "SELECT programme_id, status FROM project WHERE tenant_id = $1 AND id = $2 FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let (programme_id, status) = project.ok_or(PlanStoreError::NotFound { what: "project" })?;
+    let programme_id =
+        programme_id.ok_or_else(|| standing_refused("the project belongs to no programme"))?;
+    if status != "active" {
+        return Err(standing_refused(format!(
+            "the project is {status}; only an active project runs on"
+        )));
+    }
+    if let Some(current) = active_standing_declaration_tx(&mut *conn, tenant, project_id).await? {
+        return Err(standing_refused(format!(
+            "declaration {} is already in force; retire it first",
+            current.id
+        )));
+    }
+    assert_standing_approval_unused_tx(&mut *conn, tenant, approval_id).await?;
+    let mut named: Vec<(Uuid, &str)> = nodes
+        .ongoing
+        .iter()
+        .chain(&nodes.other_open)
+        .map(|node| (node.id, node.title.as_str()))
+        .collect();
+    named.sort_unstable();
+    let packages = list_wbs_tx(&mut *conn, tenant, project_id).await?;
+    let mut open: Vec<(Uuid, &str)> = packages
+        .iter()
+        .filter(|node| node.kind == "work_package" && node.status == "open")
+        .map(|node| (node.id, node.title.as_str()))
+        .collect();
+    open.sort_unstable();
+    if named != open {
+        let listed: Vec<String> = open
+            .iter()
+            .map(|(id, title)| format!("{title:?} ({id})"))
+            .collect();
+        return Err(standing_refused(format!(
+            "the approved lists are not the project's open work packages, which are: {}",
+            if listed.is_empty() {
+                "none".to_owned()
+            } else {
+                listed.join(", ")
+            }
+        )));
+    }
+    let sql = format!(
+        "INSERT INTO programme_standing_declaration
+             (tenant_id, programme_id, project_id, reason, ongoing_nodes, open_nodes,
+              approval_id, declared_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING {STANDING_COLUMNS}"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .bind(project_id)
+        .bind(reason)
+        .bind(serde_json::json!(nodes.ongoing))
+        .bind(serde_json::json!(nodes.other_open))
+        .bind(approval_id)
+        .bind(declared_by)
+        .fetch_one(&mut *conn)
+        .await?)
+}
+
+/// Retire a standing declaration. The row stays, and a tranche that already ended stays ended.
+/// The caller has proved the approval.
+pub async fn retire_standing_project_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    declaration_id: Uuid,
+    reason: &str,
+    approval_id: Uuid,
+    retired_by: Uuid,
+) -> Result<StandingDeclarationRecord, PlanStoreError> {
+    assert_standing_approval_unused_tx(&mut *conn, tenant, approval_id).await?;
+    let sql = format!(
+        "UPDATE programme_standing_declaration
+            SET status = 'retired', retired_reason = $4, retired_approval_id = $5,
+                retired_by = $6, retired_at = clock_timestamp(), version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND project_id = $2 AND id = $3 AND status = 'active'
+          RETURNING {STANDING_COLUMNS}"
+    );
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(declaration_id)
+        .bind(reason)
+        .bind(approval_id)
+        .bind(retired_by)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(PlanStoreError::NotFound {
+            what: "active standing declaration",
+        })
+}
+
+/// Every standing declaration of a programme, retired ones included, newest first.
+pub async fn list_standing_declarations_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Uuid,
+) -> Result<Vec<StandingDeclarationRecord>, PlanStoreError> {
+    let sql = format!(
+        "SELECT {STANDING_COLUMNS} FROM programme_standing_declaration
+          WHERE tenant_id = $1 AND programme_id = $2
+          ORDER BY declared_at DESC, id DESC"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
 /// Record a tranche review decision, refusing an evidence-less review (D-T1-10).
 ///
 /// The review is an MSP record, not a status: the decision and the evidence are inserted before
@@ -1963,21 +2268,17 @@ pub async fn review_tranche_tx(
             });
         }
     };
-    // #4677/#4597 split: the engine cannot yet establish the tranche-exit facts itself (the
-    // member projects' stored closure state plus commit ancestry in a synced repository). Until
-    // it can, continue and close are refused unconditionally, before any caller-supplied
-    // evidence or tranche_exit block is read; no self-attested path exists. Pause/stop keep
-    // working.
-    if matches!(decision, "continue" | "close") {
-        return Err(exit_refused(
-            "#4677/#4597: the engine tranche exit gate is not built yet; tranche closing/continuing is refused until it exists",
-        ));
-    }
     if !tranche_review_has_evidence(evidence) {
         return Err(PlanStoreError::Illegal(
             PlanError::TrancheReviewEvidenceMissing,
         ));
     }
+    // Only the engine writes the exit gate's verdict; a caller's own is dropped.
+    let mut evidence = evidence.clone();
+    if let Some(fields) = evidence.as_object_mut() {
+        fields.remove("exit_gate");
+    }
+    let ends_tranche = matches!(decision, "continue" | "close");
     // Lock the reviewed tranche: two concurrent reviews of the same close must not both pass
     // the one-review check. The lock is held until the transaction commits, so the second
     // reviewer waits, sees the first review and is refused.
@@ -1992,7 +2293,8 @@ pub async fn review_tranche_tx(
         .await?
         .ok_or(PlanStoreError::NotFound { what: "tranche" })?;
     // Evidence is citation, not prose: every id must resolve inside the reviewed programme.
-    resolve_tranche_review_evidence_tx(&mut *conn, tenant, reviewed.programme_id, evidence).await?;
+    resolve_tranche_review_evidence_tx(&mut *conn, tenant, reviewed.programme_id, &evidence)
+        .await?;
     // The round of the tranche's reviews starts at the gate floor (conveyor#4617,
     // conveyor#4672): the latest of its current authorisation (`authorised_at`), its last
     // `pause` or `stop` review, and its last return to the plan (`tranche.reopen`). The repair
@@ -2025,7 +2327,11 @@ pub async fn review_tranche_tx(
         && (!tranche_review_has_evidence(&existing.evidence) || existing.document_id.is_none())
     {
         if decision == "close" {
-            assert_tranche_exit_set_met(&reviewed.exit_criteria, evidence)?;
+            assert_tranche_exit_set_met(&reviewed.exit_criteria, &evidence)?;
+        }
+        if ends_tranche {
+            evidence["exit_gate"] =
+                tranche_exit_gate_tx(&mut *conn, tenant, &reviewed, floor, &evidence).await?;
         }
         ensure_parent_tx(&mut *conn, tenant, Parent::AppUser, reviewed_by)
             .await
@@ -2040,7 +2346,7 @@ pub async fn review_tranche_tx(
         let repaired: TrancheReviewRecord = sqlx::query_as(AssertSqlSafe(sql))
             .bind(tenant.as_uuid())
             .bind(existing.id)
-            .bind(evidence)
+            .bind(&evidence)
             .bind(document_id)
             .bind(reviewed_by)
             .bind(floor)
@@ -2082,7 +2388,7 @@ pub async fn review_tranche_tx(
     // tranche_review.bpmn: a terminal close is taken on the tranche's exit set. Every declared
     // criterion must be assessed met in the review's evidence.
     if decision == "close" {
-        assert_tranche_exit_set_met(&reviewed.exit_criteria, evidence)?;
+        assert_tranche_exit_set_met(&reviewed.exit_criteria, &evidence)?;
     }
     // The first tranche starts `planned`: its review is what closes it and authorises the next
     // one, so `planned` is reviewable. A terminal row with no review is not — reviewing it is a
@@ -2092,104 +2398,33 @@ pub async fn review_tranche_tx(
             state: reviewed.state.clone(),
         }));
     }
-    // #4677, a temporary limit until #4597: `continue` and `close` belong to the closure turn —
-    // the lowest-numbered non-retired tranche not yet closed; a retired row is not in the plan.
-    if matches!(decision, "continue" | "close") {
-        let turn: Option<i32> = sqlx::query_scalar(
-            "SELECT MIN(number) FROM programme_tranche
-              WHERE tenant_id = $1 AND programme_id = $2
-                AND state NOT IN ('closed', 'retired')",
-        )
-        .bind(tenant.as_uuid())
-        .bind(reviewed.programme_id)
-        .fetch_one(&mut *conn)
-        .await?;
-        if let Some(turn) = turn
-            && reviewed.number != turn
-        {
-            return Err(PlanStoreError::Illegal(PlanError::TrancheNotClosureTurn {
-                number: reviewed.number,
-                turn,
-            }));
-        }
-    }
-    // A `continue` authorises the next tranche in the same write: the review's outcome is what
-    // authorises it, and the start gate reads the state (and the review that set it), never a
-    // second document. The next row is locked and checked BEFORE the review is inserted, so a
-    // `continue` with nothing to authorise leaves no review row behind. A `close` is the mirror
+    // A `continue` authorises the next tranche, when it is still planned, in the same write: the
+    // review's outcome is what authorises it, and the start gate reads the state (and the review
+    // that set it), never a second document. The next row is locked and checked BEFORE the review
+    // is inserted, so a `continue` with nothing to authorise leaves no review row behind. A `close` is the mirror
     // case: it is the last tranche's terminal decision, refused when a later tranche exists.
-    let next = if decision == "continue" {
-        // #4677 C: the successor is the next non-retired tranche, not blindly number + 1; a
-        // retired successor is skipped so continue can reach the next live tranche.
-        let sql = format!(
-            "SELECT {TRANCHE_COLUMNS} FROM programme_tranche
-              WHERE tenant_id = $1 AND programme_id = $2 AND number > $3
-                AND state <> 'retired'
-              ORDER BY number
-              LIMIT 1
-              FOR UPDATE"
-        );
-        let row: Option<TrancheRecord> = sqlx::query_as(AssertSqlSafe(sql))
-            .bind(tenant.as_uuid())
-            .bind(reviewed.programme_id)
-            .bind(reviewed.number)
-            .fetch_optional(&mut *conn)
-            .await?;
-        match row {
-            None => return Err(PlanStoreError::Illegal(PlanError::NextTrancheMissing)),
-            // Out-of-order recovery (#3398 D1): the successor was already reviewed and closed
-            // through its own governed `continue` review (tranche 16 was closed on 2026-12-21
-            // before tranche 15 was reviewed). This review still closes the reviewed tranche,
-            // but the successor's authorisation already happened, so no second authorisation
-            // write is owed here.
-            Some(row) if row.state == "closed" => {
-                let successor_reviewed: bool = sqlx::query_scalar(
-                    "SELECT EXISTS (
-                        SELECT 1 FROM programme_tranche_review
-                         WHERE tenant_id = $1 AND tranche_id = $2 AND decision = 'continue'
-                    )",
-                )
-                .bind(tenant.as_uuid())
-                .bind(row.id)
-                .fetch_one(&mut *conn)
-                .await?;
-                if !successor_reviewed {
-                    return Err(PlanStoreError::Illegal(PlanError::NextTrancheNotPlanned {
-                        state: row.state,
-                    }));
-                }
-                None
-            }
-            Some(row) if row.state != "planned" => {
-                return Err(PlanStoreError::Illegal(PlanError::NextTrancheNotPlanned {
-                    state: row.state,
-                }));
-            }
-            Some(row) => Some(row),
-        }
-    } else if decision == "close" {
-        // A terminal close belongs to the last live tranche. A retired later tranche is not in
-        // the plan (#4677: tranches 14-17 are retired, so closing 13 is terminal); a later live
-        // tranche still refuses the close BEFORE any review row is written.
-        let successor: bool = sqlx::query_scalar(
-            "SELECT EXISTS (
-                SELECT 1 FROM programme_tranche
-                 WHERE tenant_id = $1 AND programme_id = $2 AND number > $3
-                   AND state <> 'retired'
-            )",
-        )
-        .bind(tenant.as_uuid())
-        .bind(reviewed.programme_id)
-        .bind(reviewed.number)
-        .fetch_one(&mut *conn)
-        .await?;
-        if successor {
+    let next = if ends_tranche {
+        let later = next_live_tranche_tx(&mut *conn, tenant, &reviewed, true).await?;
+        if decision == ending_decision(later.as_ref()) {
+            // Tranches run and close side by side (#4597), so the next one may already be
+            // authorised, in review, paused, stopped or closed. This review judges the reviewed
+            // tranche only: it neither authorises the next one again nor reopens it (a pause or
+            // stop ends through its own gate).
+            later.filter(|row| row.state == "planned")
+        } else if decision == "continue" {
+            return Err(PlanStoreError::Illegal(PlanError::NextTrancheMissing));
+        } else {
+            // A terminal close belongs to the last live tranche; a later live tranche refuses it
+            // BEFORE any review row is written.
             return Err(PlanStoreError::Illegal(PlanError::TrancheCloseNotTerminal));
         }
-        None
     } else {
         None
     };
+    if ends_tranche {
+        evidence["exit_gate"] =
+            tranche_exit_gate_tx(&mut *conn, tenant, &reviewed, floor, &evidence).await?;
+    }
     ensure_parent_tx(&mut *conn, tenant, Parent::AppUser, reviewed_by)
         .await
         .map_err(PlanStoreError::Parent)?;
@@ -2204,7 +2439,7 @@ pub async fn review_tranche_tx(
         .bind(tenant.as_uuid())
         .bind(id)
         .bind(decision)
-        .bind(evidence)
+        .bind(&evidence)
         .bind(document_id)
         .bind(reviewed_by)
         .bind(floor)
@@ -2275,13 +2510,6 @@ pub async fn authorise_tranche_from_review_tx(
     if review.decision != "continue" {
         return Err(PlanStoreError::Illegal(PlanError::TrancheReviewNotContinue));
     }
-    // #4677 split: continue reviews are refused, so authorising from one is refused too; no
-    // caller-supplied exit block can repair-authorise a successor.
-    if review.decision == "continue" {
-        return Err(exit_refused(
-            "#4677/#4597: the engine tranche exit gate is not built yet; tranche closing/continuing is refused until it exists",
-        ));
-    }
     // Both rows are locked in the order `review_tranche_tx` locks them, so neither can change
     // between the checks and the write.
     let reviewed_sql = format!(
@@ -2294,20 +2522,7 @@ pub async fn authorise_tranche_from_review_tx(
         .fetch_optional(&mut *conn)
         .await?
         .ok_or(PlanStoreError::NotFound { what: "tranche" })?;
-    let next_sql = format!(
-        "SELECT {TRANCHE_COLUMNS} FROM programme_tranche
-          WHERE tenant_id = $1 AND programme_id = $2 AND number > $3
-            AND state <> 'retired'
-          ORDER BY number
-          LIMIT 1
-          FOR UPDATE"
-    );
-    let next: Option<TrancheRecord> = sqlx::query_as(AssertSqlSafe(next_sql))
-        .bind(tenant.as_uuid())
-        .bind(reviewed.programme_id)
-        .bind(reviewed.number)
-        .fetch_optional(&mut *conn)
-        .await?;
+    let next = next_live_tranche_tx(&mut *conn, tenant, &reviewed, true).await?;
     let next = next.ok_or(PlanStoreError::NotFound {
         what: "next tranche",
     })?;
@@ -2330,6 +2545,19 @@ pub async fn authorise_tranche_from_review_tx(
             what: "next tranche",
             why: "the next tranche is not planned and was not authorised by this review",
         });
+    }
+    // Only the exit gate writes this verdict, so a review without one never passed it.
+    if review
+        .evidence
+        .pointer("/exit_gate/schema")
+        .and_then(Value::as_str)
+        != Some(EXIT_GATE_SCHEMA)
+    {
+        return Err(exit_refused(format!(
+            "review {review_id} was recorded without the exit gate's verdict; reopen tranche {} \
+             and review it again",
+            reviewed.number
+        )));
     }
     let sql = format!(
         "UPDATE programme_tranche
@@ -3039,7 +3267,7 @@ pub struct BenefitRecord {
     pub version: i64,
 }
 
-const BENEFIT_COLUMNS: &str = "id, programme_id, project_id, register_item_id, reference, \
+pub(crate) const BENEFIT_COLUMNS: &str = "id, programme_id, project_id, register_item_id, reference, \
     description, category, objectives, observable_outcome, kpis, baseline, target, \
     measurement_method, financial_value, cost, capabilities, preconditions, risks, owner_job_id, \
     benefit_owner_job_id, operational_area, status, retired_reason, change_ref, version";
@@ -4924,7 +5152,7 @@ pub async fn insert_benefit_measurement_tx(
 /// True when a baseline carries the five measurement fields SPEC_V2 §8.3 requires: value, unit,
 /// when it was taken, how, and the evidence behind it. A baseline missing any of them is a
 /// declaration, not a measurement.
-fn benefit_baseline_complete(baseline: Option<&Value>) -> bool {
+pub(crate) fn benefit_baseline_complete(baseline: Option<&Value>) -> bool {
     let Some(Value::Object(fields)) = baseline else {
         return false;
     };
@@ -7167,15 +7395,7 @@ pub async fn automatic_project_start_gate_tx(
             let Some(programme) = programme else {
                 return Ok(AutomaticStartGate::Standalone);
             };
-            let closure_turn: Option<i32> = sqlx::query_scalar(
-                "SELECT MIN(number) FROM programme_tranche
-                  WHERE tenant_id = $1 AND programme_id = $2
-                    AND state NOT IN ('closed', 'retired')",
-            )
-            .bind(tenant.as_uuid())
-            .bind(programme)
-            .fetch_one(&mut *conn)
-            .await?;
+            let closure_turn = closure_turn_tx(&mut *conn, tenant, programme).await?;
             Ok(automatic_start_gate_for_tranche(
                 number,
                 &state,
@@ -7185,13 +7405,10 @@ pub async fn automatic_project_start_gate_tx(
     }
 }
 
-/// Refuse a project closure outside the closure turn (#4677).
+/// Refuse a project closure in a tranche that is not live.
 ///
-/// Temporary, until #4597 judges each tranche on its own work and real dependencies: the closure
-/// turn is the lowest-numbered non-retired tranche that is
-/// not `closed`. A project whose tranche is not that turn (or is `retired` / undeclared) cannot
-/// close. A project outside a programme, or in a programme whose live tranches are all closed,
-/// is admitted.
+/// A project in a `retired`, `paused`, `stopped` or undeclared tranche cannot close. The state of
+/// lower-numbered tranches does not matter (#4597): tranches run and close side by side.
 pub async fn assert_project_tranche_can_close_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -7199,50 +7416,15 @@ pub async fn assert_project_tranche_can_close_tx(
 ) -> Result<(), PlanStoreError> {
     match project_tranche_state_tx(&mut *conn, tenant, project_id).await? {
         ProjectTrancheState::Standalone => Ok(()),
-        ProjectTrancheState::Missing => {
+        ProjectTrancheState::State { state, .. }
+            if !matches!(state.as_str(), "retired" | "paused" | "stopped") =>
+        {
+            Ok(())
+        }
+        ProjectTrancheState::State { .. } | ProjectTrancheState::Missing => {
             Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised))
         }
-        ProjectTrancheState::State { number, state } => {
-            if matches!(state.as_str(), "retired" | "paused" | "stopped") {
-                return Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised));
-            }
-            let programme: Option<Uuid> = sqlx::query_scalar(
-                "SELECT programme_id FROM project WHERE tenant_id = $1 AND id = $2",
-            )
-            .bind(tenant.as_uuid())
-            .bind(project_id)
-            .fetch_optional(&mut *conn)
-            .await?
-            .flatten();
-            let Some(programme) = programme else {
-                return Ok(());
-            };
-            let turn: Option<i32> = sqlx::query_scalar(
-                "SELECT MIN(number) FROM programme_tranche
-                  WHERE tenant_id = $1 AND programme_id = $2
-                    AND state NOT IN ('closed', 'retired')",
-            )
-            .bind(tenant.as_uuid())
-            .bind(programme)
-            .fetch_one(&mut *conn)
-            .await?;
-            match turn {
-                Some(turn) if number != turn => {
-                    Err(PlanStoreError::Illegal(PlanError::TrancheNotClosureTurn {
-                        number,
-                        turn,
-                    }))
-                }
-                _ => Ok(()),
-            }
-        }
     }
-}
-
-fn exit_refused(detail: impl Into<String>) -> PlanStoreError {
-    PlanStoreError::Illegal(PlanError::TrancheExitGateUnavailable {
-        detail: detail.into(),
-    })
 }
 
 /// Record a dependency slip: the slipped project's output is late, so the benefits mapped to

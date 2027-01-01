@@ -1105,6 +1105,8 @@ mod toolkit_catalogue;
 mod toolkit_publish_live;
 #[path = "trace_link_ends.rs"]
 mod trace_link_ends;
+#[path = "tranche_exit_gate.rs"]
+mod tranche_exit_gate;
 #[path = "tranche_reopen.rs"]
 mod tranche_reopen;
 #[path = "tranche_retire.rs"]

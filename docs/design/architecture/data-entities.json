@@ -12163,6 +12163,48 @@
       "definition": "The prerequisite WBS node of a WBS dependency edge.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "programme_standing_declaration",
+      "definition": "The `programme_standing_declaration` table stores the approved declarations that a project is standing, so a tranche exit judges it on its delivered work packages.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "ongoing_nodes",
+      "definition": "Open work packages accepted as running on, as id and title; they do not block a tranche exit.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "open_nodes",
+      "definition": "Other open work packages the approver was shown, as id and title; they still block a tranche exit.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "declared_by",
+      "definition": "User who decided the approval that declared the project standing.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "declared_at",
+      "definition": "Timestamp when the project was declared standing.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "retired_approval_id",
+      "definition": "Approval gate that authorised retiring the standing declaration.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "retired_by",
+      "definition": "User who decided the approval that retired the standing declaration.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
     }
   ],
   "external_stores": [
@@ -62330,6 +62372,291 @@
           "owner": "conveyor-delivery-data-owner",
           "classification": "internal",
           "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "programme_standing_declaration",
+      "context": "delivery",
+      "created_in": "0348_standing_project.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `programme_standing_declaration` table stores the approved declarations that a project is standing, so a tranche exit judges it on its delivered work packages.",
+      "glossary_term": "programme_standing_declaration",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Identifier of the standing declaration row.",
+          "glossary_term": "id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the standing declaration row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "programme_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references programme(id)"
+          ],
+          "definition": "Programme the standing project belongs to.",
+          "glossary_term": "programme_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references project(id)"
+          ],
+          "definition": "Project declared standing.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'active'",
+          "constraints": [
+            "check: ( (status = 'active' AND retired_reason IS NULL AND retired_approval_id IS NULL AND retired_by IS NULL AND retired_at IS NULL) OR (status = 'retired' AND btrim(coalesce(retired_reason, '')) <> '' AND retired_approval_id IS NOT NULL AND retired_by IS NOT NULL AND retired_at IS NOT NULL) )",
+            "check: (status IN ('active', 'retired'))"
+          ],
+          "definition": "Whether the standing declaration is in force (active) or retired.",
+          "glossary_term": "status",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(reason) <> '')"
+          ],
+          "definition": "Why the project is declared standing.",
+          "glossary_term": "reason",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "ongoing_nodes",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: ( jsonb_typeof(ongoing_nodes) = 'array' AND jsonb_typeof(open_nodes) = 'array' )"
+          ],
+          "definition": "Open work packages accepted as running on, as id and title; they do not block a tranche exit.",
+          "glossary_term": "ongoing_nodes",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "open_nodes",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: ( jsonb_typeof(ongoing_nodes) = 'array' AND jsonb_typeof(open_nodes) = 'array' )"
+          ],
+          "definition": "Other open work packages the approver was shown, as id and title; they still block a tranche exit.",
+          "glossary_term": "open_nodes",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references approval(id)"
+          ],
+          "definition": "Approval gate that authorised the standing declaration.",
+          "glossary_term": "approval_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "declared_by",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "User who decided the approval that declared the project standing.",
+          "glossary_term": "declared_by",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "declared_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "clock_timestamp()",
+          "constraints": [],
+          "definition": "Timestamp when the project was declared standing.",
+          "glossary_term": "declared_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "retired_reason",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (status = 'active' AND retired_reason IS NULL AND retired_approval_id IS NULL AND retired_by IS NULL AND retired_at IS NULL) OR (status = 'retired' AND btrim(coalesce(retired_reason, '')) <> '' AND retired_approval_id IS NOT NULL AND retired_by IS NOT NULL AND retired_at IS NOT NULL) )"
+          ],
+          "definition": "Why the standing declaration was retired.",
+          "glossary_term": "retired_reason",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "retired_approval_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (status = 'active' AND retired_reason IS NULL AND retired_approval_id IS NULL AND retired_by IS NULL AND retired_at IS NULL) OR (status = 'retired' AND btrim(coalesce(retired_reason, '')) <> '' AND retired_approval_id IS NOT NULL AND retired_by IS NOT NULL AND retired_at IS NOT NULL) )",
+            "references approval(id)"
+          ],
+          "definition": "Approval gate that authorised retiring the standing declaration.",
+          "glossary_term": "retired_approval_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "retired_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (status = 'active' AND retired_reason IS NULL AND retired_approval_id IS NULL AND retired_by IS NULL AND retired_at IS NULL) OR (status = 'retired' AND btrim(coalesce(retired_reason, '')) <> '' AND retired_approval_id IS NOT NULL AND retired_by IS NOT NULL AND retired_at IS NOT NULL) )",
+            "references app_user(id)"
+          ],
+          "definition": "User who decided the approval that retired the standing declaration.",
+          "glossary_term": "retired_by",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "retired_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (status = 'active' AND retired_reason IS NULL AND retired_approval_id IS NULL AND retired_by IS NULL AND retired_at IS NULL) OR (status = 'retired' AND btrim(coalesce(retired_reason, '')) <> '' AND retired_approval_id IS NOT NULL AND retired_by IS NOT NULL AND retired_at IS NOT NULL) )"
+          ],
+          "definition": "Timestamp when the standing declaration was retired.",
+          "glossary_term": "retired_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Version of the standing declaration that a tranche review names.",
+          "glossary_term": "version",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the standing declaration row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the standing declaration row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
         }
       ]
     },

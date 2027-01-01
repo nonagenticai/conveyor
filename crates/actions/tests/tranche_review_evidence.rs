@@ -91,7 +91,7 @@ async fn a_review_without_blueprint_alignment_is_refused() {
 
     let input = json!({
         "id": tranche,
-        "decision": "pause",
+        "decision": "continue",
         "delegation_ref": delegation,
         "document_id": document,
         "evidence": evidence,
@@ -111,7 +111,7 @@ async fn a_review_without_blueprint_alignment_is_refused() {
     full["snapshot_sha"] = json!("0123456789abcdef0123456789abcdef01234567");
     let input = json!({
         "id": tranche,
-        "decision": "pause",
+        "decision": "continue",
         "delegation_ref": delegation,
         "document_id": document,
         "evidence": full,
@@ -121,7 +121,7 @@ async fn a_review_without_blueprint_alignment_is_refused() {
         .invoke_approved("tranches.review", "dev:alice", input, None, gate)
         .await;
     assert_eq!(status, 200, "{reviewed}");
-    assert_eq!(output(&reviewed)["state"], "paused");
+    assert_eq!(output(&reviewed)["state"], "closed");
 }
 
 /// A full four-class evidence object for the tranche's programme.
@@ -244,4 +244,69 @@ async fn authorisation_and_review_evidence_are_typed() {
         );
     }
     let _ = review;
+}
+
+/// @verify=EXITENG.10 — tranches run side by side, so an open lower-numbered tranche does not hold
+/// a project's close back. A retired, paused or stopped tranche of its own still does.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_project_closes_while_a_lower_numbered_tranche_is_open() {
+    let (pg, running, seeded) = fixture().await;
+    let project = support::close::closable_project(&pg, &running, &seeded).await;
+    let project_id: Uuid = project.parse().expect("the project uuid");
+    let lower: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, state)
+         SELECT tenant_id, programme_id, 0, 'authorised' FROM project
+          WHERE tenant_id = $1 AND id = $2
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("open a lower-numbered tranche");
+    let own: Uuid = sqlx::query_scalar(
+        "SELECT t.id FROM programme_tranche t
+           JOIN project p ON p.tenant_id = t.tenant_id AND p.programme_id = t.programme_id
+          WHERE p.tenant_id = $1 AND p.id = $2 AND t.number = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the project's own tranche");
+    let set_state = async |state: &str| {
+        sqlx::query("UPDATE programme_tranche SET state = $3 WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(own)
+            .bind(state)
+            .execute(&pg.super_pool)
+            .await
+            .expect("set the tranche's state");
+    };
+
+    for state in ["retired", "paused", "stopped"] {
+        set_state(state).await;
+        let (status, refused) = support::close::close(&pg, &running, &seeded, &project).await;
+        assert_eq!(status, 409, "{state}: {refused}");
+        assert_eq!(
+            refused["type"], "closure_tranche_not_authorised",
+            "a {state} tranche refuses the close: {refused}"
+        );
+    }
+    set_state("authorised").await;
+
+    let (status, body) = support::close::close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
+    for (tranche, which) in [(own, "its own"), (lower, "the lower")] {
+        let state: String = sqlx::query_scalar(
+            "SELECT state FROM programme_tranche WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(seeded.tenant_id)
+        .bind(tranche)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the tranche");
+        assert_eq!(state, "authorised", "{which} tranche stays open");
+    }
 }
