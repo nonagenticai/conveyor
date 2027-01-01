@@ -604,10 +604,9 @@ fn record_admission_refusal(path: &'static str, refusal: &Refusal, elapsed: Dura
 
 /// The record of a paid call that is about to be dispatched.
 fn paid_progress(hold: &Hold) -> watch::Sender<Progress> {
-    watch::Sender::new(Progress {
-        attempts_end: hold.call.as_ref().map(|call| call.attempts_end()),
-        ..Progress::default()
-    })
+    let mut progress = Progress::default();
+    progress.attempts_end = hold.call.as_ref().map(|call| call.attempts_end());
+    watch::Sender::new(progress)
 }
 
 /// The measured 429 body: FastAPI wraps the detail, and the detail carries the numbers so the
