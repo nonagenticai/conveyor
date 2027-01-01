@@ -775,3 +775,365 @@ async fn a_checker_never_reruns_a_step_whose_earlier_pass_wrote() {
         assert_withheld(&stored, cause);
     }
 }
+
+/// A router whose first turn calls `tool` with `arguments` and whose next turn is blank.
+async fn blank_after_router(tool: &'static str, arguments: String) -> String {
+    let app = axum::Router::new().route(
+        "/api/chat/completions",
+        axum::routing::post(move |axum::Json(body): axum::Json<Value>| {
+            let arguments = arguments.clone();
+            async move {
+                let after_the_tool = body["messages"].as_array().is_some_and(|messages| {
+                    messages.iter().any(|message| message["role"] == "tool")
+                });
+                let message = if after_the_tool {
+                    json!({"role": "assistant", "content": " "})
+                } else {
+                    json!({
+                        "role": "assistant",
+                        "content": Value::Null,
+                        "tool_calls": [{
+                            "id": "call-1",
+                            "type": "function",
+                            "function": {"name": tool, "arguments": arguments}
+                        }]
+                    })
+                };
+                axum::Json(json!({
+                    "id": "chatcmpl-blank-after",
+                    "choices": [{"index": 0, "message": message, "finish_reason": "stop"}],
+                    "usage": {"total_tokens": 3}
+                }))
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    base
+}
+
+/// How the coding service answers a write that reached it.
+#[derive(Clone, Copy, Debug)]
+enum Destination {
+    /// It answers this status.
+    Status(u16),
+    /// It takes the request and closes the connection without an answer.
+    LostConnection,
+}
+
+/// The coding service, and how many writes reached it.
+async fn coding_service(answer: Destination) -> Arc<std::sync::atomic::AtomicUsize> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use tokio::io::AsyncReadExt as _;
+
+    let delivered = Arc::new(AtomicUsize::new(0));
+    let seen = delivered.clone();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the coding stub");
+    support::set_env(
+        "CONVEYOR_EXTERNAL_CODING_URL",
+        &format!("http://{}", listener.local_addr().expect("addr")),
+    );
+    match answer {
+        Destination::Status(status) => {
+            let status = axum::http::StatusCode::from_u16(status).expect("a status");
+            let app = axum::Router::new().fallback(move || {
+                seen.fetch_add(1, Ordering::SeqCst);
+                async move { (status, axum::Json(json!({"detail": "stub"}))) }
+            });
+            tokio::spawn(async move {
+                let _ = axum::serve(listener, app).await;
+            });
+        }
+        Destination::LostConnection => {
+            tokio::spawn(async move {
+                while let Ok((mut socket, _)) = listener.accept().await {
+                    let mut request = [0_u8; 4096];
+                    if socket.read(&mut request).await.is_ok_and(|read| read > 0) {
+                        seen.fetch_add(1, Ordering::SeqCst);
+                    }
+                }
+            });
+        }
+    }
+    delivered
+}
+
+/// One started agent step whose agent makes one call and then answers nothing.
+struct BlankAfter {
+    pg: support::Pg,
+    seeded: support::Seeded,
+    run: String,
+}
+
+impl BlankAfter {
+    /// `allowed` is the agent's allowlist entry; `tools.call` also binds the coding toolkit.
+    /// `THE_CARD` in `arguments` stands for the run's card.
+    async fn start(tool: &'static str, allowed: &str, arguments: Value) -> Self {
+        let (pg, running, seeded) = fixture().await;
+        let card = board_card_and_lane(&running).await;
+        let arguments = arguments.to_string().replace("THE_CARD", &card);
+        let router = blank_after_router(tool, arguments).await;
+        support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+        let (capability, agent) = seed_agent(&pg, &seeded).await;
+        sqlx::query("UPDATE capability_agent SET allowed_actions = ARRAY[$2] WHERE id = $1")
+            .bind(agent)
+            .bind(allowed)
+            .execute(&pg.super_pool)
+            .await
+            .expect("allow the call");
+        let sop = publish_sop(&running, json!({"kind": "checker", "rule": "non_empty"})).await;
+        let run =
+            published_and_started(&pg, &seeded, &running, &sop, capability, agent, &card).await;
+        if allowed == "tools.call" {
+            let (status, body) = running
+                .invoke("toolkits.publish", TOKEN, json!({}), None, None, None)
+                .await;
+            assert_eq!(status, 200, "{body}");
+            let (status, body) = running
+                .invoke(
+                    "tool_bindings.create",
+                    TOKEN,
+                    json!({"run_id": run, "toolkit_key": "coding", "effect_ceiling": "write"}),
+                    None,
+                    None,
+                    None,
+                )
+                .await;
+            assert_eq!(status, 200, "{body}");
+        }
+        Self { pg, seeded, run }
+    }
+
+    /// The attempt's own record of its tool calls: `(name, outcome)`.
+    async fn recorded(&self) -> Vec<(String, String)> {
+        sqlx::query_as(
+            "SELECT action, outcome FROM action_invocation
+              WHERE tenant_id = $1 AND trace_id = 'run:' || $2
+                AND idempotency_key LIKE '%:tool%'
+             UNION ALL
+             SELECT tool_key, status || ' ' || http_status FROM tool_call
+              WHERE tenant_id = $1 AND run_id = $2::uuid",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(&self.run)
+        .fetch_all(&self.pg.super_pool)
+        .await
+        .expect("the recorded calls")
+    }
+
+    /// The step is accepted, is not queued again, and its verdict says why.
+    async fn assert_kept(&self, case: &str) {
+        let recorded = self.recorded().await;
+        let (status, _, error) = step_row(&self.pg, &self.seeded, &self.run, 1, 1)
+            .await
+            .expect("attempt 1");
+        assert_eq!(status, "succeeded", "{case}: {error:?} after {recorded:?}");
+        assert_eq!(
+            live_jobs(&self.pg, &self.seeded, &self.run, 1, 2).await,
+            0,
+            "{case}: a step that may have written is not rerun"
+        );
+        assert_eq!(
+            attempt_count(&self.pg, &self.seeded, &self.run).await,
+            1,
+            "{case}"
+        );
+        let verdict: Value = sqlx::query_scalar(
+            "SELECT judge FROM run_step
+              WHERE tenant_id = $1 AND run_id = $2::uuid AND position = 1 AND attempt = 1",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(&self.run)
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("the stored verdict");
+        assert_withheld(&verdict, "gave no answer");
+    }
+
+    /// The step is rejected for its blank answer and its rerun is queued.
+    async fn assert_rerun(&self, case: &str) {
+        let recorded = self.recorded().await;
+        let (status, _, error) = step_row(&self.pg, &self.seeded, &self.run, 1, 1)
+            .await
+            .expect("attempt 1");
+        assert_eq!(status, "failed", "{case}: {error:?} after {recorded:?}");
+        assert!(
+            error.is_some_and(|error| error.contains("gave no answer")),
+            "{case}"
+        );
+        assert_eq!(
+            live_jobs(&self.pg, &self.seeded, &self.run, 1, 2).await,
+            1,
+            "{case}: a step that wrote nothing is rerun"
+        );
+    }
+}
+
+fn workspace_write() -> Value {
+    json!({"id": "ws-1", "ops": [{"op": "write", "path": "a.txt", "text": "x\n"}]})
+}
+
+/// #4594 — a write that reached another service and failed afterwards may have happened, so the
+/// step is not run again with a new key.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_checker_never_reruns_a_step_whose_outside_write_has_no_known_result() {
+    let _env = LAYA_ENV.lock().await;
+    for (tool, allowed, answer, expected) in [
+        (
+            "coding_workspaces.apply",
+            "coding_workspaces.apply",
+            Destination::LostConnection,
+            ("coding_workspaces.apply", "error"),
+        ),
+        (
+            "coding_workspaces.apply",
+            "coding_workspaces.apply",
+            Destination::Status(503),
+            ("coding_workspaces.apply", "error"),
+        ),
+        (
+            "coding_workspace_apply",
+            "tools.call",
+            Destination::Status(503),
+            ("coding.workspace_apply", "backend_error 502"),
+        ),
+    ] {
+        let case = format!("{allowed}, {answer:?}");
+        let delivered = coding_service(answer).await;
+        let step = BlankAfter::start(tool, allowed, workspace_write()).await;
+
+        execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+        assert_eq!(
+            delivered.load(std::sync::atomic::Ordering::SeqCst),
+            1,
+            "{case}: the write reached the service"
+        );
+        let recorded = step.recorded().await;
+        assert!(
+            recorded
+                .iter()
+                .any(|(name, outcome)| (name.as_str(), outcome.as_str()) == expected),
+            "{case}: {recorded:?}"
+        );
+        step.assert_kept(&case).await;
+    }
+}
+
+/// #4594 — a timed-out call of an action without a transaction that rolls back may have written.
+///
+/// The row is the one the engine records for the timeout, under the attempt's own key: the
+/// external write's real deadline is 30 seconds, and a detached action needs a cluster.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_checker_never_reruns_a_step_whose_outside_write_timed_out() {
+    let _env = LAYA_ENV.lock().await;
+    for action in ["coding_workspaces.apply", "benchmark_sandbox.edit_file"] {
+        // The agent's own call is refused: its allowlist holds another action.
+        let step = BlankAfter::start("cards.get", "cards.comment", json!({})).await;
+        let run = Uuid::parse_str(&step.run).expect("run id");
+        sqlx::query(
+            "INSERT INTO action_invocation
+                 (tenant_id, action, input_hash, idempotency_key, outcome, trace_id)
+             VALUES ($1, $2, 'hash', $3, 'timeout', $4)",
+        )
+        .bind(step.seeded.tenant_id)
+        .bind(action)
+        .bind(format!(
+            "{}:tool0",
+            conveyor_store::process::process_step_idempotency_key(run, 1, 1)
+        ))
+        .bind(format!("run:{run}"))
+        .execute(&step.pg.super_pool)
+        .await
+        .expect("record the timeout");
+
+        execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+        step.assert_kept(action).await;
+    }
+}
+
+/// #4594 — a refused write did nothing, whoever refused it, so the blank answer is rejected.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_checker_still_rejects_a_blank_answer_after_a_refused_write() {
+    let _env = LAYA_ENV.lock().await;
+    for (tool, allowed, status, expected) in [
+        (
+            "coding_workspaces.apply",
+            "coding_workspaces.apply",
+            404,
+            ("coding_workspaces.apply", "refused"),
+        ),
+        (
+            "coding_workspace_apply",
+            "tools.call",
+            403,
+            ("coding.workspace_apply", "backend_error 403"),
+        ),
+        (
+            "coding_workspace_apply",
+            "tools.call",
+            404,
+            ("coding.workspace_apply", "check_failed 422"),
+        ),
+    ] {
+        let case = format!("{allowed}, {status}");
+        let delivered = coding_service(Destination::Status(status)).await;
+        let step = BlankAfter::start(tool, allowed, workspace_write()).await;
+
+        execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+        assert_eq!(
+            delivered.load(std::sync::atomic::Ordering::SeqCst),
+            1,
+            "{case}: the service refused it"
+        );
+        let recorded = step.recorded().await;
+        assert!(
+            recorded
+                .iter()
+                .any(|(name, outcome)| (name.as_str(), outcome.as_str()) == expected),
+            "{case}: {recorded:?}"
+        );
+        step.assert_rerun(&case).await;
+    }
+}
+
+/// #4594 — a failed internal write is rolled back with its transaction, so the blank answer is
+/// rejected.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_checker_still_rejects_a_blank_answer_after_a_rolled_back_write() {
+    let _env = LAYA_ENV.lock().await;
+    let step = BlankAfter::start(
+        "cards.comment",
+        "cards.comment",
+        json!({"id": "THE_CARD", "body": "triage"}),
+    )
+    .await;
+    sqlx::raw_sql(
+        "CREATE FUNCTION refuse_comment() RETURNS trigger LANGUAGE plpgsql AS
+             $$ BEGIN RAISE EXCEPTION 'the disk is full' USING ERRCODE = '53100'; END $$;
+         CREATE TRIGGER refuse_comment BEFORE INSERT ON comment
+             FOR EACH ROW EXECUTE FUNCTION refuse_comment();",
+    )
+    .execute(&step.pg.super_pool)
+    .await
+    .expect("make the write fail");
+
+    execute(&step.pg, &step.seeded, &step.run, 1, 1).await;
+
+    let recorded = step.recorded().await;
+    assert_eq!(
+        recorded,
+        [("cards.comment".to_owned(), "error".to_owned())],
+        "the write failed in the engine"
+    );
+    step.assert_rerun("a rolled back write").await;
+}
