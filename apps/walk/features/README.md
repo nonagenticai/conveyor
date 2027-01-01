@@ -23,6 +23,10 @@ deployed, Keycloak-gated host.
 `Background:`, `Scenario Outline:` and `Examples:` are refused by the executor, so every scenario
 is flat. The checker refuses them too.
 
+`.coding-bdd.json` in the repository root lists the executor's steps for the coding service's test
+analysis, so it can tell a step that checks something from one that only acts. A step added to
+`gherkin.rs` is added there too.
+
 ## The observable outcome
 
 A static route asserts that its screen root rendered (`h1` present), that no problem panel is
