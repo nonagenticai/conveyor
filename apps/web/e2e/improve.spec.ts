@@ -288,6 +288,10 @@ met AS (
   SELECT tenant_id, id, 'pass', 'quality', 'binary', 'higher', 'pass', 'programmatic', 0 FROM ver
   RETURNING id
 ),
+tone AS (
+  INSERT INTO eval_metric (tenant_id, version_id, key, role, kind, better, label, grader_kind, ordinal)
+  SELECT tenant_id, id, 'tone', 'quality', 'binary', 'higher', 'tone', 'human', 1 FROM ver
+),
 cases AS (
   INSERT INTO eval_case (tenant_id, version_id, ordinal, input, split)
   SELECT ver.tenant_id, ver.id, v.ord, v.inp, v.split
@@ -954,10 +958,6 @@ test("@verify=T11-RQ09.39 the hypothesis form offers the version's runs, labels 
   const tenants = await kataTenants(request);
   const bindingId = await activeBinding(request, tenants.kata);
   const { versionId, baselineRunId } = seedEvalInstrument();
-  psql(`
-INSERT INTO eval_metric (tenant_id, version_id, key, role, kind, better, label, grader_kind, ordinal)
-SELECT tenant_id, id, 'tone', 'quality', 'binary', 'higher', 'tone', 'human', 1
-  FROM eval_version WHERE id = '${versionId}'`);
   const trialRunId = seedCandidateRun(versionId, "v1");
   const holder = await analysedKata(request, tenants, bindingId, versionId);
   await invokeTenant(request, tenants.kata, "fr-test", "kata.hypothesise", {
