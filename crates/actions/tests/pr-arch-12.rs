@@ -155,7 +155,7 @@ async fn plan_response_and_date() {
             "reason": "waive: accepted for a defined period",
             "cost_impact": "one sprint",
             "risk_impact": "low",
-            "reassessment_at": "2027-01-31T00:00:00Z",
+            "reassessment_at": arch::in_days(90),
         }),
         None,
     )
@@ -210,7 +210,7 @@ async fn record_waiver_fields_and_owner() {
             "reason": "no owner named",
             "cost_impact": "none",
             "risk_impact": "low",
-            "reassessment_at": "2027-01-31T00:00:00Z",
+            "reassessment_at": arch::in_days(90),
         }),
         None,
     )
@@ -245,7 +245,7 @@ async fn record_waiver_fields_and_owner() {
             "reason": "the requester tries to waive",
             "cost_impact": "none",
             "risk_impact": "low",
-            "reassessment_at": "2027-01-31T00:00:00Z",
+            "reassessment_at": arch::in_days(90),
         }),
         None,
     )
@@ -263,7 +263,7 @@ async fn record_waiver_fields_and_owner() {
             "reason": "the reviewer cannot be the accepting owner",
             "cost_impact": "none",
             "risk_impact": "low",
-            "reassessment_at": "2027-01-31T00:00:00Z",
+            "reassessment_at": arch::in_days(90),
         }),
         None,
     )
@@ -281,7 +281,7 @@ async fn record_waiver_fields_and_owner() {
             "reason": "the reviewer cannot waive its own finding",
             "cost_impact": "none",
             "risk_impact": "low",
-            "reassessment_at": "2027-01-31T00:00:00Z",
+            "reassessment_at": arch::in_days(90),
         }),
         None,
     )
@@ -299,7 +299,7 @@ async fn record_waiver_fields_and_owner() {
             "reason": "accepted for this delivery",
             "cost_impact": "one sprint",
             "risk_impact": "low",
-            "reassessment_at": "2027-01-31T00:00:00Z",
+            "reassessment_at": arch::in_days(90),
         }),
         None,
     )
@@ -397,26 +397,27 @@ async fn check_reassessment_and_risk() {
             "reason": "accepted until the next release",
             "cost_impact": "one sprint",
             "risk_impact": "low",
-            "reassessment_at": "2027-01-31T00:00:00Z",
+            "reassessment_at": arch::in_days(90),
         }),
         None,
     )
     .await;
     let active_id = text(&active, "id");
+    let renewed_until = arch::in_days(365);
     let (status, renewed) = arch::call_as(
         &f.running,
         arch::OWNER,
         "architecture.waivers_renew",
         json!({
             "id": active_id,
-            "reassessment_at": "2028-06-30T00:00:00Z",
+            "reassessment_at": renewed_until,
         }),
         Some("\"1\""),
     )
     .await;
     assert_eq!(status, 200, "the owner renews: {renewed}");
     assert_eq!(text(&renewed, "status"), "active", "{renewed}");
-    assert_eq!(text(&renewed, "reassessment_at"), "2028-06-30T00:00:00Z");
+    assert_eq!(text(&renewed, "reassessment_at"), renewed_until);
     let (stage, status, version) = calendar_stage(f, &active_id).await;
     assert_eq!(
         stage, "check",
@@ -441,7 +442,7 @@ async fn owner_renew_or_close() {
             "reason": "accepted until the next release",
             "cost_impact": "one sprint",
             "risk_impact": "low",
-            "reassessment_at": "2027-01-31T00:00:00Z",
+            "reassessment_at": arch::in_days(90),
         }),
         None,
     )
@@ -454,7 +455,7 @@ async fn owner_renew_or_close() {
         "architecture.waivers_renew",
         json!({
             "id": waiver_id,
-            "reassessment_at": "2028-06-30T00:00:00Z",
+            "reassessment_at": arch::in_days(365),
         }),
         Some("\"1\""),
     )
@@ -468,7 +469,7 @@ async fn owner_renew_or_close() {
         "architecture.waivers_renew",
         json!({
             "id": waiver_id,
-            "reassessment_at": "2028-06-30T00:00:00Z",
+            "reassessment_at": arch::in_days(365),
         }),
         Some("\"1\""),
     )
