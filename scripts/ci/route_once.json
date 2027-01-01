@@ -1,6 +1,7 @@
 {
  "schema": "route-once/v1",
  "note": "Work that may go to main once, outside a finished tranche. The end date is compared with the moment of the check, not with the opening of the pull request: the merge queue checks again just before the merge.",
+ "waives": "the branch rule, and one open pull request per project (owner decision of 2027-01-01: \"Only for what is on the list, and only until and including 15 January. Each item still goes to main once, with its own review and green checks.\"). Every other required check stays.",
  "until": "2027-01-16T00:00:00+01:00",
  "entries": [
   {"issues": [4626], "what": "a finished package reaches main through its project and tranche", "ruling": "owner decision of 2027-01-01, 10:54 UTC", "conditions": "an independent review at the exact head, and every check green"},
@@ -32,6 +33,7 @@
   {"issues": [4776], "what": "the walk covers the three memory actions", "ruling": "owner decision of 2027-01-01, two repairs with a hard date", "conditions": "an independent review at the exact head, and every check green; only after the owner approved its text and figures"},
   {"issues": [4777], "what": "test dates count from today", "ruling": "owner decision of 2027-01-01, two repairs with a hard date", "conditions": "an independent review at the exact head, and every check green; only after the owner approved its text and figures"},
   {"issues": [4778], "what": "export: released processes and agents only", "ruling": "owner decision of 2027-01-01, 11:07 UTC", "conditions": "an independent review at the exact head, and every check green; a written undo; only after #4633"},
-  {"issues": [4779], "what": "the issue list is there right after a fresh start", "ruling": "owner decision of 2027-01-01, the Issues screen", "conditions": "an independent review at the exact head, and every check green; only after the owner approved its text and figures"}
+  {"issues": [4779], "what": "the issue list is there right after a fresh start", "ruling": "owner decision of 2027-01-01, the Issues screen", "conditions": "an independent review at the exact head, and every check green; only after the owner approved its text and figures"},
+  {"issues": [4781], "what": "an agent with the whole coding toolkit fits its context budget", "ruling": "owner decision of 2027-01-01, yes, and onto the list", "conditions": "an independent review at the exact head, and every check green; only after #4594 and #4592; only after the owner approved its text and figures"}
  ]
 }

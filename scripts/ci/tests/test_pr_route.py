@@ -535,6 +535,14 @@ def scenario_8():
     for other in (f"wp/A-11111111-{one[0]}", "project/ALPHA", f"fix/{one[0]}-x"):
         both(f"{other} is refused", 1, "", other, one)
 
+    # The list waives nothing else: no workflow reads it, and the route check is only run, never used as a condition.
+    flows = {file.name: file.read_text() for file in (ROOT / ".github/workflows").glob("*.yml")}
+    check("no workflow reads the list", not any("route_once" in text for text in flows.values()), "")
+    runs = [line.strip() for text in flows.values() for line in text.splitlines() if "pr_route.py" in line]
+    check("the route check runs as its own test, in the pull request and in the queue, and nowhere else",
+          len(runs) == 3 and all(line.startswith("python3 ") for line in runs), runs)
+    check("and it hands no result to another step", "GITHUB_OUTPUT" not in (ROOT / "scripts/ci/pr_route.py").read_text(), "")
+
     # Listed work is not its project's one pull request, and does not wait for it: that is `pr_contract.py`.
     done = subprocess.run([sys.executable, "-I", "scripts/ci/tests/test_rollup_scenarios.py", "PRROUTE.8"], capture_output=True, text=True)
     print(done.stdout.rstrip())
