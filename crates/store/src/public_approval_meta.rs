@@ -59,7 +59,13 @@ struct Known {
     containers: HashSet<&'static str>,
 }
 
-static LISTED: LazyLock<(HashMap<&str, Known>, HashMap<&str, Vec<&str>>)> = LazyLock::new(|| {
+/// The known fields per group, and the words of a target per kind.
+type Listed = (
+    HashMap<&'static str, Known>,
+    HashMap<&'static str, Vec<&'static str>>,
+);
+
+static LISTED: LazyLock<Listed> = LazyLock::new(|| {
     let mut groups: HashMap<&str, Known> = HashMap::new();
     let mut words: HashMap<&str, Vec<&str>> = HashMap::new();
     for line in LIST.lines().filter(|line| !line.starts_with('#')) {
