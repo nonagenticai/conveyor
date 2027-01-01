@@ -1178,7 +1178,9 @@ jobs:
       # read committed files only: no compile, no design pack, ~2 s together.
       - name: "lint: perf budgets + platform evidence"
         id: lint_budgets
-        run: python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json
+        run: |
+          python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json
+          python3 -I scripts/ci/tests/test_platform_evidence_age.py
       - name: "lint: migration ledger"
         id: lint_migration_ledger
         run: python3 scripts/check-migration-ledger.py --check
