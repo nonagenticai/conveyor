@@ -857,6 +857,9 @@ pub async fn void_pending_for_run_tx(
 /// gates opened by the project's runs, which is why the filter is the project and not the run.
 /// The write is status-guarded, so a gate decided a moment earlier is left alone and simply
 /// not returned.
+///
+/// The question about the project's type is left out: whoever withdraws it locks the project first
+/// ([`crate::type_question`]).
 pub async fn void_project_pending_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -866,10 +869,12 @@ pub async fn void_project_pending_tx(
         "UPDATE approval
             SET status = 'voided', version = version + 1, updated_at = now()
           WHERE tenant_id = $1 AND project_id = $2 AND status = 'pending'
+            AND kind <> $3
         RETURNING id",
     )
     .bind(tenant.as_uuid())
     .bind(project_id)
+    .bind(crate::type_question::PROJECT_GATE)
     .fetch_all(&mut *conn)
     .await?;
     Ok(rows.into_iter().map(|(id,)| id).collect())

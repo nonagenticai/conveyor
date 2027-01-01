@@ -596,10 +596,17 @@ pub async fn cancel(pool: &PgPool, session: &Session, task_id: &str) -> Result<(
     }
     // `runs.cancel` voids the run's own gates; the project may hold card-level gates opened by
     // other runs, and a cancelled task must not leave them pending (S06c §7 h).
+    let mut ctx = crate::executor::service_ctx(
+        tenant,
+        Some(session.principal.user_id.as_uuid()),
+        "",
+        "tasks/cancel",
+    );
+    ctx.actor_kind = session.principal.kind.as_actor_kind().to_owned();
     let mut tx = store::begin_scoped(pool, tenant)
         .await
         .map_err(|_| internal("database"))?;
-    store::approval::void_project_pending_tx(&mut tx, tenant, row.run.project_id)
+    crate::control::runs::void_project_approvals(&mut tx, &ctx, row.run.project_id)
         .await
         .map_err(|_| internal("void approvals"))?;
     tx.commit().await.map_err(|_| internal("commit"))?;

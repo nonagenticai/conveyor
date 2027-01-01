@@ -189,7 +189,43 @@ pub(crate) async fn void_run_approvals(
     let voided = store::approval::void_pending_for_run_tx(conn, ctx.tenant, run_id)
         .await
         .map_err(|error| store_error(error, ctx.action))?;
+    announce_voided(conn, ctx, voided, serde_json::json!({ "run_id": run_id })).await
+}
+
+/// Void every pending gate of a project whose task was cancelled, and withdraw the question about
+/// its type, each with its event.
+///
+/// The ordinary gates go first and the project's row is locked after them: an ordinary decision
+/// takes its gate before its project, and a type question comes after its project.
+pub(crate) async fn void_project_approvals(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    project_id: Uuid,
+) -> Result<(), ActionError> {
+    let voided = store::approval::void_project_pending_tx(&mut *conn, ctx.tenant, project_id)
+        .await
+        .map_err(|error| store_error(error, ctx.action))?;
+    announce_voided(
+        &mut *conn,
+        ctx,
+        voided,
+        serde_json::json!({ "project_id": project_id }),
+    )
+    .await?;
+    let subject = store::type_question::Subject::Project(project_id);
+    crate::type_question::withdraw_tx(&mut *conn, ctx, subject).await?;
+    crate::type_question::refresh_waiting_tx(&mut *conn, ctx, project_id).await
+}
+
+/// One `approval.voided` per voided gate, with what it was voided for.
+async fn announce_voided(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    voided: Vec<Uuid>,
+    mut payload: serde_json::Value,
+) -> Result<(), ActionError> {
     for approval_id in voided {
+        payload["approval_id"] = serde_json::json!(approval_id);
         append_raw_event(
             conn,
             ctx,
@@ -199,10 +235,7 @@ pub(crate) async fn void_run_approvals(
                 aggregate_type: "approval",
                 aggregate_id: approval_id,
                 event_type: "approval.voided",
-                payload: serde_json::json!({
-                    "approval_id": approval_id,
-                    "run_id": run_id,
-                }),
+                payload: payload.clone(),
                 data: serde_json::Value::Null,
                 prev_data: serde_json::Value::Null,
             },
