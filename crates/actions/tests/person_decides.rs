@@ -6,7 +6,7 @@
 //! that person's decision; the tenant's setting that gives a kind of gate to an agent role is
 //! `agent_autonomy.rs` (#4717).
 
-use crate::agent_autonomy::{closing_gate, review_author, reviewed_by_another};
+use crate::agent_autonomy::{closing_gate, judges_a_baseline, review_author, reviewed_by_another};
 use crate::arch;
 use crate::support;
 
@@ -1503,7 +1503,8 @@ async fn an_agent_operated_accounts_decision_is_never_a_persons() {
 
     // Without a policy row or a delegation the writer refuses the machine decision; nothing is
     // stored and the gate stays pending.
-    let gate = pending_gate(&pg, &seeded, "ordinary_choice").await;
+    let gate = pending_gate(&pg, &seeded, "baseline").await;
+    judges_a_baseline(&pg, &seeded, gate).await;
     let (status, body) = decide_as(&running, agent_login, gate, None).await;
     assert_eq!(
         status, 403,
@@ -1513,8 +1514,9 @@ async fn an_agent_operated_accounts_decision_is_never_a_persons() {
     assert_eq!(gate_state(&pg, gate).await, ("pending".to_owned(), vec![]));
 
     // With the tenant's setting for that kind of gate the decision is stored agent, never human.
-    role_given(&pg, &seeded, "ordinary_choice").await;
-    let gate = pending_gate(&pg, &seeded, "ordinary_choice").await;
+    role_given(&pg, &seeded, "baseline").await;
+    let gate = pending_gate(&pg, &seeded, "baseline").await;
+    judges_a_baseline(&pg, &seeded, gate).await;
     let (status, body) = decide_as(&running, agent_login, gate, None).await;
     assert_eq!(
         status, 200,
