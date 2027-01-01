@@ -62,7 +62,9 @@ def replaced_ids(tables: list[Table], sections: dict[str, Any]) -> Ids:
         section = sections.get(table.section) or {}
         listed = rows(section, table.rows) if table.rows in section else []
         if table.status:
-            found[table.name] = {str(r.get("id")) for r in listed if r.get("status") == table.status}
+            found[table.name] = {
+                str(r.get("id")) for r in listed if r.get("status") == table.status
+            }
         elif table.parent:
             parents = found[table.parent]
             found[table.name] = {

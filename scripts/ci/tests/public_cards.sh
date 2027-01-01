@@ -75,7 +75,7 @@ def write(folder, sections, script=None):
 
 def checkout(folder, reviewed=""):
     """The check in a repository whose list of reviewed cards is the given one."""
-    for name in (f"scripts/ci/{CALL}", TYPES):
+    for name in (f"scripts/ci/{CALL}", "scripts/ci/public_pack.py", TYPES):
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / name, folder / name)
     (folder / REVIEWED).write_text("# made up\n" + reviewed)

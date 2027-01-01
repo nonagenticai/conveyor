@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read a public pack back: a replaced row has an id, a status, a version, links and no text (#4720).
+"""Read a public pack back: a replaced row has its id, status, version and links, and no text.
 
 `crates/store/src/public_replaced.txt` names the tables, the statuses that mean replaced and the
 fields that stay; the exporter reads the same file. A step and a section follow the row they belong

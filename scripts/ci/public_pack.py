@@ -71,7 +71,7 @@ def parser(doc: str | None) -> argparse.ArgumentParser:
 
 
 def read(source: Source, names: Iterable[str]) -> tuple[list[tuple[str, Sections]], bool]:
-    """The sections as the files have them and as snapshot.js has them, and whether all were read."""
+    """The sections of the files and those of snapshot.js, and whether all of them were read."""
     names, complete = list(names), True
     files: Sections = {}
     found = [("the files", files)]

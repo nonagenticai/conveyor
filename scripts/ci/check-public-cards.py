@@ -39,21 +39,47 @@ RULE = "card-text/v1"
 SECTIONS = ("work", "ops", "msp")
 #: A withheld card is exactly these keys; `scenarios_withheld` is a number, on a card with a spec.
 STRUCTURE = {
-    "id", "board_id", "list_id", "card_type_id", "parent_card_id", "archived_at", "name",
-    "task_lists", "withheld",
+    "id",
+    "board_id",
+    "list_id",
+    "card_type_id",
+    "parent_card_id",
+    "archived_at",
+    "name",
+    "task_lists",
+    "withheld",
 }
 INCIDENT_KEPT = {"id", "board_id", "created_at", "updated_at", "withheld"}
 #: The text of a card, in the order of `described_cards_by_tx`.
 TEXT = ("name", "rule", "severity", "issue", "process_key", "plan")
 INCIDENT_TEXT = (
-    "service", "detected_at", "triaged_at", "mitigated_at", "resolved_at", "runbook_procedure_id",
+    "service",
+    "detected_at",
+    "triaged_at",
+    "mitigated_at",
+    "resolved_at",
+    "runbook_procedure_id",
     "postmortem_asset_id",
 )
 #: What a reviewed card may carry beside its text: ids, instants, the name of a member.
 BESIDE = {
-    "id", "board_id", "list_id", "card_type_id", "feature_id", "parent_card_id", "position",
-    "due_at", "archived_at", "assignee_id", "assignee_name", "list_changed_at", "created_by",
-    "version", "created_at", "updated_at", "task_lists",
+    "id",
+    "board_id",
+    "list_id",
+    "card_type_id",
+    "feature_id",
+    "parent_card_id",
+    "position",
+    "due_at",
+    "archived_at",
+    "assignee_id",
+    "assignee_name",
+    "list_changed_at",
+    "created_by",
+    "version",
+    "created_at",
+    "updated_at",
+    "task_lists",
 }
 
 
@@ -88,8 +114,11 @@ def text_checksum(text: list[Any]) -> str:
 
 def card_checksum(card: dict[str, Any], incident: dict[str, Any] | None) -> str | None:
     """The checksum of a card's text, or None when it has text no checksum covers."""
-    if any(value not in (None, "", [], {}) for key, value in card.items()
-           if key not in BESIDE and key not in TEXT):
+    if any(
+        value not in (None, "", [], {})
+        for key, value in card.items()
+        if key not in BESIDE and key not in TEXT
+    ):
         return None
     text = [card.get(key) for key in TEXT]
     text.append(len(card.get("task_lists") or []))
@@ -130,7 +159,11 @@ def check_work(
 
 
 def check_origins(
-    work: Any, ops: Any, msp: Any, described: set[str], reviewed: dict[str, str],
+    work: Any,
+    ops: Any,
+    msp: Any,
+    described: set[str],
+    reviewed: dict[str, str],
     found: collections.Counter[str],
 ) -> None:
     """A described card has a known origin or a review of the text it has now."""
@@ -145,16 +178,20 @@ def check_origins(
         elif card_checksum(cards[card], incidents.get(card)) != checksum:
             found["a reviewed card whose text changed"] += 1
     open_origin = [
-        cards[card] for card in described
-        if card not in reviewed and codes.get(cards[card].get("card_type_id")) != "coach"
+        cards[card]
+        for card in described
+        if card not in reviewed
+        and codes.get(cards[card].get("card_type_id")) != "coach"
         and not any(str(cards[card].get(key) or "").strip() for key in ("unit_key", "rework_key"))
         and not cards[card].get("spec")
     ]
     if open_origin:
         planned = {row.get("card_id") for row in rows(msp, "wbs_nodes")}
         people = {row.get("id") for row in rows(work, "people") if row.get("kind") == "human"}
-        unknown = sum(card.get("id") not in planned and card.get("created_by") not in people
-                      for card in open_origin)
+        unknown = sum(
+            card.get("id") not in planned and card.get("created_by") not in people
+            for card in open_origin
+        )
         if unknown:
             found["a card of unknown origin with text"] += unknown
 
@@ -168,7 +205,9 @@ def check_ops(ops: Any, described: set[str], found: collections.Counter[str]) ->
 
 
 def check(
-    sections: public_pack.Sections, types: set[str], reviewed: dict[str, str],
+    sections: public_pack.Sections,
+    types: set[str],
+    reviewed: dict[str, str],
     found: collections.Counter[str],
 ) -> str:
     work, ops, msp = (sections.get(name) for name in SECTIONS)

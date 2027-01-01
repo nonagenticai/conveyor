@@ -273,7 +273,8 @@ class Origins:
         row = self.approvals.get(approval)
         if row is None:
             return False
-        meta = row.get("meta") if isinstance(row.get("meta"), dict) else {}
+        stored = row.get("meta")
+        meta: dict[str, Any] = stored if isinstance(stored, dict) else {}
         target = re.match(rf"card/({UUID})", str(meta.get("target") or ""))
         proposed = meta.get("proposed_input")
         cards = {

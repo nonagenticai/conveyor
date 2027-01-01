@@ -43,6 +43,12 @@ CASES = "scripts/fixtures/public-text.json"
 SEED = "scripts/seed-adr-register.py"
 WORKFLOWS = (".github/workflows/publish-pack.yml", ".github/workflows/publish-record.yml")
 PUSH = "docs/design/scripts/push-pack-data.sh"
+# The push step reads a bundle back with these (#4720); the lists are data of the exporter.
+READ_BACK = ("scripts/ci/check-public-cards.py", "scripts/ci/check-public-approval-meta.py",
+             "scripts/ci/check-public-replaced.py", "scripts/ci/public_pack.py", "scripts/ci/public_replaced.py",
+             "crates/store/src/public_card_types.txt", "crates/store/src/public_approval_meta.txt",
+             "crates/store/src/public_replaced.txt")
+REVIEWED = "crates/store/src/public_reviewed_cards.txt"
 EXPECTED = "scripts/ci/pack-publication-expected.txt"
 HARMLESS = "scripts/ci/pack-publication-harmless.txt"
 VERDICTS = "docs/evidence/pack-publication-verdicts.json"
@@ -110,9 +116,18 @@ def new_decisions(box, live):
 
 def pack(rows=40, rule=RULE):
     """A made-up pack: data files by name, and pages."""
-    cards = [{"id": f"card-{n}", "name": f"Work item {n}", "note": f"Note {n}"} for n in range(rows)]
+    cards = [{"id": f"card-{n}", "name": f"Work item {n}", "note": f"Note {n}", "card_type_id": "type-1",
+              "unit_key": f"U-{n}"} for n in range(rows)]
     files = {
-        "work.json": {"cards": cards, "runs": [{"id": f"run-{n}", "state": f"done {n}"} for n in range(rows)]},
+        "work.json": {"card_text_rule": "card-text/v1", "card_types": [{"id": "type-1", "code": "development_chore"}],
+                      "cards": cards, "runs": [{"id": f"run-{n}", "state": f"done {n}"} for n in range(rows)],
+                      "run_steps": [], "approvals": [], "approval_decisions": [], "people": []},
+        "programme.json": {"projects": []},
+        "architecture.json": {"artifacts": [], "contracts": [], "board": [], "board_decisions": []},
+        "config.json": {"processes": [], "process_steps": [], "procedures": [], "prompts": [], "prompt_sections": []},
+        "msp.json": {"wbs_nodes": [], "demo_credits": [], "tranche_reviews": []},
+        "ops.json": {"incidents": []},
+        "register.json": {"projects": [], "unassigned": []},
         "artefacts.json": {"documents": [{"id": "doc-1", "title": "A plan"}],
                            "generated_at": STAMP,
                            "governed_assets": [{"id": "asset-1", "key": "adr-0001", "kind": "adr",
@@ -121,8 +136,14 @@ def pack(rows=40, rule=RULE):
     manifest = {"schema": "design-snapshot/v1", "generated_at": "2026-01-01T00:00:00Z", "files": []}
     if rule:
         manifest["publication_rule"] = rule
+    # The copy of the sections for the pages. It is always this one, so a text that a test adds to a
+    # file is found once.
+    sections = {name.removesuffix(".json"): content for name, content in files.items()}
+    files["snapshot.js"] = f"window.CONVEYOR_SNAPSHOT = {json.dumps(sections)};\n"
     files["manifest.json"] = manifest
-    return {"data": files, "docs": {"output-one.html": "<p>Page one</p>\n", "output-two.html": "<p>Page two</p>\n"}}
+    return {"data": files, "docs": {
+        "output-one.html": "<p>Page one</p>\n", "output-two.html": "<p>Page two</p>\n",
+        "outputs.js": 'window.CONVEYOR_OUTPUTS = {"outputs": []};\n'}}
 
 
 class Box:
@@ -134,9 +155,11 @@ class Box:
         sh("git", "init", "-q", "--bare", "-b", "main", str(self.origin))
         sh("git", "clone", "-q", str(self.origin), str(self.dir))
         self.git("config", "core.hooksPath", str(self.home / "no-hooks"))
-        for path in (CHECK, TEXT, PATTERNS, PUSH, "docs/design/scripts/publish-data.sh", ".githooks/pre-push", SEED):
+        for path in (CHECK, TEXT, PATTERNS, PUSH, "docs/design/scripts/publish-data.sh", ".githooks/pre-push", SEED,
+                     *READ_BACK):
             (self.dir / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / path, self.dir / path)
+        (self.dir / REVIEWED).write_text("# none\n")
         self.names = self.home / "names.txt"
         self.name_list(NAME)
         self.report = self.home / "report.txt"
@@ -198,10 +221,16 @@ class Box:
         return sh("python3", "-I", CHECK, "--new", new, *extra, "--private-report", str(self.report),
                   *args, cwd=self.dir, ok=False, env=env)
 
-    def push(self, content):
+    def push(self, content, read=True):
+        """Run the push step; with `read`, also as the person who read the numbers that it shows."""
         new = content if isinstance(content, str) else self.commit(content)
-        return sh("bash", PUSH, new, cwd=self.dir, ok=False,
-                  env={"PUBLIC_PACK_NAMES_FILE": str(self.names)})
+        env = {"PUBLIC_PACK_NAMES_FILE": str(self.names)}
+        code, out = sh("bash", PUSH, new, cwd=self.dir, ok=False, env=env)
+        shown = re.search(r"(?m)^  (Newly-Replaced: .*)$", out)
+        if not read or not shown:
+            return code, out
+        assert code == 1, "the push did not wait for somebody to read the numbers"
+        return sh("bash", PUSH, new, shown[1], cwd=self.dir, ok=False, env=env)
 
     def staged(self):
         return sh("git", "-C", str(self.origin), "rev-parse", "--verify", "--quiet", STAGED, ok=False)[1].strip()
@@ -214,7 +243,7 @@ def passed(result, *parts):
 
 
 def stopped(result, *parts):
-    assert result[0] == 1, f"it did not stop: {result[1]}"
+    assert result[0] == 1, f"it did not stop (exit {result[0]}): {result[1]}"
     assert "Traceback" not in result[1], result[1]
     for part in parts:
         assert part in result[1], f"{part!r} is not in: {result[1]}"
@@ -404,7 +433,10 @@ def direct_push(box):
     box.git("config", "core.hooksPath", str(box.dir / ".githooks"))
     bare = box.commit(pack())
     forged = box.commit(pack(), f"x\n\nPack-Check: v1 tree={'0' * 40} manifest=0 names=checked")
-    for commit in (bare, forged):
+    unread = box.commit(pack())
+    tree = box.git("rev-parse", unread + "^{tree}")
+    unread = box.commit(pack(), f"x\n\nPack-Check: v1 tree={tree} manifest=0 names=checked")
+    for commit in (bare, forged, unread):
         for branch in (STAGED, "refs/heads/some-lane"):
             code, out = sh("git", "push", "origin", f"{commit}:{branch}", cwd=box.dir, ok=False)
             assert code != 0 and PUSH in out, out
@@ -663,7 +695,9 @@ def merge_run(box):
 def script_file(content, **more):
     """The copy of the data in a script; it has the time of the bundle once, at the top."""
     half = dict(content["data"]["artefacts.json"])
-    script = {"schema": 1, "generated_at": half.pop("generated_at"), "artefacts": half, **more}
+    others = {name.removesuffix(".json"): value for name, value in pack()["data"].items()
+              if name not in ("artefacts.json", "manifest.json", "snapshot.js")}
+    script = {"schema": 1, "generated_at": half.pop("generated_at"), "artefacts": half, **others, **more}
     return "window.PACK = " + json.dumps(script) + ";\n"
 
 
