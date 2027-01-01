@@ -1624,8 +1624,11 @@ async fn bind_a_redirecting_tool(step: &CalledStep) -> [Arc<std::sync::atomic::A
 
 /// #4594 — an authored tool's client follows a redirect, so the status it ends with is not the
 /// answer to the write. Here the write was done, and the page it leads to is missing.
+///
+/// This checks the record, because the record decides when the call is in an earlier pass of the
+/// attempt. In the last pass the step is kept anyway: the output does not mark this call as failed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_step_is_not_rerun_after_an_authored_write_was_redirected_to_a_404() {
+async fn an_authored_write_that_was_redirected_is_recorded_as_possibly_done() {
     let _env = LAYA_ENV.lock().await;
     let step = CalledStep::blank_after("vendor_create", "tools.call", json!({})).await;
     let [posts, reads] = bind_a_redirecting_tool(&step).await;
@@ -1634,24 +1637,39 @@ async fn a_step_is_not_rerun_after_an_authored_write_was_redirected_to_a_404() {
 
     step.assert_delivered(&posts, "the write").await;
     step.assert_delivered(&reads, "the page it leads to").await;
-    step.assert_kept("redirected", "gave no answer").await;
-    let row: (String, Option<i32>, Option<String>) = sqlx::query_as(
-        "SELECT status, http_status, error_class FROM tool_call
-          WHERE tenant_id = $1 AND run_id = $2::uuid AND tool_key = 'vendor.create'",
+    let run = Uuid::parse_str(&step.run).expect("run id");
+    let step_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
     )
     .bind(step.seeded.tenant_id)
-    .bind(&step.run)
+    .bind(run)
     .fetch_one(&step.pg.super_pool)
     .await
-    .expect("the recorded call");
+    .expect("attempt 1");
+    let mut tx = begin_scoped(&step.pg.runtime, step.seeded.tenant)
+        .await
+        .expect("scope");
+    let calls = conveyor_store::actions::attempt_tool_calls(
+        &mut tx,
+        step.seeded.tenant,
+        run,
+        step_id,
+        &conveyor_store::process::process_step_idempotency_key(run, 1, 1),
+    )
+    .await
+    .expect("the attempt's calls");
+    assert!(attempt_wrote(&calls), "{calls:?}");
+    let recorded = calls
+        .iter()
+        .find(|call| call.name == "vendor.create")
+        .expect("the brokered call");
+    assert_eq!(recorded.http_status, Some(404));
     assert_eq!(
-        row,
-        (
-            "backend_error".to_owned(),
-            Some(404),
-            Some("destination_redirected".to_owned())
-        )
+        recorded.error_class.as_deref(),
+        Some("destination_redirected")
     );
+    step.assert_kept("redirected", "gave no answer").await;
 }
 
 /// #4594 — a detached action has no transaction that rolls back, so its timeout may have written.
