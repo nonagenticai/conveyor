@@ -104,7 +104,7 @@ impl Pool {
     /// The most this pool holds.
     const fn size(self) -> usize {
         match self {
-            // Two of the largest workbooks fit: each is claimed at about 250 MiB.
+            // Two of the largest workbooks fit.
             Self::General => 640 * MIB,
             Self::Spare => 32 * MIB,
             Self::Jobs => 128 * MIB,
@@ -127,10 +127,10 @@ impl Pool {
     /// The most that all bodies together reserve of it before they arrive; one holder reserves half
     /// of that. A body without a reservation is not refused for it, and claims as it arrives.
     ///
-    /// Of [`Pool::General`] that is 32 MiB, and 16 MiB for one tenant. With one tenant at its whole
-    /// share, the unknown callers at theirs and every reservation taken, 640 - 512 - 32 - 32 = 64
-    /// MiB are left, and the largest ordinary body takes 3 * 16 = 48 MiB. So reservations never
-    /// keep out another tenant's ordinary request; bodies that have arrived still can.
+    /// It is small enough that the largest ordinary body still fits in [`Pool::General`] beside one
+    /// tenant at its whole share, the unknown callers at theirs and every reservation. So
+    /// reservations never keep out another tenant's ordinary request; bodies that have arrived
+    /// still can.
     const fn ahead(self) -> usize {
         self.size() / 20
     }
@@ -1029,8 +1029,8 @@ mod tests {
         claim
     }
 
-    /// Whatever is declared, one tenant reserves 16 MiB and all together 32 MiB, and a body without
-    /// a reservation goes on.
+    /// Whatever is declared, one tenant and all together stay inside what may be reserved, and a
+    /// body without a reservation goes on.
     #[test]
     fn reservations_leave_the_others_their_room() {
         let memory = Arc::new(RequestMemory::default());

@@ -46,10 +46,9 @@ pub const MAX_VIDEO_UPLOAD_BYTES: usize = 256 * 1024 * 1024;
 /// media job writes keeps [`MAX_VIDEO_UPLOAD_BYTES`], because neither comes through this call.
 ///
 /// The default is calculated, not measured. A call holds its body up to three times, and the body
-/// is the file as base64 (4/3 of it) with a thousandth of the file and 2 MiB for the JSON around
-/// it. The memory of one tenant is 512 MiB, of which 1 MiB is for the parsed values. That leaves
-/// room for `(512 - 1 - 3 * 2) / (3 * (4/3 + 1/1000))`, which is 126 MiB in whole MiB. The default
-/// stays a little under it. An upload that stores a file piece by piece will not need this limit.
+/// is the file as base64 with some room for the JSON around it. Three times that, with the parsed
+/// values, has to fit in the memory of one tenant, and the default stays a little under what fits.
+/// An upload that stores a file piece by piece will not need this limit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CreateLimit {
     mib: usize,
