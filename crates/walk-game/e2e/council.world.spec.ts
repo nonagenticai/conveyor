@@ -282,6 +282,28 @@ async function councilFixture(
       json: { actions: manifest.map((name) => ({ name, idempotent: true })) },
     }),
   );
+  // The card screen reads its record with a plain GET (data/screens.json); the body is the
+  // route's `CardView` (crates/actions/src/board/views.rs). Unanswered, the read reaches the real
+  // server, whose 401 ends the session.
+  await page.route(`**/api/cards/${MEETING.card_id}`, (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    return route.fulfill({
+      json: {
+        card: {
+          id: MEETING.card_id,
+          board_id: "b1",
+          list_id: "l1",
+          name: MEETING.card_name,
+          card_type_code: "task",
+          version: 1,
+        },
+        labels: [],
+        comments: [],
+        task_lists: [],
+        custom_field_values: [],
+      },
+    });
+  });
   await page.route("**/api/actions/*/invocations", async (route) => {
     const request = route.request();
     const action = new URL(request.url()).pathname.split("/")[3];
@@ -460,6 +482,8 @@ test("the council shows the agenda, seats, decisions and minutes and distinguish
   await expect
     .poll(async () => (await snapshot(page)).texts["dest.title"])
     .toBe("Card");
+  // The record itself arrives, not only the screen's title.
+  await text(page, "dest.read.0.table.row.0.cell.0", MEETING.card_name);
   expect(callsFor(fixture.calls, "decisions.list").length).toBeGreaterThan(0);
 
   // Back on the meeting room, the chair holds both chair controls.
