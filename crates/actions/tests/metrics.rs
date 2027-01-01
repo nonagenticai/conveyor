@@ -2528,3 +2528,120 @@ async fn the_metrics_design_names_the_actions_and_tables_the_code_has() {
     .expect("read the tables");
     assert_eq!(designed_tables, built_tables, "designed, built tables");
 }
+
+/// Wait until a session of this test's own database waits for a lock, or `done` says that
+/// nothing will.
+async fn until_waiting(pg: &support::Pg, done: impl Fn() -> bool) {
+    for _ in 0..200 {
+        let waiting: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+              WHERE datname = current_database() AND wait_event_type = 'Lock')",
+        )
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the waiting sessions");
+        if waiting || done() {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    panic!("neither waiting nor done after ten seconds");
+}
+
+/// The tenant writes its first threshold while the default install runs. The install yields as a
+/// whole: the tenant keeps its own ladder, whether or not the defaults name the same level.
+// @verify=T11-RQ10.8
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_simultaneous_first_threshold_keeps_every_default_out() {
+    for level in ["C1", "C5"] {
+        let pg = support::Pg::fresh().await;
+        let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+        let mut first = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+            .await
+            .expect("scope");
+        conveyor_store::metrics::insert_threshold_tx(
+            &mut first,
+            seeded.tenant,
+            level,
+            &json!({"runs.total": 7.0}),
+            "the tenant's own",
+            None,
+        )
+        .await
+        .expect("the tenant's first threshold");
+
+        let (pool, tenant) = (pg.owner.clone(), seeded.tenant);
+        let install = tokio::spawn(async move {
+            let mut tx = conveyor_store::begin_scoped(&pool, tenant)
+                .await
+                .expect("scope");
+            let created = conveyor_store::seed_thresholds::seed_thresholds_tx(
+                &mut tx,
+                tenant,
+                &test_defaults(),
+            )
+            .await
+            .expect("install the defaults");
+            tx.commit().await.expect("commit");
+            created
+        });
+        until_waiting(&pg, || install.is_finished()).await;
+        first.commit().await.expect("commit the tenant's threshold");
+        assert_eq!(install.await.expect("the install"), 0, "{level}");
+
+        let stored: Vec<(String, i64)> = sqlx::query_as(
+            "SELECT level, version FROM metric_threshold WHERE tenant_id = $1 ORDER BY level",
+        )
+        .bind(seeded.tenant_id)
+        .fetch_all(&pg.super_pool)
+        .await
+        .expect("read the stored thresholds");
+        assert_eq!(stored, vec![(level.to_owned(), 1)], "only the tenant's own");
+    }
+}
+
+/// The other order: the install is first. The tenant's write was judged against a ladder that no
+/// longer exists, so it is refused as a conflict and the whole default stands; on the next try
+/// the evidence rule applies to the default.
+// @verify=T11-RQ10.9
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_first_threshold_during_the_install_does_not_change_the_defaults() {
+    let (pg, running, seeded) = fixture().await;
+    let mut install = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope");
+    let created = conveyor_store::seed_thresholds::seed_thresholds_tx(
+        &mut install,
+        seeded.tenant,
+        &test_defaults(),
+    )
+    .await
+    .expect("install the defaults");
+    assert_eq!(created, 2);
+
+    let own = json!({"level": "C1", "metrics": {"runs.total": 2}});
+    let ((status, refused), ()) = tokio::join!(
+        running.invoke("metrics.threshold_update", TOKEN, own, None, None, None),
+        async {
+            until_waiting(&pg, || false).await;
+            install.commit().await.expect("commit the defaults");
+        }
+    );
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "threshold_version_conflict", "{refused}");
+    assert_eq!(stored_thresholds(&pg, &seeded, "C0").await.len(), 1);
+    assert_eq!(
+        stored_thresholds(&pg, &seeded, "C1").await,
+        vec![(
+            1,
+            json!({"runs.total": 2.0, "approvals.approval_rate": 0.5})
+        )]
+    );
+    unmeasured(
+        &running,
+        "C1",
+        json!({"runs.total": 2}),
+        "approvals.approval_rate",
+    )
+    .await;
+}

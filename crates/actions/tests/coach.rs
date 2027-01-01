@@ -1722,6 +1722,80 @@ async fn a_systemic_class_opens_one_measured_kata() {
     );
 }
 
+/// A tenant policy can carry a noise band the coach copies into the kata it opens. An unusable
+/// one is refused there as it is at `kata.open`: the remedy rolls back and opens nothing.
+// @verify=T11-RQ09.10
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_coach_policy_with_an_unusable_noise_band_opens_no_kata() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let spine = support::kata::spine(&pg, &seeded).await;
+    let instrument = support::kata::instrument(&pg, &seeded, &[0.5], &[0.0], &[0.5], &[0.0]).await;
+    let policy = |band: Value| {
+        json!({
+            "systemic_classes": ["conveyor_defect"],
+            "kata": {
+                "instrument_kind": "eval",
+                "instrument_id": instrument.version_id,
+                "instrument_version": "eval@1",
+                "split": "test",
+                "split_sha256": "a".repeat(64),
+                "prediction": {"threshold": 0.05, "noise_band": band},
+                "base_ref": {"kind": "fixture", "version": 1},
+            },
+        })
+    };
+    sqlx::query(
+        "INSERT INTO decision_policy (tenant_id, kind, threshold, fail_policy, action, meta)
+         VALUES ($1, 'coach.window', 0.5, 'open', 'block', $2)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(policy(json!("0.1")))
+    .execute(&pg.super_pool)
+    .await
+    .expect("the coach policy");
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_bound_card(
+        &running,
+        &board,
+        &active,
+        "feature",
+        "systemic",
+        spine.binding_id,
+    )
+    .await;
+    let run = fail_run(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    err_card(&pg, &seeded, &run).await;
+    let (interruption, _, _, _, _) = interruption_row(&pg, &seeded, &card).await;
+    let (status, body) = triage(&running, interruption, "conveyor_defect", 0.9).await;
+    assert_eq!(status, 200, "{body}");
+
+    let (status, refused) = remedy(&running, interruption, None).await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["errors"][0]["field"], "prediction.noise_band",
+        "{refused}"
+    );
+    let katas: i64 = sqlx::query_scalar("SELECT count(*) FROM kata WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the kata count");
+    assert_eq!(katas, 0);
+
+    sqlx::query(
+        "UPDATE decision_policy SET meta = $2 WHERE tenant_id = $1 AND kind = 'coach.window'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(policy(json!(0.1)))
+    .execute(&pg.super_pool)
+    .await
+    .expect("the corrected policy");
+    let (status, body) = remedy(&running, interruption, None).await;
+    assert_eq!(status, 201, "{body}");
+    assert!(output(&body)["kata_id"].is_string(), "{body}");
+}
+
 // ── P4.2 — a transient class opens none ─────────────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
