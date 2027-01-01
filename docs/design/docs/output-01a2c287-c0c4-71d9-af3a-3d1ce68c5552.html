@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Design — M5A Content creation · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="eec5fa35fb5939c967cc1013fba81f04aa09505248da89154e8235ca12345c98" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c287-d993-7363-9dd9-e3d113c6a233" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>eec5fa35fb5939c967cc1013fba81f04aa09505248da89154e8235ca12345c98</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c287-d993-7363-9dd9-e3d113c6a233</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Architecture design — M5A Content creation</h1>
+<h2>Context and boundary</h2>
+<ul>
+<li>Boundary: owns AS-34, BS-12; supports AS-37, R-A04</li>
+<li>Tranche 2, ADM phase a, plateau not recorded.</li>
+<li>Description: Delivery project (plan: docs/plans/merqi/M0/briefs/M5A-content-creation.md).</li>
+</ul>
+<h2>Aggregates, tables and actions</h2>
+<ul>
+<li>artefact <code>01a2c252-93e6-7317-bad7-defd90211692</code> 'M5A — driver goal objective' (catalog): 6 entry/entries</li>
+<li>artefact <code>01a2c252-a9c1-7f26-85a9-78ac66c1199b</code> 'M5A — requirements catalog' (catalog): 26 entry/entries</li>
+<li>artefact <code>01a2c252-c1bc-70eb-8ca1-8c80359902b6</code> 'M5A — solution concept' (diagram): 8 entry/entries</li>
+<li>artefact <code>01a2c252-d286-7d8f-968c-e32cf09f8a68</code> 'M5A — stakeholder map' (matrix): 5 entry/entries</li>
+</ul>
+<h2>Decisions</h2>
+<p>the record names no recorded competing option for this project; the decision is the delivered scope and its gates</p>
+<h2>Acceptance</h2>
+<p>The declared gate: text, stills and audio content is authored through governed produce actions with review gates. <code>acceptance/programme/M5A.toml</code> binds 18 check(s): <code>M5A-project</code>, <code>M5A-brief</code>, <code>M5A.1</code>, <code>M5A.2</code>, <code>M5A.3</code>, <code>M5A.4</code>, <code>M5A.5</code>, <code>M5A-MVDOC2</code>, <code>M5A-baseline</code>, <code>M5A-contract</code>, <code>M5A-review</code>, <code>M5A-waivers</code>, <code>M5A-pi-cadence</code>, <code>M5A-wsjf</code>, <code>M5A-demo-credits</code>, <code>M5A-product</code>, <code>M5A-artefact-standard</code>, <code>M5A-rework</code>. Committed receipt <code>docs/evidence/rework/M5A.json</code>: verdict <code>red</code> (4 pass, 17 fail).</p>
+<h2>Architecture artefacts</h2>
+<ul>
+<li><code>01a2c252-93e6-7317-bad7-defd90211692</code> 'M5A — driver goal objective' (kind catalog, phase a, plateau psa, status approved)</li>
+<li><code>01a2c252-a9c1-7f26-85a9-78ac66c1199b</code> 'M5A — requirements catalog' (kind catalog, phase a, plateau psa, status approved)</li>
+<li><code>01a2c252-c1bc-70eb-8ca1-8c80359902b6</code> 'M5A — solution concept' (kind diagram, phase a, plateau psa, status approved)</li>
+<li><code>01a2c252-d286-7d8f-968c-e32cf09f8a68</code> 'M5A — stakeholder map' (kind matrix, phase a, plateau psa, status approved)</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Content creation · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

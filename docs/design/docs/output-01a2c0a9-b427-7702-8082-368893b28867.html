@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-PRELIM — Project Brief · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="3978f40bf820acec0631f39c373960b7534db4fcd93706324246fc740d42c883" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0ae-0ced-7050-86a9-0f96d1457ff4" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>3978f40bf820acec0631f39c373960b7534db4fcd93706324246fc740d42c883</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0ae-0ced-7050-86a9-0f96d1457ff4</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>ARCH-PRELIM — Preliminary foundations, governance &amp; harness: project brief</h1>
+<p>Live project <code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code> — key <code>ARCH-PRELIM</code>, status <code>active</code>, version 4,
+tranche 0, track <code>architecture</code>, ADM phase <code>preliminary</code>, plateau <code>psa</code>, <code>measured_status: proposed</code>.
+Programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>; portfolio <code>01a2377d-6a8b-7035-a6e1-2ffd1524c337</code>;
+owner <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>; repo <code>https://github.com/nonagenticai/conveyor</code>.</p>
+<h2>Outcome</h2>
+<p>The architecture capability's Preliminary foundations are complete and evidenced: a chartered
+Design Board and published governance procedures, an enforced contract chain and waiver/PDCA
+cycle, a hardened maturity/skills surface, published RCDA procedures with an architecture runway
+backlog, harness skills and runtime agent wiring, mandatory artefact metadata enforcement, and
+closed ADM phase coverage gaps. The project delivers the Enterprise architecture design (ADM)
+capability C-02 under requirement RQ-02.</p>
+<h2>Boundary</h2>
+<p><strong>In:</strong> capability-level delivery of C-02; the 18 declared outputs
+(<code>docs/plans/ARCH-PRELIM/artifact-register.md</code>); the mandatory artefacts <code>principles_catalog</code>,
+<code>principle_derivation</code>, <code>principle_realization</code>; the six live WBS work packages P1.M1.1–P1.M1.4
+and P1.M2.1–P1.M2.2, all accepted on 2026-12-29 at the PR #4338 merge commit
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>.</p>
+<p><strong>Out:</strong> the project owns no application-service, component, interface or data subject
+(<code>boundary</code> in the draft statement_of_architecture_work <code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code>
+body). It must not fork the governance baseline, the model-artefact manifest or the acceptance
+harness.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li><code>docs/plans/architecture/preliminary/governance-baseline.md</code> (v2, adopted 2026-12-19, P-BA-06) —
+Design Board charter, contract chain, waiver/PDCA.</li>
+<li><code>docs/plans/procedures/architecture-and-pm-procedures.md</code> (v2, draft) — PR-ARCH-01…PR-ARCH-14.</li>
+<li><code>docs/plans/architecture/preliminary/rcda-practice.md</code> (v1, adopted 2026-12-19, P-BA-07).</li>
+<li><code>docs/architecture/arch-prelim/manifest.json</code> (<code>model-artefacts/v1</code>, order 61; 3 models, 6
+artefacts).</li>
+<li><code>acceptance/programme/ARCH-PRELIM.toml</code> and <code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code>
+— the manifest and the offline harness.</li>
+<li>The 20 approved <code>architecture_artifact</code> rows (phases preliminary 2, a 4, d 7, e 4, g 1, h 2),
+listed in <code>docs/plans/ARCH-PRELIM/artifact-register.md</code> §2.</li>
+</ul>
+<h2>Inception units</h2>
+<p>The analysis and architecture claims the project starts with:</p>
+<ul>
+<li><code>docs/plans/ARCH-PRELIM/inception-analysis.md</code> — the business outcome and the measured current
+state.</li>
+<li><code>docs/plans/ARCH-PRELIM/architecture-analysis.md</code> and <code>architecture-design.md</code> — capability,
+requirement and the design decisions recorded in the live contracts.</li>
+<li><code>docs/plans/ARCH-PRELIM/statement-of-architecture-work.md</code> — the live phase-A SoAW
+<code>01a2ab51-01d4-7076-9b2f-655f40470ccb</code> (v2, approved 2026-12-25).</li>
+<li><code>docs/plans/ARCH-PRELIM/artifact-register.md</code> — the 20 approved artefacts and the 5 contract rows.</li>
+<li><code>docs/plans/ARCH-PRELIM/delivery-contract.md</code> — the live delivery contract
+<code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code> (v2, approved 2026-12-26).</li>
+</ul>
+<h2>Dependencies</h2>
+<table><thead><tr><th>Relation</th><th>Item</th><th>Note</th></tr></thead><tbody>
+<tr><td>delivers</td><td>C-02 Enterprise architecture design (ADM), RQ-02</td><td>A3 plan entry; draft contract <code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code> body</td></tr>
+<tr><td>blocked-by</td><td>tranche 0 placement — owner decision OD-27 (2026-12-27)</td><td>the five ARCH-* projects are in tranche 0</td></tr>
+<tr><td>blocked-by</td><td>approved scope baseline <code>01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd</code> (approved 2026-12-28)</td><td>freezes the 17 live WBS nodes (<code>snapshot.frozen: true</code>)</td></tr>
+<tr><td>acceptance-blocked-by</td><td>tranche 0 authorisation — tranche <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code>, state <code>authorised</code> (version 6, 2026-12-29T06:45:07Z, approval <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>)</td><td>the closure gate requires tranche 0 authorised; met</td></tr>
+<tr><td>blocks</td><td>the ADM phase gates that read typed model-backed artefacts and the mandatory approved artefacts</td><td>the manifest gate sentence</td></tr>
+<tr><td>related</td><td>governance baseline (P-BA-06), RCDA practice (P-BA-07), delivery contract <code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code>, Phase-G review <code>01a2bbb7-8237-7d5c-8594-82248cb1e536</code> (level <code>consistent</code>)</td><td>live record</td></tr>
+</tbody></table>
+<h2>Acceptance</h2>
+<p>Manifest <code>acceptance/programme/ARCH-PRELIM.toml</code> (<code>evidence_class = "behavioural"</code>): four scenarios,
+each run by <code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh &lt;id&gt;</code>.</p>
+<table><thead><tr><th>Scenario</th><th>What it proves</th><th>Harness</th></tr></thead><tbody>
+<tr><td><code>ARCHPRELIM.1</code></td><td>typed ADM artefacts are model-backed and verified from committed source and tests</td><td><code>arch_model_artefacts.sh CU3.1</code></td></tr>
+<tr><td><code>ARCHPRELIM.2</code></td><td>the ADM phase gate requires the mandatory approved artefacts before a phase advances</td><td><code>t9_adm_phase_gate.sh ADMP1.1</code></td></tr>
+<tr><td><code>ARCHPRELIM.3</code></td><td>a model-bound stale mandatory artefact is reported not-evidenced</td><td><code>arch_phase_model_stale.sh PGST.1</code></td></tr>
+<tr><td><code>ARCHPRELIM.4</code></td><td>the governance baseline: Design Board charter, PR-ARCH procedures and waiver review calendar</td><td><code>governance_followup.sh GOVP.1</code></td></tr>
+</tbody></table>
+<p>The receipt <code>docs/evidence/rework/ARCH-PRELIM/scenario-runs.json</code> records all four scenarios
+passed, exit 0; its <code>snapshot.git_sha</code> and <code>source_sha</code> are the receipt's own fields. The manifest
+also declares twelve gate checks (<code>ARCH-PRELIM-project</code>, <code>-baseline</code>, <code>-contract</code>, <code>-review</code>,
+<code>-waivers</code>, <code>-pi-cadence</code>, <code>-wsjf</code>, <code>-demo-credits</code>, <code>-product</code>, <code>-artefact-standard</code>, <code>-rework</code>,
+<code>-scope-coverage</code>). The 2026-12-29 closure acts record the completed live state at the PR #4338
+merge commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>: the four register rows (<code>ARCH-PRELIM-R1</code>,
+<code>-I1</code>, <code>-A1</code>, <code>-D1</code>), the approved change <code>01a2c08e-5055-7fdd-8f73-eb5eb350ed6a</code> (approval
+<code>01a2c08e-5147-710c-8417-add9e7074ba2</code>) citing the scope baseline
+<code>01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd</code>, WSJF inputs on all 17 WBS nodes, the six work packages
+accepted with <code>work_package_acceptance/v1</code> evidence, the deliverable
+<code>01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9</code> created and accepted with <code>deliverable_acceptance/v1</code>
+evidence, and the demo credit on cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code>.</p>
+<h2>Capabilities</h2>
+<ul>
+<li>Capability C-02 Enterprise architecture design (ADM); requirement RQ-02 (A3 plan entry).</li>
+<li>Owning positions (approved phase-A SoAW <code>01a2ab51-01d4-7076-9b2f-655f40470ccb</code>,
+<code>responsibilities</code>): programme owner / sponsoring group / SRO (SH-01); Architecture Board
+(SH-03); programme architect (SH-04); BCM (SH-02).</li>
+<li>No benefit row is recorded: <code>benefits</code> is empty in the A3 plan entry and in the contract bodies.</li>
+</ul>
+<h2>Plan</h2>
+<ul>
+<li>Plan of record: <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code> (live <code>meta.plan</code>).</li>
+<li>A3 plan entry: <code>docs/plans/architecture/a3-remediation-plan.json</code> — disposition <code>re-baselined</code>,
+tranche 17 → 0, <code>meta.tranche: 0</code>; work packages <code>7198601b-2eda-5630-ad9d-634b193e073e</code>
+(anchor #3871) and <code>cfdd6ef2-6ddf-57d0-8a4f-beb5d610b7ff</code> (anchor #3872); deliverable
+<code>c3c6071f-3f90-567e-9303-8a8883898d5c</code>.</li>
+<li>Owner decision OD-27 (2026-12-27) confirms the five ARCH-* projects in tranche 0
+(<code>docs/plans/architecture/owner-decisions-2026-12-27.md</code>).</li>
+<li>Pack: <code>docs/plans/ARCH-PRELIM/</code>. Delivery PR: #4338 (merge commit
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>).</li>
+<li>The A4 owner acceptance (<code>docs/plans/architecture/a4-owner-decision-request-2026-12-26.md</code>
+front-matter) remains unsigned.</li>
+<li>Anchors: #3871, #3872. The six live WBS work packages P1.M1.1–P1.M1.4, P1.M2.1–P1.M2.2 are
+accepted at the PR #4338 merge commit, and tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> is
+<code>authorised</code> (version 6, 2026-12-29T06:45:07Z, approval <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>).
+The closure gate approval and <code>projects.close</code> follow this publication.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRELIM — Preliminary foundations, governance &amp; harness · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

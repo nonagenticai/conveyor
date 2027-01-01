@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PROMPT-PARTS — Definition of done · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="2" data-provenance-hash="29a935ec05aa600918779fe19a3092bc076839730b0b5199b045b464c2123aa5" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c591-98d7-71df-a45a-b136e8b0350e" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>29a935ec05aa600918779fe19a3092bc076839730b0b5199b045b464c2123aa5</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c591-98d7-71df-a45a-b136e8b0350e</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Definition of done — PROMPT-PARTS</h1>
+<h2>Acceptance criteria</h2>
+<p>PMP.1 to PMP.8 pass in real runs at the closure-lane merge SHA, and every baseline requirement has a scenario that tests it.</p>
+<h2>Evidence at completion</h2>
+<p>So far: PMP.1 to PMP.7 passed in ci run 51653530027 and PMP.8 in web run 51653530109, both at the delivery merge <code>3bb488be6e45b0d3a29df97c765167a94df27a4e</code>. The PMP.8 tests use fixed server answers, so they prove the recipe screen and not the server behind it.</p>
+<h2>Repo gate</h2>
+<p>The branch for issue #4240, not merged yet, carries the manifest, the scenario checker and the CI evidence pin.</p>
+<h2>Merge and closure</h2>
+<p>Not reached. As of 2026-12-30:</p>
+<ul>
+<li>The scenarios have not yet run at the closure-lane merge SHA. PMP.8 needs a dispatched <code>web</code> run there.</li>
+<li>No work package and no deliverable is accepted.</li>
+<li>No scenario covers RQ-01 or RQ-11, so the scope check stays red.</li>
+<li>No work package is fully proven for its own subject. 54bb221f has two tests for its contract half, and both passed at the delivery merge. 990f74ee has none. New tests on the branch for issue #4240 have not run in CI.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Prompt parts preparation and improvement loop · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

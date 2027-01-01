@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — Website review and redesign · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="dfffa5d6e2bf8dfee46a3fed5f299db991dd77203efa9b03c206d6f997e573c9" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-d20c-7844-9bc8-cb11d9fb7c35" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>dfffa5d6e2bf8dfee46a3fed5f299db991dd77203efa9b03c206d6f997e573c9</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-d20c-7844-9bc8-cb11d9fb7c35</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Acceptance criteria — M5C Website review and redesign</h1>
+<h2>Scenarios</h2>
+<p>The declared gate: a review report and a redesign specification/mockup are produced as documents; nothing is deployed (D82)</p>
+<ul>
+<li><code>M5C-project</code> (P0): M5C's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green.</li>
+<li><code>M5C-brief</code> (P0): docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md carries its Gherkin acceptance scenarios and Verify lines.</li>
+<li><code>M5C.1</code> (P0): a website review runs and stores its report: docs/plans/merqi/M5C/acceptance/review-report.md.</li>
+<li><code>M5C.2</code> (P0): a redesign specification is produced as a document: docs/plans/merqi/M5C/acceptance/redesign-spec.md.</li>
+<li><code>M5C.3</code> (P0): the CRO and SEO analyses carry their evidence: docs/plans/merqi/M5C/acceptance/cro-seo.md.</li>
+<li><code>M5C.4</code> (P0): the website procedures are database-resident and document-only: docs/plans/merqi/M5C/procedure-conversion.md.</li>
+<li><code>M5C-MVDOC2</code> (P0): merqi #3346: the M5A.3-.5, M5B and M5C verify documents exist, are grounded and mark live clauses live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2.</li>
+<li><code>M5C-baseline</code> (P0): the scope baseline is approved; the close gate reads the approved row.</li>
+<li><code>M5C-contract</code> (P0): a live board-approved delivery contract exists.</li>
+<li><code>M5C-review</code> (P0): the Phase-G review cites a published standing delegation.</li>
+<li><code>M5C-waivers</code> (P0): no active waiver is expired or owned by its reviewer.</li>
+<li><code>M5C-pi-cadence</code> (P0): the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><code>M5C-wsjf</code> (P0): every WBS deliverable of the project carries the four typed WSJF inputs.</li>
+<li><code>M5C-demo-credits</code> (P0): every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><code>M5C-product</code> (P0): no open P0 product finding remains for the project.</li>
+<li><code>M5C-artefact-standard</code> (P1): every mandatory standard artefact this project owns is evidenced.</li>
+<li><code>M5C-rework</code> (P0): no unresolved P0/P1 rework package remains for the project.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project M5C</code> (manifest <code>acceptance/programme/M5C.toml</code>, gate_checks: M5C-project, M5C-brief, M5C.1, M5C.2, M5C.3, M5C.4, M5C-baseline, M5C-contract, M5C-review, M5C-waivers, M5C-pi-cadence, M5C-wsjf, M5C-demo-credits, M5C-product, M5C-artefact-standard, M5C-rework).</li>
+<li><code>M5C-brief</code>: docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md carries its Gherkin acceptance scenarios and Verify lines</li>
+<li><code>M5C.1</code>: a website review runs and stores its report: docs/plans/merqi/M5C/acceptance/review-report.md</li>
+<li><code>M5C.2</code>: a redesign specification is produced as a document: docs/plans/merqi/M5C/acceptance/redesign-spec.md</li>
+<li><code>M5C.3</code>: the CRO and SEO analyses carry their evidence: docs/plans/merqi/M5C/acceptance/cro-seo.md</li>
+<li><code>M5C.4</code>: the website procedures are database-resident and document-only: docs/plans/merqi/M5C/procedure-conversion.md</li>
+<li><code>M5C-MVDOC2</code>: merqi #3346: the M5A.3-.5, M5B and M5C verify documents exist, are grounded and mark live clauses live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2</li>
+</ul>
+<h2>Results</h2>
+<ul>
+<li>Receipt <code>docs/evidence/rework/M5C.json</code>: verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:49:57.127536+00:00): 4 pass, 17 fail.</li>
+<li>fail: M5C-baseline (P0): no project baseline</li>
+<li>fail: M5C-contract (P0): no live board-approved delivery contract</li>
+<li>fail: M5C-review (P0): no Phase-G compliance review for the project's live contract</li>
+<li>fail: M5C-wsjf (P0): WBS nodes without WSJF inputs: 01a2b633-5b60-7135-b2ae-0fd86abe13f2: every value input is zero, 01a27f48-50cf-7ca3-ab78-50bad66ceec5: every value input is zero, 01a2b633-5b79-725c-b5cd-5516789d4987: every value input is zero, 01a2b633-5b92-7286-919d-41af25666684: every value input is zero, 01a2b633-5bac-7772-83be-400bffc7bcab: every value input is zero, 01a2b633-5bc6-7c18-87ef-d857e5f8715f: every value input is zero, 01a2b633-5be0-76b7-abcd-a42930530a80: every value input is zero, 01a2b633-5bfa-71ed-9b2a-9e70522e9b90: every value input is zero, 01a2b633-5c14-724e-9e87-e85b9ece2ed6: every value input is zero, 01a2b633-5c2d-7d5a-90c1-11ddd85de20e: every value input is zero</li>
+<li>fail: M5C-demo-credits (P0): no accepted deliverable to demo</li>
+<li>fail: M5C-product (P0): 2 open P0 package(s): std-pmp-change-control-m5c:M5C, std-pmp-project-baseline-m5c:M5C</li>
+<li>fail: M5C-artefact-standard (P1): 16 mandatory artefact package(s) open: std-pmp-change-control-m5c:M5C, std-pmp-project-baseline-m5c:M5C, project_in_unauthorised_tranche:M5C, unpublished_declared_output:M5C, std-pmp-closure-review-m5c:M5C, std-pmp-project-registers-m5c:M5C, std-safe-epic-m5c:M5C, mandatory_artefacts:M5C, +8 more</li>
+<li>fail: M5C-rework (P0): 9 unresolved P0/P1 package(s): std-pmp-change-control-m5c:M5C (P0), std-pmp-project-baseline-m5c:M5C (P0), project_in_unauthorised_tranche:M5C (P1), unpublished_declared_output:M5C (P1), std-pmp-closure-review-m5c:M5C (P1), std-pmp-project-registers-m5c:M5C (P1), std-safe-epic-m5c:M5C (P1), mandatory_artefacts:M5C (P1), +1 more</li>
+<li>fail: paperwork (P0): gate check(s) M5C-brief, M5C.1, M5C.2, M5C.3, M5C.4 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = "document" for a document-only deliverable or replace them with behavioural evidence</li>
+<li>fail: M5C-brief (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>fail: M5C.1 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>fail: M5C.2 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>... and 5 further failure(s).</li>
+</ul>
+<h2>Status</h2>
+<p>not met — the recorded receipt verdict is <code>red</code> (17 failing check(s)).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Website review and redesign · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

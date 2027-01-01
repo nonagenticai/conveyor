@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Phase-G Compliance Review — T16 SOP, RDF/OWL and process-document ingestion (Phase G) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="compliance-review" data-provenance-version="1" data-provenance-hash="4800fffbc939fe02e2f47a0a7b323a95626dbf246068ed55ee80121ccd19ca8f" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c2a6-f8ad-7d29-9397-83913aac3c30" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>compliance-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>4800fffbc939fe02e2f47a0a7b323a95626dbf246068ed55ee80121ccd19ca8f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c2a6-f8ad-7d29-9397-83913aac3c30</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Phase-G Compliance Review — T16 SOP, RDF/OWL and process-document ingestion (Phase G)</h1>
+<h2>Relationship</h2>
+<p><code>consistent</code>. The live delivery contract <code>01a27fd3-003b-7c66-a707-6c896cc1abf8</code> carries the Phase-G review <code>01a27fd3-7b99-7932-9724-6093c5147f59</code> (reviewed 2026-12-16, level <code>consistent</code>). The contract supersedes <code>01a23ac6-8abf-7f32-a30c-f43bbeed3f99</code>, whose review was <code>01a23ac6-9dfe-7ba6-a0d1-0869ebe513c3</code> (<code>consistent</code>).</p>
+<h2>Findings</h2>
+<ul>
+<li><strong>mandatory_artefacts</strong> — The seven Phase A–D mandatory artefacts are produced and approved: stakeholder_map 01a223ff-0582-7054-9a86-a15c5e834fe0, driver_goal_objective 01a223ff-228c-799d-a244-547c1ec1b8b8, requirements_catalog 01a223ff-4021-71d1-8234-841e05b852e4, solution_concept 01a23b93-2567-76b2-9679-6582021a7b4c, business_capability_map 01a23b94-3835-7fc4-8233-44ea352bf8ea, data_entity_catalog 01a223ff-996d-78d6-88c9-c565ac9d45e6 and technology_standards 01a223ff-b778-781a-8743-1b4c893932d3. The finding is closed.</li>
+<li><strong>gate-clauses</strong> — The T16 gate clauses pass: 25 tests, 25 passed, 0 skipped at lane head 46fc49e2 (acceptance evidence 01a20a8d-73fb-74f6-849a-d0fb1a535179) covering SOP, OWL and BPMN ingest, the human publication gate, re-ingest versioning and bound execution.</li>
+<li><strong>sop-gate-receipt</strong> — docs/evidence/rework/T16-sop-gate.json is green (16 tests passed, exit 0, commit 969dd5f8629245505465590ad090740436864729, 2026-12-23T20:41:22Z); scripts/check-t16-sop-gate.py --self-test exits 0 (5 clauses and 16 tests mapped and bound); docs/evidence/rework/T16.json is green (17 checks, 0 failures).</li>
+<li><strong>decider-resolution</strong> — The 2026-11-28 lane work at commit 05450e279 resolved the review decider by SPEC §5.4/§5.6 (a tenant approval_policy row naming the decider kind, or a published P0-owned category='decision' delegation), recorded on the asset's meta.review; the supplier cannot review their own source.</li>
+<li><strong>strata-boundary</strong> — Conveyor holds no RDF store, reasoner or parser (D53); knowledge_pack_ref names a strata job, and the gate accepts end-to-end ingest, not reasoning correctness (risk T16-R2).</li>
+<li><strong>retrospective-provenance</strong> — The review is recorded retrospectively under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b; the live review 01a27fd3-7b99-7932-9724-6093c5147f59 (level consistent) re-recorded the earlier review 01a23ac6-9dfe-7ba6-a0d1-0869ebe513c3 on the re-issued live contract 01a27fd3-003b-7c66-a707-6c896cc1abf8.</li>
+<li><strong>phase-e-g-artefacts</strong> — The adopted ADM profile 01a2b171-d8af-7965-a4a1-f84aa26de4c2 requires gap_analysis, candidate_solutions, project_context_diagram and benefits_diagram (phase e), implementation_migration_plan (phase f) and compliance_review (phase g); these artefacts are authored and approved with this closure.</li>
+<li><strong>waivers</strong> — No waiver is recorded for T16: the tenant's architecture.waivers set is empty for this project. No clause of the governing contract has been waived and no deviation has been accepted by waiver.</li>
+</ul>
+<h2>Waivers</h2>
+<p>No waiver is recorded for T16: the tenant's architecture.waivers set is empty for this project. No clause of the governing contract has been waived and no deviation has been accepted by waiver; each finding stands as recorded and the review level rests on the evidence and delegation the findings name.</p>
+<h2>Decision</h2>
+<p><code>consistent</code>, recorded on the review row <code>01a27fd3-7b99-7932-9724-6093c5147f59</code> (reviewed 2026-12-16). No waiver was needed to reach the level and no deviation was accepted in place of a clause. The delivery meets its acceptance on the measured evidence: 25/25 tests at lane head 46fc49e2, the T16 SOP gate receipt docs/evidence/rework/T16-sop-gate.json (16 tests, exit 0), and the closure review <code>01a2a75f-f0a0-7419-9e11-5d1f7edb3817</code> records no open items.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SOP, RDF/OWL and process-document ingestion · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
