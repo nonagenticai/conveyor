@@ -149,6 +149,56 @@ surface = "code"
 description = "a usage read is tenant-scoped (crates/store/tests/metrics_.rs)"
 command = "bash scripts/ci/tests/t11_svc_proof.sh svc-20.4"
 
+# ── the requirement scenarios: each requirement names the tagged test that proves it ────────
+
+[[scenario]]
+id = "con-05"
+surface = "code"
+description = "tenant provisioning stays with the estate automation (crates/api/tests/platform_provisioning.rs::super_admin_only_and_the_create_sequence_writes_the_local_rows)"
+command = "bash scripts/ci/tests/t11_svc_proof.sh con-05"
+
+[[scenario]]
+id = "con-06"
+surface = "code"
+description = "the SAFe large-solution level stays excluded (crates/actions/tests/framework_targets.rs::the_large_solution_level_stays_excluded)"
+command = "bash scripts/ci/tests/t11_svc_proof.sh con-06"
+
+[[scenario]]
+id = "con-07"
+surface = "code"
+description = "billing is read through its own service and holds no shared database link (crates/actions/tests/metrics.rs::reconciliation_reads_billing_through_its_service_and_holds_no_database_link)"
+command = "bash scripts/ci/tests/t11_svc_proof.sh con-07"
+
+[[scenario]]
+id = "rq-03"
+surface = "code"
+description = "a benefit without any one of the six field groups is refused (crates/actions/tests/benefit_lifecycle.rs::a_benefit_profile_without_any_one_of_the_six_field_groups_is_refused)"
+command = "bash scripts/ci/tests/t11_svc_proof.sh rq-03"
+
+[[scenario]]
+id = "rq-09"
+surface = "code"
+description = "a case edited and restored while a run is going measures nothing (crates/actions/tests/c1.rs::a_case_edited_and_restored_during_a_run_measures_nothing)"
+command = "bash scripts/ci/tests/t11_svc_proof.sh rq-09"
+
+[[scenario]]
+id = "rq-10"
+surface = "code"
+description = "a C0–C5 level moves only when the evidence crosses the recorded threshold (crates/actions/tests/metrics.rs::a_level_moves_only_when_the_evidence_crosses_the_recorded_threshold)"
+command = "bash scripts/ci/tests/t11_svc_proof.sh rq-10"
+
+[[scenario]]
+id = "rq-13"
+surface = "code"
+description = "a campaign model's cost rolls up to its project and programme and nowhere else (crates/actions/tests/campaign_join.rs::campaign_model_cost_rolls_up_to_its_project_and_programme_and_nowhere_else)"
+command = "bash scripts/ci/tests/t11_svc_proof.sh rq-13"
+
+[[scenario]]
+id = "rq-14"
+surface = "code"
+description = "every tenant table forces row-level security or is listed as platform data (crates/store/tests/rls_domain.rs::every_table_forces_tenant_row_level_security_or_is_listed_as_platform_data)"
+command = "bash scripts/ci/tests/t11_svc_proof.sh rq-14"
+
 # ── the scope map: T11's requirements, declared outputs and benefits ────────────────────────
 
 [[scope]]
@@ -159,47 +209,50 @@ scenarios = ["svc-20.1", "svc-20.2", "svc-20.3", "svc-20.4"]
 [[scope]]
 kind = "requirement"
 id = "CON-05"
-scenarios = ["svc-20.1", "svc-20.2", "svc-20.3", "svc-20.4"]
+scenarios = ["con-05"]
 
 [[scope]]
 kind = "requirement"
 id = "CON-06"
-scenarios = ["svc-20.1", "svc-20.2", "svc-20.3", "svc-20.4"]
+scenarios = ["con-06"]
 
 [[scope]]
 kind = "requirement"
 id = "CON-07"
-scenarios = ["svc-20.1", "svc-20.2", "svc-20.3", "svc-20.4"]
+scenarios = ["con-07"]
 
 [[scope]]
 kind = "requirement"
 id = "RQ-03"
-scenarios = ["svc-20.1", "svc-20.2", "svc-20.3", "svc-20.4"]
+scenarios = ["rq-03"]
 
+# RQ-08 (every model call ledgered and budgeted) has no proving test yet: recording usage for
+# the `laya` judge is not built (see #4065), so it maps to no scenario rather than an unrelated
+# one.
 [[scope]]
 kind = "requirement"
 id = "RQ-08"
-scenarios = ["svc-20.1", "svc-20.2", "svc-20.3", "svc-20.4"]
+scenarios = []
 
 [[scope]]
 kind = "requirement"
 id = "RQ-09"
-scenarios = ["svc-20.1", "svc-20.2", "svc-20.3", "svc-20.4"]
+scenarios = ["rq-09"]
 
 [[scope]]
 kind = "requirement"
 id = "RQ-10"
-scenarios = ["svc-20.1", "svc-20.2", "svc-20.3", "svc-20.4"]
+scenarios = ["rq-10"]
 
 [[scope]]
 kind = "requirement"
 id = "RQ-13"
-scenarios = ["svc-20.1", "svc-20.2", "svc-20.3", "svc-20.4"]
+scenarios = ["rq-13"]
 
 [[scope]]
 kind = "requirement"
 id = "RQ-14"
-scenarios = ["svc-20.1", "svc-20.2", "svc-20.3", "svc-20.4"]
+scenarios = ["rq-14"]
 
 [[check]]
 id = "T11-scenario-svc-20.1"
@@ -228,3 +281,59 @@ kind = "command"
 severity = "P0"
 description = "the svc-20.4 scenario harness passes: a usage read is tenant-scoped (crates/store/tests/metrics_.rs)"
 command = "bash scripts/ci/tests/t11_svc_proof.sh svc-20.4"
+
+[[check]]
+id = "T11-scenario-con-05"
+kind = "command"
+severity = "P0"
+description = "the con-05 scenario harness passes: tenant provisioning stays with the estate automation (crates/api/tests/platform_provisioning.rs::super_admin_only_and_the_create_sequence_writes_the_local_rows)"
+command = "bash scripts/ci/tests/t11_svc_proof.sh con-05"
+
+[[check]]
+id = "T11-scenario-con-06"
+kind = "command"
+severity = "P0"
+description = "the con-06 scenario harness passes: the SAFe large-solution level stays excluded (crates/actions/tests/framework_targets.rs::the_large_solution_level_stays_excluded)"
+command = "bash scripts/ci/tests/t11_svc_proof.sh con-06"
+
+[[check]]
+id = "T11-scenario-con-07"
+kind = "command"
+severity = "P0"
+description = "the con-07 scenario harness passes: billing is read through its own service and holds no shared database link (crates/actions/tests/metrics.rs::reconciliation_reads_billing_through_its_service_and_holds_no_database_link)"
+command = "bash scripts/ci/tests/t11_svc_proof.sh con-07"
+
+[[check]]
+id = "T11-scenario-rq-03"
+kind = "command"
+severity = "P0"
+description = "the rq-03 scenario harness passes: a benefit without any one of the six field groups is refused (crates/actions/tests/benefit_lifecycle.rs::a_benefit_profile_without_any_one_of_the_six_field_groups_is_refused)"
+command = "bash scripts/ci/tests/t11_svc_proof.sh rq-03"
+
+[[check]]
+id = "T11-scenario-rq-09"
+kind = "command"
+severity = "P0"
+description = "the rq-09 scenario harness passes: a case edited and restored while a run is going measures nothing (crates/actions/tests/c1.rs::a_case_edited_and_restored_during_a_run_measures_nothing)"
+command = "bash scripts/ci/tests/t11_svc_proof.sh rq-09"
+
+[[check]]
+id = "T11-scenario-rq-10"
+kind = "command"
+severity = "P0"
+description = "the rq-10 scenario harness passes: a C0–C5 level moves only when the evidence crosses the recorded threshold (crates/actions/tests/metrics.rs::a_level_moves_only_when_the_evidence_crosses_the_recorded_threshold)"
+command = "bash scripts/ci/tests/t11_svc_proof.sh rq-10"
+
+[[check]]
+id = "T11-scenario-rq-13"
+kind = "command"
+severity = "P0"
+description = "the rq-13 scenario harness passes: a campaign model's cost rolls up to its project and programme and nowhere else (crates/actions/tests/campaign_join.rs::campaign_model_cost_rolls_up_to_its_project_and_programme_and_nowhere_else)"
+command = "bash scripts/ci/tests/t11_svc_proof.sh rq-13"
+
+[[check]]
+id = "T11-scenario-rq-14"
+kind = "command"
+severity = "P0"
+description = "the rq-14 scenario harness passes: every tenant table forces row-level security or is listed as platform data (crates/store/tests/rls_domain.rs::every_table_forces_tenant_row_level_security_or_is_listed_as_platform_data)"
+command = "bash scripts/ci/tests/t11_svc_proof.sh rq-14"

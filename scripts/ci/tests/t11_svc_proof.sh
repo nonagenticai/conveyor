@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# T11 (#4332) — Metrics and metering (AS-20): the 4 behavioural @verify scenarios of AS-20, each
-# bound to the Rust integration module that proves it.
+# T11 (#4332) — Metrics and metering (AS-20): the behavioural @verify scenarios of the AS-20
+# output and of each T11 baseline requirement, each bound to the Rust test that proves it.
 #
-# @verify=svc-20.1 — a flow metric recomputes from rows
-# @verify=svc-20.2 — a threshold change without measured evidence is refused
-# @verify=svc-20.3 — a billing mismatch opens an incident
-# @verify=svc-20.4 — a usage read is tenant-scoped
+# svc-20.1..svc-20.4 are the AS-20 output's scenarios; con-05, con-06, con-07, rq-03, rq-09,
+# rq-10, rq-13 and rq-14 are the requirement scenarios, each bound to the test that carries the
+# requirement's in-source @verify tag (T11-CON05.1, T11-RQ09.46, …). rq-08 is deliberately
+# absent: recording usage for the `laya` judge is not built (see #4065).
 #
 # Offline: asserts that each named Rust test is defined in its file and is not #[ignore]d (or,
 # where no single test fn carries the whole scenario, that the file defines at least one
-# un-ignored #[test]/#[tokio::test] fn), and that AS-20 still declares the scenario. The Rust
-# proofs themselves run in preflight.yml / ci-public; this harness never compiles.
+# un-ignored #[test]/#[tokio::test] fn); the AS-20 scenarios also require AS-20 to still declare
+# them, and the requirement scenarios require the in-source @verify tag to still be present. The
+# Rust proofs themselves run in preflight.yml / ci-public; this harness never compiles.
 #
 # Usage: bash scripts/ci/tests/t11_svc_proof.sh [<rust-test-ref>|<scenario-id>]
 #   <rust-test-ref> is the filter the T11 manifest's [[scenario]] commands pass
@@ -30,6 +31,19 @@ ROWS=(
   "svc-20.2|crates/actions/tests/metrics.rs|a_threshold_update_without_measured_evidence_is_refused|a threshold change without measured evidence is refused"
   "svc-20.3|crates/actions/tests/metrics.rs|reconciliation_is_exact_or_opens_an_incident|a billing mismatch opens an incident"
   "svc-20.4|crates/store/tests/metrics_.rs||a usage read is tenant-scoped"
+)
+
+# The requirement scenarios: each is the test that carries the requirement's in-source @verify
+# tag, so removing or renaming the test (or dropping its tag) fails the harness.
+REQ_ROWS=(
+  "con-05|crates/api/tests/platform_provisioning.rs|super_admin_only_and_the_create_sequence_writes_the_local_rows|@verify=T11-CON05.1|tenant provisioning stays with the estate automation"
+  "con-06|crates/actions/tests/framework_targets.rs|the_large_solution_level_stays_excluded|@verify=T11-CON06.1|the large-solution level stays excluded"
+  "con-07|crates/actions/tests/metrics.rs|reconciliation_reads_billing_through_its_service_and_holds_no_database_link|@verify=T11-CON07.1|billing is read through its service, holding no database link"
+  "rq-03|crates/actions/tests/benefit_lifecycle.rs|a_benefit_profile_without_any_one_of_the_six_field_groups_is_refused|@verify=T11-RQ03.1|a benefit without one of the six field groups is refused"
+  "rq-09|crates/actions/tests/c1.rs|a_case_edited_and_restored_during_a_run_measures_nothing|@verify=T11-RQ09.46|a case edited and restored during a run measures nothing"
+  "rq-10|crates/actions/tests/metrics.rs|a_level_moves_only_when_the_evidence_crosses_the_recorded_threshold|@verify=T11-RQ10.1|a level moves only when the evidence crosses the recorded threshold"
+  "rq-13|crates/actions/tests/campaign_join.rs|campaign_model_cost_rolls_up_to_its_project_and_programme_and_nowhere_else|@verify=T11-RQ13.1|a campaign model's cost rolls up to its project and programme"
+  "rq-14|crates/store/tests/rls_domain.rs|every_table_forces_tenant_row_level_security_or_is_listed_as_platform_data|@verify=T11-RQ14.4|every tenant table forces RLS or is listed as platform data"
 )
 
 not_ignored() { # <file> <fn-name>: exit 0 when the test is not #[ignore]d
@@ -110,14 +124,47 @@ run_scenario() { # <id> <file> <fn> <description>
   echo "ok: $id"
 }
 
+run_req_scenario() { # <id> <file> <fn> <tag> <description>
+  local id="$1" file="$2" fn="$3" tag="$4" desc="$5"
+  if [ ! -f "$file" ]; then
+    bad "$id — missing $file"
+    return
+  fi
+  if ! grep -Eq "(async )?fn ${fn}\(" "$file"; then
+    bad "$id — $file does not define $fn"
+    return
+  fi
+  if ! not_ignored "$file" "$fn"; then
+    bad "$id — $file::$fn is #[ignore]d (an ignored test proves nothing)"
+    return
+  fi
+  if ! grep -Fq "$tag" "$file"; then
+    bad "$id — $file carries no $tag"
+    return
+  fi
+  ok "$id $desc — $file::$fn is defined, un-ignored and tagged $tag"
+  echo "ok: $id"
+}
+
 matched=0
+total=0
 for row in "${ROWS[@]}"; do
   IFS='|' read -r id file fn desc <<<"$row"
   ref="$file"
   [ -n "$fn" ] && ref="$file::$fn"
   if [ -z "$only" ] || [ "$only" = "$id" ] || [ "$only" = "$ref" ]; then
     matched=1
+    total=$((total + 1))
     run_scenario "$id" "$file" "$fn" "$desc"
+  fi
+done
+for row in "${REQ_ROWS[@]}"; do
+  IFS='|' read -r id file fn tag desc <<<"$row"
+  ref="$file::$fn"
+  if [ -z "$only" ] || [ "$only" = "$id" ] || [ "$only" = "$ref" ]; then
+    matched=1
+    total=$((total + 1))
+    run_req_scenario "$id" "$file" "$fn" "$tag" "$desc"
   fi
 done
 
@@ -132,5 +179,5 @@ fi
 if [ -n "$only" ]; then
   echo "t11_svc_proof: $only ok"
 else
-  echo "t11_svc_proof: all 4 scenarios ok"
+  echo "t11_svc_proof: all $total scenarios ok"
 fi
