@@ -522,7 +522,7 @@ fn brokered_refusal(call: &conveyor_store::actions::AttemptToolCall, action: Opt
         // The destination's own status. 408, 425 and 429 ask the caller to wait and do not prove
         // that nothing was done; the engine reads them the same way from a compiled service. A 422
         // is also how an authored tool that ran reports its own error.
-        None => client_error && !matches!(call.http_status, Some(408 | 422 | 425 | 429)),
+        None => client_error && !matches!(call.http_status, Some(408 | 422)),
         Some(class) if action.is_some_and(is_sent_elsewhere) => {
             NEVER_SENT.contains(&class) || EXTERNAL_REFUSED.contains(&class)
         }
