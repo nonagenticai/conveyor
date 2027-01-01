@@ -66,7 +66,9 @@ Source: `docs/plans/merqi/M0/briefs/M4-marketing-capability.md` (M4.3) and
     After a qualification that recorded no consent, a new qualification is needed besides the yes.
     A `lead` row that was created without consent cannot be changed by any action.
   - **Address** is the card's: its `email` field when it has one, also a blank one, and otherwise the
-    captured address. A sequence step goes to the address of that moment, not to the one enrolled;
+    captured address. A field named `address` may be a postal address: it counts only on a card
+    that has no captured address and no `email` value.
+    A sequence step goes to the address of that moment, not to the one enrolled;
     a suppression of either stops it. The newsletter needs a qualification or `lead` row that
     names the address, so after a change the lead is qualified again first.
   - A website lead's card has the two fields after its board's first handover or campaign lead.
@@ -196,6 +198,24 @@ Feature: a qualified lead becomes one evidence-backed handover record
     When the handover is repeated, before and after it is qualified again
     Then the first is refused as unqualified without a row, and the second adds the row
 
+  @verify=LEADOPP.12
+  Scenario: an address field is not an email field
+    Given a captured lead on a board with its own address field, and a hand-made lead with only that field
+    When the field holds a postal address or another email address
+    Then the captured lead keeps its captured address, and the hand-made lead uses the field
+
+  @verify=LEADOPP.13
+  Scenario: a no in one place alone
+    Given two handed-over leads whose cards say yes
+    When only the lead row of one, or only the latest qualification of the other, says no
+    Then a sequence step, an enrollment and a message are refused for both
+
+  @verify=LEADOPP.14
+  Scenario: a withdrawal on a go-to-market lead
+    Given a go-to-market lead enrolled in a sequence
+    When consent is set to false on its card, and later back to true
+    Then the step and a message are refused first and accepted afterwards
+
   @verify=LEAD-HAND.4
   Scenario: handover makes no outbound send
     Given a qualified consented lead
@@ -240,6 +260,9 @@ Feature: a qualified lead becomes one evidence-backed handover record
 - `crates/actions/tests/content_newsletter.rs::a_withdrawal_or_new_address_on_the_card_stops_the_newsletter` — LEADOPP.9
 - `crates/actions/tests/website_prospects.rs::a_first_handover_and_a_lead_intake_on_one_board_both_succeed` — LEADOPP.10
 - `crates/actions/tests/website_prospects.rs::a_late_typed_lead_follows_the_latest_qualification` — LEADOPP.11
+- `crates/actions/tests/sequences.rs::an_address_field_never_replaces_a_captured_address` — LEADOPP.12
+- `crates/actions/tests/sequences.rs::a_no_in_the_lead_row_or_the_latest_qualification_alone_is_enough` — LEADOPP.13
+- `crates/actions/tests/gtm.rs::a_withdrawal_on_a_gtm_lead_stops_contact` — LEADOPP.14
 
 ## Status and evidence
 

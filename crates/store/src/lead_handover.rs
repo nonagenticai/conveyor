@@ -174,8 +174,10 @@ fn value_bool(value: &Value) -> Option<bool> {
 ///
 /// `None` means the card does not exist in this tenant. `lead.capture` stores `address`, `source`
 /// and `consent_to_contact` in the meta, which no action edits. People edit the custom fields, so
-/// an `email` field replaces the address of the meta, also when it was made blank. Consent needs a
-/// yes, and a no in either place wins: a withdrawal counts wherever it was recorded.
+/// an `email` field replaces the address of the meta, also when it was made blank. An `address`
+/// field may be a postal address: it counts only for a card whose meta has no address and whose
+/// `email` field gives none. Consent needs a yes, and a no in either place wins: a withdrawal
+/// counts wherever it was recorded.
 pub async fn lead_facts_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -201,7 +203,7 @@ pub async fn lead_facts_tx(
         consents.extend(map.get("consent_to_contact").and_then(recorded_consent));
     }
 
-    // `email` sorts before `address`, and the first of the two decides.
+    // `email` sorts before `address`, so it is read first.
     let rows: Vec<(String, Value)> = sqlx::query_as(
         "SELECT f.name, v.content
            FROM custom_field_value v
@@ -215,12 +217,12 @@ pub async fn lead_facts_tx(
     .bind(card_id)
     .fetch_all(&mut *conn)
     .await?;
-    let mut address_from_field = false;
+    let address_in_meta = facts.address.is_some();
     for (name, content) in rows {
         match name.as_str() {
-            "email" | "address" if !address_from_field && !content.is_null() => {
+            "email" if !content.is_null() => facts.address = value_string(&content),
+            "address" if !address_in_meta && facts.address.is_none() => {
                 facts.address = value_string(&content);
-                address_from_field = true;
             }
             "source" if facts.source.is_none() => {
                 facts.source = value_string(&content);

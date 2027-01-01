@@ -1588,3 +1588,147 @@ async fn a_withdrawal_or_new_address_on_the_card_wins_over_the_typed_lead() {
         assert_eq!(to[0]["emailAddress"]["address"], json!(address), "{origin}");
     }
 }
+
+/// Create an active sequence with two `tenants.get` steps.
+async fn plain_sequence(pg: &support::Pg, seeded: &support::Seeded, name: &str) -> Uuid {
+    let id = create_sequence(pg, seeded, name, json!({})).await;
+    for _ in 0..2 {
+        let step = json!({
+            "sequence_id": id, "step_kind": "action", "action_name": "tenants.get",
+            "step_input": {},
+        });
+        add_step(pg, seeded, step).await.expect("add step");
+    }
+    activate(pg, seeded, id).await;
+    id
+}
+
+/// A board's own `address` field is often a postal address. It never replaces the address a
+/// website lead was captured with; only its `email` field does. A hand-made card that has no other
+/// address still uses it.
+///
+/// @verify=LEADOPP.12
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_address_field_never_replaces_a_captured_address() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let website = capture_lead(&pg, &seeded, "website@example.com", true).await;
+    let (board, list): (Uuid, Uuid) =
+        sqlx::query_as("SELECT board_id, list_id FROM card WHERE id = $1")
+            .bind(website)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the board of the lead");
+    let field = json!({"board_id": board, "name": "address", "kind": "text"});
+    done(&pg, &seeded, "custom_fields.create", field).await;
+
+    for (place, address) in [
+        ("postal", "1 Main Street, Springfield"),
+        ("other", "office@example.com"),
+    ] {
+        set_field(&pg, &seeded, website, "address", json!(address)).await;
+        hand_over(&pg, &seeded, website).await;
+        let sequence = plain_sequence(&pg, &seeded, place).await;
+        let input = json!({"sequence_id": sequence, "card_id": website});
+        let enrolled = done(&pg, &seeded, "sequence.enroll", input).await;
+        assert_eq!(enrolled["email"], json!("website@example.com"), "{place}");
+    }
+
+    // A blank `email` field says that there is no address; the other field does not fill it.
+    let blank = plain_sequence(&pg, &seeded, "blank").await;
+    set_field(&pg, &seeded, website, "email", json!("")).await;
+    let input = json!({"sequence_id": blank, "card_id": website});
+    let refused = call(&pg, &seeded, "sequence.enroll", input).await;
+    assert_eq!(refused.expect_err("no address").code, "lead_email_required");
+
+    let card = json!({
+        "board_id": board, "list_id": list, "name": "Hand-made lead",
+        "card_type_code": "crm_lead",
+    });
+    let hand_made = uuid_of(&done(&pg, &seeded, "cards.create", card).await, "id");
+    set_field(
+        &pg,
+        &seeded,
+        hand_made,
+        "address",
+        json!("hand@example.com"),
+    )
+    .await;
+    set_field(&pg, &seeded, hand_made, "consent_to_contact", json!(true)).await;
+    let input = json!({"sequence_id": blank, "card_id": hand_made});
+    let enrolled = done(&pg, &seeded, "sequence.enroll", input).await;
+    assert_eq!(enrolled["email"], json!("hand@example.com"));
+}
+
+/// The card says yes in both cases. A "no" that stands only in the typed `lead` row, or only in
+/// the latest qualification, still stops every way to contact the lead.
+///
+/// @verify=LEADOPP.13
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_no_in_the_lead_row_or_the_latest_qualification_alone_is_enough() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let first = plain_sequence(&pg, &seeded, "First").await;
+    let second = plain_sequence(&pg, &seeded, "Second").await;
+    for place in ["lead row", "latest qualification"] {
+        let address = format!("{}@example.com", place.replace(' ', "-"));
+        let card = capture_lead(&pg, &seeded, &address, true).await;
+        hand_over(&pg, &seeded, card).await;
+        let input = json!({"sequence_id": first, "card_id": card});
+        let enrolled = done(&pg, &seeded, "sequence.enroll", input).await;
+        let step = json!({"enrollment_id": uuid_of(&enrolled, "id")});
+        done(&pg, &seeded, "sequence.run_step", step.clone()).await;
+
+        if place == "lead row" {
+            sqlx::query(
+                "UPDATE lead SET consent_to_contact = false, consent_recorded_at = NULL
+                  WHERE card_id = $1",
+            )
+            .bind(card)
+            .execute(&pg.super_pool)
+            .await
+            .expect("a lead row without consent");
+        } else {
+            // Qualified while consent was withdrawn; the card says yes again afterwards.
+            set_field(&pg, &seeded, card, "consent_to_contact", json!(false)).await;
+            let rule = json!({
+                "card_id": card, "threshold": 60,
+                "criteria": [{"key": "budget", "weight": 100, "passed": true, "evidence": "asked"}],
+            });
+            done(&pg, &seeded, "lead.qualify", rule).await;
+            set_field(&pg, &seeded, card, "consent_to_contact", json!(true)).await;
+        }
+        let places: (bool, bool) = sqlx::query_as(
+            "SELECT (SELECT consent_to_contact FROM lead WHERE card_id = $1),
+                    (SELECT consent_to_contact FROM lead_qualification WHERE card_id = $1
+                      ORDER BY created_at DESC, id DESC LIMIT 1)",
+        )
+        .bind(card)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("what each place says");
+        assert_eq!(
+            places,
+            (place != "lead row", place == "lead row"),
+            "only one place says no"
+        );
+
+        let message = json!({
+            "recipients": [seeded.user_id], "channel_kind": "web", "body": "Call this lead",
+            "lead_card_id": card,
+        });
+        for (action, input, code) in [
+            ("sequence.run_step", step, "lead_consent_required"),
+            (
+                "sequence.enroll",
+                json!({"sequence_id": second, "card_id": card}),
+                "lead_consent_required",
+            ),
+            ("messages.send", message, "lead_not_consented"),
+        ] {
+            let refused = call(&pg, &seeded, action, input).await;
+            let refused = refused.expect_err(&format!("{place}: {action}"));
+            assert_eq!(refused.code, code, "{place}: {action}");
+        }
+    }
+}
