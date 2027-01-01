@@ -1074,6 +1074,9 @@ fi
 if [ -f scripts/ci/no-private-refs.sh ]; then
   check5_specs+=("no private references|bash scripts/ci/no-private-refs.sh")
 fi
+if [ -f scripts/ci/tests/secret_args.sh ]; then
+  check5_specs+=("no secret on a child's command line|bash scripts/ci/tests/secret_args.sh")
+fi
 if [ -f scripts/check-registry-invariants.py ]; then
   check5_specs+=("registry invariants|python3 scripts/check-registry-invariants.py --repo . --quiet")
 fi
