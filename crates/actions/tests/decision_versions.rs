@@ -28,6 +28,9 @@ async fn call(
         .invoke(action, TOKEN, input, version, None, None)
         .await;
     assert_eq!(status, expected, "{action}: {body}");
+    if expected == 412 {
+        assert_eq!(body["type"], "version_mismatch", "{action}: {body}");
+    }
     body.get("output").unwrap_or(&body).clone()
 }
 
