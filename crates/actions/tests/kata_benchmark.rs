@@ -182,8 +182,8 @@ async fn proposed_kata(
     proposed_kata_with(running, anchor, suite, seed_sha, signature, prediction).await
 }
 
-/// As [`proposed_kata`], with the prediction payload the kata records.
-async fn proposed_kata_with(
+/// Open a benchmark kata on `suite` and walk it to `analysed`; returns the kata id.
+async fn analysed_kata_with(
     running: &support::Running,
     anchor: &support::kata::Anchor,
     suite: Uuid,
@@ -227,6 +227,26 @@ async fn proposed_kata_with(
             "kata.analyse",
             json!({"kata_id": kata, "problem_statement": "the prompt omits the repro step"}),
         ),
+    ] {
+        let (status, body) = running
+            .invoke(action, anchor.token, input, None, None, None)
+            .await;
+        assert_eq!(status, 200, "{action}: {body}");
+    }
+    kata
+}
+
+/// As [`proposed_kata`], with the prediction payload the kata records.
+async fn proposed_kata_with(
+    running: &support::Running,
+    anchor: &support::kata::Anchor,
+    suite: Uuid,
+    seed_sha: &str,
+    signature: &str,
+    prediction: Value,
+) -> String {
+    let kata = analysed_kata_with(running, anchor, suite, seed_sha, signature, prediction).await;
+    for (action, input) in [
         (
             "kata.hypothesise",
             json!({"kata_id": kata, "prediction": "the rewritten prompt doubles the resolved rate"}),
@@ -294,14 +314,22 @@ async fn a_benchmark_instrument_measures_the_recorded_verdict_and_closes() {
     .await;
 
     let running = support::Running::start(&pg).await;
-    let kata = proposed_kata(&running, &anchor, suite, &seed_sha, "benchmark-instrument").await;
-
     // The suite measures this kata, so its hypothesis names no eval run.
+    let prediction = json!({"threshold": 0.05});
+    let unpinned = analysed_kata_with(
+        &running,
+        &anchor,
+        suite,
+        &seed_sha,
+        "benchmark-unpinned",
+        prediction,
+    )
+    .await;
     let (status, refused) = running
         .invoke(
             "kata.hypothesise",
             anchor.token,
-            json!({"kata_id": kata, "prediction": "it doubles", "baseline_run_id": baseline}),
+            json!({"kata_id": unpinned, "prediction": "it doubles", "baseline_run_id": baseline}),
             None,
             None,
             None,
@@ -312,6 +340,7 @@ async fn a_benchmark_instrument_measures_the_recorded_verdict_and_closes() {
         refused["errors"][0]["field"], "baseline_run_id",
         "{refused}"
     );
+    let kata = proposed_kata(&running, &anchor, suite, &seed_sha, "benchmark-instrument").await;
 
     let (status, measured) = running
         .invoke(

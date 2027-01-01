@@ -372,12 +372,14 @@ pub async fn stop_climb_tx(
 /// The next `v<N>` for this eval, **continuing** the existing numbering.
 ///
 /// `baseline` and any non-numeric variant are ignored; a gap in the numbering is not reused,
-/// because a reused variant would silently merge two rounds' results under one row.
+/// because a reused variant would silently merge two rounds' results under one row. A label a
+/// kata has pinned for its candidate is skipped, because only the candidate may run under it.
 pub async fn next_variant_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     eval_id: Uuid,
 ) -> Result<i32, EvalStoreError> {
+    let pinned = crate::kata::pinned_labels_tx(&mut *conn, tenant, eval_id).await?;
     let highest: Option<i32> = sqlx::query_scalar(
         "SELECT MAX(substring(variant from 2)::int)
            FROM eval_run
@@ -387,7 +389,14 @@ pub async fn next_variant_tx(
     .bind(eval_id)
     .fetch_one(&mut *conn)
     .await?;
-    Ok(highest.unwrap_or(0) + 1)
+    let mut next = highest.unwrap_or(0) + 1;
+    while pinned
+        .iter()
+        .any(|pin| pin.candidate_variant == format!("v{next}"))
+    {
+        next += 1;
+    }
+    Ok(next)
 }
 
 /// Write a round's change and prediction onto its run row, and mark it as a round.
