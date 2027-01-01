@@ -1281,7 +1281,7 @@ elif tag == "ADMC.5":
                  "conveyor-software-delivery", "architecture-reads-20261210T194140Z.json")
     # ---- Phase C measured state and seeded views ----
     ms = pc.get("measured_state") or {}
-    for key, want in (("tables", 422), ("contexts", 13), ("columns", 5300), ("core_entities", 28),
+    for key, want in (("tables", 422), ("contexts", 13), ("columns", 5301), ("core_entities", 28),
                       ("glossary_terms", 2019), ("tenancy_allowlist", 13), ("force_rls_tables", 409),
                       ("fk_relationships", 1130), ("entities_with_fk", 384), ("external_stores", 7),
                       ("committed_migration_files", 333), ("highest_version", 338), ("migrate_rs_pin", 338)):
@@ -1330,7 +1330,7 @@ elif tag == "ADMC.5":
         error("conceptual_data must not invent an organisation-context entry (ADM-C-GAP-06)")
     for path, needle in (
         ("docs/plans/architecture/data-architecture-review.md", "422 tables in 13 bounded contexts"),
-        ("docs/plans/architecture/data-architecture-review.md", "333 migration files"),
+        ("docs/plans/architecture/data-architecture-review.md", "334 migration files"),
         ("docs/plans/architecture/data-architecture-review.md", "2019 glossary terms"),
         ("docs/design/architecture/data-entities.json", "external_stores"),
         ("crates/store/src/migrate.rs", '"locale catalog"'),
@@ -1390,7 +1390,7 @@ elif tag == "ADMC.5":
         "`logical_data`",
         "`data_dissemination`",
         "422 tables",
-        "5300 columns",
+        "5301 columns",
         "0338_run_started_by.sql",
         "68cb69f25a",
         "closed 2026-12-22",
@@ -1768,7 +1768,7 @@ elif tag == "ADMC.5":
         "architecture capability project plan from PROGRAMME.md (5 projects, 11 milestones, 28 "
         "work packages); Phase C carries prepared conceptual_data (10), logical_data (12) and "
         "data_dissemination (10) diagram views under the seeded c/hld types with the measured "
-        "committed-HEAD state (422 tables, 13 contexts, 5300 columns, 2019 glossary terms, 333 "
+        "committed-HEAD state (422 tables, 13 contexts, 5301 columns, 2019 glossary terms, 333 "
         "committed migration files ending 0338, next free 0339); gaps are closed or live-pending "
         "with no live row, profile "
         "row or approval claimed"

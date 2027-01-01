@@ -203,6 +203,7 @@ async fn held(pg: &support::Pg, tenant: TenantId) -> Held {
                 judge_model: None,
                 judge_usage: None,
                 human_score: None,
+                instrument_digest: None,
             },
         )
         .await

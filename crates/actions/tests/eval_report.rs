@@ -229,6 +229,7 @@ async fn fill(pg: &support::Pg, tenant: TenantId, version_id: &str, run_id: Uuid
                 judge_model: None,
                 judge_usage: slot.judge_usage.as_ref(),
                 human_score: None,
+                instrument_digest: None,
             },
         )
         .await

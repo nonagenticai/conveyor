@@ -266,6 +266,7 @@ async fn seed_baseline(
                 judge_model: None,
                 judge_usage: None,
                 human_score: None,
+                instrument_digest: None,
             },
         )
         .await

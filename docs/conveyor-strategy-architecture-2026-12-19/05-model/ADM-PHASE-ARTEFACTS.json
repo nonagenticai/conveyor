@@ -2452,7 +2452,7 @@
             "value": {
               "category": "logical_model_section",
               "counts": {
-                "columns": 5300,
+                "columns": 5301,
                 "contexts": 13,
                 "core_entities": 28,
                 "entities_with_fk": 384,
@@ -2460,7 +2460,7 @@
                 "glossary_terms": 2019,
                 "tables": 422
               },
-              "description": "The generated physical catalogue: 422 tables in 13 bounded contexts, 5300 columns, 28 core entities, 2019 glossary terms, 1130 foreign-key relationships on 384 entities, 13 tenancy_allowlist tables (409 force-RLS, 13 none), 333 committed migration files ending 0338_run_started_by.sql at HEAD 68cb69f25a.",
+              "description": "The generated physical catalogue: 422 tables in 13 bounded contexts, 5301 columns, 28 core entities, 2019 glossary terms, 1130 foreign-key relationships on 384 entities, 13 tenancy_allowlist tables (409 force-RLS, 13 none), 333 committed migration files ending 0338_run_started_by.sql at HEAD 68cb69f25a.",
               "measured_source": "docs/design/architecture/data-entities.json",
               "name": "Physical catalogue (generated)",
               "section": "§10",
@@ -2971,7 +2971,7 @@
         "id": "ADM-C-GAP-04",
         "scenario": "ADMC.5",
         "source": "docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §1, §2.1; docs/design/architecture/data-architecture.md §4.4, §10; migrations/0289_produce_qc_result.sql; migrations/0330_sales_acceptance_invoice_bridge.sql; migrations/0331_tranche_reopen.sql; migrations/0332_wbs_dependency.sql; migrations/0333_surface_action_nonce.sql; migrations/0334_portfolio_recommendation_truth.sql; migrations/0335_authoring_promote_provenance.sql; migrations/0336_slot_sync_replay.sql; migrations/0338_run_started_by.sql; crates/store/src/migrate.rs",
-        "text": "Measured data-architecture state at committed HEAD: closed 2026-12-22 — re-measured 2026-12-26 from the committed tree at HEAD 68cb69f25a in phase_c.measured_state: 422 tables, 13 contexts (delivery 58, spine 46, work 88, knowledge 99, architecture 39, inference 29, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3), 5300 columns, 28 core entities, 2019 glossary terms, 13 tenancy_allowlist (409 force-RLS, 13 none), 1130 foreign-key relationships on 384 entities, lifecycle 262 mutable / 149 append-only / 11 configuration, 333 committed migration files ending 0338_run_started_by.sql (committed migrate.rs pin 338); migrations 0251–0338 committed and included (0262 never committed)."
+        "text": "Measured data-architecture state at committed HEAD: closed 2026-12-22 — re-measured 2026-12-26 from the committed tree at HEAD 68cb69f25a in phase_c.measured_state: 422 tables, 13 contexts (delivery 58, spine 46, work 88, knowledge 99, architecture 39, inference 29, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3), 5301 columns, 28 core entities, 2019 glossary terms, 13 tenancy_allowlist (409 force-RLS, 13 none), 1130 foreign-key relationships on 384 entities, lifecycle 262 mutable / 149 append-only / 11 configuration, 333 committed migration files ending 0338_run_started_by.sql (committed migrate.rs pin 338); migrations 0251–0338 committed and included (0262 never committed)."
       },
       {
         "id": "ADM-C-GAP-05",
@@ -2999,7 +2999,7 @@
         "public": 1,
         "restricted": 12
       },
-      "columns": 5300,
+      "columns": 5301,
       "committed_migration_files": 333,
       "context_table_counts": {
         "architecture": 39,

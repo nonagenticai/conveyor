@@ -159,6 +159,7 @@ async fn parked(pg: &support::Pg, tenant: TenantId) -> (Uuid, Uuid) {
             judge_model: None,
             judge_usage: None,
             human_score: None,
+            instrument_digest: None,
         },
     )
     .await

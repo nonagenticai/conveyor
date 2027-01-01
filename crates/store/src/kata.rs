@@ -757,6 +757,40 @@ pub async fn held_out_gap_tx(
     .await?)
 }
 
+/// The held-out results of a run by the instrument that produced them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, sqlx::FromRow)]
+pub struct HeldOutInstruments {
+    /// The held-out results the run has.
+    pub results: i64,
+    /// Those produced with other content than the version has now.
+    pub other: i64,
+    /// Those that do not say what they were produced with.
+    pub unrecorded: i64,
+}
+
+/// Compare the instrument of each held-out result of a run with `digest`.
+pub async fn held_out_instruments_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    digest: &str,
+) -> Result<HeldOutInstruments, KataStoreError> {
+    Ok(sqlx::query_as(
+        "SELECT count(*) AS results,
+                count(*) FILTER (WHERE c.instrument_digest <> $3) AS other,
+                count(*) FILTER (WHERE c.instrument_digest IS NULL) AS unrecorded
+           FROM eval_case_result c
+           JOIN eval_case k ON k.tenant_id = c.tenant_id AND k.id = c.case_id
+          WHERE c.tenant_id = $1 AND c.eval_run_id = $2 AND k.split = $4",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .bind(digest)
+    .bind(HELD_OUT_SPLIT)
+    .fetch_one(&mut *conn)
+    .await?)
+}
+
 /// The fields the measurement row takes from the action's arithmetic.
 pub struct NewMeasurement {
     pub kata_id: Uuid,

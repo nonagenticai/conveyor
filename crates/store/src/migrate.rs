@@ -1307,6 +1307,10 @@ mod tests {
                 // `run.started_by` records the run's starter so a run-scoped delivery gate
                 // refuses that person's decision (0338_run_started_by.sql).
                 (338, "run started by".to_owned()),
+                // conveyor#4067 (RQ-09): the instrument digest each eval case result was produced
+                // with; NULL when it was not recorded
+                // (0350_eval_case_result_instrument_digest.sql).
+                (350, "eval case result instrument digest".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -64,6 +64,9 @@ pub struct NewCaseResult<'a> {
     pub judge_usage: Option<&'a Value>,
     /// A human's overriding score, when one was recorded.
     pub human_score: Option<Decimal>,
+    /// The digest of the version's content the case was run and graded with
+    /// ([`super::version_digest_tx`]); `None` when it is not known.
+    pub instrument_digest: Option<&'a str>,
 }
 
 /// One failed attempt, appended beside the slot it never filled.
@@ -105,8 +108,10 @@ pub async fn insert_case_result_tx(
         "INSERT INTO eval_case_result (tenant_id, eval_run_id, case_id, rep, status,
                                        stop_reason, grade, explanation, model, usage, latency_ms,
                                        tool_calls, action_invocation_id, subject_run_id,
-                                       judge_model, judge_usage, human_score)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+                                       judge_model, judge_usage, human_score,
+                                       instrument_digest)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+                 $18)
          RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -126,6 +131,7 @@ pub async fn insert_case_result_tx(
     .bind(input.judge_model)
     .bind(input.judge_usage)
     .bind(input.human_score)
+    .bind(input.instrument_digest)
     .fetch_one(&mut *conn)
     .await
     .map_err(map_write_error)?;

@@ -150,6 +150,7 @@ async fn seed_run(pg: &support::Pg, tenant: TenantId, eval_id: &str, version_id:
                 judge_model: None,
                 judge_usage: None,
                 human_score: None,
+                instrument_digest: None,
             },
         )
         .await
