@@ -11,6 +11,7 @@ use crate::agent_autonomy::{
     CHANGES_TO_THE_SETTING, agent_account, auto_policy, change_the_setting, decide,
     restore_the_setting,
 };
+use crate::person_decides::{agent_operated_approver, given_through};
 use crate::support;
 
 use std::sync::Arc;
@@ -1705,6 +1706,7 @@ async fn publishing_without_a_binding_is_refused_without_a_version_or_gate() {
 #[tokio::test]
 async fn promotion_is_not_an_admin_toggle() {
     let fixture = Fixture::new().await;
+    let seeded = support::seed(&fixture.pg, "dev-a", "alice", "Alice").await;
     let stub = Stub::start().await;
     let published = fixture
         .publish_approved("tenant_tool", widgets_document("tenantOp"), &stub.base)
@@ -1810,6 +1812,20 @@ async fn promotion_is_not_an_admin_toggle() {
     .execute(&fixture.pg.super_pool)
     .await
     .expect("a person approved the review");
+
+    // Given through an agent-operated account it is not, also when it is stored as a person's.
+    let (operated, _) = agent_operated_approver(&fixture.pg, &seeded).await;
+    given_through(&fixture.pg, review_id, approver, operated).await;
+    let (status, refused) = fixture
+        .invoke(
+            "tool_authoring.promote",
+            "dev:alice",
+            json!({"toolkit_id": toolkit_id, "development_project_id": development_project_id}),
+        )
+        .await;
+    assert_eq!(status, 403, "an agent-operated account: {refused}");
+    assert_eq!(refused["type"], "platform_review_required", "{refused}");
+    given_through(&fixture.pg, review_id, operated, approver).await;
 
     let (status, promoted) = fixture
         .invoke(

@@ -11,7 +11,7 @@
 use crate::agent_autonomy::{
     CHANGES_TO_THE_SETTING, change_the_setting, restore_the_setting, review_author, role_chosen,
 };
-use crate::person_decides::register;
+use crate::person_decides::{agent_operated_approver, given_through, register};
 use crate::support;
 
 use conveyor_actions::spine::{TRANCHE_REOPEN_GATE, TRANCHE_RESUME_GATE};
@@ -2183,6 +2183,117 @@ async fn a_review_no_person_decided_authorises_no_successor() {
     label("human").await.expect("restore the label");
     let (status, body) = authorise().await;
     assert_eq!(status, 200, "{body}");
+    assert_eq!(tranche_row(&pg, tenant, next).await["state"], "authorised");
+}
+
+/// A tranche is not authorised on a decision that was given through an agent-operated account, also
+/// when it is stored as a person's. The same gate decided by a person authorises it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_operated_accounts_decision_does_not_authorise_a_tranche() {
+    let (pg, seeded) = fixture().await;
+    let programme = programme(&pg, seeded.tenant_id).await;
+    let genesis = tranche(&pg, seeded.tenant_id, programme, 0, "planned").await;
+    let gate = gate_approval(
+        &pg,
+        seeded.tenant_id,
+        TRANCHE_REOPEN_GATE,
+        "approved",
+        &genesis.to_string(),
+        Some(("approve", "human")),
+    )
+    .await;
+    let person = support::reviewer_id(&pg).await;
+    let (operated, _) = agent_operated_approver(&pg, &seeded).await;
+    let authorise = || {
+        let request = reopen_request(
+            seeded.user_id,
+            genesis,
+            gate,
+            Some("authorised"),
+            "the tranche starts",
+            None,
+        );
+        invoke(&pg.runtime, registry(), seeded.tenant, request)
+    };
+    let before = tranche_row(&pg, seeded.tenant_id, genesis).await;
+
+    given_through(&pg, gate, person, operated).await;
+    let error = authorise()
+        .await
+        .expect_err("an agent-operated account's decision does not authorise a tranche");
+    assert_approval_missing(&error);
+    assert_eq!(tranche_row(&pg, seeded.tenant_id, genesis).await, before);
+
+    given_through(&pg, gate, operated, person).await;
+    authorise()
+        .await
+        .expect("a person's decision authorises it");
+    let row = tranche_row(&pg, seeded.tenant_id, genesis).await;
+    assert_eq!(row["state"], "authorised", "{row}");
+}
+
+/// The repair of a missing authorisation does not rely on a review that was decided through an
+/// agent-operated account, also when the decision is stored as a person's.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_review_through_an_agent_operated_account_authorises_no_successor() {
+    let (pg, running, seeded, programme, delegation) = review_fixture().await;
+    let tenant = seeded.tenant_id;
+    let genesis = tranche(&pg, tenant, programme, 0, "planned").await;
+    let next = tranche(&pg, tenant, programme, 1, "planned").await;
+    let input = review_input(
+        &pg,
+        &running,
+        &seeded,
+        programme,
+        genesis,
+        &delegation,
+        "continue",
+    )
+    .await;
+    let gate = support::review_gate(&running, "dev:alice", &input).await;
+    let (status, body) = review_under(&running, &input, gate).await;
+    assert_eq!(status, 200, "{body}");
+    let review = reviews(&pg, tenant, genesis).await[0]["id"].clone();
+    // The authorisation is missing again.
+    reopen(&pg, &seeded, next, "planned").await;
+    let person = support::reviewer_id(&pg).await;
+    let (operated, _) = agent_operated_approver(&pg, &seeded).await;
+    let authorise = || {
+        running.invoke(
+            "tranches.authorise",
+            "dev:alice",
+            json!({"review_id": review}),
+            None,
+            None,
+            None,
+        )
+    };
+
+    // The stored review names the account that decided its gate.
+    let decided_by = async |from: Uuid, to: Uuid| {
+        given_through(&pg, gate, from, to).await;
+        let moved = sqlx::query(
+            "UPDATE programme_tranche_review SET reviewed_by = $3
+              WHERE tranche_id = $1 AND reviewed_by = $2",
+        )
+        .bind(genesis)
+        .bind(from)
+        .bind(to)
+        .execute(&pg.super_pool)
+        .await
+        .expect("name the reviewer");
+        assert_eq!(moved.rows_affected(), 1, "one review");
+    };
+
+    decided_by(person, operated).await;
+    let (status, body) = authorise().await;
+    assert_eq!(status, 409, "{body}");
+    assert!(body.to_string().contains("no person decided"), "{body}");
+    assert_eq!(tranche_row(&pg, tenant, next).await["state"], "planned");
+
+    decided_by(operated, person).await;
+    let (status, body) = authorise().await;
+    assert_eq!(status, 200, "a person decided the review: {body}");
     assert_eq!(tranche_row(&pg, tenant, next).await["state"], "authorised");
 }
 

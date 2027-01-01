@@ -306,3 +306,43 @@ async fn a_rejected_gate_without_an_asset_is_followed_by_a_new_request() {
     let (status, body) = close_with(&running, &project, approval).await;
     assert_eq!(status, 200, "{body}");
 }
+
+/// A closure is requested while an older gate that names no closure asset is pending: the older
+/// gate stays as it was. A second request is refused while the new one waits for its decision.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_older_pending_gate_without_an_asset_does_not_stop_a_request() {
+    let (pg, running, seeded) = fixture().await;
+    let (project, delegation) = requestable(&pg, &running, &seeded).await;
+    let older: String = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by)
+         VALUES ($1, $2::uuid, 'closure', 'gate', 'pending', $3) RETURNING id::text",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&project)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the older gate");
+    let before = stored(&pg, &older).await;
+
+    let next = requested(&running, &project, &delegation).await;
+    assert_ne!(next, older);
+    assert_eq!(
+        stored(&pg, &older).await,
+        before,
+        "the older gate is unchanged"
+    );
+
+    refused(&running, &project, &delegation).await;
+    assert_eq!(count_gates(&pg, &project).await, 2, "the older and one new");
+
+    approve(&running, &next).await;
+    let approval = close_approval(&pg, &running, &seeded, &project).await;
+    let (status, body) = close_with(&running, &project, approval).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        stored(&pg, &older).await,
+        before,
+        "the older gate is unchanged"
+    );
+}

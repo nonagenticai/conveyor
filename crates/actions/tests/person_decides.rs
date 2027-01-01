@@ -149,6 +149,54 @@ async fn decided_by_a_later_agent(pg: &support::Pg, gate: Uuid) {
         .expect("register the account as an agent");
 }
 
+/// Let the decision on `gate` have been given through the account `to` instead of `from`. It stays
+/// stored as a person's.
+pub(crate) async fn given_through(pg: &support::Pg, gate: Uuid, from: Uuid, to: Uuid) {
+    let moved: Vec<String> = sqlx::query_scalar(
+        "UPDATE approval_decision SET approver_id = $3
+          WHERE approval_id = $1 AND approver_id = $2 RETURNING decided_by_kind",
+    )
+    .bind(gate)
+    .bind(from)
+    .bind(to)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("record the decision under that account");
+    assert_eq!(moved, ["human"], "one decision, stored as a person's");
+}
+
+/// The tenant's policy row waives the approval of `action`.
+pub(crate) async fn approval_waived(pg: &support::Pg, seeded: &support::Seeded, action: &str) {
+    sqlx::query(
+        "INSERT INTO approval_policy
+             (tenant_id, action, approval, self_approval, approver_kind, conditions, expires_at)
+         VALUES ($1, $2, 'waived', 'forbidden', 'auto',
+                 '{\"max_reverts\": 0}'::jsonb, now() + interval '1 day')
+         ON CONFLICT (tenant_id, action) DO UPDATE
+            SET approval = 'waived', approver_kind = 'auto',
+                conditions = excluded.conditions, expires_at = excluded.expires_at",
+    )
+    .bind(seeded.tenant_id)
+    .bind(action)
+    .execute(&pg.super_pool)
+    .await
+    .expect("waive the approval");
+}
+
+/// Let `gate` wait for its decision again.
+async fn undecided(pg: &support::Pg, gate: Uuid) {
+    sqlx::query("DELETE FROM approval_decision WHERE approval_id = $1")
+        .bind(gate)
+        .execute(&pg.super_pool)
+        .await
+        .expect("clear the decision");
+    sqlx::query("UPDATE approval SET status = 'pending' WHERE id = $1")
+        .bind(gate)
+        .execute(&pg.super_pool)
+        .await
+        .expect("reopen the gate");
+}
+
 /// The tenant's policy row for `action` names `approver` as the kind that decides, and nothing
 /// else: for an agent that is not the tenant's setting, which names a role.
 pub(crate) async fn policy_names(
@@ -513,19 +561,7 @@ async fn a_person_closes_whatever_kind_the_policy_names() {
 async fn a_waived_approval_does_not_let_a_machine_close() {
     let (pg, running, seeded) = fixture().await;
     let project = closable_project(&pg, &running, &seeded).await;
-    sqlx::query(
-        "INSERT INTO approval_policy
-             (tenant_id, action, approval, self_approval, approver_kind, conditions, expires_at)
-         VALUES ($1, 'projects.close', 'waived', 'forbidden', 'auto',
-                 '{\"max_reverts\": 0}'::jsonb, now() + interval '1 day')
-         ON CONFLICT (tenant_id, action) DO UPDATE
-            SET approval = 'waived', approver_kind = 'auto',
-                conditions = excluded.conditions, expires_at = excluded.expires_at",
-    )
-    .bind(seeded.tenant_id)
-    .execute(&pg.super_pool)
-    .await
-    .expect("waive the approval");
+    approval_waived(&pg, &seeded, "projects.close").await;
     let attempt = || {
         running.invoke(
             "projects.close",
@@ -549,6 +585,60 @@ async fn a_waived_approval_does_not_let_a_machine_close() {
     register(&pg, TOKEN, "human").await;
     let (status, body) = attempt().await;
     assert_eq!(status, 200, "{body}");
+}
+
+/// A policy row that waives the approval of a close leaves the closure decision needed: a person
+/// closes without that approval once a person decided the closure.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_waived_approval_leaves_the_closure_decision_needed() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let gate = closure_gate(&pg, &project).await;
+    undecided(&pg, gate).await;
+    approval_waived(&pg, &seeded, "projects.close").await;
+    let attempt = || {
+        running.invoke(
+            "projects.close",
+            TOKEN,
+            json!({"id": project}),
+            None,
+            None,
+            None,
+        )
+    };
+
+    let (status, body) = attempt().await;
+    assert_eq!(status, 409, "the closure is undecided: {body}");
+    assert_eq!(body["type"], "closure_gate_pending", "{body}");
+    assert_eq!(project_status(&running, &project).await, "active");
+
+    let (status, body) = decide(&running, gate, None).await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = attempt().await;
+    assert_eq!(status, 200, "a person decided the closure: {body}");
+    assert_eq!(project_status(&running, &project).await, "closed");
+}
+
+/// A person decides a closing gate in their own name: the decision is refused while it names a
+/// delegation, the gate keeps waiting, and the same person then decides it without one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_person_decides_a_closing_gate_in_their_own_name() {
+    let (pg, running, seeded) = fixture().await;
+    let delegation = support::delegation_ref(&running, TOKEN).await;
+    for gate_name in conveyor_store::approval::CLOSURE_GATES {
+        let gate = pending_gate(&pg, &seeded, gate_name).await;
+        let (status, body) = decide(&running, gate, Some(&delegation)).await;
+        assert_eq!(status, 403, "{gate_name} under a delegation: {body}");
+        assert_eq!(body["type"], "human_only_gate", "{gate_name}: {body}");
+        assert_eq!(gate_state(&pg, gate).await, ("pending".to_owned(), vec![]));
+
+        let (status, body) = decide(&running, gate, None).await;
+        assert_eq!(status, 200, "{gate_name} without a delegation: {body}");
+        assert_eq!(
+            gate_state(&pg, gate).await,
+            ("approved".to_owned(), vec!["human".to_owned()])
+        );
+    }
 }
 
 /// A project that is closed stays closed, and its decisions stay as they were stored.
@@ -1372,6 +1462,83 @@ async fn a_closure_decision_is_tied_to_the_closure_review_revision() {
     let (status, body) = close_with(&edit_running, &edited, approval).await;
     assert_eq!(status, 200, "the new decision closes: {body}");
     assert_eq!(decision_rows(&edit_pg, edited_gate).await, before);
+}
+
+/// A closure decision that names its closure review names the project's published review as it is
+/// now, with its id, revision and content hash together. Any other or partial name is refused and
+/// stores nothing; the right three are accepted and recorded.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_closure_decision_names_its_review_rightly_or_not_at_all() {
+    let (pg, running, seeded) = fixture().await;
+    let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
+    let gate = closure_gate(&pg, &project).await;
+    let review = decision_rows(&pg, gate).await[0]["via"]["closure_document"].clone();
+    undecided(&pg, gate).await;
+    let (id, hash) = (&review["id"], &review["content_hash"]);
+    let revision = review["revision"].as_i64().expect("the review's revision");
+    let decide_naming = async |named: &[(&str, Value)]| {
+        let mut input = json!({
+            "approval_id": gate, "decision": "approve", "note": "the evidence was read",
+        });
+        for (field, value) in named {
+            input[format!("closure_document_{field}")] = value.clone();
+        }
+        running
+            .invoke(
+                "approvals.decide",
+                support::REVIEWER,
+                input,
+                None,
+                None,
+                None,
+            )
+            .await
+    };
+    let three = |id: &Value, revision: i64, hash: &Value| {
+        [
+            ("id", id.clone()),
+            ("revision", json!(revision)),
+            ("content_hash", hash.clone()),
+        ]
+    };
+
+    for (what, named) in [
+        (
+            "a document that does not exist",
+            three(&json!(Uuid::now_v7()), revision, hash),
+        ),
+        (
+            "a document that is no closure review",
+            three(&json!(delegation), revision, hash),
+        ),
+        ("an earlier revision", three(id, revision - 1, hash)),
+        (
+            "another content hash",
+            three(id, revision, &json!("0".repeat(64))),
+        ),
+    ] {
+        let (status, body) = decide_naming(named.as_slice()).await;
+        assert_eq!(status, 409, "{what}: {body}");
+        assert_eq!(body["type"], "closure_document_stale", "{what}: {body}");
+        assert_eq!(gate_state(&pg, gate).await, ("pending".to_owned(), vec![]));
+    }
+    let right = three(id, revision, hash);
+    for left_out in 0..right.len() {
+        let mut part = right.to_vec();
+        part.remove(left_out);
+        for named in [part.as_slice(), &right[left_out..=left_out]] {
+            let (status, body) = decide_naming(named).await;
+            assert_eq!(status, 422, "{named:?}: {body}");
+            assert_eq!(body["errors"][0]["field"], "closure_document_id", "{body}");
+            assert_eq!(gate_state(&pg, gate).await, ("pending".to_owned(), vec![]));
+        }
+    }
+
+    let (status, body) = decide_naming(right.as_slice()).await;
+    assert_eq!(status, 200, "the review as it is now: {body}");
+    let rows = decision_rows(&pg, gate).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["via"]["closure_document"], review, "{rows:?}");
 }
 
 /// A review outcome is stored with the kind of the account that recorded it: a registered

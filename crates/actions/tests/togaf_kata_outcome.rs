@@ -9,6 +9,7 @@ use crate::support;
 
 use crate::agent_autonomy::agent_account;
 use crate::arch;
+use crate::person_decides::agent_operated_approver;
 
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -275,6 +276,16 @@ async fn a_kata_deferral_relies_on_an_admissible_decision() {
 
     let project = arch::raw_project(&f.pg, f.seeded.tenant_id, "Phase H").await;
     let approval = decided(project, agent, "agent", json!({"channel": "web"})).await;
+    let (status, refused) = defer(project, approval).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        refused["type"], "architecture_kata_deferral_not_approved",
+        "{refused}"
+    );
+
+    // An agent-operated account's decision, also when it is stored as a person's.
+    let (operated, _) = agent_operated_approver(&f.pg, &f.seeded).await;
+    let approval = decided(project, operated, "human", json!({"channel": "web"})).await;
     let (status, refused) = defer(project, approval).await;
     assert_eq!(status, 409, "{refused}");
     assert_eq!(

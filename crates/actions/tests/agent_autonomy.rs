@@ -21,8 +21,8 @@ use support::close::*;
 use uuid::Uuid;
 
 use crate::person_decides::{
-    agent_operated_approver, close_approval, close_with, closure_gate, decision_rows, policy_names,
-    register,
+    agent_operated_approver, close_approval, close_with, closure_gate, decision_rows,
+    given_through, policy_names, register,
 };
 
 /// The roles an agent may judge as.
@@ -1150,6 +1150,42 @@ async fn a_publication_given_to_an_agent_role_is_published_on_its_decision() {
     }
 }
 
+/// Publishing a derived procedure or process does not rely on an approval that was given through an
+/// agent-operated account, also when it is stored as a person's. The same approval by a person
+/// publishes it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_operated_accounts_approval_publishes_no_procedure_and_no_process() {
+    let (pg, running, seeded) = fixture().await;
+    let person = support::reviewer_id(&pg).await;
+    let (operated, _) = agent_operated_approver(&pg, &seeded).await;
+    let owner = Some(seeded.user_id);
+    let procedure = derived_procedure(&pg, &running, &seeded, "operated", owner, owner).await;
+    let process = derived_process(&pg, &running, &seeded, "operated").await;
+
+    for (action, subject, input) in [
+        (
+            "procedures.publish",
+            procedure,
+            json!({"procedure_id": procedure}),
+        ),
+        ("processes.publish", process, json!({"process_id": process})),
+    ] {
+        let gate = publication_gate_of(&running, action, subject).await;
+        let (status, body) = decide(&running, REVIEWER, gate, None).await;
+        assert_eq!(status, 200, "{action}: {body}");
+        let publish = || running.invoke_approved(action, TOKEN, input.clone(), None, gate);
+
+        given_through(&pg, gate, person, operated).await;
+        let (status, body) = publish().await;
+        assert_eq!(status, 403, "{action}: {body}");
+        assert_eq!(body["type"], "human_decision_required", "{action}: {body}");
+
+        given_through(&pg, gate, operated, person).await;
+        let (status, body) = publish().await;
+        assert_eq!(status, 200, "{action}, a person's approval: {body}");
+    }
+}
+
 /// Why a gate stays with a person: the phrase that covers it, from the approved change or from the
 /// list of fixed gates in the issue of the same unit (#4717), or the earlier unit that already
 /// left the decision to a person.
@@ -1410,14 +1446,59 @@ async fn derived_procedure(
     procedure
 }
 
+/// A draft process derived from an approved source, so that its publication needs an approval.
+async fn derived_process(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+    key: &str,
+) -> Uuid {
+    let sop = support::publish_sop(running, &format!("{key}-sop")).await;
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            TOKEN,
+            json!({
+                "key": key,
+                "title": format!("Process {key}"),
+                "steps": [{
+                    "action": "cards.comment",
+                    "procedure_id": sop,
+                    "input_template": {"id": "{{card.id}}",
+                                       "body": "Summarise the ticket for the on-call engineer."},
+                }],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let process: Uuid = text(output(&body), "id").parse().expect("the id");
+    let person = Some(seeded.user_id);
+    let source = asset(pg, seeded, "sop_source", "approved", None, person, person).await;
+    sqlx::query("UPDATE process SET source_asset_id = $2 WHERE id = $1")
+        .bind(process)
+        .bind(source)
+        .execute(&pg.super_pool)
+        .await
+        .expect("name the process's source");
+    process
+}
+
 /// The publication gate of a procedure, requested by a person.
 async fn publication_gate(running: &support::Running, procedure: Uuid) -> Uuid {
+    publication_gate_of(running, "procedures.publish", procedure).await
+}
+
+/// The gate `gate` on the publication of `subject`, requested by a person.
+async fn publication_gate_of(running: &support::Running, gate: &str, subject: Uuid) -> Uuid {
     let (status, body) = running
         .invoke(
             "approvals.request",
             TOKEN,
-            json!({"gate": "procedures.publish", "kind": "human_approval",
-                   "target": procedure, "description": "publish the procedure"}),
+            json!({"gate": gate, "kind": "human_approval",
+                   "target": subject, "description": "publish it"}),
             None,
             None,
             None,
