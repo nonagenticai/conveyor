@@ -196,6 +196,10 @@
               "key": "gate"
             },
             {
+              "label": "Question",
+              "key": "description"
+            },
+            {
               "label": "Kind",
               "key": "kind"
             },
@@ -1181,6 +1185,10 @@
             {
               "label": "Gate",
               "key": "gate"
+            },
+            {
+              "label": "Question",
+              "key": "description"
             },
             {
               "label": "Status",

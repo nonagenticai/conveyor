@@ -1194,10 +1194,13 @@ class Runner:
         self.ensure_extra_baselines()
 
         # 8. publish the retrospective closure review output
+        # A review published before the last reopening does not count at the close request
+        # (`409 closure_review_stale`), so it is not the review this run reports as published.
+        reopened = reopened_at(self.project_row())
         outputs = self._published_outputs()
         if not self.closes_project():
             print("  closure-review output: not applicable (the project stays active)")
-        elif any(
+        elif not reopened and any(
             row.get("category") == "closure-review"
             and row.get("project_id") == self.project_id
             and "retrospective" in (row.get("title") or "")
@@ -1210,10 +1213,7 @@ class Runner:
             rows = self._read(
                 "documents.list", {"project_id": self.project_id, "category": "closure-review"}
             ).get("items") or []
-            review = next(
-                (row for row in rows if "retrospective" in (row.get("title") or "")),
-                None,
-            )
+            review = closure_review_row(rows, reopened)
             if review is not None and not isinstance(review, DryValue):
                 sha = hashlib.sha256(self.content["closure_review"].encode()).hexdigest()
                 if review.get("content_hash") not in (None, sha):
@@ -1428,27 +1428,14 @@ class Runner:
             # approval taken after `reopened_at` (`assert_project_can_close` reads `since`).
             # Without this, a resumed run sees the first run's approval, skips the request and
             # the close is refused `closure_gate_missing`.
-            since = (row.get("meta") or {}).get("reopened_at") or row.get("reopened_at")
-
-            def current(approval: dict, since: str | None) -> bool:
-                if not since:
-                    return True
-                at = approval.get("decided_at") or approval.get("created_at")
-                if not at:
-                    return False
-                try:
-                    return datetime.fromisoformat(
-                        str(at).replace("Z", "+00:00")
-                    ) >= datetime.fromisoformat(str(since).replace("Z", "+00:00"))
-                except ValueError:
-                    return True
+            since = reopened_at(row)
 
             approved_closure = [
                 approval
                 for approval in approvals
                 if approval.get("gate") == "closure"
                 and approval.get("status") == "approved"
-                and current(approval, since)
+                and at_or_after(approval.get("decided_at") or approval.get("created_at"), since)
             ]
             if approved_closure:
                 print("  closure gate: already approved")
@@ -1498,7 +1485,7 @@ class Runner:
                 for approval in approvals
                 if approval.get("gate") == "projects.close"
                 and approval.get("status") == "approved"
-                and current(approval, since)
+                and at_or_after(approval.get("decided_at") or approval.get("created_at"), since)
             ]
             if approved_close:
                 # A resumed run must not open a second gate for the same close: the first
@@ -2362,6 +2349,39 @@ class Runner:
         )
 
 
+def reopened_at(project: dict) -> str | None:
+    """When the project was last reopened, as `projects.reopen` recorded it."""
+    return (project.get("meta") or {}).get("reopened_at") or project.get("reopened_at")
+
+
+def at_or_after(at: str | None, since: str | None) -> bool:
+    """Whether a fact at `at` belongs to the lifecycle that began at `since`."""
+    if not since:
+        return True
+    if not at:
+        return False
+    try:
+        return datetime.fromisoformat(str(at).replace("Z", "+00:00")) >= datetime.fromisoformat(
+            str(since).replace("Z", "+00:00")
+        )
+    except ValueError:
+        return True
+
+
+def closure_review_row(rows: list[dict], since: str | None) -> dict | None:
+    """The retrospective closure review this run continues: one published since the reopening, or
+    a draft, which is published now. An older published review is history and is left alone."""
+    return next(
+        (
+            row
+            for row in rows
+            if "retrospective" in (row.get("title") or "")
+            and (not row.get("published_at") or at_or_after(row["published_at"], since))
+        ),
+        None,
+    )
+
+
 def self_test() -> None:
     """The tranche label, the demo cadence and the acts path reach every payload."""
 
@@ -2394,6 +2414,18 @@ def self_test() -> None:
             raise SystemExit(f"self-test: {text!r} names the wrong tranche")
     if second.acts_ref() != "docs/evidence/rework/tranche-1/acts.md":
         raise SystemExit(f"self-test: acts_ref {second.acts_ref()!r} names the wrong tranche")
+    old = {"id": "old", "title": "Closure review (retrospective)",
+           "published_at": "2026-11-20T00:00:00Z"}
+    new = {**old, "id": "new", "published_at": "2026-12-02T00:00:00Z"}
+    draft = {**old, "id": "draft", "published_at": None}
+    since = "2026-12-01T00:00:00+00:00"
+    for rows, reopened, expected in (
+        ([old], None, "old"), ([old], since, None), ([old, new], since, "new"),
+        ([old, draft], since, "draft"),
+    ):
+        row = closure_review_row(rows, reopened)
+        if (row or {}).get("id") != expected:
+            raise SystemExit(f"self-test: the review continued after {reopened} is {row}")
     if second.today != "2026-11-22":
         raise SystemExit("self-test: the date is not the one passed")
     if not second.closes_project():

@@ -1544,6 +1544,13 @@ fn spawn_read(
                         key: format!("dest.row.{index}.{cell_index}"),
                         action_index,
                         slug: action_slug(&row_action.action),
+                        withheld: rows
+                            .iter()
+                            .take(MAX_ROWS)
+                            .enumerate()
+                            .filter(|(_, row)| !screens::row_offers(&row_action.action, row))
+                            .map(|(row_index, _)| row_index)
+                            .collect(),
                     },
                 )
                 .collect();

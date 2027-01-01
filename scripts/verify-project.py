@@ -409,6 +409,28 @@ def check_closure_outputs(
     return True, f"{len(categories)} closure outputs published"
 
 
+def _baseline_plan_problem(snapshot: Any) -> str | None:
+    """H4 (anchor #4725): an approved baseline must freeze a plan with a work package and a
+    deliverable. An empty register snapshot is not a problem."""
+    if not isinstance(snapshot, dict):
+        return "the snapshot holds no plan"
+    nodes = snapshot.get("wbs")
+    if not isinstance(nodes, list) or not nodes:
+        return "the snapshot's wbs is empty"
+    kinds = {str(node.get("kind") or "") for node in nodes if isinstance(node, dict)}
+    gaps = [
+        label
+        for kind, label in (
+            ("work_package", "no work_package node"),
+            ("deliverable", "no deliverable node"),
+        )
+        if kind not in kinds
+    ]
+    if not gaps:
+        return None
+    return " and ".join(gaps) + " in the snapshot's wbs"
+
+
 def check_project_baseline(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
@@ -427,14 +449,19 @@ def check_project_baseline(
         taken_by = baseline.get("taken_by")
         if taken_by and baseline.get("approved_by") == taken_by:
             continue
-        if not (baseline.get("snapshot") or {}).get("frozen"):
+        frozen = baseline.get("snapshot") or {}
+        if not isinstance(frozen, dict) or not frozen.get("frozen"):
+            continue
+        if _baseline_plan_problem(frozen) is not None:
             continue
         return True, (
             f"baseline {baseline.get('id')} approved by {baseline.get('approved_by')}, "
-            f"taken by {taken_by or 'no recorded taker'}, snapshot frozen"
+            f"taken by {taken_by or 'no recorded taker'}, snapshot frozen with a work package "
+            "and a deliverable"
         )
     return False, (
-        "no approved baseline is a frozen snapshot approved by someone other than its taker"
+        "no approved baseline is a frozen snapshot approved by someone other than its taker "
+        "that freezes a work package and a deliverable"
     )
 
 
@@ -568,6 +595,40 @@ def _active_pin_waiver(
     return None
 
 
+_PLACEHOLDERS = {"-", "—", "–", "n/a", "na", "none", "null", "tbd", "todo", "pending"}
+
+
+def _states_something(value: Any) -> bool:
+    """Whether a JSON value carries text a reader can use; a bare number or boolean does not."""
+    if isinstance(value, str):
+        text = value.strip()
+        return text.lower() not in _PLACEHOLDERS and bool(re.search(r"[A-Za-z0-9]", text))
+    if isinstance(value, list):
+        return any(_states_something(item) for item in value)
+    if isinstance(value, dict):
+        return any(_states_something(item) for item in value.values())
+    return False
+
+
+def _compliance_review_is_empty(findings: Any, evidence: Any) -> bool:
+    """H6 (anchor #4725): no findings, and no `evidence.checks` list naming each check with its
+    evidence. The same rule as `compliance_review_is_empty` in crates/actions/src/programme.rs."""
+    if _states_something(findings):
+        return False
+    checks = evidence.get("checks") if isinstance(evidence, dict) else None
+    return not (
+        isinstance(checks, list)
+        and checks
+        and all(
+            isinstance(entry, dict)
+            and isinstance(entry.get("check"), str)
+            and _states_something(entry["check"])
+            and _states_something(entry.get("evidence"))
+            for entry in checks
+        )
+    )
+
+
 def check_review(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
@@ -592,6 +653,8 @@ def check_review(
         reference = evidence.get("delegation_ref")
         if not reference or not snapshot.published_id(str(reference)):
             continue
+        if _compliance_review_is_empty(review.get("findings"), evidence):
+            continue
         level = review.get("level")
         if level in ("non_conformant", "irrelevant") and waiver is None:
             continue
@@ -601,6 +664,7 @@ def check_review(
         )
     return False, (
         "the live contract's review's delegation_ref is missing or unpublished, "
+        "or the review is empty (no findings and no list of checks with their evidence), "
         "or its level is non-conformant/irrelevant without an active waiver"
     )
 
@@ -4041,7 +4105,10 @@ severity = "P0"
         ],
         "compliance_reviews": [
             {"id": "rv-live", "project_id": "project-1", "contract_id": "ct-live",
-             "level": "compliant", "evidence": {"delegation_ref": "o-review"}},
+             "level": "compliant", "evidence": {
+                 "checks": [{"check": "the manifest", "evidence": "acceptance/programme/T.toml"}],
+                 "delegation_ref": "o-review",
+             }},
         ],
         "waivers": [],
     }
@@ -4071,7 +4138,11 @@ severity = "P0"
     hard_msp["project_baselines"] = [
         {"id": "b1", "project_id": "project-1", "kind": "scope",
          "taken_by": "u-taker", "approved_by": "u-approver",
-         "snapshot": {"frozen": True}}
+         "snapshot": {
+             "frozen": True,
+             "wbs": [{"id": "wp-1", "kind": "work_package"},
+                     {"id": "dl-1", "kind": "deliverable"}],
+         }}
     ]
     hard_outputs = copy.deepcopy(base_outputs) + [
         {"id": "o-review", "project_key": "P0", "category": "closure-review",
@@ -4142,6 +4213,20 @@ severity = "P0"
         lambda a, w, m, o: a["compliance_reviews"][0].update({"level": "non_conformant"}),
         False,
     )
+
+    for name, checks in (
+        ("note-only", None),
+        ("empty", []),
+        ("no-evidence", [{"check": "the manifest"}]),
+        ("bare-true", [{"check": "the manifest", "evidence": True}]),
+    ):
+        hardening_case(
+            f"review-checks-{name}",
+            lambda a, w, m, o, checks=checks: a["compliance_reviews"][0].update(
+                evidence={"note": "ok", "delegation_ref": "o-review", "checks": checks}
+            ),
+            False,
+        )
 
     def review_with_waiver(kind: str):
         def mutate(arch, work, msp, outputs) -> None:

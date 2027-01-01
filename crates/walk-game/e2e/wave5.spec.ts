@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readCount } from "./catalogue";
 import { t } from "./timeouts";
 
 // Issue #2393 (wave 5 of the GEMBA-WALK rollout): the Improve screen. The manifest is the
@@ -431,7 +432,7 @@ test("@verify=W5.2 lessons.promote sends the row's If-Match", async ({ page }) =
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, IMPROVE_PATH, IMPROVE_LEVEL);
-  await settleScreen(page, IMPROVE_PATH, IMPROVE_READS.length);
+  await settleScreen(page, IMPROVE_PATH, readCount(IMPROVE_PATH));
 
   const rowKey = "dest.row.1.0.0.lessons-promote";
   await waitForNode(page, rowKey);
@@ -486,7 +487,7 @@ test("@verify=W5.3 an ungranted improvement action draws nothing", async ({ page
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, IMPROVE_PATH, IMPROVE_LEVEL);
-  await settleScreen(page, IMPROVE_PATH, IMPROVE_READS.length);
+  await settleScreen(page, IMPROVE_PATH, readCount(IMPROVE_PATH));
 
   // The twelve granted screen actions each draw a control.
   const drawn = IMPROVE_ACTIONS.map((action) => `dest.action.${actionSlug(action)}`);
@@ -545,7 +546,7 @@ test("@verify=W5.4 the demo does not model improve", async ({ page }) => {
   );
   await openScreen(page, IMPROVE_PATH, IMPROVE_LEVEL);
   await waitForNode(page, "dest.demo.label");
-  await settleScreen(page, IMPROVE_PATH, IMPROVE_READS.length);
+  await settleScreen(page, IMPROVE_PATH, readCount(IMPROVE_PATH));
 
   // The demo models none of the improvement actions; no control is drawn and the tour stays
   // off `/api`.

@@ -51,13 +51,14 @@ pub async fn programme_project_keyed(
     seeded: &super::Seeded,
     key: &str,
 ) -> String {
-    let programme: Uuid = sqlx::query_scalar(
-        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'Close programme') RETURNING id",
-    )
-    .bind(seeded.tenant_id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("insert the programme");
+    // The programme name is unique per tenant; a test may build several closable projects.
+    let programme: Uuid =
+        sqlx::query_scalar("INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id")
+            .bind(seeded.tenant_id)
+            .bind(format!("Close programme {key}"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("insert the programme");
     // A tranche is authorised only through its review (T10's MSP order): the state alone is
     // not the authority, so the fixture writes the continue review and links it.
     let tranche: Uuid = sqlx::query_scalar(
@@ -199,10 +200,125 @@ pub async fn charter(running: &super::Running, project: &str) {
     approve(running, &text(output(&body), "approval_id")).await;
 }
 
-/// The three baselines the closure completeness gate reads. The WBS node is created once, under
-/// the scope baseline; the schedule and cost baselines freeze the same project with no new nodes.
-pub async fn baseline(running: &super::Running, project: &str) {
-    baseline_kind(running, project, "scope", true).await;
+/// A card the fixture's work package links to, placed directly in the board's done lane so the
+/// open-card rule does not count it: a compliant project has finished its work package.
+pub async fn done_card(
+    pg: &super::Pg,
+    running: &super::Running,
+    seeded: &super::Seeded,
+    project: &str,
+    name: &str,
+) -> String {
+    done_card_of(pg, running, seeded.tenant_id, project, name).await
+}
+
+/// [`done_card`] for a caller that holds only the tenant.
+pub async fn done_card_of(
+    pg: &super::Pg,
+    running: &super::Running,
+    tenant_id: Uuid,
+    project: &str,
+    name: &str,
+) -> String {
+    let project_id: Uuid = project.parse().expect("the project uuid");
+    let (board, lane): (Uuid, Uuid) = sqlx::query_as(
+        "SELECT b.id, l.id
+           FROM board b
+           JOIN list l ON l.tenant_id = b.tenant_id AND l.board_id = b.id
+          WHERE b.tenant_id = $1 AND b.project_id = $2
+            AND l.kind NOT IN ('done', 'archive')
+          ORDER BY l.position, l.id
+          LIMIT 1",
+    )
+    .bind(tenant_id)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the project's board and a live lane");
+    let (status, created) = running
+        .invoke(
+            "cards.create",
+            TOKEN,
+            json!({
+                "board_id": board,
+                "list_id": lane,
+                "name": name,
+                "card_type_code": "feature",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let card = text(output(&created), "id");
+    let done: Uuid = sqlx::query_scalar(
+        "SELECT id FROM list
+          WHERE tenant_id = $1 AND board_id = $2 AND kind IN ('done', 'archive')
+          ORDER BY (kind = 'done') DESC, position, id
+          LIMIT 1",
+    )
+    .bind(tenant_id)
+    .bind(board)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the board's done lane");
+    sqlx::query(
+        "UPDATE card SET list_id = $3, prev_list_id = list_id, list_changed_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant_id)
+    .bind(Uuid::parse_str(&card).expect("the card uuid"))
+    .bind(done)
+    .execute(&pg.super_pool)
+    .await
+    .expect("move the card to the done lane");
+    card
+}
+
+/// The three baselines the closure completeness gate reads. H4 (anchor #4725): an approved
+/// baseline must freeze a plan holding at least one work package and one deliverable, so the
+/// scope baseline creates both nodes (the work package linked to a finished card) and the
+/// schedule and cost baselines freeze the same plan.
+pub async fn baseline(
+    pg: &super::Pg,
+    running: &super::Running,
+    seeded: &super::Seeded,
+    project: &str,
+) {
+    let card = done_card(
+        pg,
+        running,
+        seeded,
+        project,
+        "The work package is delivered",
+    )
+    .await;
+    baseline_kind_wbs(
+        running,
+        project,
+        "scope",
+        json!([
+            {
+                "kind": "work_package",
+                "title": "Deliver the work package",
+                "card_id": card,
+                "business_value": 1,
+                "time_criticality": 1,
+                "risk_reduction": 1,
+                "job_size": 1,
+            },
+            {
+                "kind": "deliverable",
+                "title": "Deliver the project",
+                "business_value": 1,
+                "time_criticality": 1,
+                "risk_reduction": 1,
+                "job_size": 1,
+            },
+        ]),
+    )
+    .await;
     baseline_kind(running, project, "schedule", false).await;
     baseline_kind(running, project, "cost", false).await;
 }
@@ -222,6 +338,10 @@ pub async fn baseline_kind(running: &super::Running, project: &str, kind: &str, 
     } else {
         json!([])
     };
+    baseline_kind_wbs(running, project, kind, wbs).await;
+}
+
+pub async fn baseline_kind_wbs(running: &super::Running, project: &str, kind: &str, wbs: Value) {
     let (status, body) = running
         .invoke(
             "projects.baseline",
@@ -241,6 +361,16 @@ pub async fn baseline_kind(running: &super::Running, project: &str, kind: &str, 
 }
 
 pub async fn board(pg: &super::Pg, tenant: Uuid) -> Uuid {
+    if let Some(id) = sqlx::query_scalar::<_, Uuid>(
+        "SELECT id FROM governance_body WHERE tenant_id = $1 AND key = 'board'",
+    )
+    .bind(tenant)
+    .fetch_optional(&pg.super_pool)
+    .await
+    .expect("read the board")
+    {
+        return id;
+    }
     sqlx::query_scalar(
         "INSERT INTO governance_body
              (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
@@ -348,7 +478,10 @@ pub async fn review(
                 "delegation_ref": delegation,
                 "findings": [],
                 "evidence": {
-                    "manifest": "acceptance/programme/T.toml",
+                    "checks": [{
+                        "check": "the project's acceptance manifest",
+                        "evidence": "acceptance/programme/T.toml",
+                    }],
                     "delegation_ref": delegation,
                 },
             }),
@@ -447,7 +580,8 @@ pub const MANDATORY_DOCUMENTS: [&str; 18] = [
 /// remains). A fixture that means "clean" therefore states `None.` in all four required sections.
 pub const CLEAN_CLOSURE_REVIEW: &str = "# Closure review\n\n## Outcome vs acceptance\n\nEvery \
     acceptance criterion is met.\n\n## Evidence\n\nThe close fixture's checks and pages.\n\n\
-    ## Open items\n\nNone.\n\n## Decision\n\nClose.\n";
+    ## Registers\n\nEvery recorded risk, issue, assumption and dependency is in the project's \
+    registers.\n\n## Open items\n\nNone.\n\n## Decision\n\nClose.\n";
 
 /// Compose and publish one output; the standard's skeleton carries its required headings.
 pub async fn publish_output(
@@ -537,7 +671,8 @@ pub async fn publish_closure_review_document(
 ) -> (String, i64) {
     let body = format!(
         "# Closure review\n\n## Outcome vs acceptance\n\nMet.\n\n## Evidence\n\nThe fixture.\n\n\
-         ## Open items\n\n{open_items}\n\n## Decision\n\nClose.\n"
+         ## Registers\n\nEvery recorded risk, issue, assumption and dependency is in the \
+         project's registers.\n\n## Open items\n\n{open_items}\n\n## Decision\n\nClose.\n"
     );
     let (status, body) = running
         .invoke(
@@ -590,9 +725,9 @@ pub async fn change_register_item(pg: &super::Pg, seeded: &super::Seeded, projec
     .expect("the project's scope baseline");
     sqlx::query(
         "INSERT INTO project_register_item
-            (tenant_id, project_id, kind, code, title, body, baseline_ref, meta)
-         VALUES ($1, $2, 'change', 'CHG-1', 'An approved change', 'A change to the baseline.',
-                 $3, '{\"impact\": {\"scope\": \"the accepted scope widens\"}}'::jsonb)",
+            (tenant_id, project_id, kind, code, title, body, status, baseline_ref, meta)
+         VALUES ($1, $2, 'change', 'CHG-1', 'A requested change', 'A change to the baseline.',
+                 'open', $3, '{\"impact\": {\"scope\": \"the accepted scope widens\"}}'::jsonb)",
     )
     .bind(seeded.tenant_id)
     .bind(project_id)
@@ -636,26 +771,36 @@ pub async fn satisfy_closure_completeness(pg: &super::Pg, seeded: &super::Seeded
             SET status = 'accepted',
                 evidence = '[{\"kind\": \"document\", \"id\": \"acceptance\"}]'::jsonb,
                 version = version + 1, updated_at = now()
-          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'deliverable'",
+          WHERE tenant_id = $1 AND project_id = $2 AND kind IN ('work_package', 'deliverable')",
     )
     .bind(seeded.tenant_id)
     .bind(project_id)
     .execute(&pg.super_pool)
     .await
     .expect("accept the deliverable");
-    for (index, kind) in ["risk", "issue", "assumption", "dependency"]
-        .into_iter()
-        .enumerate()
+    for (index, (kind, status)) in [
+        ("risk", "closed"),
+        ("issue", "accepted"),
+        ("assumption", "accepted"),
+        ("dependency", "accepted"),
+    ]
+    .into_iter()
+    .enumerate()
     {
         sqlx::query(
-            "INSERT INTO project_register_item (tenant_id, project_id, kind, code, title, body)
-             VALUES ($1, $2, $3, $4, $5, '')",
+            "INSERT INTO project_register_item
+                 (tenant_id, project_id, kind, code, title, body, status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)",
         )
         .bind(seeded.tenant_id)
         .bind(project_id)
         .bind(kind)
         .bind(format!("REG-{index}"))
         .bind(format!("A {kind} entry"))
+        .bind(format!(
+            "The {kind} entry is recorded with its disposition."
+        ))
+        .bind(status)
         .execute(&pg.super_pool)
         .await
         .expect("insert a running register row");
@@ -683,7 +828,7 @@ pub async fn closable_project_with_delegation(
     let delegation = super::delegation_ref(running, TOKEN).await;
     let project = programme_project(pg, running, seeded).await;
     charter(running, &project).await;
-    baseline(running, &project).await;
+    baseline(pg, running, seeded, &project).await;
     let contract = contract(pg, running, seeded, &project, &delegation).await;
     review(running, &project, &contract, &delegation).await;
     satisfy_mandatory_set(pg, running, seeded, &project, None).await;

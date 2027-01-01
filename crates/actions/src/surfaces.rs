@@ -294,6 +294,7 @@ pub async fn hydrate_surface_tx(
                         required_decision: row.required_decision,
                         detail: row.detail,
                         approval_id: row.approval_id,
+                        refusal: row.refusal,
                     },
                 ),
                 None => None,

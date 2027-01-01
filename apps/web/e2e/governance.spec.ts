@@ -715,3 +715,38 @@ test("the governance dashboard error state names the action refusal", async ({ p
     "exactly one of programme_id or project_id is required",
   );
 });
+
+// #4725: the dashboard shows the same question as the approvals screen, one line per covered id.
+test("a pending approval keeps the line breaks of its question", async ({ page }) => {
+  const question = [
+    "Approve change 1. The approval covers these ids:",
+    '- 00000000-0000-4000-8000-000000000001: deliverable "First"',
+  ].join("\n");
+  await injectGovernanceManifest(page);
+  await page.route("**/api/actions/governance.dashboard/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          pending_approvals: [
+            {
+              id: "00000000-0000-4000-8000-000000009198",
+              gate: "change",
+              kind: "pm",
+              meta: { description: question },
+              requested_by: "00000000-0000-4000-8000-000000000009",
+            },
+          ],
+        },
+      }),
+    }),
+  );
+
+  await page.goto("/governance?project=11111111-1111-4111-8111-111111111111");
+  const cell = page.getByTestId("governance-pending-approval-row").getByRole("cell", {
+    name: /Approve change 1/,
+  });
+  await expect(cell).toBeVisible();
+  await expect.poll(async () => (await cell.innerText()).split("\n").length).toBe(2);
+});

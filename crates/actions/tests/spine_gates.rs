@@ -1492,49 +1492,6 @@ async fn charter(running: &support::Running, project: &str) {
     approve(running, &text(output(&body), "approval_id")).await;
 }
 
-/// The three baselines the closure completeness gate reads (v1-p83-6): the scope baseline
-/// carries the WBS node; the schedule and cost baselines freeze the same project with no new
-/// nodes. A close without all three is `closure_schedule_baseline_missing` /
-/// `closure_cost_baseline_missing`, so a "compliant" fixture must create all three.
-async fn baseline(running: &support::Running, project: &str) {
-    baseline_kind(running, project, "scope", true).await;
-    baseline_kind(running, project, "schedule", false).await;
-    baseline_kind(running, project, "cost", false).await;
-}
-
-async fn baseline_kind(running: &support::Running, project: &str, kind: &str, with_wbs: bool) {
-    let wbs = if with_wbs {
-        json!([{
-            // The baseline is fixture for the gate tests; the kind is not what they read,
-            // and a `work_package` would owe a card (v1-p5-5).
-            "kind": "deliverable",
-            "title": "Deliver the project",
-            "business_value": 1,
-            "time_criticality": 1,
-            "risk_reduction": 1,
-            "job_size": 1,
-        }])
-    } else {
-        json!([])
-    };
-    let (status, body) = running
-        .invoke(
-            "projects.baseline",
-            TOKEN,
-            json!({
-                "project_id": project,
-                "baseline_kind": kind,
-                "wbs": wbs,
-            }),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 201, "{kind}: {body}");
-    approve(running, &text(output(&body), "approval_id")).await;
-}
-
 /// v1-close-1: the mandatory set a `v2` programme project owes — its `v2-built` class (the
 /// standard v4 management set, BDD and the DoR/DoD, plus `evidence`/`closure-review`), PMP's
 /// WBS/registers, TOGAF's artefact pages (a programme project is governed), plus the `change`
@@ -1625,9 +1582,9 @@ async fn satisfy_mandatory_set(
     .expect("the project's scope baseline");
     sqlx::query(
         "INSERT INTO project_register_item
-            (tenant_id, project_id, kind, code, title, body, baseline_ref, meta)
-         VALUES ($1, $2, 'change', 'CHG-1', 'An approved change', 'A change to the baseline.',
-                 $3, '{\"impact\": {\"scope\": \"the accepted scope widens\"}}'::jsonb)",
+            (tenant_id, project_id, kind, code, title, body, status, baseline_ref, meta)
+         VALUES ($1, $2, 'change', 'CHG-1', 'A requested change', 'A change to the baseline.',
+                 'open', $3, '{\"impact\": {\"scope\": \"the accepted scope widens\"}}'::jsonb)",
     )
     .bind(seeded.tenant_id)
     .bind(project_id)
@@ -1647,26 +1604,36 @@ async fn satisfy_closure_completeness(pg: &support::Pg, seeded: &support::Seeded
             SET status = 'accepted',
                 evidence = '[{\"kind\": \"document\", \"id\": \"acceptance\"}]'::jsonb,
                 version = version + 1, updated_at = now()
-          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'deliverable'",
+          WHERE tenant_id = $1 AND project_id = $2 AND kind IN ('work_package', 'deliverable')",
     )
     .bind(seeded.tenant_id)
     .bind(project_id)
     .execute(&pg.super_pool)
     .await
     .expect("accept the deliverable");
-    for (index, kind) in ["risk", "issue", "assumption", "dependency"]
-        .into_iter()
-        .enumerate()
+    for (index, (kind, status)) in [
+        ("risk", "closed"),
+        ("issue", "accepted"),
+        ("assumption", "accepted"),
+        ("dependency", "accepted"),
+    ]
+    .into_iter()
+    .enumerate()
     {
         sqlx::query(
-            "INSERT INTO project_register_item (tenant_id, project_id, kind, code, title, body)
-             VALUES ($1, $2, $3, $4, $5, '')",
+            "INSERT INTO project_register_item
+                 (tenant_id, project_id, kind, code, title, body, status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)",
         )
         .bind(seeded.tenant_id)
         .bind(project_id)
         .bind(kind)
         .bind(format!("REG-{index}"))
         .bind(format!("A {kind} entry"))
+        .bind(format!(
+            "The {kind} entry is recorded with its disposition."
+        ))
+        .bind(status)
         .execute(&pg.super_pool)
         .await
         .expect("insert a running register row");
@@ -1781,7 +1748,10 @@ async fn review(
                 "delegation_ref": delegation,
                 "findings": [],
                 "evidence": {
-                    "manifest": "acceptance/programme/T.toml",
+                    "checks": [{
+                        "check": "the project's acceptance manifest",
+                        "evidence": "acceptance/programme/T.toml",
+                    }],
                     "delegation_ref": delegation,
                 },
             }),
@@ -1865,7 +1835,7 @@ async fn a_compliant_project_closes_in_a_resumed_tranche() {
     pause_tranche(&pg, &running, &seeded, tranche, &delegation).await;
 
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    support::close::baseline(&pg, &running, &seeded, &project).await;
     let contract_id = contract(&pg, &running, &seeded, &project, &delegation).await;
     let _review = review(&running, &project, &contract_id, &delegation).await;
     satisfy_mandatory_set(&pg, &running, &seeded, &project).await;

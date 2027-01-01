@@ -3,6 +3,7 @@
     "items": [
       {
         "gate": "S06 closure",
+        "description": "Close the control-plane slice? Every output is published and no action is open.",
         "kind": "closure",
         "status": "approved",
         "required_decisions": ["programme_manager_approve", "quality_manager_accept"],
@@ -10,6 +11,7 @@
       },
       {
         "gate": "T3 charter",
+        "description": "Start the project with this scope, budget and delivery team?",
         "kind": "charter",
         "status": "pending",
         "required_decisions": ["programme_manager_approve"],
@@ -17,6 +19,7 @@
       },
       {
         "gate": "M0 baseline change",
+        "description": "Move the first milestone by two weeks to add a second rehearsal?",
         "kind": "change_control",
         "status": "refused",
         "required_decisions": ["change_control_approve", "sponsor_approve"],
@@ -24,6 +27,7 @@
       },
       {
         "gate": "Nine-floor building design",
+        "description": "Build the nine floors to this design?",
         "kind": "design_gate",
         "status": "approved",
         "required_decisions": ["solution_architect_approve", "board_approve"],
@@ -31,6 +35,7 @@
       },
       {
         "gate": "Tranche 8 review",
+        "description": "Accept the results of this tranche and start the next one?",
         "kind": "tranche_review",
         "status": "pending",
         "required_decisions": ["board_approve", "sponsor_approve"],
@@ -38,6 +43,7 @@
       },
       {
         "gate": "S16 inference ledger baseline",
+        "description": "Fix this scope and these dates as the plan to measure against?",
         "kind": "baseline",
         "status": "approved",
         "required_decisions": ["programme_manager_approve"],
@@ -45,6 +51,7 @@
       },
       {
         "gate": "Andon release — tenant change machinery",
+        "description": "Restart the stopped work? The cause is found and the repair is tested.",
         "kind": "change_control",
         "status": "pending",
         "required_decisions": ["person_release_andon"],
@@ -52,6 +59,7 @@
       },
       {
         "gate": "T20 org-chart design",
+        "description": "Use this layout for the organisation chart?",
         "kind": "design_gate",
         "status": "refused",
         "required_decisions": ["solution_architect_approve", "board_approve"],
@@ -59,6 +67,7 @@
       },
       {
         "gate": "T10 cadence compliance",
+        "description": "Did every team hold its planned reviews this quarter?",
         "kind": "tranche_review",
         "status": "approved",
         "required_decisions": ["quality_manager_accept"],
@@ -66,6 +75,7 @@
       },
       {
         "gate": "Darwin runner retirement",
+        "description": "Switch off the old build machine and move its jobs to the new one?",
         "kind": "change_control",
         "status": "pending",
         "required_decisions": ["change_control_approve", "operations_lead_approve"],

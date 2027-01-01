@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mockBackgroundReads } from "./fixtures";
 import { t } from "./timeouts";
 
 // #3672: the Portfolio dashboard at /portfolio and the Programme dashboard at
@@ -172,6 +173,7 @@ async function dashboardFixture(
   await page.context().addCookies([
     { name: "conveyor_dev", value: "programme-fixture", url: "http://127.0.0.1:8977" },
   ]);
+  await mockBackgroundReads(page);
   await page.route("**/config.json", (route) =>
     route.fulfill({ json: { client_id: "conveyor-game", dev_auth: true, issuer: "" } }),
   );

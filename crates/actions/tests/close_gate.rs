@@ -56,7 +56,7 @@ async fn a_builder_published_document_does_not_close() {
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project(&pg, &running, &seeded).await;
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     let contract = contract(&pg, &running, &seeded, &project, &delegation).await;
     review(&running, &project, &contract, &delegation).await;
     // Every required document is authored by the close requester: the set has no independent
@@ -237,19 +237,20 @@ async fn an_archived_register_does_not_close() {
     let project_id: Uuid = project.parse().expect("the project uuid");
     sqlx::query(
         "UPDATE project_register_item SET status = 'archived'
-          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'risk'",
+          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'assumption'",
     )
     .bind(seeded.tenant_id)
     .bind(project_id)
     .execute(&pg.super_pool)
     .await
-    .expect("archive the risk row");
+    .expect("archive the assumption row");
 
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_register_unstated", "{body}");
     assert!(
-        body.to_string().contains("closure_register_missing"),
-        "an archived row does not close its kind: {body}"
+        body.to_string().contains("assumption"),
+        "an archived row does not count as a live assumption, and the review did not state none: {body}"
     );
     assert_eq!(project_status(&running, &project).await, "active");
 }
@@ -267,7 +268,7 @@ async fn take_new_scope_baseline(
     let change: Uuid = sqlx::query_scalar(
         "INSERT INTO project_register_item
              (tenant_id, project_id, kind, title, status, baseline_ref, meta)
-         SELECT tenant_id, project_id, 'change', 'Widen the scope', 'open', id,
+         SELECT tenant_id, project_id, 'change', 'Widen the scope', 'approved', id,
                 '{\"impact\": {\"scope\": \"the scope widens\"}}'::jsonb
            FROM project_baseline
           WHERE tenant_id = $1 AND project_id = $2::uuid AND kind = 'scope'
@@ -335,7 +336,17 @@ async fn insert_approved_baseline(
     sqlx::query(
         "INSERT INTO project_baseline
              (tenant_id, project_id, kind, snapshot, taken_by, approved_by)
-         VALUES ($1, $2::uuid, $3, '{}'::jsonb, $4, $4)",
+         SELECT $1, $2::uuid, $3,
+                COALESCE(
+                    (SELECT snapshot FROM project_baseline
+                      WHERE tenant_id = $1 AND project_id = $2::uuid AND kind = $3
+                        AND approved_by IS NOT NULL
+                      ORDER BY taken_at DESC, id DESC LIMIT 1),
+                    '{\"frozen\": true, \"register\": [], \"wbs\": [
+                        {\"id\": \"00000000-0000-7000-8000-000000000001\", \"kind\": \"work_package\", \"title\": \"A work package\", \"status\": \"accepted\"},
+                        {\"id\": \"00000000-0000-7000-8000-000000000002\", \"kind\": \"deliverable\", \"title\": \"A deliverable\", \"status\": \"accepted\"}
+                     ]}'::jsonb),
+                $4, $4",
     )
     .bind(seeded.tenant_id)
     .bind(project)
@@ -626,6 +637,7 @@ async fn a_reopened_project_still_needs_a_new_closure_gate_after_a_rebaseline() 
     assert_eq!(status, 200, "{body}");
     reopen(&pg, &running, &seeded, &project).await;
     rebaseline(&pg, &running, &seeded, &project).await;
+    publish_closure_review(&pg, seeded.tenant, &running, &project, "None.").await;
 
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 409, "{body}");
@@ -728,6 +740,7 @@ async fn an_approval_used_before_a_reopening_does_not_close_again() {
     let (status, body) = close_with(&running, &project, old).await;
     assert_eq!(status, 200, "a project never reopened closes: {body}");
     let reopened_at = reopen(&pg, &running, &seeded, &project).await;
+    publish_closure_review(&pg, seeded.tenant, &running, &project, "None.").await;
     let gate = close_request(&running, &project, &delegation).await;
     approve(&running, &gate).await;
 
@@ -774,6 +787,7 @@ async fn the_latest_reopening_counts_without_a_scope_baseline() {
     for _ in 0..2 {
         let reopened_at = reopen(&pg, &running, &seeded, &project).await;
         assert!(earlier.is_none_or(|at| at < reopened_at));
+        publish_closure_review(&pg, seeded.tenant, &running, &project, "None.").await;
         // The approval of the lifecycle that just ended, decided after any earlier reopening.
         let (status, body) = close_with(&running, &project, approval).await;
         assert_stale_by_reopening(status, &body, approval, reopened_at);
@@ -795,6 +809,7 @@ async fn a_closure_request_after_a_reopening_opens_one_new_gate() {
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 200, "{body}");
     reopen(&pg, &running, &seeded, &project).await;
+    publish_closure_review(&pg, seeded.tenant, &running, &project, "None.").await;
 
     let requested = close_request(&running, &project, &delegation).await;
     let (gate, asset) = latest_closure_gate(&pg, &seeded, &project).await;

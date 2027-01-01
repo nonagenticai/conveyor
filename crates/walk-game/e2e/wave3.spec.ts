@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readCount } from "./catalogue";
 import { t } from "./timeouts";
 
 // Issue #2391 (wave 3 of the GEMBA-WALK rollout): the Tools screen's destructive row action and
@@ -397,7 +398,7 @@ test("@verify=W3.3 tool_bindings.retire refuses without the approval id", async 
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, TOOLS_PATH, TOOLS_LEVEL);
-  await settleScreen(page, TOOLS_PATH, TOOLS_READS.length);
+  await settleScreen(page, TOOLS_PATH, readCount(TOOLS_PATH));
 
   const rowKey = `dest.row.${BINDINGS_READ_INDEX}.0.0.tool-bindings-retire`;
   await waitForNode(page, rowKey);
@@ -465,7 +466,7 @@ test("@verify=W3.4 an ungranted organisation action draws nothing", async ({ pag
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, ORG_PATH, ORG_LEVEL);
-  await settleScreen(page, ORG_PATH, ORG_READS.length);
+  await settleScreen(page, ORG_PATH, readCount(ORG_PATH));
 
   // A granted action draws its control; the withheld one draws nothing at all.
   await waitForNode(page, "dest.action.departments-create");

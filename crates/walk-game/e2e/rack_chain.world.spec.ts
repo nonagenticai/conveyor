@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mockBackgroundReads } from "./fixtures";
 import { t } from "./timeouts";
 
 // #3683: the runtime rack chain on /operations and /platform, and the B1–B3 runtime stations
@@ -262,6 +263,7 @@ async function chainFixture(
   await page.context().addCookies([
     { name: "conveyor_dev", value: "rack-chain-fixture", url: "http://127.0.0.1:8977" },
   ]);
+  await mockBackgroundReads(page);
   await page.route("**/config.json", (route) =>
     route.fulfill({ json: { client_id: "conveyor-game", dev_auth: true, issuer: "" } }),
   );

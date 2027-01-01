@@ -975,7 +975,12 @@ async fn decide_change(
 }
 
 #[component]
-fn ChangeDecisionPanel(approval_id: String, refresh: Callback<()>) -> impl IntoView {
+fn ChangeDecisionPanel(
+    approval_id: String,
+    /// The gate's own stored question: it names the ids the approval covers.
+    question: String,
+    refresh: Callback<()>,
+) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let rationale = RwSignal::new(String::new());
     let notice = RwSignal::new(Option::<String>::None);
@@ -1008,6 +1013,7 @@ fn ChangeDecisionPanel(approval_id: String, refresh: Callback<()>) -> impl IntoV
 
     view! {
         <div class="panel" data-testid="plan-change-decision">
+            <p class="approval-question" data-testid="plan-change-question">{question}</p>
             <label class="field">
                 <span>"Decision rationale"</span>
                 <input
@@ -1053,6 +1059,21 @@ fn PlanChangesTab(
         .filter(|row| text(row, "kind") == "change")
         .collect();
     let show_request = !project_id.is_empty();
+    // `change_gate` ties a gate to its change by the question, so a pending gate without one is
+    // named here: which change it belongs to is not in the reply.
+    let withheld: Vec<(String, &'static str)> = approvals
+        .iter()
+        .filter(|row| text(row, "status") == "pending")
+        .filter_map(|row| {
+            let field = |key: &str| row.get(key).and_then(Value::as_str);
+            crate::approvals::question_refusal(
+                field("gate").unwrap_or_default(),
+                field("description"),
+                field("run_id"),
+            )
+            .map(|refusal| (text(row, "id"), refusal))
+        })
+        .collect();
 
     let submit = {
         let project_id = project_id.clone();
@@ -1096,6 +1117,11 @@ fn PlanChangesTab(
     view! {
         <section data-testid="plan-changes-panel">
             <h2 id="changes">"Change control"</h2>
+            {withheld.into_iter().map(|(gate, refusal)| view! {
+                <p class="notice" data-testid="plan-change-withheld">
+                    {format!("A change gate is pending ({gate}). {refusal}")}
+                </p>
+            }).collect_view()}
             {if project_id.is_empty() {
                 view! { <Empty message="Choose a project to load its change control.".to_owned()/> }.into_any()
             } else if changes.is_empty() {
@@ -1124,9 +1150,11 @@ fn PlanChangesTab(
                                     .unwrap_or_else(|| "—".to_owned());
                                 let pending = gate_status.as_deref() == Some("pending")
                                     && ctx.has_action("approvals.decide");
-                                let approval_id = gate
+                                // `change_gate` finds a gate by its question, so a gate whose
+                                // question did not arrive is not offered for a decision.
+                                let (approval_id, question) = gate
                                     .as_ref()
-                                    .map(|row| text(row, "id"))
+                                    .map(|row| (text(row, "id"), text(row, "description")))
                                     .unwrap_or_default();
                                 view! {
                                     <tr>
@@ -1140,7 +1168,7 @@ fn PlanChangesTab(
                                     {pending.then(move || view! {
                                         <tr>
                                             <td colspan="6">
-                                                <ChangeDecisionPanel approval_id=approval_id refresh=refresh/>
+                                                <ChangeDecisionPanel approval_id=approval_id question=question refresh=refresh/>
                                             </td>
                                         </tr>
                                     })}

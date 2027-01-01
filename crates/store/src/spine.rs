@@ -3515,6 +3515,231 @@ pub async fn change_is_approved_tx(
     .await
 }
 
+/// A change whose `change` gate is approved, with the node ids that approval covers.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ApprovedChange {
+    /// The change's register row.
+    pub id: Uuid,
+    /// The baseline the change was requested against.
+    pub baseline_ref: Option<Uuid>,
+    /// The ids the gate asked its approver to cover (a JSON array); null for an approval that
+    /// recorded none.
+    pub covers_node_ids: Value,
+}
+
+/// The project's approved changes, one row per approved `change` gate. The approval is the second
+/// principal's decision (`change_is_approved_tx`'s rule) and carries the ids it covers
+/// ([`record_approved_change_coverage_tx`]), so neither the row's status nor a later edit of its
+/// `meta` can add one.
+pub async fn approved_changes_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Vec<ApprovedChange>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT r.id, r.baseline_ref,
+                COALESCE(a.meta->'covers_node_ids', 'null'::jsonb) AS covers_node_ids
+           FROM project_register_item r
+           JOIN approval a
+             ON a.tenant_id = r.tenant_id
+            AND a.gate = 'change'
+            AND a.status = 'approved'
+            AND a.meta->>'change_id' = r.id::text
+          WHERE r.tenant_id = $1 AND r.project_id = $2 AND r.kind = 'change'
+          ORDER BY r.id, a.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *conn)
+    .await
+}
+
+/// The `meta` key under which a `change` gate freezes the node ids it asks to cover.
+pub const REQUESTED_COVERAGE: &str = "requested_covers_node_ids";
+
+/// The node ids a change row names in `meta.covers_node_ids`, each once, in their recorded order.
+/// A row written before the field was checked may hold other text; only its ids are read, so
+/// nothing else reaches the gate.
+pub fn change_requested_coverage(meta: &Value) -> Vec<Uuid> {
+    let mut ids: Vec<Uuid> = Vec::new();
+    for id in meta
+        .get("covers_node_ids")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .filter_map(|raw| raw.trim().parse::<Uuid>().ok())
+    {
+        if !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    ids
+}
+
+/// How much of a node's title a `change` gate shows; the id identifies the node.
+const SHOWN_TITLE_CHARS: usize = 80;
+
+/// Whether Unicode gives the character no visible form of its own: the
+/// `Default_Ignorable_Code_Point` property, which also covers the code points reserved for later
+/// ones, and the interlinear annotation marks.
+fn is_ignorable(c: char) -> bool {
+    matches!(c,
+        '\u{ad}' | '\u{34f}' | '\u{61c}' | '\u{115f}'..='\u{1160}' | '\u{17b4}'..='\u{17b5}'
+        | '\u{180b}'..='\u{180f}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}'
+        | '\u{2060}'..='\u{206f}' | '\u{3164}' | '\u{fe00}'..='\u{fe0f}' | '\u{feff}'
+        | '\u{ffa0}' | '\u{fff0}'..='\u{fff8}' | '\u{1bca0}'..='\u{1bca3}'
+        | '\u{1d173}'..='\u{1d17a}' | '\u{e0000}'..='\u{e0fff}'
+        | '\u{fff9}'..='\u{fffb}')
+}
+
+/// Whether the character shows nothing but space: white space, or the empty Braille pattern.
+fn is_blank(c: char) -> bool {
+    c.is_whitespace() || c == '\u{2800}'
+}
+
+/// The characters of a title a reader can see, on one line, with single spaces between words. An
+/// ignorable character is kept only where writing needs it: one variation selector after a visible
+/// character, and a joiner between two of them. ASCII needs neither, except that a keycap such as
+/// 1️⃣ has a selector between its two characters.
+fn visible_line(title: &str) -> String {
+    let is_visible = |c: char| !c.is_ascii() && !is_blank(c) && !c.is_control() && !is_ignorable(c);
+    let is_selector = |c: char| matches!(c, '\u{fe00}'..='\u{fe0f}');
+    let mut line = String::new();
+    let mut chars = title.chars().peekable();
+    while let Some(c) = chars.next() {
+        let before = line.chars().next_back();
+        let kept = match c {
+            _ if is_blank(c) => {
+                line.push(' ');
+                continue;
+            }
+            _ if is_selector(c) => {
+                let keycap = chars.peek() == Some(&'\u{20e3}');
+                before.is_some_and(|b| {
+                    is_visible(b) || (keycap && matches!(b, '0'..='9' | '#' | '*'))
+                })
+            }
+            '\u{200c}' | '\u{200d}' => {
+                before.is_some_and(|b| is_visible(b) || is_selector(b))
+                    && chars.peek().copied().is_some_and(is_visible)
+            }
+            _ => !c.is_control() && !is_ignorable(c),
+        };
+        if kept {
+            line.push(c);
+        }
+    }
+    line.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Whether the character reads as a double quotation mark, so that it could pass for the end of
+/// a quoted title. Guillemets and corner brackets do not.
+fn reads_as_double_quote(c: char) -> bool {
+    matches!(c,
+        '"' | '\u{2ba}' | '\u{2dd}' | '\u{2ee}' | '\u{5f4}' | '\u{201c}'..='\u{201f}' | '\u{2033}'
+        | '\u{2036}' | '\u{275d}'..='\u{275e}' | '\u{2e42}' | '\u{3003}'
+        | '\u{301d}'..='\u{301f}' | '\u{ff02}' | '\u{1f676}'..='\u{1f678}')
+}
+
+/// A title as a quoted string on one line. A character that reads as a double quote, and a
+/// backslash, follow a backslash; what a reader cannot see is dropped ([`visible_line`]). So it
+/// cannot read as the gate's own words.
+fn quoted_title(title: &str) -> String {
+    let line = visible_line(title);
+    let shown: String = line.chars().take(SHOWN_TITLE_CHARS).collect();
+    let mut quoted = String::from('"');
+    for c in shown.trim_end_matches(['\u{200c}', '\u{200d}']).chars() {
+        if c == '\\' || reads_as_double_quote(c) {
+            quoted.push('\\');
+        }
+        quoted.push(c);
+    }
+    if shown.len() < line.len() {
+        quoted.push('…');
+    }
+    quoted.push('"');
+    quoted
+}
+
+/// The question a `change` gate puts to its approver: its own text, then one line for each node
+/// id the approval would cover, with the kind and title the project's plan holds for it — or the
+/// newest baseline that does, for a node since removed. A change that names no id keeps the text
+/// alone.
+pub async fn change_gate_description_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+    text: &str,
+    covers: &[Uuid],
+) -> Result<String, sqlx::Error> {
+    if covers.is_empty() {
+        return Ok(text.to_owned());
+    }
+    let nodes: Vec<(Uuid, String, String, bool)> = sqlx::query_as(
+        "SELECT id, kind, title, true FROM wbs_node
+          WHERE tenant_id = $1 AND project_id = $2 AND id = ANY($3)
+         UNION ALL
+         (SELECT DISTINCT ON (asked.id) asked.id, COALESCE(node->>'kind', 'node'),
+                 COALESCE(node->>'title', ''), false
+            FROM unnest($3::uuid[]) AS asked(id)
+            JOIN project_baseline b ON b.tenant_id = $1 AND b.project_id = $2
+           CROSS JOIN LATERAL jsonb_path_query(b.snapshot, '$.wbs[*]') AS node
+           WHERE node->>'id' = asked.id::text
+           ORDER BY asked.id, b.taken_at DESC, b.id DESC)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(covers)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut shown = format!(
+        "{text}. The approval covers these work package and deliverable ids; the quoted titles \
+         are the project's own:"
+    );
+    for id in covers {
+        // A node still in the plan answers before a baseline that also froze it.
+        let node = nodes
+            .iter()
+            .filter(|node| node.0 == *id)
+            .max_by_key(|node| node.3);
+        shown.push_str(&match node {
+            Some((_, kind, title, current)) => format!(
+                "\n- {id}: {kind} {}{}",
+                quoted_title(title),
+                if *current {
+                    ""
+                } else {
+                    ", no longer in the plan"
+                }
+            ),
+            None => format!("\n- {id}: not in this project's plan"),
+        });
+    }
+    Ok(shown)
+}
+
+/// Record on an approved `change` gate the node ids it asked its approver to cover: the ones
+/// frozen on the gate at the request ([`REQUESTED_COVERAGE`]), whatever the row says by now.
+pub async fn record_approved_change_coverage_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE approval
+            SET meta = meta || jsonb_build_object(
+                    'covers_node_ids', COALESCE(meta->$3::text, '[]'::jsonb))
+          WHERE tenant_id = $1 AND id = $2 AND gate = 'change'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .bind(REQUESTED_COVERAGE)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 /// True when `change_id` is the change request that authorises an edit under `baseline_id`.
 ///
 /// A change names the baseline it changes in the register's own `baseline_ref` column (the FK

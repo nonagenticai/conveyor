@@ -972,19 +972,17 @@ async fn plan_project(
     }
     let baseline =
         crate::spine::take_baseline_linked(&mut *tx, ctx, project_id, &kind, change_id).await?;
-    let approval_id = open_gate(
-        &mut *tx,
-        ctx,
-        project_id,
-        "baseline",
-        "pm",
-        None,
-        json!({
-            "baseline_id": baseline.id.to_string(),
-            "description": format!("Approve the {kind} baseline"),
-        }),
-    )
-    .await?;
+    // H5 (anchor #4725): a re-baseline's approval request names the change that caused it, so
+    // the closure gate can tell a compliant re-baseline from an unapproved scope rewrite.
+    let mut gate_meta = json!({
+        "baseline_id": baseline.id.to_string(),
+        "description": format!("Approve the {kind} baseline"),
+    });
+    if let Some(change_id) = change_id {
+        gate_meta["change_id"] = Value::String(change_id.to_string());
+    }
+    let approval_id =
+        open_gate(&mut *tx, ctx, project_id, "baseline", "pm", None, gate_meta).await?;
     Ok(HandlerOutput::created(PmPlanOut {
         baseline_id: baseline.id,
         wbs_ids,
@@ -1248,13 +1246,25 @@ async fn pm_close(
     input: PmCloseIn,
 ) -> Result<HandlerOutput<PmCloseOut>, ActionError> {
     assert_pm(&mut *tx, ctx.tenant, input.job_binding_id).await?;
-    let project = store::project::get_project_tx(&mut *tx, ctx.tenant, input.project_id)
+    // The row stays locked until the close is written: the project the gate judges is the
+    // project that closes, and a reopening cannot commit in between (anchor #4725).
+    let project = store::project::lock_project_tx(&mut *tx, ctx.tenant, input.project_id)
         .await
         .map_err(|error| {
             tracing::error!(%error, "pm.close: read project");
             ActionError::internal()
         })?
         .ok_or_else(|| ActionError::resource_not_found("project"))?;
+    if matches!(project.status.as_str(), "closed" | "archived") {
+        return Err(ActionError::new(
+            409,
+            "conflict",
+            format!(
+                "project {} is {}; only an open project can be closed",
+                project.id, project.status
+            ),
+        ));
+    }
     let since = crate::programme::reopened_at(&project)?;
     let (gate_id, _gate_status) = latest_gate_tx(
         &mut *tx, ctx.tenant, project.id, "closure", since,
@@ -1296,9 +1306,7 @@ async fn pm_close(
     // the approved closure asset, the charter, the baseline and (for a delivery project) the
     // board-approved live contract and its Phase-G review.
     crate::programme::assert_project_can_close(&mut *tx, ctx.tenant, input.project_id).await?;
-    if !matches!(project.status.as_str(), "closed" | "archived") {
-        crate::programme::assert_close_approval_current(&mut *tx, &ctx, &project).await?;
-    }
+    crate::programme::assert_close_approval_current(&mut *tx, &ctx, &project).await?;
     let closed = store::project::close_project_tx(
         &mut *tx,
         ctx.tenant,
@@ -1626,6 +1634,10 @@ pub struct ChangeRequestIn {
     /// The scope/schedule/cost/risk impact block (SPEC_V2 §5.5): an object carrying at least
     /// one of `scope`, `schedule`, `cost` or `risk`. It is stored in the change's `meta`.
     pub impact: Value,
+    /// The ids of the work packages and deliverables the approval is to cover. The gate shows
+    /// them to its approver and covers exactly these; an id named later needs a new gate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub covers_node_ids: Option<Vec<Uuid>>,
 }
 
 /// `changes.request`'s result.
@@ -1713,6 +1725,11 @@ async fn changes_request(
         None,
     )
     .await?;
+    let mut change_meta = json!({ "impact": input.impact });
+    if let Some(ids) = input.covers_node_ids {
+        change_meta["covers_node_ids"] = json!(ids);
+    }
+    let covers = store::spine::change_requested_coverage(&change_meta);
     let change = store::spine::insert_register_tx(
         &mut *tx,
         ctx.tenant,
@@ -1735,12 +1752,24 @@ async fn changes_request(
             msp: Default::default(),
             // The store validates the block (at least one of the four impact keys) in
             // `insert_register_tx`; the numeric `impact` column stays empty for a change.
-            meta: json!({ "impact": input.impact }),
+            meta: change_meta,
         },
     )
     .await
     .map_err(|error| {
         tracing::error!(%error, "changes.request: insert");
+        ActionError::internal()
+    })?;
+    let description = store::spine::change_gate_description_tx(
+        &mut *tx,
+        ctx.tenant,
+        Some(input.project_id),
+        &format!("Approve change {}", change.id),
+        &covers,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "changes.request: describe the gate");
         ActionError::internal()
     })?;
     let approval_id = open_gate(
@@ -1752,7 +1781,8 @@ async fn changes_request(
         None,
         json!({
             "change_id": change.id.to_string(),
-            "description": format!("Approve change {}", change.id),
+            "description": description,
+            (store::spine::REQUESTED_COVERAGE): covers,
             "evidence": evidence,
         }),
     )
@@ -1949,6 +1979,14 @@ pub(crate) async fn apply_gate_effect_tx(
             .await
             .map_err(|error| {
                 tracing::error!(%error, "gate effect: approve change");
+                ActionError::internal()
+            })?;
+        // The decision covers the ids its gate asked for. A baseline gate names its change too,
+        // but it decides the baseline, so the write is for a `change` gate only.
+        store::spine::record_approved_change_coverage_tx(&mut *tx, tenant, approval.approval.id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "gate effect: record the change's coverage");
                 ActionError::internal()
             })?;
     }

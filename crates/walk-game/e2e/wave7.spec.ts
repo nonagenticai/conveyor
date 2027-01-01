@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readCount } from "./catalogue";
 import { t } from "./timeouts";
 
 // Issue #2395 (wave 7 of the GEMBA-WALK rollout): the portfolio and project screens. The
@@ -85,7 +86,6 @@ declare global {
 // literal GET (0), runs.list (1), then approvals.list (2), whose rows offer approvals.decide.
 const CARD_PATH = "/card/c-1";
 const CARD_LEVEL = 5;
-const CARD_READS = ["get /api/cards/c-1", "runs.list", "approvals.list"] as const;
 const APPROVALS_READ_INDEX = 2;
 
 // GET /api/cards/{id} answers `CardView { card: CardOut, labels, comments, task_lists,
@@ -116,11 +116,11 @@ const APPROVAL_ROW: Record<string, unknown> = {
   version: 3,
 };
 
-// `/projects/:project_id` is catalog level 4 and reads three blocks in this order: the project
-// by literal GET (0), programmes.list (1), then wbs.list (2). `wbs.create` is withheld.
+// `/projects/:project_id` is catalog level 4. Its first reads are the project by literal GET (0),
+// programmes.list (1) and wbs.list (2); the wall's later reads are not granted here and settle as
+// denied. `wbs.create` is withheld.
 const PROJECT_PATH = "/projects/p-1";
 const PROJECT_LEVEL = 4;
-const PROJECT_READS = ["get /api/projects/p-1", "programmes.list", "wbs.list"] as const;
 
 // GET /api/projects/{id} answers `ProjectView { project: ProjectOut, boards }`
 // (crates/actions/src/board/views.rs).
@@ -490,7 +490,7 @@ test("@verify=W7.2 approvals.decide sends the row's approval_id", async ({ page 
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, CARD_PATH, CARD_LEVEL);
-  await settleScreen(page, CARD_PATH, CARD_READS.length);
+  await settleScreen(page, CARD_PATH, readCount("/card/:card_id"));
 
   // approvals.list is read index 2; approvals.decide is its only row action, cell 0.
   const rowKey = `dest.row.${APPROVALS_READ_INDEX}.0.0.approvals-decide`;
@@ -536,7 +536,7 @@ test("@verify=W7.3 an ungranted plan action draws nothing", async ({ page }) => 
   test.setTimeout(t(180_000));
   const recorded = record(page);
   await mockMe(page);
-  // Grant the two action reads and three of the four plan actions; withhold wbs.create.
+  // Grant programmes.list, wbs.list and three of the four plan actions; withhold wbs.create.
   await mockManifest(page, ["programmes.list", "wbs.list", ...PROJECT_ACTIONS]);
   await mockGet(page, "/api/projects/p-1", PROJECT_RECORD);
   await mockRead(page, "programmes.list", { items: [] });
@@ -546,7 +546,7 @@ test("@verify=W7.3 an ungranted plan action draws nothing", async ({ page }) => 
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, PROJECT_PATH, PROJECT_LEVEL);
-  await settleScreen(page, PROJECT_PATH, PROJECT_READS.length);
+  await settleScreen(page, PROJECT_PATH, readCount("/projects/:project_id"));
 
   const drawn = PROJECT_ACTIONS.map((action) => `dest.action.${actionSlug(action)}`);
   for (const key of drawn) {
@@ -585,9 +585,9 @@ test("@verify=W7.4 the demo draws no portfolio action and stays off /api", async
 
   await openScreen(page, "/portfolio", 2);
   await waitForNode(page, "dest.demo.label");
-  // The demo answers the screen's two reads from its store (or says it has no rows for one);
-  // the screen is settled once both reach a terminal state.
-  await settleScreen(page, "/portfolio", 2);
+  // The demo answers the screen's reads from its store (or says it has no rows for one); the
+  // screen is settled once every one reaches a terminal state.
+  await settleScreen(page, "/portfolio", readCount("/portfolio"));
 
   const nodes = await uiNodes(page);
   expect(nodes["dest.demo.label"], "the demo label marks the signed-out screen").toBeDefined();
@@ -623,7 +623,7 @@ test("@verify=W7.5 cards.update rides the card record's version as If-Match", as
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, CARD_PATH, CARD_LEVEL);
-  await settleScreen(page, CARD_PATH, CARD_READS.length);
+  await settleScreen(page, CARD_PATH, readCount("/card/:card_id"));
 
   await waitForNode(page, "dest.action.cards-update");
   await clickKey(page, "dest.action.cards-update");

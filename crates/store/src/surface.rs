@@ -389,7 +389,7 @@ pub struct QuestionRow {
     pub prompt: String,
     /// Optional supporting context.
     pub context: Option<String>,
-    /// The answer fields, in order.
+    /// The answer fields, in order. A question without one offers no answer.
     pub fields: Vec<QuestionFieldRow>,
     /// The approval the answer decides, when the question is backed by a pending clarification
     /// approval. `None` means the surface is not answerable (the API refuses the answer with
@@ -400,6 +400,7 @@ pub struct QuestionRow {
 #[derive(sqlx::FromRow)]
 struct ApprovalQuestionRecord {
     id: Uuid,
+    run_id: Option<Uuid>,
     gate: String,
     kind: String,
     status: String,
@@ -468,7 +469,7 @@ pub async fn read_question_tx(
     match subject_kind {
         "approval" => {
             let row: Option<ApprovalQuestionRecord> = sqlx::query_as(
-                "SELECT id, gate, kind, status, meta
+                "SELECT id, run_id, gate, kind, status, meta
                    FROM approval
                   WHERE tenant_id = $1 AND id = $2",
             )
@@ -494,19 +495,26 @@ pub async fn read_question_tx(
                 .and_then(Value::as_str)
                 .map(str::trim)
                 .filter(|text| !text.is_empty());
-            let context = Some(match proposed_answer {
-                Some(answer) => format!("Proposed answer: {answer}"),
-                None => format!("Status: {}", row.status),
+            // An answer approves the gate, so a refused one has no field to answer in.
+            let refusal = question_refusal(&row.gate, description, &row.status, row.run_id);
+            let refused = refusal.is_some();
+            let context = refusal.or_else(|| {
+                Some(match proposed_answer {
+                    Some(answer) => format!("Proposed answer: {answer}"),
+                    None => format!("Status: {}", row.status),
+                })
             });
             let mut fields = question_fields_from_meta(&row.meta);
-            if fields.is_empty() {
+            if refused {
+                fields.clear();
+            } else if fields.is_empty() {
                 fields = default_answer_fields();
             }
             Ok(Some(QuestionRow {
                 prompt,
                 context,
                 fields,
-                approval_id: Some(row.id.to_string()),
+                approval_id: (!refused).then(|| row.id.to_string()),
             }))
         }
         "project_request" => {
@@ -1150,6 +1158,26 @@ pub async fn read_meeting_tx(
 
 // ── approval ────────────────────────────────────────────────────────────────────────────
 
+/// Why a gate may not be decided: an approved change covers the ids its question names, so a
+/// `change` gate without that question is not offered (anchor #4725). A new gate is the way forward
+/// only for a pending gate that no run waits on: it would not resume the run.
+fn question_refusal(
+    gate: &str,
+    question: Option<&str>,
+    status: &str,
+    run_id: Option<Uuid>,
+) -> Option<String> {
+    if gate.trim() != "change" || question.is_some_and(|text| !text.trim().is_empty()) {
+        return None;
+    }
+    let mut refusal =
+        "The question of this gate is missing, so it cannot be decided here.".to_owned();
+    if status == "pending" && run_id.is_none() {
+        refusal.push_str(" Request a new gate for the same change with a description.");
+    }
+    Some(refusal)
+}
+
 /// The live `approval` row behind an `approval` surface.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ApprovalRow {
@@ -1163,11 +1191,14 @@ pub struct ApprovalRow {
     pub detail: Option<String>,
     /// The approval id carried in the action context.
     pub approval_id: Option<String>,
+    /// Why the approval may not be decided, when it may not.
+    pub refusal: Option<String>,
 }
 
 #[derive(sqlx::FromRow)]
 struct ApprovalSurfaceRecord {
     id: Uuid,
+    run_id: Option<Uuid>,
     gate: String,
     kind: String,
     status: String,
@@ -1181,7 +1212,7 @@ pub async fn read_approval_tx(
     subject_id: Uuid,
 ) -> Result<Option<ApprovalRow>, SurfaceStoreError> {
     let row: Option<ApprovalSurfaceRecord> = sqlx::query_as(
-        "SELECT id, gate, kind, status, meta
+        "SELECT id, run_id, gate, kind, status, meta
            FROM approval
           WHERE tenant_id = $1 AND id = $2",
     )
@@ -1199,6 +1230,7 @@ pub async fn read_approval_tx(
         .map(str::trim)
         .filter(|text| !text.is_empty())
         .map(str::to_owned);
+    let refusal = question_refusal(&row.gate, description.as_deref(), &row.status, row.run_id);
     let gate = row.gate.trim().to_owned();
     let kind = row.kind.trim().to_owned();
     let subject = description.unwrap_or_else(|| {
@@ -1233,6 +1265,7 @@ pub async fn read_approval_tx(
         required_decision,
         detail: Some(detail),
         approval_id: Some(row.id.to_string()),
+        refusal,
     }))
 }
 

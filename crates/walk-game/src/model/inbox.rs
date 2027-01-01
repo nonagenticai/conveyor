@@ -13,6 +13,8 @@ pub(crate) struct ApprovalPage {
 pub(crate) struct Approval {
     pub id: String,
     pub gate: String,
+    /// The run that waits on this gate, when a run opened it.
+    pub run_id: Option<String>,
     pub description: Option<String>,
     pub target: Option<String>,
     pub proposed_answer: Option<String>,
@@ -28,11 +30,26 @@ impl Approval {
     /// A request with no `allowed_decisions` row — or an empty one — offers the default
     /// approve/reject pair. A request that names decisions offers exactly those, so the panel
     /// presents every decision the stage authorises (#2147, G1970.P3.1).
+    ///
+    /// An approved change covers the ids its question names, so a `change` gate whose question
+    /// did not arrive offers none (anchor #4725).
     pub fn offered_decisions(&self) -> Vec<String> {
+        if self.question_refusal().is_some() {
+            return Vec::new();
+        }
         match self.allowed_decisions.as_deref() {
             None | Some([]) => vec!["approve".to_owned(), "reject".to_owned()],
             Some(allowed) => allowed.to_vec(),
         }
+    }
+
+    /// Why nobody may decide this request, in the words of the approvals table. The inbox reads
+    /// pending requests only.
+    pub fn question_refusal(&self) -> Option<&'static str> {
+        crate::destinations::screens::question_refusal(&json!({
+            "gate": self.gate, "description": self.description,
+            "status": "pending", "run_id": self.run_id,
+        }))
     }
 
     pub fn allows(&self, decision: &str) -> bool {
@@ -278,6 +295,31 @@ mod tests {
         assert_eq!(offered, ["approve", "reject"]);
         assert!(!default.allows("rework"));
         assert!(default.answer("rework", "no").is_err());
+    }
+
+    #[test]
+    fn a_change_gate_without_its_question_offers_no_decision() {
+        // Anchor #4725: the approval covers the ids the question names.
+        let mut change: Approval = serde_json::from_value(json!({
+            "id": "change-1", "gate": "change", "allowed_decisions": ["approve", "reject"]
+        }))
+        .unwrap();
+        for description in [None, Some(" \n".to_owned())] {
+            change.description = description;
+            assert!(change.offered_decisions().is_empty());
+            assert!(change.answer("approve", "").is_err());
+            // A new gate does not resume a waiting run, so only the other gate names one.
+            change.run_id = None;
+            let next = change.question_refusal().unwrap();
+            change.run_id = Some("run-1".to_owned());
+            let missing = change.question_refusal().unwrap();
+            assert_eq!(
+                next,
+                format!("{missing} Request a new gate for the same change with a description.")
+            );
+        }
+        change.description = Some("Approve the scope move.\n- id-1: deliverable".into());
+        assert_eq!(change.offered_decisions(), ["approve", "reject"]);
     }
 
     #[test]

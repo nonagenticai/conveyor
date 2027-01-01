@@ -24,6 +24,15 @@ fn action_order(screen: &screens::ScreenSpec) -> Vec<&str> {
         .collect()
 }
 
+/// The ordered names of a screen's reads: the action, or the path of a literal GET.
+fn read_order(screen: &screens::ScreenSpec) -> Vec<String> {
+    screen
+        .read_specs()
+        .into_iter()
+        .map(|read| read.get.unwrap_or(read.action))
+        .collect()
+}
+
 /// The ordered action names a read's row action cell draws.
 fn row_action_order(read: &screens::ReadSpec) -> Vec<&str> {
     read.row_actions
@@ -193,6 +202,19 @@ fn the_wave7_portfolio_and_plan_surfaces_parse_in_order() {
         ],
         "/projects/:project_id: the parity client's order"
     );
+    assert_eq!(
+        read_order(project),
+        [
+            "/api/projects/$project_id",
+            "programmes.list",
+            "wbs.list",
+            "baselines.list",
+            "registers.list",
+            "positions.chart",
+            "raci.matrix",
+        ],
+        "/projects/:project_id: the reads in order"
+    );
     for action in &project.actions {
         assert_eq!(
             action.input,
@@ -319,4 +341,14 @@ fn the_wave7_card_surface_parses() {
     );
     assert_eq!(decide.if_match_key, None, "approvals.decide: no If-Match");
     assert!(!decide.destructive, "approvals.decide is not destructive");
+    // Anchor #4725: a person decides on the gate's own question, so the row shows it.
+    let columns: Vec<(&str, &str)> = reads[2]
+        .columns
+        .iter()
+        .map(|column| (column.label.as_str(), column.key.as_str()))
+        .collect();
+    assert!(
+        columns.contains(&("Question", "description")),
+        "/card/:card_id: the approvals read shows the question"
+    );
 }

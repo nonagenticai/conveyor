@@ -285,6 +285,51 @@ fn the_wave8_approval_surfaces_parse_in_parity_order() {
     assert_eq!(reads[0].action, "approvals.list");
     assert_eq!(reads[1].action, "approval_policies.list");
 
+    // Anchor #4725: a person decides on the gate's own question, so the row shows it.
+    let columns: Vec<(&str, &str)> = reads[0]
+        .columns
+        .iter()
+        .map(|column| (column.label.as_str(), column.key.as_str()))
+        .collect();
+    assert!(
+        columns.contains(&("Question", "description")),
+        "/approvals: the approvals read shows the question"
+    );
+
+    // A change gate whose question did not arrive is not offered; every other row is.
+    let gate = |gate: &str, question: serde_json::Value| serde_json::json!({"gate": gate, "description": question});
+    let asked = serde_json::json!("Approve the scope move.");
+    for (row, offered) in [
+        (gate("change", asked), true),
+        (gate("change", serde_json::json!(" ")), false),
+        (gate("change", serde_json::Value::Null), false),
+        (gate("charter", serde_json::Value::Null), true),
+    ] {
+        assert_eq!(
+            screens::row_offers("approvals.decide", &row),
+            offered,
+            "{row}"
+        );
+    }
+    assert!(screens::row_offers(
+        "runs.start",
+        &gate("change", serde_json::Value::Null)
+    ));
+
+    // The Question column of a gate that is not offered says why, in the words of every screen.
+    let missing = "The question of this gate is missing, so it cannot be decided here.";
+    let next = format!("{missing} Request a new gate for the same change with a description.");
+    let row = |status: &str, run_id: serde_json::Value| serde_json::json!({"gate": "change", "description": " ", "status": status, "run_id": run_id});
+    for (row, shown) in [
+        (row("pending", serde_json::Value::Null), next.as_str()),
+        // A new gate does not resume a waiting run, and a decided gate needs none.
+        (row("pending", serde_json::json!("run-1")), missing),
+        (row("approved", serde_json::Value::Null), missing),
+        (gate("charter", serde_json::Value::Null), "—"),
+    ] {
+        assert_eq!(screens::cell(&row, "description"), shown, "{row}");
+    }
+
     // Approve and Reject are the same action with a fixed decision, keyed by the row's id.
     assert_eq!(
         row_action_order(&reads[0]),

@@ -28,6 +28,15 @@ fn action_order(screen: &screens::ScreenSpec) -> Vec<&str> {
         .collect()
 }
 
+/// The ordered names of a screen's reads: the action, or the path of a literal GET.
+fn read_order(screen: &screens::ScreenSpec) -> Vec<String> {
+    screen
+        .read_specs()
+        .into_iter()
+        .map(|read| read.get.unwrap_or(read.action))
+        .collect()
+}
+
 #[test]
 fn the_wave3_organisation_action_surface_and_raci_revoke_parse_in_order() {
     let catalog = screens::load();
@@ -42,6 +51,11 @@ fn the_wave3_organisation_action_surface_and_raci_revoke_parse_in_order() {
             "approval_policies.set",
         ],
         "/organisation: the parity client's order"
+    );
+    assert_eq!(
+        read_order(organisation),
+        ["industries.list", "departments.list", "job_catalogue.list"],
+        "/organisation: the reads in order"
     );
 
     // /organisation/raci: one action, and its raci.list read revokes the row by its own id at
@@ -96,6 +110,11 @@ fn the_wave3_tools_actions_and_bindings_row_actions_parse_in_order() {
             "tool_authoring.promote",
         ],
         "/tools: the parity client's order"
+    );
+    assert_eq!(
+        read_order(tools),
+        ["tools.list", "tool_bindings.list", "toolkits.list"],
+        "/tools: the reads in order"
     );
     let retire = tools
         .actions

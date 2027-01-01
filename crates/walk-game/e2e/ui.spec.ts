@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mockBackgroundReads } from "./fixtures";
 import { t } from "./timeouts";
 
 // P4.1/P4.2 (issue #1283, plan §7.1 `bevy/ui`): the widget families render and accept input,
@@ -749,6 +750,7 @@ async function shellFixture(
   await page.context().addCookies([
     { name: "conveyor_dev", value: "shell-gaps-fixture", url: "http://127.0.0.1:8977" },
   ]);
+  await mockBackgroundReads(page);
   await page.route("**/config.json", (route) =>
     route.fulfill({
       json: { client_id: "conveyor-game", dev_auth: true, issuer: "" },

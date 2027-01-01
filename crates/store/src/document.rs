@@ -492,6 +492,36 @@ pub async fn published_bodies_tx(
     Ok(rows)
 }
 
+/// The published text bodies of one project's documents in one category, with the instant each
+/// was published, oldest first — the close gate orders closure reviews by publication time.
+///
+/// Same publication predicate as [`published_bodies_tx`]: `published_at IS NOT NULL AND status =
+/// 'active'` and a text body. A review published before the project's reopening does not govern
+/// the new lifecycle, so the gate needs the instant, not only the row.
+pub async fn published_bodies_with_published_at_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    category: &str,
+) -> Result<Vec<(Uuid, String, String, DateTime<Utc>)>, DocumentStoreError> {
+    let rows: Vec<(Uuid, String, String, DateTime<Utc>)> = sqlx::query_as(
+        "SELECT id, title, body, published_at FROM document
+          WHERE tenant_id = $1
+            AND project_id = $2
+            AND category = $3
+            AND published_at IS NOT NULL
+            AND status = 'active'
+            AND body IS NOT NULL
+          ORDER BY published_at ASC, id ASC",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(category)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows)
+}
+
 /// Every published, active output a public reader can serve, oldest first.
 ///
 /// This is the publish path's list read: the filter is the publication decision (`published_at IS
@@ -925,6 +955,9 @@ pub async fn card_project_tx(
 /// The history rows (`revision`) record content, not the public bit; the state change is an
 /// outbox event plus these columns. Published rows therefore keep their content version.
 ///
+/// Publishing a document that is already published is no new publication: it keeps its first
+/// `published_at` and `published_by`. An unpublish clears both, so the next publish sets them.
+///
 /// `gate` is the approving approval the publish was decided by (`documents.publish`); `Some`
 /// merges its id into `meta.gate` in the same UPDATE as the public bit, so the row can never be
 /// public without naming the decision that put it there. `None` (an unpublish) leaves `meta`
@@ -947,8 +980,8 @@ pub async fn set_publishable_tx(
     let sql = format!(
         "UPDATE document
             SET publishable = $3,
-                published_at = CASE WHEN $3 THEN now() ELSE NULL END,
-                published_by = CASE WHEN $3 THEN $4 ELSE NULL END,
+                published_at = CASE WHEN $3 THEN COALESCE(published_at, now()) ELSE NULL END,
+                published_by = CASE WHEN $3 THEN COALESCE(published_by, $4) ELSE NULL END,
                 publish_requested_at = NULL,
                 meta = CASE
                          WHEN $5::text IS NULL THEN meta

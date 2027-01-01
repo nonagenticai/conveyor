@@ -1111,6 +1111,122 @@ async fn approve_reject_and_answer_surface_actions_decide_through_approvals_deci
     );
 }
 
+/// Anchor #4725: an approved change covers the ids its question names, so the canvas does not offer
+/// a pending `change` gate without that question. It says why, and names a new gate only where one
+/// helps: a new gate does not resume a waiting run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_change_gate_without_its_question_is_not_offered_on_the_canvas() {
+    const MISSING: &str = "The question of this gate is missing, so it cannot be decided here.";
+    const NEXT: &str = "Request a new gate for the same change with a description.";
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+    let project = insert_project(&pg, seeded.tenant_id, "Gated project").await;
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, status)
+         VALUES ($1, $2, 'waiting_approval') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the waiting run");
+
+    let asked = json!({"description": "Approve the scope move."});
+    for (surface, gate, run_id, meta, offered, next) in [
+        ("approval", "change", None, json!({}), false, true),
+        (
+            "approval",
+            "change",
+            Some(run),
+            json!({"description": " \n"}),
+            false,
+            false,
+        ),
+        ("question", "change", None, json!({}), false, true),
+        ("approval", "change", None, asked.clone(), true, false),
+        ("question", "change", None, asked, true, false),
+        ("approval", "charter", None, json!({}), true, false),
+    ] {
+        let case = format!("{surface} card, {gate} gate, run {run_id:?}, {meta}");
+        let approval_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO approval
+                 (tenant_id, project_id, run_id, gate, kind, status, required_decisions, meta)
+             VALUES ($1, $2, $3, $4, 'pm', 'pending', 1, $5)
+             RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(project)
+        .bind(run_id)
+        .bind(gate)
+        .bind(&meta)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("insert the gate");
+        let conversation =
+            conversation_with_subject(&running, TOKEN, "approval", approval_id).await;
+        let (_turn, surface_id) = show_surface(
+            &running,
+            &model,
+            TOKEN,
+            conversation,
+            surface,
+            "approval",
+            approval_id,
+        )
+        .await;
+        let (status, hydrated) = get_surface(&running, TOKEN, conversation).await;
+        assert_eq!(status, 200, "{case}: {hydrated}");
+        let document = &hydrated["surface"]["document"];
+        let shown = document.to_string();
+        assert_eq!(shown.contains(MISSING), !offered, "{case}: {shown}");
+        assert_eq!(shown.contains(NEXT), next, "{case}: {shown}");
+        let events: Vec<&str> = document["createSurface"]["components"]
+            .as_array()
+            .expect("components")
+            .iter()
+            .filter_map(|component| component["action"]["event"]["name"].as_str())
+            .collect();
+        let declared: &[&str] = match (offered, surface) {
+            (false, _) => &[],
+            (true, "question") => &["answer"],
+            (true, _) => &["approve", "reject"],
+        };
+        assert_eq!(events, declared, "{case}: {shown}");
+        if offered {
+            continue;
+        }
+
+        // The control the card withholds is refused when it is sent all the same.
+        for event in ["approve", "reject", "answer"] {
+            let (status, body) = post_action(
+                &running,
+                TOKEN,
+                conversation,
+                json!({
+                    "surface_id": surface_id,
+                    "name": event,
+                    "source_component_id": event,
+                    "context": {"approval_id": approval_id.to_string(), "answer": "yes"}
+                }),
+            )
+            .await;
+            assert_eq!(status, 422, "{case}, {event}: {body}");
+            assert_eq!(
+                body["type"], "unknown_surface_action",
+                "{case}, {event}: {body}"
+            );
+        }
+        let stored: String = sqlx::query_scalar("SELECT status FROM approval WHERE id = $1")
+            .bind(approval_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("approval status");
+        assert_eq!(stored, "pending", "{case}");
+    }
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_project_request_clarification_question_answers_multiple_fields() {
     let pg = support::Pg::fresh().await;

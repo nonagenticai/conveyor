@@ -311,11 +311,24 @@ mod tests {
             required_decision: "Approve the definition to start delivery.".to_owned(),
             detail: Some("The brief and WBS are attached.".to_owned()),
             approval_id: Some("approval-1".to_owned()),
+            refusal: None,
         };
         let document =
             approval::emit("surface-approval-1", &input).expect("valid approval surface");
         assert_eq!(validate(&document), Ok(()));
         assert_eq!(declared_events(&document), events(&["approve", "reject"]));
+
+        let refused = approval::ApprovalInput {
+            refusal: Some("It cannot be decided here.".to_owned()),
+            ..input
+        };
+        let document = approval::emit("surface-approval-2", &refused).expect("valid surface");
+        assert_eq!(validate(&document), Ok(()));
+        assert_eq!(declared_events(&document), events(&[]));
+        assert!(
+            document.to_string().contains("It cannot be decided here."),
+            "the surface says why: {document}"
+        );
     }
 
     #[test]

@@ -27,6 +27,9 @@
 # @verify=NINEGATE.6 G7 is PASS only when the merge SHA is contained in a live version with a complete
 #   green live run (walk_live.py proof): a newer merge, an incomplete run and an unreadable proof
 #   FAIL it with the reason, although every CI pin passes.
+# @verify=NINEGATE.7 G6 answers as the engine's close gate does (anchor #4725) on an open or
+#   missing register row, a review that states there was none, an open package, an uncovered scope
+#   change, a baseline over an empty plan and a track with no output class.
 #
 # Offline: builds temporary snapshots, manifests, receipts and a pin; runs the real evaluator,
 # which runs the real checkers; `gh` is a stub that serves the published live proof. No network, no database, no compile. Each scenario prints one
@@ -38,7 +41,7 @@ cd "$ROOT" || exit 2
 
 scenario="${1:-}"
 case "$scenario" in
-  ""|NINEGATE.1|NINEGATE.2|NINEGATE.3|NINEGATE.4|NINEGATE.5|NINEGATE.6) ;;
+  ""|NINEGATE.1|NINEGATE.2|NINEGATE.3|NINEGATE.4|NINEGATE.5|NINEGATE.6|NINEGATE.7) ;;
   *) echo "nine_gate_evaluator: unknown scenario $scenario" >&2; exit 2 ;;
 esac
 
@@ -58,6 +61,7 @@ EVAL = ROOT / "scripts" / "ci" / "nine_gate_evaluator.py"
 KEY = "FIXTURE"
 SHA = "a" * 40
 SOURCE_SHA = "c" * 40
+RUN_ID = "00000000-0000-4000-8000-000000000001"
 SCENARIO_FILE = "fixture-scenario.sh"
 SCENARIO_BODY = b"#!/usr/bin/env bash\necho fixture scenario ok\n"
 TEST_REL = "crates/actions/tests/pin_fixture.rs"
@@ -151,6 +155,11 @@ id = "O1"
 scenarios = ["FIX.2"]
 
 [[scope]]
+kind = "output"
+id = "O2"
+scenarios = ["FIX.1"]
+
+[[scope]]
 kind = "benefit"
 id = "B1"
 scenarios = ["FIX.1"]
@@ -172,7 +181,8 @@ def baseline_doc(kind: str = "scope") -> dict:
                 {"id": "benefit-1", "code": "B1", "kind": "benefit", "title": "Predictable delivery"},
             ],
             "wbs": [
-                {"id": "out-1", "code": "O1", "kind": "deliverable", "title": "The delivered behaviour"}
+                {"id": "out-1", "code": "O1", "kind": "deliverable", "title": "The delivered behaviour"},
+                {"id": "wp-fixture", "code": "O2", "kind": "work_package", "title": "Nine-gate fixture work package"},
             ],
         },
     }
@@ -189,6 +199,7 @@ def build(base: pathlib.Path, mode: str) -> dict:
     project_meta = {"tranche": 0}
     if green:
         project_meta["closure_outputs"] = ["closure-review"]
+        project_meta["track"] = "v2"
     write_json(
         data / "programme.json",
         {
@@ -281,8 +292,9 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "project_id": "project-1",
                 "kind": "work_package",
                 "title": "Nine-gate fixture work package",
-                "status": "open",
+                "status": "accepted",
                 "card_id": "card-1",
+                "evidence": ["docs/SPEC.md"],
             },
         ]
         msp["demo_credits"] = [
@@ -299,8 +311,9 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "id": f"reg-{kind}",
                 "kind": kind,
                 "project_id": "project-1",
-                "status": "open" if kind == "issue" else "accepted",
+                "status": "closed" if kind == "risk" else "accepted",
                 "title": f"The {kind} register row",
+                "body": f"The {kind} register row is recorded with its disposition.",
             }
             for kind in ("risk", "issue", "assumption", "dependency")
         ]
@@ -371,7 +384,15 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "contract_id": "contract-1",
                 "project_id": "project-1",
                 "level": "compliant",
-                "evidence": {"delegation_ref": "delegation-1"},
+                "evidence": {
+                    "delegation_ref": "delegation-1",
+                    "checks": [
+                        {
+                            "check": "the acceptance manifest",
+                            "evidence": "acceptance/programme/FIXTURE.toml",
+                        }
+                    ],
+                },
             }
         ]
     write_json(data / "architecture.json", architecture)
@@ -441,15 +462,32 @@ def build(base: pathlib.Path, mode: str) -> dict:
                         for name in ("independent", "negotiable", "valuable",
                                      "estimable", "small", "testable")
                     },
-                    "dod": [{"scenario": "FIX.1", "verified": True}],
+                    "dod": [
+                        {
+                            "scenario": "FIX.1",
+                            "verified": True,
+                            "evidence": [{"scenario": "FIX.1", "run_id": RUN_ID}],
+                        }
+                    ],
+                    "version": 1,
                 },
             }
         ]
         work["runs"] = [
             {
-                "id": "run-1",
+                "id": RUN_ID,
                 "card_id": "card-1",
                 "status": "succeeded",
+                "scenario_keys": ["FIX.1"],
+                "work_package_spec_version": 1,
+            }
+        ]
+        work["run_steps"] = [
+            {
+                "id": "00000000-0000-4000-8000-000000000002",
+                "run_id": RUN_ID,
+                "status": "succeeded",
+                "action": "verify.command",
                 "scenario_keys": ["FIX.1"],
             }
         ]
@@ -840,12 +878,12 @@ def scenario_5() -> None:
         fail("NINEGATE.5 scripts/ci/design-pack.sh still carries the removed DATA list")
     harness = ROOT / "scripts" / "ci" / "tests" / "nine_gate_evaluator.sh"
     text = harness.read_text(encoding="utf-8")
-    for number in range(1, 7):
+    for number in range(1, 8):
         if f"@verify=NINEGATE.{number}" not in text:
             fail(f"NINEGATE.5 the harness does not declare @verify=NINEGATE.{number}")
     if FAILURES:
         return
-    ok("NINEGATE.5", "the fixture harness is in ci_wiring.sh (checks-fast), design-pack.sh carries no DATA list, and the harness declares NINEGATE.1–6")
+    ok("NINEGATE.5", "the fixture harness is in ci_wiring.sh (checks-fast), design-pack.sh carries no DATA list, and the harness declares NINEGATE.1–7")
 
 
 def scenario_6() -> None:
@@ -869,6 +907,95 @@ def scenario_6() -> None:
         ok("NINEGATE.6", "G7 FAILs with the reason while the merge SHA is not proven live, although every CI pin passes")
 
 
+def scenario_7() -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("nine_gate_under_test", EVAL)
+    evaluator = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(evaluator)
+    added = {"id": "out-2", "kind": "deliverable", "status": "accepted", "project_id": "project-1", "title": "An addition"}
+
+    def register(kind, **change):
+        def edit(msp, work, programme):
+            next(row for row in msp["register_items"] if row["kind"] == kind).update(change)
+        return edit
+
+    def without_issue(msp, work, programme):
+        msp["register_items"] = [row for row in msp["register_items"] if row["kind"] != "issue"]
+
+    def node(identifier, status):
+        def edit(msp, work, programme):
+            next(row for row in msp["wbs_nodes"] if row["id"] == identifier)["status"] = status
+        return edit
+
+    def addition(row_covers, gate_covers, status="approved"):
+        """An added deliverable and a change; the row and its gate each name what they cover."""
+        def edit(msp, work, programme):
+            msp["wbs_nodes"].append(added)
+            msp["register_items"].append(
+                {"id": "change-1", "kind": "change", "project_id": "project-1", "status": "accepted",
+                 "title": "Add it", "body": "Why.", "baseline_ref": "baseline-scope", "meta": {"covers_node_ids": row_covers}})
+            work["approvals"].append(
+                {"id": "gate-change-1", "gate": "change", "project_id": "project-1", "status": status,
+                 "requested_by": "requester-1", "created_at": "2026-12-27T00:00:00Z",
+                 "meta": {"change_id": "change-1", "covers_node_ids": gate_covers}})
+        return edit
+
+    def rebaselined(**newer):
+        """A second scope baseline that holds the addition; its approval request names no change."""
+        def edit(msp, work, programme):
+            addition([], [])(msp, work, programme)
+            scope = next(row for row in msp["project_baselines"] if row["kind"] == "scope")
+            scope["taken_at"] = "2026-12-01T00:00:00Z"
+            again = json.loads(json.dumps(scope))
+            again.update(id="baseline-scope-2", taken_at="2026-12-02T00:00:00Z", **newer)
+            again["snapshot"]["wbs"].append(added)
+            msp["project_baselines"].append(again)
+        return edit
+
+    def empty_plan(msp, work, programme):
+        next(row for row in msp["project_baselines"] if row["kind"] == "cost")["snapshot"]["wbs"] = []
+
+    def unclassed(msp, work, programme):
+        programme["projects"][0]["meta"]["track"] = "unclassed"
+
+    def nothing(msp, work, programme):
+        pass
+
+    for label, edit, statement, verdict, needle in (
+        ("the unchanged project", nothing, "", "PASS", "hold"),
+        ("a blocked dependency", register("dependency", status="blocked"), "", "FAIL", "open dependency register rows"),
+        ("an accepted risk", register("risk", status="accepted"), "", "FAIL", "open risk register rows"),
+        ("a settled row without text", register("assumption", body=" "), "", "FAIL", "no assumption register row with text"),
+        ("no issue row", without_issue, "", "FAIL", "no issue register row with text"),
+        ("no issue row, and the review says so", without_issue, "No issue rows.", "PASS", "hold"),
+        ("an open work package", node("wp-fixture", "open"), "", "FAIL", "work_package wp-fixture is not done"),
+        ("a package cancelled without a change", node("wp-fixture", "cancelled"), "", "FAIL", "work_package wp-fixture is not done"),
+        ("an addition its approved gate covers", addition([], ["out-2"]), "", "PASS", "hold"),
+        ("an addition only the row names", addition(["out-2"], []), "", "FAIL", "(out-2)"),
+        ("an addition under a pending gate", addition(["out-2"], ["out-2"], "pending"), "", "FAIL", "(out-2)"),
+        ("a re-baseline under an approved change", rebaselined(change_id="change-1"), "", "PASS", "hold"),
+        ("a re-baseline with no change", rebaselined(change_id=None), "", "FAIL", "(out-2)"),
+        ("a re-baseline whose change is not in the snapshot", rebaselined(), "", "UNKNOWN", "does not carry the change"),
+        ("a baseline over an empty plan", empty_plan, "", "FAIL", "over an empty plan"),
+        ("a track with no output class", unclassed, "", "FAIL", "no output class"),
+    ):
+        with tempfile.TemporaryDirectory(prefix="nine-gate-7-") as tmp:
+            data = build(pathlib.Path(tmp), "green")["data"]
+            documents = {name: json.loads((data / f"{name}.json").read_text(encoding="utf-8")) for name in ("msp", "work", "programme")}
+            edit(*documents.values())
+            for name, document in documents.items():
+                write_json(data / f"{name}.json", document)
+            review = data.parent / "docs" / "output-fixture-closure-review.html"
+            review.write_text(review.read_text(encoding="utf-8").replace("## Open items", f"## Registers\n\n{statement}\n\n## Open items"), encoding="utf-8")
+            got, detail, _ = evaluator._closure_engine_composition(data, KEY)
+        if got != verdict or needle not in detail:
+            fail(f"NINEGATE.7 {label}: G6 is {got} / {detail!r}, expected {verdict} naming {needle!r}")
+    if FAILURES:
+        return
+    ok("NINEGATE.7", "G6 answers as the engine's close gate on registers, packages, scope change, baselines and output class")
+
+
 SCENARIOS = {
     "NINEGATE.1": scenario_1,
     "NINEGATE.2": scenario_2,
@@ -876,6 +1003,7 @@ SCENARIOS = {
     "NINEGATE.4": scenario_4,
     "NINEGATE.5": scenario_5,
     "NINEGATE.6": scenario_6,
+    "NINEGATE.7": scenario_7,
 }
 selected = [ONLY] if ONLY else list(SCENARIOS)
 for identifier in selected:

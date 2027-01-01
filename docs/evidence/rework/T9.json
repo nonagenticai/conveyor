@@ -172,7 +172,7 @@
         "test_files": {
           "crates/actions/tests/architecture_tailoring.rs": "sha256:acef42cb724ff443e9ad7d405f7b8ec42a67e89f5e5389b82f0daf939d215ac5",
           "crates/actions/tests/togaf_phase_g.rs": "sha256:26f068e2b70760ba35220788cdf428338eb0799b9fd19aedea390b5ae8cd9713",
-          "crates/api/tests/architecture_compliance.rs": "sha256:46fc5a066809ee46092a3c6c5a0bd3300ad396e428c20ac4c53ae78a38add214",
+          "crates/api/tests/architecture_compliance.rs": "sha256:4503f7c9ac198bb6d382b5c8509970aec49b0057f079809ce9d8736de1555527",
           "crates/api/tests/togaf_architecture_phases.rs": "sha256:0b6a6842b3a0a0ef0e57d34dcf15fb4bf243a98949077aba579dfe8ec3832aac",
           "crates/api/tests/togaf_delivery_design_gate.rs": "sha256:ffba8fbed447b0a77d3e399557e3ef167392722a548c49ac3f67cb57bf384204",
           "crates/api/tests/togaf_h_change.rs": "sha256:643a46444f0f89e16233be0a2682b3f47603c705988e9473160a91fa1e243537"
