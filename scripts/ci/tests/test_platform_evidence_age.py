@@ -127,6 +127,20 @@ class Age(unittest.TestCase):
         self.assertIn("HTTP 403", out2.getvalue())
         self.assertEqual([c[1] for c in calls], ["list"])
 
+    def test_no_timers_receipt_records_the_standing_scope(self) -> None:
+        """@verify=PLATEV.1.3"""
+        result = subprocess.run(
+            ["bash", "scripts/ci/tests/gate_text.sh"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        receipt = (ROOT / "docs/evidence/platform-perf/no-timers-receipt.txt").read_text()
+        self.assertIn("command: rg -n 'setInterval' crates/*/src apps/server/src", receipt)
+        self.assertIn("exit: 1 (no matches", receipt)
+        self.assertRegex(receipt, r"(?m)^date: 2027-01-01$")
+
 
 if __name__ == "__main__":
     os.chdir(ROOT)
