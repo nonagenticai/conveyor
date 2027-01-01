@@ -12,10 +12,10 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "baseline 01a2286d-ec82-7b8b-b2ce-6598ae401c54 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e, snapshot frozen",
+      "detail": "no approved baseline is a frozen snapshot approved by someone other than its taker that freezes a work package and a deliverable",
       "id": "S11-baseline",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S11",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S11, project_started_before_prerequisite_done:S11",
       "id": "S11-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S11 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S11 (P1), project_started_before_prerequisite_done:S11 (P1), work_package_dor_unmet:S11 (P1)",
       "id": "S11-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -178,7 +178,7 @@
           "crates/actions/tests/procedures.rs": "sha256:1111eefc99a2ff94a960587679b8d76f8d95c8c0ffe8691ca004accc41cb92d2",
           "crates/actions/tests/process.rs": "sha256:cdc1dbee9bfab90f5d5df145650726464d3c9994d7d68f8731613ffbce191880",
           "crates/actions/tests/process_publish_audit_gate.rs": "sha256:a93d7b804d86ff58661c074fa782e8f786e6fa63bbab53b427a03517059d96d4",
-          "crates/actions/tests/process_start.rs": "sha256:c9f02761d89862c0ca5507e9d2e12b1bf9660249247699da1ffef150785949af",
+          "crates/actions/tests/process_start.rs": "sha256:b4e90c42745268f1116071ef15acd6eea14a59366d0b2fac796f67e85799d2c4",
           "crates/actions/tests/process_step.rs": "sha256:14bc07056fa25ece4770ffed5905fe4d47829ff95972547b5c316f8a3274c4f1"
         },
         "tests_passed": [
@@ -225,7 +225,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S11-wsjf' did not pass; the gate check 'S11-artefact-standard' did not pass; the gate check 'S11-rework' did not pass",
+      "detail": "the gate check 'S11-baseline' did not pass; the gate check 'S11-wsjf' did not pass; the gate check 'S11-artefact-standard' did not pass; the gate check 'S11-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -233,14 +233,15 @@
     }
   ],
   "failures": [
+    "S11-baseline (P0): no approved baseline is a frozen snapshot approved by someone other than its taker that freezes a work package and a deliverable",
     "S11-wsjf (P0): WBS nodes without WSJF inputs: 01a2b636-3380-7b28-9904-ce85dc9a3059: every value input is zero, 01a2b636-339a-76e4-8cc7-5d44ddf45af6: every value input is zero, 01a2b636-33b3-7dcc-8f10-4cf749928614: every value input is zero, 01a2b636-33cc-7ad8-928c-1b37c3ed1792: every value input is zero, 01a2b636-33e5-7999-8c0d-672edd52a42c: every value input is zero, 01a2b636-33ff-7241-bd96-946a08025fb3: every value input is zero, 01a2b636-3418-7082-8e93-6650da4c7eae: every value input is zero, 01a2b636-3430-7d2c-9e77-6718ea59aebc: every value input is zero, 01a2b636-3449-7fd8-bf6b-1da4d24b4337: every value input is zero",
-    "S11-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S11",
-    "S11-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S11 (P1)",
+    "S11-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S11, project_started_before_prerequisite_done:S11",
+    "S11-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S11 (P1), project_started_before_prerequisite_done:S11 (P1), work_package_dor_unmet:S11 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'S11-wsjf' did not pass; the gate check 'S11-artefact-standard' did not pass; the gate check 'S11-rework' did not pass"
+    "gate (P0): the gate check 'S11-baseline' did not pass; the gate check 'S11-wsjf' did not pass; the gate check 'S11-artefact-standard' did not pass; the gate check 'S11-rework' did not pass"
   ],
   "gate": "S11's gate is author \u2192 publish \u2192 execute a procedure run; \u00a77 adds the gate, refusal, retry and publish-time proofs.",
-  "generated_at": "2026-12-28T18:53:18.346192+00:00",
+  "generated_at": "2027-01-01T04:14:40.967818+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S11.toml",
   "name": "Processes, steps and SOPs \u2014 executable documentation",

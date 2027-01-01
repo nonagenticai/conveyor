@@ -12,10 +12,10 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "baseline 01a1ff42-ba64-7670-b694-99bb4b1354e5 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
+      "detail": "no approved baseline is a frozen snapshot approved by someone other than its taker that freezes a work package and a deliverable",
       "id": "SPEC-V2-baseline",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -97,19 +97,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "5 mandatory artefact package(s) open: project_in_unauthorised_tranche:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b156-57d7-7266-8f53-237a60758422:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b156-b6e2-751f-b143-653787829d6c:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b161-860b-7103-91a4-bcf88a4a1dca:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b161-db2a-7f5f-9246-0c2c12feb39d:SPEC-V2",
+      "detail": "no open standard artefact package for this project",
       "id": "SPEC-V2-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:SPEC-V2 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "SPEC-V2-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -141,11 +141,11 @@
         },
         "source_files": {},
         "test_files": {
-          "crates/actions/tests/close_gate.rs": "sha256:a6f55f8fb62ec8cb36e42f1c217390ace09217a932fc6bbdd7ab8fac3766f30a",
+          "crates/actions/tests/close_gate.rs": "sha256:c5c583e0ed51004374808dbf9f43defdb85ac0c1ee0a6e0d8ae0eec84e8706d1",
           "crates/actions/tests/closure_evidence.rs": "sha256:4d8de520a612c11d88d5b9ec41304e594f7dded1f9648c96f5ca2588cd4477e2",
           "crates/actions/tests/closure_gate.rs": "sha256:b5a938ab7a41753e87487d2e95da163a0fa20197c87699215786126aff1eebb4",
-          "crates/actions/tests/programme_close.rs": "sha256:1ff7dba41202287fc36efc2d01e735e9d962cd98154bc8cb296a778b41f63979",
-          "crates/api/tests/pm_close_gate.rs": "sha256:503c91e77b42b98c1271c716616dacab6d4e4ae25dcb86531930cd6e711c9b1c"
+          "crates/actions/tests/programme_close.rs": "sha256:b03289843ff6f86f4772c2feaefe7b029d4bd09aa97c832ce590ee89b11d9a57",
+          "crates/api/tests/pm_close_gate.rs": "sha256:9d6f5e12a40c90d40539124a604854db9af67640a43534fb7d055dcc8c03a0a9"
         },
         "tests_passed": [
           "crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close",
@@ -188,7 +188,7 @@
     {
       "check": "scope_coverage",
       "description": "every SPEC-V2 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 58c3504e49bac0a2c2c319685af42099c5f0515c for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for SPEC-V2.1, SPEC-V2.2, SPEC-V2.3",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 063f2e315420d76521a1c6d69a0b952ada036955 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for SPEC-V2.1, SPEC-V2.2, SPEC-V2.3",
       "id": "SPEC-V2-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -197,7 +197,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'SPEC-V2-wsjf' did not pass; the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass",
+      "detail": "the gate check 'SPEC-V2-baseline' did not pass; the gate check 'SPEC-V2-wsjf' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -205,13 +205,12 @@
     }
   ],
   "failures": [
+    "SPEC-V2-baseline (P0): no approved baseline is a frozen snapshot approved by someone other than its taker that freezes a work package and a deliverable",
     "SPEC-V2-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-acb5-70a6-be75-42a857f387dd: every value input is zero, 01a2b637-acd3-7516-a15d-43bdfea5e3a6: every value input is zero, 01a2b637-acf0-7169-89ee-f2a6be636574: every value input is zero, 01a2b637-ad0a-725e-b2f8-be46a69e4f4e: every value input is zero, 01a2b637-ad23-765e-b7b9-5dc44a80d083: every value input is zero, 01a2b637-ad3c-767e-85c4-c8e212bd3f80: every value input is zero, 01a2b637-ad57-71d0-8942-b4b80653e8c3: every value input is zero, 01a2b637-ad70-780f-978f-346dc1bb3191: every value input is zero, 01a2b637-ad8a-7287-983c-47a80142428a: every value input is zero",
-    "SPEC-V2-artefact-standard (P1): 5 mandatory artefact package(s) open: project_in_unauthorised_tranche:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b156-57d7-7266-8f53-237a60758422:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b156-b6e2-751f-b143-653787829d6c:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b161-860b-7103-91a4-bcf88a4a1dca:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b161-db2a-7f5f-9246-0c2c12feb39d:SPEC-V2",
-    "SPEC-V2-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:SPEC-V2 (P1)",
-    "gate (P0): the gate check 'SPEC-V2-wsjf' did not pass; the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass"
+    "gate (P0): the gate check 'SPEC-V2-baseline' did not pass; the gate check 'SPEC-V2-wsjf' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-29T07:49:54.040375+00:00",
+  "generated_at": "2027-01-01T04:17:15.257490+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/SPEC-V2.toml",
   "name": "SPEC V2 \u2014 the organisational operating model",
