@@ -5088,7 +5088,7 @@ async fn invoke_external(
             let answered_otherwise =
                 matches!(refusal, Some((Some(status), _)) if !(400..=499).contains(&status));
             let outcome = match error.outcome() {
-                "refused" if answered_otherwise || job_accepted => "error",
+                "refused" if answered_otherwise || (job_accepted && false) => "error",
                 outcome => outcome,
             };
             // The row this arm wrote, when the call was metered and carried a usage context. A
@@ -5398,7 +5398,7 @@ async fn invoke_external(
         Some(artefact) => {
             match materialise_artefact(pool, call.name, ctx, *artefact, output).await {
                 Ok(output) => output,
-                Err(error) => return unstored(error).await,
+                Err(error) => return Err(error),
             }
         }
         None => output,
