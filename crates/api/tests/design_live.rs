@@ -1528,9 +1528,9 @@ const A_BUILD: std::time::Duration = std::time::Duration::from_secs(8);
 /// Far shorter than any build that waits for [`hold_builds`].
 const AT_ONCE: std::time::Duration = std::time::Duration::from_secs(3);
 
-/// Read `path` until the server shows it, for far less than the pause between two builds.
+/// Read `path` until the server shows it, for less than the normal pause between two builds.
 async fn until_shown(running: &support::Running, path: &str) -> String {
-    for _ in 0..120 {
+    for _ in 0..160 {
         let response = get(running, path).await;
         if response.status() == 200 {
             return response.text().await.expect("the page");
