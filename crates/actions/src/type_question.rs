@@ -20,7 +20,7 @@ use uuid::Uuid;
 
 use crate::board::events::{RawEvent, append_raw_event};
 use crate::board::projects::{
-    START_CARD_TYPE_CODE, START_META_ASKED, asked_by_person, record_pending_start,
+    START_CARD_TYPE_CODE, START_META_ASKED, asked_by_person, record_pending_start, start_advice_tx,
 };
 use crate::control::views::ApprovalQuestionOut;
 use crate::invoke::{ActionError, HandlerCtx};
@@ -63,17 +63,18 @@ static WORDING: LazyLock<Wording> = LazyLock::new(|| {
 });
 
 /// Whether a project still waits for its type.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Asked {
     /// It waits; the plain sentence says what somebody has to do.
-    Waiting(&'static str),
+    Waiting(String),
     /// The project has a type.
     Known,
 }
 
 /// What somebody has to do for a project without a type. Only an active project whose start a
 /// person asked for continues by itself, or one whose question is answered; a draft or paused one
-/// starts when somebody activates it.
+/// starts when somebody activates it. An active one that nobody asked to start is completed by
+/// [`waiting_tx`] with what starts it.
 fn waiting(open: bool, active: bool, asked: bool) -> &'static str {
     match (open, active) {
         (true, true) => {
@@ -84,10 +85,7 @@ fn waiting(open: bool, active: bool, asked: bool) -> &'static str {
             "Conveyor is not sure what kind of project this is. Answer the question under \
              Approvals, then activate the project to start it."
         }
-        (false, true) if !asked => {
-            "This project has no type yet. Choose its type. To start it after that, pause it and \
-             then activate it in the list of projects."
-        }
+        (false, true) if !asked => "This project has no type yet. Choose its type.",
         (false, true) => {
             "This project has no type yet. Choose its type and the project continues by \
              itself."
@@ -97,6 +95,23 @@ fn waiting(open: bool, active: bool, asked: bool) -> &'static str {
              start it."
         }
     }
+}
+
+/// What [`waiting`] says, with what starts an active project that nobody asked to start.
+async fn waiting_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    project: &conveyor_domain::Project,
+    open: bool,
+    asked: bool,
+) -> Result<String, ActionError> {
+    let active = project.status == "active";
+    let needs = waiting(open, active, asked);
+    if open || asked || !active {
+        return Ok(needs.to_owned());
+    }
+    let advice = start_advice_tx(tx, ctx.tenant, project.id).await?;
+    Ok(format!("{needs} {advice}"))
 }
 
 /// Whether a decision is an unsure answer, which a person can settle. An outage is not one: the
@@ -161,11 +176,8 @@ pub(crate) async fn ask_project_tx(
     )
     .await?;
     let asked = asked_by_person(ctx) || project.meta[START_META_ASKED] == true;
-    Ok(Asked::Waiting(waiting(
-        open,
-        project.status == "active",
-        asked,
-    )))
+    let detail = waiting_tx(&mut *tx, ctx, &project, open, asked).await?;
+    Ok(Asked::Waiting(detail))
 }
 
 /// Open the question about a request's kind, unless one is open or was declined.
@@ -431,13 +443,13 @@ pub(crate) async fn withdraw_start_tx(
         .await
         .map_err(|error| failed(&error))?
         .is_some_and(|question| question.status == "pending");
-    let detail = waiting(open, project.status == "active", false);
+    let detail = waiting_tx(&mut *tx, ctx, &project, open, false).await?;
     record_pending_start(
         tx,
         ctx.tenant,
         project_id,
         TYPE_REQUIRED,
-        detail,
+        &detail,
         false,
         ctx.action,
     )
@@ -887,10 +899,7 @@ mod tests {
             assert!(!idle.contains("by itself"), "{idle}");
         }
         let unasked = waiting(false, true, false);
-        assert!(
-            unasked.contains("pause it and then activate it"),
-            "{unasked}"
-        );
+        assert!(unasked.ends_with("Choose its type."), "{unasked}");
         assert!(!unasked.contains("by itself"), "{unasked}");
     }
 

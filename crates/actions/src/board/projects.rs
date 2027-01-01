@@ -1113,7 +1113,7 @@ pub(crate) async fn ask_for_type_tx(
         (type_question::Asked::Waiting(detail), StartProjectMode::Handoff) => {
             Ok(Some(StartOutcome::Pending {
                 reason: type_question::TYPE_REQUIRED.to_owned(),
-                detail: detail.to_owned(),
+                detail,
             }))
         }
     }
@@ -1129,7 +1129,7 @@ async fn ask_and_wait_tx(
 ) -> Result<type_question::Asked, ActionError> {
     let asked =
         type_question::ask_project_tx(&mut *tx, ctx, project_id, decision_id, may_open).await?;
-    if let type_question::Asked::Waiting(detail) = asked {
+    if let type_question::Asked::Waiting(detail) = &asked {
         let by_person = asked_by_person(ctx);
         // Conveyor's own retry of a project that did start leaves the record of that start.
         if !by_person
@@ -1406,6 +1406,7 @@ async fn record_not_asked(
     project_id: Uuid,
     action: &str,
 ) -> Result<(), ActionError> {
+    let advice = start_advice_tx(&mut *tx, tenant, project_id).await?;
     store::project::set_project_start_meta_tx(
         &mut *tx,
         tenant,
@@ -1413,14 +1414,62 @@ async fn record_not_asked(
         serde_json::json!({
             "start_state": START_STATE_NOT_ASKED,
             "start_reason": "start_not_asked",
-            "start_detail": "This project has its type now, but it is not started yet. To start \
-                             it, pause it and then activate it in the list of projects.",
+            "start_detail": format!(
+                "This project has its type now, but it is not started yet. {advice}"
+            ),
         }),
         false,
     )
     .await
     .map_err(|error| store_error(error, action))?;
     Ok(())
+}
+
+/// How an active project that no person asked to start gets started. Pausing and activating it is
+/// the way a person has, and is advised only when activating it would not be refused: a project that
+/// stays paused is passed over by the tranche driver too.
+pub(crate) async fn start_advice_tx(
+    tx: &mut PgConnection,
+    tenant: conveyor_store::TenantId,
+    project_id: Uuid,
+) -> Result<&'static str, ActionError> {
+    use store::spine::ProjectTrancheState::{Missing, Standalone, State};
+    const TRANCHE: &str = "Its tranche is not authorised yet. Conveyor starts it by itself once \
+                           the tranche is authorised.";
+    let tranche = store::spine::project_tranche_state_tx(&mut *tx, tenant, project_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "projects.start: read the project's tranche");
+            ActionError::internal()
+        })?;
+    // The states that `projects.activate` lets through, and then the gate of every start.
+    match tranche {
+        Missing => {
+            return Ok(
+                "It is in a programme, but in no tranche of it. Conveyor starts it by \
+                       itself once it is in a tranche that is authorised.",
+            );
+        }
+        State { state, .. } if state == "in_review" => {
+            return Ok(
+                "Its tranche is being reviewed. After that review, pause it and then \
+                       activate it in the list of projects.",
+            );
+        }
+        State { state, .. } if !matches!(state.as_str(), "authorised" | "closed") => {
+            return Ok(TRANCHE);
+        }
+        State { .. } | Standalone => {}
+    }
+    match crate::programme::assert_project_can_start(&mut *tx, tenant, project_id).await {
+        Ok(()) => Ok("To start it, pause it and then activate it in the list of projects."),
+        Err(error) if error.code == "tranche_not_authorised" => Ok(TRANCHE),
+        Err(error) if error.status < 500 => Ok(
+            "It waits for other projects or documents first. When those are ready, pause it and \
+             then activate it in the list of projects.",
+        ),
+        Err(error) => Err(error),
+    }
 }
 
 async fn record_started_meta(
