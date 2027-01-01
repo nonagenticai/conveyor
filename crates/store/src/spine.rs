@@ -1898,17 +1898,22 @@ const AUTHORISED_AT: &str = "GREATEST(clock_timestamp(), authorised_at,
 /// the tranche's current review round (conveyor#4672); `None` when there is none.
 ///
 /// A gate is not used up by the act it authorises, so its age is what tells it apart. It must be
-/// newer than the tranche's current authorisation, newer than the last `pause` or `stop` (the two
-/// decisions another review may follow), and newer than the last reopening: a tranche returned to
-/// `planned` has no `authorised_at`, and its reopenings are on record only on their gates. The
-/// tranche row is locked, so the time stays true for the caller's transaction.
+/// newer than the tranche's authorisation under its own gate, newer than the last `pause` or
+/// `stop` (the two decisions another review may follow), and newer than the last reopening: a
+/// tranche returned to `planned` has no `authorised_at`, and its reopenings are on record only on
+/// their gates. The tranche row is locked, so the time stays true for the caller's transaction.
+///
+/// An authorisation that followed from another tranche's `continue` review starts no round
+/// (#4597). Nothing about this tranche was decided then, and tranches close side by side, so its
+/// own review may already be approved.
 pub async fn tranche_gate_floor_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
 ) -> Result<Option<DateTime<Utc>>, PlanStoreError> {
     let authorised_at: Option<DateTime<Utc>> = sqlx::query_scalar(
-        "SELECT authorised_at FROM programme_tranche
+        "SELECT CASE WHEN authorisation_review_id IS NULL THEN authorised_at END
+           FROM programme_tranche
           WHERE tenant_id = $1 AND id = $2 FOR UPDATE",
     )
     .bind(tenant.as_uuid())
@@ -2296,13 +2301,16 @@ pub async fn review_tranche_tx(
     resolve_tranche_review_evidence_tx(&mut *conn, tenant, reviewed.programme_id, &evidence)
         .await?;
     // The round of the tranche's reviews starts at the gate floor (conveyor#4617,
-    // conveyor#4672): the latest of its current authorisation (`authorised_at`), its last
-    // `pause` or `stop` review, and its last return to the plan (`tranche.reopen`). The repair
+    // conveyor#4672): the latest of its authorisation under its own gate, its last `pause` or
+    // `stop` review, and its last return to the plan (`tranche.reopen`). The repair
     // lookup below, the duplicate check and the recorded review all count only this round: a
     // tranche returned to `planned` by the programme record reset has no `authorised_at`, and
     // its reopening starts a new round, so the earlier reviews stay as history and do not block
     // a new one (docs/plans/programme-remediation-2026-12-25.md, R4).
     let floor = tranche_gate_floor_tx(&mut *conn, tenant, id).await?;
+    // A review is never dated before the authorisation it follows, whatever the transaction's
+    // start time is. `None` sorts before every time.
+    let not_before = floor.max(reviewed.authorised_at);
     // Re-recording a legacy incomplete review in place: a review of this round whose stored
     // evidence lacks one of the four §8.3 classes or carries no document_id is repaired by the
     // same decision under a fresh approved gate, rather than refused as a second review. A
@@ -2349,7 +2357,7 @@ pub async fn review_tranche_tx(
             .bind(&evidence)
             .bind(document_id)
             .bind(reviewed_by)
-            .bind(floor)
+            .bind(not_before)
             .fetch_one(&mut *conn)
             .await?;
         let current = get_tranche_tx(&mut *conn, tenant, repaired.tranche_id)
@@ -2428,7 +2436,6 @@ pub async fn review_tranche_tx(
     ensure_parent_tx(&mut *conn, tenant, Parent::AppUser, reviewed_by)
         .await
         .map_err(PlanStoreError::Parent)?;
-    // Never before the authorisation it is a review of, whatever the transaction's start time is.
     let sql = format!(
         "INSERT INTO programme_tranche_review
              (tenant_id, tranche_id, decision, evidence, document_id, reviewed_by, reviewed_at)
@@ -2442,7 +2449,7 @@ pub async fn review_tranche_tx(
         .bind(&evidence)
         .bind(document_id)
         .bind(reviewed_by)
-        .bind(floor)
+        .bind(not_before)
         .fetch_one(&mut *conn)
         .await?;
     if let Some(next) = next {
@@ -3148,11 +3155,16 @@ pub async fn reopen_tranche_tx(
             },
         ));
     }
+    // Later than each review the tranche already has, as `AUTHORISED_AT` is: this time alone
+    // separates the rounds of a tranche that returned to the plan.
     sqlx::query(
         "UPDATE approval
             SET meta = meta || jsonb_build_object(
                     'reopen', jsonb_build_object(
-                        'reopened_at', to_jsonb(now()),
+                        'reopened_at', to_jsonb(GREATEST(clock_timestamp(),
+                            (SELECT max(r.reviewed_at) + interval '1 microsecond'
+                               FROM programme_tranche_review r
+                              WHERE r.tenant_id = $1 AND r.tranche_id = $4::text::uuid))),
                         'reopen_approval_id', $3::text,
                         'tranche_id', $4::text,
                         'to_state', $5::text,

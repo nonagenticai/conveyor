@@ -88,9 +88,10 @@ impl World {
 
     async fn programme(&self) -> Programme {
         let id: Uuid = sqlx::query_scalar(
-            "INSERT INTO programme (tenant_id, name) VALUES ($1, 'Exit programme') RETURNING id",
+            "INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id",
         )
         .bind(self.seeded.tenant_id)
+        .bind(format!("Exit programme {}", Uuid::now_v7().simple()))
         .fetch_one(&self.pg.super_pool)
         .await
         .expect("insert the programme");
@@ -1453,6 +1454,53 @@ async fn continue_terminal_close_pause_stop_resume() {
     assert_ended(&w.review(&input).await);
 }
 
+/// Closing one tranche authorises the next one. That decides nothing about the next tranche, so
+/// its own approval and its commit, both from before that moment, still count: finished tranches
+/// that were approved together close in every order, each straight from the plan if need be.
+#[tokio::test(flavor = "multi_thread")]
+async fn tranches_approved_together_close_in_every_order() {
+    let w = World::new().await;
+    for (round, order) in [
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let programme = w.programme().await;
+        let sha = format!("{:040x}", 0xabc0 + round);
+        let mut approved = Vec::new();
+        for (number, decision) in [(0, "continue"), (1, "continue"), (2, "close")] {
+            let tranche = w.tranche(&programme, number, "planned").await;
+            let member = support::closed_member(&w.pg, &w.seeded, programme.id, tranche).await;
+            let mut input = w.input(&programme, tranche, decision).await;
+            input["evidence"]["snapshot_sha"] = json!(sha);
+            approved.push((tranche, member, input));
+        }
+        // One commit for all three, merged before any of them is closed.
+        w.merge_now(approved[0].1, &sha).await;
+        let mut gates = Vec::new();
+        for (_, _, input) in &approved {
+            gates.push(w.gate(TRANCHE_REVIEW_GATE, input).await);
+        }
+        assert_eq!(w.state(approved[order[0]].0).await, "planned");
+        for index in order {
+            let (tranche, _, input) = &approved[index];
+            let outcome = w.under(TRANCHE_REVIEW_GATE, input, gates[index]).await;
+            assert_eq!(outcome.0, 200, "order {order:?}, {index}: {}", outcome.1);
+            assert_ended(&outcome);
+            assert_eq!(w.reviews(*tranche).await.len(), 1, "order {order:?}");
+        }
+        for (tranche, _, _) in &approved {
+            assert_eq!(w.state(*tranche).await, "closed", "order {order:?}");
+        }
+    }
+}
+
 /// A tranche approved before its work was finished does not close on that approval: the decision
 /// that closed its member is later than the commit the approval names.
 #[tokio::test(flavor = "multi_thread")]
@@ -1718,6 +1766,93 @@ async fn a_request_is_current_before_and_after_its_decision_until_the_round_ends
     ] {
         assert_eq!(code(answer), "tranche_review_approval_stale");
     }
+}
+
+/// A return to the plan starts a new round; the neighbour's `continue` that follows does not start
+/// another one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_tranche_returned_to_the_plan_keeps_its_new_approval_when_its_neighbour_closes() {
+    let w = World::new().await;
+    let programme = w.programme().await;
+    let first = w.tranche(&programme, 0, "planned").await;
+    let second = w.tranche(&programme, 1, "planned").await;
+    let _last = w.tranche(&programme, 2, "planned").await;
+    let input = w.input(&programme, second, "continue").await;
+    let old = w.gate(TRANCHE_REVIEW_GATE, &input).await;
+    assert_ended(&w.under(TRANCHE_REVIEW_GATE, &input, old).await);
+
+    // What `tranches.reopen` records when it returns a tranche to the plan.
+    let reopening = w
+        .raw_gate(
+            "tranche.reopen",
+            &second.to_string(),
+            support::reviewer_id(&w.pg).await,
+            "human",
+        )
+        .await;
+    w.execute(
+        "UPDATE approval SET meta = meta || jsonb_build_object(
+                'reopen', jsonb_build_object('reopened_at', clock_timestamp()))
+          WHERE tenant_id = $1 AND id = $2",
+        reopening,
+    )
+    .await;
+    w.execute(
+        "UPDATE programme_tranche
+            SET state = 'planned', authorised_at = NULL, authorisation_review_id = NULL
+          WHERE tenant_id = $1 AND id = $2",
+        second,
+    )
+    .await;
+
+    let renewed = w.gate(TRANCHE_REVIEW_GATE, &input).await;
+    let neighbour = w.input(&programme, first, "continue").await;
+    assert_ended(&w.review(&neighbour).await);
+    assert_eq!(w.state(second).await, "authorised");
+    assert_refused(
+        &w.under(TRANCHE_REVIEW_GATE, &input, old).await,
+        409,
+        "tranche_review_approval_stale",
+        &[],
+    );
+    assert_ended(&w.under(TRANCHE_REVIEW_GATE, &input, renewed).await);
+    assert_eq!(w.reviews(second).await.len(), 2);
+}
+
+/// A tranche approved before its work was finished does not close on that approval: the decision
+/// that closed its member is later than the commit the approval names.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_early_approval_does_not_count_when_a_neighbour_authorises_the_tranche() {
+    let w = World::new().await;
+    let programme = w.programme().await;
+    let first = w.tranche(&programme, 0, "planned").await;
+    let second = w.tranche(&programme, 1, "planned").await;
+    let member = w
+        .project(&programme, Some(second), "MEMBER", "active")
+        .await;
+    let mut input = w.input(&programme, second, "close").await;
+    input["evidence"]["snapshot_sha"] = json!(OTHER_SHA);
+    w.merge_now(member, OTHER_SHA).await;
+    let early = w.gate(TRANCHE_REVIEW_GATE, &input).await;
+
+    let neighbour = w.input(&programme, first, "continue").await;
+    assert_ended(&w.review(&neighbour).await);
+    assert_eq!(w.state(second).await, "authorised");
+
+    // The last work is merged and the member closes.
+    w.close_project(member).await;
+    let last = "5555555555555555555555555555555555555555";
+    w.merge_now(member, last).await;
+    assert_refused(
+        &w.under(TRANCHE_REVIEW_GATE, &input, early).await,
+        409,
+        "tranche_exit_gate_refused",
+        &["MEMBER", "after the judged commit"],
+    );
+    assert!(w.reviews(second).await.is_empty());
+
+    input["evidence"]["snapshot_sha"] = json!(last);
+    assert_ended(&w.review(&input).await);
 }
 
 /// A `continue` review that carries no verdict of the gate never passed it, so it authorises no
