@@ -127,7 +127,8 @@ async fn teams_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn teams_update(
     tx: &mut PgConnection,

@@ -111,7 +111,8 @@ async fn lists_create(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn lists_update(
     tx: &mut PgConnection,
@@ -208,7 +209,8 @@ async fn lists_update(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn lists_move(
     tx: &mut PgConnection,

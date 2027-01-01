@@ -371,7 +371,8 @@ pub struct ObligationUpdateIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn compliance_obligations_update(
     tx: &mut PgConnection,
@@ -694,7 +695,8 @@ pub struct ControlUpdateIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn compliance_controls_update(
     tx: &mut PgConnection,
@@ -1153,7 +1155,8 @@ async fn compliance_assessments_record_test(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn compliance_assessments_complete(
     tx: &mut PgConnection,
@@ -1445,7 +1448,8 @@ pub struct FindingUpdateIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn compliance_findings_update(
     tx: &mut PgConnection,
@@ -1536,7 +1540,8 @@ pub struct FindingVerifyCloseIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn compliance_findings_verify_close(
     tx: &mut PgConnection,
@@ -1806,7 +1811,8 @@ pub struct CapaUpdateIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn compliance_capa_update(
     tx: &mut PgConnection,
@@ -2246,7 +2252,8 @@ pub struct ExceptionCloseIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn compliance_exceptions_close(
     tx: &mut PgConnection,
@@ -2306,7 +2313,8 @@ pub struct ExceptionRenewIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn compliance_exceptions_renew(
     tx: &mut PgConnection,
@@ -2568,7 +2576,8 @@ pub struct BodyUpdateIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn governance_bodies_update(
     tx: &mut PgConnection,
@@ -2749,7 +2758,8 @@ pub struct PolicySetReviewIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn governance_policies_set_review(
     tx: &mut PgConnection,

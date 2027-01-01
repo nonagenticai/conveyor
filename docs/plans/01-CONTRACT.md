@@ -150,6 +150,10 @@ renderer is useless if only a crate that may not exist yet can call it. `render`
   executor strips it before schema validation and passes it as the precondition. A template resolves it at step
   time (`"{{card.version}}"`, inside the step transaction), so it is the version read in that transaction, and a
   concurrent change is a `412` to the step — never a blind write and never a second body field on the action.
+  An action that reads the precondition declares it (`precondition = …` on `#[action]`), so its input schema names
+  `_version` with the type to send: an integer for a row version, a string for an opaque ETag. It is never listed as
+  `required`, because the header may carry it. A value of another type is a `412` that says the value is unusable;
+  it is never converted and never reported as absent.
 
 ## 7. Events and jobs
 

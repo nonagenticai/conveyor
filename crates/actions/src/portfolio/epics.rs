@@ -239,7 +239,8 @@ async fn epics_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn epics_update(
     tx: &mut PgConnection,
@@ -318,7 +319,8 @@ async fn epics_update(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn epics_transition(
     tx: &mut PgConnection,

@@ -22,7 +22,7 @@ use std::str::FromStr;
 use conveyor_domain::{ListKind, Version};
 use conveyor_store as store;
 
-use crate::invoke::{ActionError, HandlerCtx};
+use crate::invoke::ActionError;
 use crate::spec::FieldError;
 
 pub mod assign;
@@ -128,25 +128,6 @@ pub(crate) fn etag_of(raw: i64) -> String {
     row_version(raw).etag()
 }
 
-/// The precondition the contract requires for an edit (CONTRACT §3).
-///
-/// Over HTTP it is `If-Match`; an internal step carries the same value as `_version` and the
-/// executor folds both into `ctx.version` (CONTRACT §6). Absence is a `412`, never a blind
-/// write.
-/// The precondition an edit requires, refusing with the CURRENT representation.
-///
-/// CONTRACT §3: an edit needs `If-Match`; a refusal — missing or stale — carries the
-/// representation the caller should now be looking at, so a client retries without a GET.
-pub(crate) fn require_precondition_with(
-    ctx: &HandlerCtx,
-    action: &str,
-    current: serde_json::Value,
-) -> Result<Version, ActionError> {
-    match ctx.version {
-        Some(raw) => Ok(row_version(raw)),
-        None => Err(ActionError::precondition_with(
-            current,
-            format!("{action} replaces an existing row: If-Match (or `_version`) is required"),
-        )),
-    }
-}
+/// The precondition an edit requires (CONTRACT §3): one guard for the whole crate, defined in
+/// [`crate::control`].
+pub(crate) use crate::control::require_precondition_with;

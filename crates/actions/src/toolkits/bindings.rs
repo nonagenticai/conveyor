@@ -333,7 +333,8 @@ async fn tool_bindings_create(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn tool_bindings_update(
     tx: &mut PgConnection,
@@ -445,7 +446,8 @@ async fn tool_bindings_update(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn tool_bindings_retire(
     tx: &mut PgConnection,

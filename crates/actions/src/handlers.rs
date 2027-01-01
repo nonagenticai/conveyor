@@ -428,7 +428,8 @@ async fn tenants_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn tenants_update_settings(
     tx: &mut PgConnection,
@@ -517,7 +518,8 @@ async fn members_list(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn members_set_role(
     tx: &mut PgConnection,

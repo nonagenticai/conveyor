@@ -169,7 +169,8 @@ async fn model_views_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn model_views_update(
     tx: &mut PgConnection,
@@ -246,6 +247,7 @@ fn target_model_views_delete(input: &IdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_model_views_delete",
 )]
 async fn model_views_delete(
@@ -303,7 +305,8 @@ async fn model_views_list(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn model_views_generate(
     tx: &mut PgConnection,

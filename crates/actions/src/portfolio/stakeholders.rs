@@ -138,7 +138,8 @@ async fn stakeholders_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn stakeholders_update(
     tx: &mut PgConnection,
@@ -216,6 +217,7 @@ fn target_stakeholders_delete(input: &IdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_stakeholders_delete",
 )]
 async fn stakeholders_delete(

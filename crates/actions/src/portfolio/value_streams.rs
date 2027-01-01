@@ -156,7 +156,8 @@ async fn value_streams_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn value_streams_update(
     tx: &mut PgConnection,

@@ -155,7 +155,8 @@ async fn strategic_themes_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn strategic_themes_update(
     tx: &mut PgConnection,

@@ -928,7 +928,8 @@ async fn requirements_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn requirements_update(
     tx: &mut PgConnection,
@@ -1050,7 +1051,8 @@ async fn principles_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn principles_update(
     tx: &mut PgConnection,
@@ -1192,7 +1194,8 @@ async fn decisions_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn decisions_update(
     tx: &mut PgConnection,

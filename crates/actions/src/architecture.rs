@@ -688,7 +688,8 @@ pub struct ArtifactUpdateIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn architecture_artifacts_update(
     tx: &mut PgConnection,
@@ -758,7 +759,8 @@ async fn architecture_artifacts_update(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn architecture_artifacts_approve(
     tx: &mut PgConnection,
@@ -808,7 +810,8 @@ async fn architecture_artifacts_approve(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn architecture_artifacts_supersede(
     tx: &mut PgConnection,
@@ -860,7 +863,8 @@ pub struct ArtifactRetireIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn architecture_artifacts_retire(
     tx: &mut PgConnection,
@@ -909,6 +913,7 @@ fn target_artifacts_delete(input: &ArtifactIdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_artifacts_delete"
 )]
 async fn architecture_artifacts_delete(
@@ -2165,7 +2170,8 @@ pub struct ContractApproveIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn architecture_contracts_approve(
     tx: &mut PgConnection,
@@ -2288,7 +2294,8 @@ async fn architecture_contracts_approve(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn architecture_contracts_supersede(
     tx: &mut PgConnection,
@@ -2784,7 +2791,8 @@ pub struct WaiverRenewIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn architecture_waivers_renew(
     tx: &mut PgConnection,
@@ -2856,7 +2864,8 @@ pub struct WaiverCloseIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn architecture_waivers_close(
     tx: &mut PgConnection,

@@ -479,6 +479,14 @@ pub fn require_precondition_with(
             current,
             format!("{action}: If-Match must be a positive version number, got {raw}"),
         )),
+        // An opaque ETag was received where the row has a version: unusable, not absent.
+        None if ctx.if_match.is_some() => Err(ActionError::precondition_with(
+            current,
+            format!(
+                "{action}: a version was received but cannot be used: it must be a positive \
+                 version number, not an opaque ETag"
+            ),
+        )),
         None => Err(ActionError::precondition_with(
             current,
             format!("{action} replaces an existing row: If-Match (or `_version`) is required"),

@@ -94,7 +94,8 @@ async fn workflows_create(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn workflows_update(
     tx: &mut PgConnection,
@@ -163,7 +164,8 @@ async fn workflows_update(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version_optional"
 )]
 async fn workflows_publish(
     tx: &mut PgConnection,
@@ -217,7 +219,8 @@ async fn workflows_publish(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version_optional"
 )]
 async fn workflows_retire(
     tx: &mut PgConnection,

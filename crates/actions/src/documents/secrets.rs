@@ -142,6 +142,7 @@ fn target_secrets_rotate(input: &SecretRotateIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_secrets_rotate",
 )]
 async fn secrets_rotate(
@@ -266,6 +267,7 @@ fn target_secrets_delete(input: &SecretIdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_secrets_delete",
 )]
 async fn secrets_delete(

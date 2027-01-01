@@ -556,7 +556,8 @@ pub struct OpenIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version_optional"
 )]
 async fn meetings_open(
     tx: &mut PgConnection,

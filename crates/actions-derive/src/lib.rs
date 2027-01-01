@@ -54,6 +54,9 @@ struct ActionArgs {
     /// S16: the engine writes an `inference_call` ledger row for this action's successful
     /// external call.
     captures_usage: Option<LitBool>,
+    /// CONTRACT §3/§6: the precondition the handler reads (`version`, `version_on_replace`,
+    /// `version_optional`, `etag`); the input schema then declares `_version`.
+    precondition: Option<LitStr>,
 }
 
 impl Parse for ActionArgs {
@@ -72,6 +75,7 @@ impl Parse for ActionArgs {
         let mut task = None;
         let mut captures_usage = None;
         let mut approval_target = None;
+        let mut precondition = None;
 
         while !input.is_empty() {
             let key: syn::Ident = input.parse()?;
@@ -90,6 +94,7 @@ impl Parse for ActionArgs {
                 "task" => task = Some(input.parse()?),
                 "captures_usage" => captures_usage = Some(input.parse()?),
                 "approval_target" => approval_target = Some(input.parse()?),
+                "precondition" => precondition = Some(input.parse()?),
                 "scopes" => {
                     let content;
                     syn::bracketed!(content in input);
@@ -123,6 +128,7 @@ impl Parse for ActionArgs {
             task,
             captures_usage,
             approval_target,
+            precondition,
         })
     }
 }
@@ -546,12 +552,41 @@ pub fn action(args: TokenStream, item: TokenStream) -> TokenStream {
         quote! {}
     };
 
+    // CONTRACT §3/§6: an action that reads the precondition declares `_version` in its input
+    // schema. A bad spelling is a compile error, like every other vocabulary word here.
+    let input_schema = quote!(::conveyor_actions::schemars::schema_for!(#input_param));
+    let input_schema = match &args.precondition {
+        None => input_schema,
+        Some(declared) => {
+            let declared = match declared.value().as_str() {
+                "version" => format_ident!("Version"),
+                "version_on_replace" => format_ident!("VersionOnReplace"),
+                "version_optional" => format_ident!("VersionOptional"),
+                "etag" => format_ident!("Etag"),
+                other => {
+                    return syn::Error::new(
+                        declared.span(),
+                        format!("unknown precondition {other:?}"),
+                    )
+                    .to_compile_error()
+                    .into();
+                }
+            };
+            quote! {
+                ::conveyor_actions::precondition::declare(
+                    #input_schema,
+                    ::conveyor_actions::precondition::Declared::#declared,
+                )
+            }
+        }
+    };
+
     let expanded = quote! {
         #function
 
         #[doc(hidden)]
         fn #in_schema_ident() -> ::conveyor_actions::schemars::Schema {
-            ::conveyor_actions::schemars::schema_for!(#input_param)
+            #input_schema
         }
 
         #[doc(hidden)]

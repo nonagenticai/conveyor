@@ -454,7 +454,8 @@ pub struct PolicyUpdateIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn decision_policies_update(
     tx: &mut PgConnection,
@@ -1049,7 +1050,8 @@ pub struct OptionSetUpdateIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn decision_options_update(
     tx: &mut PgConnection,
@@ -1102,7 +1104,8 @@ pub struct OptionSetPublishIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn decision_options_publish(
     tx: &mut PgConnection,

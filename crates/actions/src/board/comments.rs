@@ -31,7 +31,8 @@ use crate::spec::HandlerOutput;
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn comments_update(
     tx: &mut PgConnection,
@@ -90,6 +91,7 @@ fn target_comments_delete(input: &IdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_comments_delete",
 )]
 async fn comments_delete(

@@ -1989,7 +1989,8 @@ async fn projects_archive(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn projects_update(
     tx: &mut PgConnection,
@@ -2349,7 +2350,8 @@ async fn replace_meta_depends_on_blocks_tx(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn projects_programme_meta(
     tx: &mut PgConnection,
@@ -2951,7 +2953,8 @@ async fn projects_deliverable_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn projects_deliverable_update(
     tx: &mut PgConnection,
@@ -3046,6 +3049,7 @@ fn target_deliverable_delete(input: &IdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_deliverable_delete"
 )]
 async fn projects_deliverable_delete(

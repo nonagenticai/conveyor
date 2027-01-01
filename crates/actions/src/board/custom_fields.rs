@@ -114,7 +114,8 @@ async fn custom_fields_create(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn custom_fields_update(
     tx: &mut PgConnection,
@@ -185,6 +186,7 @@ fn target_custom_fields_delete(input: &IdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_custom_fields_delete",
 )]
 async fn custom_fields_delete(
