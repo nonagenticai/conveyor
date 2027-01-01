@@ -16,7 +16,7 @@
 //! The check fails closed: a tenant with a fingerprint whose key is missing gets
 //! [`KeyUnavailable`], never "not suppressed".
 
-use std::sync::OnceLock;
+use std::sync::Mutex;
 
 use base64::Engine as _;
 use conveyor_domain::TenantId;
@@ -53,6 +53,7 @@ pub struct Fingerprint {
 }
 
 /// The keys of this process.
+#[derive(Clone)]
 pub struct Keyring {
     keys: Vec<(String, [u8; 32])>,
 }
@@ -114,21 +115,27 @@ impl Keyring {
     }
 }
 
-/// The keys of this process, read from the environment once.
-static KEYRING: OnceLock<Option<Keyring>> = OnceLock::new();
+/// The keys of this process, read from the environment once and cached.
+static KEYRING: Mutex<Option<Keyring>> = Mutex::new(None);
 
-pub fn keyring() -> Result<&'static Keyring, KeyUnavailable> {
-    KEYRING
-        .get_or_init(|| Keyring::parse(std::env::var(FINGERPRINT_KEY_ENV).ok().as_deref()).ok())
-        .as_ref()
-        .ok_or(KeyUnavailable)
+pub fn keyring() -> Result<Keyring, KeyUnavailable> {
+    let mut guard = KEYRING
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    if guard.is_none() {
+        *guard = Keyring::parse(std::env::var(FINGERPRINT_KEY_ENV).ok().as_deref()).ok();
+    }
+    guard.clone().ok_or(KeyUnavailable)
 }
 
 /// Reset the cached keyring so a test can change the environment mid-process. Compiled only in
 /// debug (test) builds; the release binary has no way to change the key after it first reads it.
 #[cfg(debug_assertions)]
 pub fn reset_keyring_for_tests() {
-    KEYRING.take();
+    let mut guard = KEYRING
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    *guard = None;
 }
 
 /// An address as the whole service compares it: trimmed and in lower case.
