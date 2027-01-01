@@ -266,6 +266,8 @@ pub struct Instrument {
     pub baseline_run_id: Uuid,
     /// Distinct held-out cases on each side.
     pub held_out_cases: usize,
+    /// The hash the version's split is locked with.
+    pub split_sha256: String,
 }
 
 /// Seed a locked instrument whose candidate and baseline grade the train/test sides
@@ -346,9 +348,10 @@ pub async fn instrument(
         .map(|id| (*id, CaseSplit::Test))
         .chain(train_ids.iter().map(|id| (*id, CaseSplit::Train)))
         .collect();
+    let split_sha256 = split_sha256(&sides);
     sqlx::query("UPDATE eval_version SET split_sha256 = $2 WHERE id = $1")
         .bind(version_id)
-        .bind(split_sha256(&sides))
+        .bind(&split_sha256)
         .execute(&mut *tx)
         .await
         .expect("lock the split the cases have");
@@ -409,6 +412,7 @@ pub async fn instrument(
         candidate_run_id,
         baseline_run_id,
         held_out_cases: test_ids.len(),
+        split_sha256,
     }
 }
 
