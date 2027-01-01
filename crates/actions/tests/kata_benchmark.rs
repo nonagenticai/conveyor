@@ -178,6 +178,19 @@ async fn proposed_kata(
     seed_sha: &str,
     signature: &str,
 ) -> String {
+    let prediction = json!({"threshold": 0.05});
+    proposed_kata_with(running, anchor, suite, seed_sha, signature, prediction).await
+}
+
+/// As [`proposed_kata`], with the prediction payload the kata records.
+async fn proposed_kata_with(
+    running: &support::Running,
+    anchor: &support::kata::Anchor,
+    suite: Uuid,
+    seed_sha: &str,
+    signature: &str,
+    prediction: Value,
+) -> String {
     let (status, opened) = running
         .invoke(
             "kata.open",
@@ -194,7 +207,7 @@ async fn proposed_kata(
                 "instrument_version": "kata-rev",
                 "split": "test",
                 "split_sha256": seed_sha,
-                "prediction": {"threshold": 0.05},
+                "prediction": prediction,
                 "threshold": 0.05,
             }),
             None,
@@ -705,5 +718,95 @@ async fn an_all_cases_candidate_measures_the_all_cases_pairing() {
         json!(0.0078125),
         "{measured}"
     );
+    running.shutdown().await;
+}
+
+/// The exact comparison is the only judge of a benchmark kata: a recorded keep is adopted, also
+/// when the kata carries a noise band larger than the movement.
+// @verify=T11-RQ09.6
+#[tokio::test]
+async fn a_noise_band_is_no_second_judge_of_a_benchmark_kata() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    support::kata::reviewer(&pg).await;
+    let seed_sha = "a".repeat(64);
+    let (suite, agent) = suite_and_agent(&pg, &anchor, "kata-bench", &seed_sha).await;
+    let candidate = graded_run(&pg, &anchor.seeded, suite, "conveyor", 7, agent).await;
+    let baseline = graded_run(&pg, &anchor.seeded, suite, "baseline", 0, agent).await;
+    record_verdict(
+        &pg,
+        &anchor.seeded,
+        candidate,
+        baseline,
+        "keep",
+        "p = 0.0156 with a positive delta (7 candidate-only vs 0)",
+    )
+    .await;
+    let running = support::Running::start(&pg).await;
+    let kata = proposed_kata_with(
+        &running,
+        &anchor,
+        suite,
+        &seed_sha,
+        "benchmark-band",
+        json!({"threshold": 0.05, "noise_band": 0.95}),
+    )
+    .await;
+    let (status, measured) = running
+        .invoke(
+            "kata.measure",
+            anchor.token,
+            json!({"kata_id": kata, "candidate_run_id": candidate, "baseline_run_id": baseline}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{measured}");
+    assert_eq!(
+        output(&measured)["measurement"]["delta"],
+        0.875,
+        "{measured}"
+    );
+
+    let (status, gate) = running
+        .invoke(
+            "approvals.request",
+            anchor.token,
+            json!({
+                "gate": "kata.adopt",
+                "kind": "action",
+                "action": "kata.adopt",
+                "input": {"kata_id": kata},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{gate}");
+    let gate = Uuid::parse_str(&text(output(&gate), "id")).expect("the gate id");
+    let (status, decided) = running
+        .invoke(
+            "approvals.decide",
+            support::kata::KATA_REVIEWER,
+            json!({"approval_id": gate, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{decided}");
+    let (status, adopted) = running
+        .invoke_approved(
+            "kata.adopt",
+            support::kata::KATA_REVIEWER,
+            json!({"kata_id": kata}),
+            None,
+            gate,
+        )
+        .await;
+    assert_eq!(status, 201, "{adopted}");
+    assert_eq!(output(&adopted)["status"], "adopted", "{adopted}");
     running.shutdown().await;
 }

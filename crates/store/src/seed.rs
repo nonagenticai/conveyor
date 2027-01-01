@@ -2392,6 +2392,10 @@ pub async fn install_tenant_catalogue(
 
 /// [`install_tenant_catalogue`] with the default thresholds passed in, so a test can install
 /// values the shipped document does not hold.
+///
+/// The thresholds belong to this install and not to [`seed_catalogue`]: `migrate --seed` without
+/// a tenant refreshes the vocabulary of every active tenant, and there a default would give a
+/// running tenant that chose no thresholds a maturity level nobody decided on.
 pub async fn install_tenant_catalogue_with(
     pool: &PgPool,
     tenant: TenantId,

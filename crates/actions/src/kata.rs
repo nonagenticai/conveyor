@@ -392,6 +392,36 @@ async fn emit(
     })
 }
 
+// ── the noise band ───────────────────────────────────────────────────────────────────────
+
+fn usable_noise_band(band: f64) -> bool {
+    band.is_finite() && band >= 0.0
+}
+
+/// The band a prediction payload records, `None` when it is absent or null. `Err` carries a
+/// recorded value no movement can be judged by.
+fn recorded_noise_band(payload: Option<&Value>) -> Result<Option<f64>, &Value> {
+    match payload.and_then(|payload| payload.get("noise_band")) {
+        None | Some(Value::Null) => Ok(None),
+        Some(band) => band
+            .as_f64()
+            .filter(|number| usable_noise_band(*number))
+            .map(Some)
+            .ok_or(band),
+    }
+}
+
+/// The open check for a band inside the prediction payload: the rule of the typed field.
+fn check_predicted_band(payload: Option<&Value>) -> Result<(), ActionError> {
+    recorded_noise_band(payload).map(|_| ()).map_err(|_| {
+        invalid(
+            "prediction.noise_band",
+            "invalid_value",
+            "must be a finite number >= 0",
+        )
+    })
+}
+
 // ── errors ───────────────────────────────────────────────────────────────────────────────
 
 fn kata_error(error: KataStoreError, action: &str) -> ActionError {
@@ -716,7 +746,7 @@ async fn kata_open(
         ));
     };
     if let Some(noise_band) = input.noise_band
-        && !(noise_band.is_finite() && noise_band >= 0.0)
+        && !usable_noise_band(noise_band)
     {
         return Err(invalid(
             "noise_band",
@@ -724,6 +754,7 @@ async fn kata_open(
             "must be a finite number >= 0",
         ));
     }
+    check_predicted_band(input.prediction.as_ref())?;
     if let Some(threshold_version) = input.threshold_version
         && threshold_version <= 0
     {
@@ -1678,9 +1709,12 @@ async fn kata_measure(
                 409,
                 "instrument_changed",
                 format!(
-                    "kata.measure: eval version {} was edited after run {run_id} was created; \
-                     its numbers belong to another instrument, so run the baseline and the \
-                     candidate on one unchanged version",
+                    "kata.measure: eval version {} changed after run {run_id} was created, so the \
+                     run's numbers belong to another instrument. Restore the version's content, \
+                     or approve both sign-offs again and start the baseline and the candidate \
+                     under variant labels no run has used (`v<N>`): a used label resumes its old \
+                     run. With a case added or deleted no run can start on this version: delete \
+                     the added case, or close this kata and open another on a new eval version",
                     instrument.version_id
                 ),
             ));
@@ -2401,22 +2435,30 @@ async fn kata_adopt(
         ));
     }
     // RQ-09, AP-04: the noise band recorded at open decides what counts as an improvement. A
-    // band or a movement that cannot be read clears nothing.
-    let recorded_band = kata
-        .prediction_payload
-        .as_ref()
-        .and_then(|payload| payload.get("noise_band"))
-        .filter(|band| !band.is_null());
+    // benchmark kata has one judge, the improvement job's exact comparison (`benchmark_measure`),
+    // which already accounts for noise; a band it records is information, not a second rule.
+    let recorded_band = if kata.instrument_kind.as_deref() == Some("benchmark") {
+        None
+    } else {
+        recorded_noise_band(kata.prediction_payload.as_ref()).map_err(|band| {
+            ActionError::new(
+                409,
+                "noise_band_unusable",
+                format!(
+                    "kata.adopt: the noise band recorded when the kata opened ({band}) is not a \
+                     finite number >= 0, so no movement can be judged by it; close this kata and \
+                     open another with a usable band"
+                ),
+            )
+        })?
+    };
     if let Some(band) = recorded_band {
         let directed_delta = measurement
             .result
             .get("directed_delta")
             .and_then(Value::as_f64);
-        let clears = matches!(
-            (directed_delta, band.as_f64()),
-            (Some(delta), Some(band)) if clears_noise_band(delta, band)
-        );
-        if !clears {
+        // A movement that cannot be read clears nothing.
+        if !directed_delta.is_some_and(|delta| clears_noise_band(delta, band)) {
             return Err(ActionError::new(
                 409,
                 "kata_within_noise_band",
@@ -2757,6 +2799,7 @@ pub(crate) async fn coach_open(
             ),
         ));
     }
+    check_predicted_band(Some(&input.prediction))?;
     let Some(threshold) = input.prediction.get("threshold").and_then(Value::as_f64) else {
         return Err(invalid(
             "prediction",

@@ -1354,3 +1354,597 @@ async fn a_gain_inside_the_recorded_noise_band_is_not_adopted() {
     }
     running.shutdown().await;
 }
+
+/// An eval of four cases, two of them held out, signed off and split through its own actions, in
+/// the kata tenant. Returns the eval and its version.
+async fn signed_instrument(
+    running: &support::Running,
+    anchor: &support::kata::Anchor,
+) -> (String, Uuid) {
+    let (status, body) = running
+        .invoke(
+            "evals.create",
+            anchor.token,
+            json!({
+                "name": "rq09 instrument",
+                "purpose": "does the candidate raise the held-out pass rate",
+                "subject_kind": "completions",
+                "entry_action": "completions.create",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let eval_id = output(&body)["id"].as_str().expect("eval id").to_owned();
+    let version_id = next_version(running, anchor, &eval_id).await;
+    for n in 0..4 {
+        add_case(running, anchor, version_id, &format!("question {n}")).await;
+    }
+    let (status, body) = running
+        .invoke(
+            "eval_metrics.create",
+            anchor.token,
+            json!({
+                "version_id": version_id,
+                "key": "pass",
+                "role": "quality",
+                "kind": "binary",
+                "label": "pass",
+                "grader_kind": "programmatic",
+                "grader": {"kind": "exact", "field": "label"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    sign_off(running, anchor, &eval_id).await;
+    draw_split(running, anchor, &eval_id).await;
+    (eval_id, version_id)
+}
+
+async fn next_version(
+    running: &support::Running,
+    anchor: &support::kata::Anchor,
+    eval_id: &str,
+) -> Uuid {
+    let (status, body) = running
+        .invoke(
+            "eval_versions.create",
+            anchor.token,
+            json!({"eval_id": eval_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    Uuid::parse_str(output(&body)["id"].as_str().expect("version id")).expect("version uuid")
+}
+
+async fn add_case(
+    running: &support::Running,
+    anchor: &support::kata::Anchor,
+    version_id: Uuid,
+    input: &str,
+) -> String {
+    let (status, body) = running
+        .invoke(
+            "eval_cases.create",
+            anchor.token,
+            json!({
+                "version_id": version_id,
+                "input": input,
+                "expected": {"label": "yes"},
+                "gold_provenance": "human_written",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    output(&body)["id"].as_str().expect("case id").to_owned()
+}
+
+/// Delete one case as the product asks for it: one person requests the approval and another
+/// gives it.
+async fn delete_case(
+    running: &support::Running,
+    anchor: &support::kata::Anchor,
+    version_id: Uuid,
+    case_id: &str,
+) {
+    let input = json!({"version_id": version_id, "id": case_id});
+    let (status, body) = running
+        .invoke(
+            "approvals.request",
+            anchor.token,
+            json!({
+                "gate": "eval_cases.delete",
+                "kind": "action",
+                "action": "eval_cases.delete",
+                "input": input,
+                "evidence_waiver_reason": "the case itself is the evidence",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let approval_id =
+        Uuid::parse_str(output(&body)["id"].as_str().expect("approval id")).expect("approval uuid");
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            support::kata::KATA_REVIEWER,
+            json!({"approval_id": approval_id, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke_approved("eval_cases.delete", anchor.token, input, None, approval_id)
+        .await;
+    assert_eq!(status, 200, "{body}");
+}
+
+/// Both eval gates, requested by one person and approved by another.
+async fn sign_off(running: &support::Running, anchor: &support::kata::Anchor, eval_id: &str) {
+    for gate in ["eval_inputs", "eval_grading"] {
+        let (status, body) = running
+            .invoke(
+                "eval_signoffs.request",
+                support::kata::KATA_REVIEWER,
+                json!({"eval_id": eval_id, "gate": gate, "ask": "review the instrument"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{body}");
+        let approval_id = output(&body)["id"].clone();
+        let (status, body) = running
+            .invoke(
+                "eval_signoffs.decide",
+                anchor.token,
+                json!({"approval_id": approval_id, "decision": "approve"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{body}");
+    }
+}
+
+async fn draw_split(running: &support::Running, anchor: &support::kata::Anchor, eval_id: &str) {
+    let (status, body) = running
+        .invoke(
+            "evals.draw_split",
+            anchor.token,
+            json!({"eval_id": eval_id, "train_ratio": 0.5}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+}
+
+async fn start_run(
+    running: &support::Running,
+    anchor: &support::kata::Anchor,
+    eval_id: &str,
+    variant: &str,
+) -> (u16, Value) {
+    running
+        .invoke(
+            "eval_runs.start",
+            anchor.token,
+            json!({"eval_id": eval_id, "variant": variant}),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+/// Start a run under `variant` and finish it with `score` on every case, as its jobs would.
+async fn finished_run(
+    pg: &support::Pg,
+    running: &support::Running,
+    anchor: &support::kata::Anchor,
+    eval_id: &str,
+    variant: &str,
+    score: f64,
+) -> Uuid {
+    let (status, body) = start_run(running, anchor, eval_id, variant).await;
+    assert_eq!(status, 201, "{variant}: {body}");
+    let run = &output(&body)["run"];
+    assert_eq!(run["status"], "queued", "{variant} is a new run: {body}");
+    let run_id = Uuid::parse_str(run["id"].as_str().expect("run id")).expect("run uuid");
+    sqlx::query(
+        "INSERT INTO eval_case_result (tenant_id, eval_run_id, case_id, rep, status, grade, model)
+         SELECT r.tenant_id, r.id, c.id, 0, 'ok', jsonb_build_object('pass', $2::float8), 'fixture'
+           FROM eval_run r JOIN eval_case c ON c.version_id = r.version_id
+          WHERE r.id = $1",
+    )
+    .bind(run_id)
+    .bind(score)
+    .execute(&pg.super_pool)
+    .await
+    .expect("grade the run");
+    sqlx::query("UPDATE eval_run SET status = 'complete' WHERE id = $1")
+        .bind(run_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("finish the run");
+    run_id
+}
+
+async fn measure_runs(
+    running: &support::Running,
+    anchor: &support::kata::Anchor,
+    kata_id: &str,
+    candidate: Uuid,
+    baseline: Uuid,
+) -> (u16, Value) {
+    running
+        .invoke(
+            "kata.measure",
+            anchor.token,
+            json!({
+                "kata_id": kata_id,
+                "candidate_run_id": candidate,
+                "baseline_run_id": baseline,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+/// The refusal names both ways on: unused variant labels, and a new eval version.
+fn names_the_way_out(body: &Value) {
+    assert_eq!(body["type"], "instrument_changed", "{body}");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    for way in ["variant labels no run has used", "a new eval version"] {
+        assert!(detail.contains(way), "the refusal names {way:?}: {body}");
+    }
+}
+
+/// After an edited case the old labels lead back to the old runs, so "run again" alone is no way
+/// out. The refusal names the one that works, and it does: new labels on the edited version.
+// @verify=T11-RQ09.4
+#[tokio::test]
+async fn an_edited_instrument_is_measured_by_runs_under_new_labels() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    support::kata::reviewer(&pg).await;
+    let running = support::Running::start(&pg).await;
+    let (eval_id, version_id) = signed_instrument(&running, &anchor).await;
+    let baseline = finished_run(&pg, &running, &anchor, &eval_id, "baseline", 0.4).await;
+    let candidate = finished_run(&pg, &running, &anchor, &eval_id, "v1", 0.9).await;
+    let measured_digest = digest_now(&pg, &anchor, version_id).await;
+    let kata_id = open_change(
+        &running,
+        &anchor,
+        version_id,
+        "rq09-labels",
+        "process:labels",
+        0.1,
+    )
+    .await;
+    walk_to_proposed(&running, &anchor, &kata_id, version_id, "process:labels:v2").await;
+
+    let case_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM eval_case WHERE version_id = $1 AND split = 'test' ORDER BY ordinal LIMIT 1",
+    )
+    .bind(version_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("a held-out case");
+    edit_case(&running, anchor.token, case_id, "a harder question").await;
+    let (status, refused) = measure_runs(&running, &anchor, &kata_id, candidate, baseline).await;
+    assert_eq!(status, 409, "{refused}");
+    names_the_way_out(&refused);
+
+    // The edit voided both sign-offs, and a used label answers with its old run.
+    let (status, unsigned) = start_run(&running, &anchor, &eval_id, "v2").await;
+    assert_eq!(status, 409, "{unsigned}");
+    assert_eq!(unsigned["type"], "eval_not_ready", "{unsigned}");
+    sign_off(&running, &anchor, &eval_id).await;
+    let (status, resumed) = start_run(&running, &anchor, &eval_id, "v1").await;
+    assert_eq!(status, 201, "{resumed}");
+    let run = &output(&resumed)["run"];
+    assert_eq!(run["id"], candidate.to_string(), "{resumed}");
+    assert_eq!(run["instrument_digest"], measured_digest, "{resumed}");
+
+    let baseline = finished_run(&pg, &running, &anchor, &eval_id, "v2", 0.4).await;
+    let candidate = finished_run(&pg, &running, &anchor, &eval_id, "v3", 0.9).await;
+    let (status, measured) = measure_runs(&running, &anchor, &kata_id, candidate, baseline).await;
+    assert_eq!(status, 200, "{measured}");
+    assert_eq!(
+        output(&measured)["measurement"]["verdict"],
+        "improved",
+        "{measured}"
+    );
+    running.shutdown().await;
+}
+
+/// A case added to or deleted from a split version stops every new run on it. Deleting the added
+/// case makes the old runs count again; after a deletion the change is measured by a new kata on
+/// a new version.
+// @verify=T11-RQ09.5
+#[tokio::test]
+async fn an_added_or_deleted_case_is_undone_or_needs_a_new_version() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    support::kata::reviewer(&pg).await;
+    let running = support::Running::start(&pg).await;
+    let (eval_id, version_id) = signed_instrument(&running, &anchor).await;
+    let baseline = finished_run(&pg, &running, &anchor, &eval_id, "baseline", 0.4).await;
+    let candidate = finished_run(&pg, &running, &anchor, &eval_id, "v1", 0.9).await;
+    let mut katas = Vec::new();
+    for signature in ["rq09-added", "rq09-deleted"] {
+        let target = format!("process:{signature}");
+        let kata_id = open_change(&running, &anchor, version_id, signature, &target, 0.1).await;
+        walk_to_proposed(
+            &running,
+            &anchor,
+            &kata_id,
+            version_id,
+            &format!("{target}:v2"),
+        )
+        .await;
+        katas.push(kata_id);
+    }
+
+    let added = add_case(&running, &anchor, version_id, "one more question").await;
+    let (status, refused) = measure_runs(&running, &anchor, &katas[0], candidate, baseline).await;
+    assert_eq!(status, 409, "{refused}");
+    names_the_way_out(&refused);
+    sign_off(&running, &anchor, &eval_id).await;
+    let (status, unsplit) = start_run(&running, &anchor, &eval_id, "v2").await;
+    assert_eq!(status, 409, "no new run on this version: {unsplit}");
+    assert_eq!(unsplit["type"], "eval_not_ready", "{unsplit}");
+    delete_case(&running, &anchor, version_id, &added).await;
+    let (status, measured) = measure_runs(&running, &anchor, &katas[0], candidate, baseline).await;
+    assert_eq!(status, 200, "{measured}");
+
+    let held_out: Uuid = sqlx::query_scalar(
+        "SELECT id FROM eval_case WHERE version_id = $1 AND split = 'test' ORDER BY ordinal LIMIT 1",
+    )
+    .bind(version_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("a held-out case");
+    delete_case(&running, &anchor, version_id, &held_out.to_string()).await;
+    let (status, refused) = measure_runs(&running, &anchor, &katas[1], candidate, baseline).await;
+    assert_eq!(status, 409, "{refused}");
+    names_the_way_out(&refused);
+    sign_off(&running, &anchor, &eval_id).await;
+    let (status, stale) = start_run(&running, &anchor, &eval_id, "v2").await;
+    assert_eq!(status, 409, "no new run on this version: {stale}");
+    assert_eq!(stale["type"], "eval_not_ready", "{stale}");
+
+    let (status, closed) = running
+        .invoke(
+            "kata.close",
+            anchor.token,
+            json!({
+                "kata_id": katas[1],
+                "outcome": "inconclusive",
+                "reason": "the instrument lost a case",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{closed}");
+    let version_id = next_version(&running, &anchor, &eval_id).await;
+    sign_off(&running, &anchor, &eval_id).await;
+    draw_split(&running, &anchor, &eval_id).await;
+    let baseline = finished_run(&pg, &running, &anchor, &eval_id, "v2", 0.4).await;
+    let candidate = finished_run(&pg, &running, &anchor, &eval_id, "v3", 0.9).await;
+    let reopened = open_change(
+        &running,
+        &anchor,
+        version_id,
+        "rq09-deleted",
+        "process:rq09-deleted",
+        0.1,
+    )
+    .await;
+    walk_to_proposed(
+        &running,
+        &anchor,
+        &reopened,
+        version_id,
+        "process:rq09-deleted:v2",
+    )
+    .await;
+    let (status, measured) = measure_runs(&running, &anchor, &reopened, candidate, baseline).await;
+    assert_eq!(status, 200, "{measured}");
+    assert_eq!(
+        output(&measured)["measurement"]["verdict"],
+        "improved",
+        "{measured}"
+    );
+    running.shutdown().await;
+}
+
+/// For a metric where lower is better, a fall beyond the band is the gain that is adopted, and a
+/// smaller fall is noise.
+// @verify=T11-RQ09.7
+#[tokio::test]
+async fn the_noise_band_follows_the_metrics_direction() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    support::kata::reviewer(&pg).await;
+    let running = support::Running::start(&pg).await;
+    // `open_change` records a band of 0.25.
+    for (signature, candidate, expected) in [
+        ("rq09-lower-inside", 0.5, 409),
+        ("rq09-lower-beyond", 0.2, 201),
+    ] {
+        let instrument = support::kata::instrument(
+            &pg,
+            &anchor.seeded,
+            &[candidate, candidate],
+            &[0.0, 0.0],
+            &[0.7, 0.7],
+            &[0.0, 0.0],
+        )
+        .await;
+        sqlx::query("UPDATE eval_metric SET better = 'lower' WHERE version_id = $1")
+            .bind(instrument.version_id)
+            .execute(&pg.super_pool)
+            .await
+            .expect("a lower-is-better metric");
+        let target = format!("process:{signature}");
+        let kata_id = open_change(
+            &running,
+            &anchor,
+            instrument.version_id,
+            signature,
+            &target,
+            0.1,
+        )
+        .await;
+        walk_to_proposed(
+            &running,
+            &anchor,
+            &kata_id,
+            instrument.version_id,
+            &format!("{target}:v2"),
+        )
+        .await;
+        let (status, measured) = measure(&running, &anchor, &kata_id, &instrument).await;
+        assert_eq!(status, 200, "{measured}");
+        assert_eq!(
+            output(&measured)["measurement"]["verdict"],
+            "improved",
+            "{measured}"
+        );
+        let (status, body) = adopt_approved(&running, &anchor, &kata_id).await;
+        assert_eq!(status, expected, "{signature}: {body}");
+        if expected == 409 {
+            assert_eq!(body["type"], "kata_within_noise_band", "{body}");
+        }
+    }
+    running.shutdown().await;
+}
+
+/// A band in the prediction payload meets the rule of the typed field: a finite number of at
+/// least zero, or none at all.
+// @verify=T11-RQ09.8
+#[tokio::test]
+async fn an_unusable_noise_band_in_the_prediction_is_refused_at_open() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    let instrument =
+        support::kata::instrument(&pg, &anchor.seeded, &[0.9], &[0.0], &[0.4], &[0.0]).await;
+    let running = support::Running::start(&pg).await;
+    for (index, (band, usable)) in [
+        (json!("0.1"), false),
+        (json!(-0.1), false),
+        (json!(true), false),
+        (json!([0.1]), false),
+        (Value::Null, true),
+        (json!(0), true),
+        (json!(0.1), true),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (status, body) = running
+            .invoke(
+                "kata.open",
+                anchor.token,
+                json!({
+                    "job_binding_id": anchor.binding_id,
+                    "signature": format!("rq09-band-{index}"),
+                    "title": "A change with a band in its prediction",
+                    "target_surface": "procedure",
+                    "target_ref": "process:band",
+                    "target_tenant_id": anchor.target_tenant_id,
+                    "instrument_version_id": instrument.version_id,
+                    "threshold": 0.1,
+                    "prediction": {"noise_band": band},
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        if usable {
+            assert_eq!(status, 201, "{band}: {body}");
+        } else {
+            assert_eq!(status, 422, "{band}: {body}");
+            assert_eq!(
+                body["errors"][0]["field"], "prediction.noise_band",
+                "{band}: {body}"
+            );
+        }
+    }
+    running.shutdown().await;
+}
+
+/// A kata opened before that check can hold a band no movement can be judged by. It is not
+/// adopted, and the refusal says so instead of comparing with it.
+// @verify=T11-RQ09.9
+#[tokio::test]
+async fn an_open_kata_with_an_unusable_noise_band_is_not_adopted() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    support::kata::reviewer(&pg).await;
+    let running = support::Running::start(&pg).await;
+    for (signature, band) in [("rq09-text", json!("0.1")), ("rq09-negative", json!(-0.1))] {
+        let instrument =
+            support::kata::instrument(&pg, &anchor.seeded, &[0.9], &[0.0], &[0.4], &[0.0]).await;
+        let target = format!("process:{signature}");
+        let kata_id = open_change(
+            &running,
+            &anchor,
+            instrument.version_id,
+            signature,
+            &target,
+            0.1,
+        )
+        .await;
+        sqlx::query("UPDATE kata SET prediction_payload = $2 WHERE id = $1")
+            .bind(Uuid::parse_str(&kata_id).expect("kata uuid"))
+            .bind(json!({"noise_band": band}))
+            .execute(&pg.super_pool)
+            .await
+            .expect("the band as an earlier release stored it");
+        walk_to_proposed(
+            &running,
+            &anchor,
+            &kata_id,
+            instrument.version_id,
+            &format!("{target}:v2"),
+        )
+        .await;
+        let (status, measured) = measure(&running, &anchor, &kata_id, &instrument).await;
+        assert_eq!(status, 200, "{measured}");
+        let (status, refused) = adopt_approved(&running, &anchor, &kata_id).await;
+        assert_eq!(status, 409, "{band}: {refused}");
+        assert_eq!(refused["type"], "noise_band_unusable", "{band}: {refused}");
+        assert_eq!(
+            adoption_state(&running, &anchor, &kata_id).await,
+            (json!("measured"), Value::Null)
+        );
+    }
+    running.shutdown().await;
+}
