@@ -527,6 +527,7 @@ pub async fn open(
                 "target_ref": target_ref,
                 "instrument_version_id": instrument_version,
                 "threshold": threshold,
+                "noise_band": 0.0,
                 "target_tenant_id": anchor.target_tenant_id,
             }),
             None,

@@ -281,6 +281,18 @@ struct KataPin {
     base_ref: Value,
 }
 
+impl KataPin {
+    /// Whether the kata this pin opens would have no noise band to be judged by. An unusable band
+    /// is not a missing one: `kata::coach_open` refuses it.
+    fn lacks_noise_band(&self) -> bool {
+        store::kata::needs_noise_band(Some(&self.instrument_kind))
+            && matches!(
+                store::kata::recorded_noise_band(Some(&self.prediction)),
+                Ok(None)
+            )
+    }
+}
+
 /// Parse the policy's `kata` block. Every field the open contract requires must be present and
 /// well-formed; a partial block is treated as no pin, never guessed at.
 fn kata_pin_of(meta: &Value) -> Option<KataPin> {
@@ -1744,13 +1756,21 @@ async fn coach_remedy(
     // §6.3: an unmeasurable kata is not opened — the instrument, its held-out split and the
     // pre-registered prediction come from the coach policy, and a policy without a complete
     // pin escalates the candidate to a person instead of starting a documentation run
-    // (v1-p6-2: the old path terminated at a process-run id).
+    // (v1-p6-2: the old path terminated at a process-run id). A pin without the noise band its
+    // kata would be judged by escalates as well: the coach has nobody to ask for the value.
     let mut kata_id: Option<String> = None;
     if policy.systemic.iter().any(|class| class == &triage_class) {
         let project_id =
             project_of_card_tx(&mut *tx, ctx.tenant, interruption.interrupted_card_id).await?;
-        match policy.kata.clone() {
-            Some(pin) => {
+        let pin = match policy.kata.clone() {
+            None => Err("a systemic class needs a kata; the coach policy names no instrument"),
+            Some(pin) if pin.lacks_noise_band() => {
+                Err("a systemic class needs a kata; the coach policy records no noise band")
+            }
+            Some(pin) => Ok(pin),
+        };
+        match pin {
+            Ok(pin) => {
                 let (kata, candidate) = crate::kata::coach_open(
                     &mut *tx,
                     ctx.clone(),
@@ -1779,7 +1799,7 @@ async fn coach_remedy(
                 effect["kata_id"] = json!(kata.to_string());
                 kata_id = Some(kata.to_string());
             }
-            None => {
+            Err(reason) => {
                 let approval = open_gate_tx(
                     &mut *tx,
                     &ctx,
@@ -1789,7 +1809,7 @@ async fn coach_remedy(
                     json!({
                         "interruption_id": interruption.id,
                         "signature": interruption.signature,
-                        "reason": "a systemic class needs a kata; the coach policy names no instrument",
+                        "reason": reason,
                     }),
                 )
                 .await?;

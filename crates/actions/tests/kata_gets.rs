@@ -40,6 +40,7 @@ async fn the_prediction_is_recorded_before_the_measurement() {
                 "target_tenant_id": anchor.target_tenant_id,
                 "instrument_version_id": instrument.version_id,
                 "threshold": 0.05,
+                "noise_band": 0.0,
             }),
             None,
             None,

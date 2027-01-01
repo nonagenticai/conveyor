@@ -2213,7 +2213,7 @@ async fn the_noise_band_follows_the_metrics_direction() {
 }
 
 /// A band in the prediction payload meets the rule of the typed field: a finite number of at
-/// least zero, or none at all.
+/// least zero. A null band is a missing one (T11-RQ09.41).
 // @verify=T11-RQ09.8
 #[tokio::test]
 async fn an_unusable_noise_band_in_the_prediction_is_refused_at_open() {
@@ -2227,7 +2227,6 @@ async fn an_unusable_noise_band_in_the_prediction_is_refused_at_open() {
         (json!(-0.1), false),
         (json!(true), false),
         (json!([0.1]), false),
-        (Value::Null, true),
         (json!(0), true),
         (json!(0.1), true),
     ]
@@ -2312,6 +2311,81 @@ async fn an_open_kata_with_an_unusable_noise_band_is_not_adopted() {
             adoption_state(&running, &anchor, &kata_id).await,
             (json!("measured"), Value::Null)
         );
+    }
+    running.shutdown().await;
+}
+
+/// A kata opened before the band was mandatory has none. Its measured gain is not adopted, and the
+/// way out that the refusal names works: close it and open another with a band.
+// @verify=T11-RQ09.42
+#[tokio::test]
+async fn an_open_kata_without_a_noise_band_is_not_adopted() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    support::kata::reviewer(&pg).await;
+    let running = support::Running::start(&pg).await;
+    for (index, earlier) in [None, Some(json!({"statement": "the score rises"}))]
+        .into_iter()
+        .enumerate()
+    {
+        let instrument =
+            support::kata::instrument(&pg, &anchor.seeded, &[0.9], &[0.0], &[0.4], &[0.0]).await;
+        let signature = format!("rq09-no-band-{index}");
+        let target = format!("process:{signature}");
+        let open = || {
+            open_change(
+                &running,
+                &anchor,
+                instrument.version_id,
+                &signature,
+                &target,
+                0.1,
+            )
+        };
+        let kata_id = open().await;
+        sqlx::query("UPDATE kata SET prediction_payload = $2 WHERE id = $1")
+            .bind(Uuid::parse_str(&kata_id).expect("kata uuid"))
+            .bind(earlier)
+            .execute(&pg.super_pool)
+            .await
+            .expect("the kata as an earlier release stored it");
+        support::kata::to_proposed(
+            &running,
+            &anchor,
+            &kata_id,
+            &instrument,
+            &format!("{target}:v2"),
+        )
+        .await;
+        let (status, measured) = measure(&running, &anchor, &kata_id, &instrument).await;
+        assert_eq!(status, 200, "{measured}");
+
+        let (status, refused) = adopt_approved(&running, &anchor, &kata_id).await;
+        assert_eq!(status, 409, "{refused}");
+        assert_eq!(refused["type"], "noise_band_missing", "{refused}");
+        assert!(
+            refused["detail"]
+                .as_str()
+                .is_some_and(|detail| detail.contains("close this kata and open another")),
+            "{refused}"
+        );
+        assert_eq!(
+            adoption_state(&running, &anchor, &kata_id).await,
+            (json!("measured"), Value::Null)
+        );
+
+        let (status, closed) = running
+            .invoke(
+                "kata.close",
+                anchor.token,
+                json!({"kata_id": kata_id, "outcome": "inconclusive", "reason": "no noise band"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{closed}");
+        assert_ne!(open().await, kata_id);
     }
     running.shutdown().await;
 }

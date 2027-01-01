@@ -370,12 +370,12 @@ test("@verify=D2.kata.2 an unmeasurable open is refused by name", async ({ page,
     target_surface: "procedure",
     target_ref: "procedure:e2e-kata-unmeasurable",
     target_tenant_id: coached!.tenant_id,
-    // Deliberately no instrument and no threshold.
+    // Deliberately no instrument, no threshold and no noise band.
   });
   expect(refusal.status).toBe(422);
   expect(refusal.body).toContain("kata_not_measurable");
   expect(refusal.body).toContain(
-    "a kata opens only with a named instrument and a success threshold",
+    "a kata opens only with a named instrument, a success threshold and a noise band",
   );
   expect(refusal.body).toContain("instrument_version_id");
   expect(refusal.body).toContain("threshold");
@@ -394,7 +394,7 @@ test("@verify=D2.kata.2 an unmeasurable open is refused by name", async ({ page,
 
   const notice = page.getByTestId("improve-notice");
   await expect(notice).toContainText(
-    "a kata opens only with a named instrument and a success threshold",
+    "a kata opens only with a named instrument, a success threshold and a noise band",
   );
   await expect(notice).toContainText("instrument_version_id");
   await expect(notice).toContainText("threshold");

@@ -265,7 +265,8 @@ fn numeric_threshold(raw: &str) -> Result<Option<f64>, String> {
         .map_err(|_| "The threshold is not a number".to_owned())
 }
 
-/// Parse the optional noise band by the server's rule, which JSON cannot carry for a non-number.
+/// Parse the noise band by the server's rule, which JSON cannot carry for a non-number. An empty
+/// field is left out, and the server names it with every other missing piece.
 fn noise_band(raw: &str) -> Result<Option<f64>, String> {
     let raw = raw.trim();
     if raw.is_empty() {
@@ -792,7 +793,7 @@ fn kata_panel(
                 insert_optional(&mut payload, "threshold_text", form.threshold_text.get());
             }
             _ => {
-                // eval — the pre-#1187 payload plus the optional band: the server defaults the kind.
+                // eval — the pre-#1187 payload plus the noise band: the server defaults the kind.
                 insert_optional(&mut payload, "instrument_version_id", form.instrument.get());
                 match noise_band(&form.noise_band.get()) {
                     Ok(Some(value)) => payload["noise_band"] = json!(value),
@@ -845,7 +846,7 @@ fn kata_panel(
     view! {
         <div class="grid-2" style="margin-top:12px">
             <section class="panel" data-testid="improve-kata">
-                <div class="ph"><span>"Open a kata"</span><span class="muted">"T5 · the instrument and threshold are required"</span></div>
+                <div class="ph"><span>"Open a kata"</span><span class="muted">"T5 · the instrument, threshold and noise band are required"</span></div>
                 <label class="field"><span>"Job binding id"</span>
                     <input class="inp" aria-label="Job binding id" prop:value=move || form.job_binding_id.get()
                         on:input=move |event| form.job_binding_id.set(input_value(&event))/></label>
@@ -921,9 +922,12 @@ fn kata_panel(
                                 <input class="inp" aria-label="Threshold" prop:value=move || form.threshold.get()
                                     on:input=move |event| form.threshold.set(input_value(&event))/></label>
                         </div>
-                        <label class="field"><span>"Noise band (optional) — a gain inside it cannot be adopted"</span>
+                        <label class="field"><span>"Noise band (required to open)"</span>
                             <input class="inp" aria-label="Noise band" prop:value=move || form.noise_band.get()
                                 on:input=move |event| form.noise_band.set(input_value(&event))/></label>
+                        <p class="muted" data-testid="noise-band-help">
+                            "The normal variation of the score: run the unchanged version several times and enter the largest difference between its scores. A gain inside it cannot be adopted."
+                        </p>
                     }.into_any(),
                 }}
                 {(ctx.has_action("kata.open")).then(|| view! {
@@ -935,13 +939,13 @@ fn kata_panel(
                     </p>
                 })}
                 <p class="muted">
-                    "The instrument kind selects the fields: an eval version and its threshold, a benchmark suite pin on the test split, or a contract tool and its threshold text."
+                    "The instrument kind selects the fields: an eval version with its threshold and noise band, a benchmark suite pin on the test split, or a contract tool and its threshold text."
                 </p>
                 <p class="muted">
                     "Switch the active tenant to kata first: the kata row and every Get are written there, and the caller must hold that tenant's membership. The target tenant is the tenant it coaches — a pinned reference the kata never writes in."
                 </p>
                 <p class="muted">
-                    "Without a named instrument and a success threshold the server refuses with 422 kata_not_measurable and names every missing piece; nothing is written."
+                    "Without a named instrument, a success threshold and, for an eval version, a noise band the server refuses with 422 kata_not_measurable and names every missing piece; nothing is written."
                 </p>
             </section>
             <section class="panel">

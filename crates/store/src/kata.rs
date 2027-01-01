@@ -304,6 +304,12 @@ pub fn usable_noise_band(band: f64) -> bool {
     band.is_finite() && band >= 0.0
 }
 
+/// Whether a kata on this kind of instrument is judged by a noise band. A benchmark kata has its
+/// own exact comparison, and a contract kata has no score that could vary.
+pub fn needs_noise_band(instrument_kind: Option<&str>) -> bool {
+    !matches!(instrument_kind, Some("benchmark" | "contract"))
+}
+
 /// The band a prediction payload records, `None` when it is absent or null. `Err` carries a
 /// recorded value no movement can be judged by.
 pub fn recorded_noise_band(payload: Option<&Value>) -> Result<Option<f64>, &Value> {
@@ -1554,6 +1560,9 @@ pub async fn insert_candidate_tx(
 /// signature (the same live-signature rule `open_tx` enforces), and one `kata_candidate` in
 /// `proposed` — the review state — is recorded under it. A re-close of the same retro finds both
 /// rows and writes nothing, so the pair is idempotent.
+///
+/// `None` means that no live kata has the signature and the prediction records no noise band, so
+/// no kata was opened. The caller keeps the candidate on its lesson.
 #[allow(clippy::too_many_arguments)]
 pub async fn open_retro_candidate_tx(
     conn: &mut PgConnection,
@@ -1565,10 +1574,9 @@ pub async fn open_retro_candidate_tx(
     prediction: &Value,
     job_binding_id: Uuid,
     threshold: Option<f64>,
-) -> Result<Uuid, KataStoreError> {
-    if recorded_noise_band(Some(prediction)).is_err() {
-        return Err(KataStoreError::NoiseBandUnusable);
-    }
+) -> Result<Option<Uuid>, KataStoreError> {
+    let band =
+        recorded_noise_band(Some(prediction)).map_err(|_| KataStoreError::NoiseBandUnusable)?;
     let existing: Option<Uuid> = sqlx::query_scalar(
         "SELECT id FROM kata
           WHERE tenant_id = $1 AND signature = $2
@@ -1581,6 +1589,7 @@ pub async fn open_retro_candidate_tx(
     .await?;
     let kata_id = match existing {
         Some(id) => id,
+        None if band.is_none() => return Ok(None),
         None => {
             let binding: Option<(String, String)> = sqlx::query_as(
                 "SELECT release_hash, status FROM job_binding
@@ -1664,7 +1673,7 @@ pub async fn open_retro_candidate_tx(
         )
         .await?;
     }
-    Ok(kata_id)
+    Ok(Some(kata_id))
 }
 
 /// Register one propagation target; it starts `pending` and carries its own later gate.

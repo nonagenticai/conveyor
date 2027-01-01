@@ -800,7 +800,7 @@ async fn a_lesson_without_evidence_opens_a_kata_candidate() {
             "title": "Widen the retry budget",
             "rationale": "the same gap recurred",
             "target_ref": {"kind": "procedure", "id": "retry"},
-            "prediction": {"threshold": 0.5},
+            "prediction": {"threshold": 0.5, "noise_band": 0.0},
             "job_binding_id": spine.binding_id.to_string(),
         }
     });
@@ -2057,7 +2057,7 @@ async fn record_execution_has_lesson_parity_for_default_statement_and_kata() {
             "title": "Widen the retry budget",
             "rationale": "the failed run recurred",
             "target_ref": {"kind": "procedure", "id": "retry"},
-            "prediction": {"threshold": 0.5},
+            "prediction": {"threshold": 0.5, "noise_band": 0.0},
             "job_binding_id": spine.binding_id.to_string(),
         }
     });
@@ -3228,6 +3228,89 @@ async fn a_lesson_with_an_unusable_noise_band_opens_no_kata() {
             .await
             .expect("count the katas");
         assert_eq!(katas, stored, "{band}");
+    }
+    running.shutdown().await;
+}
+
+/// A lesson whose prediction records no noise band is stored and opens no kata. It keeps the
+/// candidate with its binding and says why, so that a person can open the kata from it.
+// @verify=T11-RQ09.44
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_lesson_without_a_noise_band_keeps_its_candidate() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let spine = support::kata::spine(&pg, &anchor.seeded).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+    for (statement, band, katas, candidates) in [
+        ("The retry budget is too small", None, 0_i64, 0_i64),
+        ("The retry budget is still too small", Some(0.1), 1, 1),
+        // A live kata with the signature exists now, so the candidate goes under it.
+        ("The retry budget is far too small", None, 1, 2),
+    ] {
+        let mut prediction = json!({"threshold": 0.5});
+        if let Some(band) = band {
+            prediction["noise_band"] = json!(band);
+        }
+        let (status, body) = running
+            .invoke(
+                "lessons.propose",
+                "dev:alice",
+                json!({
+                    "statement": statement,
+                    "evidence": [
+                        support::lesson::reference("card", anchor.card_a),
+                        support::lesson::reference("run", anchor.run_a),
+                    ],
+                    "meta": {
+                        "systemic": true,
+                        "kata_candidate": {
+                            "signature": "lesson-no-noise-band",
+                            "title": statement,
+                            "rationale": "the same gap recurred",
+                            "target_ref": {"kind": "procedure", "id": "retry"},
+                            "prediction": prediction,
+                            "job_binding_id": spine.binding_id.to_string(),
+                        }
+                    },
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{statement}: {body}");
+        let stored: Value = sqlx::query_scalar(
+            "SELECT meta->'kata_candidate' FROM lesson WHERE tenant_id = $1 AND statement = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(statement)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the lesson keeps its candidate");
+        assert_eq!(stored["signature"], "lesson-no-noise-band", "{stored}");
+        assert_eq!(
+            stored["job_binding_id"],
+            spine.binding_id.to_string(),
+            "{stored}"
+        );
+        assert_eq!(
+            stored["not_opened"]
+                .as_str()
+                .is_some_and(|why| why.contains("no noise band")),
+            katas == 0,
+            "{stored}"
+        );
+        for (table, expected) in [("kata", katas), ("kata_candidate", candidates)] {
+            let rows: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+                "SELECT count(*) FROM {table} WHERE tenant_id = $1"
+            )))
+            .bind(tenant.as_uuid())
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the rows");
+            assert_eq!(rows, expected, "{statement}: {table}");
+        }
     }
     running.shutdown().await;
 }
