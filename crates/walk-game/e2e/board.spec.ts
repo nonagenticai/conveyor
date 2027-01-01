@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { placement } from "./panel";
+import { reach } from "./panel";
 import { t } from "./timeouts";
 
 // D1 (issue #1387): the board destination at product depth, against the real conveyor server
@@ -129,38 +129,8 @@ async function clickRect(page: Page, rect: Rect): Promise<void> {
   await page.mouse.up();
 }
 
-/** Brings a keyed control into the panel's visible band (the panel scrolls). */
-async function ensureVisible(page: Page, key: string): Promise<Rect> {
-  const canvas = await page.locator("#walk-game-canvas").boundingBox();
-  expect(canvas).not.toBeNull();
-  for (let attempt = 0; attempt < 12; attempt++) {
-    const { rect, top: band } = await placement(page, key, { edge: 64, timeout: t(15_000) });
-    const top = rect[1];
-    const bottom = rect[1] + rect[3];
-    if (top >= band && bottom <= canvas!.height - 8) return rect;
-    const delta =
-      bottom > canvas!.height - 8
-        ? Math.min(bottom - (canvas!.height - 60), 360)
-        : -Math.min(band - top + 40, 360);
-    await page.mouse.move(canvas!.x + 40, canvas!.y + canvas!.height / 2);
-    await page.mouse.wheel(0, delta);
-    await page.waitForTimeout(120);
-  }
-  return waitForKey(page, key);
-}
-
 async function clickKey(page: Page, key: string): Promise<void> {
-  let rect = await ensureVisible(page, key);
-  // The re-laid panel republishes its rectangles for a frame or two; a rect read mid-relayout
-  // is the P4/P5 lesson (tenant.spec.ts settled it first): hold the click until two consecutive
-  // reads agree.
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    await page.waitForTimeout(80);
-    const next = await waitForKey(page, key);
-    if (next.every((value, index) => value === rect[index])) break;
-    rect = next;
-  }
-  await clickRect(page, rect);
+  await clickRect(page, await reach(page, key, { timeout: t(15_000) }));
 }
 
 async function typeInto(page: Page, key: string, text: string): Promise<void> {
