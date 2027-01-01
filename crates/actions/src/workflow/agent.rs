@@ -1947,10 +1947,16 @@ pub(crate) async fn drive(
                 if !tools.is_empty() {
                     input["tools"] = json!(tools);
                 }
-                if let Some(max_tokens) = run.max_answer_tokens {
+                let mut open = None;
+                if let (Some(max_tokens), Some(step_id)) = (run.max_answer_tokens, run.run_step_id)
+                {
                     input["max_tokens"] = json!(max_tokens);
-                    Box::pin(super::spend::reserve(
-                        pool, tenant, run.run_id, &input, max_tokens,
+                    open = Box::pin(super::spend::reserve(
+                        pool,
+                        tenant,
+                        (run.run_id, step_id),
+                        &input,
+                        max_tokens,
                     ))
                     .await?;
                 }
@@ -2000,7 +2006,12 @@ pub(crate) async fn drive(
                 ));
                 let outcome = tokio::time::timeout(remaining, call)
                     .await
-                    .map_err(|_| budget_spent(started, cap_ms))??;
+                    .map_err(|_| budget_spent(started, cap_ms))?;
+                if let Some(open) = &open {
+                    let answer = outcome.as_ref().map(|outcome| &outcome.body);
+                    super::spend::settle(pool, tenant, open, answer).await?;
+                }
+                let outcome = outcome?;
                 // A 5xx from the router must retry the tick, not fail the node: the caller maps
                 // this status to `Deferred`.
                 let reply = model_reply(&outcome.body)?;

@@ -2,11 +2,13 @@
 //!
 //! A delivery run that writes code may follow one whose change was rejected or whose checks were
 //! red. These reads answer how often that happened, what those runs pushed and what a reviewer
-//! accepted, and how much one run has used so far. Nothing here writes: the runs, their steps and
-//! their approvals are the record.
+//! accepted, and how much one run has used so far. The runs, their steps and their approvals are
+//! the record. The one thing written here is what a model call may cost while nobody knows what it
+//! did cost.
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
+use rust_decimal::Decimal;
 use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -157,5 +159,90 @@ pub async fn run_use_tx(
     .bind(run_id)
     .bind(now)
     .fetch_optional(&mut *conn)
+    .await
+}
+
+/// Note under `step_id` that `call` is about to be sent and may cost `usd`.
+///
+/// The note stays until [`settle_call_tx`] removes it, so a call that was cut off, or whose
+/// process ended, keeps counting.
+pub async fn open_call_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    step_id: Uuid,
+    call: Uuid,
+    usd: Decimal,
+) -> Result<(), sqlx::Error> {
+    let noted = sqlx::query(
+        "UPDATE run_step
+            SET output = jsonb_set(output, '{open_calls}',
+                    COALESCE(output->'open_calls', '{}'::jsonb)
+                        || jsonb_build_object($3::text, $4::numeric)),
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(step_id)
+    .bind(call.to_string())
+    .bind(usd)
+    .execute(&mut *conn)
+    .await?;
+    if noted.rows_affected() == 1 {
+        Ok(())
+    } else {
+        Err(sqlx::Error::RowNotFound)
+    }
+}
+
+/// Remove the note of `call`: its cost is recorded, or it was refused and cost nothing.
+pub async fn settle_call_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    step_id: Uuid,
+    call: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE run_step
+            SET output = output #- ARRAY['open_calls', $3::text], updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(step_id)
+    .bind(call.to_string())
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// The notes left under one step, for the record that replaces its output.
+pub async fn open_calls_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    step_id: Uuid,
+) -> Result<Option<Value>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT output->'open_calls' FROM run_step
+          WHERE tenant_id = $1 AND id = $2 AND output->'open_calls' <> '{}'::jsonb",
+    )
+    .bind(tenant.as_uuid())
+    .bind(step_id)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
+/// What the calls of `run_id` with a note may have cost together.
+pub async fn open_cost_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Decimal, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT COALESCE(sum(call.value::text::numeric), 0)
+           FROM run_step s, jsonb_each(s.output->'open_calls') call
+          WHERE s.tenant_id = $1 AND s.run_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .fetch_one(&mut *conn)
     .await
 }

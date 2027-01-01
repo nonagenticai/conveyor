@@ -1123,6 +1123,17 @@ async fn agent_round(
             record["reason"] = json!(reason);
         }
     }
+    // The record replaces the step's output, where the calls of unknown cost are noted.
+    let mut tx = store::begin_scoped_read_only(ctx.pool, ctx.tenant)
+        .await
+        .map_err(db)?;
+    let open = store::delivery_rework::open_calls_tx(&mut tx, ctx.tenant, step_id)
+        .await
+        .map_err(db)?;
+    let _ = tx.rollback().await;
+    if let Some(open) = open {
+        record["open_calls"] = open;
+    }
     finish_step(ctx, at, "succeeded", &record).await?;
     let text = |key: &str| record.get(key).and_then(Value::as_str);
     let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
