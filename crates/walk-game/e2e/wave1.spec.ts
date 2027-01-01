@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readCount } from "./catalogue";
 import { t } from "./timeouts";
 
 // Issue #2381: the design room's action surface (GEMBA-WALK wave 1). The manifest is the
@@ -392,7 +393,7 @@ test("@verify=W1.2 models.validate submits with the route's model id", async ({ 
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, MODEL_HASH, MODEL_PATH);
-  await settle(page, MODEL_PATH, 2);
+  await settle(page, MODEL_PATH, readCount("/design/models/:model_id"));
 
   await clickKey(page, "dest.action.models-validate");
   await waitForNode(page, "dest.action.models-validate.submit");
@@ -452,7 +453,7 @@ test("@verify=W1.3 model_views.generate carries the view row's id", async ({ pag
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, MODEL_HASH, MODEL_PATH);
-  await settle(page, MODEL_PATH, 2);
+  await settle(page, MODEL_PATH, readCount("/design/models/:model_id"));
 
   await waitForNode(page, "dest.row.1.0.1.model-views-generate");
   await clickKey(page, "dest.row.1.0.1.model-views-generate");
@@ -495,8 +496,8 @@ test("@verify=W1.3 model_views.generate carries the view row's id", async ({ pag
 
 test("@verify=W1.4 an ungranted design action draws nothing", async ({ page }) => {
   test.setTimeout(t(180_000));
-  // The manifest grants the three ADM reads and six of the seven architecture controls —
-  // never architecture.profile_tailor.
+  // The manifest grants three of the ADM reads (the others settle as denied) and six of the
+  // seven architecture controls — never architecture.profile_tailor.
   const recorded = record(page);
   await mockMe(page);
   await mockManifest(page, [
@@ -517,7 +518,7 @@ test("@verify=W1.4 an ungranted design action draws nothing", async ({ page }) =
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, ADM_HASH, ADM_PATH);
-  await settle(page, ADM_PATH, ADM_READS.length);
+  await settle(page, ADM_PATH, readCount(ADM_PATH));
 
   await waitForNode(page, "dest.action.architecture-phases-advance");
   const nodes = await uiNodes(page);
@@ -553,7 +554,7 @@ test("@verify=W1.5 the signed-out demo refuses the design actions honestly", asy
   );
   await openScreen(page, ADM_HASH, ADM_PATH);
   await waitForNode(page, "dest.demo.label");
-  await settle(page, ADM_PATH, ADM_READS.length);
+  await settle(page, ADM_PATH, readCount(ADM_PATH));
 
   // The demo models only job_releases.publish, decisions.create, decisions.update and
   // runs.create; none of the design room's seven controls is drawn, and the tour stays off `/api`.

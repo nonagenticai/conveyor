@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readCount } from "./catalogue";
 import { t } from "./timeouts";
 
 // Issue #2396 (wave 8 of the GEMBA-WALK rollout): the execution and settings floors. The
@@ -83,11 +84,9 @@ const MEMBERS_PATH = "/settings/members";
 const MEMBERS_LEVEL = 3;
 const MEMBERS_READS = ["members.list"] as const;
 
-// `/execution` is catalog level 3 and reads four actions: runs.list, runs.get,
-// tool_calls.list and the added presence.list.
+// `/execution` is catalog level 3; its reads are counted from the catalogue.
 const EXECUTION_PATH = "/execution";
 const EXECUTION_LEVEL = 3;
-const EXECUTION_READS = 4;
 
 // One row of the runs queue: `runs.cancel` is keyed by the row's own `id`.
 const RUN_ROW: Record<string, unknown> = {
@@ -429,7 +428,7 @@ test("@verify=W8.2 runs.cancel sends the run row's id and no If-Match", async ({
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, RUNS_PATH, RUNS_LEVEL);
-  await settleScreen(page, RUNS_PATH, RUNS_READS.length);
+  await settleScreen(page, RUNS_PATH, readCount(RUNS_PATH));
 
   // The queue row offers Cancel run (`runs.cancel`), and only that row action is drawn.
   const rowKey = "dest.row.0.0.0.runs-cancel";
@@ -496,7 +495,7 @@ test("@verify=W8.3 an ungranted settings action draws nothing", async ({ page })
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, MEMBERS_PATH, MEMBERS_LEVEL);
-  await settleScreen(page, MEMBERS_PATH, MEMBERS_READS.length);
+  await settleScreen(page, MEMBERS_PATH, readCount(MEMBERS_PATH));
 
   // The granted screen actions draw their controls, and the granted row action its cell.
   await waitForNode(page, "dest.action.invites-create");
@@ -547,7 +546,7 @@ test("@verify=W8.4 the demo does not model the execution actions", async ({ page
   );
   await openScreen(page, EXECUTION_PATH, EXECUTION_LEVEL);
   await waitForNode(page, "dest.demo.label");
-  await settleScreen(page, EXECUTION_PATH, EXECUTION_READS);
+  await settleScreen(page, EXECUTION_PATH, readCount(EXECUTION_PATH));
 
   // The demo models none of the execution actions; no control is drawn and the tour stays
   // off `/api`.
