@@ -1313,3 +1313,149 @@ async fn the_snapshot_does_not_name_who_made_an_agents_setting() {
         assert!(!text.contains(&trace), "{trace} is not in the snapshot");
     }
 }
+
+/// One account of the tenant, with its name as the record shows it.
+async fn account(db: &common::TestDb, name: &str) -> Uuid {
+    let slug = name.to_lowercase().replace(' ', "-");
+    sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, email, display_name)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(format!("dev:{slug}"))
+    .bind(format!("{slug}@dev.invalid"))
+    .bind(name)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the account")
+}
+
+/// The approval recorded on a governed asset and on an architecture artefact is published by its
+/// kind and its time. The account stays in the record and is not in the snapshot.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_snapshot_does_not_name_who_approved_an_asset_or_an_artefact() {
+    let (db, f) = fixture().await;
+    let approver = account(&db, "Recordapprover").await;
+    let recorded = json!({
+        "source": "the review",
+        "approval": {"approver_id": approver, "decided_by_kind": "human",
+                     "approved_at": "2026-12-31T09:00:00+00:00"},
+    });
+    let asset: Uuid = sqlx::query_scalar(
+        "INSERT INTO governed_asset (tenant_id, kind, key, title, project_id, status, meta)
+         VALUES ($1, 'adr', 'ADR-1', 'An approved decision', $2, 'approved', $3) RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.bound_project)
+    .bind(&recorded)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the asset");
+    let artefact: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_artifact
+             (tenant_id, project_id, phase_code, plateau, artifact_kind, title, status, meta)
+         VALUES ($1, $2, 'a', 'psa', 'catalog', 'An approved catalogue', 'approved', $3)
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.bound_project)
+    .bind(&recorded)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the artefact");
+
+    let data = snapshot(&db, f.tenant).await;
+    for (section, id) in [
+        (&data.artefacts["governed_assets"], asset),
+        (&data.architecture["artifacts"], artefact),
+    ] {
+        let row = section
+            .as_array()
+            .expect("the rows")
+            .iter()
+            .find(|row| row["id"] == json!(id))
+            .expect("the approved row is published");
+        assert_eq!(
+            row["meta"],
+            json!({
+                "source": "the review",
+                "approval": {"decided_by_kind": "human",
+                             "approved_at": "2026-12-31T09:00:00+00:00"},
+            })
+        );
+        assert!(!section.to_string().contains(&approver.to_string()));
+    }
+    for (table, id) in [
+        ("governed_asset", asset),
+        ("architecture_artifact", artefact),
+    ] {
+        let stored: Value = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+            "SELECT meta FROM {table} WHERE id = $1"
+        )))
+        .bind(id)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("read the record");
+        assert_eq!(stored, recorded, "{table} keeps who approved it");
+    }
+}
+
+/// A decision taken through the admin command is published with that route. The member it was
+/// taken for stays in the decision's own route on the record and is not in the published one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_snapshot_does_not_name_the_member_in_a_decisions_route() {
+    let (db, f) = fixture().await;
+    let member = account(&db, "Commandmember").await;
+    let other = account(&db, "Webmember").await;
+    let review = json!({
+        "id": Uuid::now_v7(), "revision": 3, "content_hash": "ab12",
+        "published_at": "2026-12-31T08:00:00+00:00", "updated_at": "2026-12-31T08:00:00+00:00",
+    });
+    let by_command = json!({
+        "channel": "internal", "admin_command": true, "on_behalf_of": member,
+        "route": "through the admin command, on behalf of Commandmember",
+        "closure_document": review,
+    });
+    let on_the_web = json!({"channel": "web", "closure_document": review});
+    for (approver, via) in [(member, &by_command), (other, &on_the_web)] {
+        sqlx::query(
+            "INSERT INTO approval_decision
+                 (tenant_id, approval_id, approver_id, decision, note, decided_by_kind, via)
+             VALUES ($1, $2, $3, 'approve', 'the evidence was read', 'human', $4)",
+        )
+        .bind(f.tenant.as_uuid())
+        .bind(f.initiative_approval)
+        .bind(approver)
+        .bind(via)
+        .execute(&db.super_pool)
+        .await
+        .expect("insert the decision");
+    }
+
+    let data = snapshot(&db, f.tenant).await;
+    let shown = |approver: Uuid| {
+        data.work["approval_decisions"]
+            .as_array()
+            .expect("the decisions")
+            .iter()
+            .find(|row| row["approver_id"] == json!(approver))
+            .map(|row| row["via"].clone())
+            .expect("the decision is published")
+    };
+    assert_eq!(
+        shown(member),
+        json!({
+            "channel": "internal", "admin_command": true, "route": "through the admin command",
+            "closure_document": review,
+        })
+    );
+    assert_eq!(shown(other), on_the_web);
+    let stored: Value = sqlx::query_scalar(
+        "SELECT via FROM approval_decision WHERE approval_id = $1 AND approver_id = $2",
+    )
+    .bind(f.initiative_approval)
+    .bind(member)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the decision");
+    assert_eq!(stored, by_command, "the record keeps the member");
+}
