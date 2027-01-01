@@ -3612,13 +3612,13 @@ default_chain: [pgx-local, vendor-solo]
         policy[1].index = 1;
         policy[1].hop.target.credential_id = Some(credential);
         let solo = request("solo-model");
-        let pending = |policy: Option<&[ResolvedHop]>, dialled: Option<&str>| {
+        let pending = |policy: Option<&[ResolvedHop]>, dialled: Option<&str>, hop| {
             router
-                .pending_attempt(&solo, None, policy, dialled, Duration::ZERO)
+                .pending_attempt(&solo, None, policy, dialled, hop, Duration::ZERO)
                 .expect("a provider is named")
         };
 
-        let first = pending(Some(&policy), None);
+        let first = pending(Some(&policy), None, None);
         assert_eq!(first.provider, "vendor-solo");
         assert_eq!(
             (first.hop_index, first.hop_reason),
@@ -3627,7 +3627,7 @@ default_chain: [pgx-local, vendor-solo]
         assert_eq!(first.credential_id, None);
 
         let byo = format!("byo:{credential}");
-        let second = pending(Some(&policy), Some(&byo));
+        let second = pending(Some(&policy), Some(&byo), Some(1));
         assert_eq!(second.provider, byo);
         assert_eq!(
             (second.hop_index, second.hop_reason),
@@ -3635,8 +3635,8 @@ default_chain: [pgx-local, vendor-solo]
         );
         assert_eq!(second.credential_id, Some(credential));
 
-        assert_eq!(pending(None, None).provider, "vendor-solo");
-        assert_eq!(pending(None, Some("pgx-local")).provider, "pgx-local");
+        assert_eq!(pending(None, None, None).provider, "vendor-solo");
+        assert_eq!(pending(None, Some("pgx-local"), None).provider, "pgx-local");
     }
 
     #[tokio::test]

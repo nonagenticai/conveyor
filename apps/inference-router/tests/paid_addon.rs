@@ -22,16 +22,18 @@ use conveyor_inference_router::admin_auth::AdminVerifier;
 use conveyor_inference_router::billing::{
     BudgetGate, GateDecision, GateReason, HttpBudgetGate, PaidScope,
 };
-use conveyor_inference_router::catalog::Catalog;
+use conveyor_inference_router::catalog::{Catalog, Protocol};
 use conveyor_inference_router::config::{Config, GateMode};
 use conveyor_inference_router::metering::{CostEvent, CostSink, NoopCostSink};
+use conveyor_inference_router::platform_model::PlatformModel;
 use conveyor_inference_router::policy::PolicyStore;
-use conveyor_inference_router::provider::BoxFuture;
+use conveyor_inference_router::provider::{self, BoxFuture};
 use conveyor_inference_router::routing::{
     CLASSIFICATION_HEADER, EXTRA_LARGE_ENTITLEMENT, LARGE_ENTITLEMENT,
-    PROVIDER_REQUIRES_PAID_ENTITLEMENT, PROVIDER_RESERVED_FOR_TIER, RouterService,
+    PROVIDER_REQUIRES_PAID_ENTITLEMENT, PROVIDER_RESERVED_FOR_TIER, ReloadOutcome, RouterService,
 };
 use conveyor_inference_router::state::{AppDeps, AppState};
+use conveyor_inference_router::tiers::PaidTier;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -260,7 +262,6 @@ impl BudgetGate for RecordingGate {
 fn catalog(fleet: &Fleet) -> Catalog {
     let paid = fleet.paid_enabled;
     let large_options = fleet.large_options;
-    let protocol = fleet.large_protocol;
     // An alias is only shared while two enabled providers declare it.
     let shared = if paid { "house" } else { "" };
     let (commercial, chained) = match &fleet.commercial {
@@ -309,7 +310,7 @@ providers:
       house: local-llm
   - name: vendor-flash
     enabled: {paid}
-    protocol: {protocol}
+    protocol: openai
     endpoint: http://{}/v1
     model: vendor-flash-model
     cost_input_per_1m: 0.3
@@ -350,8 +351,6 @@ struct Fleet {
     commercial: Option<Stub>,
     /// More catalog lines for the `large` provider.
     large_options: &'static str,
-    /// The wire protocol of the `large` provider.
-    large_protocol: &'static str,
     slot_wait: Duration,
     /// A database, for the call ledger and the tenant policies.
     pool: Option<sqlx::PgPool>,
@@ -367,7 +366,6 @@ impl Fleet {
             paid_enabled: true,
             commercial: None,
             large_options: "",
-            large_protocol: "openai",
             slot_wait: Duration::from_millis(50),
             pool: None,
         }
@@ -2008,10 +2006,14 @@ async fn reached(until: impl Fn() -> bool) {
 
 /// The one event of a paid call, as (input tokens, output tokens, marked as an estimate).
 fn only_paid_event(cost: &CostWire, case: &str) -> (String, String, bool) {
+    only_paid_event_of("vendor-flash", cost, case)
+}
+
+fn only_paid_event_of(provider: &str, cost: &CostWire, case: &str) -> (String, String, bool) {
     let events = cost.take();
     assert_eq!(events.len(), 1, "{case}: {events:?}");
     let event = &events[0];
-    assert_eq!(event["provider"], "vendor-flash", "{case}");
+    assert_eq!(event["provider"], provider, "{case}");
     assert_eq!(event["budget_scope"], "paid_only", "{case}");
     assert_eq!(
         event["reservation_id"], "00000000-0000-4000-8000-0000000000d1",
@@ -2799,18 +2801,36 @@ async fn an_anthropic_provider_is_charged_by_the_same_rule() {
             let case = format!("{fails:?} stream={stream}");
             let mut fleet = Fleet::start().await;
             fleet.large = start_failing_provider(fails).await;
-            fleet.large_protocol = "anthropic";
-            fleet.large_options = "    timeout: 0.3\n";
+            // The selection takes the time limit from the entry with a key for the same host.
+            fleet.large_options = "    timeout: 0.3\n    api_key_env: PAID_ADDON_TEST_NO_KEY\n";
             let cost = Arc::new(CostWire::default());
             let gate = Arc::new(RecordingGate::new());
             let state = fleet.state_with(licences, gate, cost.clone(), &[REQUIRED]);
+            // A catalog entry speaks openai; the operator's selection brings this protocol in.
+            provider::allow_loopback_targets_for_tests();
+            let outcome = state.router().apply_platform_models(vec![PlatformModel {
+                tier: PaidTier::Large,
+                provider: "acme".to_owned(),
+                protocol: Protocol::Anthropic,
+                base_url: format!("http://{}/v1", fleet.large.address),
+                model: "acme-model".to_owned(),
+                api_key: Some("test-key".to_owned()),
+                cost_input_per_1m: 1.0,
+                cost_cached_input_per_1m: None,
+                cost_output_per_1m: 2.0,
+                usable: true,
+            }]);
+            assert!(matches!(outcome, ReloadOutcome::Applied { .. }), "{case}");
             let response = call_large(&state, stream).await;
             assert!(!response.status().is_success(), "{case}");
             assert!(
                 state.stream_tasks().wait_idle(Duration::from_secs(5)).await,
                 "{case}"
             );
-            assert_eq!(only_paid_event(&cost, &case), expected, "{case}");
+            let booked = only_paid_event_of("acme-large", &cost, &case);
+            assert_eq!(booked, expected, "{case}");
+            let dialled = usize::from(fails != Fails::Unreachable);
+            assert_eq!(fleet.large.models().len(), dialled, "{case}");
         }
     }
 }
