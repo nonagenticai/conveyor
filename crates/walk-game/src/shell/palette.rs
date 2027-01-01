@@ -11,6 +11,7 @@ use bevy::prelude::*;
 use bevy::text::EditableText;
 use bevy::ui_widgets::{ScrollIntoView, ValueChange};
 
+use crate::platform::runtime;
 use crate::ui::palette::{PaletteEntry, PaletteKind, filter};
 use crate::ui::render::style::{self, TextRole};
 use crate::ui::render::widgets::PaletteMarker;
@@ -180,15 +181,25 @@ fn spawn_results(
     );
 }
 
-/// Refilters when the search text changes.
+/// Refilters when the search text changes, and forgets the search when its session ends.
 pub(crate) fn sync(
     mut commands: Commands,
     theme: Res<Theme>,
-    stack: Res<ModalStack>,
+    mut stack: ResMut<ModalStack>,
     mut state: ResMut<PaletteState>,
     inputs: Query<&EditableText>,
     entries: Res<PaletteEntries>,
+    mut session: Local<Option<(String, String)>>,
 ) {
+    let current = runtime::session_key();
+    if *session != current {
+        // Boot settling into a session must not wipe what is already being typed.
+        if session.is_some() {
+            modal::close_modal(&mut commands, &mut stack, "palette");
+            *state = PaletteState::default();
+        }
+        *session = current;
+    }
     if !stack.is_open("palette") {
         return;
     }

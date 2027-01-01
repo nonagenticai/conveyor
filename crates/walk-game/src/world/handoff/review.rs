@@ -52,6 +52,7 @@ fn control(commands: &mut Commands, parent: Entity, t: &Tokens, key: &str, label
     b
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn actions(
     commands: &mut Commands,
     body: Entity,
@@ -59,8 +60,9 @@ pub(super) fn actions(
     i: usize,
     r: &Request,
     other: &str,
+    building: &BuildingData,
 ) {
-    let target = super::super::input::position_room(other);
+    let target = super::super::input::position_room(other, building);
     let card = r.subject_kind == "card";
     if !card && target.is_none() {
         return;

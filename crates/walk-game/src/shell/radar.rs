@@ -166,7 +166,15 @@ pub(super) fn spawn(
                 position_type: PositionType::Absolute,
                 left: Val::Px(16.0),
                 bottom: Val::Px(16.0),
-                width: Val::Px(if narrow { 163.0 } else { 205.0 }),
+                // The touch pads reach 173 in from the right. Under 355 wide the map
+                // gives way to them. The tiny layout has no pads.
+                right: if narrow && !tiny { px(176.) } else { Val::Auto },
+                width: if narrow && !tiny {
+                    Val::Auto
+                } else {
+                    px(if narrow { 163. } else { 205. })
+                },
+                max_width: if narrow { px(163.) } else { Val::Auto },
                 flex_direction: FlexDirection::Column,
                 border_radius: BorderRadius::all(Val::Px(tokens.radius)),
                 padding: UiRect::all(Val::Px(6.0)),

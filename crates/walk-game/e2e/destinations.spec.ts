@@ -229,7 +229,10 @@ async function settle(page: Page, expectedReads: number): Promise<Destinations> 
       const state = window.__walkGame.destinations();
       return (
         state.reads.length === count &&
-        state.reads.every((read) => read.status !== "idle" && read.status !== "loading")
+        state.reads.every((read) => read.status !== "idle" && read.status !== "loading") &&
+        // The write form's schema arrives on its own request (`actions.describe`), a few
+        // milliseconds behind the reads under load. A test that needs it waits here, not after.
+        (state.write === null || state.write.state !== "loading")
       );
     },
     expectedReads,

@@ -27,7 +27,16 @@ use wasm_bindgen_futures::spawn_local;
 
 const KEY: &str = "world.steer";
 pub(super) const WRITE: &str = "runs.nudge";
-type Reply = Arc<Mutex<Option<Result<String, String>>>>;
+const SENDING: &str = "Sending your guidance. Closing this window will not stop it.";
+
+#[derive(Clone, Default)]
+enum Progress {
+    #[default]
+    Checking,
+    Sending,
+    Done(Result<String, String>),
+}
+type Reply = Arc<Mutex<Progress>>;
 
 #[derive(Component)]
 pub(crate) struct Draft {
@@ -152,8 +161,15 @@ pub(super) fn open(
     });
 }
 
-async fn send(scope: Scope, card: String, run: String, message: String) -> Result<String, String> {
-    let allowed = || scope.current() && runtime::granted(WRITE);
+async fn send(
+    scope: Scope,
+    card: String,
+    run: String,
+    message: String,
+    reply: &Reply,
+) -> Result<String, String> {
+    // The draft holds the only other handle, so closing the dialog before the write cancels it.
+    let allowed = || Arc::strong_count(reply) > 1 && scope.current() && runtime::granted(WRITE);
     if !allowed() {
         return Err("Reopen the position queue.".into());
     }
@@ -168,6 +184,7 @@ async fn send(scope: Scope, card: String, run: String, message: String) -> Resul
     {
         return Err("That run is no longer available on this card. Refresh the queue.".into());
     }
+    *reply.lock().unwrap() = Progress::Sending;
     let output = runtime::invoke_action(WRITE, json!({"run_id":run,"message":message}), None, None)
         .await
         .map_err(|p| p.line())?;
@@ -203,11 +220,16 @@ pub(crate) fn sync(
         return;
     };
     let raw = edit.value().to_string();
-    if let Some(result) = d.pending.as_ref().and_then(|r| r.lock().unwrap().take()) {
-        d.pending = None;
-        d.complete = result.is_ok();
-        line.0 = result.unwrap_or_else(|e| e);
-        d.reviewed = None;
+    let progress = d.pending.as_ref().map(|r| r.lock().unwrap().clone());
+    match progress {
+        Some(Progress::Done(result)) => {
+            d.pending = None;
+            d.complete = result.is_ok();
+            line.0 = result.unwrap_or_else(|e| e);
+            d.reviewed = None;
+        }
+        Some(Progress::Sending) if line.0 != SENDING => line.0 = SENDING.into(),
+        _ => {}
     }
     if d.pending.is_none() && d.reviewed.as_ref().is_some_and(|s| s != raw.trim()) {
         d.reviewed = None;
@@ -239,8 +261,8 @@ pub(crate) fn sync(
                 );
                 line.0 = "Checking the live run…".into();
                 spawn_local(async move {
-                    let result = send(scope, card, run, message).await;
-                    *reply.lock().unwrap() = Some(result);
+                    let result = send(scope, card, run, message, &reply).await;
+                    *reply.lock().unwrap() = Progress::Done(result);
                 });
             }
             _ => {}

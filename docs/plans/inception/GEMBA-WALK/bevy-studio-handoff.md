@@ -59,6 +59,15 @@ Inspect screenshots as well as assertions. The first Gherkin layout passed text 
 
 ## Last verified state
 
-- 584 native tests (511 library, 73 integration), formatting, native lint and Wasm lint passed.
-- The full local Chrome suite ran 366 tests on the final optimized build and 365 passed. The other was a race in the spec's click helper. It is corrected and passed six of six repeats, and all 23 tests in that file passed again.
-- A guest capture held 60 frames per second on Operations 1 and B3 with no browser errors and no `/api/` requests.
+- Merged with `origin/main` at `a42ec49a8c` (commit `bc76d3d72c`).
+- After the review fixes below: 589 native tests (516 library, 73 integration), formatting, native lint and Wasm lint passed. The optimized Wasm is 9,863,636 bytes gzipped.
+- The full local Chrome suite ran 389 tests on the first final build: 387 passed. The two failures were WALK.SESSION.1, which clicks Create decision twice to make two writes race (guard reverted, so each click creates its own decision as on main), and destinations P6.3, a spec race (its wait helper now also waits for the write form). On the rebuilt Wasm the 42 tests in `destinations`, `auth_session`, `platform`, `messages.world` and `session_isolation.world` passed.
+- A guest capture held 60 frames per second on Operations 1 and B3 with no browser errors and no `/api/` requests, desktop and a 390 px phone. Signed-in phone captures show the collapsed Account card.
+
+## Review fixes after the handoff takeover (2026-01-01)
+
+- One rule settles desk ownership between `Staffing::settle_desks` and `inbox::station_map`; `position_room` only returns rooms the building has.
+- Live population refreshes no longer rebuild an open station sheet under a modal; a changed sheet waits for the modal to close.
+- Closing the run-guidance or Share work dialog before the write is sent cancels it; an identical write repeated while in flight is sent once (`model/single_flight.rs`). Create decision stays one decision per click, as WALK.SESSION.1 expects.
+- A session that expires closes the Ask, tools, related-colleagues and job-activity modals; choosing a different workspace drops the old workspace's record ids; the palette forgets its query at sign-out.
+- On narrow screens a healthy signed-in account is a name and an Account button beside the location, opening a dialog; the guest account card sits beside the location from 300 px wide, the minimap narrows under 352 px, and a colleague conversation hides the mission card (which now shows down to 630 px high, or 700 under 323 px wide).

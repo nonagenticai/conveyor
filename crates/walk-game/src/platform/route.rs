@@ -7,6 +7,8 @@
 //! Parsing is total: an unknown segment, a non-numeric level or a segment out of order is
 //! ignored rather than refused, so a hand-typed or stale link lands on the nearest valid state.
 
+use crate::destinations::screens;
+
 /// The world state a link names.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Route {
@@ -100,6 +102,21 @@ impl Route {
             hash.push_str(&format!("/dest{dest}"));
         }
         hash
+    }
+
+    /// The same place without the workspace's own records: a station, scope or detail screen
+    /// named by a record id means nothing in another workspace.
+    pub fn without_records(self) -> Self {
+        let screens = screens::load();
+        Route {
+            level: self.level,
+            room: self.room.filter(|room| !room.contains(':')),
+            scope: None,
+            dest: self.dest.filter(|dest| {
+                screens::match_path(&screens, dest)
+                    .is_none_or(|(_, params)| !params.keys().any(|name| name.ends_with("id")))
+            }),
+        }
     }
 }
 
@@ -329,6 +346,31 @@ mod tests {
             "#/floor/5/dest/",
         ] {
             assert_eq!(Route::parse(hash).hash(), hash);
+        }
+    }
+
+    #[test]
+    fn leaving_a_workspace_keeps_the_place_and_drops_its_record_ids() {
+        let id = "00000000-0000-4000-8000-000000000000";
+        for (hash, kept) in [
+            (
+                format!("#/floor/4/room/project:{id}/scope/project:{id}/dest/projects/{id}"),
+                "#/floor/4",
+            ),
+            (format!("#/floor/2/dest/evals/{id}/runs"), "#/floor/2"),
+            (
+                format!("#/floor/5/room/op9/scope/meeting:{id}/dest/portfolio"),
+                "#/floor/5/room/op9/dest/portfolio",
+            ),
+            (
+                "#/floor/2/dest/studio/image".to_string(),
+                "#/floor/2/dest/studio/image",
+            ),
+            ("#/floor/5/dest/".to_string(), "#/floor/5/dest/"),
+        ] {
+            let route = Route::parse(&hash);
+            assert_eq!(route.hash(), hash);
+            assert_eq!(route.without_records().hash(), kept);
         }
     }
 

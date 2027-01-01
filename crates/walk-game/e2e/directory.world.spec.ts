@@ -401,7 +401,7 @@ test("approach a work package board and inspect its station", async ({page}, tes
 });
 
 test("two accounts share a seat inbox and only its holder can request a card handoff (fixture)", async ({ browser, baseURL }, testInfo) => {
-  test.setTimeout(t(140_000));
+  test.setTimeout(t(170_000));
   const owner = "10000000-0000-4000-8000-000000000001";
   const guest = "20000000-0000-4000-8000-000000000002";
   const position = "30000000-0000-4000-8000-000000000003";
@@ -412,6 +412,7 @@ test("two accounts share a seat inbox and only its holder can request a card han
   const notes: Record<string, unknown>[] = [];
   const requests: Record<string, unknown>[] = [];
   const guidance: unknown[] = [];
+  let hold: { action: string; until: Promise<void> } | undefined;
   const grants = ["positions.list", "messages.list", "messages.post", "runs.nudge", "queues.position", "collaboration.list", "collaboration.request", "collaboration.answer"];
   const created_at = "2026-12-29T11:00:00Z";
   const visit = async (id: string) => {
@@ -424,12 +425,13 @@ test("two accounts share a seat inbox and only its holder can request a card han
     await page.route("**/api/actions", route => route.fulfill({ json: {
       actions: grants.map(name => ({ name, idempotent: name.endsWith(".list") || name === "queues.position" })),
     } }));
-    await page.route("**/api/actions/*/invocations", route => {
+    await page.route("**/api/actions/*/invocations", async route => {
       const req = route.request();
       const action = new URL(req.url()).pathname.split("/")[3];
       const input = req.postDataJSON().input;
       expect(req.headers()["x-active-tenant"]).toBe(tenant.tenant_id);
       const send = (output: unknown) => route.fulfill({ json: { output } });
+      if (hold?.action === action) await hold.until;
       if (action === "positions.list") return send([
         {id: position, title:"Service design", status:"active", holder_user_id:owner, meta:{station:"op0"}},
         {id: peer, title:"Design review", status:"active", binding_id:binding, meta:{station:"op1"}},
@@ -494,15 +496,43 @@ test("two accounts share a seat inbox and only its holder can request a card han
   await expect.poll(async () => (await ui(holder)).nodes["world.seat-queue.handoff.0"]).toBeDefined();
   await holder.screenshot({path:testInfo.outputPath("queue.png")});
   await press(holder,"world.seat-queue.mine");
-  await press(holder,"world.seat-queue.steer.0");
-  await press(holder,"world.steer.message");
-  await holder.keyboard.type("Check scope");
-  await press(holder,"world.steer.review");
+  const review = async () => {
+    await press(holder,"world.seat-queue.steer.0");
+    await press(holder,"world.steer.message");
+    await holder.keyboard.type("Check scope");
+    await press(holder,"world.steer.review");
+    expect(guidance).toHaveLength(0);
+  };
+  /** Sends, then closes the dialog while the read before the write is still unanswered. */
+  const closeWhileChecking = async (dialog: string, button: string, read: string) => {
+    let release = () => {};
+    hold = { action: read, until: new Promise<void>(resolve => { release = resolve; }) };
+    const path = `/api/actions/${read}/invocations`;
+    const asked = holder.waitForRequest(`**${path}`);
+    await press(holder,`${dialog}.${button}`);
+    await asked;
+    await expect.poll(async () => (await ui(holder)).texts[`${dialog}.status`]).toContain("Checking");
+    await press(holder,`${dialog}.close`);
+    await expect.poll(async () => (await ui(holder)).nodes[`${dialog}.close`]).toBeUndefined();
+    const checked = holder.waitForResponse(`**${path}`);
+    hold = undefined;
+    release();
+    await (await checked).finished();
+    // Several frames, so a write that was still going to happen has happened.
+    await holder.waitForTimeout(t(900));
+  };
+  await review();
+  await closeWhileChecking("world.steer", "send", "queues.position");
   expect(guidance).toHaveLength(0);
+  await review();
   await press(holder,"world.steer.send");
   await expect.poll(async () => (await ui(holder)).texts["world.steer.status"]).toContain("pending");
   expect(guidance).toHaveLength(1);
   await press(holder,"world.steer.close");
+  await press(holder,"world.seat-queue.handoff.0");
+  await press(holder,"world.handoff.position.0");
+  await closeWhileChecking("world.handoff", "handoff", "positions.list");
+  expect(requests).toHaveLength(0);
   await press(holder,"world.seat-queue.handoff.0");
   await press(holder,"world.handoff.position.0");
   await holder.screenshot({path:testInfo.outputPath("handoff.png")});

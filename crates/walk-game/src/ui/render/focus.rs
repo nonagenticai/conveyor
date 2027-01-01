@@ -37,6 +37,7 @@ fn opener_key(closed: &str) -> Option<&'static str> {
         "notices" => Some("controls.notices"),
         "building-map" => Some("hud.map"),
         "inbox" => Some("hud.inbox"),
+        "account" => Some("platform.account"),
         "palette" => Some("hud.palette"),
         "lift-panel" => Some("hud.prompt.F"),
         "directory" => Some("hud.directory"),

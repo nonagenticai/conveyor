@@ -30,6 +30,7 @@ impl Plugin for PlatformPlugin {
                 settle_selection,
                 history_sync,
                 panel::sync,
+                panel::account,
                 bridge::publish,
             )
                 .chain(),

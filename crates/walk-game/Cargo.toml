@@ -38,6 +38,8 @@ serde_json = { workspace = true }
 # features bevy did not enable; bevy's own `std`/`bevy_reflect` features set the real set.
 bevy_ecs = { version = "=0.20.1", default-features = false }
 bevy_math = { version = "=0.20.1", default-features = false, features = ["std"] }
+# `Shared`, for a write two callers await (`model/single_flight.rs`); already in the lock.
+futures-util = { workspace = true }
 
 # The renderer is wasm-only (ECS §2): the native simulation build never links it, and the
 # native half of this crate is `model`. Exact pin; the feature set was resolved against the

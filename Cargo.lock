@@ -9857,6 +9857,7 @@ dependencies = [
  "bevy_reflect",
  "bevy_time",
  "console_error_panic_hook",
+ "futures-util",
  "js-sys",
  "serde",
  "serde_json",

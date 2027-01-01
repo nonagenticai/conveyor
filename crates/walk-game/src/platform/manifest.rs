@@ -14,6 +14,8 @@ pub struct ManifestEntry {
     pub idempotent: bool,
     /// `internal` or a public kind.
     pub kind: String,
+    /// `read`, `write`, `destructive`, …; empty when the manifest does not say.
+    pub effect: String,
 }
 
 /// Parses the `/api/actions` envelope (`{"actions": [...]}`). Unknown entries are skipped,
@@ -43,6 +45,11 @@ pub fn parse(json: &str) -> Vec<ManifestEntry> {
                     .and_then(serde_json::Value::as_str)
                     .unwrap_or("")
                     .to_string(),
+                effect: action
+                    .get("effect")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("")
+                    .to_string(),
             })
         })
         .collect()
@@ -56,6 +63,19 @@ pub fn needs_idempotency_key(entries: &[ManifestEntry], name: &str) -> bool {
         Some(entry) => !entry.idempotent,
         None => false,
     }
+}
+
+/// Whether `name` changes something. An idempotent action can still be a write
+/// (`messages.resolve`), so the declared effect decides; without one, a call that is not safe
+/// to repeat counts as a write.
+pub fn is_write(entries: &[ManifestEntry], name: &str) -> bool {
+    entries
+        .iter()
+        .find(|entry| entry.name == name)
+        .is_some_and(|entry| match entry.effect.as_str() {
+            "" => !entry.idempotent,
+            effect => effect != "read",
+        })
 }
 
 #[cfg(test)]
@@ -97,5 +117,23 @@ mod tests {
         // Absent from the manifest: never granted, so no key — the call is not made.
         assert!(!needs_idempotency_key(&entries, "decisions.archive"));
         assert!(!needs_idempotency_key(&[], "decisions.create"));
+    }
+
+    #[test]
+    fn the_declared_effect_tells_a_write_from_a_read() {
+        let entries = parse(
+            r#"{"actions": [
+                {"name": "messages.list", "idempotent": true, "effect": "read"},
+                {"name": "messages.resolve", "idempotent": true, "effect": "write"},
+                {"name": "research.screen_score", "idempotent": false, "effect": "read"}
+            ]}"#,
+        );
+        assert!(!is_write(&entries, "messages.list"));
+        assert!(is_write(&entries, "messages.resolve"));
+        assert!(!is_write(&entries, "research.screen_score"));
+        let silent = parse(SAMPLE);
+        assert!(is_write(&silent, "decisions.create"));
+        assert!(!is_write(&silent, "decisions.list"));
+        assert!(!is_write(&silent, "decisions.archive"));
     }
 }

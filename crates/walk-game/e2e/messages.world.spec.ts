@@ -249,7 +249,13 @@ async function messagesFixture(
   );
   await page.route("**/api/actions", (route) =>
     route.fulfill({
-      json: { actions: manifest.map((name) => ({ name, idempotent: true })) },
+      json: {
+        actions: manifest.map((name) => ({
+          name,
+          idempotent: true,
+          effect: name === "messages.list" ? "read" : "write",
+        })),
+      },
     }),
   );
   await page.route("**/api/actions/*/invocations", async (route) => {
@@ -461,4 +467,52 @@ test("a player posts a note, opens a card thread and resolves a thread through m
   await expect
     .poll(async () => (await snapshot(page)).texts["messages.closed"] ?? "")
     .toContain("resolved");
+});
+
+test("a second click while a note is being posted sends nothing and the note lands once", async ({
+  page,
+}) => {
+  test.setTimeout(t(150_000));
+  await messagesFixture(page);
+  let sent = 0;
+  let release = (): void => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/actions/messages.post/invocations", async (route) => {
+    sent += 1;
+    await held;
+    await route.fallback();
+  });
+  await openGame(page);
+  await shellSignedIn(page);
+  await clickNode(page, "hud.messages");
+  await waitNode(page, "messages.thread.open.0");
+  await clickNode(page, "messages.thread.open.0");
+  await waitNode(page, "messages.compose.body");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["messages.note.0"] ?? "")
+    .toContain("Can we split the review?");
+
+  await typeVisible(page, "messages.compose.body", "Ready for review");
+  await clickVisible(page, "messages.post.ask");
+  await expect.poll(() => sent).toBe(1);
+  await clickVisible(page, "messages.post.ask");
+  const clicked = (await snapshot(page)).frame;
+  await page.waitForFunction((frame) => window.__walkGame.ui().frame > frame + 5, clicked);
+  expect(sent).toBe(1);
+  expect((await snapshot(page)).texts["messages.outcome"]).toBeUndefined();
+
+  release();
+  await expect.poll(async () => (await snapshot(page)).texts["messages.outcome"]).toBe("Note posted.");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["messages.note.1"] ?? "")
+    .toContain("Ready for review");
+  expect((await snapshot(page)).texts["messages.note.2"]).toBeUndefined();
+  expect(sent).toBe(1);
+
+  // Once answered, the same note is a new request.
+  await typeVisible(page, "messages.compose.body", "Ready for review");
+  await clickVisible(page, "messages.post.ask");
+  await expect.poll(() => sent).toBe(2);
 });

@@ -46,6 +46,9 @@ thread_local! {
     /// The thread of the colleague whose card is open: the seat, the last `messages.list`
     /// answer and the outcome line.
     static THREAD: RefCell<Option<ThreadState>> = const { RefCell::new(None) };
+    /// The session the colleague modal was opened in, `None` for a guest's. Kept apart from
+    /// [`THREAD`], which stays empty when the room has no readable seat.
+    static THREAD_SESSION: RefCell<Option<(String, String)>> = const { RefCell::new(None) };
 }
 
 #[derive(Default)]
@@ -128,15 +131,19 @@ pub(super) fn position_label(id: &str) -> Option<String> {
     position_for(id).map(|p| p.title)
 }
 
-pub(super) fn position_room(id: &str) -> Option<String> {
+/// The room a position's desk is in, or `None` when the building has no such room.
+pub(super) fn position_room(id: &str, building: &BuildingData) -> Option<String> {
     let seat = position_for(id)?;
+    let exists = |room: &str| building.0.rooms.iter().any(|r| r.id == room);
     if let Some(alias) = seat
         .station()
-        .filter(|room| station_seat(room).is_ok_and(|p| p.id == id))
+        .filter(|room| exists(room) && station_seat(room).is_ok_and(|p| p.id == id))
     {
         return Some(alias.to_owned());
     }
-    (seat.status == "active").then(|| format!("position:{id}"))
+    (seat.status == "active")
+        .then(|| format!("position:{id}"))
+        .filter(|room| exists(room))
 }
 
 fn position_for(id: &str) -> Option<Position> {
@@ -746,7 +753,8 @@ pub(super) fn interact(
 ) {
     sync_thread(
         thread.time.delta_secs(),
-        &thread.stack,
+        &mut thread.commands,
+        &mut thread.stack,
         &mut thread.forms,
         &mut thread.lines,
     );
@@ -1163,6 +1171,7 @@ pub(super) fn open_thread(
     if stack.is_open(COLLEAGUE_MODAL) {
         return;
     }
+    THREAD_SESSION.with(|opened| *opened.borrow_mut() = runtime::session_key());
     // No thread without a seat: the modal says what the record does — a join is never
     // invented, and a read still in flight is not claimed as an absent seat.
     let seat = match station_seat(room) {
@@ -1325,7 +1334,8 @@ pub(super) fn close_thread() {
 /// block, because the modal holds the keyboard while the player types.
 pub(super) fn sync_thread(
     dt: f32,
-    stack: &ModalStack,
+    commands: &mut Commands,
+    stack: &mut ResMut<ModalStack>,
     forms: &mut Forms,
     thread_lines: &mut Query<(&mut Text, Option<&PostedLine>), With<ThreadLine>>,
 ) {
@@ -1337,17 +1347,10 @@ pub(super) fn sync_thread(
         forms.0.remove(ASK_FORM);
         return;
     }
-    if THREAD.with(|thread| {
-        thread
-            .borrow()
-            .as_ref()
-            .is_some_and(|state| Some(&state.session) != runtime::session_key().as_ref())
-    }) {
+    if THREAD_SESSION.with(|opened| *opened.borrow() != runtime::session_key()) {
+        modal::close_modal(commands, stack, COLLEAGUE_MODAL);
         close_thread();
         forms.0.remove(ASK_FORM);
-        for (mut text, _) in thread_lines.iter_mut() {
-            text.0 = "Session changed. Reopen this seat.".into();
-        }
         return;
     }
     refresh_thread(dt);

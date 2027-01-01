@@ -46,7 +46,14 @@ pub(super) fn can_request(room: &str) -> bool {
 }
 
 type Session = (String, String);
-type Reply = Arc<Mutex<Option<Result<Response, String>>>>;
+type Reply = Arc<Mutex<Progress>>;
+#[derive(Default)]
+enum Progress {
+    #[default]
+    Checking,
+    Sending,
+    Done(Result<Response, String>),
+}
 enum Response {
     Recipients(Vec<Position>),
     Page(Vec<Request>, Option<String>),
@@ -193,14 +200,14 @@ impl Panel {
         let reply: Reply = default();
         self.pending = Some(reply.clone());
         self.notice = if name == SEND || name == ANSWER {
-            "Sending…"
+            "Checking your position…"
         } else {
             "Loading… "
         }
         .into();
         spawn_local(async move {
-            let result = perform(&session, &room, &id, name, body, recipient).await;
-            *reply.lock().unwrap() = Some(result);
+            let result = perform(&session, &room, &id, name, body, recipient, &reply).await;
+            *reply.lock().unwrap() = Progress::Done(result);
         });
     }
 }
@@ -219,9 +226,12 @@ async fn perform(
     name: &str,
     body: Value,
     recipient: Option<Position>,
+    reply: &Reply,
 ) -> Result<Response, String> {
+    // The panel holds the only other handle, so closing the dialog before a write cancels it.
     let valid = || {
-        runtime::session_key().as_ref() == Some(session)
+        Arc::strong_count(reply) > 1
+            && runtime::session_key().as_ref() == Some(session)
             && runtime::granted(name)
             && station_seat(room).is_ok_and(|p| p.id == id)
     };
@@ -257,6 +267,7 @@ async fn perform(
         {
             return Err("Recipient changed. Reopen this card to choose again.".into());
         }
+        *reply.lock().unwrap() = Progress::Sending;
     }
     let data = runtime::invoke_action(name, body.clone(), None, None)
         .await
@@ -466,6 +477,7 @@ pub(super) fn sync(
     mut panels: Query<(Entity, &mut Panel)>,
     seat: Res<crate::model::seating::PlayerSeat>,
     offer: Res<crate::building::scene::SeatOffer>,
+    building: Res<super::BuildingData>,
 ) {
     let t = &theme.tokens;
     for (body, mut p) in &mut panels {
@@ -473,7 +485,19 @@ pub(super) fn sync(
             modal::close_modal(&mut commands, &mut stack, KEY);
             continue;
         }
-        let result = p.pending.as_ref().and_then(|r| r.lock().unwrap().take());
+        let progress = p
+            .pending
+            .as_ref()
+            .map(|r| std::mem::take(&mut *r.lock().unwrap()));
+        let result = match progress {
+            Some(Progress::Done(result)) => Some(result),
+            Some(Progress::Sending) => {
+                p.notice = "Sending. Closing this window will not stop it.".into();
+                p.dirty = true;
+                None
+            }
+            _ => None,
+        };
         if let Some(result) = result {
             p.pending = None;
             p.notice.clear();
@@ -772,7 +796,7 @@ pub(super) fn sync(
                 commands
                     .entity(detail)
                     .insert(UiKey::new(format!("{KEY}.row.{i}")));
-                review::actions(&mut commands, body, t, i, r, other);
+                review::actions(&mut commands, body, t, i, r, other, &building);
                 if p.incoming && holds(&p.seat) && runtime::granted(ANSWER) && r.verdict.is_none() {
                     for (verdict, text) in [
                         ("accepted", "Accept request"),

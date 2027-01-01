@@ -131,18 +131,39 @@ fn a_position_has_one_desk_the_authored_room_only_it_names_or_its_own() {
         seat("lost", "no-such-room"),
         {"id":"plain","title":"plain","status":"active"},
         {"id":"open","title":"open","status":"open"},
+        seat("shared", "op2"),
+        {"id":"rival","title":"rival","status":"open","meta":{"station":"op2"}},
     ]);
     let mut staff = Staffing::from_reads(&Reads {
         positions: Some(positions.clone()),
         ..Default::default()
     });
-    staff.settle_desks(&crate::model::building::Building::load());
+    let building = crate::model::building::Building::load();
+    assert!(building.rooms.iter().any(|room| room.id == "op2"));
+    for unread in [None, Some(&json!("unreadable"))] {
+        let mut staff = staff.clone();
+        staff.settle_desks(unread, &building);
+        for position in staff.positions.iter().filter(|p| p.status == "active") {
+            assert_eq!(position.station, format!("position:{}", position.id));
+        }
+    }
+    staff.settle_desks(Some(&positions), &building);
     let desk = |id: &str| staff.position(id).unwrap().station.as_str();
     assert_eq!(desk("alone"), "op9");
-    for id in ["twin-a", "twin-b", "lost", "plain"] {
+    for id in ["twin-a", "twin-b", "lost", "plain", "shared"] {
         assert_eq!(desk(id), format!("position:{id}"));
     }
     assert_eq!(desk("open"), "");
+    assert_eq!(desk("rival"), "");
+    let seats = crate::model::inbox::station_map(&positions).unwrap();
+    for position in staff.positions.iter().filter(|p| p.status == "active") {
+        assert_eq!(seats[&position.station].id, position.id);
+    }
+    for room in &building.rooms {
+        if let Some(seat) = seats.get(&room.id).filter(|seat| seat.status == "active") {
+            assert_eq!(desk(&seat.id), room.id);
+        }
+    }
     let reads = crate::model::population::RecordReads {
         positions: Some(positions),
         ..Default::default()
@@ -159,6 +180,7 @@ fn a_position_has_one_desk_the_authored_room_only_it_names_or_its_own() {
         [
             "position:lost",
             "position:plain",
+            "position:shared",
             "position:twin-a",
             "position:twin-b"
         ]

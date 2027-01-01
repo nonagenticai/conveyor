@@ -177,7 +177,7 @@ fn start(session: Session, generation: u64) {
         let authored = crate::model::building::Building::load();
         let publish = |mut staffing: Staffing| {
             staffing.resolve_scopes(&tree);
-            staffing.settle_desks(&authored);
+            staffing.settle_desks(reads.positions.as_ref(), &authored);
             let mut rooms = tenant_floor::rooms(reconcile(&reads), &tree, &staffing);
             crate::world::install_positions(reads.positions.as_ref(), false);
             with(|n| {
@@ -345,9 +345,11 @@ pub(crate) fn sync(
                 apply(&n.rooms, &mut building, &mut stale, &mut seat, &offer);
             }
             let settled = n.session.is_some() && !n.fetching && !n.requested;
-            if let Some(id) = selection.room.clone() {
-                selection.room =
-                    keep_selection(&building.0.rooms, &id, settled, ended).then_some(id);
+            // Write only to drop it: any write marks the selection changed and redraws the sheet.
+            if let Some(id) = selection.room.as_deref()
+                && !keep_selection(&building.0.rooms, id, settled, ended)
+            {
+                selection.room = None;
             }
             n.dirty = false;
         }

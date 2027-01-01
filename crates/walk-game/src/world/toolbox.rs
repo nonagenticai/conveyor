@@ -19,6 +19,7 @@ use crate::ui::tokens::Tokens;
 use std::collections::BTreeMap;
 
 pub(super) const KEY: &str = "world.toolbox";
+const PEERS: &str = "world.peers.list";
 
 /// Each modal owns its result slot. Late replies can't repaint another station.
 #[derive(Default)]
@@ -140,20 +141,27 @@ impl ToolkitRead {
     }
 }
 
+/// The open panel, with the session it was opened in (`None` for a guest).
 #[derive(Component)]
-pub(super) struct ToolboxPanel;
+pub(super) struct ToolboxPanel(Option<(String, String)>);
 
 pub(super) fn sync(
     mut commands: Commands,
     theme: Res<Theme>,
     mut lines: Query<(Entity, &ToolkitRead, &mut Text)>,
-    stack: Res<ModalStack>,
-    mut panels: Query<&mut Visibility, With<ToolboxPanel>>,
+    mut stack: ResMut<ModalStack>,
+    mut panels: Query<(&ToolboxPanel, &mut Visibility)>,
     mut sheets: Query<&mut Visibility, (With<super::sheet::SheetRoot>, Without<ToolboxPanel>)>,
 ) {
+    let session = runtime::session_key();
+    if panels.iter().any(|(panel, _)| panel.0 != session) {
+        modal::close_modal(&mut commands, &mut stack, PEERS);
+        modal::close_modal(&mut commands, &mut stack, KEY);
+        return;
+    }
     // Keep the underlying workstation and its scroll position, but let the
     // player read only the top panel while looking through tools or evidence.
-    for mut visibility in &mut panels {
+    for (_, mut visibility) in &mut panels {
         visibility.set_if_neq(if stack.top() == Some(KEY) {
             Visibility::Inherited
         } else {
@@ -169,15 +177,13 @@ pub(super) fn sync(
     }
 
     for (entity, read, mut text) in &mut lines {
-        if read.session != runtime::session_key()
-            || read.job.as_ref().is_some_and(|job| {
-                !runtime::granted("tool_bindings.list")
-                    || !station_seat(&read.room).is_ok_and(|s| s.binding_id.as_ref() == Some(job))
-            })
-        {
+        if read.job.as_ref().is_some_and(|job| {
+            !runtime::granted("tool_bindings.list")
+                || !station_seat(&read.room).is_ok_and(|s| s.binding_id.as_ref() == Some(job))
+        }) {
             commands.entity(read.chart).despawn_children();
             commands.entity(entity).remove::<ToolkitRead>();
-            text.0 = "Session, seat or grants changed. Reopen this station.".into();
+            text.0 = "Seat or grants changed. Reopen this station.".into();
         } else if let Some(report) = read.result.lock().unwrap().take() {
             report.draw(&mut commands, read.chart, &theme.tokens);
             text.0 = report.line;
@@ -211,7 +217,7 @@ pub(super) fn open(
     commands
         .entity(dialog)
         .insert((
-            ToolboxPanel,
+            ToolboxPanel(runtime::session_key()),
             BackgroundColor(Color::srgb(panel.r, panel.g, panel.b)),
             bevy::ui_widgets::ScrollArea,
         ))
@@ -373,7 +379,6 @@ fn open_peers(
     room: &str,
     walking: bool,
 ) {
-    const PEERS: &str = "world.peers.list";
     let t = &theme.tokens;
     let dialog = modal::open_modal(
         commands,

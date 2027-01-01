@@ -43,6 +43,7 @@ pub mod seat_collab;
 pub mod seat_queue;
 pub mod seating;
 pub mod simulation;
+pub mod single_flight;
 pub mod sky;
 pub mod skycube;
 #[cfg(any(test, target_arch = "wasm32"))]

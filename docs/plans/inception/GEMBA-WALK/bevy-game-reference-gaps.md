@@ -8,7 +8,7 @@ Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI chan
 
 **Coverage and limits.** The catalog has a sample for every configured read. Eight destinations without reads show example briefs and Search matches local data. The demo supports a limited set of simulated actions. Detail routes resolve the requested ID and label a missing record. The simulated sign-in outcome carries through the BPMN, UML and ArchiMate views. The diagrams themselves are fixed illustrations. Keep sample and authenticated state separate when extending these paths.
 
-**Checks.** 584 native tests passed. The final optimized Wasm is 9,847,602 bytes with gzip. The full local Chrome suite ran 366 tests on that build and 365 passed. The remaining one clicked a zone filter before its panel had opened. With the click helper corrected it passed six of six repeats, and its whole file passed. See the handoff for what is still untested.
+**Checks.** 589 native tests passed (516 library, 73 integration), with formatting, native lint and Wasm lint clean. The final optimized Wasm is 9,863,636 bytes with gzip. The full local Chrome suite on the first final build ran 389 tests: 387 passed. Of the two failures, one came from a guard on Create decision that has been reverted; the other was a race in a spec helper that now waits for the write form too. On the rebuilt Wasm the 42 tests in the five affected files passed, and the created-record, phone account and expiry specs are among them. A guest capture held 60 frames per second on Operations 1 and B3 with no browser errors and no `/api/` requests, desktop and phone.
 
 ## Film controls, window lighting and guided walks · 2026-12-31
 

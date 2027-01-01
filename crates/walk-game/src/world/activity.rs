@@ -35,7 +35,9 @@ const FORM: &str = "world.activity.call";
 type Reply = Arc<Mutex<Option<Result<Value, String>>>>;
 
 #[derive(Component)]
-pub(super) struct ActivityPanel;
+pub(super) struct ActivityPanel {
+    session: (String, String),
+}
 
 #[derive(Component)]
 pub(super) struct History {
@@ -217,7 +219,9 @@ pub(super) fn open(
     commands
         .entity(dialog)
         .insert((
-            ActivityPanel,
+            ActivityPanel {
+                session: history.session.clone(),
+            },
             BackgroundColor(Color::srgb(panel.r, panel.g, panel.b)),
             bevy::ui_widgets::ScrollArea,
         ))
@@ -508,13 +512,22 @@ fn prepare(
 pub(super) fn sync(
     mut commands: Commands,
     theme: Res<Theme>,
-    stack: Res<ModalStack>,
-    mut panels: Query<&mut Visibility, With<ActivityPanel>>,
+    mut stack: ResMut<ModalStack>,
+    mut panels: Query<(&ActivityPanel, &mut Visibility)>,
     mut history: Query<(Entity, &mut History)>,
     mut forms: ResMut<Forms>,
 ) {
-    for mut panel in &mut panels {
-        panel.set_if_neq(if stack.top() == Some(KEY) {
+    let session = runtime::session_key();
+    if panels
+        .iter()
+        .any(|(panel, _)| Some(&panel.session) != session.as_ref())
+    {
+        modal::close_modal(&mut commands, &mut stack, KEY);
+        forms.0.remove(FORM);
+        return;
+    }
+    for (_, mut visibility) in &mut panels {
+        visibility.set_if_neq(if stack.top() == Some(KEY) {
             Visibility::Inherited
         } else {
             Visibility::Hidden
@@ -539,7 +552,7 @@ pub(super) fn sync(
             &mut commands,
             body,
             t,
-            "Session, seat or permissions changed. Reopen this station.",
+            "Seat or permissions changed. Reopen this station.",
         );
         forms.0.remove(FORM);
         return;

@@ -15,10 +15,11 @@ type Game = {
     frame: number;
     prompt: string;
     selected: string | null;
+    speakingRoom: string | null;
     verticalFov: number;
     yaw: number;
   };
-  ui(): { nodes: Record<string, Rect>; texts: Record<string, string> };
+  ui(): { nodes: Record<string, Rect>; texts: Record<string, string>; focus: string | null };
   collision(): Rect[];
 };
 
@@ -110,7 +111,7 @@ async function expectClearHud(page: Page) {
   expect(mission[0] + mission[2]).toBeLessThanOrEqual(width);
   expect(mission[1] + mission[3]).toBeLessThanOrEqual(height);
   for (const [key, rect] of Object.entries(nodes)) {
-    if (!/^(hud|platform)\./.test(key) || key.startsWith("hud.mission")) continue;
+    if (!/^(hud|platform|world\.seat)\./.test(key) || key.startsWith("hud.mission")) continue;
     if (rect[2] <= 0 || rect[3] <= 0) continue;
     expect(apart(mission, rect), `hud.mission overlaps ${key}`).toBe(true);
   }
@@ -203,6 +204,91 @@ test.describe("guest phone", () => {
     await step(page).toBe("dismissed");
     await press(page, "hud.mission.resume", true);
     await step(page).toBe("reach");
+    expect(calls).toEqual([]);
+  });
+});
+
+test.describe("small guest phone", () => {
+  const SMALL = { width: 360, height: 640 };
+  test.use({ hasTouch: true, viewport: SMALL });
+
+  test("the objective gives way to a conversation and returns with the next step", async ({ page }, info) => {
+    test.setTimeout(t(120_000));
+    const calls = await boot(page);
+    const settled = () => expect(async () => {
+      expect(await visible(page, "hud.mission")).toBeDefined();
+      await expectClearHud(page);
+    }).toPass({ timeout: t(10_000) });
+    await step(page).toBe("reach");
+    await settled();
+    await page.screenshot({ path: info.outputPath("mission-small-phone.png") });
+
+    // The sample and the directory scroll at this height. Use them on a taller screen.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await press(page, "hud.demo");
+    await press(page, "showcase.bdd.run");
+    await step(page, 15_000).toBe("visit");
+    await press(page, "showcase.close");
+    await expect.poll(() => visible(page, "showcase")).toBeUndefined();
+    await visit(page, "O1", "op4");
+    await page.setViewportSize(SMALL);
+    await settled();
+
+    // Arriving opens the conversation while the keyboard is on Hide.
+    const focus = async () => (await read(page, "ui")).focus;
+    for (let i = 0; i < 20 && (await focus()) !== "hud.mission.dismiss"; i++) {
+      await page.keyboard.press("Tab");
+      await page.waitForTimeout(t(80));
+    }
+    expect(await focus()).toBe("hud.mission.dismiss");
+    await expect
+      .poll(async () => (await read(page, "state")).speakingRoom, { timeout: t(50_000) })
+      .toBe("op4");
+    await expect.poll(() => visible(page, "hud.mission")).toBeUndefined();
+    expect(await visible(page, "hud.mission.dismiss")).toBeUndefined();
+    await expect.poll(focus).not.toBe("hud.mission.dismiss");
+    // The mission still moves on behind the conversation.
+    await step(page).toBe("street");
+    await page.screenshot({ path: info.outputPath("mission-conversation.png") });
+
+    await press(page, "hud.prompt.Esc", true);
+    await expect.poll(async () => (await read(page, "state")).speakingRoom).toBeNull();
+    await settled();
+    await text(page, "hud.mission.objective").toContain("B3");
+    expect(calls).toEqual([]);
+  });
+});
+
+test.describe("smallest guest phone", () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 568 } });
+
+  test("no HUD, account or seat control covers another", async ({ page }, info) => {
+    const calls = await boot(page);
+    const within = (a: Rect, b: Rect) =>
+      a[0] >= b[0] - 1 && a[1] >= b[1] - 1 &&
+      a[0] + a[2] <= b[0] + b[2] + 1 && a[1] + a[3] <= b[1] + b[3] + 1;
+    await expect(async () => {
+      for (const key of ["platform.signin", "hud.demo", "hud.settings", "hud.map", "hud.touch.use"]) {
+        expect(await visible(page, key), key).toBeDefined();
+      }
+      // The marks inside the minimap may cross each other.
+      const shown = Object.entries((await read(page, "ui")).nodes).filter(
+        ([key, rect]) =>
+          /^(hud|platform|world\.seat)\./.test(key) && !key.startsWith("hud.minimap.") &&
+          rect[2] > 0 && rect[3] > 0,
+      );
+      const covered = shown.flatMap(([key, a], i) =>
+        shown.slice(i + 1)
+          // A control sits inside its own panel. The pads are round, so their corners may meet.
+          .filter(([other, b]) => !apart(a, b) && !within(a, b) && !within(b, a) &&
+            !(key.startsWith("hud.touch.") && other.startsWith("hud.touch.")))
+          .map(([other]) => `${key} and ${other}`),
+      );
+      expect(covered).toEqual([]);
+    }).toPass({ timeout: t(10_000) });
+    await page.screenshot({ path: info.outputPath("smallest-phone.png") });
+    // There is no room for the objective at this height.
+    expect(await visible(page, "hud.mission")).toBeUndefined();
     expect(calls).toEqual([]);
   });
 });

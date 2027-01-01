@@ -3,7 +3,10 @@
 mod badge;
 
 use crate::building::materials::image;
-use crate::model::{mission::Mission, navigation::ClickWalk, traversal::floor_base};
+use crate::model::{
+    mission::Mission, navigation::ClickWalk, seating::PlayerSeat, traversal::floor_base,
+};
+use crate::shell::hud::mission::shows;
 use bevy::{light::NotShadowCaster, prelude::*};
 
 use super::{ActiveFloor, Avatar};
@@ -113,6 +116,10 @@ pub(super) fn place(
     active: Res<ActiveFloor>,
     walk: Res<ClickWalk>,
     mission: Res<Mission>,
+    seat: Res<PlayerSeat>,
+    prompt: Res<super::WorldPrompt>,
+    windows: Query<&Window>,
+    scale: Res<UiScale>,
     time: Res<Time>,
     clean: Res<super::CleanView>,
     player: Query<&Transform, With<Avatar>>,
@@ -125,7 +132,13 @@ pub(super) fn place(
     // The player's own route wins. Otherwise show the way to the objective,
     // which never steers the walker.
     let (walk, to_lift) = match mission.trail() {
-        Some(guide) if walk.target(active.level).is_none() && !walk.guiding() => guide,
+        Some(guide)
+            if walk.target(active.level).is_none()
+                && !walk.guiding()
+                && shows(&seat, &prompt, &windows, &scale) =>
+        {
+            guide
+        }
         _ => (&*walk, walk.guiding()),
     };
     let target = walk.target(active.level).filter(|_| !clean.active);

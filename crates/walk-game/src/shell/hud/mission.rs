@@ -1,5 +1,6 @@
 //! The guest's objective card and its completion banner. Both live inside the
 //! HUD layout, so clean view, a floor change and sign-in clear them with it.
+use bevy::input_focus::InputFocus;
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 
@@ -12,6 +13,7 @@ use crate::ui::render::focus::UiKey;
 use crate::ui::render::style;
 use crate::ui::render::widgets::button::{self, ButtonKind, ButtonSpec};
 use crate::ui::tokens::Tokens;
+use crate::world::WorldPrompt;
 
 /// The card's place under the location card, or at the foot of the phone header.
 #[derive(Component)]
@@ -25,9 +27,32 @@ pub(crate) struct MissionBanner;
 #[derive(Component)]
 pub(crate) struct MissionDistance;
 
-/// Below these heights the card would reach the map, the seat controls or the
-/// touch pads. In logical pixels, for the wide and the phone layout.
-const MIN_HEIGHT: [f32; 2] = [560., 660.];
+/// Below these heights the card would reach the map, the seat controls, a prompt or
+/// the touch pads. In logical pixels, for the wide, the phone and the narrowest layout.
+/// At 360 wide the card ends at 261. From the foot, the tallest seat offer takes 281 and a
+/// prompt above it 82: 624. Under `WRAPS` the floor title and the status row take two lines
+/// each: at 320 wide the card ends at 330, below it 298 and a plain prompt's 60 make 688.
+const MIN_HEIGHT: [f32; 3] = [560., 630., 700.];
+const WRAPS: f32 = 323.;
+
+/// Whether the card shows. The floor trail follows it: arrows with no objective
+/// on screen could be neither understood nor dismissed.
+pub(crate) fn shows(
+    seat: &PlayerSeat,
+    prompt: &WorldPrompt,
+    windows: &Query<&Window>,
+    scale: &UiScale,
+) -> bool {
+    let narrow = style::compact_viewport(windows, scale);
+    // The seated controls use the full height of the left edge. On a phone a
+    // conversation needs the room between the header and the map.
+    seat.walks()
+        && !(narrow && prompt.speaking.is_some())
+        && windows.single().is_ok_and(|window| {
+            let size = window.size() / scale.0;
+            size.y >= MIN_HEIGHT[usize::from(narrow) + usize::from(size.x < WRAPS)]
+        })
+}
 
 pub(super) fn slot(commands: &mut Commands, parent: Entity, narrow: bool) {
     let slot = commands
@@ -55,29 +80,38 @@ pub(crate) fn sync(
     theme: Res<Theme>,
     mission: Res<Mission>,
     seat: Res<PlayerSeat>,
+    prompt: Res<WorldPrompt>,
     windows: Query<&Window>,
     scale: Res<UiScale>,
-    mut slots: Query<(Entity, Ref<MissionSlot>, &mut Node)>,
+    mut focus: ResMut<InputFocus>,
+    parents: Query<&ChildOf>,
+    mut slots: Query<(Entity, Ref<MissionSlot>, &mut Node, &mut Visibility)>,
     layouts: Query<Entity, With<super::HudLayout>>,
     banners: Query<Entity, With<MissionBanner>>,
     mut lines: Query<&mut Text, With<MissionDistance>>,
     mut last: Local<Option<Card>>,
 ) {
-    let Ok((entity, slot, mut node)) = slots.single_mut() else {
+    let Ok((entity, slot, mut node, mut visibility)) = slots.single_mut() else {
         *last = None;
         return;
     };
-    // The seated controls use the full height of the left edge.
-    let height = windows
-        .single()
-        .map_or(0., |window| window.height() / scale.0);
-    let display = if seat.walks() && height >= MIN_HEIGHT[usize::from(slot.narrow)] {
-        Display::Flex
+    let shown = shows(&seat, &prompt, &windows, &scale);
+    // Tab skips hidden controls, but not ones that only lost their layout.
+    let (display, seen) = if shown {
+        (Display::Flex, Visibility::Inherited)
     } else {
-        Display::None
+        (Display::None, Visibility::Hidden)
     };
     if node.display != display {
         node.display = display;
+    }
+    visibility.set_if_neq(seen);
+    if !shown
+        && focus
+            .get()
+            .is_some_and(|held| parents.iter_ancestors(held).any(|above| above == entity))
+    {
+        focus.clear();
     }
     let card = mission.card();
     if *last == Some(card) && !slot.is_added() && !theme.is_changed() {

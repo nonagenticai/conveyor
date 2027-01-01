@@ -15,7 +15,10 @@ type Game = {
     status: string; tokenInMemory: boolean; manifestCount: number; error: string | null;
     tenant: { id: string } | null; decisions: { title: string }[]; selected: unknown;
   };
-  ui(): { nodes: Record<string, Rect>; texts: Record<string, string> };
+  ui(): {
+    nodes: Record<string, Rect>; texts: Record<string, string>; values: Record<string, string>;
+    modal: string | null; focus: string | null; palette: { open: boolean; query: string };
+  };
   destinations(): { open: string | null; reads: { action: string; status: string }[] };
   inventory(): unknown;
 };
@@ -186,6 +189,39 @@ test("signing in replaces the guest samples and signing out leaves nothing of th
   expect(calls.length).toBe(sent);
 });
 
+test("the palette keeps its search within a session and forgets it at sign-out", async ({ page }) => {
+  test.setTimeout(t(120_000));
+  await install(page);
+  await page.goto("/");
+  await status(page, "signed-out");
+  await signIn(page);
+  await ready(page, ALPHA.tenant_id);
+  const search = async () => {
+    const { focus, palette, values } = await ui(page);
+    return { focus, open: palette.open, query: palette.query, field: values["palette.search"] };
+  };
+  const shows = (text: string) => expect.poll(search, { timeout: t(15_000) })
+    .toEqual({ focus: "palette.search", open: true, query: text, field: text });
+  const close = async () => {
+    await page.keyboard.press("Escape");
+    await expect.poll(async () => (await ui(page)).palette.open).toBe(false);
+  };
+
+  await press(page, "hud.palette");
+  await shows("");
+  await page.keyboard.type("lift");
+  await shows("lift");
+  await close();
+  await press(page, "hud.palette");
+  await shows("lift");
+  await close();
+
+  await press(page, "platform.signout");
+  await status(page, "signed-out");
+  await press(page, "hud.palette");
+  await shows("");
+});
+
 test("a workspace change drops the previous workspace's replies that are still in flight", async ({ page }) => {
   test.setTimeout(t(150_000));
   const held = gate();
@@ -290,3 +326,194 @@ test("an expired session says so instead of turning into the guest tour", async 
   expect(shown.nodes["dest.demo.label"]).toBeUndefined();
   expect(await everything(page)).not.toContain(SAMPLE);
 });
+
+const EXPIRED: Answer = { status: 401, json: { type: "unauthorized", status: 401, title: "Unauthorized", detail: "expired" } };
+/** The boot and a later sign-in get tokens; the renewal between them is refused. */
+const refusedRenewal = (call: number): Answer => call === 2
+  ? { status: 400, json: { error: "invalid_grant" } }
+  : { json: { access_token: `access-${call}`, refresh_token: `refresh-${call + 1}` } };
+
+for (const { name, read, open: path, question, modals } of [
+  { name: "the question to a colleague", read: "messages.list", open: ["world.sheet.ask"],
+    question: "world.colleague.ask.body", modals: ["world.colleague"] },
+  { name: "the tools and related colleagues", read: "tool_bindings.list", open: ["world.sheet.tools", "world.peers"],
+    question: null, modals: ["world.toolbox", "world.peers.list"] },
+  { name: "the job activity", read: "runs.list", open: ["world.sheet.tools", "world.activity.open"],
+    question: null, modals: ["world.toolbox", "world.activity"] },
+]) {
+  test(`an expired session closes ${name} and leaves the player at the desk`, async ({ page }) => {
+    test.setTimeout(t(120_000));
+    const held = gate();
+    await install(page, {
+      grants: ["decisions.list", "positions.list", "messages.list", "messages.post", "tool_bindings.list", "runs.list"],
+      token: refusedRenewal,
+      action: async action => {
+        if (action === read) { await held.wait(); return EXPIRED; }
+        if (action === "positions.list") {
+          return { json: { output: [{ id: "design", title: "Design", status: "active", binding_id: "design-job", meta: { station: "op9" } }] } };
+        }
+        return { json: { output: { items: [], messages: [], threads: [], next_cursor: null } } };
+      },
+    });
+    await page.goto("/#/floor/5/room/op9");
+    await status(page, "signed-out");
+    await signIn(page);
+    await ready(page, ALPHA.tenant_id);
+    // The desk names its job only once the seat record has arrived.
+    await expect.poll(async () => (await ui(page)).texts["world.sheet.job"]).toContain("Latest job");
+    for (const key of path) await press(page, key);
+    if (question) {
+      await press(page, question);
+      await page.keyboard.type("Is the Alpha merger on track?");
+    }
+    await expect.poll(held.arrived).toBeGreaterThan(0);
+    const shown = async () => {
+      const { nodes } = await ui(page);
+      return modals.filter(key => nodes[key] !== undefined);
+    };
+    await expect.poll(shown).toEqual(modals);
+
+    held.release();
+    await status(page, "signed-out");
+    expect((await platform(page)).error).toContain("expired");
+    await expect.poll(shown).toEqual([]);
+    await expect(page).toHaveURL(/#\/floor\/5\/room\/op9$/);
+  });
+}
+
+for (const { choice, returns } of [{ choice: ALPHA, returns: true }, { choice: BRAVO, returns: false }]) {
+  test(`signing in again to ${returns ? "the same workspace returns to its record" : "another workspace drops the record"}`, async ({ page }) => {
+    test.setTimeout(t(150_000));
+    const record = "/runs/44444444-4444-4444-8444-444444444444";
+    let expired = false;
+    const calls = await install(page, {
+      grants: [...GRANTS, "runs.get"],
+      token: refusedRenewal,
+      action: () => expired ? EXPIRED : undefined,
+    });
+    // The issuer signs the player straight in and sends them back with a code.
+    await page.route(url => url.pathname.endsWith("/openid-connect/auth"), route => {
+      const asked = new URL(route.request().url()).searchParams;
+      const back = `${asked.get("redirect_uri")}?code=code-1&state=${asked.get("state")}`;
+      return route.fulfill({ contentType: "text/html", body: `<script>location.replace(${JSON.stringify(back)})</script>` });
+    });
+    await page.goto("/");
+    await status(page, "signed-out");
+    await signIn(page);
+    await ready(page, ALPHA.tenant_id);
+    await open(page, record);
+    await expect.poll(() => reads(page)).toEqual([["runs.get", "ready"]]);
+
+    expired = true;
+    await press(page, "dest.refresh");
+    await status(page, "signed-out");
+    expired = false;
+    const before = calls.length;
+    await press(page, "dest.signin");
+    await status(page, "tenant-required");
+    await press(page, `dest.tenant.${choice.slug}`);
+    await ready(page, choice.tenant_id);
+
+    const asked = () => calls.slice(before).filter(call => call.path === "/api/actions/runs.get/invocations").length;
+    if (returns) {
+      await expect.poll(asked).toBeGreaterThan(0);
+      expect((await destinations(page)).open).toBe(record);
+    } else {
+      await expect.poll(async () => (await destinations(page)).open).toBeNull();
+      await lateFrames(page);
+      expect(asked()).toBe(0);
+      expect(page.url()).not.toContain(record);
+    }
+  });
+}
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
+  test.describe(`signed in on a ${viewport.width}x${viewport.height} phone`, () => {
+    test.use({ hasTouch: true, viewport });
+
+    test("the account folds away, opens whole and never hides a refusal", async ({ page }, info) => {
+      test.setTimeout(t(150_000));
+      await install(page, {
+        // The reads put every optional button in the header.
+        grants: [...GRANTS, "messages.list", "positions.list", "decisions.create"],
+        action: name => name === "decisions.create"
+          ? { status: 422, json: { type: "action-invalid-input", status: 422, title: "Unprocessable", detail: "refused" } }
+          : undefined,
+      });
+      const shows = async (key: string) => {
+        const rect = (await ui(page)).nodes[key];
+        return rect !== undefined && rect[2] > 0 && rect[3] > 0;
+      };
+      const modal = () => expect.poll(async () => (await ui(page)).modal, { timeout: t(10_000) });
+      const collapsed = () => expect(async () => {
+        for (const key of ["platform.name", "platform.account", "hud.location", "hud.inbox", "hud.settings", "hud.messages", "hud.role.open"]) {
+          expect(await shows(key), key).toBe(true);
+        }
+        expect(await shows("platform.signout")).toBe(false);
+        // The marks inside the minimap may cross each other.
+        const shown = Object.entries((await ui(page)).nodes).filter(([key, rect]) =>
+          /^(hud|platform)\./.test(key) && !key.startsWith("hud.minimap.") && rect[2] > 0 && rect[3] > 0);
+        const apart = (a: Rect, b: Rect) =>
+          a[0] + a[2] <= b[0] + 1 || b[0] + b[2] <= a[0] + 1 || a[1] + a[3] <= b[1] + 1 || b[1] + b[3] <= a[1] + 1;
+        const within = (a: Rect, b: Rect) =>
+          a[0] >= b[0] - 1 && a[1] >= b[1] - 1 && a[0] + a[2] <= b[0] + b[2] + 1 && a[1] + a[3] <= b[1] + b[3] + 1;
+        const covered = shown.flatMap(([key, a], i) => shown.slice(i + 1)
+          // A control may sit inside its own panel, never inside the other family's. The touch
+          // pads are round, so their corners may meet.
+          .filter(([other, b]) => {
+            const family = key.split(".")[0] === other.split(".")[0];
+            const pads = key.startsWith("hud.touch.") && other.startsWith("hud.touch.");
+            return !apart(a, b) && !(family && (within(a, b) || within(b, a))) && !pads;
+          })
+          .map(([other]) => `${key} and ${other}`));
+        expect(covered).toEqual([]);
+      }).toPass({ timeout: t(15_000) });
+
+      await page.goto("/");
+      await status(page, "signed-out");
+      await signIn(page);
+      await ready(page, ALPHA.tenant_id);
+      await collapsed();
+      expect((await ui(page)).texts["platform.name"]).toBe("Player One");
+      expect((await ui(page)).nodes["platform.account"][3]).toBeGreaterThanOrEqual(44);
+      await page.screenshot({ path: info.outputPath("account-collapsed.png") });
+
+      await press(page, "platform.account");
+      await modal().toBe("account");
+      for (const key of ["platform.signout", "platform.tenant.bravo", "platform.create", "account.close"]) {
+        await expect.poll(() => shows(key), { message: key }).toBe(true);
+        const [x, y, w, h] = (await ui(page)).nodes[key];
+        expect(h, key).toBeGreaterThanOrEqual(44);
+        expect(x, key).toBeGreaterThanOrEqual(0);
+        expect(y, key).toBeGreaterThanOrEqual(0);
+        expect(x + w, key).toBeLessThanOrEqual(viewport.width);
+        expect(y + h, key).toBeLessThanOrEqual(viewport.height);
+      }
+      await page.screenshot({ path: info.outputPath("account-open.png") });
+      await page.keyboard.press("Escape", { delay: 80 });
+      await modal().toBeNull();
+      await expect.poll(async () => (await ui(page)).focus).toBe("platform.account");
+      await press(page, "platform.account");
+      await press(page, "account.close");
+      await modal().toBeNull();
+      await collapsed();
+
+      // Another workspace folds the card again.
+      await press(page, "platform.account");
+      await press(page, "platform.tenant.bravo");
+      await ready(page, BRAVO.tenant_id);
+      await modal().toBeNull();
+      await collapsed();
+
+      // A refused write replaces the dialog with the whole card, which carries the reason.
+      await press(page, "platform.account");
+      await press(page, "platform.create");
+      await modal().toBeNull();
+      await expect.poll(() => shows("platform.signout")).toBe(true);
+      expect(await shows("platform.account")).toBe(false);
+      await page.screenshot({ path: info.outputPath("account-refused.png") });
+      await press(page, "platform.signout");
+      await status(page, "signed-out");
+    });
+  });
+}

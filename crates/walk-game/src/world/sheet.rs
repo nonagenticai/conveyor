@@ -33,6 +33,15 @@ use crate::ui::render::widgets::{form::Forms, modal::ModalStack};
 #[derive(Component)]
 pub(super) struct SheetRoot;
 
+/// The building facts the open sheet was drawn from.
+#[derive(PartialEq)]
+pub(super) struct Drawn {
+    room: Room,
+    /// The seat buttons walk here, and a refresh can move a tenant desk to another slot.
+    place: Option<Vec2>,
+    next: Option<String>,
+}
+
 fn spawn_sheet(
     commands: &mut Commands,
     building: &Building,
@@ -447,7 +456,8 @@ fn spawn_sheet(
         .observe(|_: On<Activate>, mut selection: ResMut<Selection>| selection.room = None);
 }
 
-/// Rebuilds the work sheet when the selection changes.
+/// Rebuilds the work sheet when the selection changes, or when a refresh changed what it shows.
+/// The new primary button takes focus, so a refresh waits for open modals to close.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn sync_sheet(
     mut commands: Commands,
@@ -460,30 +470,46 @@ pub(super) fn sync_sheet(
     mut last_layout: Local<Option<(bool, bool)>>,
     round: Res<crate::model::round::Round>,
     seat: Res<crate::model::seating::PlayerSeat>,
+    stack: Res<ModalStack>,
+    mut stale: Local<bool>,
+    mut drawn: Local<Option<Drawn>>,
 ) {
     let narrow = style::compact_viewport(&windows, &scale);
     let layout = (narrow, seat.walks());
-    if !selection.is_changed()
-        && !theme.is_changed()
-        && !round.is_changed()
-        && *last_layout == Some(layout)
-    {
+    let redraw = selection.is_changed()
+        || theme.is_changed()
+        || round.is_changed()
+        || *last_layout != Some(layout);
+    *stale |= building.is_changed();
+    if !redraw && (!*stale || stack.top().is_some()) {
         return;
     }
+    *stale = false;
     *last_layout = Some(layout);
+    let room = selection
+        .room
+        .as_deref()
+        .and_then(|id| building.0.rooms.iter().find(|room| room.id == id));
+    let next = room
+        .filter(|room| seat.walks() && round.last.as_ref() == Some(&room.id))
+        .and_then(|_| round.next(&building.0));
+    let shown = room.map(|room| Drawn {
+        room: room.clone(),
+        place: crate::building::plan_floor(&building.0, room.level).and_then(|plan| {
+            let station = plan.stations.iter().find(|s| s.room == room.id)?;
+            Some(Vec2::new(station.x, station.z))
+        }),
+        next: next.map(|room| room.agent.clone()),
+    });
+    if !redraw && *drawn == shown {
+        return;
+    }
+    *drawn = shown;
     for entity in &sheet {
         commands.entity(entity).despawn();
     }
-    let Some(id) = selection.room.as_deref() else {
+    let Some(room) = room else {
         return;
-    };
-    let Some(room) = building.0.rooms.iter().find(|room| room.id == id) else {
-        return;
-    };
-    let next = if seat.walks() && round.last.as_deref() == Some(id) {
-        round.next(&building.0)
-    } else {
-        None
     };
     spawn_sheet(
         &mut commands,

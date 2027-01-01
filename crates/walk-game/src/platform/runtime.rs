@@ -25,6 +25,7 @@ use super::session_flow::{
     self, EXPIRED_NOTICE, REFRESH_KEY, RefreshOutcome, TENANT_KEY, TenantState,
 };
 use super::{manifest, pkce, problem, route, session, sse, tenant};
+use crate::model::single_flight::{LatestWrite, Run};
 
 /// The PKCE verifier's sessionStorage key (cleared when the callback is consumed).
 const VERIFIER_KEY: &str = "conveyor.walk.pkce.verifier";
@@ -32,6 +33,8 @@ const VERIFIER_KEY: &str = "conveyor.walk.pkce.verifier";
 const STATE_KEY: &str = "conveyor.walk.pkce.state";
 /// The fragment a signed-out deep link restores after the callback.
 const RETURN_KEY: &str = "conveyor.walk.return";
+/// The workspace that fragment's record ids belong to, when a session ended on it.
+const RETURN_TENANT_KEY: &str = "conveyor.walk.return.tenant";
 /// The development principal the sign-in button uses (`POST /__dev/login`).
 const DEV_LOGIN: &str = "alice";
 
@@ -127,6 +130,8 @@ pub struct Runtime {
     pub selected: Option<Decision>,
     /// The current route (what the URL says).
     pub route: route::Route,
+    /// The workspace an ended session left the route in, for the next choice to compare.
+    route_tenant: Option<String>,
     /// Whether the page loaded with a floor, room or destination in its address bar.
     pub boot_deep_link: bool,
     /// The subscribed topic, if a stream is open.
@@ -251,6 +256,8 @@ thread_local! {
     static REFRESH: RefCell<RefreshFlight> = RefCell::new(RefreshFlight::default());
     /// Wakers of the callers awaiting the in-flight exchange.
     static REFRESH_WAKERS: RefCell<Vec<Waker>> = const { RefCell::new(Vec::new()) };
+    /// The latest write, joined by a second click that asks for it again before it answers.
+    static WRITES: RefCell<LatestWrite<Write, Answer>> = RefCell::new(LatestWrite::default());
     /// The live SSE callback. One stream at a time; replaced on re-subscribe.
     static SSE_CALLBACK: RefCell<Option<Closure<dyn FnMut(JsValue)>>> = const { RefCell::new(None) };
     /// The `popstate` callback, installed once at boot.
@@ -612,6 +619,43 @@ async fn invoke_with(
     }
 }
 
+/// What an invocation answers: its `output`, or the mapped refusal.
+type Answer = Result<Value, problem::Problem>;
+
+/// What makes two writes the same one. The epoch keeps a write the last session left hanging
+/// from answering for the next.
+#[derive(PartialEq)]
+struct Write {
+    epoch: u64,
+    session: Option<(String, String)>,
+    name: String,
+    input: Value,
+    if_match: Option<i64>,
+    approval_id: Option<String>,
+}
+
+impl Write {
+    fn new(name: &str, input: Value, if_match: Option<i64>, approval_id: Option<&str>) -> Self {
+        Self {
+            epoch: session_epoch(),
+            session: session_key(),
+            name: name.to_string(),
+            input,
+            if_match,
+            approval_id: approval_id.map(str::to_string),
+        }
+    }
+
+    fn running(&self) -> bool {
+        WRITES.with(|writes| writes.borrow().running(self).is_some())
+    }
+
+    /// Sends this write, or awaits the identical one already in flight and returns its answer.
+    fn join(self, send: impl Future<Output = Answer> + 'static) -> Run<Answer> {
+        WRITES.with(|writes| writes.borrow_mut().join(self, send))
+    }
+}
+
 /// Keep one key for retries of the same draft within an open notebook.
 #[derive(Clone)]
 pub(crate) struct DocumentDraft {
@@ -641,7 +685,8 @@ pub fn open_notice(path: &str) {
 
 /// The generic action call (P6, `platform/API.md`): any action the manifest grants. The
 /// idempotency rule is the manifest's own, `if_match` is the caller's held version, and
-/// `approval_id` is sent only when the caller holds one (a destructive action's gate).
+/// `approval_id` is sent only when the caller holds one (a destructive action's gate). A write
+/// repeated while it is in flight is sent once, and both callers get its answer.
 pub async fn invoke_action(
     name: &str,
     input: Value,
@@ -654,7 +699,23 @@ pub async fn invoke_action(
     } else {
         None
     };
-    invoke_with(name, input, if_match, key.as_deref(), approval_id).await
+    if !with(|rt| manifest::is_write(&rt.manifest, name)) {
+        return invoke_with(name, input, if_match, key.as_deref(), approval_id).await;
+    }
+    let write = Write::new(name, input.clone(), if_match, approval_id);
+    let (name, approval_id) = (name.to_string(), approval_id.map(str::to_string));
+    write
+        .join(async move {
+            invoke_with(
+                &name,
+                input,
+                if_match,
+                key.as_deref(),
+                approval_id.as_deref(),
+            )
+            .await
+        })
+        .await
 }
 
 /// `actions.describe {name}`: the action's input/output schema, effect and tenancy — the
@@ -950,6 +1011,9 @@ async fn complete_callback(callback: &Value) -> Result<(), String> {
     session_remove(STATE_KEY);
     session_remove(VERIFIER_KEY);
     session_remove(RETURN_KEY);
+    let return_tenant = session_get(RETURN_TENANT_KEY);
+    session_remove(RETURN_TENANT_KEY);
+    with(|rt| rt.route_tenant = Some(return_tenant).filter(|id| !id.is_empty()));
     if !error.is_empty() {
         return Err(format!("sign-in refused: {error}"));
     }
@@ -1323,6 +1387,10 @@ pub fn sign_in() {
         session_set(VERIFIER_KEY, &verifier);
         session_set(STATE_KEY, &state);
         session_set(RETURN_KEY, &string_call("currentHash"));
+        session_set(
+            RETURN_TENANT_KEY,
+            &with(|rt| rt.route_tenant.clone()).unwrap_or_default(),
+        );
         let origin = string_call("currentOrigin");
         let url = pkce::authorize_url(
             &issuer,
@@ -1343,6 +1411,8 @@ pub fn create_decision() {
     };
     spawn_local(async move {
         let name = "decisions.create";
+        // Every click is a decision of its own: the title differs, so the shared-write join in
+        // `invoke_action` does not merge two of them, and WALK.SESSION.1 relies on two racing.
         let needs_key = with(|rt| manifest::needs_idempotency_key(&rt.manifest, name));
         let key = if needs_key {
             random_string(16)
@@ -1414,7 +1484,9 @@ pub fn end_session(notice: Option<&str>) {
         rt.principal = None;
         rt.principal_id = None;
         rt.memberships.clear();
-        rt.tenant = None;
+        if let Some(tenant) = rt.tenant.take() {
+            rt.route_tenant = Some(tenant);
+        }
         rt.tenant_slug.clear();
         rt.manifest.clear();
         rt.decisions.clear();
@@ -1487,10 +1559,23 @@ pub fn sign_out() {
 /// `session_key()` — the guard that decides whether a tenant-scoped call may be sent at all —
 /// only names a session for a signed-in tenant. A failed load therefore ends in
 /// `Status::Error`, never in `SignedIn` with an empty manifest.
+///
+/// The same workspace chosen again after an expiry returns the player to where they were; a
+/// different one drops the record ids the route still names.
 pub fn choose_tenant(tenant_id: &str) {
     let Some(membership) = with(|rt| tenant::find(&rt.memberships, tenant_id).cloned()) else {
         return;
     };
+    let left = with(|rt| rt.tenant.clone().or_else(|| rt.route_tenant.take()));
+    if left.is_some_and(|left| left != membership.id) {
+        let current = route_now();
+        let route = current.clone().without_records();
+        if route != current {
+            // Pending, or the mirror would write the still selected station back.
+            write_route(route.clone());
+            mark_pending(route);
+        }
+    }
     session_set(TENANT_KEY, &membership.id);
     close_stream();
     with(|rt| {
@@ -1554,7 +1639,14 @@ pub fn edit_decision() {
         };
         let title = edit_title(&decision.title);
         let input = json!({ "id": decision.id, "title": title });
-        let result = invoke("decisions.update", input, Some(decision.version), None).await;
+        let (name, version) = ("decisions.update", Some(decision.version));
+        let write = Write::new(name, input.clone(), version, None);
+        if write.running() {
+            return;
+        }
+        let result = write
+            .join(async move { invoke(name, input, version, None).await })
+            .await;
         if session_key().as_ref() != Some(&session) {
             return;
         }

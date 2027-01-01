@@ -134,7 +134,9 @@ pub(crate) fn station_map(
             continue;
         }
         let generated = format!("position:{}", position.id);
-        let keys = [Some(generated.as_str()), position.station()];
+        // An alias repeating the generated key is the same claim, not a rival one.
+        let alias = position.station().filter(|room| *room != generated);
+        let keys = [Some(generated.as_str()), alias];
         for key in keys
             .into_iter()
             .flatten()
@@ -406,11 +408,13 @@ fn generated_position_desks_are_exact_and_ambiguous_aliases_fail_closed() {
         {"id":"b","title":"Lead","status":"active","meta":{"station":"op0"}},
         {"id":"c","title":"Lead","status":"active","meta":{"station":"position:a"}},
         {"id":"d","title":"Manager","status":"open"},
-        {"id":"e","title":"Former","status":"closed"}
+        {"id":"e","title":"Former","status":"closed"},
+        {"id":"f","title":"Lead","status":"active","meta":{"station":"position:f"}}
     ]))
     .unwrap();
-    assert_eq!(map.len(), 3);
+    assert_eq!(map.len(), 4);
     assert_eq!(map["position:a"].id, "a");
+    assert_eq!(map["position:f"].id, "f");
     assert!(!map.contains_key("op0"));
     assert!(!map["position:c"].matches_station("position:a"));
 }

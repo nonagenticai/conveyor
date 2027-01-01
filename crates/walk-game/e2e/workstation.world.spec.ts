@@ -48,6 +48,7 @@ type Game = {
   inventory: () => {
     code: string;
     people: { room: string; name: string; role: string; x: number; z: number }[];
+    stations: { room: string }[];
   };
   platform: () => {
     status: string;
@@ -59,6 +60,7 @@ type Game = {
     focus: string | null;
     nodes: Record<string, Rect>;
     texts: Record<string, string>;
+    values: Record<string, string>;
     directory: { open: boolean; floor: number; rooms: string[] };
     palette: { open: boolean; query: string; results: string[] };
   };
@@ -879,6 +881,53 @@ test("agent visit from search walks to the named colleague and opens related wor
   await clickNode(page, "world.workspace/design/requirements");
   await expect(page).toHaveURL(/#\/floor\/5\/dest\/design\/requirements$/);
   expect(calls).toEqual([]);
+});
+
+test("a population refresh leaves a question being typed over the station sheet alone (fixture)", async ({ page, baseURL }) => {
+  const field = "world.colleague.ask.body";
+  const tenant = { tenant_id: "ask-tenant", slug: "ask", name: "Ask", role: "member" };
+  const principal = { id: "walker", display_name: "Walker", subject: "dev:walker" };
+  const outputs: Record<string, unknown> = {
+    "positions.list": [{ id: "lily", title: "Design", status: "active", meta: { station: ROOM } }],
+    "messages.list": { messages: [], threads: [] },
+    "wbs.list": { items: [{ id: "w1", kind: "work_package", title: "Package one", status: "in_progress", card_id: "card-1" }] },
+  };
+  const grants = [...Object.keys(outputs), "messages.post"];
+  // The work packages land after the rest of the population, in a refresh of their own.
+  let waiting = false;
+  let release = () => {};
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await sealApi(page);
+  await page.context().addCookies([{ name: "conveyor_dev", value: "ask-fixture", url: baseURL! }]);
+  await page.route("**/config.json", route => route.fulfill({ json: { dev_auth: true } }));
+  await page.route("**/api/me", route => route.fulfill({ json: { principal, memberships: [tenant], active_tenant: tenant } }));
+  await page.route("**/api/actions", route => route.fulfill({ json: {
+    actions: grants.map(name => ({ name, idempotent: name !== "messages.post" })),
+  } }));
+  await page.route("**/api/projects*", route => route.fulfill({ json: {
+    items: [{ id: "p1", key: "P1", name: "Alpha", status: "active" }], next_cursor: null,
+  } }));
+  await page.route("**/api/actions/*/invocations", async route => {
+    const action = new URL(route.request().url()).pathname.split("/")[3];
+    if (action === "wbs.list") {
+      waiting = true;
+      await held;
+    }
+    await route.fulfill({ json: { output: outputs[action] ?? { items: [] } } });
+  });
+  await page.goto("/#/floor/5/room/op9");
+  await expect.poll(() => waiting, { timeout: t(30_000) }).toBe(true);
+  await expectRoomSheet(page);
+  await clickNode(page, "world.sheet.ask");
+  await clickNode(page, field);
+  await expectFocus(page, field);
+  await page.keyboard.type("Which model ");
+  release();
+  await expect.poll(async () => (await inspect(page, "inventory")).stations.map(station => station.room))
+    .toContain("work-package:card-1");
+  await page.keyboard.type("is current?");
+  await expect.poll(async () => (await inspect(page, "ui")).values[field]).toBe("Which model is current?");
+  await expectFocus(page, field);
 });
 
 test.describe("compact agent visit", () => {

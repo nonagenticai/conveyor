@@ -184,15 +184,22 @@ impl Staffing {
         &rest[..rest.partition_point(|p| p.scope_kind == kind && p.scope_id == id)]
     }
 
-    /// Settle which desk each active position has. One that alone names an authored room sits
-    /// there, as `inbox::station_map` reads it; every other position gets a desk of its own.
-    pub fn settle_desks(&mut self, building: &super::building::Building) {
-        let mut claims = std::collections::BTreeMap::<String, usize>::new();
-        for position in &self.positions {
-            *claims.entry(position.station.clone()).or_default() += 1;
-        }
+    /// Settle which desk each active position has. It sits in an authored room only when
+    /// `inbox::station_map` gives it that room, where an open position's claim counts too;
+    /// otherwise, or when `positions` is missing or unreadable, it gets a desk of its own.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub fn settle_desks(
+        &mut self,
+        positions: Option<&Value>,
+        building: &super::building::Building,
+    ) {
+        let seats = positions
+            .and_then(|value| super::inbox::station_map(value).ok())
+            .unwrap_or_default();
         for position in &mut self.positions {
-            let settled = claims[&position.station] == 1
+            let settled = seats
+                .get(&position.station)
+                .is_some_and(|seat| seat.id == position.id)
                 && building.rooms.iter().any(|r| r.id == position.station);
             if position.status == "active" && !settled {
                 position.station = format!("position:{}", position.id);

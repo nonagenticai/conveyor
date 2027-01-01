@@ -159,7 +159,14 @@ fn spawn(
                 } else {
                     default()
                 },
-                min_height: if narrow { px(81.) } else { Val::Auto },
+                min_height: if tiny {
+                    // The account card sits between this card and the controls.
+                    px(104.)
+                } else if narrow {
+                    px(81.)
+                } else {
+                    Val::Auto
+                },
                 max_width: if narrow { Val::Auto } else { percent(100.) },
                 flex_direction: FlexDirection::Column,
                 border: UiRect::all(Val::Px(1.0)),
