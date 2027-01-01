@@ -204,6 +204,14 @@ pub fn run_error(error: store::RunStoreError, action: &str) -> ActionError {
             tracing::error!(kind = %raw, "a stored run.kind is outside the four the store knows");
             ActionError::internal()
         }
+        store::RunStoreError::CapabilityNotActive { id, status } => ActionError::new(
+            409,
+            "capability_not_ready",
+            format!(
+                "{action}: capability {id} is {status}, not active; publish it before work starts \
+                 on it"
+            ),
+        ),
         store::RunStoreError::ExecutorMismatch => ActionError::new(
             409,
             "executor_mismatch",

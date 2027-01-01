@@ -192,6 +192,35 @@ pub(crate) fn service_ctx(
     }
 }
 
+/// Whether a run read as queued may start now.
+///
+/// `false` means the caller commits and starts nothing: the run left the queue in the meantime and
+/// keeps the status it has, or a capability it names is no longer active and the run was failed
+/// here. Such a run is new work until it is dispatched.
+async fn queued_run_may_start(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    app_key: &str,
+    run_id: Uuid,
+) -> Result<bool, ExecutorFailure> {
+    match store::run::ensure_queued_run_may_start_tx(&mut *conn, tenant, run_id).await {
+        Ok(queued) => Ok(queued),
+        Err(error @ store::run::RunStoreError::CapabilityNotActive { .. }) => {
+            finish_failed(
+                &mut *conn,
+                tenant,
+                app_key,
+                run_id,
+                "capability_not_ready",
+                &error.to_string(),
+            )
+            .await?;
+            Ok(false)
+        }
+        Err(error) => Err(ExecutorFailure::retryable(format!("database: {error}"))),
+    }
+}
+
 /// Finish a run `failed` with one typed class and announce it, in the caller's transaction.
 ///
 /// The `err.card` trigger is the existing failed-run path (the coach and the card block); a
@@ -634,6 +663,12 @@ pub async fn execute_run(
                 .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
             return Ok(());
         }
+        if !queued_run_may_start(&mut tx, tenant, app_key, run_id).await? {
+            tx.commit()
+                .await
+                .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+            return Ok(());
+        }
         let ctx = service_ctx(tenant, None, app_key, "run.execute");
         match store::run::transition_run_tx(&mut tx, tenant, run_id, RunStatus::Running).await {
             Ok(started) => {
@@ -854,8 +889,16 @@ pub async fn execute_run(
     }
 
     // The run is valid: start it (unless this is a resume of an already-running run), then
-    // dispatch outside the resolution transaction.
+    // dispatch outside the resolution transaction. A run that waited in the queue is new work, so
+    // the capabilities it names are active here, whichever executor it goes to. A run that already
+    // started continues.
     if !resume {
+        if !queued_run_may_start(&mut tx, tenant, app_key, run_id).await? {
+            tx.commit()
+                .await
+                .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+            return Ok(());
+        }
         let ctx = service_ctx(tenant, None, app_key, "run.execute");
         match store::run::transition_run_tx(&mut tx, tenant, run_id, RunStatus::Running).await {
             Ok(started) => {

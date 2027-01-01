@@ -443,6 +443,24 @@ pub(crate) async fn process_runs_start(
     let start_context =
         resolve_start_context(&mut *tx, ctx.tenant, card.card_type_id, &process).await?;
     ensure_start_ready(&mut *tx, ctx.tenant, &start_context).await?;
+    // A step may name a capability, and its agent works under its own: either may be another one
+    // than the process's, or the only one when the process names none.
+    let step_capabilities: Vec<Uuid> = steps.iter().filter_map(|step| step.capability_id).collect();
+    let step_agents = store::process::process_agent_ids_tx(&mut *tx, ctx.tenant, process.id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action = ACTION, "read the process's bound agents");
+            ActionError::internal()
+        })?;
+    store::run::ensure_capabilities_active_tx(
+        &mut *tx,
+        ctx.tenant,
+        &step_capabilities,
+        &step_agents,
+        None,
+    )
+    .await
+    .map_err(|error| crate::control::run_error(error, ACTION))?;
 
     let attempt = store::run::next_attempt_for_card_tx(&mut *tx, ctx.tenant, card.id)
         .await
