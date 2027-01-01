@@ -26,15 +26,16 @@
 //! carries a content `ETag` and `private, no-cache`, which tells a browser to ask before every
 //! reuse.
 //!
-//! **One background refresh (#4600, #4729).** The snapshot, the programme download, the outputs
-//! index and the output pages are one built view, refreshed by one task per process
-//! (`design/refresh.rs`); a request never builds. Every request first asks the database whether a
-//! published document, attachment, project or card in the view was withdrawn. If so the whole
-//! view is dropped, because one row can stand in several sections of one file. Every other row
-//! follows with the next build. Until a new build has succeeded, and when a view cannot be
-//! checked, the answer is a `503`; an output page then asks again by itself. A failed refresh
-//! alone serves the last good view with `Warning: 110` until its data is 15 minutes old. An
-//! attachment is read from its own row on every request.
+//! **One background refresh (#4600, #4729).** The snapshot, the programme download and the
+//! outputs index are one built view, refreshed by one task per process (`design/refresh.rs`); a
+//! request never builds. An output page is rendered from that view and its own body, and is a 404
+//! before the view is asked for when its row is not public (#4715). Every request asks the
+//! database whether a published document, attachment, project or card in the view was
+//! withdrawn. If so the whole view is dropped, because one row can stand in several sections of
+//! one file. Every other row follows with the next build. Until a new build has succeeded, and
+//! when a view cannot be checked, the answer is a `503`; an output page then asks again by itself.
+//! A failed refresh alone serves the last good view with `Warning: 110` until its data is
+//! 15 minutes old. An attachment is read from its own row on every request.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -43,12 +44,13 @@ use axum::body::{Body, Bytes};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use conveyor_domain::TenantId;
-use conveyor_pack::live::{SiteArgs, SiteView, site_view};
+use conveyor_pack::live::{SiteArgs, SiteView, site_view, site_view_page};
 use conveyor_pack::snapshot::DEFAULT_FEEDBACK_URL;
 use conveyor_store as store;
 use conveyor_store::public_rows::{marker_tx, withdrawn_tx};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use tokio::time::timeout;
 use uuid::Uuid;
 
 use crate::config::Config;
@@ -145,8 +147,7 @@ enum LivePath {
 }
 
 fn live_path(path: &str) -> Option<LivePath> {
-    // The static lookup ignores `//`, `/./` and a trailing slash, so the live lookup must too:
-    // every spelling of a path has the same answer.
+    // One way of reading paths for both routes: this one and the static lookup.
     let path = format!("/{}", crate::web::sanitize(path)?.to_str()?);
     let path = path.as_str();
     match path {
@@ -180,17 +181,46 @@ fn live_path(path: &str) -> Option<LivePath> {
     Some(Uuid::parse_str(id).map_or(LivePath::Malformed, LivePath::Page))
 }
 
-/// Whether a live route answers for this stored file. The static lookup leaves such a path to the
-/// live route.
-///
-/// Letter case and trailing dots are ignored: a file system may resolve such a name to the same
-/// file. A standards page is not one of these: the stored pack is its declared fallback (#1567).
-pub(crate) fn is_stored_copy(relative: &std::path::Path) -> bool {
-    let Some(path) = relative.to_str() else {
+/// Whether the static lookup leaves `relative` to the live route: one way of reading paths for
+/// both routes. A standards page under its own name is not left to it, because the pack is its
+/// declared fallback (#1567).
+pub(crate) fn is_live(relative: &std::path::Path) -> bool {
+    let Some(name) = relative.to_str() else {
         return false;
     };
-    let path = path.trim_end_matches('.').to_ascii_lowercase();
-    live_path(&path).is_some_and(|live| !matches!(live, LivePath::RecordPage(_)))
+    let plain = percent_decoded(name)
+        .replace('\\', "/")
+        .to_ascii_lowercase();
+    let plain = plain.trim_start_matches('/').trim_end_matches(['.', '/']);
+    if crate::web::sanitize(plain).is_none() {
+        return plain.starts_with("design/");
+    }
+    match live_path(plain) {
+        Some(LivePath::RecordPage(_)) => live_path(name).is_none(),
+        live => live.is_some(),
+    }
+}
+
+/// `text` with its percent escapes decoded, at most three times over, so that the work stays
+/// proportional to the length of the path.
+fn percent_decoded(text: &str) -> String {
+    let mut text = text.to_owned();
+    for _ in 0..3 {
+        let bytes = text.as_bytes();
+        let mut out = Vec::with_capacity(bytes.len());
+        let mut at = 0;
+        while at < bytes.len() {
+            let escape = (bytes[at] == b'%')
+                .then(|| text.get(at + 1..at + 3))
+                .flatten()
+                .filter(|hex| hex.bytes().all(|digit| digit.is_ascii_hexdigit()))
+                .and_then(|hex| u8::from_str_radix(hex, 16).ok());
+            out.push(escape.unwrap_or(bytes[at]));
+            at += if escape.is_some() { 3 } else { 1 };
+        }
+        text = String::from_utf8_lossy(&out).into_owned();
+    }
+    text
 }
 
 /// Answer a live design path, or `None` when this is not one.
@@ -357,13 +387,23 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
         };
     }
 
+    let database = Database::new(state, slug);
+    // An output page reads its own row first: an id that is not a published output is a 404
+    // before the view is asked for (#4715).
+    if let LivePath::Page(id) = live {
+        match database.is_published_output(id).await {
+            Ok(true) => {}
+            Ok(false) => return miss(StatusCode::NOT_FOUND, "no such output"),
+            Err(Reason::UnknownTenant) => return refused(Reason::UnknownTenant),
+            Err(Reason::Database | Reason::Building) => return refreshing_page(head),
+        }
+    }
     state.design.start(state);
     let is_page = matches!(live, LivePath::Page(_));
     let pace = Pace {
         wait: if is_page { PAGE_WAIT } else { PACE.wait },
         ..PACE
     };
-    let database = Database::new(state, slug);
     let (view, stale) = match state.design.view.current(&pace, &database).await {
         Ok(found) => found,
         Err(Reason::Database | Reason::Building) if is_page => return refreshing_page(head),
@@ -374,20 +414,23 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
         LivePath::Programme => &view.programme,
         LivePath::ProgrammeCsv => &view.programme_csv,
         LivePath::Outputs => &view.outputs,
+        // The view holds no bodies (#4715): one page reads only its own document's body.
         LivePath::Page(id) => {
-            let Some(page) = view.site.pages.get(&id) else {
-                return miss(StatusCode::NOT_FOUND, "no such output");
+            let read = timeout(
+                PACE.check_timeout,
+                site_view_page(&state.pool, &view.site, id),
+            );
+            let page = match read.await {
+                Ok(page) => page.map_err(unavailable),
+                Err(error) => Err(unavailable(error)),
             };
-            let etag = format!("\"{}\"", sha256_hex(page.as_bytes()));
-            return not_modified(headers, &etag).unwrap_or_else(|| {
-                hit(
-                    page.clone().into(),
-                    "text/html; charset=utf-8",
-                    &etag,
-                    head,
-                    stale,
-                )
-            });
+            return match page {
+                Ok(Some(page)) => {
+                    File::new("text/html; charset=utf-8", page).answer(headers, head, stale)
+                }
+                Ok(None) => miss(StatusCode::NOT_FOUND, "no such output"),
+                Err(_) => refreshing_page(head),
+            };
         }
         LivePath::Attachment(_)
         | LivePath::Malformed
@@ -423,8 +466,8 @@ impl File {
     }
 }
 
-/// The built files, and what is left of the view they were made from: its pages and the rows it
-/// shows. The files' own text is moved out of `site`.
+/// The built files, and what is left of the view they were made from: the rows it shows and what
+/// an output page is rendered with. The files' own text is moved out of `site`.
 struct PublicView {
     tenant: TenantId,
     site: SiteView,
@@ -488,6 +531,25 @@ impl Database {
             .await
             .map_err(unavailable)?
             .ok_or(Reason::UnknownTenant)
+    }
+
+    /// Whether `id` is a published output of the public view: one row, read without the view.
+    async fn is_published_output(&self, id: Uuid) -> Result<bool, Reason> {
+        let read = async {
+            let tenant = self.tenant().await?;
+            let exists = async {
+                let mut tx =
+                    store::begin_scoped_read_only_for(&self.pool, tenant, CHECK_LIMIT).await?;
+                let exists =
+                    store::document::published_output_exists_tx(&mut tx, tenant, id).await?;
+                tx.rollback().await?;
+                Ok::<_, store::document::DocumentStoreError>(exists)
+            };
+            exists.await.map_err(unavailable)
+        };
+        timeout(PACE.check_timeout, read)
+            .await
+            .unwrap_or_else(|error| Err(unavailable(error)))
     }
 }
 
@@ -869,47 +931,10 @@ mod tests {
     // crates/api/src/tests + four ups = the repository root.
     use super::test_common as common;
 
-    use super::{live_path, serve, sha256_hex};
+    use super::{serve, sha256_hex};
     use crate::state::AppState;
     use axum::body::to_bytes;
     use axum::http::{HeaderMap, Method, StatusCode, Uri, header};
-
-    /// @verify=DVIEW.11 — every spelling the static lookup resolves to one of these files is a live
-    /// path.
-    #[test]
-    fn every_spelling_of_a_live_path_is_live() {
-        let id = uuid::Uuid::nil();
-        for path in [
-            "/design/data/snapshot.js".to_owned(),
-            "/design/data/programme.json".to_owned(),
-            "/design/docs/outputs.js".to_owned(),
-            format!("/design/docs/output-{id}.html"),
-            format!("/design/docs/attachment-{id}"),
-        ] {
-            let (folder, file) = path.rsplit_once('/').expect("a folder");
-            for spelling in [
-                path.clone(),
-                format!("/{path}"),
-                format!("{path}/"),
-                format!("{folder}//{file}"),
-                format!("{folder}/./{file}"),
-                path.replacen("/design/", "/design//", 1),
-            ] {
-                assert_eq!(
-                    crate::web::sanitize(&spelling),
-                    crate::web::sanitize(&path),
-                    "{spelling} names the same file"
-                );
-                assert!(
-                    live_path(&spelling).is_some(),
-                    "{spelling} skips the live route"
-                );
-            }
-        }
-        assert!(live_path("/design/docs/control.json").is_none());
-        assert!(live_path("/design/docs/../docs/outputs.js").is_none());
-        assert!(crate::web::sanitize("/design/docs/../docs/outputs.js").is_none());
-    }
 
     /// An `AppState` for a fresh test database, with `slug` as the public tenant.
     async fn state_with_public_tenant(db: &common::TestDb, slug: &str) -> (AppState, uuid::Uuid) {
@@ -1186,5 +1211,67 @@ mod tests {
             "the static bytes are served unchanged"
         );
         let _ = tokio::fs::remove_dir_all(&root).await;
+    }
+
+    /// @verify=DPATH.3 — a standards page is read the same way: the record answers first, and the pack
+    /// stays its fallback.
+    #[tokio::test]
+    async fn both_routes_read_a_standards_path_the_same_way() {
+        let db = common::TestDb::fresh().await;
+        let (state, tenant) = state_with_public_tenant(&db, "public").await;
+        let bytes = b"<!doctype html><title>made up</title>".to_vec();
+        sqlx::query(
+            "INSERT INTO record_page (tenant_id, version, path, content, sha256) \
+             VALUES ($1, 3, 'docs/standards/std-made-up.html', $2, $3)",
+        )
+        .bind(tenant)
+        .bind(bytes.as_slice())
+        .bind(sha256_hex(&bytes))
+        .execute(&db.super_pool)
+        .await
+        .expect("store the record page");
+        sqlx::query(
+            "INSERT INTO record_snapshot (tenant_id, version, source_sha, json) \
+             VALUES ($1, 3, 'sha-3', $2)",
+        )
+        .bind(tenant)
+        .bind(json!({"schema": "design-standards/v1", "artefacts": []}).to_string())
+        .execute(&db.super_pool)
+        .await
+        .expect("the record snapshot");
+        for path in [
+            "/design/docs/standards/std-made-up.html",
+            "//design/docs/standards/std-made-up.html",
+            "/design//docs/standards/std-made-up.html",
+            "/design/docs/./standards//std-made-up.html",
+            "/design/docs/standards/std-made-up.html/",
+        ] {
+            let uri: Uri = path.parse().expect("the page URI");
+            let response = serve(&state, &Method::GET, &uri, &HeaderMap::new())
+                .await
+                .unwrap_or_else(|| panic!("the record answers {path}"));
+            assert_eq!(response.status(), StatusCode::OK, "{path}");
+            assert_eq!(response.headers()["x-record-version"], "3", "{path}");
+            assert_eq!(body_bytes(response).await, bytes, "{path}");
+        }
+    }
+
+    /// @verify=DPATH.4 — decoding ends, and text without a complete escape stays as it is.
+    #[test]
+    fn percent_escapes_are_decoded_a_limited_number_of_times() {
+        for (text, plain) in [
+            ("design/docs", "design/docs"),
+            ("%64esign%2Fdocs", "design/docs"),
+            ("design%252Fdocs", "design/docs"),
+            ("design%2525252Fdocs", "design%2Fdocs"),
+            ("100%", "100%"),
+            ("%zz%2", "%zz%2"),
+            ("%+1", "%+1"),
+            ("%C3%A9%2e", "\u{e9}."),
+            ("%\u{e9}", "%\u{e9}"),
+            ("%ff", "\u{fffd}"),
+        ] {
+            assert_eq!(super::percent_decoded(text), plain, "{text}");
+        }
     }
 }

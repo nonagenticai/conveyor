@@ -240,6 +240,15 @@ pub(crate) async fn serve(
     .await
 }
 
+/// `path` with exactly one slash in front: one way of reading paths, also for the legacy prefix.
+/// A browser reads a backslash as a slash and skips control characters, so those go too.
+fn on_this_host(path: &str) -> String {
+    let rest = path.trim_start_matches(|character: char| {
+        matches!(character, '/' | '\\') || character.is_control() || character.is_whitespace()
+    });
+    format!("/{rest}")
+}
+
 /// A permanent redirect to `location` (a path or an absolute URL), preserving the query.
 fn redirect_to(location: &str, query: Option<&str>) -> Option<Response> {
     let location = match query {
@@ -274,9 +283,7 @@ async fn serve_host(
     // A legacy /walk path on the game or walk host goes to the same host's root remainder.
     // This needs no web root, so it answers in an API-only build too.
     if (dispatch.game || dispatch.walk) && (path == "/walk" || path.starts_with("/walk/")) {
-        let rest = &path["/walk".len()..];
-        let rest = if rest.is_empty() { "/" } else { rest };
-        return redirect_to(rest, uri.query());
+        return redirect_to(&on_this_host(&path["/walk".len()..]), uri.query());
     }
 
     // The operator origin: the old /walk prefix is a 308 to the configured game origin. It
@@ -287,8 +294,7 @@ async fn serve_host(
         && let Some(base) = dispatch.game_public_url
         && (path == "/walk" || path.starts_with("/walk/"))
     {
-        let rest = &path["/walk".len()..];
-        let rest = if rest.is_empty() { "/" } else { rest };
+        let rest = on_this_host(&path["/walk".len()..]);
         return redirect_to(&format!("{base}{rest}"), uri.query());
     }
 
@@ -348,7 +354,8 @@ async fn serve_host(
     // resolved from the image root exactly as before. Both roots carry the same layout, so the
     // same sanitized relative path is joined to whichever root answers.
     let live_design = is_design_subtree(&relative);
-    if crate::design::is_stored_copy(&relative) {
+    // One way of reading paths for both routes: the live route answers for its own paths.
+    if crate::design::is_live(&relative) {
         return None;
     }
     if relative.extension().is_some() {
@@ -387,13 +394,8 @@ async fn serve_host(
     .then(|| directory.join("index.html"));
     if let Some(index) = live_index.or(image_index) {
         if !path.ends_with('/') {
-            let location = match uri.query() {
-                Some(query) => format!("{path}/?{query}"),
-                None => format!("{path}/"),
-            };
-            let mut headers = HeaderMap::new();
-            headers.insert(header::LOCATION, HeaderValue::from_str(&location).ok()?);
-            return Some((StatusCode::PERMANENT_REDIRECT, headers).into_response());
+            let directory = on_this_host(relative.to_str()?);
+            return redirect_to(&format!("{directory}/"), uri.query());
         }
         let bytes = tokio::fs::read(index).await.ok()?;
         return Some(file_response("html", bytes, method, &config.issuer));
@@ -1573,73 +1575,6 @@ mod tests {
         let _ = tokio::fs::remove_dir_all(&base).await;
     }
 
-    /// @verify=DFRESH.7 @verify=DVIEW.12 — a live route answers for a path that also has a stored
-    /// file. No spelling of the path serves the stored file; the files beside it that have no
-    /// live route are still served.
-    #[tokio::test]
-    async fn a_stored_copy_of_a_live_file_is_never_served() {
-        let (base, image, live) = design_pack_roots("stored-copy").await;
-        let id = uuid::Uuid::nil();
-        let files = [
-            "design/data/snapshot.js".to_owned(),
-            "design/data/programme.json".to_owned(),
-            "design/data/programme.csv".to_owned(),
-            "design/data/standards.json".to_owned(),
-            "design/data/issues.json".to_owned(),
-            "design/docs/outputs.js".to_owned(),
-            format!("design/docs/output-{id}.html"),
-        ];
-        for root in [&image, &live] {
-            for folder in ["design/data", "design/docs"] {
-                tokio::fs::create_dir_all(root.join(folder))
-                    .await
-                    .expect("a folder");
-            }
-            tokio::fs::write(root.join("index.html"), "app")
-                .await
-                .expect("the app page");
-            tokio::fs::write(root.join("design/docs/control.json"), "STORED")
-                .await
-                .expect("a file with no live route");
-            for file in &files {
-                tokio::fs::write(root.join(file), "STORED")
-                    .await
-                    .expect("a stored copy");
-            }
-        }
-        let get = async |path: String| {
-            let uri: Uri = path.parse().expect("a uri");
-            match serve(&config(), Some(&image), Some(&live), &Method::GET, &uri).await {
-                Some(response) => body_text(response).await,
-                None => String::new(),
-            }
-        };
-        assert_eq!(get("/design/docs/control.json".to_owned()).await, "STORED");
-        for file in &files {
-            let (folder, name) = file.rsplit_once('/').expect("a folder");
-            for spelling in [
-                format!("/{file}"),
-                format!("/{file}/"),
-                format!("/{file}."),
-                format!("/{file}.."),
-                format!("/{folder}//{name}"),
-                format!("/{folder}/./{name}"),
-                format!("/{folder}/{}", name.to_uppercase()),
-                format!("/{folder}%2F{name}"),
-                format!("/{folder}/%2e/{name}"),
-                format!("/{folder}/{}", name.replace('.', "%2E")),
-                format!("/{folder}/{name}%2e"),
-                format!(
-                    "/{folder}/%2e%2e/{}/{name}",
-                    folder.trim_start_matches("design/")
-                ),
-            ] {
-                assert_ne!(get(spelling.clone()).await, "STORED", "{spelling}");
-            }
-        }
-        let _ = tokio::fs::remove_dir_all(&base).await;
-    }
-
     /// design-pack-P1.2: a file the live pack lacks is answered from the image, unchanged.
     #[tokio::test]
     async fn design_pack_image_fallback() {
@@ -1808,6 +1743,231 @@ mod tests {
             "no file outside either root is read"
         );
 
+        let _ = tokio::fs::remove_dir_all(&base).await;
+    }
+
+    /// The ways in which the test below writes a path; it also combines every two of them.
+    const WAYS: [fn(&str) -> String; 16] = [
+        |path| path.to_owned(),
+        |path| format!("/{path}"),
+        |path| path.replacen("design/", "design//", 1),
+        |path| format!("{path}/"),
+        |path| format!("{path}//"),
+        |path| format!("{path}/."),
+        |path| path.replacen("design/", "design/./", 1),
+        |path| path.replacen("design/", "design/docs/../", 1),
+        |path| path.replacen("design/", "design/%2e%2e/design/", 1),
+        |path| path.replacen("design/", "design%2F", 1),
+        |path| path.replacen("design/", "design%252f", 1),
+        |path| path.replacen('.', "%2E", 1),
+        |path| path.replacen("design", "%64esign", 1),
+        |path| path.replacen("design/", "design\\", 1),
+        |path| path.to_uppercase(),
+        |path| format!("{path}."),
+    ];
+
+    /// @verify=DPATH.1 — the static lookup leaves the paths of the live route to it, for GET and HEAD.
+    #[tokio::test]
+    async fn both_routes_read_a_path_the_same_way() {
+        let (base, image, live) = design_pack_roots("one-reading").await;
+        let id = uuid::Uuid::nil();
+        let files = [
+            "design/data/snapshot.js".to_owned(),
+            "design/data/programme.json".to_owned(),
+            "design/data/programme.csv".to_owned(),
+            "design/data/standards.json".to_owned(),
+            "design/data/standards.js".to_owned(),
+            "design/data/issues.json".to_owned(),
+            "design/docs/outputs.js".to_owned(),
+            format!("design/docs/output-{id}.html"),
+            format!("design/docs/attachment-{id}"),
+            format!("design/docs/attachment-{id}.pdf"),
+        ];
+        for root in [&image, &live] {
+            for folder in ["design/data", "design/docs/standards"] {
+                tokio::fs::create_dir_all(root.join(folder))
+                    .await
+                    .expect("a folder");
+            }
+            for file in files.iter().map(String::as_str).chain([
+                "index.html",
+                "design/docs/control.json",
+                "design/docs/standards/std-made-up.html",
+            ]) {
+                tokio::fs::write(root.join(file), "a file")
+                    .await
+                    .expect("a file");
+            }
+        }
+        let status = async |path: &str, method: &Method| {
+            let uri: Uri = path.parse().expect("a uri");
+            serve(&config(), Some(&image), Some(&live), method, &uri)
+                .await
+                .map(|response| response.status())
+        };
+        for file in &files {
+            for first in WAYS {
+                for second in WAYS {
+                    let path = second(&first(&format!("/{file}")));
+                    for method in [Method::GET, Method::HEAD] {
+                        assert_eq!(status(&path, &method).await, None, "{method} {path}");
+                    }
+                }
+            }
+        }
+
+        // The files beside them, and the declared fallback of a standards page, still answer.
+        for path in [
+            "/design/docs/control.json",
+            "/design//docs/control.json",
+            "/design/docs/standards/std-made-up.html",
+            "/design/docs//standards/std-made-up.html",
+        ] {
+            let found = status(path, &Method::GET).await;
+            assert_eq!(found, Some(StatusCode::OK), "{path}");
+        }
+        for path in [
+            "/design/docs/standards/STD-MADE-UP.HTML",
+            "/design/docs/standards/std-made-up.html.",
+            "/design/docs/standards%2Fstd-made-up.html",
+            "/design/docs/standards\\std-made-up.html",
+        ] {
+            assert_eq!(status(path, &Method::GET).await, None, "{path}");
+        }
+        let _ = tokio::fs::remove_dir_all(&base).await;
+    }
+
+    /// The target of the redirect for `path` with the query `x=1`, or `None` when it has another
+    /// answer.
+    async fn redirect_target(
+        root: &Path,
+        dispatch: HostDispatch<'_>,
+        path: &str,
+    ) -> Option<String> {
+        let uri: Uri = format!("{path}?x=1").parse().expect("a uri");
+        let headers = HeaderMap::new();
+        let response = serve_host(
+            &config(),
+            dispatch,
+            Some(root),
+            None,
+            &Method::GET,
+            &uri,
+            &headers,
+        )
+        .await?;
+        let target = response.headers().get(header::LOCATION)?;
+        assert_eq!(response.status(), StatusCode::PERMANENT_REDIRECT, "{path}");
+        Some(target.to_str().expect("the target").to_owned())
+    }
+
+    /// @verify=DPATH.5 — one way of reading paths, also for the legacy prefix: every redirect has a
+    /// target on its own host and keeps the query.
+    #[tokio::test]
+    async fn a_redirect_reads_a_path_the_same_way() {
+        let (base, image, _) = design_pack_roots("redirects").await;
+        tokio::fs::create_dir_all(image.join("design"))
+            .await
+            .expect("a folder");
+        tokio::fs::write(image.join("design/index.html"), "a file")
+            .await
+            .expect("a file");
+        for (rest, plain) in [
+            ("", "/"),
+            ("/", "/"),
+            ("/portfolio", "/portfolio"),
+            ("/portfolio//a", "/portfolio//a"),
+            ("//example.test", "/example.test"),
+            ("///example.test/a", "/example.test/a"),
+            ("/\\example.test", "/example.test"),
+            ("/\\/example.test", "/example.test"),
+            ("//\\\\example.test", "/example.test"),
+            ("/%2Fexample.test", "/%2Fexample.test"),
+            ("/%5Cexample.test", "/%5Cexample.test"),
+            ("/%09/example.test", "/%09/example.test"),
+        ] {
+            let path = format!("/walk{rest}");
+            for game in [true, false] {
+                let legacy = HostDispatch {
+                    game,
+                    walk: !game,
+                    game_public_url: None,
+                };
+                assert_eq!(
+                    redirect_target(&image, legacy, &path).await,
+                    Some(format!("{plain}?x=1")),
+                    "{path}"
+                );
+            }
+            let operator = HostDispatch {
+                game_public_url: Some("https://game.test"),
+                ..HostDispatch::operator()
+            };
+            assert_eq!(
+                redirect_target(&image, operator, &path).await,
+                Some(format!("https://game.test{plain}?x=1")),
+                "{path}"
+            );
+        }
+        for path in ["/design", "//design", "///design", "/./design"] {
+            assert_eq!(
+                redirect_target(&image, HostDispatch::operator(), path).await,
+                Some("/design/?x=1".to_owned()),
+                "{path}"
+            );
+        }
+        // A request line cannot hold these characters; the function does not rely on that.
+        for path in [
+            "\t/example.test",
+            "/\n/example.test",
+            "\\\r\t\\ example.test",
+        ] {
+            assert_eq!(super::on_this_host(path), "/example.test", "{path:?}");
+        }
+        let _ = tokio::fs::remove_dir_all(&base).await;
+    }
+
+    /// @verify=DPATH.6 — the legacy prefix can occur more than once. Each redirect leads to the next,
+    /// every step is on a configured host, and the last one keeps the query.
+    #[tokio::test]
+    async fn a_chain_of_redirects_stays_on_the_configured_hosts() {
+        const GAME: &str = "https://game.test";
+        let (base, image, _) = design_pack_roots("redirect-chain").await;
+        for (path, last) in [
+            ("/walk/walk//example.test/a", "/example.test/a"),
+            ("/walk//walk//example.test/a", "/example.test/a"),
+            ("/walk/walk/walk/walk//example.test/a", "/example.test/a"),
+            ("/walk/walk/\\example.test/a", "/example.test/a"),
+            ("/walk/\\walk/\\/example.test/a", "/example.test/a"),
+            ("/walk/walk/%2Fexample.test/a", "/%2Fexample.test/a"),
+            ("/walk/walk%2F/example.test/a", "/walk%2F/example.test/a"),
+            ("/walk/walk/%5C%5Cexample.test", "/%5C%5Cexample.test"),
+            ("/walk/walk", "/"),
+        ] {
+            let operator = HostDispatch {
+                game_public_url: Some(GAME),
+                ..HostDispatch::operator()
+            };
+            let first = redirect_target(&image, operator, path)
+                .await
+                .expect("the first redirect");
+            let mut target = first.strip_prefix(GAME).expect("the game host").to_owned();
+            for _ in 0..8 {
+                assert!(target.starts_with('/'), "{path} leads to {target}");
+                assert!(!target[1..].starts_with(['/', '\\']), "{path}: {target}");
+                let plain = target.strip_suffix("?x=1").expect("the query").to_owned();
+                let game = HostDispatch {
+                    game: true,
+                    walk: false,
+                    game_public_url: Some(GAME),
+                };
+                match redirect_target(&image, game, &plain).await {
+                    Some(next) => target = next,
+                    None => break,
+                }
+            }
+            assert_eq!(target, format!("{last}?x=1"), "{path}");
+        }
         let _ = tokio::fs::remove_dir_all(&base).await;
     }
 }
