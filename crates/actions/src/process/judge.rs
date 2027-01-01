@@ -371,10 +371,16 @@ pub fn sections_missing(input: &Value, output: &Value) -> Option<String> {
     let missing =
         conveyor_domain::output_standard::unwritten_sections(&required_sections(input), answer);
     (!missing.is_empty()).then(|| {
-        format!(
+        let mut reason = format!(
             "the answer has no text of its own under these required headings: {}.",
             missing.join(" | ")
-        )
+        );
+        if let Some(name) = refused_last_call(output) {
+            reason.push_str(&format!(
+                " The agent's last call, to `{name}`, was refused or failed."
+            ));
+        }
+        reason
     })
 }
 
@@ -435,6 +441,16 @@ fn quotable(name: &str) -> String {
     quoted
 }
 
+/// The tool of an `agent.run` output's last call, when that call was refused or failed.
+fn refused_last_call(output: &Value) -> Option<String> {
+    output
+        .get("tool_calls")
+        .and_then(Value::as_array)
+        .and_then(|calls| calls.last())
+        .filter(|call| call.get("is_error").and_then(Value::as_bool) == Some(true))
+        .map(|call| quotable(call.get("name").and_then(Value::as_str).unwrap_or("a tool")))
+}
+
 /// The checker's verdict on an `agent.run` step (#4594).
 ///
 /// The step's output document always carries `turns` and `tool_calls`, so `non_empty` on the
@@ -453,15 +469,9 @@ pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
         .get("output")
         .and_then(Value::as_str)
         .is_none_or(|answer| answer.trim().is_empty());
-    let stopped_on = output
-        .get("tool_calls")
-        .and_then(Value::as_array)
-        .and_then(|calls| calls.last())
-        .filter(|call| {
-            rule == CheckerRule::ToolsAccepted
-                && call.get("is_error").and_then(Value::as_bool) == Some(true)
-        })
-        .map(|call| quotable(call.get("name").and_then(Value::as_str).unwrap_or("a tool")));
+    let stopped_on = (rule == CheckerRule::ToolsAccepted)
+        .then(|| refused_last_call(output))
+        .flatten();
     let reason = match (blank, stopped_on) {
         (true, Some(name)) => format!(
             "the agent gave no answer, and its last call, to `{name}`, was refused or failed"
@@ -904,6 +914,30 @@ mod tests {
             "the judge refused the answer and gave no explanation. It must meet all of these: \
              Names the scope. | Is complete."
         );
+    }
+
+    /// A missing section and a refused last call are both named; a call the agent recovered from
+    /// is not.
+    #[test]
+    fn a_missing_section_names_a_refused_last_call() {
+        let input = json!({"required_sections": ["In scope", "Open questions"]});
+        let reason = |last_refused: bool| {
+            let output = json!({
+                "output": "## In scope\n\nThe list itself is in scope.",
+                "tool_calls": [
+                    {"name": "cards.get", "is_error": true},
+                    {"name": "cards.comment", "is_error": last_refused},
+                ],
+            });
+            sections_missing(&input, &output).expect("a section is missing")
+        };
+        let missing = "the answer has no text of its own under these required headings: \
+                       Open questions.";
+        assert_eq!(
+            reason(true),
+            format!("{missing} The agent's last call, to `cards.comment`, was refused or failed.")
+        );
+        assert_eq!(reason(false), missing);
     }
 
     /// A step that declares no sections is neither checked nor told anything.
