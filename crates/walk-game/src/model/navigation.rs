@@ -112,6 +112,11 @@ impl ClickWalk {
         self.seat_arrival.take()
     }
 
+    /// The seat arrival a completed walk left, before `seat_route::arrive` claims or drops it.
+    pub fn pending_seat_arrival(&self) -> Option<&SeatDestination> {
+        self.seat_arrival.as_ref()
+    }
+
     pub fn cancel(&mut self) {
         *self = Self::default();
     }
@@ -256,19 +261,21 @@ impl ClickWalk {
             self.closest = None;
             // Aim for the chair's approach point. A conversation stops short
             // of a person, which can be on the wrong side of a desk.
-            self.route = plan_grid(
-                position,
-                target,
-                colliders,
-                characters,
-                self.visit.is_some() && self.seat.is_none(),
-                if self.visit.is_some() {
-                    VISIT_CELL
-                } else {
-                    CELL
-                },
-            )
-            .map(|path| (floor, path));
+            let visiting = self.visit.is_some() && self.seat.is_none();
+            let cell = if self.visit.is_some() {
+                VISIT_CELL
+            } else {
+                CELL
+            };
+            let mut path = plan_grid(position, target, colliders, characters, visiting, cell);
+            // Same coarse-then-fine grid as `plan`: the coarse grid can step over a gap
+            // between desks that a body still fits through.
+            if path.is_none() && cell == CELL {
+                path = plan_grid(
+                    position, target, colliders, characters, visiting, VISIT_CELL,
+                );
+            }
+            self.route = path.map(|path| (floor, path));
             if self.route.is_none() {
                 self.fail_route();
             }

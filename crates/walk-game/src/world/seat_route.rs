@@ -26,16 +26,22 @@ pub(super) fn arrive(
     stations: Query<(&StationMarker, &ChildOf)>,
     roots: Query<&FloorRoot>,
 ) {
-    let Some(destination) = walk.take_seat_arrival() else {
+    let Some(destination) = walk.pending_seat_arrival().cloned() else {
         return;
     };
-    if active.level != destination.floor
-        || !seat.walks()
-        || pending.0.is_some()
+    // A floor change, an open sheet or a lift in motion is transient: keep the arrival for
+    // the frame the way is clear instead of dropping a completed walk.
+    if pending.0.is_some()
         || selection.room.is_some()
         || travel.stairs.is_some()
         || travel.lifts.locks_movement()
     {
+        return;
+    }
+    if active.level != destination.floor || !seat.walks() {
+        // The walk this arrival belonged to is over (another floor, or the player stood):
+        // drop it instead of keeping a stale seat pending for ever.
+        walk.cancel();
         return;
     }
     let Some((station, _)) = stations.iter().find(|(station, parent)| {
@@ -69,6 +75,8 @@ pub(super) fn arrive(
         walk.fail_route();
         return;
     }
+    // The seat is claimed: the arrival has been answered and is no longer pending.
+    walk.take_seat_arrival();
     // The E action and seated panel both use the same frozen offer.
     *offer = SeatOffer {
         home,

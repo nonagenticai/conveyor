@@ -77,7 +77,7 @@ impl Plugin for ShellPlugin {
             .init_resource::<messages::MessagesPanelState>()
             .init_resource::<walls::WallsPanelState>()
             .init_resource::<role::RolePanelState>()
-            .init_resource::<ViewpointReady>()
+            .init_resource::<Viewpoint>()
             .init_resource::<andon::AndonPanelState>()
             .init_resource::<lift_panel::LiftPanelState>()
             .init_resource::<map::MapState>()
@@ -334,24 +334,35 @@ pub(crate) fn toggle_lab(
 const ROUND_KEY: &str = "walk.round.v1";
 const ROUND_OWNER_KEY: &str = "walk.round.owner";
 
-/// Whether the saved viewpoint has been restored once; the save half stays dormant until then
-/// so the boot defaults never overwrite the stored prefs.
+/// Whether the saved viewpoint has been restored once, and whose stored prefs it was read from.
+/// The save half stays dormant until then so the boot defaults never overwrite the stored prefs.
 #[derive(Resource, Default)]
-struct ViewpointReady(bool);
+struct Viewpoint {
+    restored: bool,
+    /// The owner the stored record belonged to (empty: nobody's yet). Another owner's record
+    /// is theirs and is never overwritten.
+    stored_owner: String,
+}
 
 fn restore_viewpoint(
     building: Res<BuildingData>,
-    mut ready: ResMut<ViewpointReady>,
+    mut view: ResMut<Viewpoint>,
     mut floor: ResMut<PendingFloor>,
     mut room: ResMut<PendingRoom>,
     mut boom: ResMut<Boom>,
 ) {
-    if ready.0 || runtime::status() == runtime::Status::Booting {
+    // An unsettled session (booting, choosing a tenant, a failed read) decides nothing: wait
+    // for the owner before restoring or dropping the saved role and room.
+    if view.restored {
         return;
     }
-    ready.0 = true;
-    let prefs =
-        Prefs::parse(&runtime::storage_get(PREFS_KEY)).for_owner(runtime::owner().as_deref());
+    let Some(owner) = runtime::owner() else {
+        return;
+    };
+    view.restored = true;
+    let stored = Prefs::parse(&runtime::storage_get(PREFS_KEY));
+    view.stored_owner = stored.owner.clone();
+    let prefs = stored.for_owner(Some(owner.as_str()));
     if let Some(title) = &prefs.role {
         role::set_role(title, &building.0);
     }
@@ -368,15 +379,20 @@ fn save_viewpoint(
     active: Res<ActiveFloor>,
     selection: Res<Selection>,
     boom: Res<Boom>,
-    ready: Res<ViewpointReady>,
+    view: Res<Viewpoint>,
     mut last: Local<Option<Prefs>>,
 ) {
-    if !ready.0 {
+    if !view.restored {
         return;
     }
     let Some(owner) = runtime::owner() else {
         return;
     };
+    // A stored record that belongs to somebody else stays theirs: a guest or another
+    // session reading the game does not erase the owner's saved role and room.
+    if !view.stored_owner.is_empty() && view.stored_owner != owner {
+        return;
+    }
     let prefs = Prefs {
         owner,
         role: role::assumed_title(),

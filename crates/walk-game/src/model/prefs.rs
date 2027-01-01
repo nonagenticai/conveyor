@@ -48,10 +48,14 @@ pub struct Prefs {
 }
 
 impl Prefs {
-    /// Drops the role and room unless they belong to the session in place. The floor and the
-    /// camera mode name nothing a tenant owns.
+    /// Drops the role and room unless they belong to the session in place. An unsettled
+    /// session (`None`) decides nothing, exactly as `handover` does: a boot still choosing a
+    /// tenant or waiting to retry must not cost the player the saved role and room. The floor
+    /// and the camera mode name nothing a tenant owns.
     pub fn for_owner(mut self, now: Option<&str>) -> Self {
-        if now != Some(self.owner.as_str()) {
+        if let Some(now) = now
+            && now != self.owner
+        {
             self.role = None;
             self.room = None;
         }
@@ -126,7 +130,10 @@ mod tests {
             first_person: true,
         };
         assert_eq!(saved.clone().for_owner(Some("t1/alice")), saved);
-        for now in [Some("t2/alice"), Some("t1/bob"), Some(""), None] {
+        // An unsettled session decides nothing: the saved role and room stay for the owner's
+        // next settled read.
+        assert_eq!(saved.clone().for_owner(None), saved);
+        for now in [Some("t2/alice"), Some("t1/bob"), Some("")] {
             let kept = saved.clone().for_owner(now);
             assert_eq!((kept.role, kept.room), (None, None));
             assert_eq!((kept.floor, kept.first_person), (Some(3), true));

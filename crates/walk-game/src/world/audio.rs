@@ -210,7 +210,7 @@ fn ambience(
     avatar: Query<&Transform, With<Avatar>>,
     camera: Query<&GlobalTransform, With<Camera3d>>,
     mut elapsed: Local<Option<f32>>,
-    (mut offsets, mut sent): (Local<[f32; 2]>, Local<[Voice; LAYERS.len()]>),
+    (mut offsets, mut sent): (Local<Option<[f32; 2]>>, Local<[Voice; LAYERS.len()]>),
 ) {
     let since = elapsed.get_or_insert(INTERVAL);
     *since += time.delta_secs();
@@ -221,12 +221,19 @@ fn ambience(
         return;
     };
     let cars = [Shaft::Main, Shaft::Kata].map(|shaft| travel.lifts.get(shaft));
+    // The first sample has no earlier offset to measure a car's speed from.
+    let first = offsets.is_none();
+    let previous = offsets.get_or_insert([0.; 2]);
     let cars: [Car; 2] = std::array::from_fn(|i| {
-        let before = std::mem::replace(&mut offsets[i], cars[i].car_offset);
+        let before = std::mem::replace(&mut previous[i], cars[i].car_offset);
         Car {
             shaft: cars[i].shaft,
             phase: cars[i].phase,
-            speed: (cars[i].car_offset - before).abs() / since.max(0.001),
+            speed: if first {
+                0.
+            } else {
+                (cars[i].car_offset - before).abs() / since.max(0.001)
+            },
         }
     });
     *since = 0.;
@@ -315,7 +322,7 @@ fn interface(
     selection: Res<Selection>,
     mut cues: ResMut<Cues>,
     mut hovered: Local<Option<Entity>>,
-    mut depth: Local<usize>,
+    mut depth: Local<Option<usize>>,
 ) {
     for event in over.read() {
         let button = std::iter::once(event.entity)
@@ -329,12 +336,17 @@ fn interface(
     let open = stack.open.len()
         + usize::from(crate::destinations::state::is_open())
         + usize::from(selection.room.is_some());
-    let before = std::mem::replace(&mut *depth, open);
-    if open < before {
-        cues.0.retain(|cue| *cue != Cue::Confirm);
-        cues.play(Cue::Back);
-    } else if open > before {
-        cues.play(Cue::Confirm);
+    // The first frame records what is already open: a deep link that restores a screen is
+    // not a click, so it plays no confirm cue.
+    let before = *depth;
+    *depth = Some(open);
+    if let Some(before) = before {
+        if open < before {
+            cues.0.retain(|cue| *cue != Cue::Confirm);
+            cues.play(Cue::Back);
+        } else if open > before {
+            cues.play(Cue::Confirm);
+        }
     }
     if cues.0.is_empty() {
         return;

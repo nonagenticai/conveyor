@@ -345,17 +345,22 @@ impl Footfalls {
         };
         // A clip is two strides, and the landing point itself moves as a walk becomes a jog.
         let travelled = (gait.phase - phase).rem_euclid(1.) * 2. - (landing - landed);
-        let mut fall = None;
+        // In a slow frame both feet can land at once: keep the one that landed first (the
+        // smallest overshoot) rather than whichever the loop saw last.
+        let mut fall: Option<(usize, f32)> = None;
         for (foot, at) in progress.iter_mut().enumerate() {
             *at += travelled;
             if *at >= 1. {
+                let overshoot = *at - 1.;
                 *at = at.fract();
-                fall = Some(foot);
+                if fall.is_none_or(|(_, earliest)| overshoot < earliest) {
+                    fall = Some((foot, overshoot));
+                }
             }
         }
         self.last = Some((gait.phase, landing, progress));
         let moving = 1. - gait.weights[0];
-        let foot = fall.filter(|_| moving > 0.1)?;
+        let (foot, _) = fall.filter(|_| moving > 0.1)?;
         let effort = ramp(speed, WALK_SPEED, JOG_SPEED);
         Some(Footfall {
             gain: moving.min(1.) * (0.35 + 0.3 * ramp(speed, 0.3, WALK_SPEED) + 0.35 * effort),

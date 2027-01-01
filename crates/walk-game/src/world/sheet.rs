@@ -481,7 +481,13 @@ pub(super) fn sync_sheet(
         || round.is_changed()
         || *last_layout != Some(layout);
     *stale |= building.is_changed();
-    if !redraw && (!*stale || stack.top().is_some()) {
+    // Any rebuild — a change or a refresh — waits while a modal is open: the rebuilt sheet's
+    // primary button takes focus, which would steal it from the dialog.
+    if stack.top().is_some() {
+        *stale = true;
+        return;
+    }
+    if !redraw && !*stale {
         return;
     }
     *stale = false;
