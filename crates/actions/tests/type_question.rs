@@ -1122,7 +1122,8 @@ async fn a_project_without_a_start_card_says_it_did_not_start() {
 
 /// @verify=ASKTYPE.26 — every other way to start work on the start card takes the same check. The
 /// coach's retry asks nobody, so its open cases do not become a question each, and its case says
-/// why nothing started.
+/// why nothing started. A person who then only fills in the type starts nothing with it; the type
+/// continues a start only when a person had asked for that start.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn no_way_to_start_passes_over_a_missing_type() {
     let _guard = STUBS.lock().await;
@@ -1153,9 +1154,25 @@ async fn no_way_to_start_passes_over_a_missing_type() {
         assert_eq!(trial.only_question(&project).await.status, "pending");
     }
 
-    // By the coach, for two old projects: nothing starts, nobody is asked, the case says why.
-    for title in ["Old one", "Old two"] {
+    // A person asked for that start, so the type continues it.
+    let (status, typed) = trial.set_type(&project, "delivery").await;
+    assert_eq!(status, 200, "{typed}");
+    assert_eq!(trial.runs(&project).await, 2, "{typed}");
+
+    // By the coach, for two old projects: nothing starts, nobody is asked, the case says why. The
+    // second one was started in its time, and its record of that stays.
+    for (title, was_started) in [("Old one", false), ("Old two", true)] {
         let (project, card, run) = trial.failed_without_a_type(title).await;
+        if was_started {
+            sqlx::query(
+                "UPDATE project SET meta = meta || '{\"start_state\": \"started\"}'
+                  WHERE id = $1::uuid",
+            )
+            .bind(&project)
+            .execute(&trial.pg.super_pool)
+            .await
+            .expect("its start is on record");
+        }
         let case = trial.coach_case(card, run).await;
         let remedied = trial.coach_remedies(case).await;
         assert_eq!(remedied["remedy_class"], "retry", "{remedied}");
@@ -1172,21 +1189,38 @@ async fn no_way_to_start_passes_over_a_missing_type() {
         let effect = &shown["remedy"]["detail"]["effect"];
         assert_eq!(effect["waits_for"], "project_type_required", "{shown}");
         let why = effect["reason"].as_str().expect("a reason");
-        assert!(why.contains("Choose its type"), "{why}");
-        assert_eq!(
-            trial.project(&project).await["meta"]["start_detail"],
-            why,
-            "the project says the same"
-        );
+        assert!(why.contains("Choose its type, then start"), "{why}");
+        let meta = trial.project(&project).await["meta"].clone();
+        if was_started {
+            assert_eq!(meta["start_state"], "started", "{meta}");
+        } else {
+            assert_eq!(meta["start_detail"], why, "the project says the same");
+        }
 
-        // The type is all it waits for.
+        // Nobody asked for a start, so the type alone starts nothing, now or by the worker.
         let (status, typed) = trial.set_type(&project, "delivery").await;
         assert_eq!(status, 200, "{typed}");
-        assert_eq!(
-            trial.runs(&project).await,
-            2,
-            "the project did not continue"
-        );
+        let retried = conveyor_actions::board::projects::retry_pending_project_starts(
+            &trial.pg.runtime,
+            "conveyor-test",
+            trial.seeded.tenant,
+        )
+        .await
+        .expect("the worker's retry");
+        assert!(retried.is_empty(), "{retried:?}");
+        assert_eq!(trial.runs(&project).await, 1, "the type started work");
+        if !was_started {
+            let meta = trial.project(&project).await["meta"].clone();
+            let told = meta["start_detail"].as_str().expect("a reason");
+            assert!(told.contains("It is not started"), "{told}");
+        }
+
+        // A person starts it.
+        let (status, started) = trial
+            .call("projects.execute", ALICE, json!({"project_id": project}))
+            .await;
+        assert_eq!(status, 200, "{started}");
+        assert_eq!(trial.runs(&project).await, 2);
     }
     trial.running.shutdown().await;
 }
