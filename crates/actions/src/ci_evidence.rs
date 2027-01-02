@@ -167,6 +167,9 @@ mod record {
     pub const TEST_WORKFLOW: &str = ".github/workflows/ci-public.yml";
     /// Every workflow a record may name as the source of its results.
     pub const SOURCES: [&str; 2] = [TEST_WORKFLOW, ".github/workflows/web.yml"];
+    /// The jobs of [`TEST_WORKFLOW`] that run the Rust suite: `checks-shard (1)` to this number. The
+    /// producer requires the results of the same shards (`PUSH_SHARDS`).
+    pub const SHARDS: u64 = 8;
     /// The checks of `work_packages` under which a row may pass.
     pub const PACKAGE_CHECKS: [&str; 2] = ["existence not checked", "in the snapshot"];
     pub const MAX_ARCHIVE: usize = 8 * 1024 * 1024;
@@ -236,7 +239,8 @@ pub struct ScenarioAttestationIn {
     pub commit: String,
 }
 
-/// One merge-queue run whose test results the record was made from.
+/// One run whose test results the record was made from: the merge queue's, or, when the queue did not
+/// test the commit, the push run on the default branch.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AttestationSource {
@@ -981,13 +985,22 @@ async fn read_ci(
             "run",
         )
         .await?;
+        // A push to the default branch runs the suite when no merge-queue run tested the commit
+        // (conveyor#4845).
+        let pushed = text(&run, "/event") == "push";
         let expected = ExpectedRun {
             workflow: &source.workflow,
-            event: "merge_group",
+            event: if pushed { "push" } else { "merge_group" },
             commit,
             repo_id,
         };
-        let now = expected.check(&run, |branch| branch.starts_with(&queue))?;
+        let now = expected.check(&run, |branch| {
+            if pushed {
+                branch == default_branch
+            } else {
+                branch.starts_with(&queue)
+            }
+        })?;
         if now.run_id != source.run_id || now.run_attempt != source.run_attempt {
             return Err(refused(
                 "ci_evidence_source_rerun",
@@ -1002,6 +1015,9 @@ async fn read_ci(
         }
         let jobs = jobs_of(github, repo, &now).await?;
         ran_after_spec(&now, &jobs, subject.spec_written_at)?;
+        if pushed && source.workflow == record::TEST_WORKFLOW {
+            ran_every_shard(&now, &jobs)?;
+        }
         if artifacts.is_empty() {
             return Err(refused(
                 "ci_evidence_source_refused",
@@ -1410,6 +1426,30 @@ fn ran_after_spec(
         ));
     }
     Ok(())
+}
+
+/// Refuse a push run that did not execute the whole Rust suite. Such a run skips its shards when the
+/// merge queue proved the commit, and still ends as a success.
+fn ran_every_shard(run: &AttestationSource, jobs: &[Value]) -> Result<(), ActionError> {
+    let missing: Vec<String> = (1..=record::SHARDS)
+        .map(|number| format!("checks-shard ({number})"))
+        .filter(|name| {
+            !jobs
+                .iter()
+                .any(|job| text(job, "/name") == name && text(job, "/conclusion") == "success")
+        })
+        .collect();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    Err(refused(
+        "ci_evidence_suite_not_run",
+        format!(
+            "push run {} did not run the whole test suite: {} did not succeed in it",
+            run.run_id,
+            missing.join(", ")
+        ),
+    ))
 }
 
 /// Refuse test results that the run's attempt did not make itself.

@@ -192,6 +192,15 @@ impl Ci {
         self.record["sources"][0]["run_attempt"] = json!(2);
     }
 
+    /// The tests ran on the push to `main`, in all eight shards.
+    fn pushed(&mut self) {
+        self.test_runs = vec![run(TEST_RUN, TESTS, "push", "main")];
+        self.test_jobs = (1..=8)
+            .map(|number| job(&format!("checks-shard ({number})")))
+            .collect();
+        self.test_jobs_total = 8;
+    }
+
     fn row(&mut self) -> &mut Value {
         &mut self.record["scenarios"][0]
     }
@@ -2286,6 +2295,77 @@ async fn a_pull_request_run_is_refused_whatever_its_base() {
             })
             .await;
     }
+}
+
+/// Without a merge queue a push to the default branch runs the whole suite. That run counts.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_push_run_that_ran_the_whole_suite_is_accepted() {
+    let world = World::new().await;
+    world.change(Ci::pushed);
+    let (step, proof) = world
+        .attest(&world.run, COMMIT)
+        .await
+        .unwrap_or_else(|error| panic!("refused: {} — {}", error.code, error.detail));
+    world
+        .cite(step)
+        .await
+        .unwrap_or_else(|error| panic!("not evidence: {}", error.detail));
+    assert_eq!(proof["sources"][0]["run_id"], TEST_RUN, "{proof}");
+    assert_eq!(proof["sources"][0]["branch"], "main", "{proof}");
+
+    // What is asked of a merge-queue run is asked of this one too.
+    for (field, value) in [
+        ("head_branch", json!("feature")),
+        ("head_branch", json!(QUEUE_BRANCH)),
+        ("head_sha", json!(OTHER_COMMIT)),
+        ("head_repository", json!({"id": REPO_ID + 1})),
+    ] {
+        world
+            .refuses("ci_evidence_run_refused", field, |ci| {
+                ci.pushed();
+                ci.test_runs[0][field] = value;
+            })
+            .await;
+    }
+    world
+        .refuses("ci_evidence_run_not_successful", "a failed push", |ci| {
+            ci.pushed();
+            ci.test_runs[0]["conclusion"] = json!("failure");
+        })
+        .await;
+}
+
+/// A push run skips its shards when the merge queue proved the commit, and succeeds all the same.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_push_run_that_skipped_a_test_shard_is_refused() {
+    let world = World::new().await;
+    world.change(Ci::pushed);
+    world
+        .attest(&world.run, COMMIT)
+        .await
+        .unwrap_or_else(|error| panic!("refused: {} — {}", error.code, error.detail));
+    let code = "ci_evidence_suite_not_run";
+    world
+        .refuses(code, "every shard skipped", |ci| {
+            ci.pushed();
+            ci.test_jobs = vec![job("classify"), job("checks-shard")];
+            ci.test_jobs[1]["conclusion"] = json!("skipped");
+            ci.test_jobs_total = 2;
+        })
+        .await;
+    world
+        .refuses(code, "one shard skipped", |ci| {
+            ci.pushed();
+            ci.test_jobs[4]["conclusion"] = json!("skipped");
+        })
+        .await;
+    world
+        .refuses(code, "one shard absent", |ci| {
+            ci.pushed();
+            ci.test_jobs.pop();
+            ci.test_jobs_total = 7;
+        })
+        .await;
 }
 
 /// A run somebody started by hand, of either workflow or of another one, and an old run that was
