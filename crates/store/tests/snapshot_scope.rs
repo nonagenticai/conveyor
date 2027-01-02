@@ -794,7 +794,28 @@ async fn the_public_snapshot_carries_a_work_packages_spec_and_never_anothers() {
             card_row(other).get("spec").is_none(),
             "a card without a spec carries none"
         );
+        assert!(card_row(other).get("spec_unreadable").is_none());
     }
+}
+
+/// A stored spec that cannot be read leaves a mark, so the card does not look like one without.
+#[tokio::test]
+async fn the_public_snapshot_marks_a_card_whose_spec_cannot_be_read() {
+    let (db, f) = fixture().await;
+    sqlx::query("UPDATE work_package_spec SET feature = 'not Gherkin' WHERE card_id = $1")
+        .bind(f.initiative_card)
+        .execute(&db.super_pool)
+        .await
+        .expect("break the stored spec");
+    let data = snapshot(&db, f.tenant).await;
+    let card = data.work["cards"]
+        .as_array()
+        .expect("cards")
+        .iter()
+        .find(|row| row["id"] == serde_json::json!(f.initiative_card))
+        .expect("the card is public");
+    assert!(card.get("spec").is_none(), "{card}");
+    assert_eq!(card["spec_unreadable"], serde_json::json!(true), "{card}");
 }
 
 /// @verify=bdd-served-executed — the served snapshot's DoD row states how its evidence was

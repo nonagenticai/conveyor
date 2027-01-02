@@ -402,17 +402,6 @@ def _resolve_work_package(
             continue
         add(node["id"], "wp_label")
 
-    if branch["kind"] == "wp" and not candidates:
-        # The branch shows the last 8 characters: it finds a package, but never outvotes a full id.
-        branch_project = project or branch["project_key"]
-        hits = [
-            wp
-            for wp in index["wps_by_project"].get(branch_project, [])
-            if lineage.branch_fits(branch, wp["id"])
-        ]
-        for wp in hits:
-            add(wp["id"], "wp_branch")
-
     if project:
         for number in pr.get("closing_issues") or []:
             issue_id = _int(number)
@@ -430,6 +419,13 @@ def _resolve_work_package(
             node = index["wps"].get(match.group(0))
             if node and node["project_key"] == project:
                 add(node["id"], "wp_uuid")
+
+    # The branch wp8 may be another work package's too: it is read only when no full id is there,
+    # and several that fit stay several (`ambiguous`).
+    if branch["kind"] == "wp" and not candidates:
+        for wp in index["wps_by_project"].get(project or branch["project_key"], []):
+            if lineage.branch_fits(branch, wp["id"]):
+                add(wp["id"], "wp_branch")
 
     if project:
         for wp in index["wps_by_project"].get(project, []):

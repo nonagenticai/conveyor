@@ -659,6 +659,7 @@ class StatusTruthTests(unittest.TestCase):
         for node in open_record.get("wbs_nodes") or []:
             if isinstance(node, dict) and node.get("kind") == "work_package":
                 node["status"] = "open"
+                node["card_id"] = None
         merge_sha = "a" * 40
         scenarios = "\n".join(
             f"  @verify={sid}\n  Scenario: s{sid}\n    Given a\n    When b\n    Then c"
@@ -673,7 +674,10 @@ class StatusTruthTests(unittest.TestCase):
                 "merge_commit_sha": merge_sha,
                 "labels": [f"wp:{wp_id}"],
                 "head_ref": f"wp/P0-{wp_id[:8]}-p0-delivery",
-                "body": pr_body,
+                "body": (
+                    "## Programme\n\n| Field | Value |\n|---|---|\n"
+                    f"| Work package | `wp:{wp_id}` |\n\n" + pr_body
+                ),
             }
             acceptance = {
                 "work_package_id": wp_id,
