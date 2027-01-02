@@ -876,18 +876,39 @@ def strings(value: Any, row: str = "") -> Iterator[tuple[str, str]]:
 
 
 def texts(files: dict[str, bytes]) -> Iterator[tuple[str, str, str]]:
-    """Every (path, row, text) that a reader of the pack can see; a path and a key are texts too."""
+    """Every (path, row, text) that a reader of the pack can see; a path and a key are texts too.
+
+    A script file repeats the values of the JSON files in the bundle; a value already yielded from
+    a JSON file is not yielded a second time from the script, so one value counts once.
+    """
+    scripts: list[tuple[str, bytes]] = []
+    seen: set[str] = set()
     for path, raw in files.items():
+        if path.endswith(".js"):
+            scripts.append((path, raw))
+            continue
         yield path, "", path
         content = parse(path, raw)
         if content is None:
-            yield path, "", raw.decode("utf-8", "replace")  # a name can go over a line end
+            text = raw.decode("utf-8", "replace")  # a name can go over a line end
+            yield path, "", text
+            seen.add(text)
             continue
-        if path.endswith(".js"):
-            text = raw.decode("utf-8")
-            yield path, "", text[: script_start(text)]
         for row, text in strings(content):
             yield path, row, text
+            seen.add(text)
+    for path, raw in scripts:
+        yield path, "", path
+        content = parse(path, raw)
+        if content is None:
+            yield path, "", raw.decode("utf-8", "replace")
+            continue
+        text = raw.decode("utf-8")
+        yield path, "", text[: script_start(text)]
+        for row, item in strings(content):
+            if item in seen:
+                continue
+            yield path, row, item
 
 
 def scan(

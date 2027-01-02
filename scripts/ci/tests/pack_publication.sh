@@ -708,11 +708,15 @@ def merge_run(box):
     assert sh("git", "-C", str(box.origin), "for-each-ref") == before, "the check changed a ref"
 
 
+SECTIONS = {"work", "programme", "architecture", "config", "msp", "ops", "register"}
+
+
 def script_file(content, **more):
     """The copy of the data in a script; it has the time of the bundle once, at the top."""
     half = dict(content["data"]["artefacts.json"])
-    others = {name.removesuffix(".json"): value for name, value in content["data"].items()
-              if name not in ("artefacts.json", "manifest.json", "snapshot.js")}
+    others = {name: value for name, value in content["data"].items()
+              if name.removesuffix(".json") in SECTIONS and name.endswith(".json")}
+    others = {name.removesuffix(".json"): value for name, value in others.items()}
     script = {"schema": 1, "generated_at": half.pop("generated_at"), "artefacts": half, **others, **more}
     return "window.PACK = " + json.dumps(script) + ";\n"
 
