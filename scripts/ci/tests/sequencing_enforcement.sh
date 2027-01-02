@@ -937,7 +937,7 @@ import json
 import sys
 
 body = open(sys.argv[1], encoding="utf-8").read()
-json.dump({"body": body, "draft": False, "head": {"ref": sys.argv[3]}}, open(sys.argv[2], "w", encoding="utf-8"))
+json.dump({"body": body, "draft": False, "head": {"ref": sys.argv[3]}, "base": {"ref": "main"}}, open(sys.argv[2], "w", encoding="utf-8"))
 PY
   rc=0
   out=$(python3 scripts/ci/pr_admission.py --pr "$tmp/ex-admission.json" --commits "$tmp/ex-prs-none.json" 2>&1) || rc=$?

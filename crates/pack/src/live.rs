@@ -19,6 +19,7 @@ use std::collections::HashMap;
 use conveyor_domain::{Project, TenantId};
 use conveyor_store as store;
 use conveyor_store::document::DocumentRecord;
+use conveyor_store::public_rows::PublicRows;
 use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -31,6 +32,13 @@ use crate::snapshot::{
 
 /// The clock an empty tenant reports: a constant, so the bytes never depend on the request time.
 pub const EMPTY_GENERATED_AT: &str = "1970-01-01T00:00:00Z";
+
+/// How long the database may work on one view. After that it ends the transaction itself, so a
+/// view that nobody waits for any more does not go on reading.
+pub const READ_LIMIT: std::time::Duration = std::time::Duration::from_secs(240);
+
+/// How long the database may work on the one body of a page request.
+const PAGE_READ_LIMIT: std::time::Duration = std::time::Duration::from_secs(8);
 
 /// Everything the public routes serve for one tenant.
 #[derive(Debug, Clone)]
@@ -45,6 +53,8 @@ pub struct SiteView {
     pub programme_json: String,
     /// `/design/data/programme.csv` — the same projects, one line each.
     pub programme_csv: String,
+    /// The rows this view shows, for the check that they are still public (#4600).
+    pub shown: PublicRows,
     /// The newest published document's `updated_at`, or [`EMPTY_GENERATED_AT`].
     pub generated_at: String,
     /// The published outputs this view serves, body-free and redacted at build time; a page
@@ -84,7 +94,7 @@ pub struct SiteArgs<'a> {
 
 /// Build the live view for one tenant in exactly one read-only transaction.
 pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, SnapshotError> {
-    let mut tx = store::begin_scoped_read_only(pool, args.tenant).await?;
+    let mut tx = store::begin_scoped_read_only_for(pool, args.tenant, READ_LIMIT).await?;
     let mut data = store::snapshot::snapshot_tx(&mut tx, args.tenant).await?;
     let records = store::document::list_published_outputs_tx(&mut tx, args.tenant)
         .await
@@ -112,6 +122,7 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
     let attachments = in_programme(attachments, &bound, |attachment| attachment.project_id);
 
     let generated_at = snapshot_generated_at(&data);
+    let shown = shown_rows(&data, &records, &attachments, &projects)?;
 
     // The issue registry is a commit-time artefact, not a database row: inject it before the
     // wrapper is built, exactly as `snapshot::run_with_pool` does — including the provenance
@@ -185,6 +196,7 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
         outputs_js,
         programme_json,
         programme_csv,
+        shown,
         generated_at,
         records: redacted,
         projects,
@@ -195,13 +207,64 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
     })
 }
 
+/// The rows a built view shows, read from the data it was built from. A row that cannot be named
+/// is an error, because the withdrawal check would not cover it.
+fn shown_rows(
+    data: &store::snapshot::SnapshotData,
+    records: &[store::document::DocumentRecord],
+    attachments: &[store::document::DocumentRecord],
+    projects: &[conveyor_domain::Project],
+) -> Result<PublicRows, SnapshotError> {
+    fn rows<T>(
+        section: &Value,
+        key: &str,
+        read: impl Fn(&Value) -> Option<T>,
+    ) -> Result<Vec<T>, SnapshotError> {
+        section
+            .get(key)
+            .and_then(Value::as_array)
+            .and_then(|rows| rows.iter().map(read).collect())
+            .ok_or_else(|| SnapshotError::UnreadableRow(key.to_owned()))
+    }
+    fn id(row: &Value) -> Option<Uuid> {
+        row.get("id")?.as_str()?.parse().ok()
+    }
+    fn document(row: &Value) -> Option<(Uuid, chrono::DateTime<chrono::Utc>)> {
+        let at = chrono::DateTime::parse_from_rfc3339(row.get("published_at")?.as_str()?).ok()?;
+        Some((id(row)?, at.to_utc()))
+    }
+    // The snapshot lists documents of in-flight standalone projects too; the index lists
+    // documents of test projects. The union is what the files show.
+    let mut documents: HashMap<Uuid, chrono::DateTime<chrono::Utc>> = records
+        .iter()
+        .map(|record| Some((record.id, record.published_at?)))
+        .collect::<Option<_>>()
+        .ok_or_else(|| SnapshotError::UnreadableRow("outputs".to_owned()))?;
+    documents.extend(rows(&data.artefacts, "documents", document)?);
+    Ok(PublicRows {
+        documents: documents.into_iter().collect(),
+        attachments: attachments.iter().map(|row| row.id).collect(),
+        projects: rows(&data.programme, "projects", id)?,
+        programme_projects: projects.iter().map(|project| project.id).collect(),
+        cards: rows(&data.work, "cards", id)?,
+        capabilities: rows(&data.config, "capabilities", id)?,
+    })
+}
+
+impl SiteView {
+    /// Whether this view has a page for the published output `id`.
+    pub fn shows_output(&self, id: Uuid) -> bool {
+        self.records.iter().any(|record| record.id == id)
+    }
+}
+
 /// Render ONE published output page for the live design route (conveyor#4715 P2).
 ///
 /// [`site_view`] builds the view from the body-free published list; a page request reads only the
 /// requested document's body ([`store::document::get_published_output_body_tx`], one unique-key
 /// lookup) and renders that one page with the same renderer as the CLI pack, so the bytes are
 /// identical. `Ok(None)` when `id` is not a published output this view serves (absent, private,
-/// or outside the programme).
+/// or outside the programme), or when its body was withdrawn after the view was checked.
 pub async fn site_view_page(
     pool: &PgPool,
     view: &SiteView,
@@ -210,11 +273,15 @@ pub async fn site_view_page(
     let Some(record) = view.records.iter().find(|record| record.id == id) else {
         return Ok(None);
     };
-    let mut tx = store::begin_scoped_read_only(pool, view.tenant).await?;
+    let mut tx = store::begin_scoped_read_only_for(pool, view.tenant, PAGE_READ_LIMIT).await?;
     let body = store::document::get_published_output_body_tx(&mut tx, view.tenant, id)
         .await
         .map_err(PublishOutputsError::from)?;
     tx.rollback().await?;
+    // Only a byte-backed output has no body of its own.
+    if body.is_none() && record.object_key.is_none() {
+        return Ok(None);
+    }
     let mut record = record.clone();
     record.body = body.map(|body| redact_text(&body));
     Ok(render_output_page(
@@ -399,6 +466,43 @@ fn in_programme<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// @verify=DFRESH.24 — a public row that the withdrawal check could not name fails the build.
+    #[test]
+    fn a_row_the_check_cannot_name_fails_the_build() {
+        const ID: &str = "01890000-0000-7000-8000-000000000001";
+        let none = || serde_json::json!({});
+        let data = |documents: Value, cards: Value| store::snapshot::SnapshotData {
+            programme: serde_json::json!({"projects": []}),
+            organisation: none(),
+            config: serde_json::json!({"capabilities": []}),
+            work: serde_json::json!({"cards": cards}),
+            msp: none(),
+            artefacts: serde_json::json!({"documents": documents}),
+            architecture: none(),
+            compliance: none(),
+            ops: none(),
+            measure: none(),
+            delivery: none(),
+            proofs: none(),
+            programme_health: none(),
+            secrets: none(),
+        };
+        let shown =
+            |documents: Value, cards: Value| shown_rows(&data(documents, cards), &[], &[], &[]);
+        let document = |at: Value| serde_json::json!([{"id": ID, "published_at": at}]);
+        let good = document("2026-12-31T10:00:00.123456+00:00".into());
+        let empty = || serde_json::json!([]);
+        let rows = shown(good.clone(), serde_json::json!([{"id": ID}])).expect("readable rows");
+        assert_eq!((rows.documents.len(), rows.cards.len()), (1, 1));
+
+        for bad in [Value::Null, "yesterday".into(), 5.into()] {
+            assert!(shown(document(bad.clone()), empty()).is_err(), "{bad}");
+        }
+        assert!(shown(serde_json::json!([{"id": ID}]), empty()).is_err());
+        assert!(shown(Value::Null, empty()).is_err(), "no list of documents");
+        assert!(shown(good, serde_json::json!([{"id": "a card"}])).is_err());
+    }
 
     #[test]
     fn an_empty_tenant_has_a_constant_clock() {

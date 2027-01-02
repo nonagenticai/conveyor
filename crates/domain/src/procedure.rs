@@ -77,6 +77,10 @@ pub enum CheckerRule {
     Always,
     /// Accept a non-empty output document (not `{}`, `[]`, `null`, `""` or absent).
     NonEmpty,
+    /// `non_empty`, and an agent step must not have stopped on a refused tool (#4594). A SOP
+    /// names it when the step's job is to make a call; one whose job may be to report a refusal
+    /// keeps `non_empty`.
+    ToolsAccepted,
 }
 
 impl CheckerRule {
@@ -85,6 +89,7 @@ impl CheckerRule {
         match self {
             Self::Always => "always",
             Self::NonEmpty => "non_empty",
+            Self::ToolsAccepted => "tools_accepted",
         }
     }
 
@@ -93,6 +98,7 @@ impl CheckerRule {
         match text {
             "always" => Some(Self::Always),
             "non_empty" => Some(Self::NonEmpty),
+            "tools_accepted" => Some(Self::ToolsAccepted),
             _ => None,
         }
     }
@@ -101,7 +107,7 @@ impl CheckerRule {
     pub fn accepts(self, output: &Value) -> bool {
         match self {
             Self::Always => true,
-            Self::NonEmpty => match output {
+            Self::NonEmpty | Self::ToolsAccepted => match output {
                 Value::Null => false,
                 Value::Bool(_) | Value::Number(_) => true,
                 Value::String(text) => !text.trim().is_empty(),

@@ -120,7 +120,7 @@ async fn org_fixture(db: &support::TestDb, slug: &str) -> Org {
     // superuser is the positive control (RI bypasses RLS); the behaviour under test then runs
     // as the runtime role.
     let capability: Uuid = sqlx::query_scalar(
-        "INSERT INTO capability (tenant_id, code, label) VALUES ($1, 'delivery', 'Delivery')
+        "INSERT INTO capability (tenant_id, code, label, status) VALUES ($1, 'delivery', 'Delivery', 'active')
          RETURNING id",
     )
     .bind(seeded.tenant)
@@ -819,7 +819,7 @@ async fn the_seeded_delivery_release_binds_as_the_delivery_executor() {
     // The capability + agent a delivery binding validates against (raw SQL as the superuser,
     // as in `org_fixture`; the binding path below runs as the runtime role).
     let capability: Uuid = sqlx::query_scalar(
-        "INSERT INTO capability (tenant_id, code, label) VALUES ($1, 'delivery', 'Delivery')
+        "INSERT INTO capability (tenant_id, code, label, status) VALUES ($1, 'delivery', 'Delivery', 'active')
          RETURNING id",
     )
     .bind(seeded.tenant)

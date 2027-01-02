@@ -98,8 +98,10 @@ use super::render;
 /// and closed prompt improvement loop (§7.7/§9.4, ADR 0041, #3471) plus #3508's FR retirement
 /// wording. Re-pinned again for #4146 (the five lineage-migration branches batched): §5.8 and
 /// §9.1 now state the 2026-12-27 work-package PR lineage (ADR 0043) beside the legacy unit
-/// protocol. The model is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "840147ce07cd205e1be05b149dafbaa83eb09dd486e86438e1378e76f49a067f";
+/// protocol. Re-pinned again for #4626: the same two sections now state that a project is one PR
+/// (ADR 0044, owner decision 2026-12-31). Re-pinned once more when #4591/#4596 merged that text
+/// with its own §5.8 paragraph. The model is unchanged, so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "81df8184e35fc52e173b9e4c9cd124b62782fbb563e9b2470991d963027882e5";
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
 /// Every slice in the table except the ones not yet built: `T18` (the real V2 UI), which is

@@ -6,14 +6,16 @@
 # product source and this receipt records the scoped run.
 command: rg -n 'setInterval' crates/*/src apps/server/src
 scope: product source only — the product crates (crates/*/src) and apps/server
-date: 2026-12-10
-head: ead9d06a634086504cd22877183a4f11ec950973 (plus the #2097 working tree)
+date: 2027-01-01
+head: a42ec49a8c022684882d4078635e864178e07165 (main)
+files scanned: 1141
 exit: 1 (no matches — rg exits 1 when nothing matches; the gate asserts empty output)
 output: (empty)
 
 excluded, not product code:
   apps/walk/src/destinations/execution.js
   apps/walk/src/destinations/improve.js
+  apps/walk/src/destinations/mount-first.test.js
   apps/walk/src/destinations/plan.js
   apps/walk/src/destinations/runs.js
   apps/walk/src/destinations/v1/cockpit.js

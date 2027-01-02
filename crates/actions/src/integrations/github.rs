@@ -166,12 +166,22 @@ pub struct PullSummary {
     /// The body; the publish's snapshot sha is carried there.
     #[serde(default)]
     pub body: Option<String>,
+    /// Its labels.
+    #[serde(default)]
+    pub labels: Vec<PullLabel>,
     /// The head ref, so an adopted PR still reports its branch.
     #[serde(default)]
     pub head: PullHead,
     /// The base ref, so an adopted PR is only adopted for the same base branch.
     #[serde(default)]
     pub base: PullHead,
+}
+
+/// One label of a pull request.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct PullLabel {
+    /// The label text.
+    pub name: String,
 }
 
 /// The `head` or `base` block of a pull request.
@@ -195,6 +205,12 @@ pub struct PullStatus {
     pub number: u64,
     /// `open` or `closed`.
     pub state: String,
+    /// The body, when GitHub carries one.
+    #[serde(default)]
+    pub body: Option<String>,
+    /// Its labels.
+    #[serde(default)]
+    pub labels: Vec<PullLabel>,
     /// Whether it has been merged.
     #[serde(default)]
     pub merged: bool,
@@ -228,6 +244,8 @@ pub struct PullSearchRow {
     pub head_ref: String,
     /// The body, when GitHub carries one.
     pub body: Option<String>,
+    /// Its labels.
+    pub labels: Vec<PullLabel>,
 }
 
 /// One commit message from the commits search (B02, #1714).
@@ -1655,6 +1673,8 @@ impl GitHub {
             #[serde(default)]
             body: Option<String>,
             #[serde(default)]
+            labels: Vec<PullLabel>,
+            #[serde(default)]
             head: Head,
         }
         let rows: Vec<Row> = serde_json::from_value(value).map_err(|error| {
@@ -1668,6 +1688,7 @@ impl GitHub {
                 title: row.title,
                 head_ref: row.head.ref_name,
                 body: row.body,
+                labels: row.labels,
             })
             .collect())
     }

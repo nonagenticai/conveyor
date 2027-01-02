@@ -34,6 +34,11 @@
 //! @verify=WPACT.8 `merge_requires_green_required_checks_at_the_head`: below `main` a red, pending
 //! or missing required check, green checks on another SHA only, and a repository with no required
 //! checks are each refused with a typed code and merge nothing.
+//! @verify=WPACT.9 `packages_that_share_their_first_8_characters_stay_apart`: only the full
+//! `wp:<uuid>`, in the body or as a label, says which package a PR delivers. A branch with the older
+//! first-8 name works for the package that its PR names in full, and for no other.
+//! @verify=WPACT.10 `the_short_id_is_the_one_the_scripts_use`: the branch name shows the same 8
+//! characters in Rust as in `scripts/ci/work_package_lineage.py:short_id`.
 
 mod support;
 
@@ -45,7 +50,7 @@ use axum::body::to_bytes;
 use axum::extract::Request;
 use axum::response::{IntoResponse, Response};
 use conveyor_actions::integrations::github::{GitHub, MergeQueueEntry, RepoRef};
-use conveyor_actions::integrations::work_package_pr::{Landed, land_pull};
+use conveyor_actions::integrations::work_package_pr::{Landed, land_pull, short_id};
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;
 use conveyor_store as store;
@@ -74,6 +79,7 @@ struct StubPull {
     sha: String,
     state: String,
     merged: bool,
+    labels: Vec<String>,
 }
 
 #[derive(Default)]
@@ -134,7 +140,14 @@ impl GhStub {
             sha: "head-sha".to_owned(),
             state: state.to_owned(),
             merged: false,
+            labels: Vec::new(),
         });
+    }
+
+    fn label_pull(&self, number: u64, label: &str) {
+        let mut guard = self.state.lock().expect("stub state");
+        let pull = guard.pulls.iter_mut().find(|pull| pull.number == number);
+        pull.expect("the seeded pull").labels.push(label.to_owned());
     }
 
     fn set_pull_state(&self, number: u64, state: &str) {
@@ -165,6 +178,10 @@ impl GhStub {
 }
 
 /// One run of the repository's required check, `checks`; an empty conclusion is GitHub's `null`.
+fn label_rows(labels: &[String]) -> Vec<Value> {
+    labels.iter().map(|name| json!({"name": name})).collect()
+}
+
 fn check(status: &str, conclusion: &str) -> Value {
     json!({
         "id": 1,
@@ -299,6 +316,7 @@ fn route(
                     "number": pull.number,
                     "html_url": pull.html_url,
                     "body": pull.body,
+                    "labels": label_rows(&pull.labels),
                     "state": pull.state,
                     "title": "stub pull",
                     "head": {
@@ -342,6 +360,7 @@ fn route(
             sha,
             state: "open".to_owned(),
             merged: false,
+            labels: Vec::new(),
         });
         return Some((201, json!({"number": number, "html_url": html_url})));
     }
@@ -374,6 +393,8 @@ fn route(
                 "merged": pull.merged,
                 "merge_commit_sha": null,
                 "mergeable": true,
+                "body": pull.body,
+                "labels": label_rows(&pull.labels),
                 "html_url": pull.html_url,
                 "head": {
                     "sha": pull.sha,
@@ -554,6 +575,25 @@ async fn insert_wbs(f: &Fixture, project_id: Uuid, kind: &str, title: &str) -> U
     .expect("insert the wbs node")
 }
 
+/// Two packages of one project whose ids share their first 8 characters.
+async fn insert_twins(f: &Fixture, project_id: Uuid) -> [Uuid; 2] {
+    let start = &Uuid::new_v4().to_string()[..8];
+    let mut twins = [Uuid::nil(); 2];
+    for (index, twin) in twins.iter_mut().enumerate() {
+        let made = insert_wbs(f, project_id, "work_package", &format!("Twin {index}")).await;
+        *twin = format!("{start}{}", &Uuid::new_v4().to_string()[8..])
+            .parse()
+            .expect("a package id");
+        sqlx::query("UPDATE wbs_node SET id = $1 WHERE id = $2")
+            .bind(*twin)
+            .bind(made)
+            .execute(&f.pg.super_pool)
+            .await
+            .expect("give the package its id");
+    }
+    twins
+}
+
 async fn set_wbs(f: &Fixture, id: Uuid, status: &str, meta: Value) {
     sqlx::query("UPDATE wbs_node SET status = $1, meta = $2 WHERE id = $3")
         .bind(status)
@@ -616,12 +656,13 @@ async fn accept_scope_baseline(f: &Fixture, project_id: Uuid) {
     tx.commit().await.expect("commit the baseline");
 }
 
-fn wp8(id: Uuid) -> String {
-    id.simple().to_string()[..8].to_owned()
+fn branch_for(key: &str, id: Uuid, slug: &str) -> String {
+    format!("wp/{key}-{}-{slug}", short_id(id))
 }
 
-fn branch_for(key: &str, id: Uuid, slug: &str) -> String {
-    format!("wp/{key}-{}-{slug}", wp8(id))
+/// The name a branch got before 2026-12-31, with the first 8 characters of the package id.
+fn older_branch_for(key: &str, id: Uuid, slug: &str) -> String {
+    format!("wp/{key}-{}-{slug}", &id.to_string()[..8])
 }
 
 fn pr_body(anchor: u64, tasks: &[u64]) -> String {
@@ -646,7 +687,7 @@ fn open_input(wp: Uuid, branch: &str, base: &str, tasks: &[u64]) -> Value {
         "base": base,
         "anchor_issue": ANCHOR,
         "title": "C5: work-package PR actions",
-        "body": pr_body(ANCHOR, tasks),
+        "body": format!("{}\nWork package `wp:{wp}`\n", pr_body(ANCHOR, tasks)),
         "task_issues": tasks,
     })
 }
@@ -1459,4 +1500,102 @@ async fn merge_refuses_no_gate_self_approval_and_moved_head() {
     assert_eq!(refused["type"], json!("merge_refused"));
     assert_eq!(f.stub.merge_calls(), 1);
     assert_eq!(f.stub.enqueue_calls(), 0, "no merge queue below main");
+}
+
+// ── WPACT.9 ───────────────────────────────────────────────────────────────────────────────
+
+/// @verify=WPACT.9
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn packages_that_share_their_first_8_characters_stay_apart() {
+    let f = fixture().await;
+    let project_id = project(&f, "TWIN", None, None).await;
+    link_repository(&f, project_id).await;
+    let base = "project/TWIN";
+    let [first, second] = insert_twins(&f, project_id).await;
+    let older = older_branch_for("TWIN", first, "shared");
+    assert_eq!(older, older_branch_for("TWIN", second, "shared"));
+    let open = |wp: Uuid, branch: &str| open_input(wp, branch, base, &[]);
+    let refused = async |action: &str, input: Value, status: u16, code: &str| {
+        let (got, body) = f
+            .running
+            .invoke(action, TOKEN, input, None, None, None)
+            .await;
+        assert_eq!((got, &body["type"]), (status, &json!(code)), "{body}");
+    };
+
+    // An open PR of the first package, on a branch with the older name.
+    f.stub
+        .seed_pull(700, &older, base, &format!("Delivers wp:{first}"), "open");
+
+    // It does not block the second package.
+    let new_name = branch_for("TWIN", second, "own");
+    let number = open_pr(&f, open(second, &new_name)).await;
+    assert_ne!(number, 700);
+    assert_eq!(f.stub.open_pull_calls(), 1);
+
+    // It does block a second PR of the first package.
+    refused(
+        "work_package.pr_open",
+        open(first, &branch_for("TWIN", first, "again")),
+        409,
+        "duplicate_work_package_pr",
+    )
+    .await;
+
+    // The older branch is still the first package's, and the second cannot adopt its PR.
+    assert_eq!(open_pr(&f, open(first, &older)).await, 700);
+    refused(
+        "work_package.pr_open",
+        open(second, &older),
+        422,
+        "branch_identity_mismatch",
+    )
+    .await;
+
+    // A body without the full id opens nothing: the next session could not recognise the PR.
+    let mut unnamed = open(second, &branch_for("TWIN", second, "unnamed"));
+    unnamed["body"] = json!(pr_body(ANCHOR, &[]));
+    refused(
+        "work_package.pr_open",
+        unnamed,
+        422,
+        "body_contract_incomplete",
+    )
+    .await;
+    assert_eq!(f.stub.open_pull_calls(), 1);
+
+    // The merge: the older name counts for the package that a label names in full, and only for it.
+    f.stub.seed_pull(701, &older, base, "", "open");
+    let merge = async |wp: Uuid| {
+        let gate = request_and_approve(&f.running, GATE, &format!("wp:{wp}#701")).await;
+        json!({"work_package_id": wp, "pr_number": 701, "head_sha": "head-sha", "approval_id": gate})
+    };
+    let of_first = merge(first).await;
+    refused(GATE, of_first.clone(), 422, "branch_identity_mismatch").await;
+    f.stub.label_pull(701, &format!("wp:{first}"));
+    refused(GATE, merge(second).await, 422, "branch_identity_mismatch").await;
+    assert_eq!(f.stub.merge_calls(), 0);
+    let (status, body) = f
+        .running
+        .invoke(GATE, TOKEN, of_first, None, None, None)
+        .await;
+    assert_eq!(status, 200, "the labelled package merges: {body}");
+    assert_eq!(f.stub.merge_calls(), 1);
+}
+
+// ── WPACT.10 ──────────────────────────────────────────────────────────────────────────────
+
+/// @verify=WPACT.10
+#[test]
+fn the_short_id_is_the_one_the_scripts_use() {
+    let shared: Value = serde_json::from_str(include_str!(
+        "../../../scripts/ci/tests/fixtures/package-short-id.json"
+    ))
+    .expect("the shared examples");
+    let examples = shared["short_ids"].as_object().expect("the examples");
+    assert!(!examples.is_empty());
+    for (id, short) in examples {
+        let id: Uuid = id.parse().expect("a package id");
+        assert_eq!(json!(short_id(id)), *short, "{id}");
+    }
 }

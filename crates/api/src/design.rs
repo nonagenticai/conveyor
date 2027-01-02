@@ -23,29 +23,47 @@
 //!
 //! **Cache correctness.** A missing asset must never be cached as a 404: Cloudflare held a
 //! static 404 for four hours on 2026-11-14. Every miss is `Cache-Control: no-store`; a hit
-//! carries a content `ETag` and `max-age=0, must-revalidate`, so a publish is visible on the
-//! next request. The built view is held for [`TTL`] in-process with a single-flight lock; a
-//! database failure on the data paths serves the last good view with `Warning: 110` when one
-//! exists, and a `503` when none does. The `Page(id)` route is fail-closed: its live existence
-//! check runs before any build or cache, and a database failure there answers `503` (`problem`,
-//! `Cache-Control: no-store`, `Retry-After: 5`) with no stale page.
+//! carries a content `ETag`. A file whose rows can be withdrawn is `private, no-cache`, which tells
+//! a browser to ask before every reuse; the standards and the issue registry hold no such row and
+//! are `public, max-age=0, must-revalidate`.
+//!
+//! **One background refresh (#4600, #4729).** The snapshot, the programme download and the
+//! outputs index are one built view, refreshed by one task per process (`design/refresh.rs`); a
+//! request never builds. An output page is rendered from that view and its own body, and is a 404
+//! before the view is asked for when its row is not public (#4715). Every request asks the
+//! database whether a published document, attachment, project, card or capability in the view was
+//! withdrawn. If so the whole view is dropped, because one row can stand in several sections of
+//! one file. Every other row follows with the next build. Until a new build has succeeded, and
+//! when a view cannot be checked, the answer is a `503`; an output page then asks again by itself.
+//! A failed refresh alone serves the last good view with `Warning: 110` until its data is
+//! 15 minutes old. An output published after the view was built gets the same waiting page and asks
+//! for an early build; when a build that started later does not have it either, it is a `404`.
+//! An attachment is read from its own row on every request.
 
-use std::borrow::Cow;
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use axum::body::Body;
+use axum::body::{Body, Bytes};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
+use chrono::{DateTime, Utc};
+use conveyor_domain::TenantId;
 use conveyor_pack::live::{SiteArgs, SiteView, site_view, site_view_page};
 use conveyor_pack::snapshot::DEFAULT_FEEDBACK_URL;
 use conveyor_store as store;
+use conveyor_store::public_rows::{marker_tx, withdrawn_tx};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use tokio::sync::Mutex;
+use tokio::time::timeout;
 use uuid::Uuid;
 
+use crate::config::Config;
 use crate::state::AppState;
+
+mod refresh;
+
+use refresh::{Marker, PACE, Pace, Reason, Refresher, Source};
 
 // The shared integration-test harness (an ephemeral Postgres 18 and per-test databases), used
 // by the record-page route tests. Declared at file scope because the `#[path]` base must be a
@@ -54,28 +72,91 @@ use crate::state::AppState;
 #[path = "../../../apps/server/tests/common/mod.rs"]
 mod test_common;
 
-/// How long a built view is served before it is rebuilt. Short on purpose: a publish is a
-/// row change, and the public URL must reflect it immediately.
-const TTL: Duration = Duration::from_secs(5);
+/// The HTTP cache directive on a file whose rows can be withdrawn: the built files, the output
+/// pages and the attachments. `no-cache` lets a browser keep a copy and makes it ask before every
+/// reuse; `private` keeps the copy out of shared caches. There is no `max-age`: a proxy may raise
+/// one, and `no-cache` holds beside any `max-age` a proxy adds.
+const HIT_CACHE: &str = "private, no-cache";
 
-/// The HTTP cache directive on a live hit. `max-age=0` + `must-revalidate` means every reuse is
-/// validated against the ETag; the content is never served stale from a CDN after a publish.
-const HIT_CACHE: &str = "public, max-age=0, must-revalidate";
+/// The directive on the standards and the issue registry. They show no row of the public view, so
+/// no withdrawal has to reach a copy of them.
+const OPEN_CACHE: &str = "public, max-age=0, must-revalidate";
 
 /// The directive on a miss. A 404 here may become a 200 the moment someone publishes; caching
 /// the absence is the failure measured on 2026-11-14.
 const MISS_CACHE: &str = "no-store";
 
-/// The in-process view cache. One public tenant per process, so one slot is enough.
-#[derive(Default)]
+const JAVASCRIPT: &str = "application/javascript; charset=utf-8";
+
+/// The public view of this process. One public tenant per process, so one slot is enough.
 pub struct DesignCache {
-    inner: Mutex<Option<Cached>>,
+    view: Refresher<PublicView>,
+    /// The published outputs that a request did not find in the view: when each was published, and
+    /// when a request first saw that. At most one entry per published output.
+    missing: Mutex<HashMap<Uuid, (DateTime<Utc>, Instant)>>,
 }
 
 impl DesignCache {
-    /// A cache with no built view.
+    /// A cache with no built view and no running refresh.
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            view: Refresher::new(),
+            missing: Mutex::new(HashMap::new()),
+        }
+    }
+
+    /// Start the refresh, when a public tenant is configured and it does not run yet. The server
+    /// calls this before it listens, so a reader rarely meets a cold view; a request calls it too.
+    pub fn start(&self, state: &AppState) {
+        if let Some(slug) = &state.config.public_tenant {
+            self.view.start(PACE, || Database::new(state, slug));
+        }
+    }
+
+    /// Whether the output `id`, public at `seen` and not in `view`, can still appear. Then an early
+    /// build is asked for. It cannot when the view was read after the publication was first seen:
+    /// the next build would leave it out again.
+    fn may_appear(
+        &self,
+        id: Uuid,
+        (published_at, seen): (DateTime<Utc>, Instant),
+        view: &PublicView,
+    ) -> bool {
+        let first_seen = {
+            let mut missing = self.missing.lock().unwrap_or_else(PoisonError::into_inner);
+            let entry = missing.entry(id).or_insert((published_at, seen));
+            // Unpublished and published again: another publication.
+            if entry.0 != published_at {
+                *entry = (published_at, seen);
+            }
+            entry.1
+        };
+        let may_appear = view.read_at < first_seen;
+        if may_appear {
+            self.view.want(first_seen);
+        }
+        may_appear
+    }
+
+    /// The view shows the output `id` now, so the recorded first sighting goes. A later absence
+    /// is a new question: kept, the old time would answer 404 while a build can still bring the
+    /// page back.
+    fn shown(&self, id: Uuid) {
+        self.missing
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(&id);
+    }
+
+    /// Whether anything started the refresh.
+    pub fn started(&self) -> bool {
+        self.view.started()
+    }
+}
+
+impl Default for DesignCache {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -83,11 +164,6 @@ impl std::fmt::Debug for DesignCache {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("DesignCache")
     }
-}
-
-struct Cached {
-    view: Arc<SiteView>,
-    built: Instant,
 }
 
 /// A live path, parsed.
@@ -258,13 +334,13 @@ async fn record_page(
     };
     let page = page?;
     let etag = format!("\"{}\"", page.sha256);
-    if let Some(response) = not_modified_with(headers, &etag, HIT_CACHE) {
+    if let Some(response) = not_modified(headers, &etag, OPEN_CACHE) {
         return Some(response);
     }
     let mut response = hit(
-        &page.content,
+        page.content.into(),
         "text/html; charset=utf-8",
-        &etag,
+        (&etag, OPEN_CACHE),
         head,
         false,
     );
@@ -296,13 +372,13 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
         let (body, stale, _age) = crate::issues::registry(state).await;
         let bytes = serde_json::to_vec(&body).unwrap_or_else(|_| b"{\"issues\":[]}".to_vec());
         let etag = etag_for(&body);
-        if let Some(response) = not_modified(headers, &etag) {
+        if let Some(response) = not_modified(headers, &etag, OPEN_CACHE) {
             return response;
         }
         return hit(
-            &bytes,
+            bytes.into(),
             "application/json; charset=utf-8",
-            &etag,
+            (&etag, OPEN_CACHE),
             head,
             stale,
         );
@@ -313,9 +389,9 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
     if matches!(live, LivePath::StandardsJson | LivePath::StandardsJs) {
         let js = matches!(live, LivePath::StandardsJs);
         return match crate::record::record(state, js).await {
-            Some(served) => {
+            Some(mut served) => {
                 let etag = format!("\"{}\"", sha256_hex(served.body.as_bytes()));
-                if let Some(response) = not_modified(headers, &etag) {
+                if let Some(response) = not_modified(headers, &etag, OPEN_CACHE) {
                     return response;
                 }
                 let content_type = if js {
@@ -324,9 +400,9 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
                     "application/json; charset=utf-8"
                 };
                 let mut response = hit(
-                    served.body.as_bytes(),
+                    std::mem::take(&mut served.body).into(),
                     content_type,
-                    &etag,
+                    (&etag, OPEN_CACHE),
                     head,
                     served.stale,
                 );
@@ -360,164 +436,277 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
         };
     }
 
-    // An output page id that is not a published public output answers 404 before the live view
-    // is built (conveyor#4715 follow-up): the view rebuild is the expensive part of the route.
-    if let LivePath::Page(id) = &live {
-        match published_output_exists(state, slug, *id).await {
-            Ok(true) => {}
-            Ok(false) => return miss(StatusCode::NOT_FOUND, "no such output"),
-            Err(Reason::UnknownTenant) => {
-                return miss(StatusCode::NOT_FOUND, "no public tenant is configured");
-            }
-            Err(Reason::Database) => {
-                return problem(
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    "the public view is unavailable",
-                );
-            }
-        }
-    }
-
-    let (view, stale) = match build_or_cached(state, slug).await {
-        Ok(value) => value,
-        Err(Reason::UnknownTenant) => {
-            return miss(StatusCode::NOT_FOUND, "no public tenant is configured");
-        }
-        Err(Reason::Database) => {
-            return problem(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "the public view is unavailable",
-            );
-        }
-    };
-
-    let (bytes, content_type): (Cow<'_, [u8]>, &str) = match &live {
-        LivePath::Snapshot => (
-            Cow::Borrowed(view.snapshot_js.as_bytes()),
-            "application/javascript; charset=utf-8",
-        ),
-        LivePath::Programme => (
-            Cow::Borrowed(view.programme_json.as_bytes()),
-            "application/json; charset=utf-8",
-        ),
-        LivePath::ProgrammeCsv => (
-            Cow::Borrowed(view.programme_csv.as_bytes()),
-            "text/csv; charset=utf-8",
-        ),
-        LivePath::Outputs => (
-            Cow::Borrowed(view.outputs_js.as_bytes()),
-            "application/javascript; charset=utf-8",
-        ),
-        // The view is body-free (conveyor#4715 P2): one page reads only its own document's body.
-        LivePath::Page(id) => match site_view_page(&state.pool, &view, *id).await {
-            Ok(Some(page)) => (Cow::Owned(page.into_bytes()), "text/html; charset=utf-8"),
+    let database = Database::new(state, slug);
+    // An output page reads its own row first: an id that is not a published output is a 404
+    // before the view is asked for (#4715).
+    let mut public = None;
+    if let LivePath::Page(id) = live {
+        match database.published_output(id).await {
+            Ok(Some(published_at)) => public = Some((published_at, Instant::now())),
             Ok(None) => return miss(StatusCode::NOT_FOUND, "no such output"),
-            Err(error) => {
-                tracing::error!(%error, "the live output page could not be read");
-                return problem(
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    "the public view is unavailable",
-                );
+            Err(Reason::UnknownTenant) => return refused(Reason::UnknownTenant),
+            Err(Reason::Database | Reason::Building) => return refreshing_page(head),
+        }
+    }
+    state.design.start(state);
+    let is_page = matches!(live, LivePath::Page(_));
+    let pace = Pace {
+        wait: if is_page { PAGE_WAIT } else { PACE.wait },
+        ..PACE
+    };
+    let (view, stale) = match state.design.view.current(&pace, &database).await {
+        Ok(found) => found,
+        Err(Reason::Database | Reason::Building) if is_page => return refreshing_page(head),
+        Err(reason) => return refused(reason),
+    };
+    let file = match live {
+        LivePath::Snapshot => &view.snapshot,
+        LivePath::Programme => &view.programme,
+        LivePath::ProgrammeCsv => &view.programme_csv,
+        LivePath::Outputs => &view.outputs,
+        // The view holds no bodies (#4715): one page reads only its own document's body.
+        LivePath::Page(id) => {
+            if view.site.shows_output(id) {
+                state.design.shown(id);
+            } else if public.is_some_and(|public| state.design.may_appear(id, public, &view)) {
+                return refreshing_page(head);
             }
-        },
-        LivePath::Attachment(_) | LivePath::Malformed | LivePath::Issues => {
-            unreachable!("attachment, malformed and issues paths answer before the build")
+            let read = timeout(
+                PACE.check_timeout,
+                site_view_page(&state.pool, &view.site, id),
+            );
+            let page = match read.await {
+                Ok(page) => page.map_err(unavailable),
+                Err(error) => Err(unavailable(error)),
+            };
+            return match page {
+                Ok(Some(page)) => {
+                    File::new("text/html; charset=utf-8", page).answer(headers, head, stale)
+                }
+                Ok(None) => miss(StatusCode::NOT_FOUND, "no such output"),
+                Err(_) => refreshing_page(head),
+            };
         }
-        LivePath::RecordPage(_) => {
-            unreachable!("a record page answers before the build")
-        }
-        LivePath::StandardsJson | LivePath::StandardsJs => {
-            unreachable!("the standards record answers before the build")
-        }
+        LivePath::Attachment(_)
+        | LivePath::Malformed
+        | LivePath::Issues
+        | LivePath::RecordPage(_)
+        | LivePath::StandardsJson
+        | LivePath::StandardsJs => unreachable!("these paths answer before the view is read"),
     };
-
-    let etag = format!("\"{}\"", sha256_hex(&bytes));
-    if let Some(response) = not_modified(headers, &etag) {
-        return response;
-    }
-    hit(&bytes, content_type, &etag, head, stale)
+    file.answer(headers, head, stale)
 }
 
-#[derive(Debug, Clone, Copy)]
-enum Reason {
-    UnknownTenant,
-    Database,
+/// One served file and the hash of its bytes.
+struct File {
+    content_type: &'static str,
+    bytes: Bytes,
+    etag: String,
 }
 
-/// Serve the cached view when fresh, otherwise rebuild it under a single-flight lock.
-async fn build_or_cached(state: &AppState, slug: &str) -> Result<(Arc<SiteView>, bool), Reason> {
-    let mut guard = state.design.inner.lock().await;
-
-    if let Some(cached) = guard.as_ref()
-        && cached.built.elapsed() < TTL
-    {
-        return Ok((Arc::clone(&cached.view), false));
+impl File {
+    fn new(content_type: &'static str, text: String) -> Self {
+        Self {
+            content_type,
+            etag: format!("\"{}\"", sha256_hex(text.as_bytes())),
+            bytes: text.into_boxed_str().into_boxed_bytes().into(),
+        }
     }
 
-    let tenant = store::tenants::id_by_slug(&state.pool, slug)
-        .await
-        .map_err(|_| Reason::Database)?;
-    let Some(tenant) = tenant else {
-        return Err(Reason::UnknownTenant);
-    };
+    fn answer(&self, headers: &HeaderMap, head: bool, stale: bool) -> Response {
+        not_modified(headers, &self.etag, HIT_CACHE).unwrap_or_else(|| {
+            let (bytes, tag) = (self.bytes.clone(), (self.etag.as_str(), HIT_CACHE));
+            hit(bytes, self.content_type, tag, head, stale)
+        })
+    }
+}
 
-    let issues = issues_registry(state);
-    let view = site_view(
-        &state.pool,
-        SiteArgs {
+/// The built files, and what is left of the view they were made from: the rows it shows and what
+/// an output page is rendered with. The files' own text is moved out of `site`.
+struct PublicView {
+    tenant: TenantId,
+    /// Before the first read of the build: whatever was public then is in the view.
+    read_at: Instant,
+    site: SiteView,
+    snapshot: File,
+    programme: File,
+    programme_csv: File,
+    outputs: File,
+}
+
+impl PublicView {
+    fn new(tenant: TenantId, read_at: Instant, mut site: SiteView) -> Self {
+        let take = std::mem::take::<String>;
+        Self {
             tenant,
-            tenant_slug: slug,
-            issues,
-            rework: rework_register(),
-            feedback_url: DEFAULT_FEEDBACK_URL,
-            git_sha: state.config.git_sha.as_deref().unwrap_or("unknown"),
-            build_time: state.config.build_time.as_deref().unwrap_or("unknown"),
-        },
-    )
-    .await;
-
-    match view {
-        Ok(view) => {
-            let view = Arc::new(view);
-            *guard = Some(Cached {
-                view: Arc::clone(&view),
-                built: Instant::now(),
-            });
-            Ok((view, false))
-        }
-        Err(error) => {
-            tracing::error!(%error, "the live design view could not be built");
-            match guard.as_ref() {
-                // A warm cache is the difference between a degraded page and a blank site.
-                Some(cached) => Ok((Arc::clone(&cached.view), true)),
-                None => Err(Reason::Database),
-            }
+            read_at,
+            snapshot: File::new(JAVASCRIPT, take(&mut site.snapshot_js)),
+            programme: File::new(
+                "application/json; charset=utf-8",
+                take(&mut site.programme_json),
+            ),
+            programme_csv: File::new("text/csv; charset=utf-8", take(&mut site.programme_csv)),
+            outputs: File::new(JAVASCRIPT, take(&mut site.outputs_js)),
+            site,
         }
     }
 }
 
-/// Whether `id` is a published output the public live view serves, read in one scoped read-only
-/// transaction before building the view (conveyor#4715 follow-up).
-async fn published_output_exists(state: &AppState, slug: &str, id: Uuid) -> Result<bool, Reason> {
-    let tenant = store::tenants::id_by_slug(&state.pool, slug)
+/// How long the database may work on one short read. It is shorter than
+/// [`refresh::Pace::check_timeout`], so the connection is free again before the next check.
+const CHECK_LIMIT: Duration = Duration::from_secs(8);
+
+/// The reads of the refresh task and of a request's check. The database ends each of them after a
+/// limit, so a read that hangs does not keep a connection.
+#[derive(Clone)]
+struct Database {
+    pool: sqlx::PgPool,
+    config: Arc<Config>,
+    slug: String,
+}
+
+impl Database {
+    fn new(state: &AppState, slug: &str) -> Self {
+        Self {
+            pool: state.pool.clone(),
+            config: Arc::clone(&state.config),
+            slug: slug.to_owned(),
+        }
+    }
+
+    async fn marker_of(&self, tenant: TenantId) -> Result<Marker, Reason> {
+        let read = async {
+            let mut tx = store::begin_scoped_read_only_for(&self.pool, tenant, CHECK_LIMIT).await?;
+            let marker = marker_tx(&mut tx, tenant).await?;
+            tx.rollback().await?;
+            Ok::<_, sqlx::Error>(marker)
+        };
+        read.await.map_err(unavailable)
+    }
+
+    async fn tenant(&self) -> Result<TenantId, Reason> {
+        store::tenants::id_by_slug_for(&self.pool, &self.slug, CHECK_LIMIT)
+            .await
+            .map_err(unavailable)?
+            .ok_or(Reason::UnknownTenant)
+    }
+
+    /// When `id` was published, if it is an output of the public view now: one row, read without
+    /// the view.
+    async fn published_output(&self, id: Uuid) -> Result<Option<DateTime<Utc>>, Reason> {
+        let read = async {
+            let tenant = self.tenant().await?;
+            let row = async {
+                let mut tx =
+                    store::begin_scoped_read_only_for(&self.pool, tenant, CHECK_LIMIT).await?;
+                let published_at =
+                    store::document::published_output_instant_tx(&mut tx, tenant, id).await?;
+                tx.rollback().await?;
+                Ok::<_, store::document::DocumentStoreError>(published_at)
+            };
+            row.await.map_err(unavailable)
+        };
+        timeout(PACE.check_timeout, read)
+            .await
+            .unwrap_or_else(|error| Err(unavailable(error)))
+    }
+}
+
+/// Log a failed read and name it for the reader.
+fn unavailable(error: impl std::fmt::Display) -> Reason {
+    tracing::error!(%error, "the live design view could not be read");
+    Reason::Database
+}
+
+impl Source for Database {
+    type View = PublicView;
+
+    async fn build(&self) -> Result<(PublicView, Marker), Reason> {
+        let read_at = Instant::now();
+        let tenant = self.tenant().await?;
+        // The marker is read first: an event that lands during the build makes the view look out
+        // of date, never up to date.
+        let before = self.marker_of(tenant).await?;
+        let view = site_view(
+            &self.pool,
+            SiteArgs {
+                tenant,
+                tenant_slug: &self.slug,
+                issues: issues_registry(),
+                rework: rework_register(),
+                feedback_url: DEFAULT_FEEDBACK_URL,
+                git_sha: self.config.git_sha.as_deref().unwrap_or("unknown"),
+                build_time: self.config.build_time.as_deref().unwrap_or("unknown"),
+            },
+        )
         .await
-        .map_err(|_| Reason::Database)?
-        .ok_or(Reason::UnknownTenant)?;
-    let mut tx = store::begin_scoped_read_only(&state.pool, tenant)
-        .await
-        .map_err(|_| Reason::Database)?;
-    let exists = store::document::published_output_exists_tx(&mut tx, tenant, id)
-        .await
-        .map_err(|_| Reason::Database)?;
-    tx.rollback().await.map_err(|_| Reason::Database)?;
-    Ok(exists)
+        .map_err(unavailable)?;
+        // Hashing 30 MB is processor work, off the request threads.
+        let view = tokio::task::spawn_blocking(move || PublicView::new(tenant, read_at, view))
+            .await
+            .map_err(unavailable)?;
+        Ok((view, before))
+    }
+
+    async fn withdrawn(&self, view: &PublicView) -> Result<bool, Reason> {
+        let read = async {
+            let mut tx =
+                store::begin_scoped_read_only_for(&self.pool, view.tenant, CHECK_LIMIT).await?;
+            let withdrawn = withdrawn_tx(&mut tx, view.tenant, &view.site.shown).await?;
+            tx.rollback().await?;
+            Ok::<_, sqlx::Error>(withdrawn > 0)
+        };
+        read.await.map_err(unavailable)
+    }
+
+    async fn marker(&self, view: &PublicView) -> Result<Marker, Reason> {
+        self.marker_of(view.tenant).await
+    }
+}
+
+/// The answer when there is no view to serve.
+fn refused(reason: Reason) -> Response {
+    match reason {
+        Reason::UnknownTenant => miss(StatusCode::NOT_FOUND, "no public tenant is configured"),
+        Reason::Database => problem(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "the public view is unavailable",
+        ),
+        Reason::Building => problem(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "the public view is being built",
+        ),
+    }
+}
+
+/// How long a page request waits for a view before it gets [`refreshing_page`].
+const PAGE_WAIT: Duration = Duration::from_secs(10);
+
+/// The page a reader gets while there is no view. It asks again after a minute, without a script:
+/// the page policy of [`hit`] allows none and does not limit a refresh.
+fn refreshing_page(head: bool) -> Response {
+    const PAGE: &str = "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">\
+        <meta http-equiv=\"refresh\" content=\"60\"><title>Refreshing</title></head>\
+        <body><p>This page is being refreshed, try again in a minute.</p></body></html>\n";
+    let mut response = hit(
+        Bytes::from_static(PAGE.as_bytes()),
+        "text/html; charset=utf-8",
+        ("", MISS_CACHE),
+        head,
+        false,
+    );
+    *response.status_mut() = StatusCode::SERVICE_UNAVAILABLE;
+    let headers = response.headers_mut();
+    headers.remove(header::ETAG);
+    headers.insert(header::RETRY_AFTER, HeaderValue::from_static("60"));
+    response
 }
 
 /// The embedded issue registry for `/design/data/snapshot.js`.
 ///
 /// The committed issue registry was retired in conveyor#4369; the live registry is served those
 /// routes from GitHub (`crate::issues::registry`) and is never read from a committed file.
-fn issues_registry(_state: &AppState) -> Value {
+fn issues_registry() -> Value {
     json!({"issues": []})
 }
 
@@ -534,16 +723,13 @@ fn rework_register() -> Option<Value> {
         .and_then(|text| serde_json::from_str::<Value>(&text).ok())
 }
 
-fn not_modified(headers: &HeaderMap, etag: &str) -> Option<Response> {
-    not_modified_with(headers, etag, HIT_CACHE)
-}
-
-fn not_modified_with(headers: &HeaderMap, etag: &str, cache: &'static str) -> Option<Response> {
+fn not_modified(headers: &HeaderMap, etag: &str, cache: &'static str) -> Option<Response> {
+    // The comparison is weak: a proxy that compresses a response marks its ETag `W/`.
     let candidate = headers.get(header::IF_NONE_MATCH)?.to_str().ok()?;
     if !candidate
         .split(',')
         .map(str::trim)
-        .any(|value| value == etag || value == "*")
+        .any(|value| value.strip_prefix("W/").unwrap_or(value) == etag || value == "*")
     {
         return None;
     }
@@ -650,7 +836,7 @@ async fn answer_attachment(
         );
     }
     let etag = format!("\"{expected_hash}\"");
-    if let Some(response) = not_modified_with(headers, &etag, HIT_CACHE) {
+    if let Some(response) = not_modified(headers, &etag, HIT_CACHE) {
         return response;
     }
     let disposition = format!("inline; filename=\"{}\"", safe_filename(&record.title));
@@ -703,13 +889,19 @@ fn safe_filename(title: &str) -> String {
     }
 }
 
-fn hit(bytes: &[u8], content_type: &str, etag: &str, head: bool, stale: bool) -> Response {
+fn hit(
+    bytes: Bytes,
+    content_type: &str,
+    (etag, cache): (&str, &'static str),
+    head: bool,
+    stale: bool,
+) -> Response {
     let mut response = (
         StatusCode::OK,
         [
             (header::CONTENT_TYPE, content_type.to_owned()),
             (header::ETAG, etag.to_owned()),
-            (header::CACHE_CONTROL, HIT_CACHE.to_owned()),
+            (header::CACHE_CONTROL, cache.to_owned()),
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
         ],
     )
@@ -728,7 +920,7 @@ fn hit(bytes: &[u8], content_type: &str, etag: &str, head: bool, stale: bool) ->
         response.headers_mut().insert(header::WARNING, value);
     }
     if !head {
-        *response.body_mut() = Body::from(bytes.to_vec());
+        *response.body_mut() = Body::from(bytes);
     }
     response
 }
@@ -848,6 +1040,79 @@ mod tests {
         assert_ne!(etag_for(&first), etag_for(&changed));
         let stale = json!({"issues": [], "stale": true, "age_seconds": 1});
         assert_ne!(etag_for(&first), etag_for(&stale));
+    }
+
+    /// @verify=DFRESH.23 — the limits hold together: the database ends a read before the task gives
+    /// it up, a request answers before the proxy does, and a view is replaced before it expires.
+    #[test]
+    fn the_limits_fit_into_each_other() {
+        use super::{CHECK_LIMIT, PACE, PAGE_WAIT};
+        use std::time::Duration;
+        let read_limit = conveyor_pack::live::READ_LIMIT;
+        assert!(!CHECK_LIMIT.is_zero() && CHECK_LIMIT < PACE.check_timeout);
+        assert!(!read_limit.is_zero() && read_limit < PACE.build_timeout);
+        // A hung connection is found before the view expires, and there is time to build again.
+        assert!(PACE.build_timeout < PACE.max_age / 2);
+        // With no change at all, the slowest build the database allows still ends in time.
+        assert!(
+            PACE.rebuild_after + PACE.check_every + PACE.check_timeout + read_limit < PACE.max_age
+        );
+        // The bound a reader is promised for the rows that the withdrawal check does not cover.
+        assert!(PACE.max_age <= Duration::from_secs(15 * 60));
+        // A failure is tried again sooner than a good view is replaced, and never at once.
+        assert!(!PACE.retry_after.is_zero() && PACE.retry_after < PACE.min_interval);
+        assert!(PACE.check_every < PACE.min_interval && PACE.min_interval < PACE.rebuild_after);
+        // The proxy gives up at 100 s. A page also reads its own row and its body.
+        let proxy = Duration::from_secs(100);
+        assert!(PACE.wait + PACE.check_timeout < proxy);
+        assert!(PAGE_WAIT + PACE.check_timeout * 3 < proxy);
+    }
+
+    /// @verify=DFRESH.12 — nothing is withdrawn: the check changes no byte of what was built.
+    #[tokio::test]
+    async fn an_unchanged_view_is_served_as_it_was_built() {
+        let db = common::TestDb::fresh().await;
+        let (state, tenant) = state_with_public_tenant(&db, "public").await;
+        let id: uuid::Uuid = sqlx::query_scalar(
+            "INSERT INTO document (tenant_id, kind, title, status, body, publishable, published_at)
+             VALUES ($1, 'document', 'Kept', 'active', '# Kept', true, now()) RETURNING id",
+        )
+        .bind(tenant)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("a published document");
+        state.design.start(&state);
+        let database = super::Database::new(&state, "public");
+        let (built, _) = state
+            .design
+            .view
+            .current(&super::PACE, &database)
+            .await
+            .expect("the built view");
+        assert_eq!(built.site.shown.documents.len(), 1);
+        for (path, file) in [
+            ("/design/data/snapshot.js", &built.snapshot),
+            ("/design/data/programme.json", &built.programme),
+            ("/design/data/programme.csv", &built.programme_csv),
+            ("/design/docs/outputs.js", &built.outputs),
+        ] {
+            let uri: Uri = path.parse().expect("the path");
+            let response = serve(&state, &Method::GET, &uri, &HeaderMap::new())
+                .await
+                .expect("a live path");
+            assert_eq!(response.status(), StatusCode::OK, "{path}");
+            assert_eq!(response.headers()[header::ETAG], file.etag.as_str());
+            assert!(body_bytes(response).await == *file.bytes, "{path}");
+        }
+        let uri: Uri = format!("/design/docs/output-{id}.html")
+            .parse()
+            .expect("the path");
+        let page = serve(&state, &Method::GET, &uri, &HeaderMap::new())
+            .await
+            .expect("a live path");
+        assert_eq!(page.status(), StatusCode::OK);
+        let page = String::from_utf8(body_bytes(page).await).expect("text");
+        assert!(page.contains("Kept"));
     }
 
     /// record-pages-P2.1 (#1567): a page the record carries and the baked pack does not — the three

@@ -1454,7 +1454,8 @@ sops:
   # enforced deterministically by the action. A laya verdict on this one-shot step only added
   # noise (measured 0.8796 accept / 0.6093 reject on equivalent triages) and its reject cannot
   # be rerun (the rerun's `coach.triage` refuses `coach.already_triaged`; #1642). The checker
-  # keeps the contract without a model verdict.
+  # keeps the contract without a model verdict. Since #4594 a reject does rerun the step; if the
+  # triage was already recorded, a rerun that triages again is refused and the run normally fails.
   - key: cap.kanban_coach.handle_error.v2.triage.sop
     title: Kanban coach — triage the interruption
     definition_of_ready: {checks: [failure_and_caller_chain_present]}
@@ -1465,7 +1466,8 @@ sops:
           The triage names one of the closed set — transient, conveyor_defect, job_defect,
           project_decision or external — carrying the confidence that earned it and a diagnosis
           narrative that explains the class (SPEC_V2 §6.2).
-    inspection: {kind: checker, rule: non_empty}
+    # #4594: the step exists to record the triage, so stopping on a refused call is a reject.
+    inspection: {kind: checker, rule: tools_accepted}
     outputs: []
   # #1609: the remedy is computed by `coach.remedy` from the triage class
   # (transient→retry, conveyor_defect→block, job_defect→repull, project_decision→ask,
