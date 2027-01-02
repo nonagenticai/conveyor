@@ -24,8 +24,9 @@ use sqlx::PgConnection;
 
 use crate::architecture::{
     GateArtifact, GateArtifactEntry, GateArtifactType, GateContract, GateProfile, GateReview,
-    GateWaiver, adopted_profile_rank, earlier_unaccepted_phase, evaluate_phase_gate,
-    phase_node_status_blocks, preliminary_principles_check,
+    GateWaiver, MATURITY_BASIS_MISSING, MaturityClaim, adopted_profile_rank,
+    earlier_unaccepted_phase, evaluate_phase_gate, maturity_basis, phase_node_status_blocks,
+    preliminary_principles_check,
 };
 
 /// The six public files plus the data every file is built from.
@@ -1063,7 +1064,7 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    let architecture_maturity = rows(
+    let mut architecture_maturity = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.assessed_at DESC, t.assessment_id, t.dimension), '[]'::jsonb) FROM (
              SELECT id, assessment_id, stage, dimension, score, assessed_at, evidence
@@ -1097,7 +1098,8 @@ pub async fn snapshot_tx(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_id, t.position, t.created_at, t.id), '[]'::jsonb) FROM (
              SELECT id, project_id, position::float8 AS position, title, status,
-                    meta->>'assessment_id' AS assessment_id, created_at, updated_at
+                    meta->>'assessment_id' AS assessment_id,
+                    meta->>'target_date' AS target_date, created_at, updated_at
                FROM wbs_node
               WHERE tenant_id = $1 AND kind = 'milestone' AND meta ? 'assessment_id'
          ) t",
@@ -1580,6 +1582,11 @@ pub async fn snapshot_tx(
         &architecture_waivers,
         &architecture_phase_nodes,
         &model_publications,
+    );
+    judge_maturity_claims(
+        &mut architecture_maturity,
+        &projects,
+        &phase_progress_section,
     );
 
     // The delivery record (SPEC_V2 §10.1, §10.5.9; #782 P1). A unit follows the same portfolio
@@ -3273,6 +3280,72 @@ fn phase_progress(
     }
     entries.sort_by(|left, right| left.0.cmp(right.0));
     Value::Array(entries.into_iter().map(|(_, entry)| entry).collect())
+}
+
+/// One project's cell of `phase_progress`.
+fn phase_cell<'a>(progress: &'a Value, project_key: &str, phase: &str) -> Option<&'a Value> {
+    progress
+        .as_array()?
+        .iter()
+        .find(|row| row.get("project").and_then(Value::as_str) == Some(project_key))?
+        .get("phases")?
+        .as_array()?
+        .iter()
+        .find(|cell| cell.get("phase").and_then(Value::as_str) == Some(phase))
+}
+
+/// Write on every maturity row whether the phase gate carries its claim (#3137): `state`,
+/// `refusal` and `refusal_detail`, the fields of a phase cell.
+///
+/// The answer is read from the cells of `phase_progress`, so a maturity row can never be reported
+/// as evidenced beside a cell that is not. `architecture.maturity_list` gives the same answer
+/// from the stored rows (`architecture::maturity_claim_tx`).
+fn judge_maturity_claims(maturity: &mut Value, projects: &Value, progress: &Value) {
+    let key_by_id: HashMap<&str, &str> = projects
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|row| Some((row.get("id")?.as_str()?, row.get("key")?.as_str()?)))
+        .collect();
+    let Some(rows) = maturity.as_array_mut() else {
+        return;
+    };
+    for row in rows {
+        let claim = match maturity_basis(row.get("evidence").unwrap_or(&Value::Null)) {
+            Err(rule) => MaturityClaim::without_basis(&rule.to_string()),
+            Ok(basis) if basis.is_empty() => MaturityClaim::without_basis(MATURITY_BASIS_MISSING),
+            Ok(basis) => basis
+                .iter()
+                .find_map(|(project_id, phase)| {
+                    match key_by_id
+                        .get(project_id.to_string().as_str())
+                        .and_then(|key| phase_cell(progress, key, phase))
+                    {
+                        Some(cell)
+                            if cell.get("state").and_then(Value::as_str) == Some("evidenced") =>
+                        {
+                            None
+                        }
+                        Some(cell) => Some(format!(
+                            "phase {phase:?} is refused: {}",
+                            cell.get("refusal_detail")
+                                .and_then(Value::as_str)
+                                .unwrap_or("it is not evidenced")
+                        )),
+                        None => Some(format!(
+                            "phase {phase:?} belongs to a project this record does not report"
+                        )),
+                    }
+                })
+                .map_or_else(MaturityClaim::evidenced, MaturityClaim::refused),
+        };
+        if let Some(row) = row.as_object_mut() {
+            row.insert("state".to_owned(), json!(claim.state));
+            row.insert("refusal".to_owned(), json!(claim.refusal));
+            row.insert("refusal_detail".to_owned(), json!(claim.refusal_detail));
+        }
+    }
 }
 
 /// The `id`s of the rows whose `key` field satisfies `keep`.

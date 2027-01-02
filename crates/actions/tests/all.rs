@@ -72,6 +72,8 @@ mod approvals_null_approver_email;
 mod arch_adm_content;
 #[path = "arch_biz_packages.rs"]
 mod arch_biz_packages;
+#[path = "arch_business_content.rs"]
+mod arch_business_content;
 #[path = "arch_data_packages.rs"]
 mod arch_data_packages;
 #[path = "arch_delivered_models.rs"]
@@ -88,6 +90,8 @@ mod arch_prelim_packages;
 mod arch_principles_packages;
 #[path = "arch_role_grants.rs"]
 mod arch_role_grants;
+#[path = "arch_rollback_plan.rs"]
+mod arch_rollback_plan;
 #[path = "arch_strategy_session.rs"]
 mod arch_strategy_session;
 #[path = "architecture_artifact_approval.rs"]

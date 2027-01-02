@@ -12229,8 +12229,11 @@
       "family": "architecture",
       "industry": "software",
       "department": "project office",
-      "status": "draft",
-      "definition": {}
+      "status": "active",
+      "definition": {
+        "charter": "The board governs the conveyor programme's architecture. It adopts the principles catalogue and the tailored ADM profile, approves architecture contracts, and accepts or rejects waivers. It cannot approve a gate it requested and cannot waive a deviation it owns. It meets at each tranche review and on a contract request. Quorum: the chair. Every decision is recorded with the evidence it was taken on.",
+        "authority": "Approves the principles catalogue, the ADM profile, architecture contracts and architecture waivers. Cannot approve a gate it requested. Cannot waive a deviation it owns."
+      }
     },
     {
       "key": "programme_architect",

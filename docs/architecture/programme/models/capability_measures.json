@@ -1,0 +1,334 @@
+{
+  "schema": "capability-measures/v1",
+  "use": "Each entry is merged into the meta of the live capability with that code. capabilities.portfolio reads it: the KPI status and the heat-map criteria. A field that is left out has no source yet, and the product lists it under missing.",
+  "not_recorded": {
+    "maturity.as_is": "No capability has a measured level. docs/plans/architecture/current-state.md §7 says: to measure.",
+    "goal_relevance": "No source gives a relevance or a weight for a goal.",
+    "it_cost": "No source gives an IT cost per capability.",
+    "kpis": "No source gives a measuring frequency or a target. KPI-01 to KPI-07 also have no method, unit or value."
+  },
+  "capabilities": [
+    {
+      "code": "C-01",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-02",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-03",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-04",
+      "meta": {
+        "maturity": {
+          "to_be": 5,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-05",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-06",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-07",
+      "meta": {
+        "maturity": {
+          "to_be": 5,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        },
+        "kpis": [
+          {
+            "key": "KPI-08",
+            "indicator": "Benefits that are realised",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md §1.4",
+            "method": "benefit_ratio of metrics.programme: realised benefits divided by benefits with a target",
+            "unit": "percent of the benefits with a target",
+            "baseline": {
+              "value": 27.3,
+              "measured_at": "2027-01-02",
+              "source": "live metrics.programme: realised 12, planned 44"
+            }
+          },
+          {
+            "key": "KPI-09",
+            "indicator": "Approvals that carry evidence",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md §1.4",
+            "method": "metrics.programme: the sum of with_evidence divided by the sum of decided, over all gates",
+            "unit": "percent of the decided approvals",
+            "baseline": {
+              "value": 23.2,
+              "measured_at": "2027-01-02",
+              "source": "live metrics.programme: with_evidence 1456, decided 6283"
+            }
+          },
+          {
+            "key": "KPI-10",
+            "indicator": "Model calls with a price",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md §1.4",
+            "method": "metrics.usage at level tenant: priced_calls divided by calls",
+            "unit": "percent of the model calls",
+            "baseline": {
+              "value": 97.7,
+              "measured_at": "2027-01-02",
+              "source": "live metrics.usage: priced_calls 4423, calls 4527"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "code": "C-08",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-09",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-10",
+      "meta": {
+        "maturity": {
+          "to_be": 3,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-11",
+      "meta": {
+        "maturity": {
+          "to_be": 3,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-12",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-13",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-14",
+      "meta": {
+        "maturity": {
+          "to_be": 3,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-15",
+      "meta": {
+        "maturity": {
+          "to_be": 3,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-16",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-17",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-18",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-19",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        },
+        "kpis": [
+          {
+            "key": "KPI-01",
+            "indicator": "Application compliance with standards",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md §1.3 (slide 49 of both decks)"
+          },
+          {
+            "key": "KPI-05",
+            "indicator": "Degree of standardization",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md §1.3 (slide 49 of both decks)"
+          },
+          {
+            "key": "KPI-11",
+            "indicator": "Live architecture contracts with a compliance review",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md §1.4",
+            "method": "architecture.contracts_list and architecture.reviews_list: live contracts that at least one review names, divided by live contracts",
+            "unit": "percent of the live contracts",
+            "baseline": {
+              "value": 33.8,
+              "measured_at": "2026-12-16",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §5 G-07: 51 of 151 live contracts"
+            },
+            "reading": {
+              "value": 43.4,
+              "measured_at": "2027-01-02",
+              "source": "live architecture.contracts_list and architecture.reviews_list: 79 of 182 live contracts; all 79 live delivery contracts have a review"
+            }
+          },
+          {
+            "key": "KPI-12",
+            "indicator": "Refusals by a gate",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md §1.4",
+            "method": "metrics.programme: the sum of refused over all gates, since the start",
+            "unit": "refusals",
+            "baseline": {
+              "value": 161,
+              "measured_at": "2027-01-02",
+              "source": "live metrics.programme: 60 gates"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "code": "C-20",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        },
+        "kpis": [
+          {
+            "key": "KPI-02",
+            "indicator": "Application total cost of ownership",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md §1.3 (slide 49 of both decks)"
+          },
+          {
+            "key": "KPI-03",
+            "indicator": "Application strategic fit",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md §1.3 (slide 49 of both decks)"
+          },
+          {
+            "key": "KPI-04",
+            "indicator": "Application value contribution",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md §1.3 (slide 49 of both decks)"
+          },
+          {
+            "key": "KPI-06",
+            "indicator": "Functional redundancy",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md §1.3 (slide 49 of both decks)"
+          },
+          {
+            "key": "KPI-07",
+            "indicator": "Total number of applications",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md §1.3 (slide 49 of both decks)"
+          }
+        ]
+      }
+    },
+    {
+      "code": "C-21",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-22",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-23",
+      "meta": {
+        "maturity": {
+          "to_be": 4,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    },
+    {
+      "code": "C-24",
+      "meta": {
+        "maturity": {
+          "to_be": 3,
+          "source": "docs/plans/architecture/capability-model.md §2"
+        }
+      }
+    }
+  ]
+}

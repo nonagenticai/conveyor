@@ -957,7 +957,7 @@ async fn approval_refuses_blank_mandatory_metadata_for_every_kind() {
 }
 
 /// #3152 METAENF.2 — approval refuses a non-diagram artefact naming neither a published document
-/// nor a contract, and approves the same artefact document-backed or contract-backed.
+/// nor an approved contract, and approves the same artefact document-backed or contract-backed.
 #[tokio::test]
 async fn approval_requires_a_document_or_contract_for_non_diagrams() {
     let f = arch::fixture().await;
@@ -965,8 +965,9 @@ async fn approval_requires_a_document_or_contract_for_non_diagrams() {
     let project = arch::project(&f.running, "architecture").await;
     let project_uuid = Uuid::parse_str(&project).expect("the project id");
     let contract: Uuid = sqlx::query_scalar(
-        "INSERT INTO architecture_contract (tenant_id, project_id, kind, phase_code, title)
-         VALUES ($1, $2, 'statement_of_architecture_work', 'preliminary', $3)
+        "INSERT INTO architecture_contract
+            (tenant_id, project_id, kind, phase_code, title, status, approved_at)
+         VALUES ($1, $2, 'statement_of_architecture_work', 'preliminary', $3, 'live', now())
          RETURNING id",
     )
     .bind(f.seeded.tenant_id)
@@ -1053,4 +1054,148 @@ async fn approval_requires_a_document_or_contract_for_non_diagrams() {
         approved["status"], "approved",
         "a document-backed diagram was not approved: {approved}"
     );
+}
+
+/// Ask the reviewer to approve version 1 of an artefact.
+async fn try_approve(f: &arch::Fixture, id: &str) -> (u16, serde_json::Value) {
+    arch::call_as(
+        &f.running,
+        support::REVIEWER,
+        "architecture.artifacts_approve",
+        json!({ "id": id }),
+        Some("\"1\""),
+    )
+    .await
+}
+
+/// #3152: whatever document an artefact names must be published. The same row is refused, then
+/// approved once its document is published, and stays approved when the document is withdrawn.
+///
+/// @verify=ARCHPK.130
+#[tokio::test]
+async fn approval_refuses_an_artefact_on_an_unpublished_document() {
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let project = arch::project(&f.running, "architecture").await;
+    for (kind, key, phase, plateau) in [
+        ("catalog", "data_entity_catalog", "c", "hld"),
+        (
+            "principles_catalog",
+            "principles_catalog",
+            "preliminary",
+            "psa",
+        ),
+        ("matrix", "stakeholder_map", "a", "psa"),
+        ("diagram", "solution_concept", "a", "psa"),
+    ] {
+        let document =
+            arch::unpublished_document(&f.pg, f.seeded.tenant_id, Some(&project), key).await;
+        let type_id = arch::type_id(&f.running, key).await;
+        let mut extra = arch::artifact_extra(&f, &project, key, kind, type_id).await;
+        extra["document_id"] = json!(document);
+        let id = arch::id_of(&arch::artifact(&f.running, phase, plateau, kind, key, extra).await);
+        if kind == "principles_catalog" {
+            arch::seed_artifact_board_decision(&f, &id).await;
+        }
+
+        let (status, refused) = try_approve(&f, &id).await;
+        assert_eq!(status, 409, "{kind}: {refused}");
+        assert_eq!(
+            refused["type"], "architecture_artifact_source_unpublished",
+            "{kind}: {refused}"
+        );
+        let detail = refused["detail"].as_str().unwrap_or_default();
+        assert!(
+            detail.contains(&document) && detail.contains("not published"),
+            "the refusal does not name the document and its state: {refused}"
+        );
+
+        arch::publish_document_row(&f.pg, &document).await;
+        let approved = arch::approve_artifact(&f, &id).await;
+        assert_eq!(approved["status"], "approved", "{kind}: {approved}");
+
+        sqlx::query("UPDATE document SET published_at = NULL WHERE id = $1")
+            .bind(Uuid::parse_str(&document).expect("the document id"))
+            .execute(&f.pg.super_pool)
+            .await
+            .expect("withdraw the document");
+        let read = arch::ok(
+            &f.running,
+            "architecture.artifacts_get",
+            json!({ "id": id }),
+            None,
+        )
+        .await;
+        assert_eq!(read["status"], "approved", "{kind}: {read}");
+    }
+}
+
+/// #3152: a contract an artefact names must be approved, also beside a published document. A
+/// deleted document and a replaced contract are refused like the others.
+///
+/// @verify=ARCHPK.131
+#[tokio::test]
+async fn approval_refuses_an_artefact_on_a_contract_that_is_not_live() {
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let requested =
+        arch::request_contract(&f.running, &project, "statement_of_architecture_work", "a").await;
+    let contract = arch::id_of(&requested);
+    let type_id = arch::type_id(&f.running, "stakeholder_map").await;
+    let base = arch::artifact_extra(&f, &project, "stakeholder_map", "matrix", type_id).await;
+
+    let mut ids = Vec::new();
+    for document_backed in [false, true] {
+        let mut extra = base.clone();
+        extra["contract_id"] = json!(contract);
+        if !document_backed {
+            extra["document_id"] = json!(null);
+        }
+        let created = arch::artifact(&f.running, "a", "psa", "matrix", "Stakeholders", extra).await;
+        let id = arch::id_of(&created);
+        let (status, refused) = try_approve(&f, &id).await;
+        assert_eq!(status, 409, "{refused}");
+        assert_eq!(
+            refused["type"], "architecture_artifact_source_unpublished",
+            "{refused}"
+        );
+        let detail = refused["detail"].as_str().unwrap_or_default();
+        assert!(
+            detail.contains(&contract) && detail.contains("not approved"),
+            "{refused}"
+        );
+        ids.push(id);
+    }
+    arch::approve_contract(&f, &contract).await;
+    let approved = arch::approve_artifact(&f, &ids[0]).await;
+    assert_eq!(approved["status"], "approved", "{approved}");
+
+    sqlx::query("UPDATE architecture_contract SET status = 'superseded' WHERE id = $1")
+        .bind(Uuid::parse_str(&contract).expect("the contract id"))
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("replace the contract");
+    let (status, refused) = try_approve(&f, &ids[1]).await;
+    assert_eq!(status, 409, "{refused}");
+    assert!(refused.to_string().contains("superseded"), "{refused}");
+
+    let document = base["document_id"].as_str().expect("the document id");
+    let created = arch::artifact(
+        &f.running,
+        "a",
+        "psa",
+        "matrix",
+        "Deleted body",
+        base.clone(),
+    )
+    .await;
+    sqlx::query("UPDATE document SET status = 'deleted' WHERE id = $1")
+        .bind(Uuid::parse_str(document).expect("the document id"))
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("delete the document");
+    let (status, refused) = try_approve(&f, &arch::id_of(&created)).await;
+    assert_eq!(status, 409, "{refused}");
+    assert!(refused.to_string().contains("deleted"), "{refused}");
 }

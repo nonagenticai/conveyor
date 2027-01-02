@@ -13,6 +13,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use conveyor_domain::TenantId;
+use conveyor_domain::capability::assessment::{self, Assessment};
 use serde_json::Value;
 use sqlx::{FromRow, PgConnection};
 use uuid::Uuid;
@@ -132,6 +133,8 @@ pub struct PortfolioCapability {
     pub evidence: Vec<PortfolioEvidence>,
     /// The trace-link edges touching the linked projects.
     pub trace_links: Vec<PortfolioTraceLink>,
+    /// The KPI records and the heat-map criteria, from `meta`.
+    pub assessment: Assessment,
 }
 
 /// Existing rows that no active catalogue capability links.
@@ -548,8 +551,14 @@ pub async fn portfolio_tx(
             benefits: Vec::new(),
             evidence: Vec::new(),
             trace_links: Vec::new(),
+            assessment: assessment::assess(&row.meta),
         });
     }
+    let mut assessments: Vec<&mut Assessment> = capabilities
+        .iter_mut()
+        .map(|capability| &mut capability.assessment)
+        .collect();
+    assessment::scale(&mut assessments);
 
     let mut unlinked = UnlinkedPortfolio {
         projects: all_projects

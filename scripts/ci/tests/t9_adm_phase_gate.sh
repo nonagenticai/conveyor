@@ -205,7 +205,8 @@ def shared_gate_errors(store, snap):
     if "artifact_phases.contains(&phase_key)" in flat:
         errs.append("phase_progress still carries the old artefact-only shortcut")
     advance = block(store, "pub async fn advance_phase_tx(")
-    if "evaluate_phase_gate(" not in norm(advance):
+    shared = block(store, "async fn satisfied_phase_gate_tx(")
+    if "satisfied_phase_gate_tx(" not in norm(advance) or "evaluate_phase_gate(" not in norm(shared):
         errs.append("advance_phase_tx does not evaluate the shared gate rule")
     return errs
 
@@ -694,7 +695,7 @@ elif tag == "ADMP3.2":
         "advance_phase_tx",
         [
             "require_phase_advance_approval_tx(",
-            "evaluate_phase_gate(",
+            "satisfied_phase_gate_tx(",
             "status = 'accepted'",
             '"approval": approval_id.to_string()',
             '"artifacts"',

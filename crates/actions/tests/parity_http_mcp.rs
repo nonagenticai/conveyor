@@ -2604,8 +2604,8 @@ async fn seed_arch_artifact(
 ) -> Uuid {
     scoped(pg, ctx, async move |conn| {
         let document: Uuid = sqlx::query_scalar(
-            "INSERT INTO document (tenant_id, project_id, title)
-             VALUES ($1, $2, $3) RETURNING id",
+            "INSERT INTO document (tenant_id, project_id, title, publishable, published_at)
+             VALUES ($1, $2, $3, true, now()) RETURNING id",
         )
         .bind(ctx.tenant.as_uuid())
         .bind(project)
@@ -2660,8 +2660,8 @@ async fn seed_arch_approved_artifact(
 ) -> Uuid {
     scoped(pg, ctx, async move |conn| {
         let document: Uuid = sqlx::query_scalar(
-            "INSERT INTO document (tenant_id, project_id, title)
-             VALUES ($1, $2, $3) RETURNING id",
+            "INSERT INTO document (tenant_id, project_id, title, publishable, published_at)
+             VALUES ($1, $2, $3, true, now()) RETURNING id",
         )
         .bind(ctx.tenant.as_uuid())
         .bind(project)
@@ -3013,8 +3013,8 @@ async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
             .expect("read the seeded artifact_type");
             let document_id: Option<Uuid> = Some(
                 sqlx::query_scalar(
-                    "INSERT INTO document (tenant_id, project_id, title)
-                     VALUES ($1, $2, $3) RETURNING id",
+                    "INSERT INTO document (tenant_id, project_id, title, publishable, published_at)
+                     VALUES ($1, $2, $3, true, now()) RETURNING id",
                 )
                 .bind(ctx.tenant.as_uuid())
                 .bind(project)
@@ -10266,7 +10266,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.input = Box::new(|ctx: &Ctx| {
                 json!({
                     "project_id": ctx.pop("architecture.maturity_plan"),
-                    "milestones": ["M1 — the baseline is measured"],
+                    "milestones": [
+                        { "title": "M1 — the baseline is measured", "target_date": "2027-01-15" },
+                    ],
                 })
             });
             expecting(sample, 201)

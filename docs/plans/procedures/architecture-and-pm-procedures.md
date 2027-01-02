@@ -12,6 +12,11 @@ rationale: turn the architecture and programme/project-management work performed
 
 # Architecture and programme-management procedures — drafts
 
+> **State on 2027-01-02.** PR-ARCH-01 to PR-ARCH-14 are live as version 1, published on 2026-12-26 without
+> the human review that this document asks for. Review packs for PR-ARCH-09 to PR-ARCH-14 wait for the
+> owner in `docs/evidence/architecture-buildout/procedure-reviews/`. An artefact is approved only on a
+> published document (#3152), so where a step says "approve, then publish", publish the document first.
+
 Fourteen procedure drafts for the architecture and programme/project-management capabilities
 (`C-01`, `C-02`, `C-04`, `C-15`, `C-19`) defined in
 [`../architecture/capability-model.md`](../architecture/capability-model.md) §2: `PR-ARCH-01…PR-ARCH-08`

@@ -24,9 +24,9 @@
 #                 covers CU6.1; the mirror checker accepts a manifest whose content_hash equals the
 #                 published revision hash. After the session-30 live publish (2026-12-25) the
 #                 committed manifest records the measured published state: status `published`,
-#                 content_hash = the full published revision hash, published_version 2, live.*
-#                 validated/published and the same hash; published_revision_id stays null (not
-#                 recorded in the session-30 evidence).
+#                 content_hash = the full published revision hash, published_version and
+#                 published_revision_id of that revision (models.get), and live.*
+#                 validated/published with the same hash.
 # @verify=CU6.2 `scripts/check-programme-model-mirror.py --published-hash` fails named when the
 #                 mirror `content_hash` differs from the published revision `content_hash`; the
 #                 committed manifest carries the published content_hash recorded by the session-30
@@ -291,7 +291,6 @@ if tag == "CU6.1":
     if not any("model_sha256" in problem for problem in mirror_problems):
         error("model-artefacts mirror check did not refuse a tampered model_sha256")
     # The checker accepts a manifest whose content_hash equals the published hash.
-    PUBLISHED_HASH = "2bceed08d38296c53c455c6c8a67d997298763c6a242e79996098fc2e73f4308"
     with tempfile.TemporaryDirectory() as raw:
         tmp = Path(raw)
         (tmp / "models").mkdir()
@@ -310,30 +309,35 @@ if tag == "CU6.1":
     # was not recorded in the session-30 evidence, so it stays null — never invented.
     if manifest.get("status") != "published":
         error("manifest status must be 'published' after the session-30 live publish (2026-12-25)")
-    if manifest.get("content_hash") != PUBLISHED_HASH:
-        error(f"manifest content_hash must equal the published revision content_hash {PUBLISHED_HASH}")
-    if manifest.get("published_version") != 2:
-        error("manifest published_version must be 2 (session-30 published revision)")
-    if manifest.get("published_revision_id") is not None:
-        error("manifest published_revision_id must be null (not recorded in the session-30 evidence)")
+    # The values follow the live model: scripts/publish-programme-model.py writes them from what
+    # the product returned, so only their shape and agreement are checked here.
+    published = str(manifest.get("content_hash") or "")
+    if not re.fullmatch(r"[0-9a-f]{64}", published):
+        error("manifest content_hash must be the published revision content_hash")
+    version = manifest.get("published_version")
+    if not isinstance(version, int) or version < 2:
+        error("manifest published_version must be the model version of the published revision")
+    if not re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}",
+                        str(manifest.get("published_revision_id") or "")):
+        error("manifest published_revision_id must name the published revision")
     live = manifest.get("live") or {}
     if live.get("models_validate") != "validated":
         error("manifest live.models_validate must be 'validated'")
     if live.get("models_publish") != "published":
         error("manifest live.models_publish must be 'published'")
-    if live.get("content_hash") != PUBLISHED_HASH:
+    if live.get("content_hash") != published:
         error("manifest live.content_hash must equal the published revision content_hash")
     published_note = (
         "ok: CU6.1 published mirror: content_hash equals the published revision content_hash "
-        "(session 30, 2026-12-25) — live models.validate/models.publish/content_hash recorded"
+        "— live models.validate/models.publish/content_hash recorded"
     )
 
 elif tag == "CU6.2":
     require_test("CU6.2", "cu6_mirror_hash_mismatch_fails_named")
     manifest = mirror_manifest()
-    PUBLISHED_HASH = "2bceed08d38296c53c455c6c8a67d997298763c6a242e79996098fc2e73f4308"
-    if manifest.get("status") != "published" or manifest.get("content_hash") != PUBLISHED_HASH:
-        error("committed manifest must carry the published content_hash after the session-30 live publish")
+    if manifest.get("status") != "published" or not re.fullmatch(
+            r"[0-9a-f]{64}", str(manifest.get("content_hash") or "")):
+        error("committed manifest must carry the published content_hash")
     model_path = Path(ROOT) / MODEL
     with tempfile.TemporaryDirectory() as raw:
         tmp = Path(raw)

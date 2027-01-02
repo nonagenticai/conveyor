@@ -269,8 +269,8 @@ def main() -> int:
     mat_row = next((r for r in data_rows if r[0] == "6"), None)
     if mat_row is None:
         err("§2.3 lacks the maturity required-data row")
-    elif "PRESENT" not in mat_row[4]:
-        err("§2.3 maturity row must record the source-stated capability-level maturity as PRESENT")
+    elif "PARTIAL" not in mat_row[4] or "as-is level is GAP" not in mat_row[4]:
+        err("§2.3 maturity row must say that the to-be level is recorded and the as-is level is GAP")
     for idx in ("7", "8", "9"):
         row = next((r for r in data_rows if r[0] == idx), None)
         if row is None or "GAP" not in row[4]:
@@ -426,9 +426,6 @@ def main() -> int:
     gap_rows = [r for r in table_rows(s4) if r and bare(r[0]) in GAPS]
     if sorted(bare(r[0]) for r in gap_rows) != GAPS:
         err(f"§4 gap register rows are {sorted(bare(r[0]) for r in gap_rows)}, expected {GAPS}")
-    for scenario in ("KPI.1", "KPI.2", "KPI.3"):
-        if f"arch_kpi_heatmap_view.sh {scenario}" not in s4:
-            err(f"§4 verification does not name arch_kpi_heatmap_view.sh {scenario}")
     for needle in ("check_kpi_heatmap_view.py", "check_package.py", "check_model.py", "check_business_model.py"):
         if needle not in s4:
             err(f"§4 verification does not name {needle}")

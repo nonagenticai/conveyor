@@ -37,6 +37,13 @@ decks); `03-sources/03-articles-digest.md` §4 and §5; `DECISION-REGISTER.md` �
 §3.4, §5; `05-model/OUT-CATALOGUE.md`; `05-model/STRATEGY-ARTEFACTS.md` §4.3; the two model files
 named above and `05-model/README.md`.
 
+**Records (2027-01-02).** The KPIs and the heat-map inputs are records of the capability they
+measure: `capability.meta.kpis`, `.maturity`, `.goal_relevance` and `.it_cost`. The delivered records
+are in `docs/architecture/programme/models/capability_measures.json`. `capabilities.portfolio` reads them, gives each KPI a status (`not_measured`,
+`no_target`, `met` or `missed`) and evaluates cost, strategic importance and maturity per capability.
+What has no source is left out, and the product lists it under `missing`. The code is
+`crates/domain/src/capability/assessment.rs`.
+
 ## 0. Authored artefacts — counts
 
 | Part | Scenario | Authored artefact | Counts |
@@ -135,6 +142,13 @@ explicit **GAP** (`KPI-GAP-01`, `KPI-GAP-02`).
 
 ---
 
+### 1.6 Recorded KPIs (2027-01-02)
+
+`docs/architecture/programme/models/capability_measures.json` holds `KPI-01…KPI-07` of §1.3 without a method, unit or value, and the grounded measures of
+§1.4 as `KPI-08…KPI-12` with a method, a unit and a measured baseline. No KPI has a frequency or a
+target yet; both are questions for the owner. The compliance-review coverage went from 51 of 151 live
+contracts (2026-12-16) to 79 of 182 (2027-01-02); all 79 live delivery contracts have a review.
+
 ## 2. Capability heat-map criteria (Part 2 — `KPI.2`)
 
 **Owner decision.** Table B #9 "Capability heat-map assessment (articles §4, §5)": **ADOPTED** —
@@ -171,7 +185,7 @@ example: a maturity gap identifies a concrete issue before investing.
 |---|---|---|---|
 | Cost | articles §4 fill colour: total IT cost per capability = operational cost of existing systems (run) + investment in new IT (change), allocated by how much the customer uses those systems | run cost per existing system; change investment per new IT; system → capability allocation; customer-usage allocation factor | GAP — no IT cost per capability in any source (`KPI-GAP-03`) |
 | Strategic importance | articles §4 line width: weighted average of a capability's relevance against the company's five strategic, long-term goals; articles §5: ask how important each capability is to a specific business goal | goal set; relevance weight per capability and goal; weighted-average method | PARTIAL — goals `GO-01…GO-12` and capability→goal traces exist (`capability.meta.goals`, `00-decisions/02` §3b); no five-goal selection or relevance weights — GAP (`KPI-GAP-04`) |
-| Maturity | articles §5: compare current maturity with the required level across people, processes, technology, and information | as-is maturity; required (to-be) level; four-dimension evidence (people, processes, technology, information) | PARTIAL — per-capability `meta.maturity:{as_is,to_be}` 0–5 (`00-decisions/03` §3.3) and the as-is→to-be column in `00-decisions/02` §3a (target 3, 4 or 5 per active capability); the four-dimension breakdown is GAP (`KPI-GAP-05`) |
+| Maturity | articles §5: compare current maturity with the required level across people, processes, technology, and information | as-is maturity; required (to-be) level; four-dimension evidence (people, processes, technology, information) | PARTIAL — the to-be level of every capability is recorded (`capability-model.md` §2: 3, 4 or 5); no capability has a measured as-is level, because the as-is column in `00-decisions/02` §3a says what is built and not which level is reached; the four-dimension breakdown is GAP (`KPI-GAP-05`) |
 | Efficiency | named in articles §5 (criteria list; step 5: assess capabilities by priority, complexity, and efficiency); no definition stated | assessment data | GAP — no definition or data in any source (`KPI-GAP-05`) |
 | Priority | named in articles §5 (criteria list; step 5); no definition stated | assessment data | GAP — no definition or data in any source (`KPI-GAP-05`) |
 | Complexity | named in articles §5 (criteria list; step 5); no definition stated | assessment data | GAP — no definition or data in any source (`KPI-GAP-05`) |
@@ -186,7 +200,7 @@ example: a maturity gap identifies a concrete issue before investing.
 | 3 | System → capability allocation and customer-usage allocation factor | cost / fill colour | articles §4 | GAP — Application layer is an open gap; no system-usage allocation exists (`KPI-GAP-03`) |
 | 4 | The company's strategic long-term goals (the article's five-goal example) | strategic importance / line width | articles §4 | PARTIAL — goals `GO-01…GO-12` exist (`01-prior/02` §3.4); a five-goal subset for conveyor is not stated in any source — GAP (`KPI-GAP-04`) |
 | 5 | Capability → goal relevance weights | strategic importance / line width | articles §4 | GAP — capability→goal trace exists as a list (`capability.meta.goals`, `00-decisions/02` §3b); no relevance weight is stated (`KPI-GAP-04`) |
-| 6 | As-is maturity and required (to-be) level per capability | maturity | articles §5; `00-decisions/02` §3a; `00-decisions/03` §3.3 | PRESENT at capability level — as-is→to-be column in `00-decisions/02` §3a; `meta.maturity:{as_is,to_be}` 0–5 in `00-decisions/03` §3.3 (21 active capabilities) |
+| 6 | As-is maturity and required (to-be) level per capability | maturity | articles §5; `00-decisions/02` §3a; `00-decisions/03` §3.3 | PARTIAL — the to-be level is recorded for all 24 capabilities; the as-is level is GAP: `docs/plans/architecture/current-state.md` §7 says that it is to measure |
 | 7 | Maturity evidence across people, processes, technology, and information | maturity | articles §5 | GAP — not in any source (`KPI-GAP-05`) |
 | 8 | Efficiency, priority and complexity assessments | efficiency / priority / complexity | articles §5 (criterion list; step 5) | GAP — criteria named only; no measure or data (`KPI-GAP-05`) |
 | 9 | Adaptability inputs — changes in demand, regulation, or customer needs | adaptability | articles §5 | GAP — approach named only; no data (`KPI-GAP-05`) |
@@ -203,7 +217,8 @@ efficiency, identify projects that create or transform capabilities, and place t
 roadmap. Articles §5 FAQ describes the heat map as "a visual tool showing relationships between
 capabilities and factors such as goals, processes, and organizational structures, highlighting
 high- and low-performance areas for resource focus". No heat-map render, colour scale or published
-artefact is authored here — GAP (`KPI-GAP-06`).
+artefact is authored here — GAP (`KPI-GAP-06`). `capabilities.portfolio` gives the value of each
+criterion and its share of the highest value, which is the colour depth.
 
 ---
 
@@ -314,11 +329,11 @@ The derivation links all 12 goals and all 24 active services — 41 goal↔servi
 | Gap | Artefact | What is missing | Why it stays a gap |
 |---|---|---|---|
 | KPI-GAP-01 | `KPI.1` | frequency, method and target for the 7 slide-49 example indicators `KPI-01…KPI-07` | slide 49 names the four required fields but supplies the indicator names only; no source states the rest; owner decision: no target invented |
-| KPI-GAP-02 | `KPI.1` | frequency and target for the 5 grounded measures present today (compliance-review coverage has one measured reading, 100 of 151 on 2026-12-16) | `BUSINESS-ARCHITECTURE.md` §10 names the measures only; no source states a measurement frequency or target |
+| KPI-GAP-02 | `KPI.1` | frequency and target for the 5 grounded measures present today (each has a measured baseline since 2027-01-02) | `BUSINESS-ARCHITECTURE.md` §10 names the measures only; no source states a measurement frequency or target |
 | KPI-GAP-03 | `KPI.2` | cost data: operational cost of existing systems (run), investment in new IT (change), and customer-usage allocation per capability | articles §4 states the roll-up method; conveyor has no IT cost per capability and the Application/Technology layers are an open gap |
 | KPI-GAP-04 | `KPI.2` | strategic-importance data: the company's five strategic long-term goals and capability→goal relevance weights | articles §4 describes a weighted average; conveyor has goals `GO-01…GO-12` and capability→goal traces but no five-goal selection or weights |
-| KPI-GAP-05 | `KPI.2` | maturity evidence across people, processes, technology, and information; efficiency, priority, complexity and adaptability assessments | articles §5 names the criteria and approach only; no data exists in any source |
-| KPI-GAP-06 | `KPI.2` | a rendered/published heat map and portfolio-board review | package content only; no heat-map view, render, hash, database row or live `models.*` / `architecture.artifacts_*` call |
+| KPI-GAP-05 | `KPI.2` | the as-is maturity level of each capability; maturity evidence across people, processes, technology, and information; efficiency, priority, complexity and adaptability assessments | articles §5 names the criteria and approach only; no data exists in any source |
+| KPI-GAP-06 | `KPI.2` | a rendered/published heat map and portfolio-board review | the product evaluates the criteria (`capabilities.portfolio`); no screen or picture shows them, and no portfolio board has reviewed them |
 | KPI-GAP-07 | `KPI.3` | separate Objective ID family; service metric per goal | no objective inventory outside `GO-01…GO-12`; `BUSINESS-ARCHITECTURE.md` §12 records "service metric per goal not yet authored" |
 | KPI-GAP-08 | `KPI.3` | a live model-backed Goal/Objective/Service view (new ArchiMate elements/edges/view) | the Phase B model has no goal elements and the Motivation/Strategy model has no Business-layer elements; the view is a package derivation only — no model or schema change |
 
@@ -329,12 +344,9 @@ python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_kpi_heatma
 python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py
 python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py
 python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_business_model.py
-bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1
-bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.2
-bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.3
 ```
 
 `05-model/check_kpi_heatmap_view.py` checks this page's structure, counts, source citations, the
 no-invented-target rule, the required-data names, the derived Goal↔Service matrix recomputed from
-the two models, and that no legacy principle id appears; `arch_kpi_heatmap_view.sh` checks each
-scenario id and runs a negative fixture that proves the checker refuses a tampered copy.
+the two models, and that no legacy principle id appears. The records and their evaluation are tested
+in `crates/domain/src/capability/assessment.rs` and `crates/actions/tests/arch_business_content.rs`.

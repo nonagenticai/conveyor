@@ -87,8 +87,8 @@ fn escalation_targets(role_text: &str) -> Vec<String> {
         .collect()
 }
 
-/// A target is the owner or a job of the tenant's catalogue. A draft job counts: the seed holds
-/// `architecture_board` as a draft.
+/// A target is the owner or an active job of the tenant's catalogue: a draft or retired job
+/// answers nobody.
 ///
 /// @verify=ARCHPK.9
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -134,8 +134,8 @@ async fn every_escalation_target_of_an_architecture_role_is_a_real_job() {
             assert!(
                 rows(&page, "items")
                     .iter()
-                    .any(|job| job["key"] == target.as_str()),
-                "{role} escalates to {target}, which is no job in the tenant"
+                    .any(|job| job["key"] == target.as_str() && job["status"] == "active"),
+                "{role} escalates to {target}, which is no active job in the tenant: {page}"
             );
         }
     }
@@ -158,8 +158,7 @@ fn cells(entries: &Value) -> BTreeMap<(String, String), Value> {
     cells
 }
 
-/// The artefacts are recorded as delivered; each contract gets the enacting action its approval
-/// needs, which the delivered text lacks.
+/// The artefacts and both contracts are recorded as delivered, with nothing added.
 ///
 /// @verify=ARCHPK.10
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -222,9 +221,7 @@ async fn the_delivered_phase_a_and_technology_content_is_recorded_and_approved()
         ),
     ] {
         let contract = &package[phase]["contract"];
-        let mut body = contract["body"].clone();
-        // The delivered text does not declare the actions the contract enacts; approval needs it.
-        body["enacting_actions"] = json!(["architecture.contracts_approve"]);
+        let body = &contract["body"];
         let requested = arch::created(
             &f.running,
             "architecture.contracts_request",
@@ -264,7 +261,8 @@ async fn the_delivered_phase_a_and_technology_content_is_recorded_and_approved()
         )
         .await;
         assert_eq!(read["status"], "live", "{read}");
-        assert_eq!(read["body"], body, "the contract reads back changed");
+        assert_eq!(&read["body"], body, "the contract reads back changed");
+        assert_eq!(read["enacting_actions"], body["enacting_actions"], "{read}");
     }
 }
 
@@ -359,7 +357,7 @@ fn edges(stored: &Stored, graph: &ModelSnapshot, kind: &str) -> BTreeMap<String,
 }
 
 /// The derivation and the realizing element are read from the stored model. The evidence paths are
-/// read from the delivered file, and one existing path per principle is enough.
+/// read from the delivered file, and every one of them must exist.
 ///
 /// @verify=ARCHPK.11
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -399,12 +397,15 @@ async fn every_principle_has_a_derivation_and_an_existing_realization() {
             .iter()
             .find(|entry| text(entry, "axis_a").eq_ignore_ascii_case(&key))
             .unwrap_or_else(|| panic!("{key} has no delivered realization"));
-        assert!(
-            rows(&entry["value"], "realization")
-                .iter()
-                .any(|path| root.join(text(path, "evidence")).exists()),
-            "no realization path of {key} exists: {entry}"
-        );
+        let paths = rows(&entry["value"], "realization");
+        assert!(!paths.is_empty(), "{key} names no realization path");
+        for path in paths {
+            let evidence = text(path, "evidence");
+            assert!(
+                root.join(evidence).exists(),
+                "the realization path {evidence} of {key} does not exist"
+            );
+        }
     }
 }
 

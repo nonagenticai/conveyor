@@ -12,6 +12,8 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod assessment;
+
 /// The slice's ceiling on `capability_agent.max_iterations` (S15 §5). The column's CHECK is the
 /// database's copy; this is the one the action layer refuses with a 422.
 pub const MAX_ITERATIONS: i32 = 32;

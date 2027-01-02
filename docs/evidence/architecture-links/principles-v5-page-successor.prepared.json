@@ -15,8 +15,8 @@
   "prepared_successor": {
     "artifact": "docs/architecture/principles/successor-page.v5.json",
     "body_file": "docs/architecture/principles/successor-page.v5.md",
-    "body_sha256": "045f01f6d886ae95834f04444b22bef4f3c7aa78b03ca8d550bb507cf71a5b09",
-    "body_bytes": 35416,
+    "body_sha256": "8586aed57166bd1c29285c469940800899cd8cf28675fed132137313cd1e3a8c",
+    "body_bytes": 35409,
     "title": "Architecture principles",
     "category": "architecture-principles",
     "unit": "P0",
@@ -84,7 +84,7 @@
     "entries": 33,
     "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
     "snapshot": "docs/architecture/principles/catalogue.v5.json",
-    "snapshot_sha256": "5485c819885e409d3d5117451fd40bcd5a875b9794d7bb33d114752df98651a0",
+    "snapshot_sha256": "f60746167d09eeb4aa627b8a20ab619bfd1f879a7b1a5a8773073404bb1e48c2",
     "document_id_recorded_in_reissue": "01a2757c-9199-7578-9358-31365340f499",
     "derivation_link_id": "01a29266-239f-7392-a020-3f4e66ee4d76"
   },
@@ -93,7 +93,7 @@
     "source_document_id": "01a2757c-9199-7578-9358-31365340f499",
     "source_body_sha256": "83fc7282b494333658c7c7d3c0ded1bae26dec68a6b8f32d2322ea2d6c477629",
     "principle_artefact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
-    "principle_snapshot_sha256": "5485c819885e409d3d5117451fd40bcd5a875b9794d7bb33d114752df98651a0",
+    "principle_snapshot_sha256": "f60746167d09eeb4aa627b8a20ab619bfd1f879a7b1a5a8773073404bb1e48c2",
     "v4_catalogue_superseded_by": "01a29265-dc42-7a32-9421-fda93f18518e",
     "v4_catalogue_id": "01a26a20-e88e-71d6-87b4-8aaacace8015",
     "derivation_link_id": "01a29266-239f-7392-a020-3f4e66ee4d76",
@@ -102,7 +102,7 @@
       "claim_id": "output:01a2757c-9199-7578-9358-31365340f499",
       "document_id": "01a2757c-9199-7578-9358-31365340f499",
       "category": "architecture-principles",
-      "sha256": "045f01f6d886ae95834f04444b22bef4f3c7aa78b03ca8d550bb507cf71a5b09"
+      "sha256": "8586aed57166bd1c29285c469940800899cd8cf28675fed132137313cd1e3a8c"
     },
     "status": "live-pending",
     "new_document_id": null,
@@ -119,14 +119,14 @@
         "unit": "P0",
         "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
         "body_file": "docs/architecture/principles/successor-page.v5.md",
-        "body_sha256": "045f01f6d886ae95834f04444b22bef4f3c7aa78b03ca8d550bb507cf71a5b09",
+        "body_sha256": "8586aed57166bd1c29285c469940800899cd8cf28675fed132137313cd1e3a8c",
         "publishable": null,
         "meta": {
           "reauthor_of": {
             "claim_id": "output:01a2757c-9199-7578-9358-31365340f499",
             "document_id": "01a2757c-9199-7578-9358-31365340f499",
             "category": "architecture-principles",
-            "sha256": "045f01f6d886ae95834f04444b22bef4f3c7aa78b03ca8d550bb507cf71a5b09"
+            "sha256": "8586aed57166bd1c29285c469940800899cd8cf28675fed132137313cd1e3a8c"
           },
           "successor_of": "01a2757c-9199-7578-9358-31365340f499"
         }
@@ -347,7 +347,7 @@
       "status_live_pending": "active",
       "version": null,
       "published_at": null,
-      "prepared_body_sha256": "045f01f6d886ae95834f04444b22bef4f3c7aa78b03ca8d550bb507cf71a5b09",
+      "prepared_body_sha256": "8586aed57166bd1c29285c469940800899cd8cf28675fed132137313cd1e3a8c",
       "prepared_body_file": "docs/architecture/principles/successor-page.v5.md"
     },
     "successor_links": {
@@ -356,7 +356,7 @@
       "relation": "new-document-successor",
       "meta_reauthor_of_document_id": "01a2757c-9199-7578-9358-31365340f499",
       "principle_artefact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
-      "principle_snapshot_sha256": "5485c819885e409d3d5117451fd40bcd5a875b9794d7bb33d114752df98651a0",
+      "principle_snapshot_sha256": "f60746167d09eeb4aa627b8a20ab619bfd1f879a7b1a5a8773073404bb1e48c2",
       "derivation_link_id": "01a29266-239f-7392-a020-3f4e66ee4d76",
       "v4_catalogue_superseded_by": "01a29265-dc42-7a32-9421-fda93f18518e"
     },

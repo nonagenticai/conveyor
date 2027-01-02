@@ -687,9 +687,9 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
          research seats + 15 CS research seats"
     );
     assert_eq!(
-        counts.releases_published, 36,
-        "the twenty-one base described jobs, the fifteen business research jobs and the five \
-         architecture jobs"
+        counts.releases_published, 37,
+        "the sixteen other base described jobs, the fifteen business research jobs, the five \
+         architecture jobs and the Architecture Board"
     );
 
     let second = seed_organisation(&db.super_pool, Some("nonagentic"))

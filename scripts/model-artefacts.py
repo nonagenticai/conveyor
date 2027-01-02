@@ -1206,15 +1206,34 @@ def sync_model(live: Live, model: dict, project_id: str, profiles: Profiles, vie
     return {"model_id": model_id, "element_ids": element_ids, "view_ids": view_ids}
 
 
+def element_meta(element: dict, layer: str | None) -> dict:
+    """The metadata one source element is stored with: its own, plus the loader's fields.
+
+    The product reads `meta.key` (the canonical key) and `meta.type` (a stage): the traceability
+    report, `benefits.trace` and the campaign gate name elements by them. Storing only
+    `authoring_key` and `layer` lost both for every element of the programme model (#3151).
+    """
+    meta = dict(element.get("meta") or {})
+    meta.setdefault("key", element["key"])
+    meta["authoring_key"] = element["key"]
+    if layer is not None:
+        meta["layer"] = layer
+    return meta
+
+
+def relationship_meta(relationship: dict) -> dict:
+    """The metadata one source relationship is stored with: its own, plus the loader's key."""
+    return {**(relationship.get("meta") or {}), "authoring_key": relationship["key"]}
+
+
 def sync_elements(live: Live, model: dict, model_id: str, profiles: Profiles) -> dict[str, str]:
     existing = live.read("model_elements.list", {"model_id": model_id, "limit": 200}).get("items", [])
     by_key = {(e.get("meta") or {}).get("authoring_key"): e for e in existing}
     ids: dict[str, str] = {}
     for element in model["elements"]:
         key = element["key"]
-        wanted = {"authoring_key": key}
-        if model["language"] == "archimate":
-            wanted["layer"] = profiles.layers.get(element["kind"])
+        archimate = model["language"] == "archimate"
+        wanted = element_meta(element, profiles.layers.get(element["kind"]) if archimate else None)
         current = by_key.get(key)
         if current is None:
             written = live.write(
@@ -1259,8 +1278,8 @@ def relationship_update(current: dict, relationship: dict, source_id: str,
     payload: dict = {}
     if current.get("kind") != relationship["kind"]:
         payload["kind"] = relationship["kind"]
-    if (current.get("meta") or {}) != {"authoring_key": relationship["key"]}:
-        payload["meta"] = {"authoring_key": relationship["key"]}
+    if (current.get("meta") or {}) != relationship_meta(relationship):
+        payload["meta"] = relationship_meta(relationship)
     if current.get("source_id") != source_id:
         payload["source_id"] = source_id
     if current.get("target_id") != target_id:
@@ -1281,7 +1300,7 @@ def sync_relationships(live: Live, model: dict, model_id: str,
     ids: dict[str, str] = {}
     for relationship in model["relationships"]:
         key = relationship["key"]
-        wanted = {"authoring_key": key}
+        wanted = relationship_meta(relationship)
         source_id = element_ids[relationship["source"]]
         target_id = element_ids[relationship["target"]]
         current = by_key.get(key)

@@ -13,6 +13,12 @@ rationale: live evidence for the four governance procedures PR-ARCH-11…PR-ARCH
 
 # Governance procedures publication — live evidence (published 2026-12-26; read back 2026-12-29)
 
+> **Correction, 2027-01-02.** No human review took place. The account "FR Test", which agents operate,
+> created and published these procedures on 2026-12-26 between 07:48:26 and 07:48:52 UTC, each within two
+> seconds (audit log). Where this document says that they went through the human review gate, or gives
+> the publication time as 08:48Z, it is wrong. The owner's review is pending:
+> `docs/evidence/architecture-buildout/procedure-reviews/`.
+
 **Status: published (live read-back 2026-12-29).** The four governance procedures
 `PR-ARCH-11…PR-ARCH-14` in
 [`../../plans/procedures/architecture-and-pm-procedures.md`](../../plans/procedures/architecture-and-pm-procedures.md)

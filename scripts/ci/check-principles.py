@@ -112,6 +112,8 @@ NOT_BARE_SCANNED = (
     "docs/plans/T19F/",
     "docs/plans/GEMBA-WALK.md",
 )
+# The §3 of this document is its improvement plan, with numbered parts of its own.
+OWN_SECTION_3 = ("docs/plans/inception/agent-layer/2026-12-05-agent-layer-measurement.md",)
 
 CROSSWALK_START = "<!-- principles-crosswalk:start -->"
 CROSSWALK_END = "<!-- principles-crosswalk:end -->"
@@ -382,7 +384,7 @@ def allowlisted(path: str, line: str, in_crosswalk: bool) -> str | None:
     return None
 
 
-def explicit_citation(line: str, start: int, end: int) -> bool:
+def explicit_citation(line: str, start: int, end: int, own_section_3: bool = False) -> bool:
     """Whether a P# token at [start,end) is a legacy principle citation by explicit context."""
     pre = line[:start]
     # SPEC_V2/SPEC ... P# within a short window, unless a decision D#/issue # intervenes.
@@ -395,7 +397,7 @@ def explicit_citation(line: str, start: int, end: int) -> bool:
         return True
     if re.search(r"\bdata(?:\s+architecture)?\s+principles?\b([^\n]{0,24})$", pre, re.IGNORECASE):
         return True
-    if re.search(r"§3(?![\d.\u2013-])([^\n]{0,24})$", pre):
+    if not own_section_3 and re.search(r"§3(?![\d.\u2013-])([^\n]{0,24})$", pre):
         return True
     return False
 
@@ -488,12 +490,12 @@ def check_citations(root: Path, problems: list[str]) -> int:
                 continue
             flagged: list[tuple[int, int, str]] = []
             # Legacy data principles DP-# and the design-fixture P-0# form are citations everywhere.
-            for m in re.finditer(r"(?<![\w-])DP-\d{1,2}(?![\w.])", line):
+            for m in re.finditer(r"(?<![\w-])DP-\d{1,2}(?![\w-]|\.\w)", line):
                 flagged.append((m.start(), m.end(), m.group(0)))
-            for m in re.finditer(r"(?<![\w-])P-\d{2}(?![\w.-])", line):
+            for m in re.finditer(r"(?<![\w-])P-\d{2}(?![\w-]|\.\w)", line):
                 flagged.append((m.start(), m.end(), m.group(0)))
             # Legacy bare P# tokens (1..13).
-            for m in re.finditer(r"(?<![\w-])P-?(\d{1,2})(?![\w.-])", line):
+            for m in re.finditer(r"(?<![\w-])P-?(\d{1,2})(?![\w-]|\.\w)", line):
                 num = int(m.group(1))
                 if not 1 <= num <= 13:
                     continue
@@ -501,7 +503,7 @@ def check_citations(root: Path, problems: list[str]) -> int:
                 if rel == SPEC:
                     flagged.append((start, end, m.group(0)))
                     continue
-                if explicit_citation(line, start, end):
+                if explicit_citation(line, start, end, rel in OWN_SECTION_3):
                     flagged.append((start, end, m.group(0)))
                     continue
                 if bare_scanned(rel) and not structural_non_citation(line, start, end):

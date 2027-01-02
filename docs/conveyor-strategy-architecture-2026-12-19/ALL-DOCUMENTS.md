@@ -11648,6 +11648,13 @@ decks); `03-sources/03-articles-digest.md` §4 and §5; `DECISION-REGISTER.md` �
 §3.4, §5; `05-model/OUT-CATALOGUE.md`; `05-model/STRATEGY-ARTEFACTS.md` §4.3; the two model files
 named above and `05-model/README.md`.
 
+**Records (2027-01-02).** The KPIs and the heat-map inputs are records of the capability they
+measure: `capability.meta.kpis`, `.maturity`, `.goal_relevance` and `.it_cost`. The delivered records
+are in `docs/architecture/programme/models/capability_measures.json`. `capabilities.portfolio` reads them, gives each KPI a status (`not_measured`,
+`no_target`, `met` or `missed`) and evaluates cost, strategic importance and maturity per capability.
+What has no source is left out, and the product lists it under `missing`. The code is
+`crates/domain/src/capability/assessment.rs`.
+
 ## 0. Authored artefacts — counts
 
 | Part | Scenario | Authored artefact | Counts |
@@ -11746,6 +11753,13 @@ explicit **GAP** (`KPI-GAP-01`, `KPI-GAP-02`).
 
 ---
 
+### 1.6 Recorded KPIs (2027-01-02)
+
+`docs/architecture/programme/models/capability_measures.json` holds `KPI-01…KPI-07` of §1.3 without a method, unit or value, and the grounded measures of
+§1.4 as `KPI-08…KPI-12` with a method, a unit and a measured baseline. No KPI has a frequency or a
+target yet; both are questions for the owner. The compliance-review coverage went from 51 of 151 live
+contracts (2026-12-16) to 79 of 182 (2027-01-02); all 79 live delivery contracts have a review.
+
 ## 2. Capability heat-map criteria (Part 2 — `KPI.2`)
 
 **Owner decision.** Table B #9 "Capability heat-map assessment (articles §4, §5)": **ADOPTED** —
@@ -11782,7 +11796,7 @@ example: a maturity gap identifies a concrete issue before investing.
 |---|---|---|---|
 | Cost | articles §4 fill colour: total IT cost per capability = operational cost of existing systems (run) + investment in new IT (change), allocated by how much the customer uses those systems | run cost per existing system; change investment per new IT; system → capability allocation; customer-usage allocation factor | GAP — no IT cost per capability in any source (`KPI-GAP-03`) |
 | Strategic importance | articles §4 line width: weighted average of a capability's relevance against the company's five strategic, long-term goals; articles §5: ask how important each capability is to a specific business goal | goal set; relevance weight per capability and goal; weighted-average method | PARTIAL — goals `GO-01…GO-12` and capability→goal traces exist (`capability.meta.goals`, `00-decisions/02` §3b); no five-goal selection or relevance weights — GAP (`KPI-GAP-04`) |
-| Maturity | articles §5: compare current maturity with the required level across people, processes, technology, and information | as-is maturity; required (to-be) level; four-dimension evidence (people, processes, technology, information) | PARTIAL — per-capability `meta.maturity:{as_is,to_be}` 0–5 (`00-decisions/03` §3.3) and the as-is→to-be column in `00-decisions/02` §3a (target 3, 4 or 5 per active capability); the four-dimension breakdown is GAP (`KPI-GAP-05`) |
+| Maturity | articles §5: compare current maturity with the required level across people, processes, technology, and information | as-is maturity; required (to-be) level; four-dimension evidence (people, processes, technology, information) | PARTIAL — the to-be level of every capability is recorded (`capability-model.md` §2: 3, 4 or 5); no capability has a measured as-is level, because the as-is column in `00-decisions/02` §3a says what is built and not which level is reached; the four-dimension breakdown is GAP (`KPI-GAP-05`) |
 | Efficiency | named in articles §5 (criteria list; step 5: assess capabilities by priority, complexity, and efficiency); no definition stated | assessment data | GAP — no definition or data in any source (`KPI-GAP-05`) |
 | Priority | named in articles §5 (criteria list; step 5); no definition stated | assessment data | GAP — no definition or data in any source (`KPI-GAP-05`) |
 | Complexity | named in articles §5 (criteria list; step 5); no definition stated | assessment data | GAP — no definition or data in any source (`KPI-GAP-05`) |
@@ -11797,7 +11811,7 @@ example: a maturity gap identifies a concrete issue before investing.
 | 3 | System → capability allocation and customer-usage allocation factor | cost / fill colour | articles §4 | GAP — Application layer is an open gap; no system-usage allocation exists (`KPI-GAP-03`) |
 | 4 | The company's strategic long-term goals (the article's five-goal example) | strategic importance / line width | articles §4 | PARTIAL — goals `GO-01…GO-12` exist (`01-prior/02` §3.4); a five-goal subset for conveyor is not stated in any source — GAP (`KPI-GAP-04`) |
 | 5 | Capability → goal relevance weights | strategic importance / line width | articles §4 | GAP — capability→goal trace exists as a list (`capability.meta.goals`, `00-decisions/02` §3b); no relevance weight is stated (`KPI-GAP-04`) |
-| 6 | As-is maturity and required (to-be) level per capability | maturity | articles §5; `00-decisions/02` §3a; `00-decisions/03` §3.3 | PRESENT at capability level — as-is→to-be column in `00-decisions/02` §3a; `meta.maturity:{as_is,to_be}` 0–5 in `00-decisions/03` §3.3 (21 active capabilities) |
+| 6 | As-is maturity and required (to-be) level per capability | maturity | articles §5; `00-decisions/02` §3a; `00-decisions/03` §3.3 | PARTIAL — the to-be level is recorded for all 24 capabilities; the as-is level is GAP: `docs/plans/architecture/current-state.md` §7 says that it is to measure |
 | 7 | Maturity evidence across people, processes, technology, and information | maturity | articles §5 | GAP — not in any source (`KPI-GAP-05`) |
 | 8 | Efficiency, priority and complexity assessments | efficiency / priority / complexity | articles §5 (criterion list; step 5) | GAP — criteria named only; no measure or data (`KPI-GAP-05`) |
 | 9 | Adaptability inputs — changes in demand, regulation, or customer needs | adaptability | articles §5 | GAP — approach named only; no data (`KPI-GAP-05`) |
@@ -11814,7 +11828,8 @@ efficiency, identify projects that create or transform capabilities, and place t
 roadmap. Articles §5 FAQ describes the heat map as "a visual tool showing relationships between
 capabilities and factors such as goals, processes, and organizational structures, highlighting
 high- and low-performance areas for resource focus". No heat-map render, colour scale or published
-artefact is authored here — GAP (`KPI-GAP-06`).
+artefact is authored here — GAP (`KPI-GAP-06`). `capabilities.portfolio` gives the value of each
+criterion and its share of the highest value, which is the colour depth.
 
 ---
 
@@ -11925,11 +11940,11 @@ The derivation links all 12 goals and all 24 active services — 41 goal↔servi
 | Gap | Artefact | What is missing | Why it stays a gap |
 |---|---|---|---|
 | KPI-GAP-01 | `KPI.1` | frequency, method and target for the 7 slide-49 example indicators `KPI-01…KPI-07` | slide 49 names the four required fields but supplies the indicator names only; no source states the rest; owner decision: no target invented |
-| KPI-GAP-02 | `KPI.1` | frequency and target for the 5 grounded measures present today (compliance-review coverage has one measured reading, 100 of 151 on 2026-12-16) | `BUSINESS-ARCHITECTURE.md` §10 names the measures only; no source states a measurement frequency or target |
+| KPI-GAP-02 | `KPI.1` | frequency and target for the 5 grounded measures present today (each has a measured baseline since 2027-01-02) | `BUSINESS-ARCHITECTURE.md` §10 names the measures only; no source states a measurement frequency or target |
 | KPI-GAP-03 | `KPI.2` | cost data: operational cost of existing systems (run), investment in new IT (change), and customer-usage allocation per capability | articles §4 states the roll-up method; conveyor has no IT cost per capability and the Application/Technology layers are an open gap |
 | KPI-GAP-04 | `KPI.2` | strategic-importance data: the company's five strategic long-term goals and capability→goal relevance weights | articles §4 describes a weighted average; conveyor has goals `GO-01…GO-12` and capability→goal traces but no five-goal selection or weights |
-| KPI-GAP-05 | `KPI.2` | maturity evidence across people, processes, technology, and information; efficiency, priority, complexity and adaptability assessments | articles §5 names the criteria and approach only; no data exists in any source |
-| KPI-GAP-06 | `KPI.2` | a rendered/published heat map and portfolio-board review | package content only; no heat-map view, render, hash, database row or live `models.*` / `architecture.artifacts_*` call |
+| KPI-GAP-05 | `KPI.2` | the as-is maturity level of each capability; maturity evidence across people, processes, technology, and information; efficiency, priority, complexity and adaptability assessments | articles §5 names the criteria and approach only; no data exists in any source |
+| KPI-GAP-06 | `KPI.2` | a rendered/published heat map and portfolio-board review | the product evaluates the criteria (`capabilities.portfolio`); no screen or picture shows them, and no portfolio board has reviewed them |
 | KPI-GAP-07 | `KPI.3` | separate Objective ID family; service metric per goal | no objective inventory outside `GO-01…GO-12`; `BUSINESS-ARCHITECTURE.md` §12 records "service metric per goal not yet authored" |
 | KPI-GAP-08 | `KPI.3` | a live model-backed Goal/Objective/Service view (new ArchiMate elements/edges/view) | the Phase B model has no goal elements and the Motivation/Strategy model has no Business-layer elements; the view is a package derivation only — no model or schema change |
 
@@ -11940,15 +11955,12 @@ python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_kpi_heatma
 python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py
 python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py
 python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_business_model.py
-bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1
-bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.2
-bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.3
 ```
 
 `05-model/check_kpi_heatmap_view.py` checks this page's structure, counts, source citations, the
 no-invented-target rule, the required-data names, the derived Goal↔Service matrix recomputed from
-the two models, and that no legacy principle id appears; `arch_kpi_heatmap_view.sh` checks each
-scenario id and runs a negative fixture that proves the checker refuses a tampered copy.
+the two models, and that no legacy principle id appears. The records and their evaluation are tested
+in `crates/domain/src/capability/assessment.rs` and `crates/actions/tests/arch_business_content.rs`.
 
 
 ---
@@ -12437,6 +12449,12 @@ keep every unanswered horizon cell, SWOT slot, Balanced Scorecard target and wor
 explicit GAP; the LMA-AS-1 recorded gap (#3116 Table C) is closed. TC-GAP-09 (live publication)
 stays open.
 
+**Content recorded (2027-01-02).** The canvas blocks, the horizon cells, the SWOT fields and the
+scorecard perspectives now have content in `docs/architecture/programme/strategy/`: `business-model-canvas.md`, `three-horizon-planning.md` and `swot-balanced-scorecard.md`. Every statement there
+names its source; a field without a source names an open question for the owner (`SQ-1` horizons 2
+and 3 and the department strategies, `SQ-2` revenue). The rule is checked by
+`scripts/strategy-artefacts.py --check`. The tables below point to that content and do not repeat it.
+
 ## 0. Authored artefacts — counts
 
 | Part | Scenario | Authored artefact | Counts |
@@ -12473,13 +12491,13 @@ horizons of slide 54; the Business Model Canvas spans Workshops 1 and 2 (slide 5
 
 | Canvas | Planning horizon (slide 54) | Shared strategy | Department strategy |
 |---|---|---|---|
-| `H1` | Horizon 1 — Improvements to the current situation | GAP — body cell blank in the deck | GAP — body cell blank in the deck |
-| `H2` | Horizon 2 — Renewal and new business | GAP — body cell blank in the deck | GAP — body cell blank in the deck |
-| `H3` | Horizon 3 — Innovation and future developments | GAP — body cell blank in the deck | GAP — body cell blank in the deck |
+| `H1` | Horizon 1 — Improvements to the current situation | recorded in `three-horizon-planning.md` | open question `SQ-1` |
+| `H2` | Horizon 2 — Renewal and new business | open question `SQ-1` | open question `SQ-1` |
+| `H3` | Horizon 3 — Innovation and future developments | open question `SQ-1` | open question `SQ-1` |
 
 The horizon labels and the two column headings (`Shared strategy`, `Department strategy`) are
-`[S]` from slide 54; every body cell is blank in the deck (`04-originals/` slide 54 table), so no
-content is invented here (TC-GAP-01).
+`[S]` from slide 54; every body cell is blank in the deck (`04-originals/` slide 54 table). The
+recorded cell comes from the programme's own sources, not from the deck (TC-GAP-01).
 
 ### 1.2 The nine Canvas building blocks `[S]`
 
@@ -12505,9 +12523,9 @@ so only the `key_activities` → `capability` recommendation is stated as an anc
 
 ### 1.3 Canvas cells — no invented content
 
-No package source assigns conveyor-specific content to a horizon cell. The package's source
-inputs available to a workshop are recorded below as **`[N]` candidates only** (they are not
-entered into any horizon cell; a workshop or an owner decision fills a cell):
+The horizon 1 canvas in `business-model-canvas.md` holds what the sources state about the business as it is today. No
+source assigns content to horizon 2 or 3; those cells ask `SQ-1`. The table below is the list of
+source inputs of 2026-12-21, recorded then as **`[N]` candidates only**:
 
 | Block key | Source-stated conveyor input (not horizon-allocated) | Source | Status |
 |---|---|---|---|
@@ -12520,7 +12538,7 @@ entered into any horizon cell; a workshop or an owner decision fills a cell):
 
 **Canvas invariants.** One canvas per horizon (`H1`, `H2`, `H3`); nine blocks per canvas; the
 Business Model Canvas spans Workshops 1 and 2; `key_activities` anchors the key capabilities
-(articles §4); cells stay GAP until a workshop or the owner fills them.
+(articles §4); a cell has sourced content or names an open question.
 
 ---
 
@@ -12537,9 +12555,9 @@ carries the three horizons and the two strategy columns; every body cell is blan
 
 | Horizon | Planning horizon (slide 54) | Shared strategy | Department strategy |
 |---|---|---|---|
-| `H1` | Horizon 1 — Improvements to the current situation | GAP — blank in deck | GAP — blank in deck |
-| `H2` | Horizon 2 — Renewal and new business | GAP — blank in deck | GAP — blank in deck |
-| `H3` | Horizon 3 — Innovation and future developments | GAP — blank in deck | GAP — blank in deck |
+| `H1` | Horizon 1 — Improvements to the current situation | recorded in `three-horizon-planning.md` | open question `SQ-1` |
+| `H2` | Horizon 2 — Renewal and new business | open question `SQ-1` | open question `SQ-1` |
+| `H3` | Horizon 3 — Innovation and future developments | open question `SQ-1` | open question `SQ-1` |
 
 The package's tranches and the canonical units' waves 1–4 (`UNITS.md` §3) are delivery
 sequencing, not three-horizon content; no source maps a tranche or wave to `H1`/`H2`/`H3`, so no
@@ -12554,14 +12572,14 @@ is `AS-01…AS-08` (`01-prior/02-strategy-motivation-analysis.md` §3.3); none o
 SWOT assessment — no SWOT content is recorded in the package sources (TC-GAP-03).
 
 **Template.** Standard SWOT fields (`[T]` template slots — the package source names "SWOT
-analyses" only; it does not enumerate the fields, and no conveyor content is entered):
+analyses" only; it does not enumerate the fields; the content is in `swot-balanced-scorecard.md`):
 
 | Template slot | Standard field `[T]` | Conveyor content | ArchiMate anchor |
 |---|---|---|---|
-| 1 | Strengths | GAP | `assessment` (Motivation) is the profile kind for assessments; no SWOT `assessment` element exists in `AS-01…AS-08` |
-| 2 | Weaknesses | GAP | `assessment` (Motivation) — no element |
-| 3 | Opportunities | GAP | `assessment` (Motivation) — no element |
-| 4 | Threats | GAP | `assessment` (Motivation) — no element |
+| 1 | Strengths | recorded in `swot-balanced-scorecard.md` | `assessment` (Motivation) is the profile kind for assessments; no SWOT `assessment` element exists in `AS-01…AS-08` |
+| 2 | Weaknesses | recorded in `swot-balanced-scorecard.md` | `assessment` (Motivation) — no element |
+| 3 | Opportunities | recorded in `swot-balanced-scorecard.md` | `assessment` (Motivation) — no element |
+| 4 | Threats | recorded in `swot-balanced-scorecard.md` | `assessment` (Motivation) — no element |
 
 The companion assessment named in the same source sentence, **scenario analyses**, is recorded
 the same way: named by articles §3, no conveyor content in the package sources (GAP; no template
@@ -12574,15 +12592,15 @@ business models, form the starting point of business architecture. The readable 
 further definition, perspectives or measures (TC-GAP-04).
 
 **Template.** Standard Balanced Scorecard perspectives (`[T]` template slots — the package
-source names "Balanced Scorecards" only; it does not enumerate the perspectives, and no
-conveyor content or target is entered):
+source names "Balanced Scorecards" only; it does not enumerate the perspectives; the content is in
+`swot-balanced-scorecard.md`, with a target only where the owner accepted one):
 
 | Template slot | Standard perspective `[T]` | Conveyor content / target | Status |
 |---|---|---|---|
-| 1 | Financial | GAP — no target invented | GAP |
-| 2 | Customer | GAP — no target invented | GAP |
-| 3 | Internal business processes | GAP — no target invented | GAP |
-| 4 | Learning and growth | GAP — no target invented | GAP |
+| 1 | Financial | recorded in `swot-balanced-scorecard.md` | recorded |
+| 2 | Customer | recorded in `swot-balanced-scorecard.md` | recorded |
+| 3 | Internal business processes | recorded in `swot-balanced-scorecard.md` | recorded |
+| 4 | Learning and growth | recorded in `swot-balanced-scorecard.md` | recorded |
 
 The architecture KPI/measure set (indicator, frequency, method, target) is a separate adopted
 follow-up under `P-BA-05` (#3121); no target is invented here (`BUSINESS-ARCHITECTURE.md` §13;
@@ -12725,10 +12743,10 @@ id is mapped to a `C-NN`, and the vocabulary does not change (issue #3116 Out of
 
 | Gap | Artefact | What is missing | Why it stays a gap |
 |---|---|---|---|
-| TC-GAP-01 | `TABC.1`, `TABC.2` | horizon canvas cells and shared/department strategy cells | blank in deck 1/2 slide 54; no package source assigns conveyor content to a horizon |
+| TC-GAP-01 | `TABC.1`, `TABC.2` | horizon canvas cells and shared/department strategy cells | horizon 1 recorded 2027-01-02, except the department strategy; horizons 2 and 3 are open question `SQ-1`, because no source assigns a plan to them |
 | TC-GAP-02 | `TABC.1` | Canvas-block → ArchiMate element mapping for 8 of 9 blocks | articles §3 says the Canvas is built on ArchiMate with element labels and other mappings are possible; the label figure is not transcribed in the readable text; only `key_activities` → `capability` is stated (articles §4) |
-| TC-GAP-03 | `TABC.2` | SWOT content and detailed structure; scenario analysis content | articles §3 names the assessment types only; `AS-01…AS-08` contain no SWOT assessment |
-| TC-GAP-04 | `TABC.2` | Balanced Scorecard perspectives, measures and targets for conveyor | articles §3 names the assessment only; the KPI/measure set is the separate `P-BA-05` follow-up (#3121); no target is invented |
+| TC-GAP-03 | `TABC.2` | SWOT content and detailed structure; scenario analysis content | SWOT content recorded 2027-01-02; no scenario analysis has been made |
+| TC-GAP-04 | `TABC.2` | Balanced Scorecard perspectives, measures and targets for conveyor | perspectives, measures and accepted targets recorded 2027-01-02; the architecture maturity targets wait for the Board; the KPI/measure set is the separate `P-BA-05` follow-up (#3121) |
 | TC-GAP-05 | `TABC.3` | workshop duration, facilitator, attendees, entry/exit criteria, outputs | slide 56 "Workshop notes" is blank; Table C records notes blank in the deck |
 | TC-GAP-06 | `TABC.4` | modelling approach for deployed solutions | articles §7 focuses on ABB/SBB and promises a final article on deployed solutions not present in the sources |
 | TC-GAP-07 | `TABC.4` | approach 1 needs an `application_function` kind | closed 2026-12-22: `application_function` is an Application-layer kind of the 61-kind profile (`crates/domain/src/profile/archimate.rs`) |
@@ -12740,15 +12758,12 @@ id is mapped to a `C-NN`, and the vocabulary does not change (issue #3116 Out of
 ```sh
 python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_strategy_artefacts.py
 python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py
-bash scripts/ci/tests/table_c_artefacts.sh TABC.1
-bash scripts/ci/tests/table_c_artefacts.sh TABC.2
-bash scripts/ci/tests/table_c_artefacts.sh TABC.3
-bash scripts/ci/tests/table_c_artefacts.sh TABC.4
+python3 scripts/strategy-artefacts.py --check
+python3 -m unittest scripts/ci/tests/test_strategy_artefacts.py
 ```
 
-`05-model/check_strategy_artefacts.py` checks this page's structure, counts, source citations
-and the no-invented-content rule; `table_c_artefacts.sh` checks each scenario id and runs a
-negative fixture that proves the checker refuses a tampered copy.
+`05-model/check_strategy_artefacts.py` checks this page's structure, counts and source citations;
+`strategy-artefacts.py` checks the content, and its test breaks each rule once.
 
 
 ---

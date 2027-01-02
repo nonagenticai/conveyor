@@ -636,8 +636,9 @@ fn numbered(heading: &str, index: usize) -> Vec<&'static str> {
         .collect()
 }
 
-/// The canvas blocks, SWOT fields and scorecard perspectives have no agreed content yet; the
-/// artefacts say so.
+/// A new artefact starts from the template of the product, in which every canvas block, SWOT field
+/// and scorecard perspective is marked as not yet filled. `arch_business_content` records the
+/// content that fills them.
 ///
 /// @verify=ARCHPK.32
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

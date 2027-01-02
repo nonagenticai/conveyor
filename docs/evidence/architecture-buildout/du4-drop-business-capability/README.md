@@ -1,21 +1,22 @@
 ---
 document: evidence/architecture-buildout/du4-drop-business-capability
 version: 1
-status: prepared
+status: deployed
 owner: programme-architect
 reviewer: Board
 review_date: 2027-01-15
 category: evidence
 related_issue: 3165
-rationale: "DU4 (#3165) contract migration drops the retired duplicate business_capability table after one release with no reader, ensures the framework map and checks resolve business capability to capability, and records the non-additive rollback plan (backward_compatible=false with restore_path). Prepared locally: no live migration or deploy executed."
+rationale: "DU4 (#3165) contract migration drops the retired duplicate business_capability table after one release with no reader, ensures the framework map and checks resolve business capability to capability, and records the non-additive rollback plan (backward_compatible=false with restore_path). Deployed on 2026-12-25; the plan was corrected on 2027-01-02."
 ---
 
-# DU4 — drop `business_capability` contract migration (prepared, live-pending)
+# DU4 — drop `business_capability` contract migration (deployed)
 
-**Status: prepared — live-pending.** Owner decision: prepare locally now; no live migration
-execution, no deploy, no commit or GitHub write from this session.
+**Status: deployed.** The release of `b9b96f9849` applied migration 0284 on 2026-12-25
+(`docs/evidence/RELEASE-b9b96f98498a9100e40c5ad7c14a1a578d8c70e9.md`). The sections "What was
+prepared" and "Verify" are the record of 2026-12-22; `evidence.json` is of that day too.
 
-## What is prepared
+## What was prepared (2026-12-22)
 
 - **Contract migration:** `migrations/0284_drop_business_capability.sql` — a clean
   `DROP TABLE business_capability;` (no `CASCADE`; the only inbound FK is its own self-parent FK
@@ -40,27 +41,25 @@ execution, no deploy, no commit or GitHub write from this session.
 
 ## Non-additive rollback plan (DU4.3)
 
-`rollback-plan.json` in this directory is the prepared deploy rollback boundary in the form
-`migrations/README.md` requires:
+`rollback-plan.json` was written before the deploy and was wrong in four places until 2027-01-02:
+it had no `prior_digest`, so the product refused it as a rollback step; it gave migration 278 and
+generation 276; and it said that nothing was deployed. It now holds what can be shown:
 
-- `backward_compatible: false` — the drop is a contract (non-additive) migration; an
-  application-only rollback from a database carrying 0283 is refused (`schema_restore_required`
-  by `RollbackBoundary::decide`).
-- `restore_path`: restore the record database to the matching schema generation immediately
-  before 0284 (`migration_generation` 276) from the last verified backup/dump through the gated
-  ops restore path, pin the prior image digest, and record the restore and `/health` as the
-  rollback evidence.
-- `deploy_executed: false`, `status: prepared-live-pending`, `tested: false` — no live deploy or
-  restore is invented; the release that applies 0284 records its own digest and
-  `migration_generation` live.
+- **Before:** image `sha256:127ac58e…` of `f43fafa3ab`, schema generation 279.
+- **After:** image `sha256:554abea0…` of `b9b96f9849`, schema generation 289, which contains 0284.
+- **Boundary:** `backward_compatible: false`. An application-only rollback is refused
+  (`schema_restore_required` by `RollbackBoundary::decide`).
+- **Way back today:** not by restore. The nightly dump is kept three times; the oldest one on the
+  backup host is of 2026-12-31 (read on 2027-01-02; the copy at the other site could not be read). A
+  restore would also lose everything recorded since the deploy. If the table is ever needed, a new
+  migration creates it and fills it from `capability`, where 0187 put every row.
+- **Not tested:** neither the restore nor that forward repair was run.
 
-## Live status
-
-**live-pending.** The migration and rollback plan are delivered and tested at the PR head. The
-contract drop applies one release after C-U1 (#3147), C-U4 (#3159) and C-U0 (#3150) are live and
-the prior release has no reader. No live migration, deploy or restore ran here.
+`crates/actions/tests/arch_rollback_plan.rs` puts the file, unchanged, through the product's rule.
 
 ## Verify
+
+The script of 2026-12-22 is now `archive/ci-theatre/scripts/ci/tests/arch_drop_business_capability.sh`.
 
 - `bash scripts/ci/tests/arch_drop_business_capability.sh DU4.1`
 - `bash scripts/ci/tests/arch_drop_business_capability.sh DU4.2`

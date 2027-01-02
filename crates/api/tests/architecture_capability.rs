@@ -147,8 +147,14 @@ async fn a_maturity_assessment_needs_every_dimension() {
         Uuid::parse_str(out["assessment_id"].as_str().expect("the assessment id")).expect("a uuid");
     let project = arch::project(&f.running, "architecture").await;
     let milestones = [
-        "2026-12-19 — Baseline: the nine dimensions recorded at 2026-11-19",
-        "2027-01-15 — Stage 1: the adopted milestone definitions are met and reviewed",
+        (
+            "Baseline: the nine dimensions recorded at 2026-11-19",
+            "2026-12-19",
+        ),
+        (
+            "Stage 1: the adopted milestone definitions are met and reviewed",
+            "2027-01-15",
+        ),
     ];
     let planned = arch::created(
         &f.running,
@@ -156,7 +162,10 @@ async fn a_maturity_assessment_needs_every_dimension() {
         json!({
             "project_id": project,
             "assessment_id": assessment_id,
-            "milestones": milestones,
+            "milestones": milestones
+                .iter()
+                .map(|(title, date)| json!({ "title": title, "target_date": date }))
+                .collect::<Vec<_>>(),
         }),
         None,
     )
@@ -180,7 +189,8 @@ async fn a_maturity_assessment_needs_every_dimension() {
     assert_eq!(rows.len(), 2, "{rows:?}");
     for (index, (kind, title, meta)) in rows.iter().enumerate() {
         assert_eq!(kind, "milestone", "{rows:?}");
-        assert_eq!(title, milestones[index], "{rows:?}");
+        assert_eq!(title, milestones[index].0, "{rows:?}");
+        assert_eq!(meta["target_date"], milestones[index].1, "{meta}");
         assert_eq!(
             meta["assessment_id"].as_str(),
             Some(assessment_text.as_str()),
@@ -195,7 +205,7 @@ async fn a_maturity_assessment_needs_every_dimension() {
         json!({
             "project_id": project,
             "assessment_id": unknown,
-            "milestones": ["2027-01-15 — must not be written"],
+            "milestones": [{ "title": "must not be written", "target_date": "2027-01-15" }],
         }),
         None,
     )
@@ -872,5 +882,208 @@ async fn the_2026_11_25_acceptance_record_is_regenerated() {
     assert_eq!(
         second["standard"], first["standard"],
         "a second application changed the record"
+    );
+}
+
+/// The milestones of an assessment's plan: `(id, title, target date)`.
+async fn plan_rows(f: &arch::Fixture, assessment: &str) -> Vec<(Uuid, String, Option<String>)> {
+    sqlx::query_as(
+        "SELECT id, title, meta->>'target_date' FROM wbs_node
+          WHERE tenant_id = $1 AND kind = 'milestone' AND meta->>'assessment_id' = $2
+          ORDER BY position, created_at, id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(assessment)
+    .fetch_all(&f.pg.super_pool)
+    .await
+    .expect("read the planned milestones")
+}
+
+/// #3154: the date of a target plan is a field. A milestone recorded before the field existed is
+/// dated in place when the plan is recorded again.
+///
+/// @verify=ARCHPK.132
+#[tokio::test]
+async fn a_maturity_milestone_is_refused_without_a_date_and_dated_in_place() {
+    let f = arch::fixture().await;
+    let scores: Vec<_> = DIMENSIONS
+        .iter()
+        .map(|key| json!({ "key": key, "score": 2 }))
+        .collect();
+    let assessed = arch::created(
+        &f.running,
+        "architecture.maturity_assess",
+        json!({ "stage": "baseline", "scores": scores }),
+        None,
+    )
+    .await;
+    let assessment = assessed["assessment_id"]
+        .as_str()
+        .expect("the assessment id")
+        .to_owned();
+    let project = arch::project(&f.running, "architecture").await;
+    let plan = |milestone: serde_json::Value| json!({ "project_id": project, "assessment_id": assessment, "milestones": [milestone] });
+
+    for undated in [
+        json!({ "title": "2027-01-15 — Stage 1 reviewed" }),
+        json!({ "title": "Stage 1 reviewed", "target_date": "next month" }),
+        json!("2027-01-15 — Stage 1 reviewed"),
+    ] {
+        let (status, refused) = arch::call(
+            &f.running,
+            "architecture.maturity_plan",
+            plan(undated.clone()),
+            None,
+        )
+        .await;
+        assert_eq!(status, 422, "{undated} was accepted: {refused}");
+    }
+    assert!(plan_rows(&f, &assessment).await.is_empty());
+
+    // A row as the earlier version wrote it: the date is only text in the title.
+    let title = "2027-01-15 — Stage 1 target reviewed";
+    let old: Uuid = sqlx::query_scalar(
+        "INSERT INTO wbs_node (tenant_id, project_id, position, kind, title, status, meta)
+         VALUES ($1, $2, 0, 'milestone', $3, 'open', $4) RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(Uuid::parse_str(&project).expect("the project id"))
+    .bind(title)
+    .bind(json!({ "assessment_id": assessment }))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert the undated milestone");
+    for _ in 0..2 {
+        let planned = arch::created(
+            &f.running,
+            "architecture.maturity_plan",
+            plan(json!({ "title": title, "target_date": "2027-01-15" })),
+            None,
+        )
+        .await;
+        assert_eq!(planned["node_ids"], json!([old]), "{planned}");
+        assert_eq!(
+            plan_rows(&f, &assessment).await,
+            [(old, title.to_owned(), Some("2027-01-15".to_owned()))]
+        );
+    }
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.maturity_plan",
+        plan(json!({ "title": title, "target_date": "2027-02-15" })),
+        None,
+    )
+    .await;
+    assert_eq!(status, 409, "a recorded date was moved: {refused}");
+    assert_eq!(
+        plan_rows(&f, &assessment).await[0].2.as_deref(),
+        Some("2027-01-15")
+    );
+}
+
+/// #3137: an assessment cannot rest on a phase the gate refuses, and a recorded one is reported
+/// as evidenced only while the gate accepts that phase.
+///
+/// @verify=ARCHPK.133
+#[tokio::test]
+async fn a_maturity_claim_stands_only_while_the_gate_accepts_its_phase() {
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let scores: Vec<_> = DIMENSIONS
+        .iter()
+        .map(|key| json!({ "key": key, "score": 3 }))
+        .collect();
+    let assess = |evidence: serde_json::Value| json!({ "stage": "Stage 1", "scores": scores, "evidence": evidence });
+    let claim = json!({ "rests_on": [{ "project_id": project, "phase_code": "preliminary" }] });
+    let action = "architecture.maturity_assess";
+
+    // The gate refuses the phase: its artefacts are missing.
+    let (status, refused) = arch::call(&f.running, action, assess(claim.clone()), None).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        refused["type"], "architecture_maturity_claim_refused",
+        "{refused}"
+    );
+    assert!(refused.to_string().contains("principles"), "{refused}");
+    for broken in [
+        json!({ "rests_on": "preliminary" }),
+        json!({ "rests_on": [{ "project_id": project, "phase_code": "z" }] }),
+        json!({ "rests_on": [{ "phase_code": "preliminary" }] }),
+    ] {
+        let (status, refused) = arch::call(&f.running, action, assess(broken), None).await;
+        assert_eq!(status, 422, "{refused}");
+    }
+
+    // The artefacts are approved, but the phase itself is not accepted yet.
+    for (key, kind) in [
+        ("principles_catalog", "principles_catalog"),
+        ("principle_derivation", "diagram"),
+        ("principle_realization", "diagram"),
+    ] {
+        let type_id = arch::type_id(&f.running, key).await;
+        let extra = arch::artifact_extra(&f, &project, key, kind, type_id).await;
+        let created = arch::artifact(&f.running, "preliminary", "psa", kind, key, extra).await;
+        arch::approve_artifact(&f, &arch::id_of(&created)).await;
+    }
+    let (status, refused) = arch::call(&f.running, action, assess(claim.clone()), None).await;
+    assert_eq!(status, 409, "{refused}");
+    assert!(refused.to_string().contains("node is open"), "{refused}");
+    let recorded: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM architecture_maturity WHERE tenant_id = $1")
+            .bind(f.seeded.tenant_id)
+            .fetch_one(&f.pg.super_pool)
+            .await
+            .expect("count the maturity rows");
+    assert_eq!(recorded, 0, "a refused assessment left rows");
+
+    let (status, advanced) = arch::advance(&f, &project, "preliminary").await;
+    assert_eq!(status, 200, "{advanced}");
+    let accepted = arch::created(&f.running, action, assess(claim), None).await;
+    assert_eq!(accepted["state"], "evidenced", "{accepted}");
+    assert!(accepted["refusal"].is_null(), "{accepted}");
+
+    // An assessment that names no phase is stored, and claims nothing.
+    let unbased = arch::created(
+        &f.running,
+        action,
+        assess(json!({ "method": "a review judgement" })),
+        None,
+    )
+    .await;
+    assert_eq!(unbased["state"], "not-evidenced", "{unbased}");
+    assert_eq!(
+        unbased["refusal"], "architecture_maturity_basis_missing",
+        "{unbased}"
+    );
+
+    // The phase is opened again: the recorded claim falls with it, its scores stay.
+    sqlx::query(
+        "UPDATE wbs_node SET status = 'open'
+          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'phase'
+            AND meta->>'phase_code' = 'preliminary'",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(Uuid::parse_str(&project).expect("the project id"))
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("reopen the phase");
+    let listed = arch::ok(
+        &f.running,
+        "architecture.maturity_list",
+        json!({ "assessment_id": accepted["assessment_id"] }),
+        None,
+    )
+    .await;
+    let item = &listed["items"][0];
+    assert_eq!(item["state"], "not-evidenced", "{listed}");
+    assert_eq!(
+        item["refusal"], "architecture_maturity_claim_refused",
+        "{listed}"
+    );
+    assert_eq!(
+        item["dimensions"].as_array().map(Vec::len),
+        Some(DIMENSIONS.len()),
+        "{listed}"
     );
 }

@@ -1,0 +1,503 @@
+{
+  "schema": "business-layer-raci-seats/v1",
+  "read_at": "2027-01-02",
+  "source": "live positions.list and raci.list; the matrix is business_layer_raci.json",
+  "rule": "An accountable or responsible letter is listed under assign only when every accountable and responsible role of the capability has a seat and the accountable holder holds no responsible seat of it. Who fills the other rows is a decision of the owner.",
+  "seats": [
+    {
+      "role": "BR-01",
+      "position_id": "01a2b85c-952d-7c0b-ac94-d66cc8555d15",
+      "title": "Senior Responsible Owner (SRO) — conveyor buildout",
+      "holder": "owner"
+    },
+    {
+      "role": "BR-02",
+      "position_id": "01a2b85c-93a9-7246-a4db-4b8be166cfb8",
+      "title": "Business Change Manager (BCM) — conveyor buildout",
+      "holder": "owner"
+    },
+    {
+      "role": "BR-03",
+      "position_id": "01a2b85c-94da-7ffd-9fdc-49203fe114a1",
+      "title": "Programme manager — conveyor buildout",
+      "holder": "delivery session account"
+    },
+    {
+      "role": "BR-04",
+      "position_id": "01a2b85c-94cc-70dc-88a5-498a38108f82",
+      "title": "Programme architect — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-05",
+      "position_id": "01a2b85c-be5f-7974-8513-70a044e4d2d0",
+      "title": "PMO lead — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-06",
+      "position_id": "01a2b85c-954a-715b-b402-25bc25e2bc9d",
+      "title": "Quality manager — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-07",
+      "position_id": "01a2b85c-b25e-7f92-bf60-424546626ddf",
+      "title": "PM job — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-08",
+      "position_id": "01a2b85c-9d31-72d7-8681-6f3e9eca66bc",
+      "title": "Kanban coach — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-09",
+      "position_id": "01a2b85c-a1cf-77c0-85af-0086ed580d7e",
+      "title": "Kata owner — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-10",
+      "position_id": "01a2b85c-a47c-76a8-9675-18297126baa7",
+      "title": "Operations lead — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-11",
+      "position_id": "01a2b85c-aeb9-7471-9467-fa595772e378",
+      "title": "Delivery lead — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-14",
+      "position_id": "01a2b85c-a445-780a-9ee6-1a36d958fd6f",
+      "title": "Independent approver — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-16",
+      "position_id": "01a2b85c-cabd-7c2c-96cf-2951aac7b869",
+      "title": "Architecture Board chair — conveyor buildout",
+      "holder": "owner"
+    },
+    {
+      "role": "BR-17",
+      "position_id": "01a2b85d-77ba-77eb-9792-1f4970dae7d1",
+      "title": "Architecture Board member — conveyor buildout",
+      "holder": "delivery session account"
+    },
+    {
+      "role": "BR-18",
+      "position_id": "01a2b85c-cb9c-7bf3-a490-7a1c46a2fb97",
+      "title": "Benefit owner — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-19",
+      "position_id": "01a2b85c-a3ba-7d6e-9418-d51016f81634",
+      "title": "Data owner / steward — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-20",
+      "position_id": "01a2b85c-cb43-7b44-97bb-93d88f0201bc",
+      "title": "Toolkit owner — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-21",
+      "position_id": "01a2b85c-a4ad-7509-8097-3acc6272279e",
+      "title": "Knowledge owner — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-22",
+      "position_id": "01a2b85c-cb1c-7d02-90c9-4b4f385b41be",
+      "title": "Channel owner — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-23",
+      "position_id": "01a2b85c-94e6-7b1c-91cd-96e15afd7e2a",
+      "title": "Release manager — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-25",
+      "position_id": "01a2b85c-cb65-7d88-b94f-0fc617258e3d",
+      "title": "Strategy architect — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-31",
+      "position_id": "01a2b85c-94c1-7f7f-bf49-5f01ba0907b2",
+      "title": "Sponsoring Group seat — conveyor buildout",
+      "holder": "owner"
+    },
+    {
+      "role": "BR-32",
+      "position_id": "01a2b85c-95c3-70de-96ab-8465254baf1b",
+      "title": "Programme Board seat — conveyor buildout",
+      "holder": "owner"
+    },
+    {
+      "role": "BR-34",
+      "position_id": "01a2b85c-cb09-704d-8075-3eabe8be0e3d",
+      "title": "Asset owner — conveyor buildout",
+      "holder": "delivery session account"
+    },
+    {
+      "role": "BR-35",
+      "position_id": "01a2b85c-a40e-72e7-8d37-51e5d3c7e605",
+      "title": "Incident commander — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-36",
+      "position_id": "01a2b85d-77d1-7873-88e2-3b0ef4ddc342",
+      "title": "Solution architect — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-37",
+      "position_id": "01a2b85e-a354-777e-8ec4-72ce2c3199a0",
+      "title": "Business analyst — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-39",
+      "position_id": "01a2b85c-cc7a-73b9-bbd0-033cd6ee6943",
+      "title": "T8 knowledge job seat — conveyor buildout",
+      "holder": "approver account"
+    },
+    {
+      "role": "BR-40",
+      "position_id": "01a2b85c-cbc7-7f1c-b839-9e62d88305a1",
+      "title": "C2 data-architecture owner seat — conveyor buildout",
+      "holder": "approver account"
+    }
+  ],
+  "assign": [
+    {
+      "capability": "C-01",
+      "letter": "A",
+      "role": "BR-01"
+    },
+    {
+      "capability": "C-01",
+      "letter": "R",
+      "role": "BR-03"
+    },
+    {
+      "capability": "C-01",
+      "letter": "C",
+      "role": "BR-02"
+    },
+    {
+      "capability": "C-01",
+      "letter": "I",
+      "role": "BR-31"
+    },
+    {
+      "capability": "C-01",
+      "letter": "I",
+      "role": "BR-32"
+    },
+    {
+      "capability": "C-02",
+      "letter": "C",
+      "role": "BR-16"
+    },
+    {
+      "capability": "C-02",
+      "letter": "C",
+      "role": "BR-17"
+    },
+    {
+      "capability": "C-03",
+      "letter": "C",
+      "role": "BR-14"
+    },
+    {
+      "capability": "C-04",
+      "letter": "C",
+      "role": "BR-14"
+    },
+    {
+      "capability": "C-05",
+      "letter": "C",
+      "role": "BR-16"
+    },
+    {
+      "capability": "C-05",
+      "letter": "C",
+      "role": "BR-17"
+    },
+    {
+      "capability": "C-06",
+      "letter": "C",
+      "role": "BR-07"
+    },
+    {
+      "capability": "C-07",
+      "letter": "C",
+      "role": "BR-10"
+    },
+    {
+      "capability": "C-09",
+      "letter": "C",
+      "role": "BR-35"
+    },
+    {
+      "capability": "C-10",
+      "letter": "C",
+      "role": "BR-25"
+    },
+    {
+      "capability": "C-16",
+      "letter": "C",
+      "role": "BR-09"
+    },
+    {
+      "capability": "C-18",
+      "letter": "C",
+      "role": "BR-16"
+    },
+    {
+      "capability": "C-18",
+      "letter": "C",
+      "role": "BR-17"
+    },
+    {
+      "capability": "C-19",
+      "letter": "A",
+      "role": "BR-16"
+    },
+    {
+      "capability": "C-19",
+      "letter": "R",
+      "role": "BR-04"
+    },
+    {
+      "capability": "C-19",
+      "letter": "C",
+      "role": "BR-14"
+    },
+    {
+      "capability": "C-19",
+      "letter": "C",
+      "role": "BR-17"
+    },
+    {
+      "capability": "C-19",
+      "letter": "C",
+      "role": "BR-34"
+    },
+    {
+      "capability": "C-20",
+      "letter": "A",
+      "role": "BR-03"
+    },
+    {
+      "capability": "C-20",
+      "letter": "R",
+      "role": "BR-04"
+    },
+    {
+      "capability": "C-20",
+      "letter": "C",
+      "role": "BR-01"
+    },
+    {
+      "capability": "C-20",
+      "letter": "C",
+      "role": "BR-02"
+    },
+    {
+      "capability": "C-20",
+      "letter": "C",
+      "role": "BR-16"
+    },
+    {
+      "capability": "C-21",
+      "letter": "A",
+      "role": "BR-02"
+    },
+    {
+      "capability": "C-21",
+      "letter": "R",
+      "role": "BR-18"
+    },
+    {
+      "capability": "C-21",
+      "letter": "C",
+      "role": "BR-01"
+    },
+    {
+      "capability": "C-23",
+      "letter": "C",
+      "role": "BR-21"
+    }
+  ],
+  "open": [
+    {
+      "capability": "C-02",
+      "roles_without_a_seat": [],
+      "responsible_with_the_accountable_holder": [
+        "BR-05",
+        "BR-25",
+        "BR-36",
+        "BR-37"
+      ]
+    },
+    {
+      "capability": "C-03",
+      "roles_without_a_seat": [
+        "BR-33"
+      ],
+      "responsible_with_the_accountable_holder": []
+    },
+    {
+      "capability": "C-04",
+      "roles_without_a_seat": [
+        "BR-24"
+      ],
+      "responsible_with_the_accountable_holder": []
+    },
+    {
+      "capability": "C-05",
+      "roles_without_a_seat": [
+        "BR-12",
+        "BR-15"
+      ],
+      "responsible_with_the_accountable_holder": []
+    },
+    {
+      "capability": "C-06",
+      "roles_without_a_seat": [
+        "BR-12",
+        "BR-13"
+      ],
+      "responsible_with_the_accountable_holder": []
+    },
+    {
+      "capability": "C-07",
+      "roles_without_a_seat": [],
+      "responsible_with_the_accountable_holder": [
+        "BR-08",
+        "BR-09"
+      ]
+    },
+    {
+      "capability": "C-08",
+      "roles_without_a_seat": [
+        "BR-12"
+      ],
+      "responsible_with_the_accountable_holder": []
+    },
+    {
+      "capability": "C-09",
+      "roles_without_a_seat": [
+        "BR-24"
+      ],
+      "responsible_with_the_accountable_holder": [
+        "BR-10"
+      ]
+    },
+    {
+      "capability": "C-10",
+      "roles_without_a_seat": [
+        "BR-12",
+        "BR-26"
+      ],
+      "responsible_with_the_accountable_holder": []
+    },
+    {
+      "capability": "C-11",
+      "roles_without_a_seat": [
+        "BR-12",
+        "BR-41"
+      ],
+      "responsible_with_the_accountable_holder": []
+    },
+    {
+      "capability": "C-12",
+      "roles_without_a_seat": [
+        "BR-12",
+        "BR-27"
+      ],
+      "responsible_with_the_accountable_holder": []
+    },
+    {
+      "capability": "C-13",
+      "roles_without_a_seat": [
+        "BR-12",
+        "BR-28"
+      ],
+      "responsible_with_the_accountable_holder": []
+    },
+    {
+      "capability": "C-14",
+      "roles_without_a_seat": [
+        "BR-12",
+        "BR-29"
+      ],
+      "responsible_with_the_accountable_holder": []
+    },
+    {
+      "capability": "C-15",
+      "roles_without_a_seat": [
+        "BR-12",
+        "BR-30"
+      ],
+      "responsible_with_the_accountable_holder": []
+    },
+    {
+      "capability": "C-16",
+      "roles_without_a_seat": [
+        "BR-12"
+      ],
+      "responsible_with_the_accountable_holder": []
+    },
+    {
+      "capability": "C-17",
+      "roles_without_a_seat": [
+        "BR-12"
+      ],
+      "responsible_with_the_accountable_holder": []
+    },
+    {
+      "capability": "C-18",
+      "roles_without_a_seat": [],
+      "responsible_with_the_accountable_holder": [
+        "BR-25"
+      ]
+    },
+    {
+      "capability": "C-22",
+      "roles_without_a_seat": [],
+      "responsible_with_the_accountable_holder": [
+        "BR-04",
+        "BR-40"
+      ]
+    },
+    {
+      "capability": "C-23",
+      "roles_without_a_seat": [
+        "BR-12",
+        "BR-42"
+      ],
+      "responsible_with_the_accountable_holder": []
+    },
+    {
+      "capability": "C-24",
+      "roles_without_a_seat": [
+        "BR-12",
+        "BR-43"
+      ],
+      "responsible_with_the_accountable_holder": []
+    }
+  ]
+}

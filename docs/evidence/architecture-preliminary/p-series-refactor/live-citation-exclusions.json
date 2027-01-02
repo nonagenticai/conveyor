@@ -246,6 +246,186 @@
       "row": "01a2757f-b2df-76c1-a02a-1a94d9b4a74a",
       "text": "P10 | The walk is reversible",
       "reason": "GEMBA-WALK's own principles table P1-P10, not the SPEC series"
+    },
+    {
+      "row": "01a22b56-82b9-7308-b65d-551a81b87b8c",
+      "text": "P1 The contract is the product",
+      "reason": "GEMBA-WALK's own principles catalogue itself, not the SPEC series"
+    },
+    {
+      "row": "01a22b56-82b9-7308-b65d-551a81b87b8c",
+      "text": "P2 One backend, one decision store",
+      "reason": "GEMBA-WALK's own principles catalogue itself, not the SPEC series"
+    },
+    {
+      "row": "01a22b56-82b9-7308-b65d-551a81b87b8c",
+      "text": "P3 The sheets own the work",
+      "reason": "GEMBA-WALK's own principles catalogue itself, not the SPEC series"
+    },
+    {
+      "row": "01a22b56-82b9-7308-b65d-551a81b87b8c",
+      "text": "P4 The world never gates a capability",
+      "reason": "GEMBA-WALK's own principles catalogue itself, not the SPEC series"
+    },
+    {
+      "row": "01a22b56-82b9-7308-b65d-551a81b87b8c",
+      "text": "P5 Seats are presets, not privileges",
+      "reason": "GEMBA-WALK's own principles catalogue itself, not the SPEC series"
+    },
+    {
+      "row": "01a22b56-82b9-7308-b65d-551a81b87b8c",
+      "text": "P6 No fixtures, no client store",
+      "reason": "GEMBA-WALK's own principles catalogue itself, not the SPEC series"
+    },
+    {
+      "row": "01a22b56-82b9-7308-b65d-551a81b87b8c",
+      "text": "P7 Parity is measured",
+      "reason": "GEMBA-WALK's own principles catalogue itself, not the SPEC series"
+    },
+    {
+      "row": "01a22b56-82b9-7308-b65d-551a81b87b8c",
+      "text": "P8 Same identity, same origin",
+      "reason": "GEMBA-WALK's own principles catalogue itself, not the SPEC series"
+    },
+    {
+      "row": "01a22b56-82b9-7308-b65d-551a81b87b8c",
+      "text": "P9 The renderer is replaceable",
+      "reason": "GEMBA-WALK's own principles catalogue itself, not the SPEC series"
+    },
+    {
+      "row": "01a22b56-82b9-7308-b65d-551a81b87b8c",
+      "text": "P10 The walk is reversible",
+      "reason": "GEMBA-WALK's own principles catalogue itself, not the SPEC series"
+    },
+    {
+      "row": "01a231c3-2ce5-7c58-8d5b-453deaa1bc7e",
+      "text": "P1 The contract is the product",
+      "reason": "GEMBA-WALK's own principles catalogue (artefact 01a22b56-82b9-7308-b65d-551a81b87b8c), not the SPEC series"
+    },
+    {
+      "row": "01a231c3-3c08-7a32-8079-4b1e76231dd1",
+      "text": "P2 One backend, one decision store",
+      "reason": "GEMBA-WALK's own principles catalogue (artefact 01a22b56-82b9-7308-b65d-551a81b87b8c), not the SPEC series"
+    },
+    {
+      "row": "01a231c3-4bb6-785b-9bd9-3abe6a8d3267",
+      "text": "P3 The sheets own the work",
+      "reason": "GEMBA-WALK's own principles catalogue (artefact 01a22b56-82b9-7308-b65d-551a81b87b8c), not the SPEC series"
+    },
+    {
+      "row": "01a231c3-59c7-7b54-98b2-51add4d5f6af",
+      "text": "P4 The world never gates a capability",
+      "reason": "GEMBA-WALK's own principles catalogue (artefact 01a22b56-82b9-7308-b65d-551a81b87b8c), not the SPEC series"
+    },
+    {
+      "row": "01a231c3-68ea-748b-ad31-f0fafbde74fc",
+      "text": "P5 Roles are presets, not privileges",
+      "reason": "GEMBA-WALK's own principles catalogue (artefact 01a22b56-82b9-7308-b65d-551a81b87b8c), not the SPEC series"
+    },
+    {
+      "row": "01a231c3-7c66-7dbf-a216-f900880346ea",
+      "text": "P6 No fixtures, no client store",
+      "reason": "GEMBA-WALK's own principles catalogue (artefact 01a22b56-82b9-7308-b65d-551a81b87b8c), not the SPEC series"
+    },
+    {
+      "row": "01a231c3-8b22-74f9-8de4-64de3b5bb37d",
+      "text": "P7 Parity is measured",
+      "reason": "GEMBA-WALK's own principles catalogue (artefact 01a22b56-82b9-7308-b65d-551a81b87b8c), not the SPEC series"
+    },
+    {
+      "row": "01a231c3-9901-73b8-8a84-8f3fa9197739",
+      "text": "P8 Same identity, same origin",
+      "reason": "GEMBA-WALK's own principles catalogue (artefact 01a22b56-82b9-7308-b65d-551a81b87b8c), not the SPEC series"
+    },
+    {
+      "row": "01a231c3-bfff-7cde-a356-c019e8d6ea85",
+      "text": "P9 The renderer is replaceable",
+      "reason": "GEMBA-WALK's own principles catalogue (artefact 01a22b56-82b9-7308-b65d-551a81b87b8c), not the SPEC series"
+    },
+    {
+      "row": "01a231c3-ffb0-7a3f-a1e5-2e6f71bd1f55",
+      "text": "P10 Two clients, one contract",
+      "reason": "GEMBA-WALK's own principles catalogue (artefact 01a22b56-82b9-7308-b65d-551a81b87b8c), not the SPEC series"
+    },
+    {
+      "row": "01a245a1-536f-7c44-8bd2-ab919691bb1c",
+      "text": "How P1–P10 derive",
+      "reason": "GEMBA-WALK's own principles catalogue (artefact 01a22b56-82b9-7308-b65d-551a81b87b8c), not the SPEC series"
+    },
+    {
+      "row": "01a2757f-b2df-76c1-a02a-1a94d9b4a74a",
+      "text": "P1–P10 shape the client",
+      "reason": "GEMBA-WALK's own principles table P1-P10, not the SPEC series"
+    },
+    {
+      "row": "01a2757d-7ba5-74d5-ad44-2d98c5ed4acf",
+      "text": "P1 — Artefacts are typed rows",
+      "reason": "T9's own principles P1-P7, not the SPEC series"
+    },
+    {
+      "row": "01a2757d-7ba5-74d5-ad44-2d98c5ed4acf",
+      "text": "P2 — A phase closes",
+      "reason": "T9's own principles P1-P7, not the SPEC series"
+    },
+    {
+      "row": "01a2757d-7ba5-74d5-ad44-2d98c5ed4acf",
+      "text": "P3 — A compliance review",
+      "reason": "T9's own principles P1-P7, not the SPEC series"
+    },
+    {
+      "row": "01a2757d-7ba5-74d5-ad44-2d98c5ed4acf",
+      "text": "P4 — A waiver names",
+      "reason": "T9's own principles P1-P7, not the SPEC series"
+    },
+    {
+      "row": "01a2757d-7ba5-74d5-ad44-2d98c5ed4acf",
+      "text": "P5 — A Phase H review",
+      "reason": "T9's own principles P1-P7, not the SPEC series"
+    },
+    {
+      "row": "01a2757d-7ba5-74d5-ad44-2d98c5ed4acf",
+      "text": "P6 — Status is read",
+      "reason": "T9's own principles P1-P7, not the SPEC series"
+    },
+    {
+      "row": "01a2757d-7ba5-74d5-ad44-2d98c5ed4acf",
+      "text": "P7 — Every new table",
+      "reason": "T9's own principles P1-P7, not the SPEC series"
+    },
+    {
+      "row": "01a2757d-42c0-76e1-bfa2-690bd563e800",
+      "text": "request → PM (P1)",
+      "reason": "a row of the scenario table P1-P12"
+    },
+    {
+      "row": "01a2757d-42c0-76e1-bfa2-690bd563e800",
+      "text": "PM → delivery (P2)",
+      "reason": "a row of the scenario table P1-P12"
+    },
+    {
+      "row": "01a2757d-42c0-76e1-bfa2-690bd563e800",
+      "text": "delivery → coach (P3)",
+      "reason": "a row of the scenario table P1-P12"
+    },
+    {
+      "row": "01a2757d-42c0-76e1-bfa2-690bd563e800",
+      "text": "issue-only (P12)",
+      "reason": "a row of the scenario table P1-P12"
+    },
+    {
+      "row": "01a2757e-a1ed-768e-ae9d-3fcc36fcf282",
+      "text": "P1–P7 shape the model",
+      "reason": "T19's own principles table P1-P7, not the SPEC series"
+    },
+    {
+      "row": "01a26f71-d5a0-7ad5-8876-5dd3dc490795",
+      "text": "principles P1–P5 and",
+      "reason": "T20's own principles P1-P5, not the SPEC series"
+    },
+    {
+      "row": "01a2acac-59b4-73db-8b23-74eee9701cd1",
+      "text": "DP-1...DP-13",
+      "reason": "names the retired series that the unit folded; it cites no principle"
     }
   ]
 }

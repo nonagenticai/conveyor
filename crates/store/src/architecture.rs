@@ -288,6 +288,43 @@ pub enum ArchitectureRule {
         "an active governance body's charter, members or decision limits are not editable through governance.bodies_update"
     )]
     ActiveBodyEditRefused,
+    /// An artefact names a document that is not published, or a contract that is not approved.
+    #[error(
+        "the {kind} artefact names {source_kind} {id}, which is {state}; an artefact is approved only on a published document and an approved contract"
+    )]
+    ArtifactSourceUnpublished {
+        /// The artefact kind.
+        kind: String,
+        /// `document` or `contract`.
+        source_kind: &'static str,
+        /// The named row.
+        id: Uuid,
+        /// The state the row is in.
+        state: String,
+    },
+    /// A phase whose gate is satisfied has no accepted node yet.
+    #[error("the phase {phase:?} node is {status}")]
+    PhaseNotAccepted {
+        /// The phase.
+        phase: String,
+        /// The node's status.
+        status: String,
+    },
+    /// A maturity assessment rests on a phase the gate refuses.
+    #[error(
+        "the maturity assessment rests on phase {phase:?} of project {project_id}, which the phase gate refuses: {reason}"
+    )]
+    MaturityClaimRefused {
+        /// The project.
+        project_id: Uuid,
+        /// The phase.
+        phase: String,
+        /// The gate's own refusal.
+        reason: String,
+    },
+    /// The assessment's `evidence.rests_on` cannot be read.
+    #[error("evidence.rests_on is a list of {{project_id, phase_code}}: {0}")]
+    MaturityBasisInvalid(String),
     /// A Preliminary principles catalogue contradicts the PF-1 v5 snapshot.
     #[error("the principles catalogue contradicts the PF-1 v5 snapshot: {detail}")]
     PrinciplesCatalogMismatch {
@@ -2156,7 +2193,8 @@ fn stakeholders_blank(stakeholders: &Value) -> bool {
 /// `change_initiative`, `purpose`, `stakeholders` and `scope`. A diagram is a document plus a
 /// viewpoint (SPEC_V2 §8.1); a catalog, principles catalog or matrix is a published document or
 /// contract plus its entries. Approval is the gate that makes the row evidence, so an empty row
-/// cannot become evidence.
+/// cannot become evidence. Whatever document or contract the row names must itself be published
+/// or approved (#3152).
 async fn ensure_artifact_complete_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -2235,6 +2273,60 @@ async fn ensure_artifact_complete_tx(
             }
         }
         _ => {}
+    }
+    ensure_artifact_sources_published_tx(conn, tenant, record).await
+}
+
+/// Refuse an artefact that names an unpublished document or a contract that is not live.
+///
+/// A document is published when `published_at` is set and its row is active, the same rule the
+/// closure and output reads use; a contract is approved when it is `live`. Only the act of
+/// approving reads this: a row that is approved already stays approved.
+async fn ensure_artifact_sources_published_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    record: &ArtifactRecord,
+) -> Result<(), ArchitectureStoreError> {
+    let refuse = |source_kind: &'static str, id: Uuid, state: String| {
+        ArchitectureStoreError::Illegal(ArchitectureRule::ArtifactSourceUnpublished {
+            kind: record.artifact_kind.clone(),
+            source_kind,
+            id,
+            state,
+        })
+    };
+    if let Some(id) = record.document_id {
+        let document: Option<(String, bool)> = sqlx::query_as(
+            "SELECT status, published_at IS NOT NULL FROM document
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        match document {
+            Some((status, true)) if status == "active" => {}
+            Some((status, _)) if status != "active" => {
+                return Err(refuse("document", id, status));
+            }
+            Some(_) => return Err(refuse("document", id, "not published".to_owned())),
+            None => return Err(refuse("document", id, "not in this tenant".to_owned())),
+        }
+    }
+    if let Some(id) = record.contract_id {
+        let status: Option<String> = sqlx::query_scalar(
+            "SELECT status FROM architecture_contract WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        match status.as_deref() {
+            Some("live") => {}
+            Some("draft") => return Err(refuse("contract", id, "not approved".to_owned())),
+            Some(other) => return Err(refuse("contract", id, other.to_owned())),
+            None => return Err(refuse("contract", id, "not in this tenant".to_owned())),
+        }
     }
     Ok(())
 }
@@ -5383,6 +5475,136 @@ async fn validate_preliminary_principles_tx(
     preliminary_principles_check(project_id, artifacts).map_err(gate_refusal_error)
 }
 
+/// The project's ADM phase nodes as `(id, phase, status)`, in tree order.
+async fn load_phase_nodes_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Vec<(Uuid, String, String)>, ArchitectureStoreError> {
+    let raw_nodes: Vec<(Uuid, Option<String>, String, String)> = sqlx::query_as(
+        "SELECT id, meta->>'phase_code', status, title FROM wbs_node
+          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'phase'
+          ORDER BY position, created_at, id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    // Match the phase case-insensitively by meta.phase_code, falling back to a legacy
+    // `Phase <code>` title, the same rule materialise_phases_tx uses.
+    Ok(raw_nodes
+        .into_iter()
+        .filter_map(|(id, code, status, title)| {
+            let phase = code
+                .map(|code| code.trim().to_ascii_lowercase())
+                .filter(|code| vocab::is_phase(code))
+                .or_else(|| {
+                    let lower = title.trim().to_ascii_lowercase();
+                    let code = lower.strip_prefix("phase ")?.trim().to_owned();
+                    vocab::is_phase(&code).then_some(code)
+                })?;
+            Some((id, phase, status))
+        })
+        .collect())
+}
+
+/// The artefact ids a satisfied gate resolved.
+fn gate_artifact_ids(satisfied: &GateSatisfied) -> Vec<Uuid> {
+    satisfied
+        .artifact_ids
+        .iter()
+        .filter_map(|raw| Uuid::parse_str(raw).ok())
+        .collect()
+}
+
+/// Evaluate one phase's gate over the stored rows, or return its refusal. The phase advance and
+/// a maturity claim both read this, so a claim cannot rest on what the advance would refuse.
+async fn satisfied_phase_gate_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    phase: &str,
+    profile: Option<&ProfileRecord>,
+) -> Result<GateSatisfied, ArchitectureStoreError> {
+    // The ONE gate rule (shared with the snapshot's `phase_progress`): the profile's mandatory
+    // sets joined with the standard's mandatory rows, the profile's live contract kind, the
+    // Phase-G design gate, and the Phase-H exactly-one outcome.
+    let standard_records = list_standard_tx(&mut *conn, tenant).await?;
+    let standard = gate_standard(&standard_records);
+    let profile_view = profile.map(gate_profile);
+    let mut artifacts = load_gate_artifacts_tx(&mut *conn, tenant, project_id).await?;
+    let project_text = project_id.to_string();
+    if phase == "preliminary" {
+        validate_preliminary_principles_tx(&mut *conn, tenant, &project_text, &mut artifacts)
+            .await?;
+    }
+    let contracts = load_gate_contracts_tx(&mut *conn, tenant, project_id).await?;
+    let reviews = load_gate_reviews_tx(&mut *conn, tenant, project_id).await?;
+    let waivers = load_gate_waivers_tx(&mut *conn, tenant, project_id).await?;
+    let satisfied = evaluate_phase_gate(
+        phase,
+        &project_text,
+        profile_view.as_ref(),
+        &standard,
+        &artifacts,
+        &contracts,
+        &reviews,
+        &waivers,
+    )
+    .map_err(gate_refusal_error)?;
+    let resolved_artifacts: Vec<(Uuid, Value)> = gate_artifact_ids(&satisfied)
+        .into_iter()
+        .map(|id| {
+            let meta = artifacts
+                .iter()
+                .find(|artifact| artifact.id == id.to_string())
+                .map(|artifact| artifact.meta.clone())
+                .unwrap_or(Value::Null);
+            (id, meta)
+        })
+        .collect();
+    // A mandatory approved artefact bound to a model whose published revision has moved past the
+    // graph hash it names is stale: the phase does not advance until the artefact is re-bound
+    // (C-U3.5). An unbacked legacy artefact carries no model_id and is not refused.
+    assert_bound_models_current_tx(&mut *conn, tenant, &resolved_artifacts).await?;
+    Ok(satisfied)
+}
+
+/// Refuse a phase the snapshot would not report as `evidenced`: its gate refuses, its node is
+/// not accepted, or an earlier node is not.
+async fn assert_phase_evidenced_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    phase: &str,
+) -> Result<(), ArchitectureStoreError> {
+    let profile = get_adopted_profile_tx(&mut *conn, tenant).await?;
+    satisfied_phase_gate_tx(&mut *conn, tenant, project_id, phase, profile.as_ref()).await?;
+    let statuses: Vec<(String, String)> = load_phase_nodes_tx(&mut *conn, tenant, project_id)
+        .await?
+        .into_iter()
+        .map(|(_, phase, status)| (phase, status))
+        .collect();
+    if let Some((_, status)) = statuses
+        .iter()
+        .find(|(code, status)| code == phase && phase_node_status_blocks(status))
+    {
+        return Err(ArchitectureRule::PhaseNotAccepted {
+            phase: phase.to_owned(),
+            status: status.clone(),
+        }
+        .into());
+    }
+    if let Some(current) = earlier_unaccepted_phase(phase, &statuses) {
+        return Err(ArchitectureRule::PhaseOutOfOrder {
+            current: current.to_owned(),
+            requested: phase.to_owned(),
+        }
+        .into());
+    }
+    Ok(())
+}
+
 /// Advance an architecture project's current phase when the gate is satisfied.
 #[allow(clippy::too_many_arguments)]
 pub async fn advance_phase_tx(
@@ -5421,31 +5643,7 @@ pub async fn advance_phase_tx(
         }
         None => get_adopted_profile_tx(&mut *conn, tenant).await?,
     };
-    let raw_nodes: Vec<(Uuid, Option<String>, String, String)> = sqlx::query_as(
-        "SELECT id, meta->>'phase_code', status, title FROM wbs_node
-          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'phase'
-          ORDER BY position, created_at, id",
-    )
-    .bind(tenant.as_uuid())
-    .bind(project_id)
-    .fetch_all(&mut *conn)
-    .await?;
-    // Match the phase case-insensitively by meta.phase_code, falling back to a legacy
-    // `Phase <code>` title, the same rule materialise_phases_tx uses.
-    let nodes: Vec<(Uuid, String, String)> = raw_nodes
-        .into_iter()
-        .filter_map(|(id, code, status, title)| {
-            let phase = code
-                .map(|code| code.trim().to_ascii_lowercase())
-                .filter(|code| vocab::is_phase(code))
-                .or_else(|| {
-                    let lower = title.trim().to_ascii_lowercase();
-                    let code = lower.strip_prefix("phase ")?.trim().to_owned();
-                    vocab::is_phase(&code).then_some(code)
-                })?;
-            Some((id, phase, status))
-        })
-        .collect();
+    let nodes = load_phase_nodes_tx(&mut *conn, tenant, project_id).await?;
     if nodes.is_empty() {
         return Err(ArchitectureStoreError::Illegal(
             ArchitectureRule::PhaseOutOfOrder {
@@ -5487,52 +5685,10 @@ pub async fn advance_phase_tx(
             why: "only an open phase node can advance",
         });
     }
-    // The ONE gate rule (shared with the snapshot's `phase_progress`): the profile's mandatory
-    // sets joined with the standard's mandatory rows, the profile's live contract kind, the
-    // Phase-G design gate, and the Phase-H exactly-one outcome.
-    let standard_records = list_standard_tx(&mut *conn, tenant).await?;
-    let standard = gate_standard(&standard_records);
-    let profile_view = profile.as_ref().map(gate_profile);
-    let mut artifacts = load_gate_artifacts_tx(&mut *conn, tenant, project_id).await?;
-    let project_text = project_id.to_string();
-    if requested == "preliminary" {
-        validate_preliminary_principles_tx(&mut *conn, tenant, &project_text, &mut artifacts)
+    let satisfied =
+        satisfied_phase_gate_tx(&mut *conn, tenant, project_id, requested, profile.as_ref())
             .await?;
-    }
-    let contracts = load_gate_contracts_tx(&mut *conn, tenant, project_id).await?;
-    let reviews = load_gate_reviews_tx(&mut *conn, tenant, project_id).await?;
-    let waivers = load_gate_waivers_tx(&mut *conn, tenant, project_id).await?;
-    let satisfied = evaluate_phase_gate(
-        requested,
-        &project_text,
-        profile_view.as_ref(),
-        &standard,
-        &artifacts,
-        &contracts,
-        &reviews,
-        &waivers,
-    )
-    .map_err(gate_refusal_error)?;
-    let artifact_ids: Vec<Uuid> = satisfied
-        .artifact_ids
-        .iter()
-        .filter_map(|raw| Uuid::parse_str(raw).ok())
-        .collect();
-    let resolved_artifacts: Vec<(Uuid, Value)> = artifact_ids
-        .iter()
-        .map(|id| {
-            let meta = artifacts
-                .iter()
-                .find(|artifact| artifact.id == id.to_string())
-                .map(|artifact| artifact.meta.clone())
-                .unwrap_or(Value::Null);
-            (*id, meta)
-        })
-        .collect();
-    // A mandatory approved artefact bound to a model whose published revision has moved past the
-    // graph hash it names is stale: the phase does not advance until the artefact is re-bound
-    // (C-U3.5). An unbacked legacy artefact carries no model_id and is not refused.
-    assert_bound_models_current_tx(&mut *conn, tenant, &resolved_artifacts).await?;
+    let artifact_ids = gate_artifact_ids(&satisfied);
     let contract_id = satisfied
         .contract_id
         .as_deref()
@@ -6343,7 +6499,126 @@ fn require_scores(
     Ok(())
 }
 
+/// What a maturity assessment claims, judged by the phase gate (#3137).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MaturityClaim {
+    /// `evidenced` or `not-evidenced`, the words of a phase cell.
+    pub state: &'static str,
+    /// Why it is not evidenced.
+    pub refusal: Option<&'static str>,
+    /// The refusal in words.
+    pub refusal_detail: Option<String>,
+}
+
+impl MaturityClaim {
+    /// The gate accepts every phase the assessment rests on.
+    pub(crate) fn evidenced() -> Self {
+        Self {
+            state: "evidenced",
+            refusal: None,
+            refusal_detail: None,
+        }
+    }
+
+    /// The assessment names no phase, so its scores are a judgement and no evidenced claim.
+    pub(crate) fn without_basis(detail: &str) -> Self {
+        Self {
+            state: "not-evidenced",
+            refusal: Some("architecture_maturity_basis_missing"),
+            refusal_detail: Some(detail.to_owned()),
+        }
+    }
+
+    /// The gate refuses a phase the assessment rests on.
+    pub(crate) fn refused(detail: String) -> Self {
+        Self {
+            state: "not-evidenced",
+            refusal: Some("architecture_maturity_claim_refused"),
+            refusal_detail: Some(detail),
+        }
+    }
+}
+
+/// The detail of an assessment that names no phase.
+pub(crate) const MATURITY_BASIS_MISSING: &str =
+    "the assessment names no phase in evidence.rests_on, so no gate accepts it";
+
+/// The `(project, phase)` pairs an assessment rests on: `evidence.rests_on`, a list of
+/// `{project_id, phase_code}`. An absent key names none.
+pub(crate) fn maturity_basis(evidence: &Value) -> Result<Vec<(Uuid, String)>, ArchitectureRule> {
+    let invalid = |detail: &str| ArchitectureRule::MaturityBasisInvalid(detail.to_owned());
+    let items = match evidence.get("rests_on") {
+        None | Some(Value::Null) => return Ok(Vec::new()),
+        Some(Value::Array(items)) => items,
+        Some(_) => return Err(invalid("it is not a list")),
+    };
+    items
+        .iter()
+        .map(|item| {
+            let project = item
+                .get("project_id")
+                .and_then(Value::as_str)
+                .and_then(|raw| Uuid::parse_str(raw).ok())
+                .ok_or_else(|| invalid("an item has no project_id that is a uuid"))?;
+            let phase = item
+                .get("phase_code")
+                .and_then(Value::as_str)
+                .map(|code| code.trim().to_ascii_lowercase())
+                .filter(|code| vocab::is_phase(code))
+                .ok_or_else(|| invalid("an item has no ADM phase_code"))?;
+            Ok((project, phase))
+        })
+        .collect()
+}
+
+/// Refuse an assessment that rests on a phase the gate refuses.
+async fn assert_maturity_basis_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    basis: Vec<(Uuid, String)>,
+) -> Result<(), ArchitectureStoreError> {
+    for (project_id, phase) in basis {
+        match assert_phase_evidenced_tx(&mut *conn, tenant, project_id, &phase).await {
+            Ok(()) => {}
+            Err(ArchitectureStoreError::Database(error)) => return Err(error.into()),
+            Err(refusal) => {
+                return Err(ArchitectureRule::MaturityClaimRefused {
+                    project_id,
+                    phase,
+                    reason: refusal.to_string(),
+                }
+                .into());
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Judge a recorded assessment against the gate as it stands now: a phase that was accepted
+/// when the assessment was written and is refused today no longer carries the claim.
+pub async fn maturity_claim_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    evidence: &Value,
+) -> Result<MaturityClaim, ArchitectureStoreError> {
+    let basis = match maturity_basis(evidence) {
+        Ok(basis) if basis.is_empty() => {
+            return Ok(MaturityClaim::without_basis(MATURITY_BASIS_MISSING));
+        }
+        Ok(basis) => basis,
+        Err(rule) => return Ok(MaturityClaim::without_basis(&rule.to_string())),
+    };
+    match assert_maturity_basis_tx(&mut *conn, tenant, basis).await {
+        Ok(()) => Ok(MaturityClaim::evidenced()),
+        Err(ArchitectureStoreError::Illegal(rule)) => Ok(MaturityClaim::refused(rule.to_string())),
+        Err(error) => Err(error),
+    }
+}
+
 /// Record all nine maturity dimensions for one stage.
+///
+/// An assessment that names the phases it rests on is refused while the gate refuses one of
+/// them (#3137). One that names none is stored, and reported as not evidenced.
 pub async fn assess_maturity_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -6353,6 +6628,7 @@ pub async fn assess_maturity_tx(
     evidence: Value,
 ) -> Result<Vec<MaturityRecord>, ArchitectureStoreError> {
     require_scores("maturity", &vocab::MATURITY_DIMENSIONS, scores)?;
+    assert_maturity_basis_tx(&mut *conn, tenant, maturity_basis(&evidence)?).await?;
     let mut rows = Vec::with_capacity(scores.len());
     for (dimension, score) in scores {
         let sql = format!(
@@ -6574,13 +6850,26 @@ pub async fn list_skills_tx(
         .await?)
 }
 
+/// One dated milestone of a maturity plan.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlannedMilestone {
+    /// What is reached.
+    pub title: String,
+    /// The day it is due.
+    pub target_date: NaiveDate,
+}
+
 /// Record the maturity development plan as WBS milestones under the capability's project.
+///
+/// Every milestone carries its date in `meta.target_date`. Recording the same title for the same
+/// assessment again writes no second milestone: it dates one that was recorded without a date,
+/// and refuses another date for one that has it (#3154).
 pub async fn plan_maturity_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     project_id: Uuid,
     assessment_id: Option<Uuid>,
-    milestones: &[String],
+    milestones: &[PlannedMilestone],
 ) -> Result<Vec<Uuid>, ArchitectureStoreError> {
     if let Some(id) = assessment_id {
         // The baseline the plan answers is ONE dated nine-dimension assessment.
@@ -6605,9 +6894,52 @@ pub async fn plan_maturity_tx(
         }
     }
     let mut ids = Vec::with_capacity(milestones.len());
-    for (position, title) in milestones.iter().enumerate() {
-        if title.trim().is_empty() {
+    for (position, milestone) in milestones.iter().enumerate() {
+        let title = milestone.title.trim();
+        if title.is_empty() {
             continue;
+        }
+        let target_date = milestone.target_date.to_string();
+        if let Some(assessment) = assessment_id {
+            let recorded: Option<(Uuid, Option<String>)> = sqlx::query_as(
+                "SELECT id, meta->>'target_date' FROM wbs_node
+                  WHERE tenant_id = $1 AND project_id = $2 AND kind = 'milestone'
+                    AND meta->>'assessment_id' = $3 AND title = $4
+                  ORDER BY created_at, id LIMIT 1
+                  FOR UPDATE",
+            )
+            .bind(tenant.as_uuid())
+            .bind(project_id)
+            .bind(assessment.to_string())
+            .bind(title)
+            .fetch_optional(&mut *conn)
+            .await?;
+            if let Some((id, dated)) = recorded {
+                match dated {
+                    Some(date) if date == target_date => {}
+                    Some(_) => {
+                        return Err(ArchitectureStoreError::Conflict {
+                            what: "maturity milestone",
+                            why: "it is already recorded with another target date",
+                        });
+                    }
+                    None => {
+                        sqlx::query(
+                            "UPDATE wbs_node
+                                SET meta = meta || jsonb_build_object('target_date', $3::text),
+                                    version = version + 1, updated_at = now()
+                              WHERE tenant_id = $1 AND id = $2",
+                        )
+                        .bind(tenant.as_uuid())
+                        .bind(id)
+                        .bind(&target_date)
+                        .execute(&mut *conn)
+                        .await?;
+                    }
+                }
+                ids.push(id);
+                continue;
+            }
         }
         let id: Uuid = sqlx::query_scalar(
             "INSERT INTO wbs_node
@@ -6618,10 +6950,10 @@ pub async fn plan_maturity_tx(
         .bind(tenant.as_uuid())
         .bind(project_id)
         .bind(position as i64)
-        .bind(title.trim())
+        .bind(title)
         .bind(match assessment_id {
-            Some(id) => json!({ "assessment_id": id.to_string() }),
-            None => json!({}),
+            Some(id) => json!({ "assessment_id": id.to_string(), "target_date": target_date }),
+            None => json!({ "target_date": target_date }),
         })
         .fetch_one(&mut *conn)
         .await?;

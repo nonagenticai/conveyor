@@ -8,11 +8,13 @@
 
 use sqlx::PgConnection;
 
+use conveyor_domain::capability::assessment::{Criterion, Kpi, Measured};
 use conveyor_store as store;
 
 use crate::capability::{
     CapabilityPortfolioIn, CapabilityPortfolioOut, PortfolioBenefitOut, PortfolioCapabilityOut,
-    PortfolioContractOut, PortfolioEvidenceOut, PortfolioProjectOut, PortfolioTraceLinkOut,
+    PortfolioContractOut, PortfolioCriterionOut, PortfolioEvidenceOut, PortfolioKpiOut,
+    PortfolioMeasuredOut, PortfolioProjectOut, PortfolioTargetOut, PortfolioTraceLinkOut,
     PortfolioUnlinkedOut, store_error,
 };
 use crate::invoke::{ActionError, HandlerCtx};
@@ -67,6 +69,44 @@ fn trace_link_out(trace: store::capability_portfolio::PortfolioTraceLink) -> Por
     }
 }
 
+fn measured_out(measured: Measured) -> PortfolioMeasuredOut {
+    PortfolioMeasuredOut {
+        value: measured.value,
+        measured_at: measured.measured_at,
+        source: measured.source,
+    }
+}
+
+fn kpi_out(kpi: Kpi) -> PortfolioKpiOut {
+    PortfolioKpiOut {
+        status: kpi.status().as_str().to_owned(),
+        missing: kpi.missing().into_iter().map(str::to_owned).collect(),
+        key: kpi.key,
+        indicator: kpi.indicator,
+        source: kpi.source,
+        frequency: kpi.frequency,
+        method: kpi.method,
+        unit: kpi.unit,
+        baseline: kpi.baseline.map(measured_out),
+        reading: kpi.reading.map(measured_out),
+        target: kpi.target.map(|target| PortfolioTargetOut {
+            value: target.value,
+            direction: target.direction.as_str().to_owned(),
+            source: target.source,
+        }),
+    }
+}
+
+fn criterion_out(criterion: Criterion) -> PortfolioCriterionOut {
+    PortfolioCriterionOut {
+        criterion: criterion.name.to_owned(),
+        value: criterion.value,
+        unit: criterion.unit,
+        share: criterion.share,
+        missing: criterion.missing,
+    }
+}
+
 /// `capabilities.portfolio` — aggregate delivery by C-ID over existing tables and trace links.
 #[crate::action(
     name = "capabilities.portfolio",
@@ -115,6 +155,19 @@ async fn capabilities_portfolio(
                     .into_iter()
                     .map(trace_link_out)
                     .collect(),
+                kpis: capability
+                    .assessment
+                    .kpis
+                    .into_iter()
+                    .map(kpi_out)
+                    .collect(),
+                heat_map: capability
+                    .assessment
+                    .heat_map
+                    .into_iter()
+                    .map(criterion_out)
+                    .collect(),
+                assessment_errors: capability.assessment.errors,
             })
             .collect(),
         unlinked: PortfolioUnlinkedOut {

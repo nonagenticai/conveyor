@@ -23,7 +23,7 @@ the governed catalogue at all.
 | 2 | `architecture.artifacts_approve` | `{"id": "01a29265-dc42-7a32-9421-fda93f18518e"}` by the distinct approver conveyor-approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545` | `status: approved`, row version 2, artifact_version 1, reviewer `01a1e8a7-8b23-76a9-9114-aafb95f7a545`, `reviewed_at` `2026-12-20T07:41:24.885794Z` (2026-12-20) |
 | 3 | `architecture.artifacts_retire` (supersede) | `{"id": "01a26a20-e88e-71d6-87b4-8aaacace8015", "replaced_by_id": "01a29265-dc42-7a32-9421-fda93f18518e"}` | v4 `01a26a20-e88e-71d6-87b4-8aaacace8015` `status: superseded`, row version 4, `superseded_by_id: 01a29265-dc42-7a32-9421-fda93f18518e` (2026-12-20); v4 stays immutable |
 | 4 | `architecture.artifacts_link` | `{"from_artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e", "to_artifact_id": "01a227ab-d5d0-7615-8aa4-7cd30e0a57f6", "kind": "derivation"}` | link `01a29266-239f-7392-a020-3f4e66ee4d76`, kind `derivation`, version 1, from v5 to the Architecture Requirement Catalog `01a227ab-d5d0-7615-8aa4-7cd30e0a57f6` |
-| 5 | committed mirror | `docs/architecture/principles/catalogue.v5.json` | snapshot sha256 `5485c819885e409d3d5117451fd40bcd5a875b9794d7bb33d114752df98651a0`; `docs/SPEC_V2.md` §3 is its checked projection |
+| 5 | committed mirror | `docs/architecture/principles/catalogue.v5.json` | snapshot sha256 `f60746167d09eeb4aa627b8a20ab619bfd1f879a7b1a5a8773073404bb1e48c2`; `docs/SPEC_V2.md` §3 is its checked projection |
 
 The live row carries `artifact_version: 1` (the live column) and row version 2 after approval; the
 catalogue is **v5** by its title and id, superseding v4 `01a26a20-e88e-71d6-87b4-8aaacace8015`. The creation/approval date is 2026-12-20;
@@ -44,7 +44,7 @@ the proposed v5 `AP-01…AP-20` map to `AP-01…AP-20` in the fresh 33-entry seq
 | Half | Source | Result |
 |---|---|---|
 | Entry completeness | `docs/architecture/principles/catalogue.v5.json` | 33 entries `AP-01…AP-33`, every entry with non-empty statement, rationale, implications, category, origin, enforcement, derivation to benefits `B1–B6`, and realization evidence paths existing at HEAD |
-| Snapshot | `docs/architecture/principles/catalogue.v5.json` | sha256 `5485c819885e409d3d5117451fd40bcd5a875b9794d7bb33d114752df98651a0`; artifact `01a29265-dc42-7a32-9421-fda93f18518e`, artifact_version 1, row version 2, document `01a2757c-9199-7578-9358-31365340f499`, project PLATFORM `01a1d039-0d39-79ce-84b6-1173b94bc67f` |
+| Snapshot | `docs/architecture/principles/catalogue.v5.json` | sha256 `f60746167d09eeb4aa627b8a20ab619bfd1f879a7b1a5a8773073404bb1e48c2`; artifact `01a29265-dc42-7a32-9421-fda93f18518e`, artifact_version 1, row version 2, document `01a2757c-9199-7578-9358-31365340f499`, project PLATFORM `01a1d039-0d39-79ce-84b6-1173b94bc67f` |
 | Projection | `docs/SPEC_V2.md` §3 | 33 rows matching the snapshot on id, short name, statement and enforcement |
 | Supersession | v4 `01a26a20-e88e-71d6-87b4-8aaacace8015` | superseded by v5 `01a29265-dc42-7a32-9421-fda93f18518e` with `superseded_by_id: 01a29265-dc42-7a32-9421-fda93f18518e`; v4 receipt and its test remain as history |
 | Derivation link | `01a29266-239f-7392-a020-3f4e66ee4d76` | kind `derivation`, version 1, from `01a29265-dc42-7a32-9421-fda93f18518e` to `01a227ab-d5d0-7615-8aa4-7cd30e0a57f6` |

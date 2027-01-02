@@ -2,7 +2,7 @@
 
 ## Principles
 
-The governed architecture-principles catalogue is **PF-1 v5**, `architecture_artifact(type='principles_catalog')` `01a29265-dc42-7a32-9421-fda93f18518e` (artifact_version 1, row version 2, approved 2026-12-20; adoption date 2026-12-19), project PLATFORM `01a1d039-0d39-79ce-84b6-1173b94bc67f`, phase preliminary, plateau psa. It supersedes v4 `01a26a20-e88e-71d6-87b4-8aaacace8015` without editing v4. The catalogue carries 33 entries in one `AP-01…AP-33` sequence: 20 core principles (`AP-01…AP-10` system invariants, `AP-11…AP-20` architecture principles) and 13 data principles (`AP-21…AP-33`). The committed hash-bound snapshot is `docs/architecture/principles/catalogue.v5.json` (sha256 `5485c819885e409d3d5117451fd40bcd5a875b9794d7bb33d114752df98651a0`); `docs/SPEC_V2.md` §3 is its checked projection and the retired ids resolve through the crosswalk recorded in §15.1 (D100) and in the snapshot.
+The governed architecture-principles catalogue is **PF-1 v5**, `architecture_artifact(type='principles_catalog')` `01a29265-dc42-7a32-9421-fda93f18518e` (artifact_version 1, row version 2, approved 2026-12-20; adoption date 2026-12-19), project PLATFORM `01a1d039-0d39-79ce-84b6-1173b94bc67f`, phase preliminary, plateau psa. It supersedes v4 `01a26a20-e88e-71d6-87b4-8aaacace8015` without editing v4. The catalogue carries 33 entries in one `AP-01…AP-33` sequence: 20 core principles (`AP-01…AP-10` system invariants, `AP-11…AP-20` architecture principles) and 13 data principles (`AP-21…AP-33`). The committed hash-bound snapshot is `docs/architecture/principles/catalogue.v5.json` (sha256 `f60746167d09eeb4aa627b8a20ab619bfd1f879a7b1a5a8773073404bb1e48c2`); `docs/SPEC_V2.md` §3 is its checked projection and the retired ids resolve through the crosswalk recorded in §15.1 (D100) and in the snapshot.
 
 Each entry below carries the v5 catalogue fields: uid, category, statement, rationale, implications, enforcement, derivation and realization.
 
@@ -213,7 +213,7 @@ Each entry below carries the v5 catalogue fields: uid, category, statement, rati
 - **Realization:**
   - `scripts/build-coverage.py` — computed coverage truth with --check
   - `crates/store/src/seed_programme.rs` — programme seed store
-  - `scripts/generate-standards.py` — programme conformance check
+  - `scripts/conformance_rules.py` — programme conformance check
 
 ### AP-17 — Gates refuse
 
@@ -381,7 +381,7 @@ Each entry below carries the v5 catalogue fields: uid, category, statement, rati
 - **Enforcement:** `scripts/check-data-governance.py --check`; `docs/design/architecture/data-governance.json`. Existing.
 - **Derivation:** B1 (GO-01) — Auditable decisions
 - **Realization:**
-  - `docs/design/architecture/data-entities.json` — data-governance row check
+  - `crates/actions/src/data_governance.rs` — data-governance row check
   - `docs/design/architecture/data-governance.json` — governance catalogue rows
 
 ### AP-30 — Master data once

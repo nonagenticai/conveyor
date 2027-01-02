@@ -1,30 +1,43 @@
 {
-  "schema": "du4-rollback-plan/v1",
+  "schema": "du4-rollback-plan/v2",
   "issue": 3165,
   "title": "arch: DU4 contract migration drop business_capability",
   "prepared_at": "2026-12-22",
-  "status": "prepared-live-pending",
+  "corrected_at": "2027-01-02",
+  "status": "deployed",
   "migration": "migrations/0284_drop_business_capability.sql",
-  "migration_version": 278,
+  "migration_version": 284,
   "migration_description": "drop business capability",
-  "plan_kind": "prepared_deploy_rollback_plan",
-  "deploy_executed": false,
-  "live_status": "live-pending",
-  "deployed_plan": "No live deploy plan is invented by #3165: this prepared rollback boundary is delivered and tested locally at the PR head; the contract drop is applied by the release that runs the migrate init container one release after C-U1 (#3147), C-U4 (#3159) and C-U0 (#3150) are live, and that release records its own digest and migration_generation live.",
+  "deploy_executed": true,
+  "deployed": {
+    "git_sha": "b9b96f98498a9100e40c5ad7c14a1a578d8c70e9",
+    "digest": "sha256:554abea0beb74c5bcb2cc744ce914001ffbe0a34db9104282cf3858a2e8b12bf",
+    "rolled_out_by": "gitops-production 63bdfd878cd0de9d8b3247fff0b777f517a431aa, 2026-12-25T03:29:37Z",
+    "migration_generation": 289
+  },
+  "prior": {
+    "git_sha": "f43fafa3abdf9d67dbbd041bd744f69fc483b4bd",
+    "digest": "sha256:127ac58e319944a9be47dd58adf2290b51e688466d006b963030c3aee95e2db4",
+    "migration_generation": 279
+  },
+  "prior_digest": "sha256:127ac58e319944a9be47dd58adf2290b51e688466d006b963030c3aee95e2db4",
   "backward_compatible": false,
   "boundary": "schema_restore_required",
   "boundary_rule": "migrations/README.md § Rollback across a migration; crates/domain/src/development.rs RollbackBoundary::decide",
-  "restore_path": "ops.restore: restore the conveyor record database to the matching schema generation immediately before 0284 (migration_generation 276, schema with business_capability) from the last verified backup/dump through the gated ops restore path, pin the prior image digest, record the restore and /health as the rollback evidence; an application-only rollback is refused (schema_restore_required)",
-  "method": "restore the database to the schema generation before 0284 through the gated ops restore path, then pin the prior image digest; never an application-only rollback",
+  "method": "forward repair: a new migration creates the table again and fills it from capability, if anything ever needs it; the prior image is not started on this database",
+  "restore_path": "Running the prior image again needs the database at the schema before 0284, which is generation 279, from a dump taken before 2026-12-25T03:29:37Z. That path has closed: the nightly dump is kept three times and on 2027-01-02 the oldest one held was of 2026-12-31. It would also lose everything recorded since 25 December. What is left is the forward repair in `method`.",
+  "restore_available": false,
   "tested": false,
-  "tested_note": "No live restore drill or live migration execution was run in this local-only session (#3165 owner decision: prepare locally now). The offline rollback-boundary shape is checked by scripts/ci/tests/arch_drop_business_capability.sh DU4.3; live restore evidence is live-pending the release that applies 0284.",
+  "tested_note": "Neither the restore nor the forward repair was run. The rollback drill of 2026-11-27 (docs/evidence/S14-rollback-2026-11-27.md) was an application rollback and proves nothing about this drop.",
   "evidence": [
-    "migrations/README.md requires backward_compatible=false with a non-empty restore_path for a non-additive migration",
-    "0284_drop_business_capability.sql is a contract drop (non-additive) of the retired table",
-    "no live deploy, migration or restore executed; status prepared-live-pending"
+    "deployed release: docs/evidence/RELEASE-b9b96f98498a9100e40c5ad7c14a1a578d8c70e9.md (image digest, 284 files applied, highest 0289)",
+    "prior digest: the line that gitops-production 63bdfd878c replaced in clusters/strato/services/conveyor/deployment.yaml",
+    "prior release: CONVEYOR_GIT_SHA in the configuration of image sha256:127ac58e, read from the registry on 2027-01-02",
+    "prior generation: the highest migration at f43fafa3ab is 0279_capability_agent_timeout_bound_1500.sql and 0284 is not in that tree",
+    "dumps held: a listing of the backup directory on 2027-01-02 shows 2026-12-31, 2027-01-01 and 2027-01-02; the second copy at the other site could not be read"
   ],
   "data_safety": {
-    "rows_copied_before_drop": "0187_capability_merge.sql copied every business_capability row into capability with ids preserved (merged in the prior release)",
-    "restore_source": "the last verified database backup/dump taken before the release applies 0284"
+    "rows_copied_before_drop": "0187_capability_merge.sql copied every business_capability row into capability with its id, so the forward repair has its source",
+    "row_count_at_drop": "not recorded"
   }
 }

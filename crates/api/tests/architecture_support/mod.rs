@@ -850,8 +850,30 @@ pub async fn open_board(running: &support::Running) -> Value {
     board
 }
 
-/// Insert a document row the artefact can point at; returns its id.
+/// Insert a published document row the artefact can point at; returns its id. An artefact is
+/// approved only on a published document (#3152).
 pub async fn document(
+    pg: &support::Pg,
+    tenant_id: Uuid,
+    project: Option<&str>,
+    title: &str,
+) -> String {
+    let id = unpublished_document(pg, tenant_id, project, title).await;
+    publish_document_row(pg, &id).await;
+    id
+}
+
+/// Set the publication fields of a document row, without the publication gate.
+pub async fn publish_document_row(pg: &support::Pg, id: &str) {
+    sqlx::query("UPDATE document SET publishable = true, published_at = now() WHERE id = $1")
+        .bind(Uuid::parse_str(id).expect("the document id"))
+        .execute(&pg.super_pool)
+        .await
+        .expect("publish the document row");
+}
+
+/// Insert a document row that nobody has published; returns its id.
+pub async fn unpublished_document(
     pg: &support::Pg,
     tenant_id: Uuid,
     project: Option<&str>,

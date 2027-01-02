@@ -10,6 +10,7 @@
 //! `capability_agent` is configuration, never a loop (CONTRACT §17): nothing here calls a model.
 
 use chrono::{DateTime, Utc};
+use conveyor_domain::capability::assessment::without_readings;
 use conveyor_domain::capability::{CapabilityStatus, RelationKind};
 use conveyor_domain::{IdError, TenantId};
 use rust_decimal::Decimal;
@@ -591,7 +592,8 @@ pub struct CapabilityPatch {
 }
 
 /// The first field `patch` would change that the publication approved: what the capability is
-/// called, what it says and which actions it covers. A repeated value is no change.
+/// called, what it says and which actions it covers. A repeated value is no change, and neither is
+/// a new KPI reading.
 ///
 /// `parent_id` and `domain_id` are the only fields that stay editable outside a draft. They
 /// file the capability in the catalogue; neither is read when an action is resolved. The patch is
@@ -616,7 +618,10 @@ fn approved_field_changed(
         .is_some_and(|new| *new != current.description)
     {
         Some("description")
-    } else if meta.as_ref().is_some_and(|new| *new != current.meta) {
+    } else if meta
+        .as_ref()
+        .is_some_and(|new| without_readings(new) != without_readings(&current.meta))
+    {
         Some("meta")
     } else if action_patterns
         .as_ref()

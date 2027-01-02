@@ -64,8 +64,8 @@ async fn seed_artifact(
     title: &str,
 ) -> Uuid {
     let document: Uuid = sqlx::query_scalar(
-        "INSERT INTO document (tenant_id, project_id, title)
-         VALUES ($1, $2, $3) RETURNING id",
+        "INSERT INTO document (tenant_id, project_id, title, publishable, published_at)
+         VALUES ($1, $2, $3, true, now()) RETURNING id",
     )
     .bind(f.seeded.tenant_id)
     .bind(project)

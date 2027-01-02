@@ -1,0 +1,989 @@
+{
+  "schema": "strategy-artefacts/v1",
+  "read_at": "2027-01-02",
+  "questions": {
+    "SQ-1": "Which work belongs to horizon 2 and which to horizon 3, and what does each department do in each horizon? No source gives a horizon to a plan or a strategy to a department.",
+    "SQ-2": "How will conveyor earn money, and from whom? No source states a price or a revenue model."
+  },
+  "artefacts": [
+    {
+      "category": "business-model-canvas",
+      "title": "Business Model Canvas by planning horizon",
+      "intro": "One canvas for each planning horizon. Horizon 1 holds what the record states about the business as it is today.",
+      "sections": [
+        {
+          "section": "Planning horizons",
+          "cells": [
+            {
+              "label": null,
+              "content": [
+                {
+                  "text": "Horizon 1 — Improvements to the current situation; Horizon 2 — Renewal and new business; Horizon 3 — Innovation and future developments.",
+                  "sources": [
+                    {
+                      "path": "docs/conveyor-strategy-architecture-2026-12-19/05-model/STRATEGY-ARTEFACTS.md",
+                      "quote": "Use one canvas for each planning horizon."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Key partners",
+          "cells": [
+            {
+              "label": "Horizon 1",
+              "content": [
+                {
+                  "text": "The agent platform. It is a separate product and uses conveyor through MCP.",
+                  "sources": [
+                    {
+                      "path": "docs/SPEC_V2.md",
+                      "quote": "It is a separate product and an MCP consumer"
+                    }
+                  ]
+                },
+                {
+                  "text": "The shared website harness, which hosts the pages that conveyor writes.",
+                  "sources": [
+                    {
+                      "path": "docs/SPEC_V2.md",
+                      "quote": "conveyor authors and publishes content into it and does not own the harness"
+                    }
+                  ]
+                },
+                {
+                  "text": "The video provider that a tenant registers itself.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/M0/programme-brief.md",
+                      "quote": "Video/render is in v1 through the tenant's external provider"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Horizon 2",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            },
+            {
+              "label": "Horizon 3",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Key activities",
+          "cells": [
+            {
+              "label": "Horizon 1",
+              "content": [
+                {
+                  "text": "Carry an outcome from strategy to a completed work package.",
+                  "sources": [
+                    {
+                      "path": "docs/SPEC_V2.md",
+                      "quote": "that carries a real outcome from strategy to completed work package"
+                    }
+                  ]
+                },
+                {
+                  "text": "The 24 capabilities C-01 to C-24 are what the business model needs.",
+                  "sources": [
+                    {
+                      "path": "docs/SPEC_V2.md",
+                      "quote": "24 capabilities `C-01…C-24` defined"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Horizon 2",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            },
+            {
+              "label": "Horizon 3",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Value propositions",
+          "cells": [
+            {
+              "label": "Horizon 1",
+              "content": [
+                {
+                  "text": "Governed delivery: work runs on positions, gates, baselines and evidence, and benefits are measured against frozen baselines.",
+                  "sources": [
+                    {
+                      "path": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md",
+                      "quote": "Carry strategy → completed work package on positions, gates, baselines and evidence; measure benefits against frozen baselines"
+                    }
+                  ]
+                },
+                {
+                  "text": "For AI-assisted software work, delivery is shown by evidence and not claimed.",
+                  "sources": [
+                    {
+                      "live": "strategy.set_get",
+                      "read_at": "2027-01-02",
+                      "reading": "positioning.statement of \"Conveyor strategy and brand set (v1)\": \"so delivery is evidenced rather than asserted\""
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Horizon 2",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            },
+            {
+              "label": "Horizon 3",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Customer relationships",
+          "cells": [
+            {
+              "label": "Horizon 1",
+              "content": [
+                {
+                  "text": "Marketing is pull-based: consent at capture, no bought lists and no bulk spam.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/V2-ROADMAP.md",
+                      "quote": "consent at capture, no bought lists, no bulk spam"
+                    }
+                  ]
+                },
+                {
+                  "text": "A qualified lead is handed over to a person, who does the sale.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/V2-ROADMAP.md",
+                      "quote": "handover record** to a manual sales process"
+                    }
+                  ]
+                },
+                {
+                  "text": "Customer care is not part of conveyor; the agent platform does it.",
+                  "sources": [
+                    {
+                      "path": "docs/SPEC_V2.md",
+                      "quote": "remains the agent platform's product"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Horizon 2",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            },
+            {
+              "label": "Horizon 3",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Customer segments",
+          "cells": [
+            {
+              "label": "Horizon 1",
+              "content": [
+                {
+                  "text": "The tenants nonagentic (software), AHTAPol (health technology assessment) and w2v (media).",
+                  "sources": [
+                    {
+                      "path": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md",
+                      "quote": "`nonagentic` (software), `AHTAPol` (health-technology-assessment), `w2v` (media)"
+                    }
+                  ]
+                },
+                {
+                  "text": "The product applications conveyor, merqi.nl, raisemytickets.com and the w2v media estate.",
+                  "sources": [
+                    {
+                      "path": "docs/SPEC_V2.md",
+                      "quote": "The current set is the conveyor itself, merqi.nl (marketing), raisemytickets.com (ticketing sales"
+                    }
+                  ]
+                },
+                {
+                  "text": "The profile of a new customer: an owner-led product or service company that ships software with AI agents.",
+                  "sources": [
+                    {
+                      "live": "strategy.set_get",
+                      "read_at": "2027-01-02",
+                      "reading": "icp.segment: \"owner-led product and service companies shipping software with AI agents\""
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Horizon 2",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            },
+            {
+              "label": "Horizon 3",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Key resources",
+          "cells": [
+            {
+              "label": "Horizon 1",
+              "content": [
+                {
+                  "text": "One application with one action registry.",
+                  "sources": [
+                    {
+                      "path": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md",
+                      "quote": "one binary, one action registry"
+                    }
+                  ]
+                },
+                {
+                  "text": "One PostgreSQL database as the only record.",
+                  "sources": [
+                    {
+                      "path": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md",
+                      "quote": "One schema, only system of record for conveyor rows"
+                    }
+                  ]
+                },
+                {
+                  "text": "The model, choice and knowledge services.",
+                  "sources": [
+                    {
+                      "path": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md",
+                      "quote": "Inference, System-1 and knowledge services"
+                    }
+                  ]
+                },
+                {
+                  "text": "The shared cluster and the model hosts, which other services use too.",
+                  "sources": [
+                    {
+                      "path": "programme/p0/resource-plan/resource-plan-programme-definition-01a275b3.md",
+                      "quote": "the model hosts are pooled through the router"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Horizon 2",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            },
+            {
+              "label": "Horizon 3",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Channels",
+          "cells": [
+            {
+              "label": "Horizon 1",
+              "content": [
+                {
+                  "text": "The web application, the Gemba Walk game and MCP. There are no others.",
+                  "sources": [
+                    {
+                      "path": "docs/SPEC_V2.md",
+                      "quote": "There are exactly three ways a user reaches the conveyor"
+                    }
+                  ]
+                },
+                {
+                  "text": "Own content comes first: conveyor markets itself before it does so for a client.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/V2-ROADMAP.md",
+                      "quote": "First proving ground is conveyor's own GTM"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Horizon 2",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            },
+            {
+              "label": "Horizon 3",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Cost structure",
+          "cells": [
+            {
+              "label": "Horizon 1",
+              "content": [
+                {
+                  "text": "Model calls, metered per call. There is no programme money budget while the rework completes.",
+                  "sources": [
+                    {
+                      "live": "programmes.list",
+                      "read_at": "2027-01-02",
+                      "reading": "shared_config.values.budget_basis: \"inference is metered per call; no programme money budget while the rework completes\""
+                    }
+                  ]
+                },
+                {
+                  "text": "Model calls have cost USD 8.17 so far; 104 of the 4,527 calls have no price.",
+                  "sources": [
+                    {
+                      "live": "metrics.usage",
+                      "read_at": "2027-01-02",
+                      "reading": "level tenant: cost_usd 8.170504, calls 4527, unpriced_calls 104"
+                    }
+                  ]
+                },
+                {
+                  "text": "A share of the cluster, which is not divided over projects.",
+                  "sources": [
+                    {
+                      "path": "programme/p0/resource-plan/resource-plan-programme-definition-01a275b3.md",
+                      "quote": "is pooled across services and is not assigned to one project"
+                    }
+                  ]
+                },
+                {
+                  "text": "Paid content generation, within a budget for each campaign programme.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/M0/decisions/D9-autonomous-content-and-budget.md",
+                      "quote": "Each campaign programme carries a spend budget."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Horizon 2",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            },
+            {
+              "label": "Horizon 3",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Revenue streams",
+          "cells": [
+            {
+              "label": "Horizon 1",
+              "content": [
+                {
+                  "text": "None is recorded.",
+                  "sources": [
+                    {
+                      "path": "programme/p0/business-case/business-case-01a2757b.md",
+                      "quote": "No licence revenue, take-up or negotiation appears as a P0 result."
+                    }
+                  ]
+                },
+                {
+                  "text": "The code is public under Apache-2.0, so a licence on the code is not a revenue stream.",
+                  "sources": [
+                    {
+                      "path": "README.md",
+                      "quote": "Licence: Apache-2.0"
+                    }
+                  ]
+                },
+                {
+                  "question": "SQ-2"
+                }
+              ]
+            },
+            {
+              "label": "Horizon 2",
+              "content": [
+                {
+                  "question": "SQ-2"
+                }
+              ]
+            },
+            {
+              "label": "Horizon 3",
+              "content": [
+                {
+                  "question": "SQ-2"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "three-horizon-planning",
+      "title": "Three-horizon planning",
+      "intro": "The shared and the department strategy for each planning horizon.",
+      "sections": [
+        {
+          "section": "Horizon 1 — Improvements to the current situation",
+          "cells": [
+            {
+              "label": "Shared strategy",
+              "content": [
+                {
+                  "text": "Strategy comes before more marketing and content work.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/V2-ROADMAP.md",
+                      "quote": "**Strategy comes first**"
+                    }
+                  ]
+                },
+                {
+                  "text": "Conveyor is its own first customer; the client tenants follow with the same procedures.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/V2-ROADMAP.md",
+                      "quote": "client tenants (B, C) reuse the same procedures afterwards"
+                    }
+                  ]
+                },
+                {
+                  "text": "Clear every open finding for real, so that the list is empty when a tranche ends.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/architecture/owner-decisions-2026-12-29.md",
+                      "quote": "execute the rework to actually clear P0/P1/P2/P3 for real"
+                    },
+                    {
+                      "path": "docs/plans/architecture/owner-decisions-2026-12-29.md",
+                      "quote": "baseline empty at a tranche exit"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Department strategy",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Horizon 2 — Renewal and new business",
+          "cells": [
+            {
+              "label": "Shared strategy",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            },
+            {
+              "label": "Department strategy",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Horizon 3 — Innovation and future developments",
+          "cells": [
+            {
+              "label": "Shared strategy",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            },
+            {
+              "label": "Department strategy",
+              "content": [
+                {
+                  "question": "SQ-1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Sequencing boundary",
+          "cells": [
+            {
+              "label": null,
+              "content": [
+                {
+                  "text": "The tranches and waves are the order of delivery. They do not say what belongs to a horizon.",
+                  "sources": [
+                    {
+                      "path": "docs/conveyor-strategy-architecture-2026-12-19/05-model/STRATEGY-ARTEFACTS.md",
+                      "quote": "sequencing, not three-horizon content"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "swot-balanced-scorecard",
+      "title": "SWOT and Balanced Scorecard",
+      "intro": "The SWOT fields sort recorded facts: strengths and weaknesses are inside the programme, opportunities and threats outside it. The scorecard names a target only where one was set.",
+      "sections": [
+        {
+          "section": "Strengths",
+          "cells": [
+            {
+              "label": null,
+              "content": [
+                {
+                  "text": "Every tenant table is isolated in the database itself.",
+                  "sources": [
+                    {
+                      "path": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md",
+                      "quote": "RLS ENABLE+FORCE on every tenant table"
+                    }
+                  ]
+                },
+                {
+                  "text": "12 of the 44 benefits with a target are realised, among them auditable decisions (B1), self-development (B3) and one model (B5).",
+                  "sources": [
+                    {
+                      "live": "metrics.programme",
+                      "read_at": "2027-01-02",
+                      "reading": "realised 12, planned 44; B1, B3 and B5 have status realized"
+                    }
+                  ]
+                },
+                {
+                  "text": "The cost of work is visible: 4,423 of 4,527 model calls carry a price.",
+                  "sources": [
+                    {
+                      "live": "metrics.usage",
+                      "read_at": "2027-01-02",
+                      "reading": "level tenant: priced_calls 4423, calls 4527"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Weaknesses",
+          "cells": [
+            {
+              "label": null,
+              "content": [
+                {
+                  "text": "Only 1,456 of 6,283 decided approvals carry evidence.",
+                  "sources": [
+                    {
+                      "live": "metrics.programme",
+                      "read_at": "2027-01-02",
+                      "reading": "sum over gates: with_evidence 1456, decided 6283"
+                    }
+                  ]
+                },
+                {
+                  "text": "830 of 1,134 runs failed.",
+                  "sources": [
+                    {
+                      "live": "metrics.maturity",
+                      "read_at": "2027-01-02",
+                      "reading": "runs.failed 830, runs.total 1134"
+                    }
+                  ]
+                },
+                {
+                  "text": "The plan can claim progress that it cannot read back. This risk is high and open.",
+                  "sources": [
+                    {
+                      "path": "programme/p0/programme-risk-register/programme-risk-register-conveyor-buildout-retrospective-2026-11-01a27588.md",
+                      "quote": "Evidence theatre: the plan claims progress it cannot read back"
+                    },
+                    {
+                      "live": "metrics.programme",
+                      "read_at": "2027-01-02",
+                      "reading": "risk R13: severity high, status open"
+                    }
+                  ]
+                },
+                {
+                  "text": "The operating units take little part in the architecture work: level 1 of 5.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/architecture/preliminary/architecture-maturity-model.md",
+                      "quote": "| `operating_unit_participation` | Operating-unit participation | 1 |"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Opportunities",
+          "cells": [
+            {
+              "label": null,
+              "content": [
+                {
+                  "text": "Other products build conversations between agents; organisations need positions, gates and evidence.",
+                  "sources": [
+                    {
+                      "path": "docs/SPEC_V2.md",
+                      "quote": "the field builds **agent conversations**; real organisations run on"
+                    }
+                  ]
+                },
+                {
+                  "text": "New tenants can join with their own product applications.",
+                  "sources": [
+                    {
+                      "path": "docs/SPEC_V2.md",
+                      "quote": "future tenants add their own"
+                    }
+                  ]
+                },
+                {
+                  "text": "Sales is open as a capability since 27 December 2026.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/architecture/owner-decisions-2026-12-27.md",
+                      "quote": "Open M3 now"
+                    }
+                  ]
+                },
+                {
+                  "text": "The repository is public, so people outside can improve a published output.",
+                  "sources": [
+                    {
+                      "path": "seed/programme-definition.json",
+                      "quote": "at least one outside contribution changes a published output"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Threats",
+          "cells": [
+            {
+              "label": null,
+              "content": [
+                {
+                  "text": "Paid generation without a ceiling can run away.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/M0/programme-brief.md",
+                      "quote": "Autonomous spend runs away"
+                    }
+                  ]
+                },
+                {
+                  "text": "A burst of agents can use up the CI and agent budget.",
+                  "sources": [
+                    {
+                      "path": "programme/p0/programme-risk-register/programme-risk-register-conveyor-buildout-retrospective-2026-11-01a27588.md",
+                      "quote": "CI/agent budget: an agent burst or a probe run"
+                    }
+                  ]
+                },
+                {
+                  "text": "Video depends on an outside provider, and none is designated yet.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/M0/programme-brief.md",
+                      "quote": "the live leg stays blocked until a provider is designated"
+                    }
+                  ]
+                },
+                {
+                  "text": "The many outside tools bring integration risk.",
+                  "sources": [
+                    {
+                      "path": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md",
+                      "quote": "Tool sprawl, integration risk and agent-platform boundary"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Financial",
+          "cells": [
+            {
+              "label": null,
+              "content": [
+                {
+                  "text": "Measure: cost per produced asset (BL-04). Baseline USD 0.003223, measured on 21 December 2026.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/M1/benefit-baselines.md",
+                      "quote": "measured 0.003223 USD per published output"
+                    }
+                  ]
+                },
+                {
+                  "text": "Target: at most USD 0.0016.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/M1/benefit-baselines.md",
+                      "quote": "BL-04 ≤ USD 0.0016 per produced asset"
+                    }
+                  ]
+                },
+                {
+                  "text": "There is no money appraisal, and no target for token spend.",
+                  "sources": [
+                    {
+                      "path": "programme/p0/business-case/business-case-01a2757b.md",
+                      "quote": "contains no monetary appraisal, discount rate or cash-flow schedule"
+                    },
+                    {
+                      "path": "programme/p0/resource-plan/resource-plan-programme-definition-01a275b3.md",
+                      "quote": "the programme does not claim a token-spend KPI"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Customer",
+          "cells": [
+            {
+              "label": null,
+              "content": [
+                {
+                  "text": "Measure: time until a lead gets its first answer (BL-01). Baseline 3.53 seconds (median of 4 leads).",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/M1/benefit-baselines.md",
+                      "quote": "measured 3.53 s median (n=4"
+                    }
+                  ]
+                },
+                {
+                  "text": "Target: at most 1.8 seconds.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/M1/benefit-baselines.md",
+                      "quote": "BL-01 ≤ 1.8 s median lead response"
+                    }
+                  ]
+                },
+                {
+                  "text": "Measure: leads per campaign (BL-02). It is not measured and has no target.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/M1/benefit-baselines.md",
+                      "quote": "BL-02 is accepted as `unmeasured` (target unset)"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Internal business processes",
+          "cells": [
+            {
+              "label": null,
+              "content": [
+                {
+                  "text": "Measure: manual touches per closed deal (BL-03). Baseline 8 (one deal). Target: at most 4.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/M1/benefit-baselines.md",
+                      "quote": "measured 8 touches (n=1 non-demo closed deal)"
+                    },
+                    {
+                      "path": "docs/plans/merqi/M1/benefit-baselines.md",
+                      "quote": "BL-03 ≤ 4 manual touches per closed deal"
+                    }
+                  ]
+                },
+                {
+                  "text": "Measure: failed runs per week (BL-05). Baseline 5.5. Target: at most 2.75.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/M1/benefit-baselines.md",
+                      "quote": "measured 5.5 failed runs/week"
+                    },
+                    {
+                      "path": "docs/plans/merqi/M1/benefit-baselines.md",
+                      "quote": "BL-05 ≤ 2.75 failed runs per week"
+                    }
+                  ]
+                },
+                {
+                  "text": "Every choice has a decision row (B1).",
+                  "sources": [
+                    {
+                      "path": "seed/programme-definition.json",
+                      "quote": "every choice has a decision row"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Learning and growth",
+          "cells": [
+            {
+              "label": null,
+              "content": [
+                {
+                  "text": "Measure: improvements that are measured before they are adopted (B11). Baseline: no standing measurement. Target: a change without an instrument is refused.",
+                  "sources": [
+                    {
+                      "path": "seed/programme-definition.json",
+                      "quote": "a change without an instrument is refused"
+                    },
+                    {
+                      "live": "metrics.programme",
+                      "read_at": "2027-01-02",
+                      "reading": "B11 baseline: 0 standing configuration baselines"
+                    }
+                  ]
+                },
+                {
+                  "text": "Measure: architecture maturity in nine dimensions. Baseline 1 to 3 of 5. The Architecture Board has not set the target levels.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/architecture/preliminary/architecture-maturity-model.md",
+                      "quote": "dated target scores remain a Board decision"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Scenario analyses",
+          "cells": [
+            {
+              "label": null,
+              "content": [
+                {
+                  "text": "None has been made. For the marketing and sales work, four delivery options were compared, among them doing nothing.",
+                  "sources": [
+                    {
+                      "path": "docs/plans/merqi/M0/programme-brief.md",
+                      "quote": "**Objective-first rebuild in conveyor (chosen).**"
+                    },
+                    {
+                      "path": "docs/plans/merqi/M0/programme-brief.md",
+                      "quote": "**Do nothing.**"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

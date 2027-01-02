@@ -7,7 +7,7 @@
 //! `allowed_actions` is checked for grammar here and for registration at readiness, so a spec may
 //! name `agent.run` before S13 registers it.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -571,6 +571,86 @@ pub struct PortfolioCapabilityOut {
     pub evidence: Vec<PortfolioEvidenceOut>,
     /// The trace-link edges touching the linked projects.
     pub trace_links: Vec<PortfolioTraceLinkOut>,
+    /// The KPI records in `meta.kpis`.
+    pub kpis: Vec<PortfolioKpiOut>,
+    /// The heat-map criteria: cost, strategic importance and maturity.
+    pub heat_map: Vec<PortfolioCriterionOut>,
+    /// The KPI records and heat-map inputs that could not be read; they are not evaluated.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub assessment_errors: Vec<String>,
+}
+
+/// A measured KPI value.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PortfolioMeasuredOut {
+    /// The value, in the KPI's unit.
+    pub value: f64,
+    /// The day of the measurement.
+    pub measured_at: NaiveDate,
+    /// Where the value is recorded.
+    pub source: String,
+}
+
+/// A KPI target.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PortfolioTargetOut {
+    /// The value, in the KPI's unit.
+    pub value: f64,
+    /// `at_least | at_most`.
+    pub direction: String,
+    /// Who set the target, and where that is recorded.
+    pub source: String,
+}
+
+/// One KPI of a capability.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PortfolioKpiOut {
+    /// The key, unique within the capability.
+    pub key: String,
+    /// What is measured.
+    pub indicator: String,
+    /// Where the indicator is stated.
+    pub source: String,
+    /// How often it is measured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frequency: Option<String>,
+    /// How it is measured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub method: Option<String>,
+    /// The unit of every value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+    /// The value before the improvement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub baseline: Option<PortfolioMeasuredOut>,
+    /// The latest value after the baseline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reading: Option<PortfolioMeasuredOut>,
+    /// The target; absent when there is no target yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<PortfolioTargetOut>,
+    /// `not_measured | no_target | met | missed`.
+    pub status: String,
+    /// The fields nobody has recorded yet.
+    pub missing: Vec<String>,
+}
+
+/// One heat-map criterion of a capability.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PortfolioCriterionOut {
+    /// `cost | strategic_importance | maturity`.
+    pub criterion: String,
+    /// The value; absent while an input is missing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<f64>,
+    /// The unit of the value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+    /// The value as a part of the highest value in this read, 0 to 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub share: Option<f64>,
+    /// The inputs nobody has recorded yet.
+    pub missing: Vec<String>,
 }
 
 /// Existing rows not linked to any active catalogue capability.

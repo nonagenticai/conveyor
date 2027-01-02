@@ -288,7 +288,8 @@ async fn domains_and_gaps() {
     assert_eq!(text(&gap["value"], "status"), "to_measure");
 }
 
-/// proc-PR-ARCH-03-3 — the baseline validates, is approved and is published.
+/// proc-PR-ARCH-03-3 — the baseline validates, is published and is approved. The bytes are
+/// published first: an artefact is approved only on a published document (#3152).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn validate_approve_publish() {
     let f = arch::fixture().await;
@@ -370,6 +371,28 @@ async fn validate_approve_publish() {
     let document_id = text(&document, "id");
     let document_version = document["version"].as_i64().expect("document version");
 
+    let requested = arch::ok(
+        &f.running,
+        "documents.request_publish",
+        json!({ "id": document_id }),
+        Some(&format!("\"{document_version}\"")),
+    )
+    .await;
+    let requested_version = requested["version"].as_i64().expect("requested version");
+    support::approve_publish(&f.running, "dev:alice", &document_id).await;
+    let published = arch::ok(
+        &f.running,
+        "documents.publish",
+        json!({ "id": document_id, "publish": true }),
+        Some(&format!("\"{requested_version}\"")),
+    )
+    .await;
+    assert!(
+        published["published_at"].is_string(),
+        "the baseline bytes are published: {published}"
+    );
+    let published_hash = text(&published, "content_hash");
+
     let artifact_type_id = arch::type_id(&f.running, "requirements_catalog").await;
     let mut extra = arch::artifact_extra(
         &f,
@@ -394,28 +417,6 @@ async fn validate_approve_publish() {
     assert_eq!(status, 200, "approve the baseline: {approved}");
     assert_eq!(text(&approved, "status"), "approved");
     assert_eq!(text(&approved, "document_id"), document_id);
-
-    let requested = arch::ok(
-        &f.running,
-        "documents.request_publish",
-        json!({ "id": document_id }),
-        Some(&format!("\"{document_version}\"")),
-    )
-    .await;
-    let requested_version = requested["version"].as_i64().expect("requested version");
-    support::approve_publish(&f.running, "dev:alice", &document_id).await;
-    let published = arch::ok(
-        &f.running,
-        "documents.publish",
-        json!({ "id": document_id, "publish": true }),
-        Some(&format!("\"{requested_version}\"")),
-    )
-    .await;
-    assert!(
-        published["published_at"].is_string(),
-        "the baseline bytes are published: {published}"
-    );
-    let published_hash = text(&published, "content_hash");
 
     let read = arch::ok(
         &f.running,

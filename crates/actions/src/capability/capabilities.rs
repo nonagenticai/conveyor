@@ -96,6 +96,12 @@ fn is_pattern_char(c: char) -> bool {
     c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'
 }
 
+/// Refuse a KPI record or a heat-map input that `capabilities.portfolio` could not evaluate.
+fn validate_meta(meta: Option<&Value>) -> Result<(), ActionError> {
+    meta.map_or(Ok(()), conveyor_domain::capability::assessment::validate)
+        .map_err(|detail| invalid("meta", "invalid_assessment", detail))
+}
+
 /// Append the one capability event a mutation emits.
 async fn emit_capability_event(
     tx: &mut PgConnection,
@@ -349,6 +355,7 @@ async fn capabilities_design(
     input: CapabilityDesignIn,
 ) -> Result<HandlerOutput<CapabilityOut>, ActionError> {
     let action = "capabilities.design";
+    validate_meta(input.meta.as_ref())?;
     let record = store::capability::create_capability_tx(
         &mut *tx,
         ctx.tenant,
@@ -587,6 +594,7 @@ async fn capabilities_create(
     };
     let action_patterns = input.action_patterns.unwrap_or_default();
     validate_action_patterns(&action_patterns)?;
+    validate_meta(input.meta.as_ref())?;
     let record = store::capability::create_capability_tx(
         &mut *tx,
         ctx.tenant,
@@ -655,6 +663,7 @@ async fn capabilities_update(
     if let Some(patterns) = input.action_patterns.as_deref() {
         validate_action_patterns(patterns)?;
     }
+    validate_meta(input.meta.as_ref())?;
     let patch = store::capability::CapabilityPatch {
         label,
         description: input.description,

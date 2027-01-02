@@ -285,7 +285,32 @@
           }
         ],
         "evidence": [],
-        "trace_links": []
+        "trace_links": [],
+        "kpis": [],
+        "heat_map": [
+          {
+            "criterion": "cost",
+            "missing": [
+              "it_cost.run",
+              "it_cost.change"
+            ]
+          },
+          {
+            "criterion": "strategic_importance",
+            "unit": "relevance, 0 to 5",
+            "missing": [
+              "goal_relevance.GO-08"
+            ]
+          },
+          {
+            "criterion": "maturity",
+            "unit": "levels below the target",
+            "missing": [
+              "maturity.as_is",
+              "maturity.to_be"
+            ]
+          }
+        ]
       },
       {
         "capability_id": "40000000-0000-4000-8000-000000000014",
@@ -357,6 +382,32 @@
             "to_id": "a0000000-0000-4000-8000-000000000001",
             "kind": "traces"
           }
+        ],
+        "kpis": [],
+        "heat_map": [
+          {
+            "criterion": "cost",
+            "missing": [
+              "it_cost.run",
+              "it_cost.change"
+            ]
+          },
+          {
+            "criterion": "strategic_importance",
+            "unit": "relevance, 0 to 5",
+            "missing": [
+              "goal_relevance.GO-09",
+              "goal_relevance.GO-04"
+            ]
+          },
+          {
+            "criterion": "maturity",
+            "unit": "levels below the target",
+            "missing": [
+              "maturity.as_is",
+              "maturity.to_be"
+            ]
+          }
         ]
       },
       {
@@ -381,7 +432,32 @@
         "contracts": [],
         "benefits": [],
         "evidence": [],
-        "trace_links": []
+        "trace_links": [],
+        "kpis": [],
+        "heat_map": [
+          {
+            "criterion": "cost",
+            "missing": [
+              "it_cost.run",
+              "it_cost.change"
+            ]
+          },
+          {
+            "criterion": "strategic_importance",
+            "unit": "relevance, 0 to 5",
+            "missing": [
+              "goal_relevance.GO-02"
+            ]
+          },
+          {
+            "criterion": "maturity",
+            "unit": "levels below the target",
+            "missing": [
+              "maturity.as_is",
+              "maturity.to_be"
+            ]
+          }
+        ]
       }
     ],
     "unlinked": {

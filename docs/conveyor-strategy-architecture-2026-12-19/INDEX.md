@@ -86,11 +86,11 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | `03-sources/06-framework-application.md` | 13300 | `77f2c2a58a840e88…` |
 | `05-model/ADM-PHASES.md` | 221064 | `75f65e990fbb7c1a…` |
 | `05-model/BUSINESS-VIEWPOINTS.md` | 30763 | `f7eeec194b6a2495…` |
-| `05-model/KPI-HEATMAP-VIEW.md` | 31727 | `fca602a1cc7002ca…` |
+| `05-model/KPI-HEATMAP-VIEW.md` | 32863 | `62bbdea64fbb8027…` |
 | `05-model/OUT-CATALOGUE.md` | 6196 | `9db50d39aa7d12e8…` |
 | `05-model/README.md` | 41776 | `e1ec08d7356b3244…` |
-| `05-model/STRATEGY-ARTEFACTS.md` | 27619 | `99bd5c24d15f8cdc…` |
+| `05-model/STRATEGY-ARTEFACTS.md` | 28422 | `8d30d555b187648e…` |
 | `05-model/VIEWPOINTS.md` | 38866 | `5fd2c28db1b13a47…` |
-| `05-model/ADM-PHASE-ARTEFACTS.json` | 587486 | `7e7a6291c7e5a7e2…` |
+| `05-model/ADM-PHASE-ARTEFACTS.json` | 587730 | `8f8f4671c5c089bd…` |
 | `05-model/conveyor-target.archimate.json` | 220199 | `a94f563b91c11174…` |
 <!-- END GENERATED MANIFEST -->

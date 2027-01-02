@@ -17,6 +17,7 @@ use uuid::Uuid;
 
 const STRATEGY: &str =
     include_str!("../../../docs/architecture/programme/models/programme_strategy.archimate.json");
+const DEFINITION: &str = include_str!("../../../seed/programme-definition.json");
 const MODELLER: &str = include_str!("../../../.claude/skills/archimate-modeller/SKILL.md");
 const BOB: &str = "dev:bob";
 
@@ -276,6 +277,7 @@ async fn a_delivered_course_of_action_opens_a_strict_campaign_once_published() {
         ("assessment", "as", (1..=8).collect()),
         ("goal", "go", (1..=12).collect()),
         ("outcome", "out", vec![4, 5, 7, 10]),
+        ("outcome", "o", vec![1, 2, 4, 6, 7, 9, 10, 12]),
         ("stakeholder", "sh", (1..=8).collect()),
         ("requirement", "rq", (1..=14).collect()),
     ] {
@@ -881,29 +883,55 @@ async fn link(f: &arch::Fixture, from: (&str, &str), to: (&str, &str), kind: &st
     .await;
 }
 
-/// Benefit reference to outcome, as the delivered model states it: an outcome realizes a goal and
-/// the goal's name ends with its benefits, such as `GO-01 Auditable decisions (B1)`.
+/// Benefit reference to outcome element. The programme definition links each benefit to an
+/// operational outcome by its label, as the live benefit links do, and an outcome element of the
+/// delivered model states the same label.
 fn delivered_benefits(document: &Value) -> BTreeMap<String, String> {
-    let names: BTreeMap<&str, &str> = rows(document, "elements")
+    let stated: BTreeMap<&str, &str> = rows(document, "elements")
         .iter()
-        .map(|element| (text(element, "key"), text(element, "name")))
+        .filter(|element| text(element, "kind") == "outcome")
+        .map(|element| {
+            (
+                text(&element["meta"], "operational_outcome"),
+                text(element, "key"),
+            )
+        })
         .collect();
-    let mut found = BTreeMap::new();
-    for edge in rows(document, "relationships") {
-        let (source, target) = (text(edge, "source"), text(edge, "target"));
-        if text(edge, "kind") != "realization"
-            || !source.starts_with("out-")
-            || !target.starts_with("go-")
-        {
-            continue;
-        }
-        if let Some((_, references)) = names[target].rsplit_once(" (") {
-            for reference in references.trim_end_matches(')').split(", ") {
-                found.insert(reference.to_owned(), source.to_owned());
-            }
-        }
-    }
-    found
+    let definition: Value = serde_json::from_str(DEFINITION).expect("the programme definition");
+    rows(&definition, "links")
+        .iter()
+        .filter_map(|link| {
+            let outcome = stated.get(text(link, "operational_outcome"))?;
+            Some((text(link, "benefit").to_owned(), (*outcome).to_owned()))
+        })
+        .collect()
+}
+
+/// The goals the delivered model says an outcome realizes, and the drivers that influence them.
+fn motivation(document: &Value, outcome: &str) -> (BTreeSet<String>, BTreeSet<String>) {
+    let ends = |kind: &str, from: &str| -> Vec<(String, String)> {
+        rows(document, "relationships")
+            .iter()
+            .filter(|edge| text(edge, "kind") == kind && text(edge, "source").starts_with(from))
+            .map(|edge| {
+                (
+                    text(edge, "source").to_owned(),
+                    text(edge, "target").to_owned(),
+                )
+            })
+            .collect()
+    };
+    let goals: BTreeSet<String> = ends("realization", outcome)
+        .into_iter()
+        .filter(|(source, target)| source == outcome && target.starts_with("go-"))
+        .map(|(_, goal)| goal)
+        .collect();
+    let drivers = ends("influence", "dr-")
+        .into_iter()
+        .filter(|(_, goal)| goals.contains(goal))
+        .map(|(driver, _)| driver)
+        .collect();
+    (goals, drivers)
 }
 
 fn keys(nodes: &Value) -> BTreeSet<&str> {
@@ -915,8 +943,8 @@ fn keys(nodes: &Value) -> BTreeSet<&str> {
         .collect()
 }
 
-/// The delivered model is bound through the actions to a full catalogue. It has an outcome for
-/// four of the twelve benefits; the other eight are reported, not guessed.
+/// The delivered model is bound through the actions to a full catalogue: it states an outcome for
+/// each of the twelve programme benefits. A benefit it states none for is reported, not guessed.
 ///
 /// @verify=ARCHPK.74
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -952,11 +980,12 @@ async fn the_delivered_model_binds_its_catalogue_and_reports_the_benefits_it_can
         let id = benefit(&f, anchors.programme, &reference, owner).await;
         benefits.insert(reference, id);
     }
+    let unstated = benefit(&f, anchors.programme, "B-UNSTATED", owner).await;
 
     // Nothing is bound yet but the campaign, whose link its own action wrote.
     let before = bindings(&f, &model.model_id).await;
     assert_eq!(before["complete"], false, "{before}");
-    assert_eq!(rows(&before, "unbound").len(), 24 + 3 + 12 + 1, "{before}");
+    assert_eq!(rows(&before, "unbound").len(), 24 + 3 + 13 + 1, "{before}");
 
     for (kind, key, id) in &catalogue {
         let to = ("model_element", model.elements[key].as_str());
@@ -965,12 +994,21 @@ async fn the_delivered_model_binds_its_catalogue_and_reports_the_benefits_it_can
     let set = ("strategy_set", anchors.strategy_set.as_str());
     let goal = ("model_element", model.elements["go-08"].as_str());
     link(&f, set, goal, "derives").await;
-    let reached = delivered_benefits(&model.document);
+    let mut reached = delivered_benefits(&model.document);
+    reached.retain(|reference, _| benefits.contains_key(reference));
     let expected = [
         ("B1", "out-04"),
+        ("B10", "o-10"),
         ("B11", "out-10"),
+        ("B12", "o-12"),
+        ("B2", "o-04"),
         ("B3", "out-05"),
+        ("B4", "o-06"),
+        ("B5", "o-01"),
+        ("B6", "o-02"),
+        ("B7", "o-07"),
         ("B8", "out-07"),
+        ("B9", "o-09"),
     ];
     assert!(
         reached
@@ -994,34 +1032,34 @@ async fn the_delivered_model_binds_its_catalogue_and_reports_the_benefits_it_can
             "capabilities_active": 24, "capabilities_bound": 24,
             "value_streams_active": 3, "value_streams_bound": 3,
             "campaigns_total": 1, "campaigns_bound": 1,
-            "benefits_total": 12, "benefits_bound": 4,
+            "benefits_total": 13, "benefits_bound": 12,
             "strategy_sets_total": 1, "strategy_sets_bound": 1,
         })
     );
-    let unbound: BTreeSet<(&str, &str)> = rows(&after, "unbound")
+    let unbound: Vec<(&str, &str)> = rows(&after, "unbound")
         .iter()
         .map(|gap| (text(gap, "kind"), text(gap, "key")))
         .collect();
-    let unreached: BTreeSet<(&str, &str)> = benefits
-        .keys()
-        .filter(|reference| !reached.contains_key(*reference))
-        .map(|reference| ("benefit", reference.as_str()))
-        .collect();
-    assert_eq!(unbound, unreached);
+    assert_eq!(unbound, [("benefit", "B-UNSTATED")]);
+    assert_eq!(after["complete"], false, "{after}");
+    let input = json!({ "benefit_profile_id": unstated });
+    let trace = arch::ok(&f.running, "benefits.trace", input, None).await;
+    assert_eq!(trace["status"], "unlinked", "{trace}");
+    assert_eq!(trace["paths"], json!([]), "{trace}");
 
-    for (reference, id) in &benefits {
-        let input = json!({ "benefit_profile_id": id });
+    for (reference, outcome) in &reached {
+        let input = json!({ "benefit_profile_id": benefits[reference] });
         let trace = arch::ok(&f.running, "benefits.trace", input, None).await;
-        let Some(outcome) = reached.get(reference) else {
-            assert_eq!(trace["status"], "unlinked", "{reference}: {trace}");
-            assert_eq!(trace["paths"], json!([]), "{reference}: {trace}");
-            continue;
-        };
         assert_eq!(trace["status"], "linked", "{reference}: {trace}");
         let path = &trace["paths"][0];
         assert_eq!(path["outcome"]["id"], json!(model.elements[outcome]));
-        assert!(!keys(&path["goals"]).is_empty(), "{reference}: {trace}");
-        assert!(!keys(&path["drivers"]).is_empty(), "{reference}: {trace}");
+        let (goals, drivers) = motivation(&model.document, outcome);
+        assert!(!goals.is_empty(), "{outcome} realizes no goal");
+        let found = |field: &str| -> BTreeSet<String> {
+            keys(&path[field]).into_iter().map(str::to_owned).collect()
+        };
+        assert_eq!(found("goals"), goals, "{reference}: {trace}");
+        assert_eq!(found("drivers"), drivers, "{reference}: {trace}");
         if reference == "B1" {
             assert_eq!(keys(&path["goals"]), BTreeSet::from(["go-01", "go-04"]));
             assert_eq!(keys(&path["drivers"]), BTreeSet::from(["dr-02", "dr-07"]));

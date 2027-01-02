@@ -107,6 +107,18 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::ArtifactIncomplete { .. } => {
                     ActionError::new(409, "architecture_artifact_incomplete", detail)
                 }
+                ArchitectureRule::ArtifactSourceUnpublished { .. } => {
+                    ActionError::new(409, "architecture_artifact_source_unpublished", detail)
+                }
+                ArchitectureRule::PhaseNotAccepted { .. } => {
+                    ActionError::new(409, "architecture_phase_not_accepted", detail)
+                }
+                ArchitectureRule::MaturityClaimRefused { .. } => {
+                    ActionError::new(409, "architecture_maturity_claim_refused", detail)
+                }
+                ArchitectureRule::MaturityBasisInvalid(_) => {
+                    invalid("evidence", "rests_on_invalid", detail)
+                }
                 ArchitectureRule::MissingMandatory(_) => {
                     ActionError::new(409, "architecture_artifact_missing", detail)
                 }
@@ -3541,7 +3553,9 @@ pub struct MaturityAssessIn {
     pub stage: String,
     /// All nine dimensions, once each.
     pub scores: Vec<ScoreIn>,
-    /// Evidence refs.
+    /// Evidence refs. `rests_on` lists the phases the assessment rests on, as
+    /// `{project_id, phase_code}`; the call is refused while the phase gate refuses one of them,
+    /// and an assessment that names none is reported as not evidenced.
     #[serde(default)]
     pub evidence: Value,
 }
@@ -3555,6 +3569,13 @@ pub struct MaturityOut {
     pub stage: String,
     /// The seeded runtime role that owns the assessment.
     pub owner_role: String,
+    /// `evidenced` when the phase gate accepts every phase the assessment rests on, else
+    /// `not-evidenced`.
+    pub state: String,
+    /// Why the assessment is not evidenced.
+    pub refusal: Option<String>,
+    /// The refusal in words.
+    pub refusal_detail: Option<String>,
     /// The dimensions.
     pub dimensions: Vec<ScoreOut>,
 }
@@ -3596,10 +3617,13 @@ async fn architecture_maturity_assess(
         assessment_id,
         &input.stage,
         &scores,
-        input.evidence,
+        input.evidence.clone(),
     )
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
+    let claim = store::architecture::maturity_claim_tx(&mut *tx, ctx.tenant, &input.evidence)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?;
     Ok(HandlerOutput::created(MaturityOut {
         assessment_id: assessment_id.to_string(),
         stage: input.stage,
@@ -3607,6 +3631,9 @@ async fn architecture_maturity_assess(
             .first()
             .map(|row| row.owner_role.clone())
             .unwrap_or_else(|| store::architecture::ASSESSMENT_OWNER_ROLE.to_owned()),
+        state: claim.state.to_owned(),
+        refusal: claim.refusal.map(str::to_owned),
+        refusal_detail: claim.refusal_detail,
         dimensions: rows
             .iter()
             .map(|row: &MaturityRecord| ScoreOut {
@@ -3764,6 +3791,15 @@ async fn architecture_assessments_remove(
     }))
 }
 
+/// One milestone of a maturity plan.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MaturityMilestoneIn {
+    /// What is reached.
+    pub title: String,
+    /// The day it is due (ISO date).
+    pub target_date: NaiveDate,
+}
+
 /// `architecture.maturity_plan`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct MaturityPlanIn {
@@ -3772,8 +3808,9 @@ pub struct MaturityPlanIn {
     /// The assessment the plan answers.
     #[serde(default)]
     pub assessment_id: Option<Uuid>,
-    /// The development milestones.
-    pub milestones: Vec<String>,
+    /// The development milestones, each with its date. A title already recorded for the
+    /// assessment gets its date when it has none; it is not written twice.
+    pub milestones: Vec<MaturityMilestoneIn>,
 }
 
 /// The recorded milestones.
@@ -3799,12 +3836,20 @@ async fn architecture_maturity_plan(
     ctx: HandlerCtx,
     input: MaturityPlanIn,
 ) -> Result<HandlerOutput<MaturityPlanOut>, ActionError> {
+    let milestones: Vec<store::architecture::PlannedMilestone> = input
+        .milestones
+        .into_iter()
+        .map(|milestone| store::architecture::PlannedMilestone {
+            title: milestone.title,
+            target_date: milestone.target_date,
+        })
+        .collect();
     let ids = store::architecture::plan_maturity_tx(
         &mut *tx,
         ctx.tenant,
         input.project_id,
         input.assessment_id,
-        &input.milestones,
+        &milestones,
     )
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
@@ -3854,10 +3899,17 @@ async fn architecture_maturity_list(
         let index = match index_of.get(&row.assessment_id) {
             Some(index) => *index,
             None => {
+                let claim =
+                    store::architecture::maturity_claim_tx(&mut *tx, ctx.tenant, &row.evidence)
+                        .await
+                        .map_err(|error| arch_error(error, ctx.action))?;
                 out.push(MaturityOut {
                     assessment_id: row.assessment_id.to_string(),
                     stage: row.stage.clone(),
                     owner_role: row.owner_role.clone(),
+                    state: claim.state.to_owned(),
+                    refusal: claim.refusal.map(str::to_owned),
+                    refusal_detail: claim.refusal_detail,
                     dimensions: Vec::new(),
                 });
                 index_of.insert(row.assessment_id, out.len() - 1);

@@ -12,6 +12,11 @@
       "status": "draft (prepared — live-pending approval; not live)",
       "approval": "prepared — live-pending approval; approval is an owner/Architecture Board act through architecture.contracts_request -> architecture.board_decide -> architecture.contracts_approve by a distinct approver (never the requester); no approval row, approved_by or approved_at is claimed",
       "body": {
+        "enacting_actions": [
+          "architecture.artifacts_create",
+          "architecture.artifacts_approve",
+          "architecture.reviews_record"
+        ],
         "assignment": "Phase-A assignment for the conveyor programme's own architecture capability: the #3100 decision package (owner-signed 2026-12-19) and the 14 canonical delivery units; the Statement of Architecture Work records the assignment, scope, responsibilities and acceptance criteria.",
         "scope": {
           "in": [
@@ -6455,6 +6460,9 @@
       "status": "draft (prepared — not live, not approved)",
       "approval": "prepared — live-pending; review belongs to the Design Board (live active v2 01a2c1cb-3132-7949-aac4-8533df2058cc since 2026-12-29; the Design Board review of the request is live-pending: no meeting_type row exists and quorum/sitting rules are not set by the §2 hand-off); no approval row, approved_by or approved_at is claimed",
       "body": {
+        "enacting_actions": [
+          "architecture.reviews_record"
+        ],
         "subject": "Further architecture work to close the recorded compliance-review coverage gap (G-07)",
         "business_request": "Request for Architecture Work for the recorded gap: 100 of 151 live architecture_contract rows carry no recorded compliance review (measured 2026-12-16); the request opens further architecture work when the current architecture no longer meets its purpose.",
         "driver": "G-07 (01-prior/02 §5); PT-2 (UNITS.md §3)",
@@ -9496,7 +9504,7 @@
                   "note": "programme seed store"
                 },
                 {
-                  "evidence": "scripts/audit-programme-conformance.py",
+                  "evidence": "scripts/conformance_rules.py",
                   "note": "programme conformance check"
                 }
               ],
@@ -9804,7 +9812,7 @@
               "category": "data_principle",
               "realization": [
                 {
-                  "evidence": "scripts/check-data-governance.py",
+                  "evidence": "crates/actions/src/data_governance.rs",
                   "note": "data-governance row check"
                 },
                 {

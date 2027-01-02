@@ -188,7 +188,12 @@ elif tag == "CU3.4":
 
 elif tag == "CU3.5":
     actions, store, test = texts
+    # advance_phase_tx reads the gate through satisfied_phase_gate_tx, which a maturity claim
+    # reads too (#3137); the two bodies are judged in the order they run.
     advance = body(store, "pub async fn advance_phase_tx(")
+    if "satisfied_phase_gate_tx(" in advance:
+        before, after = advance.split("satisfied_phase_gate_tx(", 1)
+        advance = before + body(store, "async fn satisfied_phase_gate_tx(") + after
     assert_current = body(store, "async fn assert_bound_models_current_tx(")
     if "assert_bound_models_current_tx" not in advance:
         errors.append("advance_phase_tx does not check bound model freshness")

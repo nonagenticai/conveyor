@@ -1035,8 +1035,8 @@ def cu92_model_errors(model, programme_text):
         )
     if "no programme_id column" in low:
         errs.append("description must not claim the model table lacks a programme_id column")
-    if "live-pending" not in low:
-        errs.append("description must mark the live model row anchor/publish live-pending")
+    if "no models.publish has run" in low:
+        errs.append("description must not deny the publication of 2026-12-25 (manifest.json)")
     if "tenant-scoped" not in low:
         errs.append("description must state the model is tenant-attributable through the tenant-scoped model schema")
     if "no campaign or benefit trace_link bindings" not in low:

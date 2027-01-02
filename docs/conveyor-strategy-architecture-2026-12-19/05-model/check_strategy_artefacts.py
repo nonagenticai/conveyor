@@ -9,8 +9,9 @@ Checks the authored Table C page (05-model/STRATEGY-ARTEFACTS.md):
     3 workshops x 3 items, 3 Continuum levels, 3 ArchiMate approaches, 2 industry template
     references, 5 capability-identification steps, 9 TC-GAP rows);
   * the slide 53/54/55/56 source facts and the verbatim slide 53/54/55 wording;
-  * the no-invented-content rule: every horizon cell, SWOT/BSC slot, blank workshop field and
-    uncontested canvas block is an explicit GAP, never filled;\n  * the source citations resolve, the profile facts hold (application_function is not one of the
+  * every horizon cell and SWOT/BSC slot points to its recorded content or names an open question
+    (the content itself is checked by scripts/strategy-artefacts.py);
+  * the source citations resolve, the profile facts hold (application_function is not one of the
     61 kinds; application_component/artifact/specialization exist) and no legacy principle id
     appears in the page.
 
@@ -75,6 +76,11 @@ def table_rows(block: str) -> list[list[str]]:
             continue
         rows.append(got)
     return rows
+
+
+def settled(cell: str, artefact: str) -> bool:
+    """Whether a cell points to its recorded content or names an open question."""
+    return f"`{artefact}.md`" in cell or re.search(r"`SQ-\d`", cell) is not None
 
 
 def section(text: str, marker: str) -> str:
@@ -157,8 +163,8 @@ def main() -> int:
             continue
         if phrase not in row[1]:
             err(f"§1.1 {key} horizon phrase missing {phrase!r}")
-        if "GAP" not in row[2] or "GAP" not in row[3]:
-            err(f"§1.1 {key} horizon cell is filled without a source (must stay GAP)")
+        if not all(settled(cell, "three-horizon-planning") for cell in row[2:4]):
+            err(f"§1.1 {key} horizon cell names neither its content nor an open question")
     block_rows = []
     for r in table_rows(s1):
         if len(r) == 5 and re.fullmatch(r"\d+", r[0] or ""):
@@ -185,7 +191,7 @@ def main() -> int:
             err(f"§1.2 block {key} has an ArchiMate anchor without a source (must stay GAP)")
     if seen_keys != [k for k, _, _ in BMC_BLOCKS]:
         err(f"§1.2 block keys out of order or incomplete: {seen_keys}")
-    if "27" not in s1 or "no invented content" not in s1.lower():
+    if "no invented content" not in s1.lower():
         err("§1.3 does not state that canvas cells carry no invented content")
     for key in ("cost_structure", "revenue_streams"):
         row = next((r for r in table_rows(s1) if len(r) >= 4 and bare(r[0]) == key), None)
@@ -211,14 +217,14 @@ def main() -> int:
             continue
         if phrase not in row[1]:
             err(f"§2.1 {key} horizon phrase missing {phrase!r}")
-        if "GAP" not in row[2] or "GAP" not in row[3]:
-            err(f"§2.1 {key} strategy cell is filled without a source (must stay GAP)")
+        if not all(settled(cell, "three-horizon-planning") for cell in row[2:4]):
+            err(f"§2.1 {key} strategy cell names neither its content nor an open question")
     for field in SWOT_FIELDS:
         row = next((r for r in table_rows(s2) if len(r) >= 4 and r[0] in "1234" and field in r[1]), None)
         if row is None:
             err(f"§2.2 lacks SWOT template slot {field!r}")
-        elif "GAP" not in row[2]:
-            err(f"§2.2 SWOT slot {field!r} carries content without a source (must stay GAP)")
+        elif not settled(row[2], "swot-balanced-scorecard"):
+            err(f"§2.2 SWOT slot {field!r} names neither its content nor an open question")
     if "`[T]`" not in s2:
         err("§2 does not mark the SWOT/BSC template slots as [T]")
     if "AS-01…AS-08" not in s2:
@@ -227,8 +233,8 @@ def main() -> int:
         row = next((r for r in table_rows(s2) if len(r) >= 4 and r[0] in "1234" and perspective in r[1]), None)
         if row is None:
             err(f"§2.3 lacks Balanced Scorecard template perspective {perspective!r}")
-        elif "GAP" not in row[2]:
-            err(f"§2.3 perspective {perspective!r} carries a content/target without a source")
+        elif not settled(row[2], "swot-balanced-scorecard"):
+            err(f"§2.3 perspective {perspective!r} names neither its content nor an open question")
     for needle in ("articles §3", "no target is invented", "P-BA-05", "#3121", "GO-01…GO-12", "TC-GAP-03", "TC-GAP-04"):
         if needle not in s2:
             err(f"§2 does not cite {needle!r}")
@@ -298,9 +304,8 @@ def main() -> int:
     gap_rows = [r for r in table_rows(s5) if r and r[0] in GAPS]
     if sorted(r[0] for r in gap_rows) != GAPS:
         err(f"§5 gap register rows are {sorted(r[0] for r in gap_rows)}, expected {GAPS}")
-    for scenario in ("TABC.1", "TABC.2", "TABC.3", "TABC.4"):
-        if f"table_c_artefacts.sh {scenario}" not in s5:
-            err(f"§5 verification does not name table_c_artefacts.sh {scenario}")
+    if "strategy-artefacts.py --check" not in s5:
+        err("§5 verification does not name strategy-artefacts.py --check")
     if "check_strategy_artefacts.py" not in s5 or "check_package.py" not in s5:
         err("§5 verification does not name check_strategy_artefacts.py and check_package.py")
 

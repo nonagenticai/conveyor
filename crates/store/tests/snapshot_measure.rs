@@ -2022,8 +2022,14 @@ async fn maturity_plan_milestones_are_reported_by_the_snapshot() {
         project.project,
         Some(assessment),
         &[
-            "2026-12-19 — Baseline: nine dimensions recorded".to_owned(),
-            "2027-01-15 — Stage 1: the adopted milestone definitions are met".to_owned(),
+            store::architecture::PlannedMilestone {
+                title: "Baseline: nine dimensions recorded".to_owned(),
+                target_date: chrono::NaiveDate::from_ymd_opt(2026, 12, 19).expect("a date"),
+            },
+            store::architecture::PlannedMilestone {
+                title: "Stage 1: the adopted milestone definitions are met".to_owned(),
+                target_date: chrono::NaiveDate::from_ymd_opt(2027, 1, 15).expect("a date"),
+            },
         ],
     )
     .await
@@ -2045,12 +2051,9 @@ async fn maturity_plan_milestones_are_reported_by_the_snapshot() {
             node["assessment_id"],
             serde_json::json!(assessment.to_string())
         );
-        assert!(
-            node["title"]
-                .as_str()
-                .is_some_and(|title| title.starts_with("20"))
-        );
     }
+    let dates: Vec<_> = plan.iter().map(|node| &node["target_date"]).collect();
+    assert_eq!(dates, ["2026-12-19", "2027-01-15"], "{plan:?}");
     let maturity = data.architecture["maturity"]
         .as_array()
         .expect("maturity is an array");
@@ -2062,6 +2065,100 @@ async fn maturity_plan_milestones_are_reported_by_the_snapshot() {
         }),
         "the snapshot does not report the dated nine-dimension baseline: {maturity:?}"
     );
+}
+
+/// #3137: a maturity row is reported as evidenced only when the cell of the phase it rests on is.
+///
+/// @verify=ARCHPK.134
+#[tokio::test]
+async fn a_maturity_row_is_evidenced_only_with_its_phase_cell() {
+    let (db, tenant, _programme, project) = programme_fixture().await;
+    seed_architecture_standard(&db, tenant).await;
+    seed_adopted_profile(&db, tenant, serde_json::json!({}), serde_json::json!({})).await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "preliminary"}))
+        .bind(project.project)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare the Preliminary phase");
+    for (stage, rests_on) in [
+        (
+            "rests on Preliminary",
+            serde_json::json!([{ "project_id": project.project, "phase_code": "preliminary" }]),
+        ),
+        (
+            "rests on Preliminary and A",
+            serde_json::json!([
+                { "project_id": project.project, "phase_code": "preliminary" },
+                { "project_id": project.project, "phase_code": "a" },
+            ]),
+        ),
+        (
+            "rests on an unknown project",
+            serde_json::json!([{ "project_id": Uuid::now_v7(), "phase_code": "preliminary" }]),
+        ),
+        ("rests on nothing", serde_json::Value::Null),
+    ] {
+        sqlx::query(
+            "INSERT INTO architecture_maturity
+                (tenant_id, assessment_id, stage, dimension, score, evidence)
+             VALUES ($1, $2, $3, 'it_security', 3, $4)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(Uuid::now_v7())
+        .bind(stage)
+        .bind(serde_json::json!({ "rests_on": rests_on }))
+        .execute(&db.super_pool)
+        .await
+        .expect("insert a maturity row");
+    }
+    let states = |data: &store::snapshot::SnapshotData| -> Vec<(String, String, bool)> {
+        let mut rows: Vec<_> = data.architecture["maturity"]
+            .as_array()
+            .expect("maturity is an array")
+            .iter()
+            .map(|row| {
+                (
+                    row["stage"].as_str().expect("a stage").to_owned(),
+                    row["state"].as_str().expect("a state").to_owned(),
+                    row["refusal_detail"].is_null(),
+                )
+            })
+            .collect();
+        rows.sort();
+        rows
+    };
+
+    let data = snapshot(&db, tenant).await;
+    let cell = phase_cell(project_progress(&data, "MSP"), "preliminary");
+    assert_eq!(cell["state"], "not-evidenced", "{cell}");
+    assert!(
+        states(&data)
+            .iter()
+            .all(|(_, state, silent)| state == "not-evidenced" && !silent),
+        "{:?}",
+        states(&data)
+    );
+
+    for key in [
+        "principles_catalog",
+        "principle_derivation",
+        "principle_realization",
+    ] {
+        insert_standard_artifact(&db, tenant, project.project, "preliminary", key, "approved")
+            .await;
+    }
+    let data = snapshot(&db, tenant).await;
+    let cell = phase_cell(project_progress(&data, "MSP"), "preliminary");
+    assert_eq!(cell["state"], "evidenced", "{cell}");
+    let expected = [
+        ("rests on Preliminary", "evidenced", true),
+        ("rests on Preliminary and A", "not-evidenced", false),
+        ("rests on an unknown project", "not-evidenced", false),
+        ("rests on nothing", "not-evidenced", false),
+    ]
+    .map(|(stage, state, silent)| (stage.to_owned(), state.to_owned(), silent));
+    assert_eq!(states(&data), expected);
 }
 
 /// A rework card's meta keys are projected onto the card row; absent meta is JSON null, never an

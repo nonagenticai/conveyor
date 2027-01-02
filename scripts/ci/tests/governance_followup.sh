@@ -800,7 +800,8 @@ if not advance_phase:
     errors.append("crates/store/src/architecture.rs has no advance_phase_tx")
 else:
     require(
-        "evaluate_phase_gate(" in advance_phase,
+        "satisfied_phase_gate_tx(" in advance_phase
+        and "evaluate_phase_gate(" in block(store, "async fn satisfied_phase_gate_tx("),
         "advance_phase_tx runs the shared phase gate rule",
     )
 shared_phase = block(store, "pub(crate) fn evaluate_phase_gate(")

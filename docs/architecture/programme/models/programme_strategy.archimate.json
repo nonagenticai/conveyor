@@ -4,7 +4,7 @@
   "language_version": "3.2",
   "phase_code": "a",
   "title": "Conveyor programme Motivation & Strategy model core (C-U9)",
-  "description": "Authored programme Motivation + Strategy model core for conveyor #3151 (C-U9). Contains COA-01..COA-07 (course_of_action), VS-01..VS-03 and stages ST-01..ST-14 (value_stream elements with meta.type=\"stage\" and meta.key=\"st-xx\"; ST-14 (Sales) is composed by VS-03 and follows ST-13 by flow and is not realized by an active process (M3 opened 2026-12-27; its design session is pending)), the 24 active capability elements c-01..c-24 (C-11 opened with M3 on 2026-12-27 per DEC-M3-DEFERRAL, C-23 Research per OD-34 and C-24 HR staffing per OD-36, docs/plans/architecture/owner-decisions-2026-12-27.md), the Motivation spine (DR/AS/GO/OUT/SH/RQ plus CON constraints as requirement with meta.type=\"constraint\"; OUT-04/05/07/10 confirmed) and AP-01..AP-33 (principle, key ap-01..ap-33 re-authored in the PF-1 v5 / P0 element shape with meta.pf1_entry_uid and meta.pf1_version=\"v5\" from docs/architecture/principles/catalogue.v5.json). All 7 Motivation kinds and 4 Strategy kinds are legal under conveyor-archimate-3.2-v1 (crates/domain/src/profile/archimate.rs). The document follows the standalone model-artefacts/v1 model shape of the #3100 package draft; no model-artefacts manifest or binding is created (C-U6 owns bindings). Tenant-attributable through the tenant-scoped model schema (model.tenant_id, FORCE RLS and tenant_isolation policies in migrations/0009_s08_models.sql; every query binds tenant_id in crates/store/src/model.rs). The programme anchor is carried in this document meta (meta.programme_anchor=\"meta\", meta.programme_id, meta.tenant_id); the model table now carries programme_id and portfolio_id anchor columns (migrations/0281_strategy_architecture_join.sql, C-U4 #3159; crates/store/src/model.rs binds programme_id), and anchoring the live model row and publishing it are live-pending (no models.publish has run). No campaign or benefit trace_link bindings are written by this unit (C-U6 owns them). The Business layer is carried in the split model docs/architecture/conveyor-strategy/models/business_hld.archimate.json (meta.business_layer), not duplicated here under the 256 KiB revision.content cap. Live models.validate, models.publish and models.traceability results are live-pending: this commit authors the model document only. Sources: docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json, docs/architecture/principles/catalogue.v5.json, docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3a/§3b, docs/plans/architecture/capability-model.md §2, docs/conveyor-strategy-architecture-2026-12-19/05-model/OUT-CATALOGUE.md.",
+  "description": "Authored programme Motivation + Strategy model core for conveyor #3151 (C-U9). Contains COA-01..COA-07 (course_of_action), VS-01..VS-03 and stages ST-01..ST-14 (value_stream elements with meta.type=\"stage\" and meta.key=\"st-xx\"; ST-14 (Sales) is composed by VS-03 and follows ST-13 by flow and is not realized by an active process (M3 opened 2026-12-27; its design session is pending)), the 24 active capability elements c-01..c-24 (C-11 opened with M3 on 2026-12-27 per DEC-M3-DEFERRAL, C-23 Research per OD-34 and C-24 HR staffing per OD-36, docs/plans/architecture/owner-decisions-2026-12-27.md), the Motivation spine (DR/AS/GO/OUT/SH/RQ plus CON constraints as requirement with meta.type=\"constraint\"; OUT-04/05/07/10 confirmed; O1, O2, O4, O6, O7, O9, O10 and O12 are the outcomes the live benefits B5, B6, B2, B4, B7, B9, B10 and B12 state, and have no OUT id) and AP-01..AP-33 (principle, key ap-01..ap-33 re-authored in the PF-1 v5 / P0 element shape with meta.pf1_entry_uid and meta.pf1_version=\"v5\" from docs/architecture/principles/catalogue.v5.json). All 7 Motivation kinds and 4 Strategy kinds are legal under conveyor-archimate-3.2-v1 (crates/domain/src/profile/archimate.rs). The document follows the standalone model-artefacts/v1 model shape of the #3100 package draft; no model-artefacts manifest or binding is created (C-U6 owns bindings). Tenant-attributable through the tenant-scoped model schema (model.tenant_id, FORCE RLS and tenant_isolation policies in migrations/0009_s08_models.sql; every query binds tenant_id in crates/store/src/model.rs). The programme anchor is carried in this document meta (meta.programme_anchor=\"meta\", meta.programme_id, meta.tenant_id); the model table now carries programme_id and portfolio_id anchor columns (migrations/0281_strategy_architecture_join.sql, C-U4 #3159; crates/store/src/model.rs binds programme_id), and the live model row carries programme_id and was first published on 2026-12-25. No campaign or benefit trace_link bindings are written by this unit (C-U6 owns them). The Business layer is carried in the split model docs/architecture/conveyor-strategy/models/business_hld.archimate.json (meta.business_layer), split off when the revision.content cap was 256 KiB (512 KiB since 2026-12-25). The published revision and its content_hash are recorded in docs/architecture/programme/manifest.json. Sources: docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json, docs/architecture/principles/catalogue.v5.json, docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3a/§3b, docs/plans/architecture/capability-model.md §2, docs/conveyor-strategy-architecture-2026-12-19/05-model/OUT-CATALOGUE.md.",
   "meta": {
     "programme_anchor": "meta",
     "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
@@ -13,8 +13,8 @@
     "tenant_slug": "nonagentic",
     "tranche_id": "01a29281-cf55-7e8a-82bb-903f1b6a28e5",
     "tranche_number": 17,
-    "db_anchor": "live-pending: models.publish (no live work)",
-    "db_anchor_note": "migrations/0281_strategy_architecture_join.sql (C-U4 #3159) adds model.programme_id and portfolio_id (crates/store/src/model.rs binds programme_id); the committed document carries the anchor in meta until the live model row is anchored and published (no live work)",
+    "db_anchor": "model.programme_id",
+    "db_anchor_note": "migrations/0281_strategy_architecture_join.sql (C-U4 #3159) adds model.programme_id; the live model row 01a2ab51-cb22-77fb-acf9-c52f017375ac carries it (read 2027-01-02)",
     "business_layer": {
       "model": "docs/architecture/conveyor-strategy/models/business_hld.archimate.json",
       "split_reason": "256 KiB revision.content cap",
@@ -2438,6 +2438,110 @@
         "operational_outcome": "O11 Configuration changes are measured and adopted on evidence",
         "label_source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2 (OUT-10 / O11); 00-decisions/02-capability-catalogue-decision.md §3b"
       }
+    },
+    {
+      "key": "o-01",
+      "kind": "outcome",
+      "name": "O1 One model, one store (B5)",
+      "documentation": "A concept has one table and one action registry; no concept has two stores.",
+      "meta": {
+        "key": "o-01",
+        "id": "O1",
+        "catalogue_status": "STATED by the live benefit row; no OUT id is assigned by any source",
+        "source": "live benefit_profile B5 (01a1e9df-1e42-7199-87e1-23c577c62f8e) observable_outcome at version 9, read 2027-01-02; label: its benefit_link and seed/programme-definition.json links",
+        "operational_outcome": "O1 One model, one store"
+      }
+    },
+    {
+      "key": "o-02",
+      "kind": "outcome",
+      "name": "O2 Plan and measured coverage agree (B6)",
+      "documentation": "The programme plan's tranches, projects and expected outputs agree with the measured coverage and the published checklist.",
+      "meta": {
+        "key": "o-02",
+        "id": "O2",
+        "catalogue_status": "STATED by the live benefit row; no OUT id is assigned by any source",
+        "source": "live benefit_profile B6 (01a1e9df-27b8-7827-ae4e-6d48ca5904e8) observable_outcome at version 8, read 2027-01-02; label: its benefit_link and seed/programme-definition.json links",
+        "operational_outcome": "O2 Jobs, not code paths"
+      }
+    },
+    {
+      "key": "o-04",
+      "kind": "outcome",
+      "name": "O4 Every tool is governed (B2)",
+      "documentation": "Every cluster service a job may call is a versioned, bound, audited toolkit with a ledger.",
+      "meta": {
+        "key": "o-04",
+        "id": "O4",
+        "catalogue_status": "STATED by the live benefit row; no OUT id is assigned by any source",
+        "source": "live benefit_profile B2 (01a1e9df-0308-7fdc-8492-32db1e582a2d) observable_outcome at version 8, read 2027-01-02; label: its benefit_link and seed/programme-definition.json links",
+        "operational_outcome": "O4 Every tool is governed"
+      }
+    },
+    {
+      "key": "o-06",
+      "kind": "outcome",
+      "name": "O6 The public can see and challenge the design (B4)",
+      "documentation": "An outside reader can read every published output, and an outside issue or PR changes the design.",
+      "meta": {
+        "key": "o-06",
+        "id": "O6",
+        "catalogue_status": "STATED by the live benefit row; no OUT id is assigned by any source",
+        "source": "live benefit_profile B4 (01a1e9df-1592-79a5-839e-037d8fe4251b) observable_outcome at version 8, read 2027-01-02; label: its benefit_link and seed/programme-definition.json links",
+        "operational_outcome": "O6 The public can see and challenge the design"
+      }
+    },
+    {
+      "key": "o-07",
+      "kind": "outcome",
+      "name": "O7 Meetings decide with the affected departments (B7)",
+      "documentation": "every tranche-4 cross-department decision carries a meeting record with a position per required department; quorum-miss and commitment slippage are reported at the review",
+      "meta": {
+        "key": "o-07",
+        "id": "O7",
+        "catalogue_status": "STATED by the live benefit row; no OUT id is assigned by any source",
+        "source": "live benefit_profile B7 (01a20c80-c0c3-7788-9cc2-bb18a102a2f7) observable_outcome at version 8, read 2027-01-02; label: its benefit_link and seed/programme-definition.json links",
+        "operational_outcome": "O7 Meetings decide with the affected departments"
+      }
+    },
+    {
+      "key": "o-09",
+      "kind": "outcome",
+      "name": "O9 Website content goes through one governed path (B9)",
+      "documentation": "the site inventory names every product application and its domain; a content change is versioned and gated and a republish needs no harness change",
+      "meta": {
+        "key": "o-09",
+        "id": "O9",
+        "catalogue_status": "STATED by the live benefit row; no OUT id is assigned by any source",
+        "source": "live benefit_profile B9 (01a27f47-4863-7268-b892-d3468bebd96b) observable_outcome at version 5, read 2027-01-02; label: its benefit_link and seed/programme-definition.json links",
+        "operational_outcome": "O9 Website content is authored, reviewed and published through one governed path"
+      }
+    },
+    {
+      "key": "o-10",
+      "kind": "outcome",
+      "name": "O10 Content production is registered, metered and budgeted (B10)",
+      "documentation": "text, still and audio production each resolve to a registered, metered action, and a campaign's assets land as conveyor documents with cost recorded against the programme budget",
+      "meta": {
+        "key": "o-10",
+        "id": "O10",
+        "catalogue_status": "STATED by the live benefit row; no OUT id is assigned by any source",
+        "source": "live benefit_profile B10 (01a27f47-4899-7328-aeee-80f416ff1699) observable_outcome at version 5, read 2027-01-02; label: its benefit_link and seed/programme-definition.json links",
+        "operational_outcome": "O10 Content production is registered, metered and budgeted"
+      }
+    },
+    {
+      "key": "o-12",
+      "kind": "outcome",
+      "name": "O12 The agent platform integrates through one governed boundary (B12)",
+      "documentation": "a live wiring check names each bound role and refuses an unserved model or zero authority rows, reconciled against the surfaces SPEC_V2 section 0.3 declares",
+      "meta": {
+        "key": "o-12",
+        "id": "O12",
+        "catalogue_status": "STATED by the live benefit row; no OUT id is assigned by any source",
+        "source": "live benefit_profile B12 (01a27f47-48ff-7731-8531-75c4fb1eac5c) observable_outcome at version 5, read 2027-01-02; label: its benefit_link and seed/programme-definition.json links",
+        "operational_outcome": "O12 The agent platform integrates through one governed boundary"
+      }
     }
   ],
   "relationships": [
@@ -4537,6 +4641,87 @@
       "meta": {
         "source": "docs/plans/architecture/capability-model.md §2 (C-24 HR staffing); docs/plans/architecture/a2-trace-matrix.json capabilities.C-24 (objective GO-09); stage ST-03 in VS-01"
       }
+    },
+    {
+      "key": "rel-234",
+      "kind": "realization",
+      "source": "o-01",
+      "target": "go-02",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4 (GO-02 names B5)"
+      }
+    },
+    {
+      "key": "rel-235",
+      "kind": "realization",
+      "source": "o-02",
+      "target": "go-02",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4 (GO-02 names B6)"
+      }
+    },
+    {
+      "key": "rel-236",
+      "kind": "realization",
+      "source": "o-02",
+      "target": "go-12",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4 (GO-12 names B6)"
+      }
+    },
+    {
+      "key": "rel-237",
+      "kind": "realization",
+      "source": "o-04",
+      "target": "go-07",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4 (GO-07 names B2)"
+      }
+    },
+    {
+      "key": "rel-238",
+      "kind": "realization",
+      "source": "o-06",
+      "target": "go-10",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4 (GO-10 names B4)"
+      }
+    },
+    {
+      "key": "rel-239",
+      "kind": "realization",
+      "source": "o-07",
+      "target": "go-01",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3b (C-05 Decision forums: GO-01, measured by B7); seed/programme-definition.json links (B7 has the strategic objective of B1)"
+      }
+    },
+    {
+      "key": "rel-240",
+      "kind": "realization",
+      "source": "o-09",
+      "target": "go-08",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3b (C-15 Web presence: GO-08, measured by B9)"
+      }
+    },
+    {
+      "key": "rel-241",
+      "kind": "realization",
+      "source": "o-10",
+      "target": "go-08",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3b (C-12 Content production: GO-08, measured by B10)"
+      }
+    },
+    {
+      "key": "rel-242",
+      "kind": "realization",
+      "source": "o-12",
+      "target": "go-11",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4 (GO-11 names B12)"
+      }
     }
   ],
   "views": [
@@ -5519,6 +5704,86 @@
             "h": 80
           },
           "position": 96
+        },
+        {
+          "element": "o-01",
+          "bounds": {
+            "x": 600,
+            "y": 3080,
+            "w": 220,
+            "h": 80
+          },
+          "position": 97
+        },
+        {
+          "element": "o-02",
+          "bounds": {
+            "x": 880,
+            "y": 3080,
+            "w": 220,
+            "h": 80
+          },
+          "position": 98
+        },
+        {
+          "element": "o-04",
+          "bounds": {
+            "x": 1160,
+            "y": 3080,
+            "w": 220,
+            "h": 80
+          },
+          "position": 99
+        },
+        {
+          "element": "o-06",
+          "bounds": {
+            "x": 40,
+            "y": 3240,
+            "w": 220,
+            "h": 80
+          },
+          "position": 100
+        },
+        {
+          "element": "o-07",
+          "bounds": {
+            "x": 320,
+            "y": 3240,
+            "w": 220,
+            "h": 80
+          },
+          "position": 101
+        },
+        {
+          "element": "o-09",
+          "bounds": {
+            "x": 600,
+            "y": 3240,
+            "w": 220,
+            "h": 80
+          },
+          "position": 102
+        },
+        {
+          "element": "o-10",
+          "bounds": {
+            "x": 880,
+            "y": 3240,
+            "w": 220,
+            "h": 80
+          },
+          "position": 103
+        },
+        {
+          "element": "o-12",
+          "bounds": {
+            "x": 1160,
+            "y": 3240,
+            "w": 220,
+            "h": 80
+          },
+          "position": 104
         }
       ],
       "connections": [
@@ -5590,7 +5855,16 @@
         "rel-227",
         "rel-228",
         "rel-229",
-        "rel-230"
+        "rel-230",
+        "rel-234",
+        "rel-235",
+        "rel-236",
+        "rel-237",
+        "rel-238",
+        "rel-239",
+        "rel-240",
+        "rel-241",
+        "rel-242"
       ]
     },
     {

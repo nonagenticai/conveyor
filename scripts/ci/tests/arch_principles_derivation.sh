@@ -602,11 +602,16 @@ elif TAG == "PU3.3":
         wrapper_body = body(store, "async fn validate_preliminary_principles_tx(")
         if not wrapper_body or "preliminary_principles_check(" not in wrapper_body:
             errs.append(f"{STORE}: validate wrapper does not call the shared check")
+        # advance_phase_tx reads the gate through satisfied_phase_gate_tx, which a maturity claim
+        # reads too (#3137); the two bodies are judged in the order they run.
         advance_body = body(store, "pub async fn advance_phase_tx(")
+        if "satisfied_phase_gate_tx(" in advance_body:
+            before, after = advance_body.split("satisfied_phase_gate_tx(", 1)
+            advance_body = before + body(store, "async fn satisfied_phase_gate_tx(") + after
         call = "validate_preliminary_principles_tx("
         if call not in advance_body:
             errs.append(f"{STORE}: advance_phase_tx does not call validate_preliminary_principles_tx")
-        elif 'if requested == "preliminary"' not in advance_body:
+        elif 'if phase == "preliminary"' not in advance_body:
             errs.append(f"{STORE}: advance_phase_tx does not scope the check to Preliminary")
         elif "evaluate_phase_gate(" in advance_body and advance_body.index(call) > advance_body.index("evaluate_phase_gate("):
             errs.append(f"{STORE}: the Preliminary catalogue check runs after evaluate_phase_gate")
