@@ -927,11 +927,6 @@ impl ActionError {
 
     /// `500` without a database message in the body.
     pub fn internal() -> Self {
-        #[cfg(debug_assertions)]
-        eprintln!(
-            "DEBUG internal(): {}",
-            std::backtrace::Backtrace::force_capture()
-        );
         Self::new(
             500,
             "internal_error",
