@@ -11,6 +11,8 @@
 # @verify=walk-live.proof   a merge is done only when a complete green live run ran on a version with it
 # @verify=walk-live.overdue a deployed version without a verdict in time turns the issue red
 # @verify=walk-live.wiring  PR checks cannot be touched; permissions and replacement as designed
+# @verify=WALKPIN-NORM.1   a reflow that moves a space across a line continuation normalises the same
+# @verify=WALKPIN-NORM.2   a trailing space after a trailing backslash is not a continuation
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -33,7 +35,8 @@ import walk_live as w
 
 for name in ("GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY"):
     os.environ.pop(name, None)
-SCENARIOS = {"WALKLIVE-MOVED.1", "WALKLIVE-MOVED.2", "WALKLIVE-MOVED.3"}
+SCENARIOS = {"WALKLIVE-MOVED.1", "WALKLIVE-MOVED.2", "WALKLIVE-MOVED.3",
+             "WALKPIN-NORM.1", "WALKPIN-NORM.2"}
 SELECTED = set(sys.argv[1:])
 if SELECTED - SCENARIOS:
     print(f"walk_live: unknown scenario(s): {sorted(SELECTED - SCENARIOS)}", file=sys.stderr)
@@ -583,20 +586,76 @@ def workflow_document(text):
     return doc
 
 
+def canonical_shell_line(line):
+    """One logical shell line with unquoted whitespace runs collapsed to a single space.
+
+    Quoted text and backslash-escaped characters are kept verbatim, so an escaped space stays
+    significant while a line break reflowed with ordinary indentation compares equal.
+    """
+    out, quote, space = [], None, False
+    index, size = 0, len(line)
+    while index < size:
+        char = line[index]
+        if quote:
+            out.append(char)
+            if quote == '"' and char == "\\" and index + 1 < size:
+                out.append(line[index + 1])
+                index += 2
+                continue
+            if char == quote:
+                quote = None
+        elif char in "'\"":
+            if space and out:
+                out.append(" ")
+            space = False
+            quote = char
+            out.append(char)
+        elif char == "\\" and index + 1 < size:
+            if space and out:
+                out.append(" ")
+            space = False
+            out.append(char)
+            out.append(line[index + 1])
+            index += 2
+            continue
+        elif char == "#" and (space or not out):
+            if space and out:
+                out.append(" ")
+            out.append(line[index:].rstrip())
+            break
+        elif char in " \t":
+            space = True
+        else:
+            if space and out:
+                out.append(" ")
+            space = False
+            out.append(char)
+        index += 1
+    return "".join(out)
+
+
 def normalise_script(script):
-    r"""Logical shell lines: trailing space stripped, blank lines dropped, odd trailing `\` joins."""
+    r"""Logical shell lines: a line continues only when it ends in an odd run of backslashes with
+    no whitespace after it; backslash-newline is removed and the next line is appended verbatim
+    (its leading whitespace kept), then unquoted whitespace runs collapse to one space. A
+    backslash followed by whitespace does not continue the line, as in the shell."""
     logical, pending, continued = [], "", False
     for raw in script.splitlines():
-        line = raw.strip()
-        if not line:
+        if not raw.strip() and not continued:
             continue
-        pending = pending + line if continued else line
-        if (len(pending) - len(pending.rstrip("\\"))) % 2 == 1:
+        pending = pending + raw if continued else raw
+        match = re.search(r"(\\+)$", raw)
+        if match and len(match.group(1)) % 2 == 1:
             pending, continued = pending[:-1], True
-        else:
-            logical.append(pending)
-            pending, continued = "", False
-    return logical + ([pending] if pending else [])
+            continue
+        line = canonical_shell_line(pending)
+        pending, continued = "", False
+        if line:
+            logical.append(line)
+    line = canonical_shell_line(pending)
+    if line:
+        logical.append(line)
+    return logical
 
 
 def normalise_workflow(value):
@@ -750,7 +809,11 @@ def trail_runs(doc):
     def trail(obj):
         if isinstance(obj, dict):
             if isinstance(obj.get("run"), str):
-                obj["run"] = "\n".join(l + "   " if l.strip() else l for l in obj["run"].split("\n"))
+                # Trailing spaces are harmless on a complete line; after a trailing backslash they
+                # stop the continuation, so the fixture only trails non-continued lines.
+                obj["run"] = "\n".join(
+                    l + "   " if l.strip() and not re.search(r"(?:^|[^\\])(?:\\\\)*\\$", l) else l
+                    for l in obj["run"].split("\n"))
             for v in obj.values():
                 trail(v)
         elif isinstance(obj, list):
@@ -1056,6 +1119,42 @@ if wants("WALKLIVE-MOVED.3"):
        "WALKLIVE-MOVED.3")
 
 w.git = real_git_moved
+
+# @verify=WALKPIN-NORM.1
+if wants("WALKPIN-NORM.1"):
+    pinned = "echo foo \\\n  bar\n"
+    reflowed = "echo foo\\\n bar\n"
+    ok(normalise_script(pinned) == normalise_script(reflowed) == ["echo foo bar"],
+       "WALKPIN-NORM.1 a reflow that moves the space before a backslash to the next line normalises the same",
+       "WALKPIN-NORM.1")
+    ok(normalise_script("echo foo\\\nbar\n") == ["echo foobar"]
+       and ["echo foobar"] != normalise_script("echo foo bar\n"),
+       "WALKPIN-NORM.1 joining with no separating space keeps the shell's single word",
+       "WALKPIN-NORM.1")
+    reflowed_run = EXPECTED_MOVED_SCRIPT[1].replace(" --evidence", "\\\n  --evidence", 1)
+    reflowed_workflow = wj(on_moved(replace_run([EXPECTED_MOVED_SCRIPT[0], reflowed_run])))
+    ok(reflowed_workflow != live and workflow_problem(reflowed_workflow) is None,
+       "WALKPIN-NORM.1 the workflow pin accepts the moved script reflowed with the space on the next line",
+       "WALKPIN-NORM.1")
+
+# @verify=WALKPIN-NORM.2
+if wants("WALKPIN-NORM.2"):
+    pinned_space = "echo foo \\ \nbar\n"
+    continued_line = "echo foo \\\nbar\n"
+    ok(normalise_script(pinned_space) == ["echo foo \\ ", "bar"],
+       "WALKPIN-NORM.2 a line ending in backslash-space is complete, as the shell reads it",
+       "WALKPIN-NORM.2")
+    ok(normalise_script(pinned_space) != normalise_script(continued_line),
+       "WALKPIN-NORM.2 a script that continues that line is refused",
+       "WALKPIN-NORM.2")
+    space_workflow = wj(on_moved(replace_run([
+        EXPECTED_MOVED_SCRIPT[0],
+        EXPECTED_MOVED_SCRIPT[1].replace(" --evidence", " \\ \n--evidence", 1)])))
+    problem = workflow_problem(space_workflow) if space_workflow != live else None
+    ok(space_workflow != live and problem is not None
+       and "EXPECTED_WORKFLOW in scripts/ci/tests/walk_live.sh" in problem,
+       "WALKPIN-NORM.2 a workflow whose pinned script ends a line in backslash-space is refused",
+       "WALKPIN-NORM.2")
 
 print(f"walk_live: {len(failures)} failing")
 sys.exit(1 if failures else 0)
