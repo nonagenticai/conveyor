@@ -170,7 +170,12 @@ WP_ANCHOR_ISSUES = json.dumps(
         },
     }
 )
-WP_ANCHOR_BODY = body_closing(4000)
+WP_FULL_ID = "b9e20b7d-9223-5649-b4a8-8c8900d7ae4c"
+WP_ANCHOR_BODY = body_closing(4000) + f"\n## Programme\n\n| Work package | wp:{WP_FULL_ID} |\n"
+WP_SMOKE_BODY = (
+    COMPLETE_BODY
+    + "\n## Programme\n\n| Work package | wp:11111111-0000-0000-0000-000000000000 |\n"
+)
 WP_ANCHOR_TASK_BODY = WP_ANCHOR_BODY + "Closes #4001\n"
 WP_TASK_BODY = body_closing(4001)
 lane_guard = load("block_over_cap_lane", "block-over-cap-lane.py")
@@ -329,28 +334,28 @@ def main() -> int:
     add(
         "pr-wp-project-deny",
         pr_guard,
-        f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
+        f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{WP_SMOKE_BODY}'",
         SHARED_ROOT,
         False,
     )
     add(
         "pr-wp-main-deny",
         pr_guard,
-        f"gh pr create --head wp/T1-11111111-smoke --base main --body '{COMPLETE_BODY}'",
+        f"gh pr create --head wp/T1-11111111-smoke --base main --body '{WP_SMOKE_BODY}'",
         SHARED_ROOT,
         False,
     )
     add(
         "pr-wp-default-main-deny",
         pr_guard,
-        f"gh pr create --head wp/T1-11111111-smoke --body '{COMPLETE_BODY}'",
+        f"gh pr create --head wp/T1-11111111-smoke --body '{WP_SMOKE_BODY}'",
         SHARED_ROOT,
         False,
     )
     add(
         "pr-wp-other-project-deny",
         pr_guard,
-        f"gh pr create --head wp/T1-11111111-smoke --base project/T2 --body '{COMPLETE_BODY}'",
+        f"gh pr create --head wp/T1-11111111-smoke --base project/T2 --body '{WP_SMOKE_BODY}'",
         SHARED_ROOT,
         False,
     )
@@ -502,6 +507,19 @@ def main() -> int:
         False,
         {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
     )
+    for name, tail in (
+        ("pr-wp-full-id-missing-deny", ""),
+        ("pr-wp-full-id-mentioned-deny", f"This builds on wp:{WP_FULL_ID}."),
+    ):
+        add(
+            name,
+            pr_guard,
+            "gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --base project/ARCH-BIZ "
+            f"--body '{body_closing(4000)}{tail}'",
+            SHARED_ROOT,
+            False,
+            {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+        )
     add(
         "pr-wp-task-only-deny",
         pr_guard,
@@ -580,7 +598,7 @@ def main() -> int:
     add(
         "pr-wp-after-project-pr-deny",
         pr_guard,
-        f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
+        f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{WP_SMOKE_BODY}'",
         SHARED_ROOT,
         False,
         {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 79, "head_ref": "project/T1"}])},
@@ -588,7 +606,7 @@ def main() -> int:
     add(
         "pr-wp-second-in-project-deny",
         pr_guard,
-        f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
+        f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{WP_SMOKE_BODY}'",
         SHARED_ROOT,
         False,
         {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 80, "head_ref": "wp/T1-22222222-other"}])},
@@ -604,7 +622,7 @@ def main() -> int:
     add(
         "pr-wp-other-project-open-deny",
         pr_guard,
-        f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
+        f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{WP_SMOKE_BODY}'",
         SHARED_ROOT,
         False,
         {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 82, "head_ref": "project/T0"}])},
@@ -2541,6 +2559,34 @@ def main() -> int:
     if dor_unexpected_calls:
         failures += 1
         print(f"FAIL {'wp-matrix-no-real-claim':34} calls={len(dor_unexpected_calls)}")
+    # A `WP_ID=<uuid>` prefix reaches the claim instrument; without one nothing is passed.
+    for name, prefix, record, expect_arg in (
+        ("wp-full-id-passed-allow", f"WP_ID={WP_FULL_ID} ", wp_ready, True),
+        ("wp-full-id-refused-deny", f"WP_ID={WP_FULL_ID} ", wp_not_ready, True),
+        ("wp-full-id-absent-deny", "", wp_not_ready, False),
+    ):
+        wp_calls = []
+        answer = _FakeCP(0 if record["ready"] else 1)
+        answer.stdout = json.dumps(record)
+        os.environ.pop("WP_CLAIM_JSON", None)
+        unready_guard.subprocess = _FakeSubprocess(
+            lambda *a, **k: (wp_calls.append(a[0]), answer)[1]
+        )
+        try:
+            ok, _ = unready_guard.decide(
+                f"{prefix}git switch -c wp/ARCH-BIZ-b9e20b7d-example", ROOT
+            )
+        finally:
+            unready_guard.subprocess = saved_wp_subprocess
+        passed = (
+            ok == record["ready"]
+            and len(wp_calls) == 1
+            and (f"--wp={WP_FULL_ID}" in wp_calls[0]) == expect_arg
+        )
+        wp_total += 1
+        print(f"{'PASS' if passed else 'FAIL':4} {name:34} allow={ok}")
+        if not passed:
+            failures += 1
     # An unreadable work-package verdict (no pin; the instrument exits 2) fails open visibly.
     wp_unreadable_calls = []
     os.environ.pop("WP_CLAIM_JSON", None)

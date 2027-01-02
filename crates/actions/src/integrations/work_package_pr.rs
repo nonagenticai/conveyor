@@ -13,7 +13,9 @@
 //!   label, says which package the PR delivers. It refuses a wrong base (`wrong_base`), a mis-shaped branch
 //!   (`branch_identity_mismatch`), an incomplete body (`body_contract_incomplete`), a missing
 //!   anchor closure (`anchor_not_closed`), a second PR naming the same work package
-//!   (`duplicate_work_package_pr`), an unknown or non-`work_package` node, and — when exactly one
+//!   (`duplicate_work_package_pr`), a body that does not name the work package by its full id
+//!   (`work_package_id_missing`), an open PR on such a branch that names no work package at all
+//!   (`open_pr_id_missing`), an unknown or non-`work_package` node, and — when exactly one
 //!   tranche is `authorised`/`in_review` — a work package outside that tranche or its approved
 //!   scope baseline (`sequencing_tranche`, `sequencing_baseline_missing`, `sequencing_baseline_absent`),
 //!   or one with a `needs` prerequisite that does not exist (`sequencing_prerequisite_missing`) or
@@ -34,6 +36,7 @@
 //! caller is scope-gated (`integrations:write`) by the engine before any handler runs.
 
 use chrono::{DateTime, Utc};
+use conveyor_domain::work_package_identity::{named_work_packages, read_work_packages};
 use conveyor_domain::{Project, TenantId};
 use conveyor_store as store;
 use conveyor_store::spine::WbsRecord;
@@ -44,6 +47,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::content::common::{conflict, human_approvers_tx, invalid, unprocessable};
+use crate::control::store_error;
 use crate::development::{RequiredChecks, required_checks_tx, required_checks_verdict};
 use crate::integrations::github::{
     GitHub, GitHubError, MergeQueueEntry, PullLabel, PullSummary, RepoRef,
@@ -166,6 +170,7 @@ async fn work_package_pr_open(
     }
     body_gaps(body, id, input.anchor_issue, &input.task_issues)
         .map_err(|(code, detail)| unprocessable("body", code, format!("{action}: {detail}")))?;
+    require_full_id("body", body, wp.node.id, action)?;
     if let Some((code, detail)) = sequencing_gaps(&mut *tx, ctx.tenant, &wp, action)
         .await?
         .into_iter()
@@ -205,18 +210,13 @@ async fn work_package_pr_open(
                 ),
             ));
         }
-        // Packages that share their first 8 characters can ask for the same older branch name.
-        let named = names_work_package(pull.body.as_deref(), &pull.labels, id);
-        if !branch_identity(branch, &wp.project_key, id, named) {
-            return Err(unprocessable(
-                "branch",
-                "branch_identity_mismatch",
-                format!(
-                    "{action}: open PR #{} on {branch} does not name wp:{id}",
-                    pull.number
-                ),
-            ));
-        }
+        // Another work package's branch may carry the same first characters and the same slug.
+        require_full_id(
+            "branch",
+            pull.body.as_deref().unwrap_or_default(),
+            wp.node.id,
+            action,
+        )?;
         return Ok(WorkPackagePrOpenOut {
             work_package_id: wp.node.id.to_string(),
             project_key: wp.project_key.clone(),
@@ -232,18 +232,43 @@ async fn work_package_pr_open(
         .pulls_all(&repo)
         .await
         .map_err(|error| crate::blog::github_failure(action, error))?;
-    if let Some(other) = all.iter().find(|row| {
-        row.state == "open"
-            && row.head_ref != branch
-            && names_work_package(row.body.as_deref(), &row.labels, id)
-    }) {
-        return Err(conflict(
-            "duplicate_work_package_pr",
-            format!(
-                "{action}: PR #{} ({}) already delivers work package {id}",
-                other.number, other.head_ref
-            ),
-        ));
+    let wp_id = wp.node.id.to_string();
+    for other in all
+        .iter()
+        .filter(|row| row.state == "open" && row.head_ref != branch)
+    {
+        let body = read_work_packages(other.body.as_deref().unwrap_or_default());
+        if body.named.contains(&wp.node.id) {
+            return Err(conflict(
+                "duplicate_work_package_pr",
+                format!(
+                    "{action}: PR #{} ({}) already delivers work package {wp_id}",
+                    other.number, other.head_ref
+                ),
+            ));
+        }
+        // The branch carries only a short hint of the id, which other work packages may share.
+        // A PR that names no work package is refused, not guessed; so is one that lists this
+        // work package where it does not count.
+        if body.unclear.contains(&wp.node.id)
+            || (branch_identity(&other.head_ref, &wp.project_key, id, true)
+                && !store::work_package_lineage::any_work_package_tx(
+                    &mut *tx,
+                    ctx.tenant,
+                    &body.named,
+                )
+                .await
+                .map_err(|error| store_error(error, action))?)
+        {
+            return Err(conflict(
+                "open_pr_id_missing",
+                format!(
+                    "{action}: PR #{} ({}) names no work package by its full id in its body, or \
+                     lists {wp_id} where it does not count, so it may already deliver it",
+                    other.number, other.head_ref
+                ),
+            ));
+        }
     }
     let pull = github
         .open_pull(&repo, title, body, branch, base)
@@ -389,6 +414,12 @@ async fn work_package_pr_merge(
             ),
         ));
     }
+    require_full_id(
+        "pr_number",
+        pull.body.as_deref().unwrap_or_default(),
+        wp.node.id,
+        action,
+    )?;
     if pull.head.sha != expected_head {
         return Err(conflict(
             "branch_head_mismatch",
@@ -608,7 +639,7 @@ fn branch_identity(branch: &str, project_key: &str, id: Uuid, named: bool) -> bo
 /// The refusal for a PR body that lacks a delivery heading or a closing anchor/task reference.
 fn body_gaps(
     body: &str,
-    id: Uuid,
+    _id: Uuid,
     anchor_issue: u64,
     task_issues: &[u64],
 ) -> Result<(), (&'static str, String)> {
@@ -635,12 +666,6 @@ fn body_gaps(
             ));
         }
     }
-    if !names_work_package(Some(body), &[], id) {
-        return Err((
-            "body_contract_incomplete",
-            format!("the PR body does not name its work package `wp:{id}`"),
-        ));
-    }
     Ok(())
 }
 
@@ -652,13 +677,25 @@ fn closes_issue(lower_body: &str, number: u64) -> bool {
     })
 }
 
-/// Whether a PR names this work package: the full `wp:<uuid>` in its body or as its label.
-fn names_work_package(body: Option<&str>, labels: &[PullLabel], id: Uuid) -> bool {
-    let full = format!("wp:{id}");
-    body.is_some_and(|text| text.to_ascii_lowercase().contains(&full))
-        || labels
-            .iter()
-            .any(|label| label.name.eq_ignore_ascii_case(&full))
+/// Whether a PR names this work package by its full id in its body.
+fn names_work_package(body: Option<&str>, _labels: &[PullLabel], id: Uuid) -> bool {
+    named_work_packages(body.unwrap_or_default()).contains(&id)
+}
+
+/// The refusal for a PR body that does not name its work package by the full id.
+fn require_full_id(field: &str, body: &str, wp_id: Uuid, action: &str) -> Result<(), ActionError> {
+    if named_work_packages(body).contains(&wp_id) {
+        return Ok(());
+    }
+    Err(unprocessable(
+        field,
+        "work_package_id_missing",
+        format!(
+            "{action}: the PR body does not name `wp:{wp_id}`: alone in the `Work package` row \
+             directly under `## Programme`, or in a `## Work packages` section that holds nothing \
+             but tables"
+        ),
+    ))
 }
 
 /// Whether a listed open PR is the same-repository PR on `branch`.

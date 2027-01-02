@@ -3246,7 +3246,8 @@ fn retain_ids(value: &mut Value, key: &str, ids: &HashSet<String>) {
 /// uses — `conveyor_domain::work_package_spec::validate` and this crate's `verified_dod_tx`
 /// over the approved `card_done` evidence — never a second parser. A stored spec the domain
 /// validator refuses is omitted, not republished raw: the write path already refuses it, so an
-/// invalid row is a defect to fix rather than a payload to guess at.
+/// invalid row is a defect to fix rather than a payload to guess at. Its card carries
+/// `spec_unreadable`, so a reader does not take it for a card without a spec.
 async fn attach_work_package_specs(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -3271,6 +3272,7 @@ async fn attach_work_package_specs(
         return Ok(());
     }
     let mut by_card: HashMap<uuid::Uuid, Value> = HashMap::new();
+    let mut unreadable: HashSet<uuid::Uuid> = HashSet::new();
     for spec in specs {
         let Some(card_id) = spec
             .get("card_id")
@@ -3294,6 +3296,10 @@ async fn attach_work_package_specs(
                     %error,
                     "the public snapshot omits a stored work-package spec the validator refuses"
                 );
+                // A blank feature carries no scenarios; only one with text is unreadable.
+                if !input.feature.trim().is_empty() {
+                    unreadable.insert(card_id);
+                }
                 continue;
             }
         };
@@ -3351,6 +3357,8 @@ async fn attach_work_package_specs(
         };
         if let Some(spec) = by_card.remove(&card_id) {
             card["spec"] = spec;
+        } else if unreadable.contains(&card_id) {
+            card["spec_unreadable"] = Value::Bool(true);
         }
     }
     Ok(())

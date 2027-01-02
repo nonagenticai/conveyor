@@ -667,10 +667,12 @@ and therefore `checks`, failing the whole PR (measured on conveyor#2022).
 **Work-package claim (ADR 0043).** The
 claim is made on the work-package anchor issue (`work-package` + `wp:<uuid>`): check
 `git ls-remote --heads origin "wp/*-<wp8>-*"` and `gh pr list --state all --search "wp:<uuid>"`
-as well as the anchor's four checks; any hit is the same work package — resume it. Create the
+as well as the anchor's four checks. A PR that names the full `wp:<uuid>` is the same work package
+— resume it. A branch hit is only a candidate, because several work packages may share the `wp8`:
+read its claim commit or PR for the full id. Create the
 branch `wp/<project-key>-<wp8>-<slug>` from the anchor, run
 `python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <branch>` (exit 0
-ready), push its claim marker before the work, and record the branch in the anchor's `## Claim`
+ready; add `--wp <uuid>` when it reports a shared `wp8`), push its claim marker before the work, and record the branch in the anchor's `## Claim`
 block. Tasks are commits on that branch or nested `task` issues (native sub-issues); they never
 create a branch or PR. A push to the branch runs `preflight.yml`. The package lands on `project/<KEY>`
 without a PR of its own. The `issue/N-<slug>` claim above is for an urgent repair.
