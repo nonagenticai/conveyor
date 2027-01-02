@@ -15,6 +15,10 @@ head SHA, with the queue's `checks-merge` aggregate successful and either every 
 successful or all skipped (the generated-only path the aggregate accepts). A failed shard in the
 push run stays red, a partial skip stays red, and a missing merge-queue verdict is red.
 
+Since #4845 a push that no merge-queue run proved runs the suite itself. Then the verdict is that
+suite: every planned shard, `checks-build` and `checks-doc` must be a success. A build or doctest
+job that ran on the push and did not pass is red in every case, so a merge-queue run cannot hide it.
+
 Since #2805 the expected shard set comes from the `shard-plan (full)` marker job (classify's
 plan); a docs-only merge-queue entry carries `shard-plan (docs-only)` and its eight skipped
 shards. Every plan-bound run must carry exactly one marker; a missing or unknown marker, a missing
@@ -67,6 +71,8 @@ PLAN_RE = re.compile(r"^shard-plan \((full|docs-only)\)$")
 FULL_SHARDS = frozenset(range(1, 9))
 REQUIRED_CONCLUSION = "success"
 DOCS_ONLY_CONCLUSIONS = frozenset({"success", "skipped"})
+# The test jobs beside the shards (#4845).
+SUITE_JOBS = ("checks-build", "checks-doc")
 
 
 def is_docs_only_plan(label: str | None) -> bool:
@@ -226,6 +232,19 @@ def _evaluate_merge_queue(merge_queue: dict | None, head_sha: str) -> tuple[list
     return mq_shards, reasons
 
 
+def _suite_reasons(jobs, origin: str, *, ran: bool) -> list[str]:
+    """Why the build and the doctests of a push run are not green. `ran`: the shards ran here."""
+    found = {str(job.get("name", "")).strip(): job.get("conclusion") for job in jobs}
+    reasons: list[str] = []
+    for name in SUITE_JOBS:
+        if name not in found:
+            if ran:
+                reasons.append(f"no {name} job in {origin}")
+        elif found[name] != REQUIRED_CONCLUSION and (ran or found[name] != "skipped"):
+            reasons.append(f"{name} finished {found[name]!r} in {origin}")
+    return reasons
+
+
 def evaluate(
     jobs,
     *,
@@ -254,7 +273,10 @@ def evaluate(
                 reasons.append(f"{shard['name']} finished {shard['conclusion']!r} in {origin}")
         return shards, reasons
     if push_main_skip and (not shards or all(shard["conclusion"] == "skipped" for shard in shards)):
-        return _evaluate_merge_queue(merge_queue, head_sha)
+        queue_shards, queue_reasons = _evaluate_merge_queue(merge_queue, head_sha)
+        return queue_shards, _suite_reasons(jobs, origin, ran=False) + queue_reasons
+    if push_main_skip:
+        reasons.extend(_suite_reasons(jobs, origin, ran=True))
     label, expected, _marker, plan_reasons = parse_plan(jobs)
     reasons.extend(plan_reasons)
     if not shards:
@@ -606,7 +628,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--push-main-skip",
         action="store_true",
-        help="a push to main skips checks-shard; verify the merge_group run at the same head SHA",
+        help="a push to main: judge its own suite, or when it skipped checks-shard the merge_group "
+        "run at the same head SHA",
     )
     parser.add_argument(
         "--merge-group-run-json",

@@ -4,6 +4,10 @@
 //! The body now reaches axum's `Json` through the framework rather than `serde_json` in this
 //! crate; these tests pin the three failures that change must not alter.
 
+use std::io::{BufRead, BufReader, Write};
+use std::net::TcpStream;
+use std::time::Duration;
+
 use crate::support;
 
 use serde_json::Value;
@@ -126,16 +130,29 @@ async fn a_body_nested_too_deeply_is_refused_as_invalid_input() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_caller_without_a_credential_is_refused_before_the_body() {
     let fixture = fixture().await;
+    let base = fixture.running.base();
+    let address = base.strip_prefix("http://").expect("a plain address");
     for path in ["/api/actions/departments.create/invocations", "/mcp"] {
-        let response = reqwest::Client::new()
-            .post(format!("{}{path}", fixture.running.base()))
-            .header("accept", "application/json, text/event-stream")
-            .header("content-type", "application/json")
-            .body(many_small_objects())
-            .send()
-            .await
-            .expect("the route answers");
-        assert_eq!(response.status().as_u16(), 401, "{path}");
+        // Only the head is sent, with the length of a body that never follows: a route that waited
+        // for the body would give no answer. Sending the body as well lets the client lose the
+        // answer, because the server may close the connection while the client still writes.
+        let mut connection = TcpStream::connect(address).expect("reach the server");
+        connection
+            .set_read_timeout(Some(Duration::from_secs(30)))
+            .expect("bound the read");
+        write!(
+            connection,
+            "POST {path} HTTP/1.1\r\nhost: {address}\r\n\
+             accept: application/json, text/event-stream\r\n\
+             content-type: application/json\r\ncontent-length: {}\r\n\r\n",
+            many_small_objects().len()
+        )
+        .expect("send the head");
+        let mut status = String::new();
+        BufReader::new(connection)
+            .read_line(&mut status)
+            .expect("the route answers before the body");
+        assert!(status.starts_with("HTTP/1.1 401 "), "{path}: {status}");
     }
 }
 

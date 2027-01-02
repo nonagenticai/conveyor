@@ -2,7 +2,7 @@
 # scenario_attest_main.sh — the scenarios of #4598, each run by its unittest class.
 #
 # @verify=ATMAIN.1 a test that ran and passed is recorded as executed
-# @verify=ATMAIN.2 only the successful merge-queue run of the same commit is read
+# @verify=ATMAIN.2 only the successful queue run, or full push run on main, of the same commit is read
 # @verify=ATMAIN.3 missing, expired or altered results write no record
 # @verify=ATMAIN.4 a test that did not cleanly pass is not a pass
 # @verify=ATMAIN.5 a test without a valid review entry is refused

@@ -79,7 +79,7 @@
     },
     "scenario-attest-main.yml": {
       "class": "non-pr-event",
-      "reason": "Main push only; reads the merge-queue run of the same commit and uploads the scenario record; no PR trigger and no required context.",
+      "reason": "Main push only; reads the run that tested the same commit and uploads the scenario record; no PR trigger and no required context.",
       "required_contexts": []
     },
     "walk.yml": {
