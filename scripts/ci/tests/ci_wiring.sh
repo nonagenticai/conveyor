@@ -118,6 +118,10 @@ bash scripts/ci/tests/t9_closure_batch.sh || fail=1
 # scenario commands, the scenario-run receipts and the rebuilt claims ledger); wired through
 # this roll-up because the design-pack DATA list is a design input.
 bash scripts/ci/tests/svc_closure_batch.sh || fail=1
+# conveyor#4060: the T11 per-requirement scenarios — the manifest's 12 scenario checks in
+# gate_checks, and the proof harness mutation controls (renamed/de-attributed/ignored test,
+# dropped/moved/collided @verify tag, unbound tag, AS-20 tag moved off its Scenario block).
+bash scripts/ci/tests/t11_scenarios_proof.sh || fail=1
 # conveyor#4490: the B4 CI-evidence pins for CONTENT, M4, M8 and W1 validate at the pinned
 # snapshot merge SHA for every --ci-evidence-pin check their manifests declare, and the claims
 # ledger's project probes name their manifests' current gate checks (B4/B7).

@@ -91,9 +91,16 @@ NEW_PROJECTS = {
     },
     "T11": {
         "harness": "scripts/ci/tests/t11_svc_proof.sh",
-        "scenarios": ["svc-20.1", "svc-20.2", "svc-20.3", "svc-20.4"],
+        "scenarios": ["svc-20.1", "svc-20.2", "svc-20.3", "svc-20.4",
+                      "con-05", "con-06", "con-07", "rq-03",
+                      "rq-09", "rq-10", "rq-13", "rq-14"],
         "requirements": ["CON-05", "CON-06", "CON-07", "RQ-03", "RQ-08", "RQ-09", "RQ-10",
                          "RQ-13", "RQ-14"],
+        # The one declared scope gap: RQ-08 (every model call ledgered and budgeted) is not
+        # built (see #4065), so T11.toml maps it to no scenario rather than an unrelated one.
+        # SVCB.1 accepts that empty row only because it is declared here and the manifest
+        # comment names the tracker; every other scope row must map to a declared scenario.
+        "uncovered_requirements": {"RQ-08": "#4065"},
         "baseline": [
             ("output", "01a1ff8f-46f3-7d8c-bac2-ee1ec2d1ac20"),
         ],
@@ -212,16 +219,35 @@ def scenario_svcb1() -> None:
         if not (ROOT / spec["harness"]).is_file():
             fail(f"SVCB.1 {key} proof harness {spec['harness']} is missing")
         declared = set(ids)
+        manifest_text = (ACC / f"{key}.toml").read_text(encoding="utf-8")
+        uncovered = spec.get("uncovered_requirements") or {}
         mapping: dict[tuple[str, str], list[str]] = {}
         for row in manifest.get("scope") or []:
             k = (str(row.get("kind") or ""), str(row.get("id") or ""))
             scenarios = row.get("scenarios") or []
             if not scenarios:
-                fail(f"SVCB.1 {key} scope row {k} maps to no scenario")
+                if k[0] == "requirement" and k[1] in uncovered:
+                    tracker = str(uncovered[k[1]])
+                    if tracker not in manifest_text:
+                        fail(
+                            f"SVCB.1 {key} scope row {k} maps to no scenario and the manifest "
+                            f"does not name its tracker {tracker}"
+                        )
+                else:
+                    fail(f"SVCB.1 {key} scope row {k} maps to no scenario")
             unknown = sorted(set(scenarios) - declared)
             if unknown:
                 fail(f"SVCB.1 {key} scope row {k} names undeclared scenario(s) {unknown}")
             mapping[k] = list(scenarios)
+        for req, tracker in uncovered.items():
+            scenarios = mapping.get(("requirement", req))
+            if scenarios is None:
+                fail(f"SVCB.1 {key} declares {req} uncovered but no [[scope]] row maps it")
+            if scenarios:
+                fail(
+                    f"SVCB.1 {key} still declares {req} uncovered ({tracker}) while its scope "
+                    f"row maps {scenarios}"
+                )
         for req in spec["requirements"]:
             if ("requirement", req) not in mapping:
                 fail(f"SVCB.1 {key} no [[scope]] row maps requirement {req}")
