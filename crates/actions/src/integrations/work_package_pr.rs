@@ -7,9 +7,10 @@
 //! WBS `work_package`. These two internal actions are that caller, following ADR 0043:
 //!
 //! * `work_package.pr_open` — open (or adopt) the work package's **one** PR on its branch
-//!   `wp/<project-key>-<wp8>-<slug>` (`wp8` = first 8 hex of the WBS node id) targeting
-//!   `project/<project-key>` (never `main`), carrying `Closes #<anchor>` and the four delivery
-//!   headings plus `## Programme`. It refuses a wrong base (`wrong_base`), a mis-shaped branch
+//!   `wp/<project-key>-<wp8>-<slug>` (`wp8` = [`short_id`], a hint for people) targeting
+//!   `project/<project-key>` (never `main`), carrying `Closes #<anchor>`, the full `wp:<uuid>` and
+//!   the four delivery headings plus `## Programme`. Only that full id, in a PR's body or as its
+//!   label, says which package the PR delivers. It refuses a wrong base (`wrong_base`), a mis-shaped branch
 //!   (`branch_identity_mismatch`), an incomplete body (`body_contract_incomplete`), a missing
 //!   anchor closure (`anchor_not_closed`), a second PR naming the same work package
 //!   (`duplicate_work_package_pr`), an unknown or non-`work_package` node, and — when exactly one
@@ -45,7 +46,7 @@ use uuid::Uuid;
 use crate::content::common::{conflict, human_approvers_tx, invalid, unprocessable};
 use crate::development::{RequiredChecks, required_checks_tx, required_checks_verdict};
 use crate::integrations::github::{
-    GitHub, GitHubError, MergeQueueEntry, PullSearchRow, PullSummary, RepoRef,
+    GitHub, GitHubError, MergeQueueEntry, PullLabel, PullSummary, RepoRef,
 };
 use crate::invoke::{ActionError, HandlerCtx};
 
@@ -134,16 +135,22 @@ async fn work_package_pr_open(
         return Err(invalid("body", "required", "the PR body must not be empty"));
     }
     let wp = resolve_work_package(&mut *tx, ctx.tenant, input.work_package_id, action).await?;
-    let wp8 = wp8_of(wp.node.id);
+    let id = wp.node.id;
     let branch = input.branch.trim();
     let base = input.base.trim();
-    if branch_identity(branch, &wp.project_key, &wp8).is_none() {
+    if !branch_identity(
+        branch,
+        &wp.project_key,
+        id,
+        names_work_package(Some(body), &[], id),
+    ) {
         return Err(unprocessable(
             "branch",
             "branch_identity_mismatch",
             format!(
-                "{action}: branch {branch:?} is not wp/{}-{wp8}-<slug> for work package {}",
-                wp.project_key, wp.node.id
+                "{action}: branch {branch:?} is not wp/{}-{}-<slug> for work package {id}",
+                wp.project_key,
+                short_id(id)
             ),
         ));
     }
@@ -157,7 +164,7 @@ async fn work_package_pr_open(
             ),
         ));
     }
-    body_gaps(body, input.anchor_issue, &input.task_issues)
+    body_gaps(body, id, input.anchor_issue, &input.task_issues)
         .map_err(|(code, detail)| unprocessable("body", code, format!("{action}: {detail}")))?;
     if let Some((code, detail)) = sequencing_gaps(&mut *tx, ctx.tenant, &wp, action)
         .await?
@@ -198,6 +205,18 @@ async fn work_package_pr_open(
                 ),
             ));
         }
+        // Packages that share their first 8 characters can ask for the same older branch name.
+        let named = names_work_package(pull.body.as_deref(), &pull.labels, id);
+        if !branch_identity(branch, &wp.project_key, id, named) {
+            return Err(unprocessable(
+                "branch",
+                "branch_identity_mismatch",
+                format!(
+                    "{action}: open PR #{} on {branch} does not name wp:{id}",
+                    pull.number
+                ),
+            ));
+        }
         return Ok(WorkPackagePrOpenOut {
             work_package_id: wp.node.id.to_string(),
             project_key: wp.project_key.clone(),
@@ -213,14 +232,15 @@ async fn work_package_pr_open(
         .pulls_all(&repo)
         .await
         .map_err(|error| crate::blog::github_failure(action, error))?;
-    let wp_id = wp.node.id.to_string();
     if let Some(other) = all.iter().find(|row| {
-        row.state == "open" && row.head_ref != branch && names_work_package(row, &wp_id, &wp8)
+        row.state == "open"
+            && row.head_ref != branch
+            && names_work_package(row.body.as_deref(), &row.labels, id)
     }) {
         return Err(conflict(
             "duplicate_work_package_pr",
             format!(
-                "{action}: PR #{} ({}) already delivers work package {wp_id}",
+                "{action}: PR #{} ({}) already delivers work package {id}",
                 other.number, other.head_ref
             ),
         ));
@@ -302,7 +322,7 @@ async fn work_package_pr_merge(
 ) -> Result<WorkPackagePrMergeOut, ActionError> {
     let action = "work_package.pr_merge";
     let wp = resolve_work_package(&mut *tx, ctx.tenant, input.work_package_id, action).await?;
-    let wp8 = wp8_of(wp.node.id);
+    let id = wp.node.id;
     let expected_base = format!("project/{}", wp.project_key);
     let expected_head = input.head_sha.trim();
     if expected_head.is_empty() {
@@ -355,13 +375,17 @@ async fn work_package_pr_merge(
             ),
         ));
     }
-    if branch_identity(&pull.head.ref_name, &wp.project_key, &wp8).is_none() {
+    let named = names_work_package(pull.body.as_deref(), &pull.labels, id);
+    if !branch_identity(&pull.head.ref_name, &wp.project_key, id, named) {
         return Err(unprocessable(
             "pr_number",
             "branch_identity_mismatch",
             format!(
-                "{action}: PR #{} head {} is not wp/{}-{wp8}-<slug> for work package {}",
-                input.pr_number, pull.head.ref_name, wp.project_key, wp.node.id
+                "{action}: PR #{} head {} is not wp/{}-{}-<slug> for work package {id}",
+                input.pr_number,
+                pull.head.ref_name,
+                wp.project_key,
+                short_id(id)
             ),
         ));
     }
@@ -500,10 +524,12 @@ struct WorkPackage {
     project_key: String,
 }
 
-/// The first 8 hex characters of a WBS node id (`wp8` in the branch name).
-fn wp8_of(id: Uuid) -> String {
-    let simple = id.simple().to_string();
-    simple[..8].to_owned()
+/// The 8 characters that a branch name shows of a package id: its last 8. The first 8 are the time
+/// of creation, which packages made together share. `scripts/ci/work_package_lineage.py:short_id` is
+/// the same rule; both are tested on `scripts/ci/tests/fixtures/package-short-id.json`.
+pub fn short_id(id: Uuid) -> String {
+    let text = id.to_string();
+    text[text.len() - 8..].to_owned()
 }
 
 /// The gate target binding one PR of one work package.
@@ -562,21 +588,27 @@ async fn resolve_work_package(
     })
 }
 
-/// Whether `branch` is `wp/<project_key>-<wp8>-<slug>` for this work package; `Some(slug)`.
-fn branch_identity(branch: &str, project_key: &str, wp8: &str) -> Option<String> {
-    let prefix = format!("wp/{project_key}-{wp8}-");
-    let slug = branch.strip_prefix(&prefix)?;
-    let first = slug.chars().next()?;
-    let valid = (first.is_ascii_lowercase() || first.is_ascii_digit())
-        && slug
-            .chars()
-            .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '-');
-    valid.then(|| slug.to_owned())
+/// Whether `branch` is `wp/<project_key>-<wp8>-<slug>` for this work package. Branches from before
+/// 2026-12-31 show the first 8 characters; that name counts only when the PR itself is `named`, that
+/// is, carries the full id.
+fn branch_identity(branch: &str, project_key: &str, id: Uuid, named: bool) -> bool {
+    let slug_after = |shown: &str| branch.strip_prefix(&format!("wp/{project_key}-{shown}-"));
+    let older = || slug_after(&id.to_string()[..8]).filter(|_| named);
+    slug_after(&short_id(id))
+        .or_else(older)
+        .is_some_and(|slug| {
+            !slug.is_empty()
+                && !slug.starts_with('-')
+                && slug
+                    .chars()
+                    .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '-')
+        })
 }
 
 /// The refusal for a PR body that lacks a delivery heading or a closing anchor/task reference.
 fn body_gaps(
     body: &str,
+    id: Uuid,
     anchor_issue: u64,
     task_issues: &[u64],
 ) -> Result<(), (&'static str, String)> {
@@ -603,6 +635,12 @@ fn body_gaps(
             ));
         }
     }
+    if !names_work_package(Some(body), &[], id) {
+        return Err((
+            "body_contract_incomplete",
+            format!("the PR body does not name its work package `wp:{id}`"),
+        ));
+    }
     Ok(())
 }
 
@@ -614,13 +652,13 @@ fn closes_issue(lower_body: &str, number: u64) -> bool {
     })
 }
 
-/// Whether a listed PR names this work package (its `wp:<uuid>` in the body or the `wp8` in the head).
-fn names_work_package(row: &PullSearchRow, wp_id: &str, wp8: &str) -> bool {
-    let body = row.body.as_deref().unwrap_or_default().to_ascii_lowercase();
-    let head = row.head_ref.to_ascii_lowercase();
-    body.contains(&format!("wp:{wp_id}"))
-        || body.contains(&format!("wp:{wp8}"))
-        || head.contains(&format!("-{wp8}-"))
+/// Whether a PR names this work package: the full `wp:<uuid>` in its body or as its label.
+fn names_work_package(body: Option<&str>, labels: &[PullLabel], id: Uuid) -> bool {
+    let full = format!("wp:{id}");
+    body.is_some_and(|text| text.to_ascii_lowercase().contains(&full))
+        || labels
+            .iter()
+            .any(|label| label.name.eq_ignore_ascii_case(&full))
 }
 
 /// Whether a listed open PR is the same-repository PR on `branch`.

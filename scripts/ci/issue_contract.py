@@ -2208,7 +2208,7 @@ def lineage_gaps(
         if claim:
             target = f"wp:{info['wp_ids'][0]}" if info["wp_ids"] else "its work package"
             gaps.append(
-                "a `task` issue may not own a branch or PR — commit it on the work-package PR "
+                "a `task` issue may not own a branch or PR — commit it on the project PR "
                 f"for {target}"
             )
         return gaps
@@ -2232,6 +2232,31 @@ def lineage_gaps(
                     gaps.append(
                         f"`wp:{wp_id}` names a WBS {kind or 'unknown'} node, not a work_package"
                     )
+    return gaps
+
+
+def repair_gaps(labels, sequencing_table) -> list[str]:
+    """What an urgent repair still owes the programme record (`pr_route.py`, owner decision 2026-12-31).
+
+    It waits neither for its tranche nor for the packages before it. Its work package must exist and be in
+    the approved scope of its project.
+    """
+    nodes, projects = _wbs_nodes(sequencing_table), _project_lookup(sequencing_table)
+    gaps: list[str] = []
+    wp_ids = wp_label_ids(labels)
+    if not wp_ids:
+        gaps.append("no `wp:<uuid>` label binds this repair to a work package")
+    for wp_id in wp_ids:
+        label, node = f"`{WP_LABEL_PREFIX}{wp_id}`", nodes.get(wp_id)
+        if node is None or str(node.get("kind") or "").strip().lower() != "work_package":
+            gaps.append(f"{label} names no WBS node of kind work_package in the sequencing record")
+            continue
+        project = projects.get(str(node.get("project_id")), {})
+        baseline = _accepted_scope_baseline(sequencing_table, node.get("project_id"))
+        if baseline is None:
+            gaps.append(f"project {project.get('key') or node.get('project_id')} has no accepted scope baseline for {label}")
+        elif wp_id not in _baseline_wbs_ids(baseline):
+            gaps.append(f"{label} is not in the accepted scope baseline of project {project.get('key') or node.get('project_id')}")
     return gaps
 
 

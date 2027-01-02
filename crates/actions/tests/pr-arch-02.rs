@@ -69,7 +69,6 @@ async fn capability(f: &arch::Fixture, code: &str) -> Value {
             "code": code,
             "label": "Resource-gap analysis",
             "description": "Measure capability resources against the served registry",
-            "status": "active",
         }),
         None,
     )
