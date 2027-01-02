@@ -34,6 +34,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import types
 import unittest
 from pathlib import Path
@@ -1107,12 +1108,34 @@ class ReportOnly(Fixture):
                     if step != "bundle":
                         self.assertNotIn("NOT CALCULATED", self.checked())
 
-    def test_rwr12_a_rule_that_never_ends_is_stopped(self) -> None:
+    def never_ends(self) -> None:
         self.append("scripts/conformance_rules.py",
                     "\n\ndef build_register(*_):\n    import time\n    time.sleep(30)\n")
         self.extra = {"REWORK_REGISTER_SECONDS": "3"}
+
+    def test_rwr12_a_rule_that_never_ends_is_stopped(self) -> None:
+        self.never_ends()
         pack, output = self.build()
         self.shown(pack, output, "did not finish")
+
+    def test_rwr13_a_rule_that_never_ends_stops_no_publication(self) -> None:
+        """Also in the publisher, which runs the rules for the gap report of a new bundle."""
+        pack, _ = self.build()
+        before = (pack / "data/rework.json").read_bytes()
+        report = self.root / "docs/evidence/conformance-gap-register.json"
+        report.unlink()
+        self.never_ends()
+        self.extra["PACK_KEEP_REGISTER"] = "1"
+        started = time.monotonic()
+        self.publication()
+        self.assertLess(time.monotonic() - started, 25, "the rule ran to its end")
+        self.assertEqual((pack / "data/rework.json").read_bytes(), before)
+        gaps = json.loads(report.read_text())
+        self.assertEqual(gaps["state"], "not_calculated")
+        self.assertIn("did not finish", gaps["reason"])
+        with mock.patch.dict(os.environ, REWORK_REGISTER_SECONDS="3"):
+            shipped, output = self.bundle()
+        self.shown(shipped, output, "did not finish")
 
     def test_rwr14_a_reason_with_a_private_value_is_masked(self) -> None:
         self.finding(id="someone" + "@example.org", problem="")

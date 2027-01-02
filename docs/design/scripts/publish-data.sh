@@ -59,6 +59,7 @@ while [ "$#" -gt 0 ]; do
         echo "publish-data: --resume needs the directory of a stopped bundle" >&2
         exit 2
       fi
+      resume="$(cd "$resume" && pwd)"
       shift
       ;;
     -h | --help) sed -n '2,/^set -euo pipefail/p' "$0"; exit 0 ;;

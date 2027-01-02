@@ -23,6 +23,8 @@
 #                      previous live ref's data half). The expression is evaluated for push,
 #                      schedule, empty dispatch and explicit dispatch, with a mutation control
 #                      for the old carry-forward expression.
+# @verify=SNAPDATA.7 — a bundle that the publication check stopped is kept, is refused again without
+#                      a verdict on main, and goes on with --resume after one; checked in full again.
 # @verify=DOCS.1 — publish-data.sh --data-only stages the generated docs/ pages beside data/ in
 #                  the same bundle commit, homepage-free; both halves come from one snapshot.
 # @verify=DOCS.2 — the installer installs docs/design/docs/** from the same ref as data/**, and a

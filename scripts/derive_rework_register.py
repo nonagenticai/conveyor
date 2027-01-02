@@ -522,6 +522,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.ensure and (args.snapshot != PACK or args.outputs_dir or args.issues):
         parser.error("--ensure works on the installed pack only")
+    if not args.check:
+        signal.signal(signal.SIGALRM, too_long)
+        signal.alarm(SECONDS)
     if args.keep:
         if not args.ensure:
             parser.error("--keep works with --ensure only")
@@ -535,9 +538,6 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 1
         return 0
-    if not args.check:
-        signal.signal(signal.SIGALRM, too_long)
-        signal.alarm(SECONDS)
     try:
         if args.ensure:
             print(f"derive_rework_register: {ensure()}")
