@@ -5,9 +5,6 @@
 //! change of policy or rights, and every other MCP decision as before. The rule and its lists live
 //! in `conveyor_actions::person_decision`, whose unit tests walk the registry.
 //
-// @verify=DECIDE.1 — the_copilot_does_not_decide_an_approval
-// @verify=DECIDE.2 — a_decision_never_becomes_a_proposal
-// @verify=DECIDE.3 — the_person_decides_on_the_card
 // @verify=DECIDE.4 — the_person_decides_in_the_web_interface
 // @verify=DECIDE.5 — other_copilot_work_is_unchanged
 // @verify=DECIDE.7 — a_closure_is_not_decided_over_mcp
@@ -164,6 +161,7 @@ fn assert_mcp_refused(result: &Value) {
     assert_eq!(result["structuredContent"]["status"], 403, "{result}");
 }
 
+/// @verify=DECIDE.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_copilot_does_not_decide_an_approval() {
     let w = world().await;
@@ -193,6 +191,7 @@ async fn the_copilot_does_not_decide_an_approval() {
     assert_eq!(w.policies().await, policies);
 }
 
+/// @verify=DECIDE.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_decision_never_becomes_a_proposal() {
     let w = world().await;
@@ -239,6 +238,7 @@ async fn a_decision_never_becomes_a_proposal() {
     }
 }
 
+/// @verify=DECIDE.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_person_decides_on_the_card() {
     let w = world().await;

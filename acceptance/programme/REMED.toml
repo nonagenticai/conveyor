@@ -164,6 +164,529 @@ command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.11"
 
 # ── the scope map: REMED's requirements and deliverable ────────────────────────────────────
 
+# One proving test per live work package scenario (2027-01-02). `test` and `wp` bind it; the
+# REMED.1-REMED.11 rows above stay for the approved scope baseline and prove no package.
+
+[[scenario]]
+id = "REMED-BRANCH.1"
+surface = "code"
+description = "a branch ref resolves to its level and an unknown or task branch is refused"
+command = "python3 -I scripts/ci/tests/test_remed_lineage.py RemedLineage.test_a_branch_resolves_to_its_level_and_others_are_refused"
+test = "scripts/ci/tests/test_remed_lineage.py::RemedLineage.test_a_branch_resolves_to_its_level_and_others_are_refused"
+wp = "01a2c1ad-dd6e-7ef0-9ecd-db549e428f0b"
+
+[[scenario]]
+id = "REMED-LINEAGE.1"
+surface = "code"
+description = "one PR delivers a work package and a second or task-owned PR is refused"
+command = "python3 -I scripts/ci/tests/test_remed_lineage.py RemedLineage.test_one_pull_request_delivers_a_package"
+test = "scripts/ci/tests/test_remed_lineage.py::RemedLineage.test_one_pull_request_delivers_a_package"
+wp = "01a2c1ad-fcfc-75f3-9493-79a83888800c"
+
+[[scenario]]
+id = "REMED-BOARD.1"
+surface = "code"
+description = "a conveyor project projects to one GitHub Project board"
+command = "python3 -I scripts/ci/tests/test_remed_lineage.py RemedLineage.test_a_project_has_one_board_with_its_packages_and_their_states"
+test = "scripts/ci/tests/test_remed_lineage.py::RemedLineage.test_a_project_has_one_board_with_its_packages_and_their_states"
+wp = "01a2c1ae-1111-7466-99d7-6a6ff0ede08b"
+
+[[scenario]]
+id = "REMED-TITLES.1"
+surface = "code"
+description = "the anchor title carries tranche, project, package and wp8"
+command = "python3 -I scripts/ci/tests/test_remed_lineage.py RemedLineage.test_an_anchor_title_names_tranche_project_package_and_id"
+test = "scripts/ci/tests/test_remed_lineage.py::RemedLineage.test_an_anchor_title_names_tranche_project_package_and_id"
+wp = "01a2c1ae-252f-7c22-b759-d17937c80271"
+
+[[scenario]]
+id = "REMED-QUEUE.1"
+surface = "code"
+description = "the merge-queue ruleset gate requires HEADGREEN and fails closed"
+command = "python3 -I scripts/ci/tests/test_remed_lineage.py RemedLineage.test_no_queue_run_is_cancelled_without_a_proven_ruleset"
+test = "scripts/ci/tests/test_remed_lineage.py::RemedLineage.test_no_queue_run_is_cancelled_without_a_proven_ruleset"
+wp = "01a2c1ae-3a05-731a-8613-241bff34a22d"
+
+[[scenario]]
+id = "REMED-PLAN.1"
+surface = "code"
+description = "a work package is Ready only when its needs prerequisites are accepted"
+command = "python3 -I scripts/ci/tests/test_remed_lineage.py RemedLineage.test_a_package_is_ready_when_every_need_is_accepted"
+test = "scripts/ci/tests/test_remed_lineage.py::RemedLineage.test_a_package_is_ready_when_every_need_is_accepted"
+wp = "01a2c1ae-50e1-7c0c-a269-c6c1265eecea"
+
+[[scenario]]
+id = "REMED-DECISIONS.1"
+surface = "code"
+description = "the re-baseline is recorded only on the owner's published acceptance"
+command = "python3 -I scripts/ci/tests/test_remed_record.py RemedRecord.test_the_recorder_writes_only_on_the_owners_published_acceptance"
+test = "scripts/ci/tests/test_remed_record.py::RemedRecord.test_the_recorder_writes_only_on_the_owners_published_acceptance"
+wp = "01a2c1ae-6a28-718b-be15-d2532436374f"
+
+[[scenario]]
+id = "REMED-SEED.1"
+surface = "code"
+description = "a seed that departs from the plan is refused"
+command = "python3 -I scripts/ci/tests/test_remed_record.py RemedRecord.test_a_seed_that_departs_from_the_plan_is_refused"
+test = "scripts/ci/tests/test_remed_record.py::RemedRecord.test_a_seed_that_departs_from_the_plan_is_refused"
+wp = "01a2c1ae-9984-7adc-ae20-61fceedbe044"
+
+[[scenario]]
+id = "REMED-WAVE2.1"
+surface = "code"
+description = "verify-project refuses a stale scenario-run receipt"
+command = "python3 -I scripts/ci/tests/test_remed_record.py RemedReceipts.test_a_receipt_that_is_not_of_this_tree_is_refused"
+test = "scripts/ci/tests/test_remed_record.py::RemedReceipts.test_a_receipt_that_is_not_of_this_tree_is_refused"
+wp = "01a2c1ae-b04a-7cc8-acf9-fbf0dac42f57"
+
+[[scenario]]
+id = "REMED-REAUDIT.1"
+surface = "code"
+description = "a record's own time comes from the database"
+command = "bash scripts/ci/tests/remed_rust_tests.sh REMED-REAUDIT.1"
+test = "crates/store/tests/research_evidence.rs::bitemporal_intervals_round_trip_and_as_of_views_are_half_open"
+wp = "01a2c1ae-c41e-7ce2-83d4-7abdb1cf431c"
+
+[[scenario]]
+id = "T0C.1"
+surface = "code"
+description = "the run record says what each scenario really did"
+command = "python3 -I scripts/ci/tests/test_remed_record.py RemedReceipts.test_the_run_record_says_what_each_scenario_really_did"
+test = "scripts/ci/tests/test_remed_record.py::RemedReceipts.test_the_run_record_says_what_each_scenario_really_did"
+wp = "01a2c53b-aa36-7aa9-95ac-8fdf748d015d"
+
+[[scenario]]
+id = "T0C.2"
+surface = "code"
+description = "scope is covered only by scenarios that passed"
+command = "python3 -I scripts/ci/tests/test_remed_record.py RemedReceipts.test_scope_is_covered_only_by_scenarios_that_passed"
+test = "scripts/ci/tests/test_remed_record.py::RemedReceipts.test_scope_is_covered_only_by_scenarios_that_passed"
+wp = "01a2c53b-aa36-7aa9-95ac-8fdf748d015d"
+
+[[scenario]]
+id = "STALECLOSE.1"
+surface = "code"
+description = "A closure approval older than the scope baseline is refused"
+command = "bash scripts/ci/tests/remed_rust_tests.sh STALECLOSE.1"
+test = "crates/actions/tests/close_gate.rs::a_closure_approval_older_than_the_scope_baseline_does_not_close"
+wp = "01a2c661-0024-7add-8bbe-2378d2602077"
+
+[[scenario]]
+id = "CLOSEFACT.1"
+surface = "code"
+description = "The general edit refuses every closure fact"
+command = "bash scripts/ci/tests/remed_rust_tests.sh CLOSEFACT.1"
+test = "crates/actions/tests/closure_facts.rs::the_general_edit_refuses_every_closure_fact"
+wp = "01a2c661-0024-7add-8bbe-2378d2602077"
+
+[[scenario]]
+id = "TRREV.1"
+surface = "code"
+description = "A tranche authorised again is closed by a new review"
+command = "bash scripts/ci/tests/remed_rust_tests.sh TRREV.1"
+test = "crates/actions/tests/tranche_reopen.rs::a_tranche_authorised_again_is_closed_by_a_new_review"
+wp = "01a2c661-0024-7add-8bbe-2378d2602077"
+
+[[scenario]]
+id = "PERSON.2"
+surface = "code"
+description = "A closure is decided by a person"
+command = "bash scripts/ci/tests/remed_rust_tests.sh PERSON.2"
+test = "crates/actions/tests/person_decides.rs::a_closure_is_decided_by_a_person"
+wp = "01a2c661-4cde-7bef-b6ce-d78d771574e5"
+
+[[scenario]]
+id = "PERSON.4"
+surface = "code"
+description = "The record is left as it is"
+command = "bash scripts/ci/tests/remed_rust_tests.sh PERSON.4"
+test = "crates/actions/tests/person_decides.rs::closed_projects_and_stored_decisions_are_unchanged"
+wp = "01a2c661-4cde-7bef-b6ce-d78d771574e5"
+
+[[scenario]]
+id = "PERSON.8"
+surface = "code"
+description = "a closure decision is tied to the closure review revision"
+command = "bash scripts/ci/tests/remed_rust_tests.sh PERSON.8"
+test = "crates/actions/tests/person_decides.rs::a_closure_decision_is_tied_to_the_closure_review_revision"
+wp = "01a2c661-4cde-7bef-b6ce-d78d771574e5"
+
+[[scenario]]
+id = "SYNCTO.1"
+surface = "code"
+description = "check-run reads cover the default branch, open PRs, pending-acceptance PRs and the newest merges only"
+command = "bash scripts/ci/tests/remed_rust_tests.sh SYNCTO.1"
+test = "crates/actions/tests/github_channel.rs::sync_github_bounds_check_run_fetch_to_the_head_window"
+wp = "01a2c8a7-cd04-7f7e-8348-3adb57cf9d1a"
+
+[[scenario]]
+id = "SYNCTO.2"
+surface = "code"
+description = "the action declares a 600000 ms timeout"
+command = "bash scripts/ci/tests/remed_rust_tests.sh SYNCTO.2"
+test = "crates/actions/tests/github_channel.rs::sync_github_declares_a_600000_ms_timeout"
+wp = "01a2c8a7-cd04-7f7e-8348-3adb57cf9d1a"
+
+[[scenario]]
+id = "KRDUR.1"
+surface = "code"
+description = "a one-shot decide checks one publish gate and records the agent's decision as rule"
+command = "python3 -I scripts/ci/tests/test_decide_gates.py DecideGatesTests.test_main_single_gate_cli_writes_decision_receipt"
+test = "scripts/ci/tests/test_decide_gates.py::DecideGatesTests.test_main_single_gate_cli_writes_decision_receipt"
+wp = "01a2c8a8-4d58-7308-9e2d-86db4e33b383"
+
+[[scenario]]
+id = "KRDUR.2"
+surface = "code"
+description = "the existing receipt batch mode still works and the tenant header is wired"
+command = "python3 -I scripts/ci/tests/test_decide_gates.py DecideGatesTests.test_live_client_tenant_header_and_helpers"
+test = "scripts/ci/tests/test_decide_gates.py::DecideGatesTests.test_live_client_tenant_header_and_helpers"
+wp = "01a2c8a8-4d58-7308-9e2d-86db4e33b383"
+
+[[scenario]]
+id = "REGPAGE.1"
+surface = "code"
+description = "the measured 39 issue pages and 19 pull pages fit the budget on a slow runner"
+command = "bash scripts/ci/tests/remed_rust_tests.sh REGPAGE.1"
+test = "crates/api/tests/issues.rs::the_measured_registry_page_counts_fit_the_budget"
+wp = "01a2c8a8-cc7a-7bbc-b09d-3c4aa3bf018b"
+
+[[scenario]]
+id = "DODEV.1"
+surface = "code"
+description = "a run_id clears G3 only when a registered executor ran the scenario in that run"
+command = "python3 -I scripts/ci/tests/test_remed_record.py RemedNineGates.test_a_cited_run_counts_only_when_an_executor_ran_the_scenario"
+test = "scripts/ci/tests/test_remed_record.py::RemedNineGates.test_a_cited_run_counts_only_when_an_executor_ran_the_scenario"
+wp = "01a2caa8-1a11-73da-aff5-d18b63368440"
+
+[[scenario]]
+id = "DODEV.2"
+surface = "code"
+description = "a step_id clears G3 only when that step is a registered executor's run of the scenario"
+command = "python3 -I scripts/ci/tests/test_remed_record.py RemedNineGates.test_a_cited_step_counts_only_when_it_is_that_execution"
+test = "scripts/ci/tests/test_remed_record.py::RemedNineGates.test_a_cited_step_counts_only_when_it_is_that_execution"
+wp = "01a2caa8-1a11-73da-aff5-d18b63368440"
+
+[[scenario]]
+id = "SHACC.1"
+surface = "code"
+description = "the output standard cannot claim or drop an excluded concept"
+command = "python3 -I scripts/ci/tests/test_shared_acceptance_rules.py LargeSolutionStandard"
+test = "scripts/ci/tests/test_shared_acceptance_rules.py::LargeSolutionStandard"
+wp = "01a2caa8-a333-7e30-94d8-e4ab3eed587d"
+
+[[scenario]]
+id = "SHACC.2"
+surface = "code"
+description = "the product contains no Large Solution table or action"
+command = "bash scripts/ci/tests/remed_rust_tests.sh SHACC.2"
+test = "crates/actions/tests/large_solution_exclusion.rs::the_large_solution_level_has_no_table_or_action"
+wp = "01a2caa8-a333-7e30-94d8-e4ab3eed587d"
+
+[[scenario]]
+id = "SHACC.4"
+surface = "code"
+description = "a login that owns two databases is refused"
+command = "python3 -I scripts/ci/tests/test_shared_acceptance_rules.py LoginOwnsOneDatabase"
+test = "scripts/ci/tests/test_shared_acceptance_rules.py::LoginOwnsOneDatabase"
+wp = "01a2caa8-a333-7e30-94d8-e4ab3eed587d"
+
+[[scenario]]
+id = "TRESET.1"
+surface = "code"
+description = "A tranche returned to planned by the record reset is reviewed again and its successor is authorised"
+command = "bash scripts/ci/tests/remed_rust_tests.sh TRESET.1"
+test = "crates/actions/tests/tranche_reopen.rs::review_tranche_after_reset_authorises_the_successor"
+wp = "01a2cacc-055c-711f-8a16-328943f5fdda"
+
+[[scenario]]
+id = "TRESET.3"
+surface = "code"
+description = "A planned tranche is closed only by a new review of its current round"
+command = "bash scripts/ci/tests/remed_rust_tests.sh TRESET.3"
+test = "crates/actions/tests/tranche_reopen.rs::a_planned_tranche_is_not_closed_without_its_review"
+wp = "01a2cacc-055c-711f-8a16-328943f5fdda"
+
+[[scenario]]
+id = "UNLOCK.1"
+surface = "code"
+description = "work may start in every live tranche"
+command = "bash scripts/ci/tests/remed_rust_tests.sh UNLOCK.1"
+test = "crates/actions/tests/tranche_reopen.rs::every_non_retired_tranche_is_work_authorised"
+wp = "01a2cafc-1285-7035-8180-7daa38075680"
+
+[[scenario]]
+id = "UNLOCK.5"
+surface = "code"
+description = "a prerequisite that is only closed or archived is refused and a FULLY DONE prerequisite is accepted"
+command = "bash scripts/ci/tests/remed_rust_tests.sh UNLOCK.5"
+test = "crates/actions/tests/programme_close.rs::g8_prerequisite_must_be_fully_done_in_the_engine"
+wp = "01a2cafc-1285-7035-8180-7daa38075680"
+
+[[scenario]]
+id = "CLOSEGATE.2"
+surface = "code"
+description = "a review that says none is refused while the register holds an open row"
+command = "bash scripts/ci/tests/remed_rust_tests.sh CLOSEGATE.2"
+test = "crates/actions/tests/closure_honesty.rs::a_none_review_is_refused_while_the_issue_register_is_open"
+wp = "01a2cc7c-affc-7f34-aaee-6ee74fa397d8"
+
+[[scenario]]
+id = "CLOSEGATE.3"
+surface = "code"
+description = "an open package or an unaccepted deliverable refuses the close"
+command = "bash scripts/ci/tests/remed_rust_tests.sh CLOSEGATE.3"
+test = "crates/actions/tests/closure_honesty.rs::an_open_work_package_refuses_closure_even_with_an_accepted_deliverable"
+wp = "01a2cc7c-affc-7f34-aaee-6ee74fa397d8"
+
+[[scenario]]
+id = "CLOSEGATE.10"
+surface = "code"
+description = "a standalone project with a closure gate needs an approved baseline"
+command = "bash scripts/ci/tests/remed_rust_tests.sh CLOSEGATE.10"
+test = "crates/actions/tests/closure_honesty.rs::a_standalone_project_with_a_closure_gate_needs_an_approved_baseline"
+wp = "01a2cc7c-affc-7f34-aaee-6ee74fa397d8"
+
+[[scenario]]
+id = "EXITENG.1"
+surface = "code"
+description = "a close or continue review passes only on stored member facts"
+command = "bash scripts/ci/tests/remed_rust_tests.sh EXITENG.1"
+test = "crates/actions/tests/tranche_exit_gate.rs::close_review_passes_only_on_stored_member_facts"
+wp = "01a2ccf2-41ce-7c19-8ff3-d048eb619418"
+
+[[scenario]]
+id = "EXITENG.2"
+surface = "code"
+description = "a tranche closes when everything it depends on is finished"
+command = "bash scripts/ci/tests/remed_rust_tests.sh EXITENG.2"
+test = "crates/actions/tests/tranche_exit_gate.rs::a_tranche_closes_when_its_recorded_dependencies_are_finished"
+wp = "01a2ccf2-41ce-7c19-8ff3-d048eb619418"
+
+[[scenario]]
+id = "EXITENG.8"
+surface = "code"
+description = "the exit gate is judged at the commit that the approval names"
+command = "bash scripts/ci/tests/remed_rust_tests.sh EXITENG.8"
+test = "crates/actions/tests/tranche_exit_gate.rs::exit_gate_is_judged_at_the_accepted_snapshots_commit"
+wp = "01a2ccf2-41ce-7c19-8ff3-d048eb619418"
+
+[[scenario]]
+id = "AUTONOMY.1"
+surface = "code"
+description = "a person decides by default"
+command = "bash scripts/ci/tests/remed_rust_tests.sh AUTONOMY.1"
+test = "crates/actions/tests/agent_autonomy.rs::a_person_decides_by_default"
+wp = "01a2ccf2-4b45-73b5-9e53-a9b58d0a49d1"
+
+[[scenario]]
+id = "AUTONOMY.2"
+surface = "code"
+description = "the tenant chooses an agent role for a gate kind"
+command = "bash scripts/ci/tests/remed_rust_tests.sh AUTONOMY.2"
+test = "crates/actions/tests/agent_autonomy.rs::the_tenant_chooses_an_agent_role_for_a_gate_kind"
+wp = "01a2ccf2-4b45-73b5-9e53-a9b58d0a49d1"
+
+[[scenario]]
+id = "AUTONOMY.3"
+surface = "code"
+description = "an agent role other than requester and maker may decide"
+command = "bash scripts/ci/tests/remed_rust_tests.sh AUTONOMY.3"
+test = "crates/actions/tests/agent_autonomy.rs::an_agent_role_other_than_requester_and_maker_may_decide"
+wp = "01a2ccf2-4b45-73b5-9e53-a9b58d0a49d1"
+
+[[scenario]]
+id = "EXITCALL.5"
+surface = "code"
+description = "G6 follows the engine rule for closing a project"
+command = "python3 -I scripts/ci/tests/test_nine_gate_project_closing.py ProjectClosing.test_g6_follows_the_engine_rule"
+test = "scripts/ci/tests/test_nine_gate_project_closing.py::ProjectClosing.test_g6_follows_the_engine_rule"
+wp = "01a2d0fb-0878-7462-b132-a79a983218a4"
+
+[[scenario]]
+id = "PKGMEAS.1"
+surface = "code"
+description = "a project without packages does not pass"
+command = "python3 -I scripts/ci/tests/test_pkg_measured.py PkgMeasured.test_project_without_packages_does_not_pass"
+test = "scripts/ci/tests/test_pkg_measured.py::PkgMeasured.test_project_without_packages_does_not_pass"
+wp = "01a2d0ff-fbcc-763e-be59-ba0581152afc"
+
+[[scenario]]
+id = "PKGMEAS.4"
+surface = "code"
+description = "no project passes on a baseline nobody approved"
+command = "python3 -I scripts/ci/tests/test_pkg_measured.py PkgMeasured.test_unapproved_baseline_does_not_pass"
+test = "scripts/ci/tests/test_pkg_measured.py::PkgMeasured.test_unapproved_baseline_does_not_pass"
+wp = "01a2d0ff-fbcc-763e-be59-ba0581152afc"
+
+[[scenario]]
+id = "PROJREQ.1"
+surface = "code"
+description = "each package of a project has its own story and scenarios"
+command = "python3 -I scripts/ci/tests/test_project_requirements.py ProjectRequirements.test_packages_have_own_story_and_scenarios"
+test = "scripts/ci/tests/test_project_requirements.py::ProjectRequirements.test_packages_have_own_story_and_scenarios"
+wp = "01a2d100-19e4-7193-8606-31c3cf7862d6"
+
+[[scenario]]
+id = "PROJREQ.2"
+surface = "code"
+description = "a project without readable packages fails the story check"
+command = "python3 -I scripts/ci/tests/test_project_requirements.py ProjectRequirements.test_unreadable_packages_fail"
+test = "scripts/ci/tests/test_project_requirements.py::ProjectRequirements.test_unreadable_packages_fail"
+wp = "01a2d100-19e4-7193-8606-31c3cf7862d6"
+
+[[scenario]]
+id = "PROJREQ.3"
+surface = "code"
+description = "a closed phase has its mandatory documents approved"
+command = "python3 -I scripts/ci/tests/test_project_requirements.py ProjectRequirements.test_closed_phase_mandatory_documents_approved"
+test = "scripts/ci/tests/test_project_requirements.py::ProjectRequirements.test_closed_phase_mandatory_documents_approved"
+wp = "01a2d100-3f32-79ea-8a14-058aa5ddf836"
+
+[[scenario]]
+id = "PROJREQ.7"
+surface = "code"
+description = "a missing list of open repairs is an error"
+command = "python3 -I scripts/ci/tests/test_project_requirements.py ProjectRequirements.test_missing_open_repairs_list_is_error"
+test = "scripts/ci/tests/test_project_requirements.py::ProjectRequirements.test_missing_open_repairs_list_is_error"
+wp = "01a2d100-3f32-79ea-8a14-058aa5ddf836"
+
+[[scenario]]
+id = "ATTREAD.1"
+surface = "code"
+description = "a scenario counts as covered when its test ran and passed on the checked commit"
+command = "python3 -I scripts/ci/tests/test_coverage_attest.py CoverageAttest.test_scenario_covered_when_test_ran_on_checked_commit"
+test = "scripts/ci/tests/test_coverage_attest.py::CoverageAttest.test_scenario_covered_when_test_ran_on_checked_commit"
+wp = "01a2d0ff-e087-7e3f-982c-f8d94e737928"
+
+[[scenario]]
+id = "ATTREAD.3"
+surface = "code"
+description = "a missing test record is an error"
+command = "python3 -I scripts/ci/tests/test_coverage_attest.py CoverageAttest.test_missing_test_record_is_error"
+test = "scripts/ci/tests/test_coverage_attest.py::CoverageAttest.test_missing_test_record_is_error"
+wp = "01a2d0ff-e087-7e3f-982c-f8d94e737928"
+
+[[scenario]]
+id = "READFAIL.1"
+surface = "code"
+description = "an answer that breaks off fails the test"
+command = "bash scripts/ci/tests/remed_rust_tests.sh READFAIL.1"
+test = "crates/actions/tests/helper_reads.rs::an_answer_that_breaks_off_fails_the_test"
+wp = "01a2d0ff-bf94-747a-9619-47c57fa7d4b8"
+
+[[scenario]]
+id = "READFAIL.3"
+surface = "code"
+description = "an answer that is not JSON fails the test"
+command = "bash scripts/ci/tests/remed_rust_tests.sh READFAIL.3"
+test = "crates/actions/tests/helper_reads.rs::an_answer_that_is_not_json_fails_the_test"
+wp = "01a2d0ff-bf94-747a-9619-47c57fa7d4b8"
+
+[[scenario]]
+id = "WPID.1"
+surface = "code"
+description = "a pull request counts for the work package it names"
+command = "bash scripts/ci/tests/remed_rust_tests.sh WPID.1"
+test = "crates/actions/tests/work_package_lineage_record.rs::a_pr_counts_for_the_work_package_it_names"
+wp = "01a2d319-d42d-75d5-847e-91a2866419cd"
+
+[[scenario]]
+id = "WPID.2"
+surface = "code"
+description = "the body carries the identity"
+command = "bash scripts/ci/tests/remed_rust_tests.sh WPID.2"
+test = "crates/actions/tests/work_package_lineage_record.rs::the_pr_body_carries_the_full_id"
+wp = "01a2d319-d42d-75d5-847e-91a2866419cd"
+
+[[scenario]]
+id = "WPID.7"
+surface = "code"
+description = "the CI check uses the same identity"
+command = "python3 -I scripts/ci/tests/test_remed_lineage.py RemedLineage.test_the_ci_check_links_by_the_full_id_as_the_engine_does"
+test = "scripts/ci/tests/test_remed_lineage.py::RemedLineage.test_the_ci_check_links_by_the_full_id_as_the_engine_does"
+wp = "01a2d319-d42d-75d5-847e-91a2866419cd"
+
+[[scenario]]
+id = "OWNEFFECT.1"
+surface = "code"
+description = "a change is requested on its own gate"
+command = "bash scripts/ci/tests/remed_rust_tests.sh OWNEFFECT.1"
+test = "crates/actions/tests/spine_gates.rs::a_change_is_requested_on_its_own_gate"
+wp = "01a2d319-d823-7b11-bafe-459391f7ede1"
+
+[[scenario]]
+id = "OWNEFFECT.2"
+surface = "code"
+description = "a decision applies the effect of its gate"
+command = "bash scripts/ci/tests/remed_rust_tests.sh OWNEFFECT.2"
+test = "crates/actions/tests/spine_gates.rs::a_decision_applies_the_effect_of_its_gate"
+wp = "01a2d319-d823-7b11-bafe-459391f7ede1"
+
+[[scenario]]
+id = "LONGLIST.2"
+surface = "code"
+description = "the claims checks run in a long diff"
+command = "python3 -I scripts/ci/tests/test_remed_long_diff.py LongDiff.test_the_claims_checks_run_in_a_long_diff"
+test = "scripts/ci/tests/test_remed_long_diff.py::LongDiff.test_the_claims_checks_run_in_a_long_diff"
+wp = "01a2d319-dbfc-7895-98d5-94e0a0e73455"
+
+[[scenario]]
+id = "LONGLIST.4"
+surface = "code"
+description = "a skill change is found in a long diff"
+command = "python3 -I scripts/ci/tests/test_remed_long_diff.py LongDiff.test_a_skill_change_is_found_in_a_long_diff"
+test = "scripts/ci/tests/test_remed_long_diff.py::LongDiff.test_a_skill_change_is_found_in_a_long_diff"
+wp = "01a2d319-dbfc-7895-98d5-94e0a0e73455"
+
+[[scenario]]
+id = "DEPREAL.1"
+surface = "code"
+description = "every link names what is used"
+command = "python3 -I scripts/ci/tests/test_dependency_reasons.py DependencyReasons.test_every_link_names_what_is_used"
+test = "scripts/ci/tests/test_dependency_reasons.py::DependencyReasons.test_every_link_names_what_is_used"
+wp = "01a2d335-7e40-71f1-b88c-ffa8b4892169"
+
+[[scenario]]
+id = "DEPREAL.2"
+surface = "code"
+description = "a real dependency still blocks"
+command = "bash scripts/ci/tests/remed_rust_tests.sh DEPREAL.2"
+test = "crates/actions/tests/work_package_pr.rs::a_real_dependency_blocks_and_names_the_result"
+wp = "01a2d335-7e40-71f1-b88c-ffa8b4892169"
+
+[[scenario]]
+id = "PARPROG.1"
+surface = "code"
+description = "work runs everywhere at once"
+command = "bash scripts/ci/tests/remed_rust_tests.sh PARPROG.1"
+test = "crates/actions/tests/parallel_programmes.rs::work_runs_in_all_programmes_tranches_and_projects_at_once"
+wp = "01a2d335-f8c8-719a-beb5-a6eba10a94e7"
+
+[[scenario]]
+id = "DECIDE.1"
+surface = "code"
+description = "The copilot is asked to decide an approval"
+command = "bash scripts/ci/tests/remed_rust_tests.sh DECIDE.1"
+test = "crates/api/tests/copilot_person_decision.rs::the_copilot_does_not_decide_an_approval"
+wp = "01a2d336-c9b2-7d81-b8be-3bf3372fc457"
+
+[[scenario]]
+id = "DECIDE.2"
+surface = "code"
+description = "An autonomy ceiling does not turn a decision into a proposal"
+command = "bash scripts/ci/tests/remed_rust_tests.sh DECIDE.2"
+test = "crates/api/tests/copilot_person_decision.rs::a_decision_never_becomes_a_proposal"
+wp = "01a2d336-c9b2-7d81-b8be-3bf3372fc457"
+
+[[scenario]]
+id = "DECIDE.3"
+surface = "code"
+description = "The person decides on the approval card"
+command = "bash scripts/ci/tests/remed_rust_tests.sh DECIDE.3"
+test = "crates/api/tests/copilot_person_decision.rs::the_person_decides_on_the_card"
+wp = "01a2d336-c9b2-7d81-b8be-3bf3372fc457"
+
 [[scope]]
 kind = "requirement"
 id = "RQ-01"
