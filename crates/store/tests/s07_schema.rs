@@ -404,15 +404,18 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_gaps() {
 /// Reserved numbers stay allowed whether or not the owning lane has landed, so this test is
 /// green before and after it. The merged agent-plan round shipped 0333-0337 after main's 0329,
 /// 0330 and 0331 and the carrier's 0332_wbs_dependency; 0338_run_started_by.sql (the C1 delivery
-/// lane) ships beside them; 0339 is the next free number.
+/// lane) ships beside them; 0339_telegram_bot_identity.sql ships at 0339. The live reservations
+/// 0340–0348 are held by other lanes and 0349_mcp_session.sql ships on this lane, so 0350 is the
+/// next free number.
 const RESERVED_GAPS: [i64; 10] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262];
 
 /// Numbers held by another in-flight lane on this branch alone. Main's `0267`–`0272`
 /// (self-development, #3501, #3532 and #3538, plus the 0272 slot sync secret trigger) were kept
 /// and the architecture-buildout lane's block became `0280`–`0289` at the 2026-12-24 third
 /// merge; the lane's `0239`–`0266` and `0280`–`0289` are in the tree, so every number from 1 to
-/// 338 ships except the reserved gaps above.
-const IN_FLIGHT_GAPS: [i64; 0] = [];
+/// 339 ships except the reserved gaps above, while 0340–0348 are held by other in-flight lanes
+/// and 0349 ships on this lane (0350 next free).
+const IN_FLIGHT_GAPS: [i64; 9] = [340, 341, 342, 343, 344, 345, 346, 347, 348];
 
 /// The highest version this test knows when it was written. A migration above it needs no edit
 /// here — but every known version below it must exist, so deleting the highest migration file

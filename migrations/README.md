@@ -84,7 +84,7 @@ migration file, and records the block's files here.
 | `issue/3769-router-judge` | `0337`–`0337` | `0337_capability_agent_timeout_bound_1560.sql` (`capability_agent.timeout_secs` bound raised 1,500 s → 1,560 s, conveyor#3769 P6; renumbered from 0336) |
 | `lane/c1-delivery-charter-workspace` | `0338`–`0338` | `0338_run_started_by.sql` (`run.started_by`, the run's starter so a run-scoped delivery gate refuses their decision, conveyor#4371 Batch B finding 3; reserved above Batch A's `0333`–`0337`) |
 | `issue/4675-telegram-channel-hardening` | `0339`–`0339` | `0339_telegram_bot_identity.sql` (partial unique index enforcing one active Telegram binding per bot identity across tenants, conveyor#4675) |
-| `issue/4770-mcp-session` | `0349`–`0349` | `0349_mcp_session.sql` (`mcp_session`, the shared streamable-HTTP MCP session store so a session opened on one server instance is restored on any other, conveyor#4770; reserved above `0339` and the live reservations `0340`–`0348` recorded on `wp/REMED-01a2ccf2` for #4597) |
+| `issue/4770-mcp-session` | `0349`–`0349` | `0349_mcp_session.sql` (`mcp_session`, the shared streamable-HTTP MCP session store so a session opened on one server instance is restored on any other, conveyor#4770; reserved above `0339` and the live reservations `0340`–`0348` recorded on `wp/REMED-01a2ccf2` (block `0348`–`0348` for #4597; `0340`–`0347` held by other lanes)) |
 
 Merged through `0331_tranche_reopen.sql`. The latest migration is `0349_mcp_session.sql`;
 the next free number is `0350`.

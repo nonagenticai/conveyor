@@ -1281,8 +1281,8 @@ elif tag == "ADMC.5":
                  "conveyor-software-delivery", "architecture-reads-20261210T194140Z.json")
     # ---- Phase C measured state and seeded views ----
     ms = pc.get("measured_state") or {}
-    for key, want in (("tables", 422), ("contexts", 13), ("columns", 5300), ("core_entities", 28),
-                      ("glossary_terms", 2019), ("tenancy_allowlist", 13), ("force_rls_tables", 409),
+    for key, want in (("tables", 423), ("contexts", 13), ("columns", 5304), ("core_entities", 28),
+                      ("glossary_terms", 2022), ("tenancy_allowlist", 14), ("force_rls_tables", 409),
                       ("fk_relationships", 1130), ("entities_with_fk", 384), ("external_stores", 7),
                       ("committed_migration_files", 335), ("highest_version", 349), ("migrate_rs_pin", 349)):
         if ms.get(key) != want:

@@ -194,8 +194,8 @@ fn tool_filter_of(context: &RequestContext<RoleServer>) -> Result<filter::ToolFi
     filter::from_headers(&parts.headers).map_err(|message| McpError::invalid_params(message, None))
 }
 
-/// The MCP server. One instance per session; the tenant comes from the request's
-/// credential, which is fixed for the life of the session.
+/// The MCP server. One instance per session; the tenant and the rights come from the
+/// credential carried by each request, not from the session that opened it.
 #[derive(Clone)]
 pub struct McpServer {
     deps: McpDeps,

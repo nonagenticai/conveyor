@@ -205,7 +205,7 @@ Every tenant-scoped table in the record runs `ALTER TABLE … ENABLE ROW LEVEL S
 the table owner is then subject to the policy too. A migration that backfills across tenants
 temporarily uses `NO FORCE` and restores `FORCE`, the pattern the Phase C artefact seed follows.
 
-13 tables are deliberately global, and the catalogue's `tenancy_allowlist` names them with the
+14 tables are deliberately global, and the catalogue's `tenancy_allowlist` names them with the
 reason: `tenant` (the root itself — its id is the scoping key), `app_user` (a global identity; the
 tenant scope is carried by `membership`), `platform_admin` (a platform operator grant),
 `host_registry` (the estate host registry), `commercial_price` (a global commercial price list),
@@ -213,7 +213,9 @@ tenant scope is carried by `membership`), `platform_admin` (a platform operator 
 vocabulary), `worker_heartbeat` (global worker liveness), `data_classification_class` (the global
 closed classification vocabulary), `data_retention_class` (the global closed retention-class
 vocabulary), `master_entity` (the global master entity register), `signup_approvals` (the
-platform-scoped signup intake/approval queue outside tenant RLS) and `source_of_truth_matrix` (the
+platform-scoped signup intake/approval queue outside tenant RLS), `mcp_session` (global MCP
+transport session state keyed by the random `Mcp-Session-Id`; it holds only protocol handshake
+parameters, never tenant data) and `source_of_truth_matrix` (the
 global source-of-truth matrix). The gate refuses a table with no RLS statement and no reason, and
 refuses an allowlisted table that does carry RLS — so the boundary cannot drift in either
 direction.
