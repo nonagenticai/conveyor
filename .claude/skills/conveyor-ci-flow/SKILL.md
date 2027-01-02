@@ -26,8 +26,8 @@ are live, and the #2917 superseded-generation sweep is restored (`queue-alarm.ym
 | `checks-early` | same events as `checks-fast` (`pull_request`, `merge_group`, unproven `push`; skipped on the docs-only/generated-only paths and on a proven push to `main`) | cheap fast-fail gate (#2804, U1): `cargo fmt` and the six offline shard/gate fixtures (including #2805 U4 affected selection) on `ubuntu-latest` with the pinned toolchain; gates `checks-shard` and `checks-merge` |
 | `checks-fast` | `pull_request` and `merge_group` (skipped on the docs-only/generated-only paths and on a proven push to `main`) | always-on static gate: audit, contract fixtures, `check-skills.py`, the guard tests; compiles nothing |
 | `checks-lint` | same events as `checks-fast`, in parallel | clippy `-D warnings` and the served-spec lock (#4584); not a required context of its own: `checks` is red unless it succeeded or classify designed the skip, and `merge_proven.py` requires it |
-| `checks-shard` | `pull_request` and `merge_group` (skipped on docs-only/generated-only runs) | runtime-balanced package/target shards via `scripts/ci/shard_packages.py` (measured nextest weights from run 50806429469, measured max/min 1.02), sized by classify's fail-closed affected plan (`affected:N` legs or `full` four); each builds and runs only its assigned package/target group; needs `checks-early` and the validated plan marker |
-| `checks-doc` | `pull_request` and `merge_group` (skipped on docs-only/generated-only runs) | workspace doctests `cargo test --doc --locked` in their own job, taking doctests out of the shard legs; required by `checks-merge` and `checks` |
+| `checks-shard` | `pull_request`, `merge_group` and an unproven push to `main` (#4845) (skipped on docs-only/generated-only runs) | runtime-balanced package/target shards via `scripts/ci/shard_packages.py` (measured nextest weights from run 50806429469, measured max/min 1.02), sized by classify's fail-closed affected plan (`affected:N` legs or `full` four); each builds and runs only its assigned package/target group; needs `checks-early` and the validated plan marker |
+| `checks-doc` | `pull_request`, `merge_group` and an unproven push to `main` (#4845) (skipped on docs-only/generated-only runs) | workspace doctests `cargo test --doc --locked` in their own job, taking doctests out of the shard legs; required by `checks-merge` and `checks` |
 | `checks-merge` | `merge_group` only | thin aggregate over the planned `checks-shard` legs and `checks-doc` for the queued tree; accepts a docs-only skip only with the valid `shard-plan (docs-only)` marker, and names a failed `checks-early` and a bad/missing/unowned/CI-path plan marker |
 | `checks` | `pull_request`, `merge_group` and `push: main` (with `always()`) | the required aggregate naming the verdict of the early/fast gates, shards/doctests/merge aggregate, policy, contract and attestation; a docs-only `merge_group` reports without shards only with the valid docs-only marker |
 | `policy` | all events (skipped by design on a proven push to `main`) | one job carrying lint, `dco` (step `id: dco`), evidence-ratchet and delivery-governance; `dco` reaches the required `checks` context through `policy`, not as a standalone required context |
@@ -111,7 +111,10 @@ and `no-private-refs` are skipped, and the heavy `web` and `walk` suites (and th
 are skipped too — their `web-gate`/`walk-gate` gates pass citing the same-SHA merge-group
 proof (#2852, U5); `merge-verdict` remains the independent second opinion and `checks` names it.
 `lean-model` is never skipped by `merge_proven`, and `checks-fast` also runs on `merge_group`
-so the queue proves the static gate once. The proof accepts the designed
+so the queue proves the static gate once. An unproven push runs the whole suite (shard plan,
+`checks-build`, eight shards, `checks-doc`), and `checks` and `merge-verdict` judge it there
+(#4845). Pushes take turns: a newer push replaces one whose tests still wait, and the replaced
+commit is red because it was not tested. The proof accepts the designed
 `image`/`service-image` `merge_group` skip since #2844/#2846 (#2844 closed), and remains strict:
 a cancelled merge_group run or cancelled required context is not proven.
 

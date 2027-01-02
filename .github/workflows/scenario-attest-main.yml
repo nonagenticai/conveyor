@@ -1,12 +1,13 @@
 # scenario-attest-main — which acceptance scenarios ran and passed on this main commit (#4598).
 #
 # `scenario-attest` in ci-public.yml judges a pull request at its head, and main merges by squash,
-# so that head never reaches main. This workflow reads the results of the merge-queue run that
-# tested the same commit and records one row per scenario of every acceptance manifest. The rules
-# are in scripts/ci/scenario_attest_main.py.
+# so that head never reaches main. This workflow reads the results of the run that tested the same
+# commit (the merge-queue run, or the push run on main when the queue did not test it, #4845) and
+# records one row per scenario of every acceptance manifest. The rules are in
+# scripts/ci/scenario_attest_main.py.
 #
 # It runs only on a push to main, so neither a pull request nor another branch can produce the
-# record. It is no required check and never delays a merge. A commit whose merge-queue run failed,
+# record. It is no required check and never delays a merge. A commit whose test run failed,
 # or whose tests were skipped, gets no record and a notice says why.
 name: scenario-attest-main
 
@@ -26,10 +27,11 @@ jobs:
     name: Scenario attestation (main)
     if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # The push run of ci takes about 45 minutes and may first wait for its turn; this job waits for it.
+    timeout-minutes: 110
     permissions:
       contents: read
-      # Reads the merge-queue run and downloads its test results.
+      # Reads the run that tested the commit and downloads its test results.
       actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -42,7 +44,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           OUT: ${{ runner.temp }}/scenario-attestation.json
-        run: python3 scripts/ci/scenario_attest_main.py --wait 600 --out "$OUT"
+        run: python3 scripts/ci/scenario_attest_main.py --wait 5400 --out "$OUT"
       - name: upload the record
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

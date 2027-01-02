@@ -4,7 +4,7 @@
 # @verify=CISTATIC.1 any pull request including a project-branch base runs pr-static.yml fast
 # @verify=CISTATIC.2 pr-static runs shell/python syntax, JSON/TOML/YAML, actionlint, signoff, contract, route and inventory checks
 # @verify=CISTATIC.3 compile jobs skip on an ordinary PR; static jobs run and checks pass
-# @verify=CISTATIC.4 project/tranche roll-up PRs, merge_group and push main keep the full selection
+# @verify=CISTATIC.4 project/tranche roll-up PRs, merge_group and an unproven push main keep the full selection
 # @verify=CISTATIC.5 project-branch PRs use only pr-static and the live eight required contexts stay unchanged
 # @verify=CISTATIC.6 an edited run is deferred while the suite runs and a failed contract is still refused
 # @verify=CISTATIC.7 workflow inventory and branch_model CI plan describe the static path
@@ -308,13 +308,19 @@ if wanted("CISTATIC.4"):
                          "outputs": {"static_only": "false"}, "results": full_results},
          {"checks-build": True, "checks-shard": True, "checks-doc": True, "checks-lint": True,
           "image": False}),
-        ("push main", {"event": "push", "action": "synchronize", "head": "main", "base": "main",
-                       "ref": "refs/heads/main", "outputs": {"static_only": "false"},
+        # #4845: ordinary PRs are static-only, so a push that no queue run proved runs the full suite.
+        ("push main, unproven", {"event": "push", "action": "synchronize", "head": "main", "base": "main",
+                                 "ref": "refs/heads/main", "outputs": {"static_only": "false"},
+                                 "results": full_results},
+         {"checks-build": True, "checks-shard": True, "checks-doc": True,
+          "checks-lint": True, "checks-fast": True, "image": True}),
+        ("push main, proven by the queue", {"event": "push", "action": "synchronize", "head": "main", "base": "main",
+                       "ref": "refs/heads/main", "outputs": {"static_only": "false", "merge_proven": "true"},
                        "results": dict(full_results, **{"checks-build": "skipped",
                                                         "checks-shard": "skipped",
                                                         "checks-doc": "skipped"})},
          {"checks-build": False, "checks-shard": False, "checks-doc": False,
-          "checks-lint": True, "checks-fast": True, "image": True}),
+          "checks-lint": False, "checks-fast": False, "image": True}),
     ]
     for label, ctx, expect in cases:
         for job, should_run in expect.items():
@@ -330,7 +336,7 @@ if wanted("CISTATIC.4"):
                 check(f"CISTATIC.4 {label}: {job} unaffected by static_only",
                       eval_if(without, base_ctx) == got, without)
     if not failures:
-        print("ok: CISTATIC.4 project/tranche roll-up PRs, merge_group and push main keep the full selection")
+        print("ok: CISTATIC.4 project/tranche roll-up PRs, merge_group and an unproven push main keep the full selection")
 
 if wanted("CISTATIC.5"):
     cp_trig = trigger_block(ci_public, "pull_request")

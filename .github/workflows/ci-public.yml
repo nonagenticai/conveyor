@@ -365,7 +365,8 @@ jobs:
   # The proof helpers (`conveyor_ci/verdict.py`, `merge_proven.py`) require this marker and accept
   # only the eight `checks-shard (N)` jobs. It is cheap (ubuntu-latest, no compile) and runs on PR,
   # queue and dispatch — including docs/generated-only runs, so a queued generated-only run still
-  # carries the marker; a push to main skips it because the queue's run is the proof. A label that
+  # carries the marker; a push to main skips it only when the queue's run is the proof
+  # (`merge_proven`, #4845). A label that
   # disagrees with classify's shard_of is a failure.
   shard-plan:
     needs: classify
@@ -374,7 +375,7 @@ jobs:
     # the job here leaves `matrix.label` unexpanded and GitHub reports the literal
     # `shard-plan (${{ matrix.label }})`, which reds merge-verdict on main (#3531, measured on
     # queue runs 51394180346 and 51402719321).
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && github.event.action != 'edited' }}
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && (github.event_name != 'push' || needs.classify.outputs.merge_proven != 'true') && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
@@ -1399,8 +1400,8 @@ jobs:
   # partition from `scripts/ci/shard_plan.py` (measured nextest JUnit weights), so a code PR
   # pays one compile instead of four (or eight) whole-workspace recompiles. The
   # archive is the compiled test set, not a test run: no services start here. Gate selection
-  # matches `checks-shard`: code PR / merge_group / workflow_dispatch, never push main, and
-  # skipped on the docs-only / generated-only fast paths. `CARGO_PROFILE_TEST_STRIP=symbols`
+  # matches `checks-shard`: code PR / merge_group / workflow_dispatch / a push to main that the
+  # queue did not prove, and skipped on the docs-only / generated-only fast paths. `CARGO_PROFILE_TEST_STRIP=symbols`
   # shrinks the archive that travels once to every shard.
   #
   # #4509: the compile is the longest serial piece of the run, so it does NOT wait for the
@@ -1412,7 +1413,14 @@ jobs:
   # starts at classify's verdict instead of after the gate chain.
   checks-build:
     needs: [classify]
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.static_only != 'true' && needs.classify.outputs.generated_only != 'true' && github.event.action != 'edited' }}
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && (github.event_name != 'push' || needs.classify.outputs.merge_proven != 'true') && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.static_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && github.event.action != 'edited' }}
+    # #4845: on a push to main this job starts the test work, so pushes take turns here. GitHub
+    # keeps one running and one waiting job per group: a newer push replaces the one that waits,
+    # and no running job is cancelled (workflow_cancel_guard.sh), so some commit always finishes
+    # its tests. The replaced push is red: its commit was not tested. Other events never wait.
+    concurrency:
+      group: ci-main-tests-build-${{ github.event_name == 'push' && github.ref || github.run_id }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -1711,15 +1719,16 @@ jobs:
     # compile-once archive with eight consuming shards by #1893). It runs on `pull_request` (the
     # PR's required verdict), a manual dispatch, and `merge_group` — the merge queue's thin
     # `checks-merge` aggregate below requires the archive build, all eight shards and the doctest
-    # job to pass on the synthetic merged tree. A `push` to main skips it: the merge queue already
-    # proved the shards on the exact merged commit (#2635), and `merge-verdict` verifies the push
-    # against that merge-queue run. The suite is also skipped on a docs-only or generated-only
+    # job to pass on the synthetic merged tree. A `push` to main skips it only when the merge queue
+    # proved the exact merged commit (`merge_proven`, #2635); any other push runs it, because then
+    # nothing else has tested that commit (#4845: ordinary PRs are static-only and the queue can be
+    # off). The suite is also skipped on a docs-only or generated-only
     # pull request or merge_queue entry. The matrix comes from classify's plan: the full eight
     # archive-consuming legs for every code run (#1893); a docs-only merge_queue entry skips the
     # suite with the docs-only marker.
     # #4578: the design-pack data gates are out of the PR path;
     # the shards gate on the cheap static checks (policy, no-private-refs, checks-early) only.
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.static_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped') && needs.shard-plan.result == 'success' && needs.checks-build.result == 'success' && github.event.action != 'edited' }}
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && (github.event_name != 'push' || needs.classify.outputs.merge_proven != 'true') && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.static_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped') && needs.shard-plan.result == 'success' && needs.checks-build.result == 'success' && github.event.action != 'edited' }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
     # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
     # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
@@ -2231,7 +2240,11 @@ jobs:
   # on `checks-build`.
   checks-doc:
     needs: [classify, policy, no-private-refs, checks-early, shard-plan]
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.static_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped') && needs.shard-plan.result == 'success' && github.event.action != 'edited' }}
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && (github.event_name != 'push' || needs.classify.outputs.merge_proven != 'true') && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.static_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped') && needs.shard-plan.result == 'success' && github.event.action != 'edited' }}
+    # #4845: pushes to main take turns, as in `checks-build`.
+    concurrency:
+      group: ci-main-tests-doc-${{ github.event_name == 'push' && github.ref || github.run_id }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -3318,12 +3331,12 @@ jobs:
             echo "::error::checks-lint finished '${LINT_RESULT}', not 'success' (clippy, served-spec lock)"
             exit 1
           fi
-          # #2805: every non-push event that reaches the shard checks carries a plan marker; a
+          # #2805: every event that reaches the shard checks carries a plan marker; a
           # missing/red marker or a plan that disagrees with its shard count is red here too.
-          # A push to main skips the marker by design; merge-verdict checks the queue's proof.
+          # Only a push that the queue proved skips the marker; merge-verdict checks that proof.
           # The marker is validated before the docs-only/generated-only shortcuts so a red plan
           # cannot be masked by classify.
-          if [ "${EVENT_NAME}" != "push" ]; then
+          if [ "${proven_push}" != "true" ]; then
             if [ "${SHARD_PLAN}" = "docs-only" ]; then
               if [ "${EVENT_NAME}" != "merge_group" ] || [ "${DOCS_ONLY}" != "true" ]; then
                 echo "::error::docs-only shard plan on a non-docs-only ${EVENT_NAME} run"
@@ -3451,28 +3464,25 @@ jobs:
             echo "merge queue: the archive build, eight shards and doctests passed on the merged diff"
             exit 0
           fi
-          # #2635: on a push to main the shards are skipped by design. The merge queue already
-          # proved them on the merged tree; `merge-verdict` checks this push against that
-          # merge-queue run, and the other push-main gates (`checks-fast`, `policy`,
-          # `image`, `service-image`) still have to pass here.
-          if [ "${EVENT_NAME}" = "push" ]; then
-            if [ "${BUILD_RESULT}" != "skipped" ] && [ "${BUILD_RESULT}" != "success" ]; then
-              echo "::error::checks-build finished '${BUILD_RESULT}' on a push, not 'skipped'"
-              exit 1
-            fi
-            if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ]; then
-              echo "::error::checks-shard finished '${SHARD_RESULT}' on a push, not 'skipped'"
-              exit 1
-            fi
-            if [ "${DOC_RESULT}" != "skipped" ] && [ "${DOC_RESULT}" != "success" ]; then
-              echo "::error::checks-doc finished '${DOC_RESULT}' on a push, not 'skipped'"
-              exit 1
-            fi
-            if [ "${proven_push}" = "true" ]; then
-              echo "push: merge_proven=true — the merge queue proved this SHA; gate jobs skipped and merge-verdict checks the proof (#2684)"
-            else
-              echo "push: checks-shard skipped; the merge queue proved the merged tree (#2635)"
-            fi
+          # #2635: a push that the merge queue proved skips the suite by design, and `merge-verdict`
+          # checks that proof. #4845: on any other push this run is the only test of the commit, so
+          # every gate must have run and passed here; a skipped or replaced job is red.
+          if [ "${proven_push}" = "true" ]; then
+            for job in "checks-build=${BUILD_RESULT}" "checks-shard=${SHARD_RESULT}" "checks-doc=${DOC_RESULT}"; do
+              case "${job#*=}" in
+                success|skipped) ;;
+                *) echo "::error::${job%%=*} finished '${job#*=}' on a proven push, not 'skipped'"; exit 1 ;;
+              esac
+            done
+            echo "push: merge_proven=true — the merge queue proved this SHA; gate jobs skipped and merge-verdict checks the proof (#2684)"
+          elif [ "${EVENT_NAME}" = "push" ]; then
+            for job in "checks-early=${EARLY_RESULT}" "checks-fast=${FAST_RESULT}" "checks-build=${BUILD_RESULT}" "checks-shard=${SHARD_RESULT}" "checks-doc=${DOC_RESULT}"; do
+              if [ "${job#*=}" != "success" ]; then
+                echo "::error::${job%%=*} finished '${job#*=}' on a push that no merge-queue run proved, not 'success' (cancelled: a newer push may have replaced it, and this commit is not tested)"
+                exit 1
+              fi
+            done
+            echo "push: no merge-queue run proved this SHA; the archive build, eight shards and doctests passed here (#4845)"
           else
             if [ "${EVENT_NAME}" = "pull_request" ]; then
               if [ "${BUILD_RESULT}" = "skipped" ]; then
@@ -3614,15 +3624,15 @@ jobs:
             --jobs-json "${jobs_json}" \
             --summary "${GITHUB_STEP_SUMMARY}" || echo "queue_wait_s=unmeasured"
 
-  # The merge verdict (#1475, #2635): the push run at the merge commit. Since #2635 a push to
-  # main skips `checks-shard` (the merge queue already proved the same eight shards on this exact
-  # merge commit), so when this run's shards are absent/skipped the verdict verifies the
-  # `merge_group` `ci` run at the same head SHA instead — its eight shards (or its generated-only
-  # skip) and its `checks-merge` aggregate must have passed. A failed shard in this push run is
-  # still red, and a merge queue that never ran is not green. `always()` so a red run still
-  # carries the named verdict. This job is not part of the required `checks` context.
+  # The merge verdict (#1475, #2635, #4845): the push run at the merge commit. A push that the merge
+  # queue did not prove runs the suite itself, and the verdict is that suite: the eight shards, the
+  # archive build and the doctests. When the queue proved the commit, the push skips the suite and
+  # the verdict verifies the `merge_group` `ci` run at the same head SHA instead: its eight shards (or
+  # its generated-only skip) and its `checks-merge` aggregate must have passed. A commit with neither
+  # is red. The job waits for the test jobs; `always()` so a red run still carries the named verdict.
+  # This job is not part of the required `checks` context.
   merge-verdict:
-    needs: [classify]
+    needs: [classify, checks-build, checks-shard, checks-doc]
     if: ${{ always() && !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -3633,7 +3643,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: the merged change's verdict is the merge queue's shards on this commit
+      - name: the merged change's verdict is the suite that ran on this commit
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
