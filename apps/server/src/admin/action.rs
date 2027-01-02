@@ -76,7 +76,8 @@ impl<'a> ActionCaller<'a> {
     ///
     /// A destructive command may need a distinct tenant member to decide its gate (§5.4). The
     /// member is a person, so the decision must carry `actor_kind = "human"`; the caller's own
-    /// service principal cannot stand in for the approver. The identity rules are `new_as`'s.
+    /// service principal cannot stand in for the approver. The identity rules are `new_as`'s, and
+    /// the member must be registered as a person: an agent account is refused.
     pub async fn human_as(
         pool: &'a PgPool,
         tenant: TenantId,
@@ -84,6 +85,10 @@ impl<'a> ActionCaller<'a> {
         actor_id: Option<Uuid>,
     ) -> Result<Self, CallError> {
         let mut caller = Self::new_as(pool, tenant, app_key, actor_id).await?;
+        let mut conn = pool.acquire().await?;
+        if !store::approval::account_is_person_tx(&mut conn, caller.actor).await? {
+            return Err(CallError::NotPerson(caller.actor));
+        }
         caller.kind = "human";
         Ok(caller)
     }
@@ -205,6 +210,10 @@ pub enum CallError {
     /// The actor the caller named is not an active member of this tenant.
     #[error("user {0} is not an active member of this tenant")]
     NotMember(Uuid),
+    /// The member the caller named is registered as an agent or service, so it cannot decide as
+    /// a person.
+    #[error("user {0} is not registered as a person and cannot decide as one")]
+    NotPerson(Uuid),
     /// The action name is not in the registry.
     #[error("no action {0:?}")]
     NotFound(String),

@@ -1297,24 +1297,28 @@ async fn materialise_policy_tx(
             }
         };
         // The tenant's self_approval is never taken from an authored payload: the stored row
-        // (or the strict default) is carried unchanged. The quorum may be raised but never
+        // (or the strict default) is carried unchanged, except that an `allowed` with an end date
+        // is not: this policy has none and would prolong it. The quorum may be raised but never
         // lowered below what the tenant already requires.
-        let stored: Option<(String, i32)> = sqlx::query_as(
-            "SELECT self_approval, required_decisions FROM approval_policy
+        let stored: Option<(String, i32, bool)> = sqlx::query_as(
+            "SELECT self_approval, required_decisions, expires_at IS NOT NULL FROM approval_policy
               WHERE tenant_id = $1 AND action = $2",
         )
         .bind(tenant.as_uuid())
         .bind(action)
         .fetch_optional(&mut *conn)
         .await?;
-        let (stored_self, stored_decisions) = match stored {
-            Some((self_approval, decisions)) => (Some(self_approval), decisions.clamp(1, 255)),
-            None => (None, 1),
+        let (stored_self, stored_decisions, has_end_date) = match stored {
+            Some((self_approval, decisions, has_end_date)) => {
+                (Some(self_approval), decisions.clamp(1, 255), has_end_date)
+            }
+            None => (None, 1, false),
         };
         let required_decisions =
             requested_decisions.max(u16::try_from(stored_decisions).unwrap_or(1));
         let self_approval = match stored_self.as_deref() {
             None | Some("forbidden") => crate::approval_policy::SelfApproval::Forbidden,
+            Some("allowed") if has_end_date => crate::approval_policy::SelfApproval::Forbidden,
             Some("allowed") => crate::approval_policy::SelfApproval::Allowed,
             Some(other) => {
                 return Err(AuthoringError::PolicyInvalid {

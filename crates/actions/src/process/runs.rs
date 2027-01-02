@@ -580,6 +580,7 @@ pub(crate) async fn process_runs_start(
             run
         }
     };
+    crate::control::record_starter_tx(&mut *tx, &ctx, run.id, ACTION).await?;
 
     // `run.created` carries the QUEUED representation, exactly as `runs.create` writes it — a
     // subscriber sees the same pair of events an ordinary run produces.

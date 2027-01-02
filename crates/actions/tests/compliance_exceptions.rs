@@ -3,6 +3,8 @@
 //!
 //! `cargo test -p conveyor-actions --test compliance_exceptions`.
 
+use crate::agent_autonomy::{agent_account, grant_agents};
+use crate::person_decides::{agent_operated_approver, register};
 use crate::support;
 
 use chrono::{Duration, Utc};
@@ -972,4 +974,198 @@ async fn compliance_exception_gate_policy_is_configurable() {
         quorum, 2,
         "the policy quorum drives the exception gate: {body}"
     );
+}
+
+/// Who decided an approval, as the record keeps it.
+enum Decided {
+    /// An account, stored as this kind of decider, with the route the decision came by.
+    By(uuid::Uuid, &'static str, Value),
+    /// A job's seat in the board's sitting, which names no account.
+    ByASeat,
+    /// This account, in the approval itself: the record carries no decision of its own.
+    InTheApproval(uuid::Uuid),
+}
+
+/// An approved decision of a board gate at the tenant's level.
+async fn board_decision(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    gate: &str,
+    decided: &Decided,
+) -> String {
+    let recorded_by = match decided {
+        Decided::InTheApproval(account) => *account,
+        _ => seeded.user_id,
+    };
+    let approval: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, requested_by)
+         VALUES ($1, $2, 'gate', 'approved', 1, $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(gate)
+    .bind(recorded_by)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the board's approval");
+    match decided {
+        Decided::By(account, kind, via) => {
+            sqlx::query(
+                "INSERT INTO approval_decision
+                     (tenant_id, approval_id, approver_id, decision, decided_by_kind, via)
+                 VALUES ($1, $2, $3, 'approve', $4, $5)",
+            )
+            .bind(seeded.tenant_id)
+            .bind(approval)
+            .bind(account)
+            .bind(kind)
+            .bind(via)
+            .execute(&pg.super_pool)
+            .await
+            .expect("insert the decision");
+        }
+        Decided::ByASeat => {
+            // No reader here needs the seat's job binding, so the row is stored without it.
+            let mut tx = pg.super_pool.begin().await.expect("begin");
+            sqlx::query("SET LOCAL session_replication_role = replica")
+                .execute(&mut *tx)
+                .await
+                .expect("store the row without its binding");
+            sqlx::query(
+                "INSERT INTO approval_decision
+                     (tenant_id, approval_id, job_binding_id, participant_kind, decision,
+                      decided_by_kind, via)
+                 VALUES ($1, $2, $3, 'job', 'approve', 'agent', $4)",
+            )
+            .bind(seeded.tenant_id)
+            .bind(approval)
+            .bind(uuid::Uuid::now_v7())
+            .bind(json!({"surface": "meeting", "channel": "web"}))
+            .execute(&mut *tx)
+            .await
+            .expect("insert the seat's decision");
+            tx.commit().await.expect("commit");
+        }
+        Decided::InTheApproval(_) => {}
+    }
+    approval.to_string()
+}
+
+/// Decisions that are neither a person's, nor under a delegation, nor a seat's in the sitting.
+async fn decisions_of_machines(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+) -> Vec<(&'static str, Decided)> {
+    let (agent, _) = agent_account(pg, seeded, "role-agent").await;
+    let (operated, _) = agent_operated_approver(pg, seeded).await;
+    register(pg, "dev:reviewer", "service").await;
+    let service = support::reviewer_id(pg).await;
+    let web = || json!({"channel": "web"});
+    vec![
+        ("an agent", Decided::By(agent, "agent", web())),
+        ("a service", Decided::By(service, "rule", web())),
+        (
+            "an account that an agent operates",
+            Decided::By(operated, "human", web()),
+        ),
+        (
+            "an agent, without a decision of its own",
+            Decided::InTheApproval(agent),
+        ),
+    ]
+}
+
+/// A high risk exception relies on a board decision by a person, under a published delegation or
+/// by the seats of the board's sitting. Another decision does not carry it, under any of the
+/// board gates' names.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_high_risk_exception_is_requested_on_an_admissible_board_decision() {
+    let (pg, running, seeded) = fixture().await;
+    let future = date_in(60);
+    for (what, decided) in decisions_of_machines(&pg, &seeded).await {
+        for gate in ["architecture_board", "design_board", "board"] {
+            let approval = board_decision(&pg, &seeded, gate, &decided).await;
+            let (status, refused) =
+                request_high_exception(&running, seeded.user_id, &future, Some(approval)).await;
+            assert_eq!(status, 409, "{gate} by {what}: {refused}");
+            assert_eq!(refused["type"], "board_approval_invalid", "{gate}: {what}");
+        }
+    }
+}
+
+/// A renewal reads the board decision it names by the same rule.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_high_risk_exception_is_renewed_on_an_admissible_board_decision() {
+    let (pg, running, seeded) = fixture().await;
+    let person = Decided::By(seeded.user_id, "human", json!({"channel": "web"}));
+    let approval = board_decision(&pg, &seeded, "board", &person).await;
+    let (status, body) =
+        request_high_exception(&running, seeded.user_id, &date_in(60), Some(approval)).await;
+    assert_eq!(status, 201, "{body}");
+    let exception = text(output(&body), "id");
+    let renew = async |approval: String| {
+        running
+            .invoke(
+                "compliance.exceptions_renew",
+                TOKEN,
+                json!({"id": exception, "expires_on": date_in(45), "approval_id": approval}),
+                Some("\"1\""),
+                None,
+                None,
+            )
+            .await
+    };
+    for (what, decided) in decisions_of_machines(&pg, &seeded).await {
+        let approval = board_decision(&pg, &seeded, "design_board", &decided).await;
+        let (status, refused) = renew(approval).await;
+        assert_eq!(status, 409, "{what}: {refused}");
+        assert_eq!(refused["type"], "board_approval_invalid", "{what}");
+    }
+    let (status, body) = renew(board_decision(&pg, &seeded, "design_board", &person).await).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["version"], 2, "{body}");
+}
+
+/// The decisions a board takes carry the exception: a person's, a machine's under the published
+/// delegation it names, and those of the seats in its sitting.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_decisions_of_a_board_carry_a_high_risk_exception() {
+    // The delegation is published in a project, whose board needs the catalogue.
+    let (pg, running, seeded) = support::close::fixture().await;
+    let delegation = support::delegation_ref(&running, TOKEN).await;
+    let future = date_in(60);
+    register(&pg, "dev:reviewer", "service").await;
+    let service = support::reviewer_id(&pg).await;
+    let under = json!({"channel": "web", "delegation_ref": delegation});
+    let mut approvals = Vec::new();
+    for decided in [
+        Decided::By(seeded.user_id, "human", json!({"channel": "web"})),
+        Decided::By(service, "rule", under),
+        Decided::ByASeat,
+        Decided::InTheApproval(seeded.user_id),
+    ] {
+        approvals.push(board_decision(&pg, &seeded, "architecture_board", &decided).await);
+    }
+    // The same through the board's own route.
+    grant_agents(&pg, &seeded, &["architecture.board_decide"]).await;
+    let body_id = support::close::board(&pg, seeded.tenant_id).await;
+    for (login, delegated) in [(TOKEN, false), ("dev:reviewer", true)] {
+        let mut input = json!({
+            "body_id": body_id, "decision": "approved", "subject_kind": "board",
+            "evidence": {"deviation": "the exception of the quarter"},
+        });
+        if delegated {
+            input["delegation_ref"] = json!(delegation);
+        }
+        let (status, body) = running
+            .invoke("architecture.board_decide", login, input, None, None, None)
+            .await;
+        assert_eq!(status, 201, "{login}: {body}");
+        approvals.push(text(output(&body), "approval_id"));
+    }
+    for (position, approval) in approvals.into_iter().enumerate() {
+        let (status, body) =
+            request_high_exception(&running, seeded.user_id, &future, Some(approval)).await;
+        assert_eq!(status, 201, "decision {position}: {body}");
+        assert_eq!(output(&body)["status"], "active", "{position}: {body}");
+    }
 }

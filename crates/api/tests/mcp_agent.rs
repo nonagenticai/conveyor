@@ -7,7 +7,7 @@
 //!    `_meta.operation` on each tool definition — the key the agent's importer names an
 //!    operation from (`mcp_import.rs:199-211`), so a tool without it is invisible to `agent`.
 //! 2. **One task end to end.** Create a project, read its progress, pose an approval with a
-//!    description, decide it as the agent, close the project — with `decided_by_kind='agent'`
+//!    description, decide it as the agent, be refused the close — with `decided_by_kind='agent'`
 //!    recorded in SQL and the description persisted in `approval.meta`.
 //!
 //! Claim boundary: this file proves the CONVEYOR side. It does not run the `agent` app (its
@@ -370,9 +370,9 @@ async fn one_licence_principal_task_creates_reads_decides_and_closes() {
             "approvals_request",
             json!({
                 "project_id": project_id,
-                "gate": "design_choice",
+                "gate": "baseline",
                 "kind": "question",
-                "description": "Which of the two designs should this follow?",
+                "description": "Which of the two baselines should this follow?",
                 "proposed_answer": "the first",
                 "allowed_decisions": ["approve", "reject"],
             }),
@@ -397,21 +397,34 @@ async fn one_licence_principal_task_creates_reads_decides_and_closes() {
         .collect();
     assert!(ids.contains(&approval_id.as_str()), "{listed}");
 
+    // The gate judges the project's baseline, and the record names who took it.
+    sqlx::query(
+        "INSERT INTO project_baseline (tenant_id, project_id, kind, snapshot, taken_by)
+         VALUES ($1, $2::uuid, 'scope', '{}'::jsonb, $3)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&project_id)
+    .bind(seeded.user_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("record the baseline");
     // SPEC_V2 §5.4: a machine decides only a gate the tenant declares non-governance. This
-    // tenant declares its design question agent-decidable; the one decision writer reads this
+    // tenant declares its baseline question agent-decidable; the one decision writer reads this
     // row, so the test exercises the real authorisation rather than bypassing it.
     let mut tx = begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scope the gate-policy write");
     sqlx::query(
-        "INSERT INTO approval_policy (tenant_id, action, approval, self_approval, approver_kind)
-         VALUES ($1, 'design_choice', 'required', 'forbidden', 'agent')
-         ON CONFLICT (tenant_id, action) DO UPDATE SET approver_kind = 'agent'",
+        "INSERT INTO approval_policy
+             (tenant_id, action, approval, self_approval, approver_kind, conditions, updated_by)
+         VALUES ($1, 'baseline', 'required', 'forbidden', 'agent',
+                 '{\"agent_role\": \"quality\"}'::jsonb, $2)",
     )
     .bind(seeded.tenant_id)
+    .bind(seeded.user_id)
     .execute(&mut *tx)
     .await
-    .expect("declare the design gate agent-decidable");
+    .expect("declare the baseline gate agent-decidable");
     tx.commit().await.expect("commit the gate policy");
 
     // #1859 AGENTDECIDE.1: the requester cannot decide the gate it posed, even though its own
@@ -457,7 +470,7 @@ async fn one_licence_principal_task_creates_reads_decides_and_closes() {
     assert_eq!(kind, "agent", "the decider kind comes from the principal");
     assert_eq!(via["channel"], "mcp", "{via}");
     assert_eq!(
-        meta["description"], "Which of the two designs should this follow?",
+        meta["description"], "Which of the two baselines should this follow?",
         "S06b §5: the description goes into approval.meta; {meta}"
     );
     assert_eq!(meta["proposed_answer"], "the first", "{meta}");
@@ -488,21 +501,27 @@ async fn one_licence_principal_task_creates_reads_decides_and_closes() {
     .expect("seed the earned waiver for projects.close");
     tx.commit().await.expect("commit the earned waiver");
 
-    // 5. Close.
-    let closed = mcp
+    // 5. Close. A closure is a person's decision (conveyor#4616): the waiver above covers a
+    // person's close, so the agent's close is refused and the project stays open.
+    let refused = mcp
         .call(
             "projects_close",
             json!({"id": project_id, "reason": "the task is done"}),
             None,
         )
         .await;
-    assert_eq!(closed["isError"], false, "{closed}");
+    assert_eq!(refused["isError"], true, "{refused}");
+    // A call over `/mcp` names no approval, so the gate asks for one.
+    assert_eq!(
+        refused["structuredContent"]["type"], "approval_required",
+        "{refused}"
+    );
     let after = mcp
         .call("projects_get", json!({"id": project_id}), None)
         .await;
-    assert_eq!(
-        after["structuredContent"]["output"]["project"]["status"],
-        "closed"
+    assert_ne!(
+        after["structuredContent"]["output"]["project"]["status"], "closed",
+        "{after}"
     );
 
     // Property (h), conveyor side: this path is loopback and the client sends no binding header

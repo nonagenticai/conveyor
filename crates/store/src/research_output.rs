@@ -2635,6 +2635,18 @@ pub async fn apply_output_publish_tx(
             .map_err(governance_error)?
             .ok_or(ResearchOutputStoreError::NotFound("governed asset"))?;
         let status = asset.status;
+        if let Some(approver) = approver
+            && matches!(status, AssetStatus::Draft | AssetStatus::InReview)
+        {
+            crate::approval::record_gate_approver_tx(
+                &mut *conn,
+                tenant,
+                asset_id,
+                approval_id,
+                approver,
+            )
+            .await?;
+        }
         if status == AssetStatus::Draft {
             transition_asset_tx(
                 &mut *conn,

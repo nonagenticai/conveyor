@@ -3,14 +3,15 @@
 #
 # Proves, offline, the workflow concurrency/supersession contract for the work-package PR CI
 # budget (one ci-public pull_request run per work-package PR plus one merge_group validation
-# and at most one fix run), the wp/** preflight trigger, the same-head body-edit dedupe, the
-# superseded web run guard and the required-check parity. No network, no compile, seconds.
+# and at most one fix run), the manual-only preflight trigger (branch pushes run no compile),
+# the same-head body-edit dedupe, the superseded web run guard and the required-check parity.
+# No network, no compile, seconds.
 #
 # Usage: bash scripts/ci/tests/work_package_ci_budget.sh [WPCB.1..WPCB.6|all]
 #
 # @verify=WPCB.1 a new push on the same wp/**/issue/** PR branch supersedes the in-flight pull_request run; edited runs never cancel the code suite
 # @verify=WPCB.2 push-to-main and merge_group runs are never cancelled by workflow concurrency
-# @verify=WPCB.3 preflight.yml runs on wp/** alongside issue/**, lane/** and slice/** with the pin unchanged
+# @verify=WPCB.3 preflight.yml is manual workflow_dispatch only (no branch push trigger) with the pin unchanged
 # @verify=WPCB.4 a body-edit run skips pr-contract only when an in-flight code run (classify completed) at the same head will read the live body
 # @verify=WPCB.5 a superseded web pull_request run skips the Playwright suite via the head-freshness guard
 # @verify=WPCB.6 the harness is wired into ci_wiring and the eight required contexts are unchanged
@@ -281,27 +282,24 @@ problems = []
 preflight = Path(".github/workflows/preflight.yml").read_text(encoding="utf-8")
 
 
-def branches(text):
-    m = re.search(r"(?ms)^  push:\s*\n(.*?)(?=^\S|\Z)", text)
-    if not m:
-        return None
-    b = re.search(r"branches:\s*\[([^\]]*)\]", m.group(1))
-    if not b:
-        return None
-    return [x.strip().strip("'\"") for x in b.group(1).split(",") if x.strip()]
+def on_block(text):
+    m = re.search(r"(?ms)^on:\s*\n(.*?)(?=^\S|\Z)", text)
+    return m.group(1) if m else ""
 
 
-listed = branches(preflight)
-want = {"issue/**", "lane/**", "slice/**", "wp/**"}
-if listed is None:
-    problems.append("preflight.yml has no push.branches list")
-elif set(listed) != want:
-    problems.append(f"preflight.yml push.branches is {listed!r}, want {sorted(want)!r}")
+def has_push(text):
+    return re.search(r"(?m)^  push:\s*$", on_block(text)) is not None
 
-# Mutation control: dropping wp/** from the real text must make the same predicate fail.
-mut = preflight.replace("'wp/**'", "")
-if branches(mut) == listed:
-    problems.append("mutation control: removing wp/** from preflight was not observable")
+
+if has_push(preflight):
+    problems.append("preflight.yml still has a push trigger (branch pushes must not run compile)")
+if not re.search(r"(?m)^  workflow_dispatch:\s*$", on_block(preflight)):
+    problems.append("preflight.yml lost its manual workflow_dispatch trigger")
+
+# Mutation control: adding a push trigger to the real text must make the same predicate fail.
+mut = preflight.replace("on:\n  workflow_dispatch:", "on:\n  workflow_dispatch:\n  push:\n    branches: ['issue/**']")
+if not has_push(mut):
+    problems.append("mutation control: adding push to preflight was not observable")
 
 manifest = json.loads(Path("scripts/ci/workflow-pins.json").read_text(encoding="utf-8"))
 sha = manifest["pins"]["nonagenticai/ci-workflows/.github/workflows/rust-preflight.yml"]["current_sha"]
@@ -310,17 +308,20 @@ if f"nonagenticai/ci-workflows/.github/workflows/rust-preflight.yml@{sha}" not i
 
 gates = json.loads(Path("scripts/ci/workflow_gates.json").read_text(encoding="utf-8"))
 entry = gates.get("workflows", {}).get("preflight.yml", {})
-if entry.get("class") != "pr-path-non-required" or "wp/**" not in entry.get("reason", ""):
-    problems.append("workflow_gates.json preflight entry lacks wp/** or changed class")
+reason = entry.get("reason", "")
+if entry.get("class") != "non-pr-event" or entry.get("required_contexts") != []:
+    problems.append("workflow_gates.json preflight entry is not a non-required non-pr-event")
+if "workflow_dispatch" not in reason or "issue/**" in reason:
+    problems.append("workflow_gates.json preflight reason does not describe manual dispatch only")
 
 if problems:
     print("\n".join(problems), file=sys.stderr)
     sys.exit(1)
 PY
   then
-    pass "WPCB.3 preflight.yml pushes run on wp/** with issue/lane/slice and the pin is unchanged"
+    pass "WPCB.3 preflight.yml is manual workflow_dispatch only (no branch push trigger) with the pin unchanged"
   else
-    bad "WPCB.3 preflight wp/** trigger contract failed"
+    bad "WPCB.3 preflight manual-dispatch contract failed"
   fi
 fi
 

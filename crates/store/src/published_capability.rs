@@ -35,8 +35,8 @@ const ROW_ACTIONS: [(&str, &str, &str); 3] = [
 ];
 
 /// What the export's capability, agent and process lists do not carry.
-#[derive(Debug, Default)]
-struct Unlisted {
+#[derive(Clone, Debug, Default)]
+pub struct Unlisted {
     /// The ids of capabilities, agents, processes and steps, of the agents' principals, and of
     /// the approvals about them.
     ids: HashSet<String>,
@@ -131,6 +131,100 @@ async fn read_tx(conn: &mut PgConnection, tenant: TenantId) -> Result<Unlisted, 
 }
 
 impl Unlisted {
+    /// Read what the export's lists leave out, including the approvals the export drops.
+    ///
+    /// A projection that renders its own rows (the published outputs index) reads the same
+    /// unlisted sets and applies the same whole-value matching as the export.
+    pub async fn read_tx(conn: &mut PgConnection, tenant: TenantId) -> Result<Self, sqlx::Error> {
+        let mut unlisted = read_tx(conn, tenant).await?;
+        unlisted.add_dropped_approvals_tx(conn, tenant).await?;
+        Ok(unlisted)
+    }
+
+    /// Whether a name is one those agents act under.
+    pub fn has_name(&self, name: &str) -> bool {
+        self.names.contains(name)
+    }
+
+    /// Whether a text is, or ends with, an unlisted id (`<uuid>` or `capability:<uuid>`).
+    pub fn has_id_text(&self, text: &str) -> bool {
+        text.len()
+            .checked_sub(UUID_LEN)
+            .and_then(|start| text.get(start..))
+            .is_some_and(|id| self.ids.contains(id))
+    }
+
+    /// Add the approvals the export drops to the id set, by the same subject rule `apply` uses.
+    async fn add_dropped_approvals_tx(
+        &mut self,
+        conn: &mut PgConnection,
+        tenant: TenantId,
+    ) -> Result<(), sqlx::Error> {
+        if self.ids.is_empty() && self.codes.is_empty() {
+            return Ok(());
+        }
+        // The listed rows, as `apply` reads them from the export's lists, so a name shared by a
+        // listed row and an unlisted row is a reference to the listed row as it is there.
+        self.listed = sqlx::query_scalar::<_, String>(
+            "SELECT code FROM capability
+              WHERE tenant_id = $1 AND status IN ('active', 'retired')",
+        )
+        .bind(tenant.as_uuid())
+        .fetch_all(&mut *conn)
+        .await?
+        .into_iter()
+        .chain(
+            sqlx::query_scalar::<_, String>(
+                "SELECT key FROM process
+                  WHERE tenant_id = $1 AND status IN ('published', 'retired')",
+            )
+            .bind(tenant.as_uuid())
+            .fetch_all(&mut *conn)
+            .await?,
+        )
+        .chain(
+            sqlx::query_scalar::<_, String>(
+                "SELECT a.key
+                   FROM capability_agent a
+                   JOIN capability c ON c.id = a.capability_id AND c.tenant_id = a.tenant_id
+                  WHERE a.tenant_id = $1
+                    AND a.status IN ('active', 'retired')
+                    AND c.status IN ('active', 'retired')",
+            )
+            .bind(tenant.as_uuid())
+            .fetch_all(&mut *conn)
+            .await?,
+        )
+        .collect();
+        let approvals: Vec<(String, String, Value)> =
+            sqlx::query_as("SELECT id::text, gate, meta FROM approval WHERE tenant_id = $1")
+                .bind(tenant.as_uuid())
+                .fetch_all(&mut *conn)
+                .await?;
+        // An escalation names its source by id and is dropped with it, as `approvals_about` does.
+        let mut about: HashSet<String> = HashSet::new();
+        loop {
+            let found: Vec<String> = approvals
+                .iter()
+                .filter(|(id, gate, meta)| {
+                    let row = serde_json::json!({"gate": gate, "meta": meta});
+                    !about.contains(id)
+                        && (self.is_subject_of(&row)
+                            || meta["source_approval_id"]
+                                .as_str()
+                                .is_some_and(|source| about.contains(source)))
+                })
+                .map(|(id, _, _)| id.clone())
+                .collect();
+            if found.is_empty() {
+                break;
+            }
+            about.extend(found);
+        }
+        self.ids.extend(about);
+        Ok(())
+    }
+
     fn apply(&mut self, data: &mut SnapshotData) {
         self.listed = [
             ("capabilities", "code"),
@@ -281,12 +375,7 @@ impl Unlisted {
     /// reference (`<kind>:<uuid>`, `<kind>/<uuid>/<part>`). A text with a space is no reference.
     fn has_id(&self, value: &Value) -> bool {
         value.as_str().is_some_and(|text| {
-            let ends_with_id = text
-                .len()
-                .checked_sub(UUID_LEN)
-                .and_then(|start| text.get(start..))
-                .is_some_and(|id| self.ids.contains(id));
-            ends_with_id
+            self.has_id_text(text)
                 || (text.len() > UUID_LEN
                     && !text.contains(char::is_whitespace)
                     && text.split([':', '/']).any(|part| self.ids.contains(part)))

@@ -95,8 +95,8 @@ grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_reba
 # design-pack DATA list is a design input.
 bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
 # conveyor#3832: the work-package PR CI budget contract (one ci-public pull_request run per
-# work-package PR plus one merge_group validation and at most one fix run, the wp/** preflight
-# trigger, the same-head body-edit dedupe and required-check parity).
+# work-package PR plus one merge_group validation and at most one fix run, the manual-only
+# preflight trigger, the same-head body-edit dedupe and required-check parity).
 bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
 # conveyor#4317: the T0 project-completion harness (scenario-runs receipt at the snapshot pin,
 # the four T0 work packages mapped to the 12 scenarios, the lineage drift detector and PB.1-PB.14).
@@ -160,7 +160,8 @@ bash scripts/ci/tests/walk_auth_session.sh || fail=1
 # conveyor#4330 (close plan B5): the evidence checkers run against the real tree — the
 # remediation plan checker and its fixture harness, and the development-project deliveries
 # checker fixture. The DATA-list wiring fixture was archived with the 525-command list (#4578).
-bash scripts/ci/tests/promote_latest.sh || fail=1  # conveyor#4620 (@verify LATEST.1-5)
+bash scripts/ci/tests/promote_latest.sh || fail=1  # conveyor#4620/#4743 (@verify LATEST.1-5, PROMOLATEST.1-3, LATESTFWD.1-4)
+bash scripts/ci/tests/docker_push_retry.sh || fail=1  # conveyor#4743 (@verify PUSHRETRY.1-4)
 bash scripts/ci/tests/public_approval_meta.sh || fail=1  # conveyor#4720 (@verify APPMETA.6-8, .19)
 bash scripts/ci/tests/public_cards.sh || fail=1  # card text by reviewed rule (@verify CARDTEXT.6, .8, .11)
 bash scripts/ci/tests/remediation_plan.sh all || fail=1
@@ -783,18 +784,18 @@ PYMUT
 done
 echo "ok: ci-flow.queue-batch.6 walk classifies the whole HEADGREEN stack too"
 
-# ---- #2510 follow-up: the cheap invariants refuse before the compile and the two suites -------
+# ---- #2510 follow-up: the cheap invariants refuse before the later gate checks ---------------
 # A 0.045 s static check refused `checks-merge` at minute 73 (run 49120702549) because the block
-# ran last. The order is the gate: a static failure must refuse before the compile, and the early
-# `exit 1` itself — not merely its comment — must sit between the statics and the compile.
+# ran last. The order is the gate: a static failure must refuse before the later checks, and the
+# early `exit 1` itself — not merely its comment — must sit between the statics and those checks.
 gatesh=scripts/ci/gate-affected.sh
 fastfail_gaps() { # <gate-affected.sh> -> the missing parts, one per line
   local g="$1" bl cl gl ge out=""
   bl="$(grep -n 'perf-budgets.py --check --evidence' "$g" | head -1 | cut -d: -f1)"
-  cl="$(grep -n 'check 1: clippy' "$g" | head -1 | cut -d: -f1)"
+  cl="$(grep -n 'check 1: hosted compile/lint' "$g" | head -1 | cut -d: -f1)"
   gl="$(grep -n 'nothing below can change a static verdict' "$g" | head -1 | cut -d: -f1)"
   if [ -z "$bl" ] || [ -z "$cl" ] || [ "$bl" -ge "$cl" ]; then
-    out+="statics do not precede the compile (budgets $bl vs clippy $cl)"$'\n'
+    out+="statics do not precede check 1 (budgets $bl vs check 1 $cl)"$'\n'
   fi
   if [ -z "$gl" ]; then
     out+="no early refusal after the statics"$'\n'
@@ -802,7 +803,7 @@ fastfail_gaps() { # <gate-affected.sh> -> the missing parts, one per line
     # the first `exit 1` after the guard comment is the early refusal
     ge="$(awk -v s="$gl" 'NR>s && /^[[:space:]]*exit 1$/ {print NR; exit}' "$g")"
     if [ -z "$ge" ] || [ "$ge" -ge "$cl" ]; then
-      out+="the early exit is not between the statics and the compile (guard $gl, exit $ge, clippy $cl)"$'\n'
+      out+="the early exit is not between the statics and check 1 (guard $gl, exit $ge, check 1 $cl)"$'\n'
     fi
   fi
   printf '%s' "$out"
@@ -1659,7 +1660,8 @@ def image_push_gaps(text: str) -> list[str]:
         ('\n          python3 -I scripts/ci/promote_latest.py --image "$ref" --built "$GITHUB_SHA"\n',
          "image push does not promote latest through promote_latest.py"),
         ('for tag in "$sha" "$run"; do', "image push no longer pushes immutable sha/run tags unconditionally"),
-        ('docker login ghcr.io -u "$GH_ACTOR" --password-stdin', "image push lost the ghcr login"),
+        ('bash scripts/ci/docker_push_retry.sh login ghcr.io "$GH_ACTOR"', "image push lost the ghcr login"),
+        ('bash scripts/ci/docker_push_retry.sh "$ref:$tag"', "image push does not upload through docker_push_retry.sh"),
         ('sha="sha-${GITHUB_SHA::7}"', "image push changed the sha tag shape"),
         ('run="$(printf \'main-%06d\' "${{ github.run_number }}")"', "image push changed the main-* tag shape"),
     ):

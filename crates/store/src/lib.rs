@@ -179,6 +179,8 @@ pub mod master_data;
 // T6 (SPEC_V2 §5.4, §6.4, §9.1, §9.3; issue #80): the development charter, its immutable step
 // evidence and the closure record.
 pub mod development;
+// conveyor#4717: who may decide a development project's gates, and what proves its checks.
+pub mod development_gate;
 // T6 (conveyor#3177): the GitHub channel's tenant-scoped fact rows — issues, branches, pull
 // requests, check runs, merges and their append-only history.
 pub mod github_channel;
@@ -252,7 +254,7 @@ pub mod project_request;
 // starter capabilities, licence entitlement, site slug).
 pub mod provisioning;
 // The public export lists published capabilities.
-mod published_capability;
+pub mod published_capability;
 // SPEC_V2 §5.3/§5.4 (#744): the delivery-proof certificate a gate resolves as typed evidence.
 pub mod proof;
 // SPEC D27: the prompt catalogue — the recipe read by pin, and the facts a compile draws from.

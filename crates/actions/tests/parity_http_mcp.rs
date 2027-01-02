@@ -1916,6 +1916,11 @@ async fn seed_parity_register(pg: &support::Pg, ctx: &Ctx, project: Uuid) -> Uui
 /// UPDATE would seed a state neither principal could have produced, and would stop proving the
 /// action's precondition.
 async fn seed_pm_approved_gate(pg: &support::Pg, ctx: &Ctx, project: Uuid, gate: &str) {
+    let mut meta = json!({ "description": format!("Approve the {gate} gate") });
+    if gate == "closure" {
+        // A closure gate names its asset. This one does not exist: `pm.close` refuses it.
+        meta["closure_asset_id"] = json!(Uuid::now_v7());
+    }
     let approval = scoped(pg, ctx, async move |conn| {
         store::approval::insert_approval_tx(
             conn,
@@ -1926,7 +1931,7 @@ async fn seed_pm_approved_gate(pg: &support::Pg, ctx: &Ctx, project: Uuid, gate:
                 kind: "pm".to_owned(),
                 required_decisions: 1,
                 requested_by: Some(ctx.alice_user),
-                meta: json!({ "description": format!("Approve the {gate} gate") }),
+                meta,
                 ..store::approval::NewApproval::new(gate, "pm")
             },
         )
@@ -3407,16 +3412,24 @@ async fn seed_promotion_fixture(pg: &support::Pg, ctx: &Ctx) -> (Uuid, Uuid) {
     .fetch_one(&mut *tx)
     .await
     .expect("seed the development project");
+    let approver = support::reviewer_id(pg).await;
     sqlx::query(
-        "INSERT INTO approval (tenant_id, project_id, gate, kind, status, required_decisions, meta)
-         VALUES ($1, $2, 'development_projects.review', 'development', 'approved', 1, $3)",
+        "WITH gate AS (
+             INSERT INTO approval
+                 (tenant_id, project_id, gate, kind, status, required_decisions, meta)
+             VALUES ($1, $2, 'development_projects.review', 'development', 'approved', 1, $3)
+             RETURNING id)
+         INSERT INTO approval_decision
+             (tenant_id, approval_id, approver_id, decision, note, decided_by_kind)
+         SELECT $1, id, $4, 'approve', 'reviewed', 'human' FROM gate",
     )
     .bind(ctx.tenant_id)
     .bind(project)
     .bind(json!({"development_project_id": development.to_string()}))
+    .bind(approver)
     .execute(&mut *tx)
     .await
-    .expect("seed the review gate");
+    .expect("seed the review gate a person approved");
     let toolkit: Uuid = sqlx::query_scalar(
         "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, owner, status, meta)
          VALUES ($1, $2, 1, 'Parity tenant toolkit', $3, 'tenant', 'published', $4) RETURNING id",
@@ -3430,6 +3443,20 @@ async fn seed_promotion_fixture(pg: &support::Pg, ctx: &Ctx) -> (Uuid, Uuid) {
     .expect("seed the toolkit");
     tx.commit().await.expect("commit the promotion fixture");
     (toolkit, development)
+}
+
+/// How often `action` was executed in the tenant. The record of an execution commits in one
+/// transaction with what the action wrote; a refusal is recorded as refused.
+async fn executions(pg: &support::Pg, ctx: &Ctx, action: &str) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM audit_event
+          WHERE tenant_id = $1 AND action = $2 AND status = 'ok'",
+    )
+    .bind(ctx.tenant_id)
+    .bind(action)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the executions")
 }
 
 async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
@@ -10246,8 +10273,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             expecting(sample, 201)
         },
         {
-            // #3154 P1: the duplicate group is removed against its retained twin. The
-            // destructive gate is waived for this sample by the sweep's earned waiver.
+            // #3154 P1: the duplicate group is removed against its retained twin. Erasing stays
+            // with a person, so the sweep runs it on an approval for exactly this group.
             let mut sample = plain("architecture.assessments_remove", json!({}), None);
             sample.prepare = true;
             sample.input = Box::new(|ctx: &Ctx| {
@@ -10603,7 +10630,7 @@ fn pm_samples() -> Vec<Sample> {
             expecting(sample, 201)
         },
         {
-            // A prepared project whose closure gate is APPROVED but names no closure asset:
+            // A prepared project whose closure gate is APPROVED but names an absent asset:
             // U4's close gate refuses `closure_asset_missing` before the status moves. The
             // refusal is the parity; the conformant close has its own suite (`programme_close`).
             let mut sample = plain("pm.close", json!({}), None);
@@ -12537,6 +12564,8 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     // The `ops.*` verbs are excluded on purpose: their samples assert the refusal a direct call
     // gets (the #958 closure for the cluster verbs, the unconfigured-client refusal for
     // `ops.git_ci_status`), so waiving their gate would prove nothing about the sample's subject.
+    // A gate that stays with a person takes no waiver (#4717): the loop runs those samples on an
+    // approval by persons instead.
     let mut tx = begin_scoped(&pg.owner, ctx.tenant)
         .await
         .expect("scope the earned waivers");
@@ -12544,6 +12573,7 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         .iter()
         .filter(|spec| spec.effect == conveyor_actions::Effect::Destructive)
         .filter(|spec| !spec.name.starts_with("ops."))
+        .filter(|spec| !store::approval_policy::always_person(&spec.name))
     {
         seed_earned_waiver(&mut tx, ctx.tenant, &spec.name).await;
     }
@@ -12656,6 +12686,12 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
             continue;
         }
 
+        // A destructive action whose gate stays with a person runs on an approval that names the
+        // exact target. A sample that prepares no row is refused on its input before the gate.
+        let on_approval = sample.prepare
+            && spec.effect == conveyor_actions::Effect::Destructive
+            && store::approval_policy::always_person(sample.name);
+
         // Round A: HTTP executes, MCP replays.
         if sample.prepare {
             prepare(&sample, &pg, &ctx).await;
@@ -12663,16 +12699,40 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         let input = (sample.input)(&ctx);
         let precondition = sample.precondition(&ctx);
         let key_a = format!("parity-a-{index}-{}", sample.name);
-        let (status_a, http_a) = running
-            .invoke(
-                sample.name,
+        let rid_a = format!("rid-a-{index}-{}", sample.name);
+        let (status_a, http_a) = if on_approval {
+            let approval = support::approved_gate(
+                &pg,
+                ctx.tenant,
+                &running,
                 "dev:alice",
-                input.clone(),
-                precondition.as_deref(),
-                Some(&key_a),
-                Some(&format!("rid-a-{index}-{}", sample.name)),
+                sample.name,
+                &input,
             )
             .await;
+            let mut headers = vec![("idempotency-key", key_a.as_str()), ("x-request-id", rid_a.as_str())];
+            headers.extend(precondition.as_deref().map(|version| ("if-match", version)));
+            running
+                .http(
+                    reqwest::Method::POST,
+                    &format!("/api/actions/{}/invocations", sample.name),
+                    Some("dev:alice"),
+                    &headers,
+                    Some(json!({"input": input, "approval_id": approval})),
+                )
+                .await
+        } else {
+            running
+                .invoke(
+                    sample.name,
+                    "dev:alice",
+                    input.clone(),
+                    precondition.as_deref(),
+                    Some(&key_a),
+                    Some(&rid_a),
+                )
+                .await
+        };
         let result_a = mcp
             .call(
                 &tool,
@@ -12689,13 +12749,16 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
             sample.name
         );
 
-        // Round B: MCP executes, HTTP replays.
+        // Round B: MCP executes, HTTP replays. An action on a gate that stays with a person cannot
+        // be executed over MCP with an approval: the `/mcp` envelope carries no approval id. For
+        // those this round compares the refusal without an approval, which writes nothing.
         if sample.prepare {
             prepare(&sample, &pg, &ctx).await;
         }
         let input = (sample.input)(&ctx);
         let precondition = sample.precondition(&ctx);
         let key_b = format!("parity-b-{index}-{}", sample.name);
+        let executed_before = executions(&pg, &ctx, sample.name).await;
         let result_b = mcp
             .call(
                 &tool,
@@ -12714,7 +12777,24 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
                 Some(&format!("rid-b-{index}-{}", sample.name)),
             )
             .await;
-        assert_outcome(&sample, status_b, &result_b, &http_b);
+        if on_approval {
+            assert_eq!(status_b, 403, "{} without an approval: {http_b}", sample.name);
+            assert_eq!(http_b["type"], "approval_required", "{}: {http_b}", sample.name);
+            assert_eq!(result_b["isError"], true, "{}: {result_b}", sample.name);
+            assert_eq!(
+                structured_b["type"], "approval_required",
+                "{} over MCP: {result_b}",
+                sample.name
+            );
+            assert_eq!(
+                executions(&pg, &ctx, sample.name).await,
+                executed_before,
+                "{} wrote nothing in either call",
+                sample.name
+            );
+        } else {
+            assert_outcome(&sample, status_b, &result_b, &http_b);
+        }
         assert_eq!(
             normalise(sample.name, structured_b.clone()),
             normalise(sample.name, http_b.clone()),

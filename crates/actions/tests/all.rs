@@ -8,6 +8,12 @@ mod action_contract;
 mod action_resolution;
 #[path = "actions_available.rs"]
 mod actions_available;
+#[path = "agent_autonomy.rs"]
+mod agent_autonomy;
+#[path = "agent_autonomy_development.rs"]
+mod agent_autonomy_development;
+#[path = "agent_autonomy_starters.rs"]
+mod agent_autonomy_starters;
 #[path = "agent_budget.rs"]
 mod agent_budget;
 #[path = "agent_decides_gate.rs"]
@@ -1254,8 +1260,14 @@ mod pr_arch_13;
 mod pr_arch_14;
 // Session 23 bug fix: data_maturity.rs was unregistered under autotests=false (it uses the
 // merged binary's crate::support layout, so it joins this binary).
+#[path = "closure_request_again.rs"]
+mod closure_request_again;
+#[path = "closure_routes.rs"]
+mod closure_routes;
 #[path = "data_maturity.rs"]
 mod data_maturity;
+#[path = "person_decides.rs"]
+mod person_decides;
 #[path = "proposals_acceptance.rs"]
 mod proposals_acceptance;
 

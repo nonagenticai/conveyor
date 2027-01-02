@@ -343,9 +343,9 @@ async fn an_agent_opens_a_standalone_question_and_its_answer_is_recorded_as_the_
             "approvals_request",
             json!({
                 "project_id": project_id,
-                "gate": "design_choice",
+                "gate": "baseline",
                 "kind": "question",
-                "description": "Which of the two designs should this follow?",
+                "description": "Which of the two baselines should this follow?",
                 "proposed_answer": "the first",
             }),
             None,
@@ -369,21 +369,33 @@ async fn an_agent_opens_a_standalone_question_and_its_answer_is_recorded_as_the_
         .collect();
     assert!(ids.contains(&approval_id.as_str()), "{listed}");
 
+    // The gate judges the project's baseline, and the record names who took it.
+    sqlx::query(
+        "INSERT INTO project_baseline (tenant_id, project_id, kind, snapshot, taken_by)
+         VALUES ($1, $2::uuid, 'scope', '{}'::jsonb, $3)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&project_id)
+    .bind(seeded.user_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("record the baseline");
     // §5.4 / migration 0093: the answering agent may decide this gate only when the tenant's
     // policy names `agent` as its approver kind.
     sqlx::query(
         "INSERT INTO approval_policy
              (tenant_id, action, approval, self_approval, approver_kind, conditions,
               required_decisions, updated_by)
-         VALUES ($1, 'design_choice', 'required', 'forbidden', 'agent', '{}'::jsonb, 1, $2)
+         VALUES ($1, 'baseline', 'required', 'forbidden', 'agent',
+                 '{\"agent_role\": \"quality\"}'::jsonb, 1, $2)
          ON CONFLICT (tenant_id, action) DO UPDATE
-            SET approver_kind = 'agent', updated_by = excluded.updated_by",
+            SET approver_kind = 'agent', conditions = excluded.conditions, updated_by = excluded.updated_by",
     )
     .bind(seeded.tenant_id)
     .bind(seeded.user_id)
     .execute(&pg.super_pool)
     .await
-    .expect("declare the design_choice gate agent-decidable");
+    .expect("declare the baseline gate agent-decidable");
 
     // Property (e): the decision is recorded as an AGENT's, with the transport named in
     // `via` — never as a human's, and never with the caller's word for it.

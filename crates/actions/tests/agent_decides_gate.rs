@@ -21,7 +21,7 @@ const TOKEN: &str = "dev:alice";
 const PROCESS_KEY: &str = "dev-agent-decides";
 const AGENT_KEY: &str = "agent";
 /// The tenant declares this gate agent-decidable; the policy row below is the authorisation.
-const GATE: &str = "design_choice";
+const GATE: &str = "baseline";
 
 async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
     let pg = support::Pg::fresh().await;
@@ -248,7 +248,7 @@ async fn request_agent_decidable_gate(
                 "project_id": project_id,
                 "gate": GATE,
                 "kind": "question",
-                "description": "May the agent approve this design?",
+                "description": "May the agent approve this baseline?",
                 "proposed_answer": "yes",
                 "allowed_decisions": ["approve", "reject"],
             }),
@@ -259,16 +259,29 @@ async fn request_agent_decidable_gate(
         .await;
     assert_eq!(status, 200, "{body}");
     let approval_id = text(output(&body), "id");
+    // The gate judges the project's baseline, and the record names who took it.
+    sqlx::query(
+        "INSERT INTO project_baseline (tenant_id, project_id, kind, snapshot, taken_by)
+         VALUES ($1, $2::uuid, 'scope', '{}'::jsonb, $3)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .bind(seeded.user_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("record the baseline");
     let mut tx = begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scope the gate-policy write");
     sqlx::query(
-        "INSERT INTO approval_policy (tenant_id, action, approval, self_approval, approver_kind)
-         VALUES ($1, $2, 'required', 'forbidden', 'agent')
-         ON CONFLICT (tenant_id, action) DO UPDATE SET approver_kind = 'agent'",
+        "INSERT INTO approval_policy
+             (tenant_id, action, approval, self_approval, approver_kind, conditions, updated_by)
+         VALUES ($1, $2, 'required', 'forbidden', 'agent',
+                 '{\"agent_role\": \"quality\"}'::jsonb, $3)",
     )
     .bind(seeded.tenant_id)
     .bind(GATE)
+    .bind(seeded.user_id)
     .execute(&mut *tx)
     .await
     .expect("declare the gate agent-decidable");

@@ -412,6 +412,7 @@ pub async fn run_with_pool(
             &outputs_inputs.projects,
             &outputs_inputs.attachments,
             &outputs_inputs.names,
+            &outputs_inputs.unlisted,
             &generated_at,
             crate::outputs::recorded_commit_of(Some(git_sha.as_str())),
         )?;

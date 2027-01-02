@@ -1,0 +1,334 @@
+{
+ "about": "conveyor#4616: stored closure decisions, judged by the engine (crates/actions/tests/person_decides.rs) and by the nine-gate evaluator (scripts/ci/tests/nine_gate_evaluator.sh). Both read this file, so they cannot drift apart unseen.",
+ "cases": [
+  {
+   "case": "a person",
+   "required": 1,
+   "status": "approved",
+   "event": null,
+   "decisions": [
+    {
+     "account": "human",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": true
+  },
+  {
+   "case": "two persons where two are needed",
+   "required": 2,
+   "status": "approved",
+   "event": null,
+   "decisions": [
+    {
+     "account": "human",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    },
+    {
+     "account": "human",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": true
+  },
+  {
+   "case": "a newer gate without a closure asset",
+   "required": 1,
+   "status": "approved",
+   "event": "newer_stray_gate",
+   "decisions": [
+    {
+     "account": "human",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": true
+  },
+  {
+   "case": "an agent account without a delegation",
+   "required": 1,
+   "status": "approved",
+   "event": null,
+   "decisions": [
+    {
+     "account": "agent",
+     "label": "agent",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": false,
+   "engine": "closure_human_decision_required",
+   "evaluator": "approvals by a person"
+  },
+  {
+   "case": "an agent account with a delegation",
+   "required": 1,
+   "status": "approved",
+   "event": null,
+   "decisions": [
+    {
+     "account": "agent",
+     "label": "rule",
+     "decision": "approve",
+     "delegation": true
+    }
+   ],
+   "closes": false,
+   "engine": "closure_human_decision_required",
+   "evaluator": "approvals by a person"
+  },
+  {
+   "case": "a service",
+   "required": 1,
+   "status": "approved",
+   "event": null,
+   "decisions": [
+    {
+     "account": "service",
+     "label": "service",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": false,
+   "engine": "closure_human_decision_required",
+   "evaluator": "approvals by a person"
+  },
+  {
+   "case": "a rule under a delegation",
+   "required": 1,
+   "status": "approved",
+   "event": null,
+   "decisions": [
+    {
+     "account": "human",
+     "label": "rule",
+     "decision": "approve",
+     "delegation": true
+    }
+   ],
+   "closes": false,
+   "engine": "closure_human_decision_required",
+   "evaluator": "approvals by a person"
+  },
+  {
+   "case": "an old decision stored as human by an account that is an agent now",
+   "required": 1,
+   "status": "approved",
+   "event": null,
+   "decisions": [
+    {
+     "account": "agent",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": false,
+   "engine": "closure_human_decision_required",
+   "evaluator": "approvals by a person"
+  },
+  {
+   "case": "an old decision stored as human by an account that is a service now",
+   "required": 1,
+   "status": "approved",
+   "event": null,
+   "decisions": [
+    {
+     "account": "service",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": false,
+   "engine": "closure_human_decision_required",
+   "evaluator": "approvals by a person"
+  },
+  {
+   "case": "a person where two are needed",
+   "required": 2,
+   "status": "approved",
+   "event": null,
+   "decisions": [
+    {
+     "account": "human",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": false,
+   "engine": "closure_human_decision_required",
+   "evaluator": "approvals by a person"
+  },
+  {
+   "case": "a person and an agent account where two are needed",
+   "required": 2,
+   "status": "approved",
+   "event": null,
+   "decisions": [
+    {
+     "account": "human",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    },
+    {
+     "account": "agent",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": false,
+   "engine": "closure_human_decision_required",
+   "evaluator": "approvals by a person"
+  },
+  {
+   "case": "a rejected closure",
+   "required": 1,
+   "status": "rejected",
+   "event": null,
+   "decisions": [
+    {
+     "account": "human",
+     "label": "human",
+     "decision": "reject",
+     "delegation": false
+    }
+   ],
+   "closes": false,
+   "engine": "closure_gate_pending",
+   "evaluator": "is rejected"
+  },
+  {
+   "case": "an approved closure with a newer one that is rejected",
+   "required": 1,
+   "status": "approved",
+   "event": "newer_gate_rejected",
+   "decisions": [
+    {
+     "account": "human",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": false,
+   "engine": "closure_gate_pending",
+   "evaluator": "is rejected"
+  },
+  {
+   "case": "an approved closure with a newer one that is pending",
+   "required": 1,
+   "status": "approved",
+   "event": "newer_gate_pending",
+   "decisions": [
+    {
+     "account": "human",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": false,
+   "engine": "closure_gate_pending",
+   "evaluator": "is pending"
+  },
+  {
+   "case": "a newer gate without a closure asset that is rejected",
+   "required": 1,
+   "status": "approved",
+   "event": "newer_stray_gate_rejected",
+   "decisions": [
+    {
+     "account": "human",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": false,
+   "engine": "closure_gate_pending",
+   "evaluator": "is rejected"
+  },
+  {
+   "case": "a newer pending gate whose closure asset is an empty text",
+   "required": 1,
+   "status": "approved",
+   "event": "newer_empty_asset_gate",
+   "decisions": [
+    {
+     "account": "human",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": false,
+   "engine": "closure_gate_pending",
+   "evaluator": "is pending"
+  },
+  {
+   "case": "a decision older than the scope baseline's approval",
+   "required": 1,
+   "status": "approved",
+   "event": "later_baseline",
+   "decisions": [
+    {
+     "account": "human",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": false,
+   "engine": "closure_approval_stale",
+   "evaluator": "before the scope baseline"
+  },
+  {
+   "case": "a decision older than the last reopening",
+   "required": 1,
+   "status": "approved",
+   "event": "reopened",
+   "decisions": [
+    {
+     "account": "human",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": false,
+   "engine": "closure_gate_missing",
+   "evaluator": "since the project was reopened"
+  },
+  {
+   "case": "a closure the requester decided",
+   "required": 1,
+   "status": "approved",
+   "event": null,
+   "decisions": [
+    {
+     "account": "requester",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": false,
+   "engine": "closure_self_approved",
+   "evaluator": "requester"
+  }
+ ]
+}

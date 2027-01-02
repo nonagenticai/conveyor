@@ -9,6 +9,7 @@
 //!
 //! Run: `cargo test -p conveyor-actions --test work_package_gate_chain`.
 
+use crate::person_decides::agent_operated_approver;
 use crate::support;
 
 use conveyor_actions::{ActionError, Authority, InvokeOutcome, InvokeRequest, invoke, registry};
@@ -703,6 +704,60 @@ async fn reviewer_agent_reject_is_advisory() {
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].0, "reject");
     assert_eq!(rows[0].1, "agent");
+}
+
+/// An agent-operated account in the work package's reviewer seat can store a recommendation. It is
+/// no independent review and no acceptance: a person accepts once a reviewer agent approved.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_operated_reviewers_recommendation_does_not_carry_the_acceptance() {
+    let _env = support::LAYA_ENV.lock().await;
+    let wp = work_package().await;
+    let _stub = configure_card_done_laya(&wp, 0.95).await;
+    let gate = open_gate(&wp).await;
+    let (operated, _) = agent_operated_approver(&wp.pg, &wp.seeded).await;
+    let seat = give_human_role(&wp.pg, &wp.seeded, operated, "reviewer").await;
+    sqlx::query(
+        "WITH node AS (
+             INSERT INTO wbs_node (tenant_id, project_id, kind, title, card_id)
+             SELECT c.tenant_id, b.project_id, 'work_package', 'The reviewed package', c.id
+               FROM card c JOIN board b ON b.id = c.board_id WHERE c.id = $2::uuid
+             RETURNING id)
+         UPDATE position SET scope_kind = 'work_package', work_package_id = node.id
+           FROM node WHERE position.id = $1",
+    )
+    .bind(seat)
+    .bind(&wp.card)
+    .execute(&wp.pg.super_pool)
+    .await
+    .expect("seat the account as the package's reviewer");
+    let decide = |account: Uuid| {
+        let request = decide_request(account, "user", Authority::Role, &gate);
+        call(&wp.pg, &wp.seeded, request)
+    };
+
+    let recommended = decide(operated)
+        .await
+        .expect("the recommendation is stored");
+    assert_eq!(recommended.status, 200, "{}", recommended.body);
+    let rows = decision_rows(&wp.pg, &wp.seeded, &gate).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(
+        (rows[0].0.as_str(), rows[0].1.as_str()),
+        ("approve", "agent")
+    );
+    assert_eq!(approval_status(&wp.pg, &wp.seeded, &gate).await, "pending");
+
+    let person = support::reviewer_id(&wp.pg).await;
+    let refused = decide(person)
+        .await
+        .expect_err("no independent reviewer approved");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "card_done_reviewer_missing");
+
+    approve_as_reviewer_agent(&wp.pg, &wp.seeded, &gate).await;
+    assert_eq!(approval_status(&wp.pg, &wp.seeded, &gate).await, "pending");
+    decide(person).await.expect("a person accepts");
+    assert_eq!(approval_status(&wp.pg, &wp.seeded, &gate).await, "approved");
 }
 
 /// The pending human request is multicast to every eligible surface: telegram with its grant,

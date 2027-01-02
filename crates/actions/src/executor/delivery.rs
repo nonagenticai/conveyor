@@ -1121,6 +1121,10 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
             Gate::Approved(id) => id,
             Gate::Parked => return Ok(()),
         };
+    let merged = succeeded_output(&steps, STEP_MERGE).is_some();
+    if !merged {
+        approvals_count(&ctx, &[(REVIEW_GATE, review_approval_id)]).await?;
+    }
     let merge_approval_id =
         match gate_step(&ctx, STEP_MERGE_GATE, MERGE_GATE, &head_sha, pr_number).await? {
             Gate::Approved(id) => id,
@@ -1148,6 +1152,16 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
             // Read CI again at the pull request head just before the merge: a red check or a
             // head that moved since the gate must not merge.
             recheck_ci_at_merge(&ctx, pr_number, &head_sha).await?;
+            // The approvals are read after the facts, so an agent's is judged by the checks as
+            // GitHub has them now.
+            approvals_count(
+                &ctx,
+                &[
+                    (REVIEW_GATE, review_approval_id),
+                    (MERGE_GATE, merge_approval_id),
+                ],
+            )
+            .await?;
             let input = json!({
                 "op": "pulls_merge",
                 "repo": ctx.repo,
@@ -1313,6 +1327,42 @@ async fn refuse_run(
     match work.await {
         Ok(()) => Stop::Finished,
         Err(failure) => Stop::Retry(failure),
+    }
+}
+
+/// Finish the run `failed` unless each of these approvals counts at this moment: a person's, or an
+/// agent's while the tenant's setting gives the gate to its role and the checks of the commit have
+/// passed ([`store::approval::approval_counts_tx`]).
+async fn approvals_count(ctx: &Delivery<'_>, approvals: &[(&str, Uuid)]) -> Result<(), Stop> {
+    let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
+        .await
+        .map_err(db)?;
+    let mut refused = None;
+    for (gate, approval) in approvals {
+        if !store::approval::approval_counts_tx(&mut tx, ctx.tenant, *approval)
+            .await
+            .map_err(db)?
+        {
+            refused = Some(format!(
+                "the approval {approval} of the {gate} gate does not count: it needs a person's \
+                 decision, or an agent's under the tenant's setting with all checks passed"
+            ));
+            break;
+        }
+    }
+    tx.commit().await.map_err(db)?;
+    match refused {
+        None => Ok(()),
+        Some(detail) => Err(refuse_run(
+            ctx.pool,
+            ctx.tenant,
+            ctx.app_key,
+            ctx.run_id,
+            None,
+            "approval_not_granted",
+            &detail,
+        )
+        .await),
     }
 }
 

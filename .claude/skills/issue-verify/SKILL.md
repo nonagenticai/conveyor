@@ -13,34 +13,37 @@ gate refuses you, `conveyor-refusals` names the sanctioned route.
 
 ## 1. The declared gate, at the exact head
 
-**MCP route (preferred when the conveyor MCP is connected).** Push the head, then read the hosted
-verdict for that exact SHA: `mcp__conveyor__github_actions_runs_list` for `preflight.yml` (start one
-with `mcp__conveyor__github_workflows_dispatch` if none ran) and
-`mcp__conveyor__github_actions_runs_get`. The newest run at the SHA decides; pending, cancelled, red
-or another SHA is no verdict. Neither is a green run whose clippy step was skipped, nor any run of a
-branch that changes both Rust and `.github/workflows/preflight.yml`, because it lints with its own
-copy. It proves format and lint only. The static checks and the Rust tests
-are proved by the PR's required `checks` context: read `mcp__conveyor__github_pulls_checks` once,
-and `mcp__conveyor__github_actions_runs_logs` for a failure. A `conveyor/gate-affected-local` commit
-status is a self-reported note from another session, never evidence. The shell gate is the fallback
-and still the only route that runs the static checks before the PR:
+**MCP route (preferred when the conveyor MCP is connected).** Push the head, then read the PR's
+required checks (`mcp__conveyor__github_pulls_checks`) and the PR workflow runs:
+`mcp__conveyor__github_actions_runs_list` for `ci-public.yml` / `pr-static.yml`, and
+`mcp__conveyor__github_actions_runs_get` / logs for a failure. The static checks and the full
+compile/lint/tests are proved by the PR's checks and ci-public at project/tranche integration,
+`merge_group` and `push: main`. A `conveyor/gate-affected-local` commit status is a self-reported
+note from another session, never evidence. If a session explicitly needs the hosted compile/lint
+answer before the PR, dispatch `preflight.yml` manually with
+`mcp__conveyor__github_workflows_dispatch` and read its conclusion with
+`mcp__conveyor__github_actions_runs_get`: the newest run at the SHA decides; pending, cancelled,
+red or another SHA is no verdict, and neither is a green run whose clippy step was skipped. It
+proves format and lint only. The shell gate is the fallback and still the only route that runs the
+static checks before the PR:
 
 ```bash
 cd .worktrees/issue-N && git rev-parse HEAD
-bash scripts/ci/gate-affected.sh   # push first: a Rust diff needs a green preflight.yml at this SHA
+bash scripts/ci/gate-affected.sh   # static checks; no hosted preflight verdict is required
 ```
 
 On success it writes the worktree's `conveyor-gate-ok` stamp. `GATE_PUBLISH_STATUS=1` also posts the
 commit status. Commit first: tracked files that differ from HEAD refuse at check 0, and untracked
 files are only named. An empty diff (`BASE=HEAD`) exits 0 with `NO STAMP`: nothing was judged.
 
-The **compile/lint verdict** is the repo's `preflight.yml`, not a local build: a push to
-`issue/**`, `lane/**`, `slice/**` or `wp/**` runs it automatically (or `gh workflow run preflight.yml
---ref <branch>`), and you read its conclusion once with a bounded check (≤10 min). It writes no
-required status; it runs fmt + clippy only, on every diff, with no test step and no
-service images (#3332). The gate compiles nothing and runs no Rust
-test: it refuses a Rust diff without that verdict at the exact HEAD, and names the affected packages
-and the served-spec lock as not proved here. The PR test verdict is ci-public.
+The **compile/lint verdict** is not a local build and is not triggered by branch pushes:
+ordinary PRs run the static-only `pr-static.yml`; full compile/lint/tests run in ci-public at
+project/tranche integration, `merge_group` and `push: main`. `preflight.yml` is manual
+`workflow_dispatch` only: `gh workflow run preflight.yml --ref <branch>` when you explicitly need
+the hosted fmt + clippy answer, and read its conclusion once with a bounded check (≤10 min). It
+writes no required status; it runs fmt + clippy only, with no test step and no service images
+(#3332). The gate compiles nothing and runs no Rust test: it requires no hosted verdict, and names
+the affected packages and the served-spec lock as not proved here.
 `~/.claude/scripts/cargo-guard.py` is interactive-only on
 m4 (debugger, local binary, bisect) and never a gate route for arbitrary compile.
 
@@ -81,9 +84,10 @@ enters this context. Run it inline when the answer is already known to be short.
   not "fix" someone else's red.
 - When main is red on the scheduled acceptance harness, load `conveyor-acceptance` — it states what that red run proves and what it does not.
 - Otherwise **run the exact failing test locally first** through the route its scenario declares
-  (the harness/script, or the affected crate's test); the compile/lint verdict is `preflight.yml`
-  — push the branch or `gh workflow run preflight.yml --ref <branch>` and read its conclusion
-  once. `~/.claude/scripts/cargo-guard.py` is interactive-only on m4 and never a gate route for
+  (the harness/script, or the affected crate's test); if you need the compile/lint verdict,
+  `preflight.yml` is manual dispatch only (`gh workflow run preflight.yml --ref <branch>`), and
+  full CI runs at project/tranche integration, `merge_group` and `push: main`.
+  `~/.claude/scripts/cargo-guard.py` is interactive-only on m4 and never a gate route for
   arbitrary compile. Never push a fix for a red test you have not run. Then push the same branch
   — a second run is legitimate.
 - Red twice → `status:blocked`, a plain `Blocker: #N` line, an owned dated register row or coach

@@ -393,9 +393,10 @@ def scenario_4():
         check(f"{name} prefers the MCP route and keeps the current one",
               "MCP route (preferred" in text and "fallback" in text and current in text, current)
     verify = " ".join((ROOT / ".claude/skills/issue-verify/SKILL.md").read_text().split())
-    check("issue-verify's MCP route refuses a skipped clippy step and a branch's own preflight.yml",
-          "a green run whose clippy step was skipped" in verify
-          and "changes both Rust and `.github/workflows/preflight.yml`" in verify, "missing refusal")
+    check("issue-verify's MCP route states preflight is manual dispatch and full CI is at integration",
+          "`preflight.yml` is manual `workflow_dispatch` only" in verify
+          and "project/tranche integration, `merge_group` and `push: main`" in verify
+          and "a green run whose clippy step was skipped" in verify, "missing manual-dispatch route")
     code, out = run(PY, "scripts/check-skills.py", "--check")
     check("check-skills.py passes", code == 0, out)
 

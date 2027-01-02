@@ -352,6 +352,7 @@ pub async fn start_published_tx(
             run
         }
     };
+    crate::control::record_starter_tx(&mut *tx, ctx, run.id, action).await?;
     set_workflow_id_tx(&mut *tx, ctx.tenant, run.id, workflow.id)
         .await
         .map_err(|error| crate::control::store_error(error, action))?;
