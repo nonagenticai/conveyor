@@ -22,6 +22,11 @@
 # bundle commit, its manifest sha256, the staging bundle_ref, generated_at, the output count and
 # the issue); the live ref is still written only by that one leased writer, never by this script.
 #
+# When the check stops `--data-only`, the bundle stays in a private directory beside the report. A
+# verdict on main names the checksum of one manifest, and a new snapshot of a record that goes on
+# changing has another one. So, when the verdict is merged, go on with exactly that bundle:
+#   docs/design/scripts/publish-data.sh --resume <directory>   # the check runs again, in full
+#
 # Every mode compares the new pack with the published one (scripts/ci/check-pack-publication.py,
 # #4737) before it writes outside its temporary directory, and stops when that check stops.
 #
@@ -41,9 +46,21 @@ tenant="${TENANT:-nonagentic}"
 data="$pack/data"
 
 data_only=0
-for arg in "$@"; do
+resume=""
+while [ "$#" -gt 0 ]; do
+  arg="$1"
+  shift
   case "$arg" in
     --data-only) data_only=1 ;;
+    --resume)
+      data_only=1
+      resume="${1:-}"
+      if [ ! -f "$resume/data/manifest.json" ] || [ ! -d "$resume/docs" ]; then
+        echo "publish-data: --resume needs the directory of a stopped bundle" >&2
+        exit 2
+      fi
+      shift
+      ;;
     -h | --help) sed -n '2,/^set -euo pipefail/p' "$0"; exit 0 ;;
     *) echo "publish-data: unknown argument: $arg" >&2; exit 2 ;;
   esac
@@ -100,7 +117,12 @@ fi
 if [ -n "${GENERATED_AT:-}" ]; then
   snapshot_args+=(--generated-at "$GENERATED_AT")
 fi
-"$conveyor" "${snapshot_args[@]}"
+if [ -n "$resume" ]; then
+  cp -R "$resume/data/." "$tmp/data/"
+  cp -R "$resume/docs/." "$tmp/docs/"
+else
+  "$conveyor" "${snapshot_args[@]}"
+fi
 
 # 1-register. The register of exactly these rows travels with them, so no consumer has to read
 #     another snapshot's. Its rules only report: a failure gives "not calculated" with the reason.
@@ -113,8 +135,10 @@ derive_register() { # <register file> [<gap report file>]
     --reason "$stopped" --at "$1" ${2:+--gaps-at "$2"}
 }
 names="${PUBLIC_PACK_NAMES_FILE:-$HOME/.config/nonagentic/public-pack-private-names.txt}"
-derive_register "$tmp/data/rework.json"
-if [ "$data_only" = 1 ]; then
+if [ -z "$resume" ]; then
+  derive_register "$tmp/data/rework.json"
+fi
+if [ "$data_only" = 1 ] && [ -z "$resume" ]; then
   # The tracked action registry is part of the index too (the installer keeps the branch's copy).
   if [ -f "$data/actions.json" ]; then
     cp "$data/actions.json" "$tmp/data/actions.json"
@@ -137,6 +161,14 @@ check_pack() {
     --names "$names" \
     --private-report "$report"; then
     echo "publish-data: stopped; nothing was written. Private report, not for sharing: $report" >&2
+    if [ "$data_only" = 1 ]; then
+      if [ -z "$resume" ]; then
+        resume="$(dirname "$report")/bundle"
+        mkdir "$resume"
+        cp -R "$tmp/data" "$tmp/docs" "$resume/"
+      fi
+      echo "publish-data: when a verdict for this bundle is on main: $0 --resume $resume" >&2
+    fi
     exit 1
   fi
 }

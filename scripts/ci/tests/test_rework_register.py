@@ -396,7 +396,7 @@ class Producer(Fixture):
 
     INPUTS = {"repository": "r1", "snapshot": "s1"}
 
-    def ensure(self, keep: bool = False) -> tuple[str, mock.Mock]:
+    def ensure(self, step: str = "ensure") -> tuple[str, mock.Mock]:
         fresh = sealed(
             register(packages=[package("fresh", "RED")], summary={"packages": 1}), self.INPUTS
         )
@@ -407,7 +407,7 @@ class Producer(Fixture):
             GAP_REPORT=self.base / "gaps.json", derive=derive,
             input_digests=lambda *_: self.INPUTS,
         ):
-            return self.producer.ensure(keep), derive
+            return getattr(self.producer, step)(), derive
 
     def installed(self) -> str:
         pack = json.loads((self.data / "rework.json").read_text())
@@ -465,7 +465,7 @@ class Producer(Fixture):
                     if report:
                         self.write(self.base / "gaps.json", report)
                     before = (self.data / "rework.json").read_bytes()
-                    self.assertTrue(self.ensure(keep=True)[0].startswith("kept with its bundle"))
+                    self.assertTrue(self.ensure("keep_installed")[0].startswith("kept with its bundle"))
                     self.assertEqual((self.data / "rework.json").read_bytes(), before)
                     self.assertEqual(self.installed(), "mandatory_artefacts:RED")
                     self.assertEqual(json.loads((self.base / "gaps.json").read_text()), gaps)
@@ -473,26 +473,25 @@ class Producer(Fixture):
     def test_rwr18_the_publisher_keeps_a_register_that_is_not_calculated(self) -> None:
         kept = READER.not_calculated(self.data, "a rule failed")
         self.write(self.data / "rework.json", kept)
-        self.assertTrue(self.ensure(keep=True)[0].startswith("kept with its bundle"))
+        self.assertTrue(self.ensure("keep_installed")[0].startswith("kept with its bundle"))
         self.assertEqual(json.loads((self.data / "rework.json").read_text()), kept)
         self.assertEqual(json.loads((self.base / "gaps.json").read_text())["state"], "not_calculated")
 
-    def test_rwr18_the_publisher_keeps_no_broken_register(self) -> None:
+    def test_rwr18_the_publisher_refuses_a_bundle_without_its_own_register(self) -> None:
         for label, (document, _) in BROKEN.items():
             if label == "not calculated":
                 continue
             with self.subTest(label):
-                (self.data / "rework.json").unlink(missing_ok=True)
+                path = self.data / "rework.json"
+                path.unlink(missing_ok=True)
                 self.ledger.unlink(missing_ok=True)
                 if document is not None:
-                    self.write(self.data / "rework.json", document)
-                self.assertTrue(self.ensure(keep=True)[0].startswith("derived"))
-                self.assertEqual(self.installed(), "fresh")
-
-    def test_rwr18_the_publisher_asks_to_keep(self) -> None:
-        workflow = (ROOT / ".github/workflows/publish-pack.yml").read_text()
-        build = workflow.index("design-pack.sh --build")
-        self.assertIn('PACK_KEEP_REGISTER: "1"', workflow[:build])
+                    self.write(path, document)
+                before = path.read_bytes() if document is not None else None
+                with self.assertRaises(READER.RegisterError):
+                    self.ensure("keep_installed")
+                self.assertFalse(self.ledger.exists(), "a ledger was written")
+                self.assertEqual(path.read_bytes() if path.exists() else None, before)
 
     def test_rwr4_a_listed_register_is_replaced_with_its_manifest_entry(self) -> None:
         entry = {"path": "rework.json", "bytes": 1, "sha256": "0" * 64}
@@ -1024,6 +1023,32 @@ class ReportOnly(Fixture):
 
     def test_rwr13_nothing_stops_the_pack_publication(self) -> None:
         self.survives("publication")
+
+    def test_rwr18_the_publisher_builds_with_the_register_of_the_bundle(self) -> None:
+        """The workflow's command, over other rules than the ones the register came from."""
+        workflow = (ROOT / ".github/workflows/publish-pack.yml").read_text()
+        build = workflow.index("design-pack.sh --build")
+        self.assertIn('PACK_KEEP_REGISTER: "1"', workflow[:build])
+        pack, _ = self.build()
+        installed = pack / "data/rework.json"
+        before = installed.read_bytes()
+        self.finding()
+        self.extra = {"PACK_KEEP_REGISTER": "1"}
+        self.publication()
+        self.assertEqual(installed.read_bytes(), before)
+        self.checked()
+        self.extra = {}
+        self.build()
+        self.assertNotEqual(installed.read_bytes(), before, "the control: the rules did change")
+        # A bundle without a register of its own stops the job before it can push.
+        self.install(register(git_sha="b" * 40))
+        done = subprocess.run(
+            ["bash", "scripts/ci/design-pack.sh", "--build", "--no-fetch"], cwd=self.root,
+            capture_output=True, text=True, check=False,
+            env={**os.environ, "PACK_KEEP_REGISTER": "1"},
+        )
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("the bundle has no register of its own", done.stdout + done.stderr)
 
     def test_rwr13_nothing_stops_the_data_bundle(self) -> None:
         self.survives("bundle")
