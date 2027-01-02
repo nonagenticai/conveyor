@@ -477,6 +477,7 @@ async fn a_tenant_edit_through_update_survives_and_no_seed_path_overwrites_it() 
             TOKEN,
             json!({
                 "capability_id": id,
+                "status": "draft",
                 "label": "Portfolio and programme management — tenant edit",
                 "meta": {
                     "catalogue_id": "business",

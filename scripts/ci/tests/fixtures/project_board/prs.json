@@ -38,7 +38,7 @@
     "head_ref": "wp/T1-99999999-branch-only",
     "head_sha": "b3b3b3b",
     "state": "OPEN",
-    "body": "Branch-only delivery PR.\n",
+    "body": "Delivers wp:99999999-9999-4999-8999-999999999999.\n",
     "labels": [],
     "created_at": "2026-12-27T09:20:00Z",
     "user": {

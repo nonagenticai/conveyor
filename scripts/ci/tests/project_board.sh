@@ -15,7 +15,7 @@
 # @verify=PB.10 gh_runner retries a transient transport failure and raises a non-transient failure at once
 # @verify=PB.11 a draft item created before an interrupted sync is resumed by title, not duplicated
 # @verify=PB.12 the native Status lane is derived from the lineage State and the merged fact
-# @verify=PB.13 the board resolves a PR work package from its branch wp8 and its closing anchor issue
+# @verify=PB.13 the board resolves a PR work package from the full id in its text and its closing anchor issue
 # @verify=PB.14 the sync ensures the five Status options and re-applies item Status after an option update
 set -uo pipefail
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
@@ -769,7 +769,7 @@ if wants PB.13; then
   if [ "$RC" -eq 0 ]; then
     expect_field "$tmp/link.json" \
       "any(i['id'] == '$WPS_BRANCH' and i['fields']['State'] == 'In delivery' and i['fields']['Status'] == 'In Progress' and i['fields']['Delivery PR'] == 4003 for i in p['boards'][0]['items'])" \
-      "PB.13 branch wp8 resolves a PR with no wp: label or Programme row" || pb13=0
+      "PB.13 the full id in the text resolves a PR with no wp: label or Programme row" || pb13=0
     expect_field "$tmp/link.json" \
       "any(i['id'] == '$WPS_ANCHOR' and i['fields']['State'] == 'In delivery' and i['fields']['Status'] == 'In Progress' and i['fields']['Delivery PR'] == 4004 and i['anchor_issue'] == 5003 for i in p['boards'][0]['items'])" \
       "PB.13 closing anchor issue carrying wp:<uuid> resolves the PR" || pb13=0
@@ -795,7 +795,7 @@ PY
   else
     bad "PB.13 linkage fixtures do not prove the label/Programme-free paths"; pb13=0
   fi
-  [ "$pb13" -eq 1 ] && ok "PB.13 the board resolves a PR work package from its wp/<key>-<wp8>-<slug> branch and from a closing anchor issue carrying wp:<uuid>, without inventing labels or Programme rows"
+  [ "$pb13" -eq 1 ] && ok "PB.13 the board resolves a PR work package from the one full id in its text that fits its branch, and from a closing anchor issue carrying wp:<uuid>, without inventing labels or Programme rows"
 fi
 
 # ---------------------------------------------------------------- PB.14

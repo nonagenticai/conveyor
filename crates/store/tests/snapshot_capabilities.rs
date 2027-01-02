@@ -68,7 +68,9 @@ async fn capability(
     parent_id: Option<Uuid>,
 ) -> Capability {
     let mut tx = begin_scoped(&f.db.runtime, f.tenant).await.expect("scope");
-    let row = create_capability_tx(
+    // A capability becomes active through its publication only.
+    let first_status = if status == "active" { "draft" } else { status };
+    let mut row = create_capability_tx(
         &mut tx,
         f.tenant,
         &NewCapability {
@@ -76,13 +78,18 @@ async fn capability(
             code: code.to_owned(),
             label: format!("Label of {code}"),
             description: format!("Description of {code}"),
-            status: status.to_owned(),
+            status: first_status.to_owned(),
             meta: json!({}),
             ..NewCapability::default()
         },
     )
     .await
     .expect("create the capability");
+    if status == "active" {
+        row = publish_capability_tx(&mut tx, f.tenant, row.id, row.version)
+            .await
+            .expect("publish the capability");
+    }
     let agent = create_agent_tx(
         &mut tx,
         f.tenant,
