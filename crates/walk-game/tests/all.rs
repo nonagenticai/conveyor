@@ -2,6 +2,8 @@
 
 #[path = "fixed_traversal.rs"]
 mod fixed_traversal;
+#[path = "floor_fixtures.rs"]
+mod floor_fixtures;
 #[path = "jobs_actions.rs"]
 mod jobs_actions;
 #[path = "look_assets.rs"]

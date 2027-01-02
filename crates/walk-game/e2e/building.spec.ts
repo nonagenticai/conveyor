@@ -1,3 +1,4 @@
+import { COUNTS } from "./floor-fixtures";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
@@ -45,19 +46,6 @@ type Game = {
   state: () => { floor: number; frame: number };
   inventory: () => Inventory;
 };
-/** Per level in this crate's top-down order (0 = S2): desk, board, council, server. */
-const COUNTS: Array<Record<string, number>> = [
-  { desk: 1, board: 2, council: 2, server: 0 },
-  { desk: 0, board: 1, council: 2, server: 0 },
-  { desk: 11, board: 1, council: 3, server: 0 },
-  { desk: 5, board: 4, council: 2, server: 0 },
-  { desk: 7, board: 3, council: 0, server: 0 },
-  { desk: 14, board: 3, council: 0, server: 0 },
-  { desk: 0, board: 2, council: 0, server: 2 },
-  { desk: 0, board: 1, council: 0, server: 3 },
-  { desk: 0, board: 1, council: 0, server: 3 },
-];
-
 /** The mock's `F` table: code, title, name. */
 const IDENTITIES: Array<[string, string, string]> = [
   ["S2", "Strategic floor 2", "Executive strategy"],
