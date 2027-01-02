@@ -33,6 +33,7 @@ scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh  # #4583 proof harn
 scripts/ci/tests/betterleaks_v2.sh  # #4355/#4377 betterleaks 2.0.3 acceptance fixture (blv2.1-blv2.3)
 scripts/ci/tests/test_content_schema_diagnostic.py  # #4345/#4357 content schema diagnostic acceptance
 scripts/ci/tests/test_p_series_live_acts.sh  # #3301-#3315 P-series compliance-review live-act harness
+scripts/ci/tests/issue_list_screens.sh  # #4779 issue-list screens acceptance harness (ISSCOLD.9/.10/.12/.13; run from its issue Verify commands)
 
 # Standalone acceptance/batch harnesses on main at the #4338 merge (pre-dating the #4353
 # manifest check); each is run directly from its issue's Verify command, not wired in a list.
