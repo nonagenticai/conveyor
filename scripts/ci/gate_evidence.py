@@ -551,7 +551,11 @@ def content_block_problems(
     digest = content.get("output_digest")
     if not DIGEST.fullmatch(str(digest or "")):
         problems.append("the content block carries no sha256 output digest")
-    elif "stdout" in row or "stderr" in row:
+    elif "stdout" not in row and "stderr" not in row:
+        problems.append(
+            "the receipt records no output content (stdout/stderr) to bind the output digest"
+        )
+    else:
         expected_digest = output_digest(str(row.get("stdout") or "") + str(row.get("stderr") or ""))
         if digest != expected_digest:
             problems.append(
