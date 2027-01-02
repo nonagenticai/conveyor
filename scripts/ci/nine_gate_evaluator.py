@@ -944,6 +944,124 @@ def _baseline_plan_problems(vp: Any, baselines: list[dict[str, Any]]) -> list[st
         for kind, row in sorted(latest.items())
         if (gap := vp._baseline_plan_problem(row.get("snapshot"))) is not None
     ]
+def _closing_gates(approvals: list[dict]) -> list[dict]:
+    """The approvals without the closure gates that the engine does not count.
+
+    `latest_gate_tx` (crates/actions/src/pm/mod.rs) leaves out a closure gate that names no closure
+    asset: it cannot close a project, so it does not hide the gate that can. A rejected one counts,
+    because a person refused the closure. As in SQL, only an absent or null value is no asset; an
+    empty text is a value.
+    """
+
+    def counts(gate: dict) -> bool:
+        meta = gate.get("meta") if isinstance(gate.get("meta"), dict) else {}
+        return (
+            str(gate.get("gate")) != "closure"
+            or str(gate.get("status")) == "rejected"
+            or meta.get("closure_asset_id") is not None
+        )
+
+    return [gate for gate in approvals if counts(gate)]
+
+
+def _closure_gate_problem(ct: Any, project: dict, approvals: list[dict]) -> str | None:
+    """The engine reads the newest closure gate since the last reopening, whatever its status."""
+    since = (project.get("meta") or {}).get("reopened_at")
+    gates = [
+        gate
+        for gate in approvals
+        if str(gate.get("gate")) == "closure"
+        and str(gate.get("project_id")) == str(project.get("id"))
+        and (not since or ct._time_key(gate.get("created_at")) > ct._time_key(since))
+    ]
+    if not gates:
+        return "no closure gate" + (" since the project was reopened" if since else " for the project")
+    newest = max(gates, key=lambda gate: (ct._time_key(gate.get("created_at")), str(gate.get("id"))))
+    if str(newest.get("status")) != "approved":
+        return f"the latest closure gate {newest.get('id')} is {newest.get('status')}, not approved"
+    return None
+
+
+def _closure_decision_problems(
+    ct: Any,
+    project: dict,
+    gate: dict,
+    gate_decisions: list[dict],
+    persons: set[str],
+    approvals: list[dict],
+    decisions: list[dict],
+    baselines: list[dict],
+) -> list[str]:
+    """What else the engine refuses in an approved closure gate: its requester decided it first, or
+    a person decided it before the current scope baseline was approved.
+
+    A closed project is already decided, so a later baseline does not make its closure outdated.
+    The snapshot does not publish when a baseline without an approval gate was last written; its
+    `taken_at` stands in for that.
+    """
+    found: list[str] = []
+
+    def at(item: dict) -> tuple:
+        return ct._time_key(item.get("created_at"))
+
+    approving = sorted(
+        (d for d in gate_decisions if str(d.get("decision") or "").lower() == "approve"),
+        key=lambda d: (at(d), str(d.get("approver_id"))),
+    )
+    requester = str(gate.get("requested_by") or "")
+    if approving and requester and str(approving[0].get("approver_id")) == requester:
+        found.append(f"the closure gate {gate.get('id')} was decided by its requester")
+    scope = [b for b in baselines if str(b.get("kind")) == "scope" and b.get("approved_by")]
+    by_person = [d for d in approving if str(d.get("approver_id") or "").lower() in persons]
+    if str(project.get("status")) in ("closed", "archived") or not scope or not by_person:
+        return found
+    baseline = max(scope, key=lambda b: (ct._time_key(b.get("taken_at")), str(b.get("id"))))
+    gates = {
+        str(a.get("id"))
+        for a in approvals
+        if str(a.get("gate")) == "baseline"
+        and str(a.get("status")) == "approved"
+        and str((a.get("meta") or {}).get("baseline_id")) == str(baseline.get("id"))
+    }
+    approved_at = max(
+        (
+            at(d)
+            for d in decisions
+            if str(d.get("approval_id")) in gates
+            and str(d.get("decision") or "").lower() == "approve"
+        ),
+        default=ct._time_key(baseline.get("taken_at")),
+    )
+    if at(by_person[0]) < approved_at:
+        found.append(
+            f"the closure gate {gate.get('id')} was decided before the scope baseline "
+            f"{baseline.get('id')} was approved"
+        )
+    return found
+
+
+def _load_decider_kind():
+    """Load the shared decision check (`scripts/ci/decider_kind.py`) by path (#4616)."""
+    import importlib.util
+
+    path = ROOT / "scripts" / "ci" / "decider_kind.py"
+    spec = importlib.util.spec_from_file_location("nine_gate_decider_kind", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _register_row_is_live(row: dict[str, Any]) -> bool:
+    """The engine's `register_row_is_live` (crates/actions/src/programme.rs)."""
+    status = str(row.get("status") or "").strip().lower()
+    if status in ("archived", "closed", "cancelled", "retired"):
+        return False
+    kind = str(row.get("kind") or "")
+    if kind == "risk":
+        return status in ("open", "assessed", "mitigating", "accepted")
+    if kind == "issue":
+        return status == "open"
+    return bool(status)
 
 
 def _closure_engine_composition(
@@ -958,8 +1076,8 @@ def _closure_engine_composition(
     * the declared closure outputs are published;
     * every published closure review carries no open item (a missing `## Open items` section
       refuses);
-    * the latest closure gate is approved by a distinct approver, carries a human approval
-      decision, names an approved closure asset whose owner is not the approver, and (programme
+    * the latest closure gate is approved by a distinct approver, carries the approval of a
+      person (the account's kind, not only the decision's label), names an approved closure asset whose owner is not the approver, and (programme
       project) cites a published standing delegation;
     * the project's tranche is the closure turn — the lowest-numbered non-retired tranche
       that is not closed (a retired or absent tranche is refused);
@@ -1037,28 +1155,56 @@ def _closure_engine_composition(
             if text not in problems:
                 problems.append(text)
 
-    # 3. closure gate: distinct approver, human decision, approved closure asset, delegation
-    gate = ct.closure_gate_result(project_id, approvals, decisions)
-    if not gate.ok:
+    # the project's baselines, for the closure decision's age and for 6-8
+    baselines = [
+        b
+        for b in (msp.get("project_baselines") or [])
+        if isinstance(b, dict) and str(b.get("project_id")) == project_id
+    ]
+
+    # 3. closure gate: distinct approver, a person's decision, approved closure asset, delegation
+    closing = _closing_gates(approvals)
+    gate = ct.closure_gate_result(project_id, closing, decisions)
+    current = _closure_gate_problem(ct, row, closing)
+    if current:
+        problems.append(current)
+    elif not gate.ok:
         problems.append(gate.problem or "no approved closure gate for the project")
     else:
         gate_id = str(gate.gate_id or "")
         gate_row = snap.approval_by_id(gate_id) or {}
         gate_meta = gate_row.get("meta") if isinstance(gate_row.get("meta"), dict) else {}
         gate_decisions = snap.decisions(gate_id)
-        human = any(
-            str(d.get("decision") or "").lower() == "approve"
-            and str(d.get("decided_by_kind") or "") == "human"
+        # By default, until the tenant setting of #4717 exists, a closure needs a person's
+        # approval: the label alone does not show who did, so the account behind the decision is
+        # read as well (#4616).
+        dk = _load_decider_kind()
+        accounts = dk.account_kinds(people=work.get("people") or [])
+        persons = {
+            dk.approver_of(d)
             for d in gate_decisions
-        )
-        if not human:
-            kinds = sorted(
-                {str(d.get("decided_by_kind") or "unknown") for d in gate_decisions}
+            if str(d.get("decision") or "").lower() == "approve"
+            and dk.decided_by_person(d, accounts)
+        }
+        required = max(int(gate_row.get("required_decisions") or 1), 1)
+        if len(persons) < required:
+            recorded = sorted(
+                {
+                    f"{dk.label_of(d) or 'unlabelled'} by "
+                    f"{accounts.get(dk.approver_of(d), 'an unknown')} account"
+                    for d in gate_decisions
+                }
             ) or ["none"]
             problems.append(
-                f"the closure gate {gate_id} carries no human approval decision "
-                f"(decisions recorded: {', '.join(kinds)})"
+                f"the closure gate {gate_id} carries {len(persons)} of {required} "
+                f"approvals by a person (by default until the tenant setting of #4717 exists; "
+                f"decisions recorded: {', '.join(recorded)})"
             )
+        problems.extend(
+            _closure_decision_problems(
+                ct, row, gate_row, gate_decisions, persons, approvals, decisions, baselines
+            )
+        )
         asset_id = str(gate_meta.get("closure_asset_id") or "")
         assets = snap.artefacts.get("governed_assets") if isinstance(snap.artefacts, dict) else []
         asset = (
@@ -1076,6 +1222,8 @@ def _closure_engine_composition(
         if asset is None:
             problems.append("the closure gate names no closure asset in the snapshot")
         else:
+            if str(asset.get("kind")) != "closure" or str(asset.get("project_id")) != str(row.get("id")):
+                problems.append(f"the asset {asset_id} is not a closure of this project")
             if str(asset.get("status") or "") != "approved":
                 problems.append(
                     f"the closure asset {asset_id} is {asset.get('status') or 'unknown'}, not approved"
@@ -1139,12 +1287,6 @@ def _closure_engine_composition(
         problems.append("the project has no approved charter gate")
 
     # 6-8. baselines, accepted deliverable, registers
-    baselines = [
-        b
-        for b in (msp.get("project_baselines") or [])
-        if isinstance(b, dict) and str(b.get("project_id")) == project_id
-    ]
-
     def approved_baseline(kind: str) -> bool:
         return any(str(b.get("kind")) == kind and b.get("approved_by") for b in baselines)
 

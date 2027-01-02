@@ -1950,6 +1950,7 @@ async fn vocabulary_fetch_refusals_are_typed() {
         conveyor_actions::sources::IntegrationSources {
             github_read_token: None,
             github_api_base: fixture.stub.api_base().to_owned(),
+            ..Default::default()
         },
     )
     .await

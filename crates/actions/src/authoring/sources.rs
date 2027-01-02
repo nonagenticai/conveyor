@@ -398,6 +398,8 @@ pub async fn store_upload_tx(
             "a MIME type is required for an uploaded source",
         ));
     }
+    // Before the text is taken apart, which copies it.
+    crate::documents::ensure_upload_fits(&content_type, upload.bytes.len())?;
     let title = upload
         .title
         .as_deref()

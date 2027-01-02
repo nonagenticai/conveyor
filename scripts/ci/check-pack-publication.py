@@ -13,6 +13,11 @@ LOST  values that an earlier pack has and the bundle has not, counted per kind. 
 NEW   text that the last published pack does not have is scanned for private data. When that pack
       was made without the publication rule, or was checked with another list of names or other
       search patterns, every text is scanned.
+REPLACED  a row that was replaced keeps its id, its status, its version and its links. That its
+      text goes is no loss (#4720). There is no limit for the rest: one replaced row that vanished,
+      or one link or other field that it lost, stops a new bundle, unless a line in the list of
+      expected withdrawals has exactly that. The report always has the number of newly replaced
+      rows per kind.
 RULE  the manifest of a new bundle names the publication rule and its version.
 
 The output has kinds and numbers only: it can be a public log. A field name that the source on main
@@ -54,6 +59,7 @@ from typing import Any
 
 sys.dont_write_bytecode = True  # a check leaves nothing in the work tree
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import public_replaced  # noqa: E402
 import public_text  # noqa: E402
 
 DATA = "docs/design/data/"
@@ -307,6 +313,13 @@ def read_list(text: str, path: str, reasons: set[str]) -> set[Line]:
 
 
 # ── LOST ─────────────────────────────────────────────────────────────────────────────────────────
+
+
+def replaced_tables() -> list[public_replaced.Table]:
+    try:
+        return public_replaced.read_tables(public_replaced.LIST.read_text(encoding="utf-8"))
+    except (*NOT_READ, KeyError, ValueError) as error:
+        raise Stop("the list of replaced rows cannot be used") from error
 
 
 def added_by_build(row: Any) -> bool:
@@ -597,8 +610,11 @@ def package_key(package: Any) -> str:
     return str(package.get("key", "")) if isinstance(package, dict) else ""
 
 
-def values(files: dict[str, bytes]) -> Counter[tuple[str, str]]:
-    found: Counter[tuple[str, str]] = Counter()
+Values = Counter[tuple[str, str]]
+
+
+def values(files: dict[str, bytes]) -> Values:
+    found: Values = Counter()
     for name, raw in owned(files).items():
         if not name.endswith(".json"):
             continue  # A script file repeats the JSON files.
@@ -616,11 +632,7 @@ def values(files: dict[str, bytes]) -> Counter[tuple[str, str]]:
                 del content["packages"]
                 found_in += [leaves(row, ".packages[]", package_key(row)) for row in packages]
         for place, row, value in itertools.chain.from_iterable(found_in):
-            if (
-                value is not None
-                and value != ""
-                and not (isinstance(value, str) and value in MARKS)
-            ):
+            if is_value(value):
                 found[name + place, row] += 1
     for path, raw in files.items():
         if is_page(path) and page_text(raw):
@@ -628,12 +640,118 @@ def values(files: dict[str, bytes]) -> Counter[tuple[str, str]]:
     return found
 
 
+def is_value(value: Any) -> bool:
+    return value is not None and not (isinstance(value, str) and (value in MARKS or not value))
+
+
+#: The copies of a title in an incident: the link, the copies, the table of the row they come from.
+INCIDENT = (
+    ("runbook_procedure_id", ("runbook_key", "runbook_title"), "procedure"),
+    ("postmortem_asset_id", ("postmortem_title",), "governed_asset"),
+)
+
+
+class Replaced:
+    """The rows of one pack that the rule of #4720 calls replaced."""
+
+    def __init__(self, files: dict[str, bytes], tables: list[public_replaced.Table]) -> None:
+        names = {table.section for table in tables} | {"msp", "ops"}
+        self.sections = {name: parse(f"{name}.json", files.get(f"{DATA}{name}.json", b"{}"))
+                         for name in names}  # fmt: skip
+        if not all(isinstance(section, dict) for section in self.sections.values()):
+            raise Stop("a data file has no sections")
+        self.pages = {path for path in files if is_page(path)}
+        try:
+            self.ids = public_replaced.replaced_ids(tables, self.sections)
+            self.rows = {
+                table.name: {
+                    str(row.get("id")): row
+                    for row in self.sections[table.section].get(table.rows) or []
+                }
+                for table in tables
+            }
+        except (AttributeError, KeyError, TypeError, ValueError) as error:
+            raise Stop("the rows of a pack cannot be read") from error
+
+
+def text_of(table: public_replaced.Table, row: dict[str, Any], fields: Iterable[str]) -> Values:
+    """The values of these fields, under the keys that `values` gives them."""
+    found: Values = Counter()
+    for field in fields:
+        start = f"{table.section}.json.{table.rows}[].{field}"
+        for place, owner, value in leaves(row.get(field), start, str(row.get("id"))):
+            if is_value(value):
+                found[place, owner] += 1
+    return found
+
+
+def lost_field(field: str, before: Any, after: Any) -> bool:
+    """Whether a replaced row lost this link or other field. Its status, its version and a date can
+    change, and the current version, to which an old one leads, can be another row."""
+    if before in (None, "", [], {}):
+        return False
+    if field.endswith("_id") and field != "superseded_by_id":
+        return bool(before != after)
+    return after in (None, "", [], {})
+
+
+def settle(
+    old: Replaced, new: Replaced, tables: list[public_replaced.Table]
+) -> tuple[Values, Values]:
+    """What the replaced rows lost: the values that are no loss, and what has no tolerance.
+
+    A row counts only when the new pack has it as a replaced row. The text that the rule names is no
+    loss then. A replaced row of the old pack that is gone, and a link or another field that is
+    gone, have no tolerance, so they are counted here one by one and not with the other values.
+    """
+    settled: Values = Counter()
+    strict: Values = Counter()
+    for table in tables:
+        after = new.rows[table.name]
+        for row_id, row in old.rows[table.name].items():
+            if row_id not in after:
+                if row_id in old.ids[table.name]:
+                    strict[f"replaced {table.name}", row_id] += 1
+                    settled += text_of(table, row, row)
+                continue
+            if row_id not in new.ids[table.name]:
+                continue
+            settled += text_of(table, row, table.text)
+            for field in set(row) - table.text:
+                if lost_field(field, row[field], after[row_id].get(field)):
+                    strict[f"replaced {table.name}.{field}", row_id] += 1
+                    settled += text_of(table, row, [field])
+    for row_id in old.ids["document"]:
+        page = f"{DOCS}output-{row_id}.html"
+        if page in old.pages - new.pages:
+            strict["replaced page", row_id] += 1
+            settled["page", page[len(DOCS) :]] += 1
+    now = {str(row.get("id")): row for row in new.sections["ops"].get("incidents") or []}
+    for row in old.sections["ops"].get("incidents") or []:
+        row_id = str(row.get("id"))
+        for link, copies, table_name in INCIDENT:
+            if row.get(link) in new.ids[table_name] and now.get(row_id, {}).get(link) == row[link]:
+                for field in copies:
+                    settled[f"ops.json.incidents[].{field}", row_id] += is_value(row.get(field))
+    return settled, strict
+
+
+def newly_replaced(
+    old: Replaced, new: Replaced, tables: list[public_replaced.Table], manifest: str
+) -> str:
+    """The numbers that a person reads before a push, for this bundle only: a row that was set to
+    replaced by mistake shows nowhere else. Steps, sections and pages follow these rows."""
+    counts = (f"{table.name}={len(new.ids[table.name] - old.ids[table.name])}"
+              for table in tables if table.status)  # fmt: skip
+    return f"Newly-Replaced: {' '.join(counts)} bundle={manifest[:12]}"
+
+
 def ids_checksum(ids: Iterable[str]) -> str:
     return hashlib.sha256("".join(f"{row}\n" for row in sorted(set(ids))).encode()).hexdigest()
 
 
 def compare(
-    before: Counter[tuple[str, str]], after: Counter[tuple[str, str]], expected: set[Line]
+    before: Values, after: Values, expected: set[Line]
 ) -> tuple[Counter[str], int, dict[str, list[str]]]:
     """Lost values per kind, the number that was expected, and the rows (private)."""
     lost: Counter[str] = Counter()
@@ -758,18 +876,39 @@ def strings(value: Any, row: str = "") -> Iterator[tuple[str, str]]:
 
 
 def texts(files: dict[str, bytes]) -> Iterator[tuple[str, str, str]]:
-    """Every (path, row, text) that a reader of the pack can see; a path and a key are texts too."""
+    """Every (path, row, text) that a reader of the pack can see; a path and a key are texts too.
+
+    A script file repeats the values of the JSON files in the bundle; a value already yielded from
+    a JSON file is not yielded a second time from the script, so one value counts once.
+    """
+    scripts: list[tuple[str, bytes]] = []
+    seen: set[str] = set()
     for path, raw in files.items():
+        if path.endswith(".js"):
+            scripts.append((path, raw))
+            continue
         yield path, "", path
         content = parse(path, raw)
         if content is None:
-            yield path, "", raw.decode("utf-8", "replace")  # a name can go over a line end
+            text = raw.decode("utf-8", "replace")  # a name can go over a line end
+            yield path, "", text
+            seen.add(text)
             continue
-        if path.endswith(".js"):
-            text = raw.decode("utf-8")
-            yield path, "", text[: script_start(text)]
         for row, text in strings(content):
             yield path, row, text
+            seen.add(text)
+    for path, raw in scripts:
+        yield path, "", path
+        content = parse(path, raw)
+        if content is None:
+            yield path, "", raw.decode("utf-8", "replace")
+            continue
+        text = raw.decode("utf-8")
+        yield path, "", text[: script_start(text)]
+        for row, item in strings(content):
+            if item in seen:
+                continue
+            yield path, row, item
 
 
 def scan(
@@ -857,12 +996,14 @@ def same_assets(old: Any, new: Any, stamp: Any, made: Callable[[dict[str, Any]],
     """Whether the published assets are those of the bundle after the build.
 
     The build adds an ADR row that the bundle lacks, and it renews an ADR row whose source changed.
-    It gives both the time of the bundle. The row that it renewed has no text that the published
-    pack shows, so its text must be `made` from the source. Every other difference is another
-    bundle.
+    It gives both the time of the bundle. It takes the text from a row whose source was replaced.
+    The row that it renewed has no text that the published pack shows, so its text must be `made`
+    from the source. Every other difference is another bundle.
     """
     if not isinstance(old, list) or not isinstance(new, list) or len(old) < len(new):
         return bool(old == new)
+
+    asset = next(table for table in replaced_tables() if table.name == "governed_asset")
 
     def built(row: Any) -> bool:
         return isinstance(row, dict) and row.get("kind") == "adr" and row.get("updated_at") == stamp
@@ -873,7 +1014,10 @@ def same_assets(old: Any, new: Any, stamp: Any, made: Callable[[dict[str, Any]],
     for before, row in zip(old, new, strict=False):
         if before == row:
             continue
-        if not isinstance(row, dict) or not built(before) or kept(before) != kept(row):
+        if not isinstance(row, dict):
+            return False
+        replaced = {**public_replaced.strip(asset, row), "status": asset.status}
+        if before != replaced and (not built(before) or kept(before) != kept(row)):
             return False
         if not made(row):
             return False
@@ -1023,23 +1167,36 @@ def run(args: argparse.Namespace, root: Path) -> int:
         stops.append(f"a script file of the published pack {why}: {name}")
 
     after = values(new)
+    tables = replaced_tables()
+    now = Replaced(new, tables)
     lost: dict[str, Counter[str]] = {}
+    without_limit = 0
+    newly = ""
     for name, files in (("published", old), ("reference", reference)):
-        lost[name], known, rows = compare(values(files), after, expected)
+        earlier = Replaced(files, tables)
+        newly = newly or newly_replaced(earlier, now, tables, manifest)
+        settled, strict = settle(earlier, now, tables)
+        lost[name], known, rows = compare(values(files) - settled, after, expected)
+        gone, known_gone, gone_rows = compare(strict, Counter(), expected)
+        without_limit += gone.total()
         print(
             f"pack-publication: against {name}: lost {lost[name].total()} value(s) in "
-            f"{len(lost[name])} kind(s); {known} more expected"
+            f"{len(lost[name])} kind(s); {known + known_gone} more expected"
         )
-        public = shown(root, lists, lost[name], scanner)
-        for kind, number in sorted(lost[name].items(), key=lambda item: (-item[1], item[0])):
+        print(f"pack-publication: against {name}: {gone.total()} loss(es) of replaced rows")
+        found = lost[name] + gone
+        public = shown(root, lists, found, scanner)
+        for kind, number in sorted(found.items(), key=lambda item: (-item[1], item[0])):
             print(f"  {number} {public[kind]}")
         shorter = shorter_pages(files, new)
         number = len(shorter)
         print(f"pack-publication: against {name}: {number} page(s) with less than half of the text")
         private += [f"shorter | {name} | {path}" for path in shorter]
-        for kind, ids in rows.items():
+        for kind, ids in (rows | gone_rows).items():
             private.append(f"checksum of the rows | {name} | {kind} | {ids_checksum(ids)}")
-            private += [f"lost | {name} | {kind} | {row}" for row in sorted(set(ids))]
+            private += [f"lost | {name} | {kind} | {row}" for row in sorted(ids)]
+    print("pack-publication: rows that were replaced since the published pack:")
+    print(newly)
     if unchanged:
         print("pack-publication: the limits of a loss are for a new bundle")
     elif any(map(too_much, lost.values())):
@@ -1047,6 +1204,8 @@ def run(args: argparse.Namespace, root: Path) -> int:
             print("pack-publication: a verdict on main accepts this loss of this bundle")
         else:
             stops.append(f"the loss reaches {MAX_PER_KIND} in one kind or {MAX_TOTAL} in total")
+    if without_limit and not unchanged:
+        stops.append("a replaced row vanished, or it lost a link or another field that stays")
 
     state = "not-checked" if names.problem else "checked"
     scanned = 0
@@ -1083,7 +1242,7 @@ def run(args: argparse.Namespace, root: Path) -> int:
         tree = git(root, "rev-parse", commit + "^{tree}").decode().strip()
         Path(args.record).write_text(
             f"Pack-Check: v1 tree={tree} manifest={manifest} lost={lost['published'].total()} "
-            f"scanned={scanned} names={state}\n",
+            f"scanned={scanned} names={state}\n{newly}\n",
             encoding="utf-8",
         )
     if args.output:

@@ -784,6 +784,20 @@ async fn architecture_artifacts_approve(
     }
     let expected =
         require_precondition_with(&ctx, ctx.action, json!({ "version": current.version }))?;
+    let decider = crate::control::approvals::decider_kind_tx(&mut *tx, &ctx).await?;
+    store::approval::record_approver_tx(
+        &mut *tx,
+        ctx.tenant,
+        store::approval::ApprovedRecord::ArchitectureArtifact,
+        input.id,
+        ctx.actor_id,
+        decider,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "record the artefact's approver");
+        ActionError::internal()
+    })?;
     let record = store::architecture::approve_artifact_tx(
         &mut *tx,
         ctx.tenant,
@@ -3340,6 +3354,16 @@ async fn architecture_board_decide(
         }
         evidence["delegation_ref"] = Value::String(delegation_ref.to_string());
     }
+    // The board is persons, or a machine acting under the delegation it names.
+    let decider = crate::control::approvals::decider_kind_tx(&mut *tx, &ctx).await?;
+    if input.delegation_ref.is_none() && decider != conveyor_domain::DeciderKind::Human {
+        return Err(ActionError::new(
+            403,
+            "human_only_gate",
+            "a board decision by an agent or service must name the published delegation it acts \
+             under in delegation_ref",
+        ));
+    }
     let approval_id = store::architecture::decide_board_tx(
         &mut *tx,
         ctx.tenant,
@@ -3352,7 +3376,7 @@ async fn architecture_board_decide(
         },
         store::architecture::BoardDecider {
             decided_by: ctx.actor_id,
-            decided_by_kind: &delegated_decider_kind(&ctx.actor_kind),
+            decided_by_kind: delegated_decider_kind(decider),
             delegation_ref: input.delegation_ref,
         },
     )
@@ -3367,14 +3391,14 @@ async fn architecture_board_decide(
 ///
 /// A service principal invoking the deterministic board macro under the standing delegation is
 /// the delegated **rule** approver (the owner's ruling); an agent is an agent; a person is a
-/// human. The kind is derived from the authenticated principal, never supplied by the caller.
-fn delegated_decider_kind(actor_kind: &str) -> String {
-    match actor_kind {
-        "service" => "rule",
-        "agent" => "agent",
-        _ => "human",
+/// human. The kind is derived from the authenticated principal and its registered account, never
+/// supplied by the caller.
+fn delegated_decider_kind(decider: conveyor_domain::DeciderKind) -> &'static str {
+    match decider {
+        conveyor_domain::DeciderKind::Human => "human",
+        conveyor_domain::DeciderKind::Agent => "agent",
+        _ => "rule",
     }
-    .to_owned()
 }
 
 /// A board sitting opened (or resumed) over one subject.

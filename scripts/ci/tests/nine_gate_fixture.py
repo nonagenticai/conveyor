@@ -20,6 +20,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 EVAL = ROOT / "scripts" / "ci" / "nine_gate_evaluator.py"
 KEY = "FIXTURE"
 SHA = "a" * 40
+#: The account that decides the fixture's closure; `people` records it as a person.
+PERSON = "00000000-0000-7000-8000-000000000001"
 SOURCE_SHA = "c" * 40
 RUN_ID = "00000000-0000-4000-8000-000000000001"
 SCENARIO_FILE = "fixture-scenario.sh"
@@ -352,6 +354,7 @@ def build(base: pathlib.Path, mode: str) -> dict:
         "cards": [],
         "runs": [],
         "card_types": [],
+        "people": [{"id": PERSON, "display_name": "a person", "kind": "human", "status": "active"}],
     }
     if green:
         work["approvals"] = [
@@ -391,7 +394,7 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "approval_id": "gate-closure-1",
                 "decision": "approve",
                 "decided_by_kind": "human",
-                "approver_id": "approver-human-1",
+                "approver_id": PERSON,
                 "created_at": "2026-12-27T00:00:00Z",
             }
         ]
@@ -445,6 +448,7 @@ def build(base: pathlib.Path, mode: str) -> dict:
         artefacts["governed_assets"] = [
             {
                 "id": "asset-closure-1",
+                "project_id": "project-1",
                 "status": "approved",
                 "owner_user_id": "requester-1",
                 "kind": "closure",

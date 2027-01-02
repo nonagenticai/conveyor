@@ -160,9 +160,10 @@ stalled loop produces a categorisation round instead of a fourth content round.
 ⚠️ **Rust tests, not `psql` probes, and the compile/lint verdict is `preflight.yml`, not a local
 build.** The tests run in the PR's full CI (`ci-public.yml` shards) against the workflow's
 disposable Postgres 19; a local `psql` against compose `:5439` observes a different database. No
-local compiling gate exists (CONTRACT §16): a push to the lane runs the GitHub-hosted
-`.github/workflows/preflight.yml` (`cargo fmt --all -- --check` and
-`cargo clippy --all-targets --locked -- -D warnings`), and the diff-scoped local gate is
+local compiling gate exists (CONTRACT §16): the GitHub-hosted `.github/workflows/preflight.yml`
+is manual `workflow_dispatch` only (no branch push trigger; `cargo fmt --all -- --check` and
+`cargo clippy --all-targets --locked -- -D warnings` when dispatched), full compile/lint belongs
+to ci-public at integration, `merge_group` and main, and the diff-scoped local gate is
 `scripts/ci/gate-affected.sh`. Note that **S20 adds no new job and no new scope**, so this gate
 has no `--exact` filter on the climb's own suite: it must pass on the whole `eval_climb` target.
 
@@ -170,9 +171,10 @@ has no `--exact` filter on the climb's own suite: it must pass on the whole `eva
 set -euo pipefail
 cd $HOME/Movies/nonagenticai/conveyor
 
-# The compile/lint verdict is the GitHub-hosted .github/workflows/preflight.yml, triggered by the
-# lane push (no local Rust compile — CONTRACT §16). The full workspace suite runs in the PR's
-# ci-public.yml shards; gate-affected.sh is the diff-scoped pre-PR gate.
+# The compile/lint verdict is the GitHub-hosted .github/workflows/preflight.yml (manual
+# workflow_dispatch; no branch push trigger — no local Rust compile, CONTRACT §16). The full
+# workspace suite runs in ci-public at integration/merge_group/main; gate-affected.sh is the
+# diff-scoped static pre-PR gate.
 bash scripts/ci/gate-affected.sh
 
 # The acceptance targets the suite must carry (nextest, whole workspace):

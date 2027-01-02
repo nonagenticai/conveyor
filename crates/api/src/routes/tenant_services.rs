@@ -32,6 +32,7 @@ use uuid::Uuid;
 
 use crate::config::Config;
 use crate::error::{ApiError, FieldError};
+use crate::memory::{Bounded, BoundedRejection, Holder, attribute};
 use crate::state::AppState;
 
 /// Builds the portal-admin service door verifier from process configuration.
@@ -176,7 +177,16 @@ impl FromRequestParts<AppState> for PortalAdmin {
             .tenant_services
             .authenticate_service_admin(&parts.headers)
             .await?;
+        attribute(&parts.extensions, Holder::Platform);
         Ok(Self(principal))
+    }
+}
+
+/// Map a refused body to its problem.
+fn body_rejection(rejection: BoundedRejection) -> ApiError {
+    match rejection {
+        BoundedRejection::Json(rejection) => json_rejection(rejection),
+        BoundedRejection::Unparsed(unparsed) => unparsed.into(),
     }
 }
 
@@ -250,9 +260,9 @@ fn validate_admin_object(
 
 /// Decode the admin PUT body: rejection/unknown-field/wrong-type refusals are contract problems.
 fn parse_write_body(
-    payload: Result<Json<Value>, JsonRejection>,
+    payload: Result<Bounded<Value>, BoundedRejection>,
 ) -> Result<ServiceWriteBody, ApiError> {
-    let Json(value) = payload.map_err(json_rejection)?;
+    let Bounded(value) = payload.map_err(body_rejection)?;
     validate_admin_object(
         &value,
         &[
@@ -285,9 +295,9 @@ fn parse_write_body(
 
 /// Decode the admin test body: rejection/unknown-field/wrong-type refusals are contract problems.
 fn parse_test_body(
-    payload: Result<Json<Value>, JsonRejection>,
+    payload: Result<Bounded<Value>, BoundedRejection>,
 ) -> Result<ServiceTestBody, ApiError> {
-    let Json(value) = payload.map_err(json_rejection)?;
+    let Bounded(value) = payload.map_err(body_rejection)?;
     validate_admin_object(
         &value,
         &[
@@ -458,7 +468,7 @@ pub async fn put_service(
     State(state): State<AppState>,
     admin: PortalAdmin,
     Path((raw_tenant, service)): Path<(Uuid, String)>,
-    payload: Result<Json<Value>, JsonRejection>,
+    payload: Result<Bounded<Value>, BoundedRejection>,
 ) -> Result<Json<ServiceView>, ApiError> {
     let body = parse_write_body(payload)?;
     let tenant = parse_tenant(raw_tenant)?;
@@ -524,7 +534,7 @@ pub async fn test_service(
     State(state): State<AppState>,
     _admin: PortalAdmin,
     Path((raw_tenant, service)): Path<(Uuid, String)>,
-    payload: Result<Json<Value>, JsonRejection>,
+    payload: Result<Bounded<Value>, BoundedRejection>,
 ) -> Result<Json<ServiceProbeOut>, ApiError> {
     let body = parse_test_body(payload)?;
     let tenant = parse_tenant(raw_tenant)?;
@@ -540,6 +550,8 @@ mod tests {
     use axum::body::to_bytes;
     use axum::response::IntoResponse;
     use conveyor_actions::spec::FieldError as ActionFieldError;
+
+    use crate::memory::Unparsed;
 
     /// The admin tenant-services REST refusal path maps an action refusal to the same RFC 9457
     /// problem document the action HTTP surface returns: `application/problem+json`, `type` is
@@ -584,7 +596,7 @@ mod tests {
         use axum::extract::FromRequest;
 
         // Unknown field on the PUT body.
-        let Err(error) = parse_write_body(Ok(Json(serde_json::json!({"bogus": true})))) else {
+        let Err(error) = parse_write_body(Ok(Bounded(serde_json::json!({"bogus": true})))) else {
             panic!("an unknown member is refused");
         };
         let response = error.into_response();
@@ -607,7 +619,7 @@ mod tests {
         assert_eq!(body["errors"][0]["code"], "invalid_field", "{body}");
 
         // Wrong field type.
-        let Err(error) = parse_write_body(Ok(Json(serde_json::json!({"destination_url": 7}))))
+        let Err(error) = parse_write_body(Ok(Bounded(serde_json::json!({"destination_url": 7}))))
         else {
             panic!("a numeric destination_url is refused");
         };
@@ -623,7 +635,8 @@ mod tests {
         assert_eq!(body["errors"][0]["code"], "invalid_field", "{body}");
 
         // A non-object settings value is the same invalid_field problem.
-        let Err(error) = parse_write_body(Ok(Json(serde_json::json!({"settings": "flat"})))) else {
+        let Err(error) = parse_write_body(Ok(Bounded(serde_json::json!({"settings": "flat"}))))
+        else {
             panic!("a string settings value is refused");
         };
         assert_eq!(error.status(), StatusCode::UNPROCESSABLE_ENTITY);
@@ -638,6 +651,20 @@ mod tests {
         assert_eq!(body["errors"][0]["field"], "settings", "{body}");
         assert_eq!(body["errors"][0]["code"], "invalid_field", "{body}");
 
+        // A body that was not parsed: 422 when it holds too much, 503 when there is no room now.
+        for (unparsed, status) in [
+            (
+                Unparsed::Values("too much"),
+                StatusCode::UNPROCESSABLE_ENTITY,
+            ),
+            (Unparsed::NoRoom, StatusCode::SERVICE_UNAVAILABLE),
+        ] {
+            let Err(error) = parse_write_body(Err(BoundedRejection::Unparsed(unparsed))) else {
+                panic!("the body was not parsed");
+            };
+            assert_eq!(error.into_response().status(), status);
+        }
+
         // Missing content type through the real axum Json extractor (415 -> invalid_body).
         let request = axum::http::Request::builder()
             .method("PUT")
@@ -648,7 +675,7 @@ mod tests {
         let rejection = Json::<Value>::from_request(request, &())
             .await
             .expect_err("a non-JSON content type is rejected before parsing");
-        let Err(error) = parse_write_body(Err(rejection)) else {
+        let Err(error) = parse_write_body(Err(BoundedRejection::Json(rejection))) else {
             panic!("the rejection is a contract problem");
         };
         let response = error.into_response();

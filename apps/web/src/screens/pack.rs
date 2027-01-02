@@ -27,6 +27,10 @@ pub struct PackRead {
 pub enum PackError {
     /// The server answered 404/410/503: the record has not been published yet.
     Unpublished { path: String, status: u16 },
+    /// The issue list is not loaded yet (`issue-registry-not-loaded`): a neutral notice.
+    IssueRegistryNotLoaded,
+    /// The public tenant has no usable repository (`issue-registry-unconfigured`).
+    IssueRegistryUnconfigured,
     /// Any other non-success status, or a transport/parse failure.
     Failed { path: String, message: String },
 }
@@ -37,6 +41,12 @@ impl PackError {
             PackError::Unpublished { path, status } => format!(
                 "the record {path} is not published (HTTP {status}); the design pack has not been built or the record worker has not run"
             ),
+            PackError::IssueRegistryNotLoaded => {
+                "the issue list is not loaded yet; it will appear here once the first load has finished".to_owned()
+            }
+            PackError::IssueRegistryUnconfigured => {
+                "no usable repository is set up for the issue list".to_owned()
+            }
             PackError::Failed { path, message } => {
                 format!("the record {path} could not be read: {message}")
             }
@@ -68,13 +78,28 @@ pub async fn get(path: &str) -> Result<PackRead, PackError> {
         .dyn_into()
         .map_err(|_| fail("fetch did not return a Response".into()))?;
     let status = response.status();
-    if matches!(status, 404 | 410 | 503) {
-        return Err(PackError::Unpublished {
-            path: path.to_owned(),
-            status,
-        });
-    }
     if !response.ok() {
+        if matches!(status, 404 | 410 | 503) {
+            let text = JsFuture::from(response.text().map_err(|e| fail(js(e)))?)
+                .await
+                .map_err(|e| fail(js(e)))?
+                .as_string()
+                .unwrap_or_default();
+            let kind = serde_json::from_str::<Value>(&text)
+                .ok()
+                .and_then(|body| body.get("type").and_then(Value::as_str).map(str::to_owned))
+                .unwrap_or_default();
+            if status == 503 && kind == "issue-registry-not-loaded" {
+                return Err(PackError::IssueRegistryNotLoaded);
+            }
+            if status == 503 && kind == "issue-registry-unconfigured" {
+                return Err(PackError::IssueRegistryUnconfigured);
+            }
+            return Err(PackError::Unpublished {
+                path: path.to_owned(),
+                status,
+            });
+        }
         return Err(fail(format!("HTTP {status}")));
     }
     let header = |name: &str| response.headers().get(name).ok().flatten();
@@ -390,11 +415,27 @@ pub fn ContributeTab() -> impl IntoView {
             </p>
             {move || match read.get() {
                 None => view! { <p class="muted">"Reading the issue registry…"</p> }.into_any(),
-                Some((Err(error), _)) => pack_error(&error).into_any(),
+                Some((Err(error), _)) => match &error {
+                    PackError::IssueRegistryNotLoaded => view! {
+                        <p class="notice" role="status" data-testid="contribute-not-loaded">
+                            "The issue list is not loaded yet. It will appear here once the first load has finished."
+                        </p>
+                    }.into_any(),
+                    PackError::IssueRegistryUnconfigured => view! {
+                        <p class="notice" role="status" data-testid="contribute-unconfigured">
+                            "No usable repository is set up, so the issue list cannot be loaded."
+                        </p>
+                    }.into_any(),
+                    _ => pack_error(&error).into_any(),
+                },
                 Some((Ok(record), owners)) => {
                     let issues: Vec<Value> = list_at(&record.body, "issues")
                         .iter()
-                        .filter(|i| i.get("state").and_then(Value::as_str).unwrap_or("OPEN") == "OPEN")
+                        .filter(|i| {
+                            i.get("state")
+                                .and_then(Value::as_str)
+                                .is_some_and(|state| state.eq_ignore_ascii_case("open"))
+                        })
                         .cloned()
                         .collect();
                     let source = record
@@ -439,7 +480,7 @@ pub fn ContributeTab() -> impl IntoView {
                     let owners_clone = owners.clone();
                     view! {
                         <p class="muted mono" data-testid="contribute-source">
-                            {format!("source: {source} · generated: {generated}{}", if stale { " · STALE file snapshot" } else { "" })}
+                            {format!("source: {source} · generated: {generated}{}", if stale { " · STALE stored copy" } else { "" })}
                         </p>
                         {project_groups.into_iter().map(|(label, rows)| {
                             let title = match label { READY_LABEL => "Ready to claim", CLAIMED_LABEL => "Claimed", _ => "Blocked" };

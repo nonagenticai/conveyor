@@ -289,6 +289,7 @@ async fn admin_rest_put_unknown_field_is_invalid_field_problem() {
     use axum::extract::{Path, State};
     use axum::http::StatusCode;
     use axum::response::IntoResponse;
+    use conveyor_api::memory::Bounded;
     use conveyor_api::routes::tenant_services::{PortalAdmin, put_service};
     use conveyor_auth::PortalAdminPrincipal;
 
@@ -303,7 +304,7 @@ async fn admin_rest_put_unknown_field_is_invalid_field_problem() {
             sa_azp: "portal-bff-provisioner".to_owned(),
         }),
         Path((alice.tenant_id, "llm_medium".to_owned())),
-        Ok(Json(json!({"bogus": true}))),
+        Ok(Bounded(json!({"bogus": true}))),
     )
     .await
     else {

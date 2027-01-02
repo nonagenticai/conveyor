@@ -8,11 +8,12 @@
 # @verify=MQFLOW.5 a PR already carrying a mergeQueueEntry is reported queued without enqueueing again
 # @verify=MQFLOW.6 the enqueue mutation answering already-in-queue is verified via mergeQueueEntry and treated as success
 # @verify=MQFLOW.7 the conflict check uses each PR's own baseRefName and only a main-based PR is enqueued
+# @verify=MQFLOW.8 a base whose merge queue is disabled or absent reports no-queue, never an instrument error
 
 Offline: a fake `gh` on PATH records every call and serves fixture JSON, and a real temp git repo
 (bare origin + checkout) is the merge-tree fixture. No network, no auth, no compile.
 
-Usage: python3 scripts/ci/tests/test_merge_flow.py [MQFLOW.1|MQFLOW.2|MQFLOW.3|MQFLOW.4|MQFLOW.5|MQFLOW.6|MQFLOW.7|all]
+Usage: python3 scripts/ci/tests/test_merge_flow.py [MQFLOW.1|MQFLOW.2|MQFLOW.3|MQFLOW.4|MQFLOW.5|MQFLOW.6|MQFLOW.7|MQFLOW.8|all]
 """
 
 from __future__ import annotations
@@ -39,6 +40,7 @@ DESCRIPTIONS = {
     "MQFLOW.5": "a PR already carrying a mergeQueueEntry is reported queued without enqueueing again",
     "MQFLOW.6": "the enqueue mutation answering already-in-queue is verified via mergeQueueEntry and treated as success",
     "MQFLOW.7": "the conflict check uses each PR's own baseRefName and only a main-based PR is enqueued",
+    "MQFLOW.8": "a base whose merge queue is disabled or absent reports no-queue, never an instrument error",
 }
 
 FAKE_GH = r'''#!/usr/bin/env python3
@@ -94,8 +96,12 @@ if args[:1] == ["pr"]:
         record({"op": "view", "pr": n, "fields": fields})
         if fields == "comments":
             print(json.dumps({"comments": [{"body": b} for b in st["comments"].get(n, [])]}))
-        elif fields == "id":
-            print(json.dumps({"id": st.get("node_to_pr", {}).get(n, "PR_" + n)}))
+        elif set(fields.split(",")) <= {"id", "labels"}:
+            # The labels as they are now; `list` serves them as they were at list time.
+            out = {"id": st.get("node_to_pr", {}).get(n, "PR_" + n)}
+            if "labels" in fields:
+                out.update(st.get("labels_now", {}).get(n, {"labels": []}))
+            print(json.dumps(out))
         else:
             print(json.dumps(st["pr_view"][n]))
         sys.exit(0)
@@ -148,6 +154,9 @@ if args[:1] == ["api"]:
             if not pr:
                 die("unknown pull request node: %r" % fields.get("id"))
             record({"op": "enqueue", "pr": pr})
+            if st.get("enqueue_no_queue"):
+                print("gh: No merge queue found for branch 'main'", file=sys.stderr)
+                sys.exit(1)
             if st.get("enqueue_refuses_queued"):
                 st.setdefault("queue", {})[pr] = {"position": 2, "state": "AWAITING_CHECKS"}
                 save(st)
@@ -264,7 +273,8 @@ def build_git(tmp: Path) -> dict:
 
 def prl(n: int, sha: str, ref: str, base: str = "main") -> dict:
     return {"number": n, "headRefOid": sha, "headRefName": ref, "baseRefName": base,
-            "isDraft": False, "isCrossRepository": False, "mergeable": "MERGEABLE"}
+            "isDraft": False, "isCrossRepository": False, "mergeable": "MERGEABLE",
+            "labels": []}
 
 
 def pr_view(sha: str, ref: str, mergeable: str = "MERGEABLE") -> dict:
@@ -595,15 +605,41 @@ def scenario_7(tmp: Path) -> None:
     assert state["queue"].get("202") is not None, "the main-based PR was not enqueued"
 
 
+# @verify=MQFLOW.8
+# ── MQFLOW.8 ───────────────────────────────────────────────────────────────────────────────────
+def scenario_8(tmp: Path) -> None:
+    """A disabled merge queue is a no-queue decision, never an instrument failure."""
+    fx = build_git(tmp)
+    sha202 = fx["sha202"]
+    st = base_state(
+        prs=[prl(202, sha202, "issue/202-no-queue")],
+        pr_views={"202": pr_view(sha202, "issue/202-no-queue")},
+        check_runs={sha202: check_runs_for(sha202)},
+    )
+    st["protection_403"] = True
+    st["enqueue_no_queue"] = True
+    env, sp, cp = make_env(tmp, st)
+
+    r = run_sweep(fx, env)
+    assert r.returncode == 0, f"sweep exited {r.returncode}: {r.stderr}"
+    assert "PR #202: no-queue" in r.stdout, r.stdout
+    assert "no merge queue" in r.stdout.lower(), r.stdout
+    assert "ERROR" not in r.stderr, r.stderr
+    enq = [c for c in calls(cp) if c["op"] == "enqueue"]
+    assert len(enq) == 1 and enq[0]["pr"] == "202", f"expected one enqueue attempt, got {enq}"
+    state = json.loads(sp.read_text())
+    assert state["queue"].get("202") is None, "the PR was queued although no merge queue exists"
+
+
 SCENARIOS = {"MQFLOW.1": scenario_1, "MQFLOW.2": scenario_2, "MQFLOW.3": scenario_3,
              "MQFLOW.4": scenario_4, "MQFLOW.5": scenario_5, "MQFLOW.6": scenario_6,
-             "MQFLOW.7": scenario_7}
+             "MQFLOW.7": scenario_7, "MQFLOW.8": scenario_8}
 
 
 def main(argv: list[str]) -> int:
     want = argv[1] if len(argv) > 1 else "all"
     if want != "all" and want not in SCENARIOS:
-        print(f"usage: {argv[0]} MQFLOW.1|MQFLOW.2|MQFLOW.3|MQFLOW.4|MQFLOW.5|MQFLOW.6|MQFLOW.7|all", file=sys.stderr)
+        print(f"usage: {argv[0]} MQFLOW.1|MQFLOW.2|MQFLOW.3|MQFLOW.4|MQFLOW.5|MQFLOW.6|MQFLOW.7|MQFLOW.8|all", file=sys.stderr)
         return 2
     selected = list(SCENARIOS) if want == "all" else [want]
     failed = 0

@@ -819,6 +819,56 @@ async fn ql_pending_ticks(pg: &support::Pg, run_id: Uuid) -> Vec<(Uuid, String)>
     .expect("pending workflow ticks")
 }
 
+/// `@verify=COACHHO.48` — a workflow that was going before the no goes on: the engine still starts
+/// the process its procedure node names.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_running_workflow_goes_on_while_the_card_is_held() {
+    let (pg, seeded, running) = fixture().await;
+    let (project_id, card_id) = project_and_card(&running).await;
+    ql_child_process(&running, "held-child").await;
+    let workflow_id = ql_procedure_workflow(&running, "held.flow", "held-child").await;
+    let start = json!({"workflow_id": workflow_id, "project_id": project_id, "card_id": card_id});
+    let (status, body) = running
+        .invoke("workflow_runs.start", QL_TOKEN, start, None, None, None)
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let run_id = Uuid::parse_str(&id_of(output(&body), "id")).expect("run id");
+
+    let mut question =
+        conveyor_store::approval::NewApproval::new("coach.ask_owner", "human_approval");
+    question.card_id = Some(Uuid::parse_str(&card_id.to_string()).expect("card id"));
+    question.meta = json!({"description": "Should this card go on?"});
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let question = conveyor_store::approval::insert_approval_tx(&mut tx, seeded.tenant, &question)
+        .await
+        .expect("the question")
+        .id;
+    tx.commit().await.expect("commit the question");
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer",
+            json!({"approval_id": question, "decision": "reject", "note": "not now"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    conveyor_actions::workflow::node::execute_node(&pg.runtime, seeded.tenant, "conveyor", run_id)
+        .await
+        .unwrap_or_else(|failure| panic!("the node: {}", failure.message));
+    let children: i64 = sqlx::query_scalar("SELECT count(*) FROM run WHERE parent_run_id = $1")
+        .bind(run_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the child runs");
+    assert_eq!(children, 1, "the running workflow started its child");
+}
+
 /// @verify=QL1.1 — a poll tick that appends no step enqueues a distinct next job.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn poll_rearm_enqueues_distinct_tick() {
@@ -1446,4 +1496,140 @@ async fn card_less_procedure_workflow_start_refused() {
         )
         .await;
     assert_eq!(status, 201, "{started}");
+}
+
+/// No workflow opens the project closure gate: a document that names it is not created, edited or
+/// published, and a run of one stored with it fails without waiting for a gate that does not exist.
+/// @verify=CLOSUREROUTE.12
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_workflow_node_does_not_open_the_closure_gate() {
+    let (pg, seeded, running) = fixture().await;
+    let (project_id, card_id) = project_and_card(&running).await;
+    // The name is refused also where the tenant's catalogue carries it.
+    sqlx::query(
+        "INSERT INTO catalogue_entry (tenant_id, kind, code, label, meta)
+         VALUES ($1, 'gate', 'closure', 'Closure', '{}'::jsonb)
+         ON CONFLICT DO NOTHING",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("seed the gate code");
+    let definition = json!({
+        "schema": 1,
+        "nodes": [{"id": "close", "kind": "gate", "gate_kind": "closure"}],
+        "edges": []
+    });
+    let refused = |(status, body): (u16, Value)| {
+        assert_eq!(status, 422, "{body}");
+        assert_eq!(body["type"], "closure_gate_internal", "{body}");
+    };
+    refused(
+        running
+            .invoke(
+                "workflows.create",
+                "dev:alice",
+                json!({"key": "cap.close", "title": "Close", "definition": definition}),
+                None,
+                None,
+                None,
+            )
+            .await,
+    );
+
+    let (status, created) = running
+        .invoke(
+            "workflows.create",
+            "dev:alice",
+            json!({"key": "cap.close", "title": "Close"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let draft = id_of(output(&created), "workflow_id");
+    refused(
+        running
+            .invoke(
+                "workflows.update",
+                "dev:alice",
+                json!({"workflow_id": draft, "definition": definition}),
+                Some("1"),
+                None,
+                None,
+            )
+            .await,
+    );
+    let published = published_workflow(&running).await;
+    for workflow in [&draft, &published] {
+        sqlx::query("UPDATE workflow SET definition = $2 WHERE id = $1::uuid")
+            .bind(workflow)
+            .bind(&definition)
+            .execute(&pg.super_pool)
+            .await
+            .expect("name the gate");
+    }
+    refused(
+        running
+            .invoke(
+                "workflows.publish",
+                "dev:alice",
+                json!({"workflow_id": draft}),
+                Some("1"),
+                None,
+                None,
+            )
+            .await,
+    );
+
+    let (status, body) = running
+        .invoke(
+            "workflow_runs.start",
+            "dev:alice",
+            json!({"workflow_id": published, "project_id": project_id, "card_id": card_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let run_id = Uuid::parse_str(&id_of(output(&body), "id")).expect("uuid");
+    let failure =
+        conveyor_actions::workflow::node::execute_node(&pg.runtime, seeded.tenant, "dev", run_id)
+            .await
+            .expect_err("the node opens no gate");
+    assert!(!failure.retryable, "{}", failure.message);
+    let run_status = async || -> String {
+        sqlx::query_scalar("SELECT status FROM run WHERE id = $1")
+            .bind(run_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the run")
+    };
+    assert_eq!(run_status().await, "running", "the run waits for nothing");
+
+    // The worker dead-letters a permanent failure, and its sweep fails the run.
+    sqlx::query(
+        "UPDATE job SET status = 'dead', attempts = max_attempts
+          WHERE kind = 'workflow.node' AND dedupe_key LIKE $1",
+    )
+    .bind(format!("{run_id}:tick:%"))
+    .execute(&pg.super_pool)
+    .await
+    .expect("dead-letter the tick");
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    conveyor_store::run::reap_dead_runs_tx(&mut tx, seeded.tenant)
+        .await
+        .expect("sweep");
+    tx.commit().await.expect("commit");
+    assert_eq!(run_status().await, "failed");
+    let gates: i64 = sqlx::query_scalar("SELECT count(*) FROM approval WHERE run_id = $1")
+        .bind(run_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the gates");
+    assert_eq!(gates, 0);
 }

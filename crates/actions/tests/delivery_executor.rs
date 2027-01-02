@@ -633,7 +633,7 @@ async fn fixture() -> Harness {
 }
 
 /// The delivery repository: registered, with a sealed credential and one required check.
-async fn register_repository(pg: &support::Pg, seeded: &support::Seeded) {
+pub(crate) async fn register_repository(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scope");
@@ -1872,66 +1872,144 @@ async fn a_test_job_that_executed_zero_tests_fails_the_run() {
         "the detail names the executed count: {message}"
     );
 }
+/// Run an async test body on a thread with a larger stack. The delivery executor's future is
+/// large in a debug build: polled on the default test-thread stack it sits close to the 2 MiB
+/// limit, and a little more code in the call chain tips it over. The registry-wide test of
+/// `parity_http_mcp` runs on an explicit thread for the same reason.
+fn on_a_big_stack<F: std::future::Future<Output = ()>>(body: impl FnOnce() -> F + Send + 'static) {
+    std::thread::Builder::new()
+        .name("delivery-executor-big-stack".to_owned())
+        .stack_size(32 * 1024 * 1024)
+        .spawn(move || {
+            let runtime = tokio::runtime::Builder::new_multi_thread()
+                .worker_threads(2)
+                .thread_stack_size(32 * 1024 * 1024)
+                .enable_all()
+                .build()
+                .expect("runtime");
+            runtime.block_on(body());
+        })
+        .expect("spawn the test thread")
+        .join()
+        .expect("the test thread");
+}
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_check_that_turns_red_or_moves_after_the_gate_blocks_the_merge() {
-    let _serial = SERIAL.lock().await;
-    // Green at gate time, red at merge time: the merge re-reads CI at the head and refuses.
-    let h = fixture().await;
-    let run = h
-        .start_run(delivery_definition(Some(delivery_grants())))
-        .await;
-    h.execute(run).await.expect("run.execute");
-    assert_eq!(h.run_row(run).await.0, "waiting_approval");
-    h.approve(run, "development_projects.review").await;
-    h.execute(run).await.expect("run.execute");
-    assert_eq!(h.run_row(run).await.0, "waiting_approval");
+#[test]
+fn a_check_that_turns_red_or_moves_after_the_gate_blocks_the_merge() {
+    on_a_big_stack(|| async {
+        let _serial = SERIAL.lock().await;
+        // Green at gate time, red at merge time: the merge re-reads CI at the head and refuses.
+        let h = fixture().await;
+        let run = h
+            .start_run(delivery_definition(Some(delivery_grants())))
+            .await;
+        h.execute(run).await.expect("run.execute");
+        assert_eq!(h.run_row(run).await.0, "waiting_approval");
+        h.approve(run, "development_projects.review").await;
+        h.execute(run).await.expect("run.execute");
+        assert_eq!(h.run_row(run).await.0, "waiting_approval");
 
-    h.stub
-        .set_checks(HEAD_SHA, vec![required("completed", Some("failure"))]);
-    h.approve(run, "development_projects.merge_gate").await;
-    h.execute(run).await.expect("run.execute");
-    let (status, class) = h.run_row(run).await;
-    assert_eq!(
-        (status.as_str(), class.as_deref()),
-        ("failed", Some("delivery_ci_red"))
-    );
-    assert_eq!(
-        h.stub.github_ops("pulls_merge"),
-        0,
-        "a check that turned red after the gate never merges"
-    );
-    let steps = h.steps(run).await;
-    assert_eq!(steps.len(), 11, "the merge step never starts");
-    assert_eq!(
-        h.development_steps().await,
-        ["branch", "pull_request", "ci"],
-        "no merge is recorded"
-    );
+        h.stub
+            .set_checks(HEAD_SHA, vec![required("completed", Some("failure"))]);
+        h.approve(run, "development_projects.merge_gate").await;
+        h.execute(run).await.expect("run.execute");
+        let (status, class) = h.run_row(run).await;
+        assert_eq!(
+            (status.as_str(), class.as_deref()),
+            ("failed", Some("delivery_ci_red"))
+        );
+        assert_eq!(
+            h.stub.github_ops("pulls_merge"),
+            0,
+            "a check that turned red after the gate never merges"
+        );
+        let steps = h.steps(run).await;
+        assert_eq!(steps.len(), 11, "the merge step never starts");
+        assert_eq!(
+            h.development_steps().await,
+            ["branch", "pull_request", "ci"],
+            "no merge is recorded"
+        );
 
-    // A head that moved after the gates were approved must not merge either.
-    let h = fixture().await;
-    let run = h
-        .start_run(delivery_definition(Some(delivery_grants())))
-        .await;
-    h.execute(run).await.expect("run.execute");
-    h.approve(run, "development_projects.review").await;
-    h.execute(run).await.expect("run.execute");
-    assert_eq!(h.run_row(run).await.0, "waiting_approval");
-    h.stub
-        .github(|github| github.head_sha = OTHER_SHA.to_owned());
-    h.approve(run, "development_projects.merge_gate").await;
-    h.execute(run).await.expect("run.execute");
-    let (status, class) = h.run_row(run).await;
-    assert_eq!(
-        (status.as_str(), class.as_deref()),
-        ("failed", Some("delivery_ci_stale"))
-    );
-    assert_eq!(
-        h.stub.github_ops("pulls_merge"),
-        0,
-        "a head that moved after the gate never merges"
-    );
+        // A head that moved after the gates were approved must not merge either.
+        let h = fixture().await;
+        let run = h
+            .start_run(delivery_definition(Some(delivery_grants())))
+            .await;
+        h.execute(run).await.expect("run.execute");
+        h.approve(run, "development_projects.review").await;
+        h.execute(run).await.expect("run.execute");
+        assert_eq!(h.run_row(run).await.0, "waiting_approval");
+        h.stub
+            .github(|github| github.head_sha = OTHER_SHA.to_owned());
+        h.approve(run, "development_projects.merge_gate").await;
+        h.execute(run).await.expect("run.execute");
+        let (status, class) = h.run_row(run).await;
+        assert_eq!(
+            (status.as_str(), class.as_deref()),
+            ("failed", Some("delivery_ci_stale"))
+        );
+        assert_eq!(
+            h.stub.github_ops("pulls_merge"),
+            0,
+            "a head that moved after the gate never merges"
+        );
+    });
+}
+
+/// A delivery run merges on an agent's approvals while the tenant's setting gives both gates to
+/// its role. A setting that was withdrawn after the decision ends the run without a merge.
+#[test]
+fn a_delivery_run_relies_on_an_agents_approvals_while_the_setting_stands() {
+    on_a_big_stack(|| async {
+        use crate::agent_autonomy::{
+            agent_account, change_the_setting, decide_as_agent, role_chosen,
+        };
+        let _serial = SERIAL.lock().await;
+        let gates = [
+            "development_projects.review",
+            "development_projects.merge_gate",
+        ];
+        for withdrawn in [None, Some(gates[0]), Some(gates[1])] {
+            let h = fixture().await;
+            let (agent, _) = agent_account(&h.pg, &h.seeded, "role-agent").await;
+            for gate in gates {
+                role_chosen(&h.pg, &h.seeded, gate, "quality").await;
+            }
+            let run = h
+                .start_run(delivery_definition(Some(delivery_grants())))
+                .await;
+            for gate in gates {
+                h.execute(run).await.expect("run.execute");
+                let (status, class) = h.run_row(run).await;
+                assert_eq!(status, "waiting_approval", "{gate}: {class:?}");
+                let (id, _) = h.gate_approval(run, gate).await.expect("the gate");
+                decide_as_agent(
+                    &h.pg,
+                    &h.seeded,
+                    agent,
+                    Uuid::parse_str(&id).expect("an approval id"),
+                )
+                .await
+                .unwrap_or_else(|error| panic!("{gate}: {} — {}", error.code, error.detail));
+            }
+            if let Some(gate) = withdrawn {
+                change_the_setting(&h.pg, &h.seeded, gate, "the gate is a person's again").await;
+            }
+            h.execute(run).await.expect("run.execute");
+            let (status, class) = h.run_row(run).await;
+            let (expected, merges) = match withdrawn {
+                None => (("succeeded", None), 1),
+                Some(_) => (("failed", Some("approval_not_granted")), 0),
+            };
+            assert_eq!(
+                (status.as_str(), class.as_deref()),
+                expected,
+                "{withdrawn:?}"
+            );
+            assert_eq!(h.stub.github_ops("pulls_merge"), merges, "{withdrawn:?}");
+        }
+    });
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

@@ -1864,6 +1864,25 @@ def project_scenario_plan(root: pathlib.Path, key: str) -> list[dict]:
     return plan
 
 
+def project_withheld_scenarios(root: pathlib.Path, key: str) -> list[tuple[str, int]]:
+    """The project's cards whose scenarios the snapshot withholds, with the number of them."""
+    work = _load_snapshot_work(root)
+    project_row = load_project_row(root, key)
+    project_id = str((project_row or {}).get("id") or "")
+    boards = {
+        str(board.get("id"))
+        for board in work.get("boards", [])
+        if isinstance(board, dict) and project_id and str(board.get("project_id")) == project_id
+    }
+    return [
+        (str(card.get("id")), card["scenarios_withheld"])
+        for card in work.get("cards", [])
+        if isinstance(card, dict)
+        and str(card.get("board_id")) in boards
+        and card.get("scenarios_withheld")
+    ]
+
+
 def dry_slug(text: str) -> str:
     """The lower-case hyphen slug style scenario keys use, for a tag-only feature."""
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
@@ -1926,11 +1945,17 @@ def project_scenario_runs(root: pathlib.Path, key: str) -> dict[str, list[dict]]
 
 def project_scenario_run_problems(root: pathlib.Path, key: str) -> list[str]:
     """Every declared work-package scenario of the project without a succeeded scenario run."""
+    # A card the public snapshot does not describe keeps the number of its scenarios only. They
+    # cannot be matched with a run, so they count as not proven, never as not declared.
+    problems = [
+        f"the work package card {card_id} has {count} scenario(s) the snapshot withholds, so "
+        "their runs cannot be checked"
+        for card_id, count in project_withheld_scenarios(root, key)
+    ]
     plan = project_scenario_plan(root, key)
     if not plan:
-        return []
+        return problems
     outcomes = project_scenario_runs(root, key)
-    problems: list[str] = []
     for scenario in plan:
         names = [name for name in (scenario.get("verify"), scenario.get("key")) if name]
         records = [record for name in names for record in outcomes.get(name, [])]

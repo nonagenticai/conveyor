@@ -9,8 +9,9 @@ no CodeQL analysis on the head, or a required context that never reported, is in
   * the merge-queue entry (position, state) via GraphQL — `--auto` can arm with no entry;
   * every context in the required set (fetched, never hard-coded): classic branch protection's
     `required_status_checks.contexts` on the base branch unioned with any ruleset
-    `required_status_checks` contexts, each with its latest conclusion on the head SHA, ABSENT
-    when no check run carries that name;
+    `required_status_checks` contexts, each with its conclusion on the head SHA, ABSENT
+    when no check run carries that name, and AMBIGUOUS when the runs of that name
+    disagree (#4808);
   * whether the ruleset's code-scanning tool (CodeQL) is present, pending or missing on the head;
   * divergence from the base branch (compare status + ahead/behind);
   * a deleted head ref as a named blocker, with every other section still printed.
@@ -74,7 +75,9 @@ def waits_out(report: dict) -> bool:
     """True when every blocker is PENDING or ABSENT -- the only state another check can clear.
 
     A failed context, a conflict, or an UNMERGEABLE queue entry is terminal: the head must
-    change, and waiting on it is the drift this instrument exists to stop.
+    change, and waiting on it is the drift this instrument exists to stop. An AMBIGUOUS
+    context is terminal for the same reason — a same-named disagreement is cleared by
+    pushing the head, not by time (#4808).
     """
     if report.get("head_ref_deleted"):
         return False
@@ -82,7 +85,7 @@ def waits_out(report: dict) -> bool:
         return False
     if (report.get("merge_queue") or {}).get("state", "").upper() == "UNMERGEABLE":
         return False
-    if (report.get("code_scanning") or {}).get("state") == "failed":
+    if (report.get("code_scanning") or {}).get("state") in ("failed", "ambiguous"):
         return False
     if (report.get("classic_protection") or {}).get("read_failed"):
         return False
@@ -128,8 +131,15 @@ def default_repo() -> str:
     return f"{m.group('owner')}/{m.group('name')}"
 
 
-def latest_check_runs(repo: str, sha: str) -> dict[str, dict]:
-    """The newest check run per name on the head SHA (a re-run supersedes by id)."""
+def check_runs_by_name(repo: str, sha: str) -> dict[str, list[dict]]:
+    """Every check run on the head SHA, grouped by the name it reports under.
+
+    A head carries more than one run with the same name whenever a job is re-run, or
+    when a second workflow run reports the same context on the same commit. GitHub does
+    not collapse those to one: its `statusCheckRollup` lists every run and reports the
+    aggregate. So this keeps all of them and lets the caller see a disagreement instead
+    of hiding one (#4808).
+    """
     runs: list[dict] = []
     page = 1
     while True:
@@ -139,12 +149,10 @@ def latest_check_runs(repo: str, sha: str) -> dict[str, dict]:
         if not batch or len(runs) >= int(data.get("total_count", 0)):
             break
         page += 1
-    latest: dict[str, dict] = {}
+    grouped: dict[str, list[dict]] = {}
     for r in runs:
-        name = r.get("name", "")
-        if name not in latest or int(r.get("id", 0)) > int(latest[name].get("id", 0)):
-            latest[name] = r
-    return latest
+        grouped.setdefault(r.get("name", ""), []).append(r)
+    return grouped
 
 
 def check_state(run_obj: dict | None) -> str:
@@ -159,6 +167,38 @@ def check_state(run_obj: dict | None) -> str:
     if conclusion in {"failure", "timed_out", "action_required", "startup_failure"}:
         return "FAIL"
     return conclusion.upper() if conclusion else "PENDING"
+
+
+def context_state(runs: list[dict]) -> str:
+    """The state of one required context across every check run carrying its name.
+
+    A head can carry two runs of the same name that disagree. Measured 2027-01-02 on
+    #4793 at head 175f8a7e: `checks` appeared as id 164680024564 (success) and id
+    164675640467 (failure); GitHub refused the enqueue with `Required status check
+    "checks" is failing` while this script reported `PASS checks` / `verdict: ready`.
+
+    GitHub's own `statusCheckRollup` for that head reports `state: FAILURE` and lists
+    both runs, so it does not collapse them to one either. Neither candidate ordering
+    reproduces GitHub's verdict: on the one head measured with a live verdict, both
+    "highest check-run id" and "latest started_at" predict the opposite of what GitHub
+    did. Picking a winner would be a guess dressed as a measurement, and a gate that
+    guesses wrong in the permissive direction is the defect this replaces.
+
+    So a disagreement is reported, not resolved. AMBIGUOUS blocks: the head has to
+    change, and the report names both runs so a reader can see why. Runs that all pass
+    are still a PASS — a passing run beside a `skipped` one is routine and stays green.
+    A run still in flight is PENDING, because waiting can clear it.
+    """
+    if not runs:
+        return "ABSENT"
+    states = {check_state(r) for r in runs}
+    if len(states) == 1:
+        return states.pop()
+    if "PASS" in states and "FAIL" in states:
+        return "AMBIGUOUS"
+    if "PENDING" in states:
+        return "PENDING"
+    return "AMBIGUOUS"
 
 
 def remote_head_state(branch: str) -> str:
@@ -276,19 +316,21 @@ def code_owner_owners(paths: list[str], root: str = ".") -> list[str]:
     return dedupe(owners)
 
 
-def scanning_state(tools: list[str], latest: dict[str, dict]) -> tuple[str, list[str]]:
+def scanning_state(tools: list[str], grouped: dict[str, list[dict]]) -> tuple[str, list[str]]:
     """The code-scanning tool's state on the head. The aggregate check is the tool name; the
     per-language `Analyze (...)` jobs count too (a successful analysis is what the rule reads)."""
     wanted = {t.lower() for t in tools}
     hits = sorted(
-        name for name in latest
+        name for name in grouped
         if name.lower() in wanted or name.lower().startswith("analyze")
     )
     if not hits:
         return "missing", []
-    states = [check_state(latest[name]) for name in hits]
+    states = [context_state(grouped[name]) for name in hits]
     if any(s == "FAIL" for s in states):
         return "failed", hits
+    if any(s == "AMBIGUOUS" for s in states):
+        return "ambiguous", hits
     if any(s == "PENDING" for s in states):
         return "pending", hits
     return "success", hits
@@ -323,7 +365,7 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
     classic_read_failed = bool(classic_error and not NOT_FOUND_RE.search(classic_error))
     required = dedupe([*classic_required, *ruleset_required])
 
-    latest = latest_check_runs(repo, head_sha) if head_sha else {}
+    grouped = check_runs_by_name(repo, head_sha) if head_sha else {}
 
     head_ref = view.get("headRefName") or ""
     compare: dict | None = None
@@ -420,16 +462,30 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
     }
 
     for ctx in required:
-        run_obj = latest.get(ctx)
-        report["required_contexts"].append({
+        runs = grouped.get(ctx, [])
+        # The representative run keeps the row's existing shape for a reader; when the runs
+        # disagree the row also carries every one of them, so the blocker can name both.
+        representative = max(runs, key=lambda r: int(r.get("id", 0))) if runs else None
+        row = {
             "context": ctx,
-            "state": check_state(run_obj),
-            "conclusion": (run_obj or {}).get("conclusion"),
-            "link": (run_obj or {}).get("html_url"),
-        })
+            "state": context_state(runs),
+            "conclusion": (representative or {}).get("conclusion"),
+            "link": (representative or {}).get("html_url"),
+        }
+        if row["state"] == "AMBIGUOUS":
+            row["runs"] = [
+                {
+                    "id": r.get("id"),
+                    "conclusion": r.get("conclusion"),
+                    "started_at": r.get("started_at"),
+                    "check_suite_id": (r.get("check_suite") or {}).get("id"),
+                }
+                for r in sorted(runs, key=lambda r: int(r.get("id", 0)))
+            ]
+        report["required_contexts"].append(row)
 
     if scan_tools:
-        scan_state, scan_hits = scanning_state(scan_tools, latest)
+        scan_state, scan_hits = scanning_state(scan_tools, grouped)
         report["code_scanning"] = {"state": scan_state, "tools": scan_tools, "checks": scan_hits}
 
     blockers: list[str] = []
@@ -454,6 +510,17 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
             blockers.append(f"required context '{row['context']}' is ABSENT on the head")
         elif state == "PENDING":
             blockers.append(f"required context '{row['context']}' is PENDING on the head")
+        elif state == "AMBIGUOUS":
+            detail = ", ".join(
+                f"id {r['id']} {r['conclusion']}" for r in row.get("runs", [])
+            )
+            blockers.append(
+                f"required context '{row['context']}' is AMBIGUOUS on the head: it carries "
+                f"{len(row.get('runs', []))} check runs that disagree ({detail}); GitHub "
+                f"refuses the enqueue while any of them fails, and no ordering of the run "
+                f"list reproduces which one it counts, so the disagreement is reported "
+                f"instead of resolved (push the head so one run of the context remains)"
+            )
         elif state != "PASS":
             blockers.append(f"required context '{row['context']}' is {state} on the head")
     if scan_tools and report["code_scanning"]["state"] != "success":
@@ -534,9 +601,14 @@ def render(report: dict) -> str:
         if cp.get("error"):
             cp_detail += f", read failed: {cp['error']}"
         lines.append(f"  classic branch protection ({cp.get('branch')}): {cp_detail}")
-    lines.append("  required contexts (classic protection + ruleset, latest on the head):")
+    lines.append("  required contexts (classic protection + ruleset, on the head):")
     for row in report["required_contexts"]:
         lines.append(f"    {row['state']:<8} {row['context']}")
+        for r in row.get("runs", []):
+            lines.append(
+                f"      check-run {r['id']} suite {r['check_suite_id']} "
+                f"{r['conclusion']} started {r['started_at']}"
+            )
     scan = report.get("code_scanning") or {}
     if scan:
         detail = f" ({', '.join(scan.get('checks', []))})" if scan.get("checks") else ""

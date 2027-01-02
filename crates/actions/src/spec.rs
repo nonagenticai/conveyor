@@ -9,16 +9,19 @@
 //! comment.
 
 use std::borrow::Cow;
-use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::collections::{BTreeMap, HashMap};
+use std::rc::Rc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use conveyor_auth::{Role, Session};
+use conveyor_domain::TenantId;
 use conveyor_domain::organisation::SideEffect;
 
 use crate::invoke::{ActionError, HandlerCtx};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use tokio::runtime::{Handle, RuntimeFlavor};
 
 pub use schemars::Schema;
 
@@ -675,11 +678,497 @@ pub struct FieldError {
 /// enum's `oneOf` of `const` branches), `required`, `properties`, `additionalProperties`,
 /// `type`, `enum` and `const`. Anything outside that subset is accepted rather than
 /// guessed — the typed deserialization after this is the second belt.
+///
+/// The answer is bounded: at most 32 errors, each with a bounded field name and detail. The check
+/// stops at the first error past that number, and the last error listed says that there are more.
+///
+/// A validation never yields. One that needs more than [`SMALL_WORK`] therefore starts again
+/// outside the runtime's workers, so that a process with one worker thread keeps answering, and
+/// waits for [`LARGE`].
 pub fn validate_input(schema: &Value, value: &Value) -> Vec<FieldError> {
-    let mut errors = Vec::new();
-    validate_at(schema, schema, value, "", &mut errors);
-    errors.truncate(32);
-    errors
+    LARGE.validate_input(schema, value)
+}
+
+/// [`validate_input`] for a request of `tenant`. A large validation without a place in [`LARGE`]
+/// is refused with a `503` that names when to come back; a small one is always answered.
+///
+/// The tenant is the one the caller acts in, never one the input names.
+pub fn validate_request(
+    tenant: TenantId,
+    schema: &Value,
+    value: &Value,
+) -> Result<Vec<FieldError>, ActionError> {
+    LARGE.validate_request(tenant, schema, value)
+}
+
+/// The large validations of this process.
+static LARGE: LargeValidations = LargeValidations::idle();
+
+/// Large validations that take turns. The process has one of these; a test has its own, so that
+/// what it holds does not touch the other tests of its process.
+#[doc(hidden)]
+#[derive(Debug)]
+pub struct LargeValidations {
+    /// Held by the one that runs. The others wait outside the runtime's workers. A validation
+    /// invokes nothing, awaits nothing and takes no other lock, so its holder always ends.
+    turn: Mutex<()>,
+    /// One place for each one of a request that runs or waits, by the tenant that has it.
+    places: Mutex<Vec<TenantId>>,
+}
+
+/// No large validation runs while this is held.
+#[doc(hidden)]
+#[derive(Debug)]
+pub struct Turn<'a> {
+    _turn: MutexGuard<'a, ()>,
+}
+
+/// The place of one large validation. It is free again when this is dropped, however that one ends.
+#[doc(hidden)]
+#[derive(Debug)]
+pub struct Place<'a> {
+    of: &'a LargeValidations,
+    tenant: TenantId,
+}
+
+impl Drop for Place<'_> {
+    fn drop(&mut self) {
+        let mut places = self.of.places();
+        let mine = places.iter().position(|tenant| *tenant == self.tenant);
+        if let Some(mine) = mine {
+            places.swap_remove(mine);
+        }
+    }
+}
+
+impl LargeValidations {
+    /// None runs and every place is free.
+    pub const fn idle() -> Self {
+        Self {
+            turn: Mutex::new(()),
+            places: Mutex::new(Vec::new()),
+        }
+    }
+
+    /// Take the turn, once the validation that has it has ended.
+    pub fn hold_turn(&self) -> Turn<'_> {
+        Turn {
+            _turn: self.turn.lock().unwrap_or_else(PoisonError::into_inner),
+        }
+    }
+
+    /// Take a place for `tenant`, or `None` when all are taken or the tenant has its share.
+    pub fn hold_place(&self, tenant: TenantId) -> Option<Place<'_>> {
+        let mut places = self.places();
+        let held = places.iter().filter(|holder| **holder == tenant).count();
+        if places.len() >= MAX_LARGE || held >= MAX_LARGE_PER_TENANT {
+            return None;
+        }
+        places.push(tenant);
+        Some(Place { of: self, tenant })
+    }
+
+    /// How many places are taken.
+    pub fn places_taken(&self) -> usize {
+        self.places().len()
+    }
+
+    /// The list is whole between two statements, so a panic elsewhere leaves nothing to repair.
+    fn places(&self) -> MutexGuard<'_, Vec<TenantId>> {
+        self.places.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// [`validate_input`], taking turns here.
+    pub fn validate_input(&self, schema: &Value, value: &Value) -> Vec<FieldError> {
+        let small = checked(schema, value, SMALL_WORK);
+        if !small.exhausted {
+            return small.errors;
+        }
+        drop(small);
+        self.validate_large(schema, value)
+    }
+
+    /// [`validate_request`], with a place here.
+    pub fn validate_request(
+        &self,
+        tenant: TenantId,
+        schema: &Value,
+        value: &Value,
+    ) -> Result<Vec<FieldError>, ActionError> {
+        let small = checked(schema, value, SMALL_WORK);
+        if !small.exhausted {
+            return Ok(small.errors);
+        }
+        drop(small);
+        let Some(_place) = self.hold_place(tenant) else {
+            let mut error = ActionError::new(
+                503,
+                "validation_busy",
+                "too many large inputs are being checked; try again shortly",
+            );
+            error.retry_after_secs = Some(5);
+            return Err(error);
+        };
+        Ok(self.validate_large(schema, value))
+    }
+
+    /// A validation with the whole budget, outside the runtime's workers, once it is its turn.
+    fn validate_large(&self, schema: &Value, value: &Value) -> Vec<FieldError> {
+        let large = || {
+            let _turn = self.hold_turn();
+            validate_now(schema, value)
+        };
+        // `block_in_place` panics on a runtime that has only the current thread.
+        match Handle::try_current() {
+            Ok(runtime) if runtime.runtime_flavor() == RuntimeFlavor::MultiThread => {
+                tokio::task::block_in_place(large)
+            }
+            _ => large(),
+        }
+    }
+}
+
+/// [`validate_input`] on this thread, with the whole budget.
+fn validate_now(schema: &Value, value: &Value) -> Vec<FieldError> {
+    checked(schema, value, MAX_WORK).errors
+}
+
+/// The most large validations of requests that run or wait at once. A waiting one holds a thread,
+/// and in some callers a database connection, of which a process has
+/// `conveyor_store::MAX_CONNECTIONS`.
+const MAX_LARGE: usize = 5;
+
+const _: () = assert!(MAX_LARGE * 2 <= conveyor_store::MAX_CONNECTIONS as usize);
+
+/// The most of them one tenant has, so that it leaves places for the others.
+const MAX_LARGE_PER_TENANT: usize = 2;
+
+const _: () = assert!(MAX_LARGE_PER_TENANT < MAX_LARGE);
+
+/// The most errors one validation reports.
+const MAX_ERRORS: usize = 32;
+
+/// The most bytes of an error's detail, before the mark of a cut.
+const MAX_DETAIL_BYTES: usize = 1_000;
+
+/// The most bytes of an error's field name, before the mark of a cut.
+const MAX_FIELD_BYTES: usize = 300;
+
+/// The most levels of arrays and objects in an input.
+const MAX_LEVELS: usize = 64;
+
+/// The most members and items in an input, at every level together. The largest known input is a
+/// workbook of 250,000 cells (`conveyor_sheets::MAX_CELLS`), which is a little over a million
+/// when every cell is a detailed one.
+const MAX_VALUES: usize = 2_000_000;
+
+/// The most levels of schema one validation descends, branches included. A schema that refers to
+/// itself without descending into the value ends here.
+const MAX_SCHEMA_LEVELS: usize = 128;
+
+/// The most work one validation does. Checking one value against one schema is one unit, and a
+/// value is checked once for each branch it is offered to, so this is a multiple of
+/// [`MAX_VALUES`]. Work that grows with the schema or with a text is charged on top.
+const MAX_WORK: usize = 10_000_000;
+
+/// The most work of a validation that stays on the thread that asked for it, a fortieth of
+/// [`MAX_WORK`]. An ordinary input takes less, also with a few patterns in its schema.
+const SMALL_WORK: usize = MAX_WORK / 40;
+
+/// How many entries of a schema's list (`enum`, `required`, `properties`, `type`) are one unit of
+/// work.
+const ENTRIES_PER_UNIT: usize = 8;
+
+/// How many bytes of a text that is counted or compared, of a name in the schema, or of a `$ref`,
+/// are one unit of work.
+const BYTES_PER_UNIT: usize = 64;
+
+/// How many segments of a `$ref` are one unit of work. An ordinary reference has two or three.
+const SEGMENTS_PER_UNIT: usize = 4;
+
+/// The sizes a `pattern` is compiled at, smallest first, and the work of each attempt. The last
+/// is the default limit of `regex`, so every pattern that compiles by default compiles here.
+const PATTERN_SIZES: [(usize, usize); 4] = [
+    (4 * 1024, PATTERN_WORK / 5),
+    (64 * 1024, PATTERN_WORK),
+    (1024 * 1024, 2 * PATTERN_WORK),
+    (10 * 1024 * 1024, 10 * PATTERN_WORK),
+];
+
+/// The work of compiling a `pattern` of an ordinary size.
+const PATTERN_WORK: usize = 100_000;
+
+/// The work of parsing one byte of a `pattern`. The size limit applies only after parsing.
+const PATTERN_LENGTH_WORK: usize = 200;
+
+/// Matching takes the length of the text times the size of the pattern. For each byte of the text
+/// this many bytes of compiled pattern are one unit of work.
+const PATTERN_BYTES_PER_UNIT: usize = 4096;
+
+/// The most memory the compiled patterns of one validation keep. One that does not fit in it is
+/// compiled each time.
+const KEPT_PATTERN_BYTES: usize = 96 * 1024 * 1024;
+
+/// The most memory a lazy DFA of a pattern takes. There are two, one for each direction.
+const PATTERN_CACHE_BYTES: usize = 512 * 1024;
+
+/// A match whose text and pattern multiply to more than this gets working memory of its own,
+/// which ends with the match. The work it is charged pays for building that. For a smaller match
+/// this also limits the list of places a match without a DFA still has to try.
+const KEPT_MATCH_BYTES: usize = 256 * 1024;
+
+/// What a pattern compiled at `size` is counted at: its automaton in both directions, the sets
+/// of states a match without a DFA keeps, both lazy DFAs, and the list of [`KEPT_MATCH_BYTES`],
+/// which doubles as it grows.
+const fn pattern_bytes(size: usize) -> usize {
+    4 * size + 2 * PATTERN_CACHE_BYTES + 2 * KEPT_MATCH_BYTES
+}
+
+/// What the last error listed says when there are more.
+const MORE_ERRORS: &str = " (more errors were found; only the first ones are listed)";
+
+/// The state of one validation.
+struct Check<'a> {
+    root: &'a Value,
+    errors: Vec<FieldError>,
+    /// An error was found past [`MAX_ERRORS`].
+    more: bool,
+    /// The value is offered to one branch, which only has to accept or refuse it.
+    probing: bool,
+    /// The branch being probed refused the value.
+    refused: bool,
+    /// [`MAX_SCHEMA_LEVELS`] or `max_work` was reached.
+    exhausted: bool,
+    level: usize,
+    work: usize,
+    max_work: usize,
+    /// The schemas with an `allOf`, merged, by where the schema stands. Every schema stands in
+    /// `root` or in one of these, and neither moves while the validation runs.
+    merged: HashMap<*const Value, Rc<Value>>,
+    patterns: HashMap<String, Option<Rc<Pattern>>>,
+    /// What `patterns` is counted at.
+    pattern_bytes: usize,
+}
+
+/// A compiled `pattern`, and the size it was compiled at.
+struct Pattern {
+    /// A set of one, because a set keeps no capture groups. A table of every group for every
+    /// state would grow with the square of the pattern.
+    regex: regex::RegexSet,
+    size: usize,
+}
+
+impl Check<'_> {
+    /// Whether looking further cannot change the answer.
+    fn done(&self) -> bool {
+        self.more || self.refused || self.exhausted
+    }
+
+    fn spend(&mut self, work: usize) {
+        self.work = self.work.saturating_add(work);
+        if self.work > self.max_work {
+            self.exhausted = true;
+        }
+    }
+
+    /// Whether `text` matches `pattern`. A pattern that does not compile matches everything.
+    fn matches(&mut self, pattern: &str, text: &str) -> bool {
+        self.spend(pattern.len() / BYTES_PER_UNIT);
+        let kept = self.patterns.get(pattern).cloned();
+        let compiled = match kept {
+            Some(compiled) => compiled,
+            None => {
+                let compiled = self.compile(pattern).map(Rc::new);
+                if self.exhausted {
+                    return true;
+                }
+                let size = compiled.as_ref().map_or(0, |compiled| compiled.size);
+                let kept = self.pattern_bytes + pattern_bytes(size);
+                if kept <= KEPT_PATTERN_BYTES {
+                    self.pattern_bytes = kept;
+                    self.patterns.insert(pattern.to_owned(), compiled.clone());
+                }
+                compiled
+            }
+        };
+        let Some(compiled) = compiled else {
+            return true;
+        };
+        // An empty text still walks the start of the whole pattern.
+        self.spend(
+            text.len()
+                .saturating_add(1)
+                .saturating_mul(compiled.size / PATTERN_BYTES_PER_UNIT),
+        );
+        if self.exhausted {
+            return true;
+        }
+        if compiled.size.saturating_mul(text.len().saturating_add(1)) > KEPT_MATCH_BYTES {
+            // A clone shares the automaton and has working memory of its own.
+            compiled.regex.clone().is_match(text)
+        } else {
+            compiled.regex.is_match(text)
+        }
+    }
+
+    /// Compile `pattern` at the smallest size that holds it.
+    fn compile(&mut self, pattern: &str) -> Option<Pattern> {
+        for (size, work) in PATTERN_SIZES {
+            self.spend(work.saturating_add(pattern.len().saturating_mul(PATTERN_LENGTH_WORK)));
+            if self.exhausted {
+                return None;
+            }
+            match regex::RegexSetBuilder::new([pattern])
+                .size_limit(size)
+                .dfa_size_limit(PATTERN_CACHE_BYTES)
+                .build()
+            {
+                Ok(regex) => return Some(Pattern { regex, size }),
+                Err(regex::Error::CompiledTooBig(_)) => {}
+                Err(_) => return None,
+            }
+        }
+        None
+    }
+
+    /// Whether two values are equal, charged by what is compared.
+    fn same(&mut self, left: &Value, right: &Value) -> bool {
+        match (left, right) {
+            (Value::String(left), Value::String(right)) => {
+                if left.len() != right.len() {
+                    return false;
+                }
+                self.spend(left.len() / BYTES_PER_UNIT);
+                !self.exhausted && left == right
+            }
+            (Value::Array(left), Value::Array(right)) => {
+                left.len() == right.len()
+                    && left.iter().zip(right).all(|(left, right)| {
+                        self.spend(1);
+                        !self.exhausted && self.same(left, right)
+                    })
+            }
+            (Value::Object(left), Value::Object(right)) => {
+                left.len() == right.len()
+                    && left.iter().all(|(name, left)| {
+                        self.spend(1 + name.len() / BYTES_PER_UNIT);
+                        !self.exhausted
+                            && right.get(name).is_some_and(|right| self.same(left, right))
+                    })
+            }
+            _ => left == right,
+        }
+    }
+
+    fn fail(&mut self, path: &str, code: &str, detail: std::fmt::Arguments<'_>) {
+        if self.probing {
+            self.refused = true;
+        } else if self.errors.len() >= MAX_ERRORS {
+            self.more = true;
+        } else {
+            self.errors.push(FieldError {
+                field: if path.is_empty() {
+                    "body".into()
+                } else {
+                    path.to_owned()
+                },
+                code: code.to_owned(),
+                detail: clipped(MAX_DETAIL_BYTES, detail),
+            });
+        }
+    }
+}
+
+fn checked<'a>(schema: &'a Value, value: &Value, max_work: usize) -> Check<'a> {
+    let mut check = Check {
+        root: schema,
+        errors: Vec::new(),
+        more: false,
+        probing: false,
+        refused: false,
+        exhausted: false,
+        level: 0,
+        work: 0,
+        max_work,
+        merged: HashMap::new(),
+        patterns: HashMap::new(),
+        pattern_bytes: 0,
+    };
+    let mut room = MAX_VALUES.min(max_work);
+    if !within(value, MAX_LEVELS, &mut room) {
+        check.exhausted = true;
+        check.fail(
+            "",
+            "invalid_value",
+            format_args!(
+                "is nested more than {MAX_LEVELS} levels deep or holds more than {MAX_VALUES} \
+                 values"
+            ),
+        );
+        return check;
+    }
+    validate_at(schema, value, "", &mut check);
+    if check.exhausted {
+        check.errors.clear();
+        check.fail(
+            "",
+            "invalid_value",
+            format_args!("is too large or too deeply nested to check against its schema"),
+        );
+    } else if check.more
+        && let Some(last) = check.errors.last_mut()
+    {
+        last.detail.push_str(MORE_ERRORS);
+    }
+    check
+}
+
+/// Whether `value` has at most `levels` levels of arrays and objects and at most `room` members
+/// and items. It descends no further than that.
+fn within(value: &Value, levels: usize, room: &mut usize) -> bool {
+    let held = match value {
+        Value::Array(items) => items.len(),
+        Value::Object(members) => members.len(),
+        _ => return true,
+    };
+    if levels == 0 || held > *room {
+        return false;
+    }
+    *room -= held;
+    match value {
+        Value::Array(items) => items.iter().all(|item| within(item, levels - 1, room)),
+        Value::Object(members) => members
+            .values()
+            .all(|member| within(member, levels - 1, room)),
+        _ => true,
+    }
+}
+
+/// `text`, formatted no further than `max` bytes. A cut text ends in `…`.
+fn clipped(max: usize, text: std::fmt::Arguments<'_>) -> String {
+    struct Clip {
+        text: String,
+        max: usize,
+    }
+    impl std::fmt::Write for Clip {
+        fn write_str(&mut self, part: &str) -> std::fmt::Result {
+            let room = self.max - self.text.len();
+            if part.len() <= room {
+                self.text.push_str(part);
+                return Ok(());
+            }
+            self.text.push_str(&part[..part.floor_char_boundary(room)]);
+            Err(std::fmt::Error)
+        }
+    }
+    let mut clip = Clip {
+        text: String::new(),
+        max,
+    };
+    if std::fmt::Write::write_fmt(&mut clip, text).is_err() {
+        clip.text.push('…');
+    }
+    clip.text
 }
 
 fn resolve<'a>(root: &'a Value, schema: &'a Value) -> &'a Value {
@@ -700,13 +1189,101 @@ fn resolve<'a>(root: &'a Value, schema: &'a Value) -> &'a Value {
     current
 }
 
-/// Merge `allOf` members into one object view (the flattened-envelope case).
-fn merged(root: &Value, schema: &Value) -> Value {
+/// A schema as it is read: where it stands, or with its `allOf` members merged.
+enum Read<'s> {
+    Standing(&'s Value),
+    Merged(Rc<Value>),
+}
+
+impl std::ops::Deref for Read<'_> {
+    type Target = Value;
+
+    fn deref(&self) -> &Value {
+        match self {
+            Self::Standing(schema) => schema,
+            Self::Merged(schema) => schema,
+        }
+    }
+}
+
+/// `schema` with its `$ref` followed and its `allOf` merged. A schema is merged once, however
+/// many values are checked against it.
+fn read<'s, 'a: 's>(check: &mut Check<'a>, schema: &'s Value) -> Read<'s> {
+    let root: &'s Value = check.root;
+    check.spend(reference_work(schema));
+    if check.exhausted {
+        return Read::Standing(schema);
+    }
     let schema = resolve(root, schema);
-    let mut out = schema.clone();
     let Some(members) = schema.get("allOf").and_then(Value::as_array) else {
-        return out;
+        return Read::Standing(schema);
     };
+    let place = std::ptr::from_ref(schema);
+    if let Some(merged) = check.merged.get(&place) {
+        return Read::Merged(Rc::clone(merged));
+    }
+    check.spend(merge_work(root, schema, members));
+    if check.exhausted {
+        return Read::Standing(schema);
+    }
+    let merged = Rc::new(merged(root, schema, members));
+    check.merged.insert(place, Rc::clone(&merged));
+    Read::Merged(merged)
+}
+
+/// The work of following the `$ref` of `schema`, if it has one.
+fn reference_work(schema: &Value) -> usize {
+    schema
+        .get("$ref")
+        .and_then(Value::as_str)
+        .map_or(0, |reference| {
+            reference.len() / BYTES_PER_UNIT + reference.matches('/').count() / SEGMENTS_PER_UNIT
+        })
+}
+
+/// The work of [`merged`]: about the bytes it copies, and the comparisons of `required` names.
+/// Stops counting once it is past [`MAX_WORK`].
+fn merge_work(root: &Value, schema: &Value, members: &[Value]) -> usize {
+    let required = |schema: &Value| {
+        schema
+            .get("required")
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len)
+    };
+    let mut names = required(schema);
+    let mut work = weight(schema);
+    for member in members {
+        if work > MAX_WORK {
+            break;
+        }
+        work = work.saturating_add(reference_work(member));
+        let member = resolve(root, member);
+        let more = required(member);
+        work = work
+            .saturating_add(weight(member))
+            .saturating_add(names.saturating_mul(more));
+        names = names.saturating_add(more);
+    }
+    work
+}
+
+/// About how many bytes a copy of `value` takes.
+fn weight(value: &Value) -> usize {
+    let held: usize = match value {
+        Value::String(text) => text.len(),
+        Value::Array(items) => items.iter().map(weight).sum(),
+        Value::Object(members) => members
+            .iter()
+            .map(|(name, member)| name.len() + weight(member))
+            .sum(),
+        _ => 0,
+    };
+    held + 64
+}
+
+/// Merge `allOf` members into one object view (the flattened-envelope case).
+fn merged(root: &Value, schema: &Value, members: &[Value]) -> Value {
+    let mut out = schema.clone();
     let Some(target) = out.as_object_mut() else {
         return out;
     };
@@ -756,63 +1333,122 @@ fn merged(root: &Value, schema: &Value) -> Value {
 
 fn join(prefix: &str, name: &str) -> String {
     if prefix.is_empty() {
-        name.to_owned()
+        clipped(MAX_FIELD_BYTES, format_args!("{name}"))
     } else {
-        format!("{prefix}.{name}")
+        clipped(MAX_FIELD_BYTES, format_args!("{prefix}.{name}"))
     }
 }
 
-fn validate_at(
-    root: &Value,
-    schema: &Value,
-    value: &Value,
-    path: &str,
-    errors: &mut Vec<FieldError>,
-) {
-    let schema = merged(root, schema);
+fn validate_at(schema: &Value, value: &Value, path: &str, check: &mut Check<'_>) {
+    if check.done() {
+        return;
+    }
+    check.spend(1);
+    if check.exhausted || check.level >= MAX_SCHEMA_LEVELS {
+        check.exhausted = true;
+        return;
+    }
+    check.level += 1;
+    validate_members(schema, value, path, check);
+    check.level -= 1;
+}
+
+fn validate_members(schema: &Value, value: &Value, path: &str, check: &mut Check<'_>) {
+    let schema = read(check, schema);
+    let listed = |key: &str| match schema.get(key) {
+        Some(Value::Array(list)) => list.len(),
+        Some(Value::Object(members)) => members.len(),
+        _ => 0,
+    };
+    let mut entries = listed("enum") + listed("type");
+    if value.is_object() {
+        entries += listed("required") + listed("properties");
+    }
+    check.spend(entries / ENTRIES_PER_UNIT);
+    if check.exhausted {
+        return;
+    }
+    let name_bytes = |key: &str| -> usize {
+        match schema.get(key) {
+            Some(Value::String(name)) => name.len(),
+            Some(Value::Array(list)) => list.iter().filter_map(Value::as_str).map(str::len).sum(),
+            Some(Value::Object(members)) => members.keys().map(String::len).sum(),
+            _ => 0,
+        }
+    };
+    let mut bytes = name_bytes("type");
+    if value.is_object() {
+        bytes += name_bytes("required") + name_bytes("properties");
+    }
+    check.spend(bytes / BYTES_PER_UNIT);
+    if check.exhausted {
+        return;
+    }
 
     // `anyOf` / `oneOf`: accept when one branch accepts (an Option<T> is the common case).
     for keyword in ["anyOf", "oneOf"] {
         if let Some(branches) = schema.get(keyword).and_then(Value::as_array) {
             let mut any_ok = false;
             for branch in branches {
-                let mut branch_errors = Vec::new();
-                validate_at(root, branch, value, path, &mut branch_errors);
-                if branch_errors.is_empty() {
+                let probing = std::mem::replace(&mut check.probing, true);
+                validate_at(branch, value, path, check);
+                check.probing = probing;
+                let refused = std::mem::take(&mut check.refused);
+                if check.exhausted {
+                    return;
+                }
+                if !refused {
                     any_ok = true;
                     break;
                 }
             }
-            if !any_ok {
+            if !any_ok && check.probing {
+                check.refused = true;
+            } else if !any_ok {
                 // Name the fields each accepted shape requires, so a refusal at the root still
                 // tells the caller which selector or vocabulary member was expected.
                 let mut named: Vec<String> = Vec::new();
-                for branch in branches {
-                    let branch = merged(root, branch);
+                let mut bytes = 0;
+                'branches: for branch in branches {
+                    let branch = read(check, branch);
                     if let Some(required) = branch.get("required").and_then(Value::as_array) {
+                        // The whole list is read, its entries that are not names included.
+                        check.spend(required.len() / ENTRIES_PER_UNIT);
+                        if check.exhausted {
+                            return;
+                        }
                         for field in required.iter().filter_map(Value::as_str) {
-                            if !named.iter().any(|existing| existing == field) {
-                                named.push(field.to_owned());
+                            check.spend(1);
+                            if check.exhausted {
+                                return;
+                            }
+                            if bytes > MAX_DETAIL_BYTES {
+                                break 'branches;
+                            }
+                            let field = clipped(MAX_DETAIL_BYTES, format_args!("{field}"));
+                            if !named.contains(&field) {
+                                bytes += field.len();
+                                named.push(field);
                             }
                         }
                     }
                 }
-                errors.push(FieldError {
-                    field: if path.is_empty() {
-                        "body".into()
-                    } else {
-                        path.to_owned()
-                    },
-                    code: "invalid_value".into(),
-                    detail: if named.is_empty() {
-                        "does not match any accepted shape".into()
-                    } else {
-                        format!(
+                if named.is_empty() {
+                    check.fail(
+                        path,
+                        "invalid_value",
+                        format_args!("does not match any accepted shape"),
+                    );
+                } else {
+                    check.fail(
+                        path,
+                        "invalid_value",
+                        format_args!(
                             "does not match any accepted shape (expected one of: {})",
                             named.join(", ")
-                        )
-                    },
-                });
+                        ),
+                    );
+                }
             }
             return;
         }
@@ -825,52 +1461,42 @@ fn validate_at(
             _ => Vec::new(),
         };
         if !allowed.is_empty() && !allowed.iter().any(|allowed| type_matches(allowed, value)) {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_type".into(),
-                detail: format!(
+            check.fail(
+                path,
+                "invalid_type",
+                format_args!(
                     "expected {}, got {}",
                     allowed.join(" or "),
                     type_name(value)
                 ),
-            });
+            );
             return;
         }
     }
 
     if let Some(choices) = schema.get("enum").and_then(Value::as_array)
-        && !choices.contains(value)
+        && !choices.iter().any(|choice| check.same(choice, value))
     {
-        errors.push(FieldError {
-            field: if path.is_empty() {
-                "body".into()
-            } else {
-                path.to_owned()
-            },
-            code: "invalid_value".into(),
-            detail: format!("must be one of {choices:?}"),
-        });
+        if check.exhausted {
+            return;
+        }
+        check.fail(
+            path,
+            "invalid_value",
+            format_args!("must be one of {choices:?}"),
+        );
         return;
     }
 
     // `const`: schemars renders an enum of unit variants as a `oneOf` of `const` branches, so a
     // validator that ignored `const` accepted any string for a closed enum's field.
     if let Some(expected) = schema.get("const")
-        && expected != value
+        && !check.same(expected, value)
     {
-        errors.push(FieldError {
-            field: if path.is_empty() {
-                "body".into()
-            } else {
-                path.to_owned()
-            },
-            code: "invalid_value".into(),
-            detail: format!("must be {expected}"),
-        });
+        if check.exhausted {
+            return;
+        }
+        check.fail(path, "invalid_value", format_args!("must be {expected}"));
         return;
     }
 
@@ -882,44 +1508,41 @@ fn validate_at(
     // would turn a data mistake into an outage.
     if let Some(text) = value.as_str() {
         if let Some(pattern) = schema.get("pattern").and_then(Value::as_str)
-            && let Ok(compiled) = regex::Regex::new(pattern)
-            && !compiled.is_match(text)
+            && !check.matches(pattern, text)
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must match the pattern {pattern:?}"),
-            });
+            check.fail(
+                path,
+                "invalid_value",
+                format_args!("must match the pattern {pattern:?}"),
+            );
         }
-        if let Some(min) = schema.get("minLength").and_then(Value::as_u64)
-            && (text.chars().count() as u64) < min
-        {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must be at least {min} characters"),
-            });
+        let min = schema.get("minLength").and_then(Value::as_u64);
+        let max = schema.get("maxLength").and_then(Value::as_u64);
+        let mut length = 0;
+        if min.is_some() || max.is_some() {
+            check.spend(text.len() / BYTES_PER_UNIT);
+            if check.exhausted {
+                return;
+            }
+            length = text.chars().count() as u64;
         }
-        if let Some(max) = schema.get("maxLength").and_then(Value::as_u64)
-            && (text.chars().count() as u64) > max
+        if let Some(min) = min
+            && length < min
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must be at most {max} characters"),
-            });
+            check.fail(
+                path,
+                "invalid_value",
+                format_args!("must be at least {min} characters"),
+            );
+        }
+        if let Some(max) = max
+            && length > max
+        {
+            check.fail(
+                path,
+                "invalid_value",
+                format_args!("must be at most {max} characters"),
+            );
         }
     }
 
@@ -928,54 +1551,34 @@ fn validate_at(
         if let Some(min) = bound("minimum")
             && number < min
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must be at least {min}"),
-            });
+            check.fail(
+                path,
+                "invalid_value",
+                format_args!("must be at least {min}"),
+            );
         }
         if let Some(max) = bound("maximum")
             && number > max
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must be at most {max}"),
-            });
+            check.fail(path, "invalid_value", format_args!("must be at most {max}"));
         }
         if let Some(min) = bound("exclusiveMinimum")
             && number <= min
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must be greater than {min}"),
-            });
+            check.fail(
+                path,
+                "invalid_value",
+                format_args!("must be greater than {min}"),
+            );
         }
         if let Some(max) = bound("exclusiveMaximum")
             && number >= max
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must be less than {max}"),
-            });
+            check.fail(
+                path,
+                "invalid_value",
+                format_args!("must be less than {max}"),
+            );
         }
     }
 
@@ -983,47 +1586,41 @@ fn validate_at(
         if let Some(min) = schema.get("minItems").and_then(Value::as_u64)
             && (array.len() as u64) < min
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must have at least {min} items"),
-            });
+            check.fail(
+                path,
+                "invalid_value",
+                format_args!("must have at least {min} items"),
+            );
         }
         if let Some(max) = schema.get("maxItems").and_then(Value::as_u64)
             && (array.len() as u64) > max
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must have at most {max} items"),
-            });
+            check.fail(
+                path,
+                "invalid_value",
+                format_args!("must have at most {max} items"),
+            );
         }
     }
 
     if let Some(object) = value.as_object() {
         if let Some(required) = schema.get("required").and_then(Value::as_array) {
             for name in required.iter().filter_map(Value::as_str) {
+                if check.done() {
+                    return;
+                }
                 if !object.contains_key(name) {
-                    errors.push(FieldError {
-                        field: join(path, name),
-                        code: "required".into(),
-                        detail: "is required".into(),
-                    });
+                    check.fail(&join(path, name), "required", format_args!("is required"));
                 }
             }
         }
         if let Some(properties) = schema.get("properties").and_then(Value::as_object) {
             for (name, member_schema) in properties {
+                if check.done() {
+                    return;
+                }
                 if let Some(member) = object.get(name) {
-                    validate_at(root, member_schema, member, &join(path, name), errors);
+                    validate_at(member_schema, member, &join(path, name), check);
                 }
             }
         }
@@ -1038,12 +1635,15 @@ fn validate_at(
         {
             let declared = schema.get("properties").and_then(Value::as_object);
             for name in object.keys() {
+                if check.done() {
+                    return;
+                }
                 if !declared.is_some_and(|properties| properties.contains_key(name)) {
-                    errors.push(FieldError {
-                        field: join(path, name),
-                        code: "unknown_field".into(),
-                        detail: "is not a member of this action's input".into(),
-                    });
+                    check.fail(
+                        &join(path, name),
+                        "unknown_field",
+                        format_args!("is not a member of this action's input"),
+                    );
                 }
             }
         }
@@ -1051,7 +1651,10 @@ fn validate_at(
 
     if let (Some(items), Some(array)) = (schema.get("items"), value.as_array()) {
         for (index, item) in array.iter().enumerate() {
-            validate_at(root, items, item, &join(path, &index.to_string()), errors);
+            if check.done() {
+                return;
+            }
+            validate_at(items, item, &join(path, &index.to_string()), check);
         }
     }
 }
@@ -1083,6 +1686,494 @@ fn type_name(value: &Value) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A validation with the whole budget.
+    fn full<'a>(schema: &'a Value, value: &Value) -> Check<'a> {
+        checked(schema, value, MAX_WORK)
+    }
+
+    /// The errors stop at their limit, the loop over the items stops with them, and the last one
+    /// says that there are more.
+    #[test]
+    fn a_validation_stops_at_its_error_limit() {
+        let schema = json!({
+            "type": "array",
+            "maxItems": 2,
+            "items": {"type": "object", "required": ["a", "b", "c"]},
+        });
+        let check = full(&schema, &json!(vec![json!({}); 5_000]));
+        assert_eq!(check.errors.len(), MAX_ERRORS);
+        assert_eq!(check.errors[0].detail, "must have at most 2 items");
+        assert_eq!(check.errors[1].field, "0.a");
+        assert_eq!(check.errors[1].detail, "is required");
+        let last = &check.errors[MAX_ERRORS - 1];
+        assert_eq!(last.code, "required");
+        assert_eq!(last.detail, format!("is required{MORE_ERRORS}"));
+        assert!(check.work <= MAX_ERRORS, "{} units", check.work);
+    }
+
+    /// Exactly as many errors as the limit are all listed, without the remark.
+    #[test]
+    fn a_full_list_without_more_errors_has_no_remark() {
+        let schema = json!({"type": "array", "items": {"type": "integer"}});
+        let mut items = vec![json!("x"); MAX_ERRORS];
+        items.extend(vec![json!(1); 100]);
+        let errors = validate_input(&schema, &Value::Array(items));
+        assert_eq!(errors.len(), MAX_ERRORS);
+        assert_eq!(
+            errors[MAX_ERRORS - 1].detail,
+            "expected integer, got string"
+        );
+    }
+
+    /// A long vocabulary, constant, pattern, list of shapes or member name is cut.
+    #[test]
+    fn an_error_text_is_bounded() {
+        let long = "é".repeat(5_000);
+        let choices: Vec<String> = (0..5_000).map(|index| format!("choice-{index}")).collect();
+        let shapes: Vec<Value> = (0..5_000)
+            .map(|index| json!({"type": "object", "required": [format!("member-{index}")]}))
+            .collect();
+        let schema = json!({
+            "type": "object",
+            "additionalProperties": false,
+            "required": [long],
+            "properties": {
+                "choice": {"enum": choices},
+                "constant": {"const": long},
+                "pattern": {"type": "string", "pattern": format!("^{long}$")},
+                "shape": {"anyOf": shapes},
+            },
+        });
+        let mut input = json!({"choice": "x", "constant": "x", "pattern": "x", "shape": {}});
+        input[format!("n{long}")] = json!(1);
+        let errors = validate_input(&schema, &input);
+        assert_eq!(errors.len(), 6, "{errors:?}");
+        for error in &errors {
+            assert!(error.field.len() <= MAX_FIELD_BYTES + '…'.len_utf8());
+            assert!(error.detail.len() <= MAX_DETAIL_BYTES + '…'.len_utf8());
+        }
+        let choice = errors.iter().find(|error| error.field == "choice");
+        assert!(choice.is_some_and(|error| {
+            error
+                .detail
+                .starts_with("must be one of [String(\"choice-0\")")
+                && error.detail.ends_with('…')
+        }));
+    }
+
+    #[test]
+    fn a_text_is_cut_at_a_character() {
+        let (start, end, accent) = ("ab", "cde", "é");
+        assert_eq!(clipped(5, format_args!("{start}{end}")), "abcde");
+        assert_eq!(clipped(4, format_args!("{start}{end}")), "abcd…");
+        assert_eq!(clipped(3, format_args!("{start}{accent}")), "ab…");
+    }
+
+    /// The size and nesting of an input are read before its schema.
+    #[test]
+    fn a_deeply_nested_input_is_refused_before_its_schema_is_read() {
+        let nested = |levels: usize| (0..levels).fold(json!(1), |inner, _| json!([inner]));
+        let any = json!({});
+        assert!(validate_input(&any, &nested(MAX_LEVELS)).is_empty());
+
+        let check = full(&any, &nested(MAX_LEVELS + 1));
+        assert_eq!(check.work, 0);
+        assert_eq!(check.errors.len(), 1);
+        assert_eq!(check.errors[0].field, "body");
+        assert_eq!(check.errors[0].code, "invalid_value");
+
+        let mut room = 5;
+        assert!(within(&json!([1, {"a": 2, "b": 3}, 4]), 2, &mut room));
+        assert_eq!(room, 0);
+        assert!(!within(&json!([1, {"a": 2, "b": 3}, 4]), 2, &mut 4));
+        assert!(!within(&json!([1, {"a": 2, "b": 3}, 4]), 1, &mut 5));
+    }
+
+    /// A workbook with as many detailed cells as a package may carry still validates.
+    #[test]
+    fn the_largest_workbook_still_validates() {
+        let spec = crate::registry::registry()
+            .get("sheets.export")
+            .expect("the export action is registered");
+        let schema = spec.input_schema();
+        let cell = json!({"v": true, "f": "A1=B1", "fmt": "general"});
+        let row = Value::Array(vec![cell; 100]);
+        let mut input = json!({"workbook": {"sheets": [{"name": "Data", "rows": []}]}});
+        input["workbook"]["sheets"][0]["rows"] = Value::Array(vec![row; 2_500]);
+        let check = full(&schema, &input);
+        assert!(check.errors.is_empty(), "{:?}", check.errors);
+        assert!(check.work < MAX_WORK / 2, "{} units", check.work);
+    }
+
+    /// A branch that refuses leaves the errors of the whole alone, and the members after it are
+    /// still checked.
+    #[test]
+    fn a_refused_branch_leaves_the_other_errors_in_place() {
+        let schema = json!({
+            "type": "object",
+            "required": ["a", "z"],
+            "properties": {
+                "b": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+                "c": {"anyOf": [
+                    {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+                    {"type": "string"},
+                ]},
+                "d": {"type": "integer"},
+            },
+        });
+        let errors = validate_input(&schema, &json!({"b": "x", "c": "x", "d": "x"}));
+        let fields: Vec<&str> = errors.iter().map(|error| error.field.as_str()).collect();
+        assert_eq!(fields, ["a", "z", "b", "d"], "{errors:?}");
+    }
+
+    /// A schema that refers to itself without descending into the value ends in one refusal.
+    #[test]
+    fn a_schema_that_does_not_descend_is_refused() {
+        let schema = json!({
+            "$defs": {"node": {"anyOf": [{"$ref": "#/$defs/node"}, {"$ref": "#/$defs/node"}]}},
+            "$ref": "#/$defs/node",
+        });
+        let check = full(&schema, &json!({}));
+        assert_eq!(check.errors.len(), 1, "{:?}", check.errors);
+        assert_eq!(check.errors[0].field, "body");
+        assert!(check.work <= MAX_SCHEMA_LEVELS + 1, "{} units", check.work);
+    }
+
+    /// A long vocabulary is charged for each value, so a valid list still passes up to the last
+    /// item, and one that takes too much work ends in one refusal.
+    #[test]
+    fn a_long_vocabulary_is_charged_for_each_value() {
+        let schema = |choices: usize| {
+            let choices: Vec<String> = (0..choices).map(|index| format!("c-{index}")).collect();
+            json!({"type": "array", "items": {"enum": choices}})
+        };
+        let mut items = vec![json!("c-0"); 1_000];
+        items.push(json!("other"));
+        let errors = validate_input(&schema(10_000), &Value::Array(items));
+        assert_eq!(errors.len(), 1, "{} errors", errors.len());
+        assert_eq!(errors[0].field, "1000");
+
+        let long = schema(100_000);
+        let check = full(&long, &json!(vec!["c-0"; 2_000]));
+        assert!(check.exhausted);
+        assert_eq!(check.errors.len(), 1, "{:?}", check.errors);
+        assert_eq!(check.errors[0].field, "body");
+        assert_eq!(check.errors[0].code, "invalid_value");
+    }
+
+    #[test]
+    fn a_repeated_pattern_is_compiled_once() {
+        let schema = json!({"type": "array", "items": {"type": "string", "pattern": "^a+$"}});
+        let mut items = vec![json!("aa"); 1_000];
+        items.push(json!("b"));
+        let items = Value::Array(items);
+        let check = full(&schema, &items);
+        assert_eq!(check.errors.len(), 1, "{:?}", check.errors);
+        assert_eq!(check.errors[0].field, "1000");
+        assert_eq!(check.patterns.len(), 1);
+        assert!(check.work < 2 * PATTERN_WORK, "{} units", check.work);
+    }
+
+    #[test]
+    fn a_repeated_all_of_is_merged_once() {
+        let schema = json!({
+            "$defs": {"b": {"required": ["b"], "properties": {"b": {"type": "integer"}}}},
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["a"],
+                "allOf": [{"$ref": "#/$defs/b"}],
+            },
+        });
+        let mut items = vec![json!({"a": 1, "b": 2}); 1_000];
+        items.push(json!({"b": "x"}));
+        let items = Value::Array(items);
+        let check = full(&schema, &items);
+        let fields: Vec<&str> = check
+            .errors
+            .iter()
+            .map(|error| error.field.as_str())
+            .collect();
+        assert_eq!(fields, ["1000.a", "1000.b"]);
+        assert_eq!(check.merged.len(), 1);
+        assert!(check.work < 10_000, "{} units", check.work);
+    }
+
+    /// The validation ran out of work, and says so in one refusal of the whole input.
+    fn assert_out_of_work(schema: &Value, value: &Value) {
+        let check = full(schema, value);
+        assert!(check.exhausted, "{} units", check.work);
+        assert_eq!(check.errors.len(), 1, "{:?}", check.errors);
+        assert_eq!(check.errors[0].field, "body");
+        assert_eq!(check.errors[0].code, "invalid_value");
+    }
+
+    #[test]
+    fn a_long_const_is_charged_for_each_branch() {
+        let text = "a".repeat(1_000_000);
+        let schema = json!({
+            "$defs": {"c": {"const": format!("{text}b")}},
+            "anyOf": vec![json!({"$ref": "#/$defs/c"}); 1_000],
+        });
+        assert_out_of_work(&schema, &json!(format!("{text}c")));
+        assert_eq!(validate_input(&schema, &json!("short")).len(), 1);
+        assert!(validate_input(&schema, &json!(format!("{text}b"))).is_empty());
+    }
+
+    #[test]
+    fn an_all_of_with_many_references_is_charged_before_it_is_merged() {
+        let properties: serde_json::Map<String, Value> = (0..1_000)
+            .map(|index| (format!("p-{index}"), json!({"type": "string"})))
+            .collect();
+        let schema = json!({
+            "$defs": {"d": {"properties": properties}},
+            "allOf": vec![json!({"$ref": "#/$defs/d"}); 1_000],
+        });
+        assert_out_of_work(&schema, &json!({}));
+        // Counting stops at the budget; it does not add up all the members first.
+        let members = schema["allOf"].as_array().unwrap();
+        assert!(merge_work(&schema, &schema, members) < 2 * MAX_WORK);
+    }
+
+    #[test]
+    fn naming_the_accepted_shapes_is_charged_for_each_name() {
+        let schema = json!({
+            "$defs": {"s": {"type": "object", "required": vec!["a"; 20_000]}},
+            "oneOf": vec![json!({"$ref": "#/$defs/s"}); 1_000],
+        });
+        assert_out_of_work(&schema, &json!(1));
+    }
+
+    #[test]
+    fn a_required_list_without_names_is_charged_for_each_branch() {
+        let schema = json!({
+            "$defs": {"s": {"type": "object", "required": vec![1; 20_000]}},
+            "oneOf": vec![json!({"$ref": "#/$defs/s"}); 5_000],
+        });
+        assert_out_of_work(&schema, &json!(1));
+    }
+
+    #[test]
+    fn a_long_pattern_is_charged_before_it_is_parsed() {
+        assert_out_of_work(&json!({"pattern": r"\w".repeat(30_000)}), &json!("a"));
+    }
+
+    #[test]
+    fn an_empty_text_is_charged_by_the_size_of_the_pattern() {
+        let schema = json!({"items": {"pattern": "^(?:a?){20000}$"}});
+        let work = |items: usize| full(&schema, &json!(vec![""; items])).work;
+        assert!(work(101) - work(1) >= 100 * 2_560);
+    }
+
+    /// Texts that `^[ab]*a[ab]{31}$` accepts. They differ, so matching them keeps finding new
+    /// states: which of the last 32 characters were an `a`.
+    fn many_states() -> Value {
+        let mut random: u64 = 0x9e37_79b9_7f4a_7c15;
+        let texts = (0..10_000).map(|_| {
+            let mut text: String = (0..1_000)
+                .map(|_| {
+                    random ^= random << 13;
+                    random ^= random >> 7;
+                    random ^= random << 17;
+                    if random & (1 << 40) == 0 { 'a' } else { 'b' }
+                })
+                .collect();
+            text.push('a');
+            text.push_str(&"b".repeat(31));
+            Value::String(text)
+        });
+        Value::Array(texts.collect())
+    }
+
+    /// A schema and a value that take more than [`SMALL_WORK`] and give one error.
+    fn large_input() -> (Value, Value) {
+        let mut items = vec![json!("a"); SMALL_WORK];
+        items.push(json!(1));
+        (json!({"items": {"type": "string"}}), Value::Array(items))
+    }
+
+    #[test]
+    fn a_large_validation_answers_without_a_runtime() {
+        let (schema, value) = large_input();
+        assert!(checked(&schema, &value, SMALL_WORK).exhausted);
+        let errors = validate_input(&schema, &value);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].field, SMALL_WORK.to_string());
+    }
+
+    #[tokio::test]
+    async fn a_large_validation_answers_on_a_runtime_with_one_thread() {
+        let (schema, value) = large_input();
+        assert_eq!(validate_input(&schema, &value).len(), 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+    async fn a_large_validation_answers_on_a_worker() {
+        let (schema, value) = large_input();
+        let errors = tokio::spawn(async move { validate_input(&schema, &value) });
+        assert_eq!(errors.await.unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_small_validation_does_not_wait_for_a_large_one() {
+        let turn = LARGE.hold_turn();
+        assert_eq!(
+            validate_input(&json!({"type": "string"}), &json!(1)).len(),
+            1
+        );
+        let (schema, value) = large_input();
+        let large = std::thread::spawn(move || validate_input(&schema, &value));
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        assert!(!large.is_finished());
+        drop(turn);
+        assert_eq!(large.join().unwrap().len(), 1);
+    }
+
+    /// The set of one answers as a single pattern does, with capture groups and without them.
+    #[test]
+    fn a_pattern_with_groups_matches_as_before() {
+        let schema = json!({"pattern": "^(a)(?P<rest>b+)$|c(d)?$"});
+        for (text, errors) in [("abb", 0), ("xc", 0), ("xcd", 0), ("ab ", 1), ("", 1)] {
+            assert_eq!(
+                validate_input(&schema, &json!(text)).len(),
+                errors,
+                "{text}"
+            );
+        }
+        let long = format!("a{}", "b".repeat(100_000));
+        assert!(validate_input(&schema, &json!(long)).is_empty());
+    }
+
+    #[test]
+    fn the_kept_patterns_stay_within_their_memory() {
+        let patterns = |pattern: &dyn Fn(usize) -> String| {
+            let members: serde_json::Map<String, Value> = (0..100)
+                .map(|index| (format!("p-{index}"), json!({"pattern": pattern(index)})))
+                .collect();
+            let value: serde_json::Map<String, Value> = members
+                .keys()
+                .map(|name| (name.clone(), json!("a")))
+                .collect();
+            let schema = json!({"properties": members});
+            let check = full(&schema, &Value::Object(value));
+            assert!(check.pattern_bytes <= KEPT_PATTERN_BYTES);
+            (check.patterns.len(), check.errors.len())
+        };
+        assert_eq!(patterns(&|index| format!("^a|x{index}$")), (63, 0));
+        let (kept, errors) = patterns(&|index| format!("^a{{0,{}}}$", 9_000 + index));
+        assert!((1..63).contains(&kept), "{kept}");
+        assert_eq!(errors, 1, "the budget ends first");
+    }
+
+    /// Prints how long a validation that uses the whole budget takes, for each kind of work that
+    /// is charged. Matching small patterns is measured with a tenth of the budget, because it is by
+    /// far the slowest without optimisation. The limit of 120 seconds only ends a validation that hangs. It says nothing
+    /// about speed: this usually runs without optimisation, on a shared machine.
+    #[test]
+    fn a_validation_that_uses_the_whole_budget_ends_in_time() {
+        let text = "a".repeat(1_000_000);
+        let names: Vec<String> = (0..100_000).map(|index| format!("c-{index}")).collect();
+        // The last branch accepts, so the values give no errors that would end the validation.
+        let mut branches = vec![json!({"type": "string"}); 1_000];
+        branches.push(json!({"type": "integer"}));
+        let cases = [
+            (
+                "comparing texts",
+                json!({
+                    "$defs": {"c": {"const": format!("{text}b")}},
+                    "anyOf": vec![json!({"$ref": "#/$defs/c"}); 1_000],
+                }),
+                json!(format!("{text}c")),
+            ),
+            (
+                "reading a vocabulary",
+                json!({"items": {"enum": names}}),
+                json!(vec!["c-99999"; 2_000]),
+            ),
+            (
+                "matching small patterns",
+                json!({"items": {"pattern": "^[ab]*a[ab]{31}$"}}),
+                many_states(),
+            ),
+            (
+                "matching a large pattern",
+                json!({"items": {"pattern": "^(?:a?){20000}$"}}),
+                json!(vec!["a"; 10_000]),
+            ),
+            (
+                "compiling patterns",
+                json!({
+                    "allOf": (0..2_000)
+                        .map(|index| json!({
+                            "properties": {
+                                format!("p-{index}"): {"pattern": format!("^a{{0,{}}}$", 9_000 + index)},
+                            },
+                        }))
+                        .collect::<Vec<Value>>(),
+                }),
+                Value::Object(
+                    (0..2_000)
+                        .map(|index| (format!("p-{index}"), json!("a")))
+                        .collect(),
+                ),
+            ),
+            (
+                "offering values to branches",
+                json!({"items": {"anyOf": branches}}),
+                json!(vec![1; 100_000]),
+            ),
+        ];
+        for (kind, schema, value) in cases {
+            let (budget, part) = if kind == "matching small patterns" {
+                (MAX_WORK / 10, "a tenth of the budget")
+            } else {
+                (MAX_WORK, "the whole budget")
+            };
+            let started = std::time::Instant::now();
+            let check = checked(&schema, &value, budget);
+            let took = started.elapsed();
+            println!(
+                "{kind}, {part}: {} units, {} errors, {took:?}",
+                check.work,
+                check.errors.len()
+            );
+            assert!(check.exhausted, "{kind}");
+            assert!(
+                took < std::time::Duration::from_secs(120),
+                "{kind}: {took:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_large_pattern_is_charged_by_its_size() {
+        let schema = json!({"pattern": "^[a-z]{10000}$"});
+        assert!(validate_input(&schema, &json!("a".repeat(10_000))).is_empty());
+        assert_eq!(validate_input(&schema, &json!("a")).len(), 1);
+        assert_out_of_work(&schema, &json!("a".repeat(100_000)));
+    }
+
+    #[test]
+    fn a_closed_object_stops_at_the_error_limit() {
+        let schema = json!({"type": "object", "additionalProperties": false});
+        let members: serde_json::Map<String, Value> = (0..5_000)
+            .map(|index| (format!("m-{index}"), Value::Null))
+            .collect();
+        let errors = validate_input(&schema, &Value::Object(members));
+        assert_eq!(errors.len(), MAX_ERRORS);
+        assert!(errors.iter().all(|error| error.code == "unknown_field"));
+        assert!(errors[MAX_ERRORS - 1].detail.ends_with(MORE_ERRORS));
+    }
+
+    /// `oneOf` accepts the first branch that accepts; it does not ask for exactly one.
+    #[test]
+    fn a_value_that_matches_two_branches_is_accepted() {
+        let schema =
+            json!({"oneOf": [{"type": "string"}, {"type": "integer"}, {"type": "number"}]});
+        assert!(validate_input(&schema, &json!(1)).is_empty());
+        assert_eq!(validate_input(&schema, &json!(true)).len(), 1);
+    }
 
     /// A `serde_json::Value` field is ANY JSON: an object, an array, a scalar. The served
     /// schema must admit all of them — a typeless schema with only a `default` must not be

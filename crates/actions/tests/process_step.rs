@@ -1628,3 +1628,73 @@ async fn computed_step_failure_includes_field_error_detail() {
         "the run error message carries the FieldError detail: {error_message}"
     );
 }
+
+/// No process opens the project closure gate: a draft that names it is refused, so is publishing
+/// one, and a run of a step stored with it fails without waiting for a gate that does not exist.
+/// @verify=CLOSUREROUTE.11
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_process_step_does_not_open_the_closure_gate() {
+    let (pg, running, seeded) = fixture().await;
+    let sop = support::publish_sop(&running, "process-step-sop").await;
+    // The name is refused also where the tenant's catalogue carries it.
+    seed_gate(&pg, seeded.tenant, "closure", json!({})).await;
+    seed_gate(&pg, seeded.tenant, "human_approval", json!({})).await;
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            TOKEN,
+            json!({"key": "dev-closure", "title": "Closure",
+                   "steps": [{"gate_kind": "closure", "procedure_id": sop}]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(slug(&body), "closure_gate_internal", "{body}");
+
+    let process = create_process(
+        &running,
+        "dev-gate-closure",
+        &sop,
+        json!([{"gate_kind": "human_approval", "on_result": "fail"}]),
+    )
+    .await;
+    let rename = async |gate: &str| {
+        let changed = sqlx::query("UPDATE process_step SET gate_kind = $2 WHERE process_id = $1")
+            .bind(Uuid::parse_str(&process).expect("process id"))
+            .bind(gate)
+            .execute(&pg.super_pool)
+            .await
+            .expect("name the gate");
+        assert_eq!(changed.rows_affected(), 1);
+    };
+    rename("closure").await;
+    let (status, body) = running
+        .invoke(
+            "processes.publish",
+            TOKEN,
+            json!({"process_id": process}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(slug(&body), "closure_gate_internal", "{body}");
+
+    rename("human_approval").await;
+    publish(&running, &process).await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let run = start(&running, &card, "dev-gate-closure", json!({})).await;
+    rename("closure").await;
+    execute(&pg, &seeded, &run, 1, 1).await;
+
+    let (status, _, _, _, error) = step_row(&pg, &seeded, &run, 1, 1).await;
+    assert_eq!(status, "failed", "{error:?}");
+    let (status, error_class) = run_status(&pg, &seeded, &run).await;
+    assert_eq!(status, "failed", "the run does not wait for a gate");
+    assert_eq!(error_class.as_deref(), Some("process_step_failed"));
+    assert_eq!(gates_for(&pg, &seeded, &run).await, 0);
+}

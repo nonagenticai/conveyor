@@ -1,10 +1,11 @@
 //! T3 (#74) P1.2 — a baselined project closes only after the closure gate approves.
 //!
 //! The project is chartered, planned and baselined exactly as P1.1 runs it (the charter gate and
-//! the baseline gate each approved by the second principal). The PM then routes the `closure`
-//! gate with `pm.route_gate`; `pm.close` is refused `409 closure_gate_missing` while that gate is
-//! pending and writes nothing, and only after the second principal approves it does the close
-//! land — the project at `closed` and its closure governed asset at `approved`.
+//! the baseline gate each approved by the second principal). `pm.route_gate` opens no `closure`
+//! gate; the project's gate names its closure asset. `pm.close` is refused
+//! `409 closure_gate_pending` while that gate is pending and writes nothing, and only after the
+//! second principal approves it does the close land — the project at `closed` and its closure
+//! governed asset at `approved`.
 //!
 //! The fixture follows `pm_lifecycle.rs`: a fresh database, the dev tenant, the catalogue seed
 //! and a real served app. The organisation rows T0 owns (industry, job catalogue, release and
@@ -119,6 +120,17 @@ async fn seed_pm_binding(pg: &support::Pg, seeded: &support::Seeded) -> Bindings
     .expect("the binding");
     tx.commit().await.expect("commit the organisation seed");
     Bindings { pm: binding }
+}
+
+/// Register the account behind `subject` as `kind`.
+async fn register(pg: &support::Pg, subject: &str, kind: &str) {
+    let updated = sqlx::query("UPDATE app_user SET kind = $2 WHERE oidc_subject = $1")
+        .bind(subject)
+        .bind(kind)
+        .execute(&pg.super_pool)
+        .await
+        .expect("register the account's kind");
+    assert_eq!(updated.rows_affected(), 1, "one account {subject}");
 }
 
 /// One decision by the second principal (the requester cannot decide its own gate, §5.4).
@@ -365,81 +377,56 @@ async fn project_events(
     .expect("read the project's events")
 }
 
-/// P1.2 — the closure gate is routed, refused before it approves, and the close lands after.
+/// P1.2 — the close is refused before the closure gate approves, and lands after.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_project_closes_only_after_the_closure_gate() {
     let (pg, running, seeded, bindings) = fixture().await;
     let (project_id, _charter_gate) = chartered(&running, bindings.pm).await;
     let baseline_id = baselined(&pg, &running, bindings.pm, project_id).await;
 
-    // ── the PM routes the closure gate (the project now has an approved baseline) ────────
-    let (status, body) = running
-        .invoke(
-            "pm.route_gate",
-            PM,
-            json!({
-                "job_binding_id": bindings.pm,
-                "project_id": project_id,
-                "gate": "closure",
-                "kind": "pm",
-                "evidence": [{"kind": "baseline", "id": baseline_id}],
-                "description": "Approve the closure of the project",
-            }),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 201, "pm.route_gate closure: {body}");
-    let closure_gate = id_of(output(&body), "approval_id");
-
-    let (gate_project, gate_status, requested_by): (Option<Uuid>, String, Option<Uuid>) =
-        sqlx::query_as(
-            "SELECT project_id, status, requested_by FROM approval WHERE tenant_id = $1 AND id = $2",
-        )
-        .bind(seeded.tenant_id)
-        .bind(closure_gate)
-        .fetch_one(&pg.super_pool)
+    // ── the general route opens no closure gate, whoever asks ────────────────────────────
+    // An account registered as an agent acts through the `mcp` grant set, over HTTP too. The
+    // grant lets its call reach the rule under test.
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
         .await
-        .expect("the routed closure gate");
-    assert_eq!(
-        gate_project,
-        Some(project_id),
-        "the closure gate belongs to the project"
-    );
-    assert_eq!(gate_status, "pending");
-    assert_eq!(
-        requested_by,
-        Some(seeded.user_id),
-        "the PM requested the closure gate"
-    );
-
-    // U4: the request writes the draft closure asset; the gate names it and the deciding
-    // approver approves it. The PM's `pm.route_gate` does not write the asset itself.
-    let closure_asset: Uuid = sqlx::query_scalar(
-        "INSERT INTO governed_asset
-             (tenant_id, kind, key, title, body, status, project_id, owner_user_id)
-         VALUES ($1, 'closure', $2, 'Closure', 'The closure narrative.', 'draft', $3, $4)
-         RETURNING id",
+        .expect("scope the grant");
+    store::rbac::set_channel_policy_tx(&mut tx, seeded.tenant, "mcp", &[("pm.route_gate", true)])
+        .await
+        .expect("grant pm.route_gate");
+    tx.commit().await.expect("commit the grant");
+    for kind in ["human", "agent"] {
+        register(&pg, PM, kind).await;
+        let (status, body) = running
+            .invoke(
+                "pm.route_gate",
+                PM,
+                json!({
+                    "job_binding_id": bindings.pm,
+                    "project_id": project_id,
+                    "gate": "closure",
+                    "kind": "pm",
+                    "evidence": [{"kind": "baseline", "id": baseline_id}],
+                    "description": "Approve the closure of the project",
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 422, "pm.route_gate closure by {kind}: {body}");
+        assert_eq!(body["type"], "closure_gate_internal", "{kind}: {body}");
+    }
+    register(&pg, PM, "human").await;
+    let stored: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval WHERE tenant_id = $1 AND gate = 'closure'",
     )
     .bind(seeded.tenant_id)
-    .bind(format!("closure-{}", Uuid::now_v7().simple()))
-    .bind(project_id)
-    .bind(seeded.user_id)
     .fetch_one(&pg.super_pool)
     .await
-    .expect("the draft closure asset");
-    sqlx::query(
-        "UPDATE approval
-            SET meta = meta || jsonb_build_object('closure_asset_id', $2::text)
-          WHERE tenant_id = $1 AND id = $3",
-    )
-    .bind(seeded.tenant_id)
-    .bind(closure_asset.to_string())
-    .bind(closure_gate)
-    .execute(&pg.super_pool)
-    .await
-    .expect("name the closure asset on the gate");
+    .expect("count the closure gates");
+    assert_eq!(stored, 0, "a refused pm.route_gate stored a closure gate");
+
+    let (closure_gate, closure_asset) = requested_closure(&pg, &seeded, project_id).await;
 
     // ── a close while the gate is pending is refused and writes nothing ──────────────────
     let (status, body) = close(&pg, seeded.tenant, &running, bindings.pm, project_id).await;
@@ -564,52 +551,51 @@ async fn a_project_closes_only_after_the_closure_gate() {
     running.shutdown().await;
 }
 
-/// Route a closure gate naming its own draft asset, and approve it as the second principal.
-async fn approved_closure(
+/// A pending closure gate that names its own draft asset, requested by the PM. Stored directly:
+/// `projects.close_request` opens it for a programme project, and these projects are standalone.
+/// Returns `(gate, asset)`.
+async fn requested_closure(
     pg: &support::Pg,
-    running: &support::Running,
     seeded: &support::Seeded,
-    binding: Uuid,
     project_id: Uuid,
-    baseline_id: Uuid,
-) -> Uuid {
-    let (status, body) = running
-        .invoke(
-            "pm.route_gate",
-            PM,
-            json!({
-                "job_binding_id": binding,
-                "project_id": project_id,
-                "gate": "closure",
-                "kind": "pm",
-                "evidence": [{"kind": "baseline", "id": baseline_id}],
-                "description": "Approve the closure of the project",
-            }),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 201, "{body}");
-    let gate = id_of(output(&body), "approval_id");
-    sqlx::query(
-        "WITH asset AS (
-             INSERT INTO governed_asset
-                 (tenant_id, kind, key, title, body, status, project_id, owner_user_id)
-             VALUES ($1, 'closure', $2, 'Closure', 'The closure narrative.', 'draft', $3, $4)
-             RETURNING id)
-         UPDATE approval
-            SET meta = meta || jsonb_build_object('closure_asset_id', (SELECT id::text FROM asset))
-          WHERE tenant_id = $1 AND id = $5",
+) -> (Uuid, Uuid) {
+    let asset: Uuid = sqlx::query_scalar(
+        "INSERT INTO governed_asset
+             (tenant_id, kind, key, title, body, status, project_id, owner_user_id)
+         VALUES ($1, 'closure', $2, 'Closure', 'The closure narrative.', 'draft', $3, $4)
+         RETURNING id",
     )
     .bind(seeded.tenant_id)
     .bind(format!("closure-{}", Uuid::now_v7().simple()))
     .bind(project_id)
     .bind(seeded.user_id)
-    .bind(gate)
-    .execute(&pg.super_pool)
+    .fetch_one(&pg.super_pool)
     .await
-    .expect("name the closure asset on the gate");
+    .expect("the draft closure asset");
+    let gate: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by, meta)
+         VALUES ($1, $2, 'closure', 'pm', 'pending', $3,
+                 jsonb_build_object('closure_asset_id', $4::text))
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .bind(seeded.user_id)
+    .bind(asset.to_string())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the pending closure gate");
+    (gate, asset)
+}
+
+/// [`requested_closure`], approved by the second principal. Returns the gate.
+async fn approved_closure(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+    project_id: Uuid,
+) -> Uuid {
+    let (gate, _) = requested_closure(pg, seeded, project_id).await;
     let (status, body) = decide(running, gate, "approve").await;
     assert_eq!(status, 200, "{body}");
     gate
@@ -624,8 +610,7 @@ async fn pm_close_refuses_approvals_older_than_the_scope_baseline() {
     let (project_id, _) = chartered(&running, bindings.pm).await;
     let first = baselined(&pg, &running, bindings.pm, project_id).await;
     satisfy_mandatory_set(&pg, &running, &seeded, project_id, first).await;
-    let old_closure =
-        approved_closure(&pg, &running, &seeded, bindings.pm, project_id, first).await;
+    let old_closure = approved_closure(&pg, &running, &seeded, project_id).await;
     let input = json!({
         "job_binding_id": bindings.pm,
         "project_id": project_id,
@@ -703,7 +688,7 @@ async fn pm_close_refuses_approvals_older_than_the_scope_baseline() {
     let (status, body) = close(&pg, seeded.tenant, &running, bindings.pm, project_id).await;
     assert_stale(status, &body, old_closure);
 
-    approved_closure(&pg, &running, &seeded, bindings.pm, project_id, second).await;
+    approved_closure(&pg, &running, &seeded, project_id).await;
     let (status, body) = running
         .invoke_approved("pm.close", PM, input, None, old_approval)
         .await;
@@ -990,7 +975,7 @@ async fn pm_close_refuses_an_approval_used_before_a_reopening() {
     let (project_id, _) = chartered(&running, bindings.pm).await;
     let baseline = baselined(&pg, &running, bindings.pm, project_id).await;
     satisfy_mandatory_set(&pg, &running, &seeded, project_id, baseline).await;
-    approved_closure(&pg, &running, &seeded, bindings.pm, project_id, baseline).await;
+    approved_closure(&pg, &running, &seeded, project_id).await;
     let input = json!({
         "job_binding_id": bindings.pm,
         "project_id": project_id,
@@ -1047,7 +1032,7 @@ async fn pm_close_refuses_an_approval_used_before_a_reopening() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("the reopening time");
-    approved_closure(&pg, &running, &seeded, bindings.pm, project_id, baseline).await;
+    approved_closure(&pg, &running, &seeded, project_id).await;
 
     let (status, body) = running
         .invoke_approved("pm.close", PM, input, None, old)
@@ -1074,7 +1059,7 @@ async fn pm_close_refuses_a_malformed_reopening_time() {
     let (project_id, _) = chartered(&running, bindings.pm).await;
     let baseline = baselined(&pg, &running, bindings.pm, project_id).await;
     satisfy_mandatory_set(&pg, &running, &seeded, project_id, baseline).await;
-    approved_closure(&pg, &running, &seeded, bindings.pm, project_id, baseline).await;
+    approved_closure(&pg, &running, &seeded, project_id).await;
     let store = async |sql: &str| {
         sqlx::query(sqlx::AssertSqlSafe(sql.to_owned()))
             .bind(seeded.tenant_id)
@@ -1098,4 +1083,90 @@ async fn pm_close_refuses_a_malformed_reopening_time() {
     let (status, body) = close(&pg, seeded.tenant, &running, bindings.pm, project_id).await;
     assert_eq!(status, 201, "a project never reopened closes: {body}");
     running.shutdown().await;
+}
+
+/// conveyor#4616: by default an approval made under an account that is registered as an agent now
+/// closes nothing, neither as the closure gate nor as the approval `pm.close` names.
+/// Also proves PERSON.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_closure_gate_decided_by_an_agent_account_does_not_close_by_default() {
+    let (pg, running, seeded, bindings) = fixture().await;
+    let (project_id, _) = chartered(&running, bindings.pm).await;
+    let first = baselined(&pg, &running, bindings.pm, project_id).await;
+    satisfy_mandatory_set(&pg, &running, &seeded, project_id, first).await;
+    let closure = approved_closure(&pg, &running, &seeded, project_id).await;
+    let input = json!({
+        "job_binding_id": bindings.pm,
+        "project_id": project_id,
+        "closure": "The request is delivered and the project is closed.",
+        "reason": "Delivered",
+    });
+    let approval =
+        support::approved_gate(&pg, seeded.tenant, &running, PM, "pm.close", &input).await;
+    let recorded: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, display_name, kind)
+         VALUES ('dev:recorded', 'Recorded approver', 'agent') RETURNING id",
+    )
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the recorded approver");
+    let reviewer = support::reviewer_id(&pg).await;
+    let record_under = |gate: Uuid, from: Uuid, to: Uuid| {
+        sqlx::query(
+            "UPDATE approval_decision SET approver_id = $3
+              WHERE approval_id = $1 AND approver_id = $2",
+        )
+        .bind(gate)
+        .bind(from)
+        .bind(to)
+        .execute(&pg.super_pool)
+    };
+
+    record_under(closure, reviewer, recorded)
+        .await
+        .expect("move the closure decision");
+    let (status, body) = running
+        .invoke_approved("pm.close", PM, input.clone(), None, approval)
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_human_decision_required", "{body}");
+
+    assert!(
+        project_events(&pg, seeded.tenant_id, project_id)
+            .await
+            .is_empty(),
+        "a refused pm.close appended a project event"
+    );
+
+    record_under(closure, recorded, reviewer)
+        .await
+        .expect("move the closure decision back");
+    record_under(approval, reviewer, recorded)
+        .await
+        .expect("move the named approval's decision");
+    let (status, body) = running
+        .invoke_approved("pm.close", PM, input.clone(), None, approval)
+        .await;
+    assert_eq!(status, 403, "{body}");
+    assert_eq!(body["type"], "closure_person_required", "{body}");
+    assert!(
+        project_events(&pg, seeded.tenant_id, project_id)
+            .await
+            .is_empty(),
+        "a refused pm.close appended a project event"
+    );
+
+    record_under(approval, recorded, reviewer)
+        .await
+        .expect("move the named approval's decision back");
+    let (status, body) = running
+        .invoke_approved("pm.close", PM, input, None, approval)
+        .await;
+    assert_eq!(status, 201, "persons' decisions close: {body}");
+    assert!(
+        !project_events(&pg, seeded.tenant_id, project_id)
+            .await
+            .is_empty(),
+        "the close appended a project event"
+    );
 }

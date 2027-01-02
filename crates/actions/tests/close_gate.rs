@@ -155,12 +155,14 @@ async fn a_pending_closure_gate_refuses_a_second_request() {
     let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
     let project_id: Uuid = project.parse().expect("the project uuid");
     sqlx::query(
-        "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by)
-         VALUES ($1, $2, 'closure', 'pm', 'pending', $3)",
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by, meta)
+         VALUES ($1, $2, 'closure', 'pm', 'pending', $3,
+                 jsonb_build_object('closure_asset_id', $4::text))",
     )
     .bind(seeded.tenant_id)
     .bind(project_id)
     .bind(seeded.user_id)
+    .bind(Uuid::now_v7().to_string())
     .execute(&pg.super_pool)
     .await
     .expect("insert a pending closure gate");
@@ -491,6 +493,11 @@ fn assert_stale_by_reopening(
     );
 }
 
+fn assert_no_persons(status: u16, body: &serde_json::Value) {
+    assert_eq!(status, 403, "{body}");
+    assert_eq!(body["type"], "closure_person_required", "{body}");
+}
+
 fn assert_stale(status: u16, body: &serde_json::Value, approval: &str, baseline: &str) {
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], "closure_approval_stale", "{body}");
@@ -754,6 +761,44 @@ async fn an_approval_used_before_a_reopening_does_not_close_again() {
     assert_eq!(project_status(&running, &project).await, "closed");
 }
 
+/// An approval stored as a rule's or an agent's does not close after a newer scope baseline or a
+/// reopening either. By default it is refused as no person's before its age is read (PERSON.3).
+/// @verify=STALECLOSE.2
+/// @verify=STALECLOSE.12
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_older_approval_by_a_rule_or_an_agent_does_not_close() {
+    for kind in ["rule", "agent"] {
+        let (pg, running, seeded) = fixture().await;
+        let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
+        let old = close_approval(&pg, &running, &seeded, &project).await;
+        let stored =
+            sqlx::query("UPDATE approval_decision SET decided_by_kind = $2 WHERE approval_id = $1")
+                .bind(old)
+                .bind(kind)
+                .execute(&pg.super_pool)
+                .await
+                .expect("store the decision under that kind");
+        // `projects.close` asks for two approvals; both are stored under that kind.
+        assert_eq!(stored.rows_affected(), 2);
+
+        rebaseline(&pg, &running, &seeded, &project).await;
+        let gate = close_request(&running, &project, &delegation).await;
+        approve(&running, &gate).await;
+        let (status, body) = close_with(&running, &project, old).await;
+        assert_no_persons(status, &body);
+
+        let fresh = close_approval(&pg, &running, &seeded, &project).await;
+        let (status, body) = close_with(&running, &project, fresh).await;
+        assert_eq!(status, 200, "{kind}: {body}");
+        reopen(&pg, &running, &seeded, &project).await;
+        let gate = close_request(&running, &project, &delegation).await;
+        approve(&running, &gate).await;
+        let (status, body) = close_with(&running, &project, old).await;
+        assert_no_persons(status, &body);
+        assert_eq!(project_status(&running, &project).await, "active");
+    }
+}
+
 /// @verify=STALECLOSE.13
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_latest_reopening_counts_without_a_scope_baseline() {
@@ -823,4 +868,59 @@ async fn a_closure_request_after_a_reopening_opens_one_new_gate() {
 
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 200, "{body}");
+}
+
+/// A standalone project with a closure gate that names no closure asset does not close, whatever
+/// the gate's status; without such a gate it closes as before.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_closure_gate_without_an_asset_holds_a_standalone_project() {
+    let (pg, running, seeded) = fixture().await;
+    for (gate, refusal) in [
+        (Some("pending"), Some("closure_gate_pending")),
+        (Some("rejected"), Some("closure_gate_pending")),
+        (Some("expired"), Some("closure_gate_pending")),
+        (Some("voided"), Some("closure_gate_pending")),
+        (Some("approved"), Some("closure_asset_missing")),
+        (None, None),
+    ] {
+        let (status, body) = running
+            .invoke(
+                "projects.create",
+                TOKEN,
+                json!({"title": format!("Standalone {gate:?}"), "project_type_code": "delivery"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{body}");
+        let project = body["output"]["id"].as_str().expect("the id").to_owned();
+        sqlx::query("UPDATE project SET status = 'active' WHERE id = $1::uuid")
+            .bind(&project)
+            .execute(&pg.super_pool)
+            .await
+            .expect("activate the project");
+        if let Some(gate) = gate {
+            sqlx::query(
+                "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by)
+                 VALUES ($1, $2::uuid, 'closure', 'gate', $3, $4)",
+            )
+            .bind(seeded.tenant_id)
+            .bind(&project)
+            .bind(gate)
+            .bind(seeded.user_id)
+            .execute(&pg.super_pool)
+            .await
+            .expect("insert the closure gate");
+        }
+        let approval = close_approval(&pg, &running, &seeded, &project).await;
+        let (status, body) = close_with(&running, &project, approval).await;
+        match refusal {
+            Some(refusal) => {
+                assert_eq!(status, 409, "{gate:?}: {body}");
+                assert_eq!(body["type"], refusal, "{gate:?}: {body}");
+            }
+            None => assert_eq!(status, 200, "{body}"),
+        }
+    }
 }

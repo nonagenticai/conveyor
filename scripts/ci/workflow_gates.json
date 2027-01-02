@@ -58,8 +58,8 @@
       "required_contexts": []
     },
     "preflight.yml": {
-      "class": "pr-path-non-required",
-      "reason": "Push to issue/**, lane/**, slice/** and wp/** (ADR 0043 work-package branches) plus workflow_dispatch compile/lint loop; not a required status context.",
+      "class": "non-pr-event",
+      "reason": "Manual workflow_dispatch compile/lint only; no branch-push trigger; produces no required status context.",
       "required_contexts": []
     },
     "proof.yml": {
@@ -114,6 +114,11 @@
     "work-package-gate.yml": {
       "class": "pr-path-non-required",
       "reason": "Runs on wp/** pull_request only as an advisory work-package completeness verdict; produces no required status context.",
+      "required_contexts": []
+    },
+    "pr-static.yml": {
+      "class": "pr-path-non-required",
+      "reason": "Runs the cheap static-only inspection on pull_request for every head and base (including project/** and main); produces no required status context.",
       "required_contexts": []
     }
   }

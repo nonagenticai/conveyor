@@ -910,8 +910,10 @@ def scenario_15():
     second = other(53, "issue/32-y", urgent(32), labels=("ALPHA",))
     known = {f"repos/{REPO}/issues/31": ready_issue(31, 0, WHY, ("unit", f"wp:{A2}")), f"repos/{REPO}/issues/32": ready_issue(32, 0, WHY, ("unit", "ALPHA"))}
     dup = "duplicate_work_package_pr"
+    # #4833: plain issue/ lanes are exempt from duplicate_work_package_pr on shared wp labels;
+    # a wp/ package PR (wp_pr) and an explicit work-package anchor still refuse.
     for name, opened, want in (("the project PR", project, False), ("a repair of another issue", second, False),
-                               ("a PR of the same package", wp_pr, True), ("another repair of the same issue", other(54, "issue/31-z", urgent(31)), True)):
+                               ("a PR of the same package", wp_pr, True), ("another repair of the same issue", other(54, "issue/31-z", urgent(31)), False)):
         out = said(later, opened=[opened], known=known)
         check(f"a repair beside {name} is {'refused' if want else 'admitted'}", (dup in out) == want, out)
     out = said(later, body="Closes #31", opened=[project], known=known)

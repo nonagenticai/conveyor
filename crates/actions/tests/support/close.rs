@@ -870,14 +870,48 @@ pub async fn approve_closure_gate(pg: &super::Pg, seeded: &super::Seeded, projec
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert the closure gate");
+    // The decision names the closure-review document and revision it saw, when it already exists.
+    #[derive(sqlx::FromRow)]
+    struct ClosureReviewRow {
+        id: Uuid,
+        version: i64,
+        content_hash: Option<String>,
+        published_at: chrono::DateTime<chrono::Utc>,
+        updated_at: chrono::DateTime<chrono::Utc>,
+    }
+    let document: Option<ClosureReviewRow> = sqlx::query_as(
+        "SELECT id, version, content_hash, published_at, updated_at FROM document
+          WHERE tenant_id = $1 AND project_id = $2::uuid AND category = 'closure-review'
+            AND published_at IS NOT NULL AND status = 'active'
+          ORDER BY updated_at DESC, id DESC LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .fetch_optional(&pg.super_pool)
+    .await
+    .expect("the project's published closure review");
+    let via = match document {
+        Some(row) => json!({
+            "channel": "web",
+            "closure_document": {
+                "id": row.id.to_string(),
+                "revision": row.version,
+                "content_hash": row.content_hash.unwrap_or_default(),
+                "published_at": row.published_at.to_rfc3339(),
+                "updated_at": row.updated_at.to_rfc3339(),
+            },
+        }),
+        None => json!({"channel": "web"}),
+    };
     sqlx::query(
         "INSERT INTO approval_decision
-             (tenant_id, approval_id, approver_id, decision, decided_by_kind)
-         VALUES ($1, $2, $3, 'approve', 'human')",
+             (tenant_id, approval_id, approver_id, decision, decided_by_kind, via)
+         VALUES ($1, $2, $3, 'approve', 'human', $4)",
     )
     .bind(seeded.tenant_id)
     .bind(gate)
     .bind(super::reviewer_id(pg).await)
+    .bind(via)
     .execute(&pg.super_pool)
     .await
     .expect("insert the closure decision");

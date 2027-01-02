@@ -173,6 +173,123 @@ async fn approvals_decide(
     if let Some(reference) = delegation {
         via["delegation_ref"] = serde_json::Value::String(reference.to_string());
     }
+    // The admin command acts for a named member: the decision keeps the member as its decider,
+    // and records the real route so it is never read as that member's own web-session click.
+    if ctx.actor_kind == "human" {
+        let member = store::identity::display_name_tx(&mut *tx, ctx.actor_id)
+            .await
+            .map_err(|_| ActionError::internal())?
+            .filter(|name| !name.trim().is_empty())
+            .unwrap_or_else(|| ctx.actor_id.to_string());
+        via["route"] =
+            serde_json::Value::String(format!("through the admin command, on behalf of {member}"));
+        via["admin_command"] = serde_json::Value::Bool(true);
+        via["on_behalf_of"] = serde_json::Value::String(ctx.actor_id.to_string());
+    }
+    // A decision on a closure gate records the closure-review document's revision and content hash
+    // it saw. The close reads it on the project's `closure` gate and refuses as stale when the
+    // document changed after the decision.
+    if let Some(record) = store::approval::get_approval_tx(&mut *tx, ctx.tenant, input.approval_id)
+        .await
+        .map_err(|error| decide_error(error, "approvals.decide"))?
+        && store::approval::is_closure_gate(&record.approval.gate)
+        && let Some(project_id) = record.approval.project_id
+    {
+        let named = match (
+            input.closure_document_id,
+            input.closure_document_revision,
+            input.closure_document_content_hash.as_deref(),
+        ) {
+            (None, None, None) => None,
+            (Some(id), Some(revision), Some(content_hash)) => {
+                Some((id, revision, content_hash.to_owned()))
+            }
+            _ => {
+                return Err(invalid(
+                    "closure_document_id",
+                    "missing",
+                    "a closure decision must name its closure-review document with its revision and content_hash together",
+                ));
+            }
+        };
+        let document: Option<store::approval::ClosureDocumentRef> = match named {
+            Some((document_id, named_revision, named_content_hash)) => {
+                let current = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, "approvals.decide: read the closure review document");
+                        ActionError::internal()
+                    })?;
+                let Some(current) = current else {
+                    return Err(ActionError::new(
+                        409,
+                        "closure_document_stale",
+                        format!(
+                            "the closure-review document {document_id} does not exist in this tenant"
+                        ),
+                    ));
+                };
+                if current.project_id != Some(project_id)
+                    || current.category.as_deref() != Some("closure-review")
+                {
+                    return Err(ActionError::new(
+                        409,
+                        "closure_document_stale",
+                        "the named document is not a closure review of this project",
+                    ));
+                }
+                if current.status != "active" || current.published_at.is_none() {
+                    return Err(ActionError::new(
+                        409,
+                        "closure_document_stale",
+                        "the named closure-review document is not published and active",
+                    ));
+                }
+                let current_revision = i64::try_from(current.version.get()).unwrap_or(i64::MAX);
+                if current_revision != named_revision
+                    || current.content_hash.as_deref() != Some(named_content_hash.as_str())
+                {
+                    return Err(ActionError::new(
+                        409,
+                        "closure_document_stale",
+                        format!(
+                            "the closure-review document {document_id} is at revision {current_revision} / content_hash {:?}, not the revision {named_revision} / content_hash {named_content_hash} the decision named",
+                            current.content_hash
+                        ),
+                    ));
+                }
+                Some(store::approval::ClosureDocumentRef {
+                    id: current.id,
+                    revision: current_revision,
+                    content_hash: current.content_hash.clone().unwrap_or_default(),
+                    published_at: current
+                        .published_at
+                        .map(|at| at.to_rfc3339())
+                        .unwrap_or_default(),
+                    updated_at: current.updated_at.to_rfc3339(),
+                })
+            }
+            // A project with no published closure-review document (an archived or folded project
+            // is exempt from the mandatory set) has no revision to tie the decision to.
+            None => store::approval::latest_closure_review_document_tx(
+                &mut *tx, ctx.tenant, project_id,
+            )
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "approvals.decide: read the closure review document");
+                ActionError::internal()
+            })?,
+        };
+        if let Some(document) = document {
+            via["closure_document"] = json!({
+                "id": document.id.to_string(),
+                "revision": document.revision,
+                "content_hash": document.content_hash,
+                "published_at": document.published_at,
+                "updated_at": document.updated_at,
+            });
+        }
+    }
     // #2181: the row's decision column carries the quorum value (rework stores as the rejection
     // it resolves to, delegate as the approval it counts towards); `via.decision` keeps the
     // exact choice the panel offered, so the audit never loses it.
@@ -183,8 +300,16 @@ async fn approvals_decide(
         // Delegated, not human: the audit says a rule acted under a named owner decision.
         DeciderKind::Rule
     } else {
-        decider_kind(&ctx.actor_kind)
+        decider_kind_tx(&mut *tx, &ctx).await?
     };
+    // #4593: who may answer a question of the coach, and the card it is about, locked first.
+    crate::coach::ensure_may_answer_tx(
+        &mut *tx,
+        &ctx,
+        input.approval_id,
+        decided_by_kind == DeciderKind::Human,
+    )
+    .await?;
     let decision = Decision {
         approver_id: ctx.actor_id,
         kind: kind.stored(),
@@ -278,6 +403,9 @@ async fn approvals_decide(
         // version in the same transaction).
         crate::research::apply_research_gate_effect_tx(&mut *tx, ctx.tenant, &record, ctx.actor_id)
             .await?;
+        // #4593: a yes to the coach's question starts the work the question names, or asks again
+        // when the card or its process has changed. A refused start rolls the decision back.
+        crate::coach::answer::apply_yes_tx(&mut *tx, &ctx, &record).await?;
     }
 
     // Only a gate that actually resolved announces it: a first approve under a two-person
@@ -662,6 +790,16 @@ async fn approvals_request(
                 "approvals.request: the research gate {gate:?} is opened only by its owning \
                  research action"
             ),
+        ));
+    }
+    // conveyor#4717: only a person changes the approval policies, the autonomy setting among them,
+    // so only a person asks for the change.
+    if gate == "approval_policies.set"
+        && decider_kind_tx(&mut *tx, &ctx).await? != DeciderKind::Human
+    {
+        return Err(person_only(
+            ctx.action,
+            "only a person requests a change of an approval policy",
         ));
     }
     let card_id = input.card_id;
@@ -2139,11 +2277,58 @@ pub async fn require_approval_tx(
             ),
         ));
     }
+    // conveyor#4616: a project or tranche closure rests on persons' decisions, or on an agent's
+    // while the tenant gives this gate to its role (conveyor#4717). Read when the approval is
+    // used, so an approval decided earlier is judged by it too.
+    if store::approval::is_closure_gate(action)
+        && !store::approval::approval_counts_tx(&mut *tx, ctx.tenant, id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "approvals: read who approved the closure");
+                ActionError::internal()
+            })?
+    {
+        return Err(closure_person_required(format!(
+            "approval {id} carries too few decisions by a person; {action} needs a person's \
+             approval, unless the tenant gives it to an agent role. An approval given only under \
+             a delegation does not count: request a new one for a person to decide"
+        )));
+    }
+    require_standing_decisions_tx(&mut *tx, ctx.tenant, action, id).await?;
     // The tenant's policy row is the ONLY floor for this action (owner ruling 2026-12-04: the
     // former hard-coded two-human quorum was never approved and is removed). A policy that
     // requires more decisions still binds, because the floor is read live here; an absent row
     // means one decision.
     Ok(id)
+}
+
+/// The refusal of an approval whose decisions do not carry the action.
+pub(crate) fn human_decision_required(detail: String) -> ActionError {
+    ActionError::new(403, "human_decision_required", detail)
+}
+
+/// A decision that an agent took under the tenant's setting carries `action` only while the setting
+/// gives the gate to the role it judged as (conveyor#4717). Read where the approval is used;
+/// decisions by persons and under a delegation are not read again.
+pub(crate) async fn require_standing_decisions_tx(
+    conn: &mut PgConnection,
+    tenant: store::TenantId,
+    action: &str,
+    approval_id: Uuid,
+) -> Result<(), ActionError> {
+    let stand = store::approval::agent_decisions_stand_tx(&mut *conn, tenant, approval_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, "approvals: read whether the decisions stand");
+            ActionError::internal()
+        })?;
+    if stand {
+        return Ok(());
+    }
+    Err(human_decision_required(format!(
+        "approval {approval_id} rests on a decision by an agent role that the tenant no longer \
+         gives this gate to; {action} needs a new approval"
+    )))
 }
 
 /// The execution-time half of SPEC_V2 §5.4 (TOGAF AP-03): the actor invoking a destructive
@@ -2358,7 +2543,11 @@ pub async fn enforce_destructive_gate(
             tracing::error!(%error, action = %spec.name, "read approval policy");
             ActionError::internal()
         })?;
-    if waived {
+    // A policy row may waive the approval for a person. A machine still carries out a person's
+    // approval when it closes a project (conveyor#4616).
+    let closure_by_machine = store::approval::is_closure_gate(spec.static_name())
+        && decider_kind_tx(&mut *tx, ctx).await? != DeciderKind::Human;
+    if waived && !closure_by_machine {
         return Ok(());
     }
     let approval_id =
@@ -2387,17 +2576,64 @@ fn parse_decision(raw: &str) -> Result<DecisionKind, ActionError> {
 
 /// The decider kind for an authenticated caller (S06 decision 8).
 ///
-/// Unknown kinds (which the auth layer never produces — it sanitises them to `user`) fall
-/// back to `human`: the safe direction is recording a human, never granting an agent's
-/// authority to an unclassifiable caller.
+/// Only `user` (a session) and `human` (the admin CLI acting for a named member) can be a
+/// person. Everything else is a machine: an unclassifiable caller is recorded as `service`, never
+/// as a person.
 fn decider_kind(actor_kind: &str) -> DeciderKind {
     match actor_kind {
+        "user" | "human" => DeciderKind::Human,
         "agent" => DeciderKind::Agent,
         // S06d: a connector's service account is a machine identity, not a deterministic rule.
         // The old mapping hid which transport answered; `service` is the honest value.
-        "service" => DeciderKind::Service,
-        _ => DeciderKind::Human,
+        _ => DeciderKind::Service,
     }
+}
+
+/// Who decides: [`decider_kind`], corrected by the kind the account is registered with.
+///
+/// A session of an account registered as an agent or service is that agent or service, on every
+/// surface. The registered kind only takes the person away; it never turns a machine caller into
+/// a person.
+pub(crate) async fn decider_kind_tx(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+) -> Result<DeciderKind, ActionError> {
+    // An account on the agent-operated registration decides as an agent, whatever its stored
+    // kind or the caller's actor kind. With a `delegation_ref` the decision is a rule, chosen by
+    // the caller before this function runs.
+    if store::approval::account_id_is_agent_operated(ctx.actor_id).map_err(|error| {
+        tracing::error!(%error, action = ctx.action, "read the agent-operated accounts registration");
+        ActionError::internal()
+    })? {
+        return Ok(DeciderKind::Agent);
+    }
+    let kind = decider_kind(&ctx.actor_kind);
+    if kind != DeciderKind::Human {
+        return Ok(kind);
+    }
+    let account = store::approval::app_user_principal_tx(&mut *conn, ctx.actor_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action = ctx.action, "read the registered account kind");
+            ActionError::internal()
+        })?;
+    Ok(
+        match account.as_ref().map(|account| account.kind.as_str()) {
+            Some("human") => DeciderKind::Human,
+            Some("agent") => DeciderKind::Agent,
+            _ => DeciderKind::Service,
+        },
+    )
+}
+
+/// The refusal of an act that only a person may do, under the decision writer's own code.
+pub(crate) fn person_only(action: &str, why: &str) -> ActionError {
+    ActionError::new(403, "human_only_gate", format!("{action:?}: {why}"))
+}
+
+/// The refusal of a close that no person decided.
+pub(crate) fn closure_person_required(detail: String) -> ActionError {
+    ActionError::new(403, "closure_person_required", detail)
 }
 
 /// A store failure on the decide path.
@@ -2785,10 +3021,11 @@ pub(crate) async fn decisions_by_approval(
 ///
 /// A gate over one released version, not over a run: the target is the row id the approval must
 /// name, the gate name is the publishing action's own name, and the approval must carry **at
-/// least one `human` decision** — an agent, rule or triage decision is recorded evidence, never a
-/// person's act. The gate is `required` (the #282 default); `approval_policies.set` accepts no
-/// policy for these publication gates. The requester-cannot-decide rule is enforced by the store's
-/// one decision writer, so this function never re-checks it.
+/// least one decision that counts** (`store::approval::counts_as_authorised_tx`): a person's, or
+/// an agent's under the tenant's setting that gives this gate to an agent role. Any other agent,
+/// rule or triage decision is recorded evidence. The gate is always `required`: a policy row may
+/// name who decides it, a person or an agent role, never a waiver. The requester-cannot-decide
+/// rule is enforced by the store's one decision writer, so this function never re-checks it.
 pub async fn require_human_gate_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -2870,18 +3107,34 @@ pub async fn require_human_gate_tx(
             tracing::error!(%error, "read the publication approval's decisions");
             ActionError::internal()
         })?;
-    let human = decisions
+    // The account decides too: a decision stored before its account was registered as an agent does
+    // not count (conveyor#4616).
+    let mut authorised = false;
+    for decision in decisions
         .iter()
-        .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
-    if !human {
-        return Err(ActionError::new(
-            403,
-            "human_decision_required",
-            format!(
-                "approval {id} carries no human approval decision; a gate on a derived artefact is a person's act"
-            ),
-        ));
+        .filter(|decision| decision.decision == "approve")
+    {
+        authorised = authorised
+            || store::approval::counts_as_authorised_tx(
+                &mut *tx,
+                ctx.tenant,
+                gate,
+                decision.approver_id,
+                &decision.decided_by_kind,
+                decision.via.as_ref(),
+            )
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "read the publication approver's account");
+                ActionError::internal()
+            })?;
     }
+    if !authorised {
+        return Err(human_decision_required(format!(
+            "approval {id} carries no human approval decision; a gate on a derived artefact is a person's act"
+        )));
+    }
+    require_standing_decisions_tx(&mut *tx, ctx.tenant, gate, id).await?;
     Ok(Some(id))
 }
 

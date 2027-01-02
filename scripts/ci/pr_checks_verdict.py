@@ -6,9 +6,11 @@ skips every test job, so on its own it proves only the PR contract; reported as 
 it hid a failed suite on the same commit (measured on d60e57b256: suite `checks`, `checks-fast`,
 `policy` and `image` failed, the next body edit turned `checks` green).
 
-    --mode edited   green only when the newest real suite run on this SHA passed every job AND the
-                    newest pr-contract verdict on this SHA is a success. A missing, running,
-                    failed or cancelled suite is red; the suite's own later `checks` replaces it.
+    --mode edited   green when the newest real suite run on this SHA passed every job AND the
+                    newest pr-contract verdict on this SHA is a success. A running or settling
+                    suite is deferred (exit 0: the suite's own `checks` reports the verdict when
+                    it ends); a missing, failed or cancelled suite is red; a failed contract
+                    verdict is still refused.
     --mode suite    green only when the newest pr-contract verdict on this SHA is a success: a
                     body edited while the suite ran is judged on the edit's verdict, both ways.
     --mode queue    the same questions for every PR of a merge group, at the head that was enqueued:
@@ -182,12 +184,31 @@ def contract_problem(runs: list[dict], own_id: int | None, own_result: str = "")
     ]
     if own_id is not None and not any(run_id == own_id for _, run_id, _ in found):
         return f"this run's own {CONTRACT_JOB} job is not in the API answer"
+    # The redundant-edit path skips the judging step because an in-flight code run at the same
+    # head will read the live body when its pr-contract starts (#3561). Defer to that verdict
+    # instead of calling its queued/running job a failure.
+    own_rows = [row for row in found if own_id is not None and row[1] == own_id]
+    own_deferred = bool(own_rows) and own_result == "success" and all(
+        any(s["name"] == JUDGE_STEP and s["conclusion"] == "skipped" for s in row[2].get("steps", []))
+        for row in own_rows
+    )
     # A repeat that skipped the judging step says nothing about the body.
     found = [
         row for row in found
         if not any(s["name"] == JUDGE_STEP and s["conclusion"] == "skipped" for s in row[2]["steps"])
         or row[2]["conclusion"] != "success"
     ]
+    if own_deferred:
+        others = [row for row in found if row[1] != own_id]
+        if not others:
+            return None
+        _, run_id, newest = max(others, key=lambda item: item[:2])
+        if newest["status"] != "completed":
+            return None
+        if newest["conclusion"] != "success":
+            verdict = newest["conclusion"]
+            return f"{CONTRACT_JOB} finished '{verdict}' on a newer body edit (run {run_id})"
+        return None
     if not found:
         return f"no {CONTRACT_JOB} job judged the body on this commit"
     _, run_id, newest = max(found, key=lambda item: item[:2])
@@ -262,7 +283,8 @@ def main() -> int:
         parser.error(f"--mode {args.mode} also needs {', '.join(missing)}")
     if args.mode == "queue":
         return judge_queue(args)
-    pr_facts.BUDGET = 60 + args.wait  # the wait for the suite comes out of the same clock
+    # Cap the API clock below the 5-minute job timeout even when the step asks for a long wait.
+    pr_facts.BUDGET = 60 + min(args.wait, 120)  # the wait for the suite comes out of the same clock
 
     deadline = time.monotonic() + args.wait
     problems: list[str] = []
@@ -276,10 +298,9 @@ def main() -> int:
                 state, reason = suite_state(runs, args.run_id)
             print(f"suite on {args.sha[:10]}: {state} ({reason})")
             if state in ("running", "settling"):
-                problems.append(
-                    f"{reason}. A body edit cannot pass `checks` before the suite does; the "
-                    f"suite reports `checks` itself when it ends. If this red is still the newest "
-                    f"`checks` after that: gh run rerun {args.run_id} --failed"
+                print(
+                    f"deferred: {reason}; the suite's own `checks` reports the verdict when it "
+                    "ends, and a failed contract verdict is still refused below"
                 )
             elif state != "passed":
                 problems.append(f"the suite did not pass on this commit: {reason}")

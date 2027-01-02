@@ -10,7 +10,7 @@
 # @verify=BM.4 a tranche roll-up merges into main only when every project and tranche dependency is complete
 # @verify=BM.5 the needs graph fixes which work packages are ready and which wait
 # @verify=BM.6 project and tranche order refuse out-of-order work
-# @verify=BM.7 each level has one declared CI plan with no merge queue below main
+# @verify=BM.7 each level has one declared CI plan with no branch-push compile CI and no merge queue below main
 # @verify=BM.8 a task never owns a branch or PR and the design record agrees with the module
 set -uo pipefail
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
@@ -323,9 +323,11 @@ s_bm6() {
 s_bm7() {
   local w=1
   run_cli "$tmp/o1" ci --head "wp/T1-11111111-smoke" --event push
-  expect_field "$tmp/o1" "p['workflow']=='preflight.yml' and p['budget_counted'] is False and p['required_contexts']==[]" "BM.7 wp push runs only free preflight" || w=0
+  expect_field "$tmp/o1" "p['workflow'] is None and p.get('runs')==0 and p['required_contexts']==[]" "BM.7 wp push runs no compile CI (preflight is manual dispatch only)" || w=0
+  run_cli "$tmp/o1b" ci --head "issue/7-demo" --event push
+  expect_field "$tmp/o1b" "p['workflow'] is None and p.get('runs')==0 and p['required_contexts']==[]" "BM.7 legacy issue push runs no compile CI" || w=0
   run_cli "$tmp/o2" ci --head "wp/T1-11111111-smoke" --event pull_request
-  expect_field "$tmp/o2" "p['workflow']=='ci-public.yml' and p['base']=='project/T1' and p['merge_queue'] is False and p['merge_method']=='squash' and p['budget_runs']==1 and p['fix_runs']==1 and p['merge_group_runs']==0 and len(p['required_contexts'])==9" "BM.7 wp PR plan against the project branch" || w=0
+  expect_field "$tmp/o2" "p['workflow']=='pr-static.yml' and p['base']=='project/T1' and p['merge_queue'] is False and p['merge_method']=='squash' and p['required_contexts']==[] and p['merge_group_runs']==0" "BM.7 wp PR plan against the project branch" || w=0
   run_cli "$tmp/o3" ci --head "project/T1" --event pull_request
   expect_field "$tmp/o3" "p['base']=='tranche/<n>-<slug>' and p['merge_queue'] is False and 'branch-model' in p['required_contexts'] and p['budget_runs']==1" "BM.7 project roll-up plan" || w=0
   run_cli "$tmp/o4" ci --head "tranche/2-tranche-2" --event pull_request

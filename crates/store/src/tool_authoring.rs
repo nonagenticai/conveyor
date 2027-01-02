@@ -840,7 +840,8 @@ pub async fn development_project_tx(
     Ok(row)
 }
 
-/// The approved `development_projects.review` gate for one development project.
+/// The approved `development_projects.review` gate for one development project, when its approval
+/// counts ([`crate::approval::approval_counts_tx`]).
 pub async fn approved_development_review_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -858,7 +859,12 @@ pub async fn approved_development_review_tx(
     .bind(development_project_id.to_string())
     .fetch_optional(&mut *conn)
     .await?;
-    Ok(id)
+    match id {
+        Some(id) if crate::approval::approval_counts_tx(&mut *conn, tenant, id).await? => {
+            Ok(Some(id))
+        }
+        _ => Ok(None),
+    }
 }
 
 /// Open (or return) the one open promotion request for a toolkit.

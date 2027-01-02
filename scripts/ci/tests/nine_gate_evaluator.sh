@@ -28,7 +28,20 @@
 # @verify=NINEGATE.6 G7 is PASS only when the merge SHA is contained in a live version with a complete
 #   green live run (walk_live.py proof): a newer merge, an incomplete run and an unreadable proof
 #   FAIL it with the reason, although every CI pin passes.
-# @verify=NINEGATE.7 G6 answers as the engine's close gate does (anchor #4725) on an open or
+# @verify=NINEGATE.7 By default, until the tenant setting of #4717 exists, G6 is PASS when the
+#   closure gate carries a human approval by a person's account: the approval of an account the registration records as agent-operated or registered
+#   as an agent's, a service's, or an account the record does not know FAILs it, whether the
+#   stored label says human or has been corrected, and a two-person gate needs two persons. A
+#   rejected, superseded or outdated closure and one its requester decided FAIL it too. The
+#   registrations are the checked-in seed/agent_operated_accounts.json and any migration
+#   registration file; with an empty registration list a record's human row is unknown. The
+#   cases are the engine test's own (crates/actions/tests/fixtures/closure_decision_cases.json).
+#
+# @verify=PERSON.7 (conveyor#4616) the closure gate reports the decider's kind: of closures that
+#   differ only in the account that decided, G6 passes the person's and FAILs the agent's, the
+#   service's and the one of an account the record does not know, and its detail names that kind.
+#   The NINEGATE.7 run judges these cases, so it prints this id too.
+# @verify=NINEGATE.8 G6 answers as the engine's close gate does (anchor #4725) on an open or
 #   missing register row, a review that states there was none, an open package, an uncovered scope
 #   change, a baseline over an empty plan and a track with no output class.
 #
@@ -42,7 +55,7 @@ cd "$ROOT" || exit 2
 
 scenario="${1:-}"
 case "$scenario" in
-  ""|NINEGATE.1|NINEGATE.2|NINEGATE.3|NINEGATE.4|NINEGATE.5|NINEGATE.6|NINEGATE.7|UNLOCK.4) ;;
+  ""|NINEGATE.1|NINEGATE.2|NINEGATE.3|NINEGATE.4|NINEGATE.5|NINEGATE.6|NINEGATE.7|NINEGATE.8|UNLOCK.4) ;;
   *) echo "nine_gate_evaluator: unknown scenario $scenario" >&2; exit 2 ;;
 esac
 
@@ -59,7 +72,7 @@ ROOT = pathlib.Path.cwd()
 sys.dont_write_bytecode = True
 # The fixture project shared by the evaluator harnesses: scripts/ci/tests/nine_gate_fixture.py.
 sys.path.insert(0, str(ROOT / "scripts" / "ci" / "tests"))
-from nine_gate_fixture import EVAL, KEY, SHA, build, live_record, run_eval, stub_gh, write_json  # noqa: E402
+from nine_gate_fixture import EVAL, KEY, PERSON, SHA, build, live_record, run_eval, stub_gh, write_json  # noqa: E402
 
 ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
 GATES = [f"G{n}" for n in range(1, 10)]
@@ -298,12 +311,12 @@ def scenario_5() -> None:
         fail("NINEGATE.5 scripts/ci/design-pack.sh still carries the removed DATA list")
     harness = ROOT / "scripts" / "ci" / "tests" / "nine_gate_evaluator.sh"
     text = harness.read_text(encoding="utf-8")
-    for number in range(1, 8):
+    for number in range(1, 9):
         if f"@verify=NINEGATE.{number}" not in text:
             fail(f"NINEGATE.5 the harness does not declare @verify=NINEGATE.{number}")
     if FAILURES:
         return
-    ok("NINEGATE.5", "the fixture harness is in ci_wiring.sh (checks-fast), design-pack.sh carries no DATA list, and the harness declares NINEGATE.1–7")
+    ok("NINEGATE.5", "the fixture harness is in ci_wiring.sh (checks-fast), design-pack.sh carries no DATA list, and the harness declares NINEGATE.1–8")
 
 
 def scenario_6() -> None:
@@ -327,7 +340,114 @@ def scenario_6() -> None:
         ok("NINEGATE.6", "G7 FAILs with the reason while the merge SHA is not proven live, although every CI pin passes")
 
 
+def record_closure(fixture: dict, case: dict, accounts: dict[str, dict | None], agent_id: str = "") -> None:
+    """Write one case of closure_decision_cases.json into the fixture's snapshot."""
+    later = "2026-12-28T00:00:00Z"
+    path = fixture["data"] / "work.json"
+    work = json.loads(path.read_text(encoding="utf-8"))
+    closure = next(item for item in work["approvals"] if item["gate"] == "closure")
+    closure.update(required_decisions=case["required"], status=case["status"])
+    work["approval_decisions"] = []
+    for number, decision in enumerate(case["decisions"]):
+        account = agent_id or f"00000000-0000-7000-8000-00000000010{number}"
+        kind = decision["account"]
+        if kind == "requester":
+            closure["requested_by"] = account
+            kind = "human"
+        if accounts.get(kind, {}) is not None:
+            work["people"].append({"id": account, "display_name": kind, "kind": kind, "status": "active"})
+        work["approval_decisions"].append({
+            "id": f"dec-closure-{number}", "approval_id": closure["id"], "decision": decision["decision"],
+            "decided_by_kind": decision["label"], "approver_id": account, "created_at": "2026-12-27T00:00:00Z",
+            "via": {"delegation_ref": "00000000-0000-7000-8000-0000000000d1"} if decision["delegation"] else {},
+        })
+    event = case["event"] or ""
+    if event.startswith("newer_gate_"):
+        work["approvals"].append({**closure, "id": "gate-closure-2", "status": event.removeprefix("newer_gate_"), "created_at": later})
+    elif event in ("newer_stray_gate", "newer_stray_gate_rejected", "newer_empty_asset_gate"):
+        status = "rejected" if event.endswith("_rejected") else "pending"
+        meta = {"closure_asset_id": ""} if event == "newer_empty_asset_gate" else {}
+        work["approvals"].append({**closure, "id": "gate-closure-2", "status": status, "created_at": later, "meta": meta})
+    elif event == "later_baseline":
+        work["approvals"].append({"id": "gate-baseline-1", "gate": "baseline", "project_id": "project-1", "status": "approved",
+                                  "created_at": later, "meta": {"baseline_id": "baseline-scope"}})
+        work["approval_decisions"].append({"id": "dec-baseline-1", "approval_id": "gate-baseline-1", "decision": "approve",
+                                           "decided_by_kind": "human", "approver_id": PERSON, "created_at": later})
+    elif event == "reopened":
+        programme = fixture["data"] / "programme.json"
+        doc = json.loads(programme.read_text(encoding="utf-8"))
+        doc["projects"][0]["meta"]["reopened_at"] = later
+        write_json(programme, doc)
+    elif event:
+        fail(f"NINEGATE.7 {case['case']}: unknown event {event}")
+    write_json(path, work)
+
+
+def report_person_7(judged: list[tuple[dict, str, dict]]) -> None:
+    """Closures alike in everything but the account that decided: one approval, labelled human."""
+    alike = {"required": 1, "status": "approved", "event": None}
+    seen: dict[str, dict] = {}
+    for case, kind, g6 in judged:
+        decisions = [{key: value for key, value in item.items() if key != "account"} for item in case["decisions"]]
+        if {key: case[key] for key in alike} == alike and decisions == [
+            {"label": "human", "decision": "approve", "delegation": False}
+        ]:
+            seen[kind] = g6
+    for kind, reported in (("human", ""), ("agent", "human by agent account"),
+                           ("service", "human by service account"), ("unknown", "human by an unknown account")):
+        g6 = seen.get(kind)
+        if g6 is None:
+            fail(f"PERSON.7 no closure decided by the {kind} account was judged")
+        elif not reported:
+            if g6.get("verdict") != "PASS":
+                fail(f"PERSON.7 a person's decision: G6 is {g6.get('verdict')}, expected PASS: {g6.get('detail')}")
+        elif g6.get("verdict") != "FAIL":
+            fail(f"PERSON.7 the {kind} account's decision: G6 is {g6.get('verdict')}, expected FAIL: {g6.get('detail')}")
+        elif "0 of 1 approvals by a person" not in str(g6.get("detail")) or reported not in str(g6.get("detail")):
+            fail(f"PERSON.7 the {kind} account's decision: the G6 detail does not name its kind: {g6.get('detail')!r}")
+
+
 def scenario_7() -> None:
+    # The engine's test reads the same file (crates/actions/tests/person_decides.rs).
+    shared = ROOT / "crates" / "actions" / "tests" / "fixtures" / "closure_decision_cases.json"
+    runs = [(case, {}, "") for case in json.loads(shared.read_text(encoding="utf-8"))["cases"]]
+    if len(runs) < 16:
+        fail(f"NINEGATE.7 {shared.name} carries {len(runs)} cases")
+    # One case only a snapshot can show: an account the record does not name. (The account
+    # registered by a migration belongs to the conversion unit, which owns that migration.)
+    person = {"required": 1, "status": "approved", "event": None, "closes": False, "evaluator": "approvals by a person",
+              "decisions": [{"account": "human", "label": "human", "decision": "approve", "delegation": False}]}
+    runs.append(({**person, "case": "an account the record does not know"}, {"human": None}, ""))
+    judged: list[tuple[dict, str, dict]] = []
+    for case, accounts, agent_id in runs:
+        with tempfile.TemporaryDirectory(prefix="nine-gate-7-") as tmp:
+            fixture = build(pathlib.Path(tmp), "green")
+            record_closure(fixture, case, accounts, agent_id)
+            doc = parse_doc(run_eval(fixture))
+            if doc is None:
+                fail(f"PERSON.7 the evaluator gave no verdict for {case['case']}")
+                return
+            g6 = gate(doc, "G6")
+            account = case["decisions"][0]["account"]
+            judged.append((case, "unknown" if accounts.get(account, {}) is None else account, g6))
+            if case["closes"]:
+                if g6.get("verdict") != "PASS":
+                    fail(f"NINEGATE.7 {case['case']}: G6 is {g6.get('verdict')}, expected PASS: {g6.get('detail')}")
+            elif g6.get("verdict") != "FAIL":
+                fail(f"NINEGATE.7 {case['case']}: G6 is {g6.get('verdict')}, expected FAIL: {g6.get('detail')}")
+            elif (
+                case["evaluator"] not in str(g6.get("detail"))
+                and "approvals by a person" not in str(g6.get("detail"))
+            ):
+                fail(f"NINEGATE.7 {case['case']}: the G6 detail does not say why: {g6.get('detail')!r}")
+    report_person_7(judged)
+    if FAILURES:
+        return
+    ok("NINEGATE.7", f"G6 passes closures decided by a person's account and refuses the registered machine accounts across {len(runs)} cases, answering the engine's refused reasons")
+    ok("PERSON.7", "G6 passes the closure a person's account decided and, where only the account differs, fails an agent's, a service's and an unknown one, naming its kind")
+
+
+def scenario_8() -> None:
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("nine_gate_under_test", EVAL)
@@ -400,7 +520,7 @@ def scenario_7() -> None:
         ("a baseline over an empty plan", empty_plan, "", "FAIL", "over an empty plan"),
         ("a track with no output class", unclassed, "", "FAIL", "no output class"),
     ):
-        with tempfile.TemporaryDirectory(prefix="nine-gate-7-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="nine-gate-8-") as tmp:
             data = build(pathlib.Path(tmp), "green")["data"]
             documents = {name: json.loads((data / f"{name}.json").read_text(encoding="utf-8")) for name in ("msp", "work", "programme")}
             edit(*documents.values())
@@ -410,10 +530,10 @@ def scenario_7() -> None:
             review.write_text(review.read_text(encoding="utf-8").replace("## Open items", f"## Registers\n\n{statement}\n\n## Open items"), encoding="utf-8")
             got, detail, _ = evaluator._closure_engine_composition(data, KEY)
         if got != verdict or needle not in detail:
-            fail(f"NINEGATE.7 {label}: G6 is {got} / {detail!r}, expected {verdict} naming {needle!r}")
+            fail(f"NINEGATE.8 {label}: G6 is {got} / {detail!r}, expected {verdict} naming {needle!r}")
     if FAILURES:
         return
-    ok("NINEGATE.7", "G6 answers as the engine's close gate on registers, packages, scope change, baselines and output class")
+    ok("NINEGATE.8", "G6 answers as the engine's close gate on registers, packages, scope change, baselines and output class")
 
 
 def scenario_unlock4() -> None:
@@ -466,6 +586,7 @@ SCENARIOS = {
     "NINEGATE.5": scenario_5,
     "NINEGATE.6": scenario_6,
     "NINEGATE.7": scenario_7,
+    "NINEGATE.8": scenario_8,
     "UNLOCK.4": scenario_unlock4,
 }
 selected = [ONLY] if ONLY else list(SCENARIOS)

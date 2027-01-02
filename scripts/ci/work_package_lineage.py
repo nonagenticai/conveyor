@@ -1534,6 +1534,28 @@ def _repair_beside_project(pr: dict[str, Any], other: dict[str, Any]) -> bool:
     )
 
 
+def _plain_issue_lane(pr: dict[str, Any], issues: Any = (), resolve_issues: bool = False) -> bool:
+    """Whether a PR is an ordinary `issue/<n>-*` lane, not a work-package delivery PR.
+
+    Sibling issue/task PRs often share a `wp:<uuid>` label (their unit issues belong to the same
+    work package), but they do not deliver the work package itself. One-PR-per-work-package binds
+    `wp/...` heads and explicit work-package anchors (`work-package` label), never plain issue
+    lanes (#4833).
+    """
+    branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
+    if not branch or branch["kind"] != "legacy_issue":
+        return False
+    if "work-package" in {name.lower() for name in _labels(pr)}:
+        return False
+    if resolve_issues:
+        if is_transitional_anchor_lane(pr, issues):
+            return False
+        issue = _find_issue(issues, branch["issue"])
+        if issue is not None and "work-package" in {name.lower() for name in _labels(issue)}:
+            return False
+    return True
+
+
 def multiplicity_gaps(
     resolved: dict[str, Any],
     pr: dict[str, Any],
@@ -1547,12 +1569,14 @@ def multiplicity_gaps(
     wp_id = resolved.get("wp_id")
     current = _int_value(pr.get("number"))
     reported: set[int] = set()
-    if wp_id:
+    if wp_id and not _plain_issue_lane(pr, issues, resolve_issues=True):
         for other in pull_requests or []:
             if not isinstance(other, dict):
                 continue
             number = _int_value(other.get("number"))
             if current is not None and number == current:
+                continue
+            if _plain_issue_lane(other):
                 continue
             state = _string(other.get("state")).upper()
             merged = _is_merged(other)
@@ -1610,7 +1634,15 @@ def multiplicity_gaps(
         value = _string(key).strip()
         if value and value not in keys:
             keys.append(value)
-    if keys:
+    # Keys read from the linked issue only: they count against the project's own open pull request
+    # (`project/<KEY>`), not against a sibling lane or a pull request that is already merged.
+    # A T<n> beside another key is the tranche label, and a tranche roll-up is no project's lane.
+    named = {_string(key).strip() for key in resolved.get("project_keys") or []} - {""}
+    if any(not _is_tranche_label(key) for key in named):
+        named = {key for key in named if not _is_tranche_label(key)}
+    head = parse_branch(_string(pr.get("head_ref") or pr.get("head"))) or {}
+    issue_keys = set() if head.get("kind") == "tranche" else named - set(keys)
+    if keys or issue_keys:
         issue_index = _issue_wp_index(issues)
         current_anchor_lane = is_transitional_anchor_lane(pr, issues)
         for other in pull_requests or []:
@@ -1631,6 +1663,9 @@ def multiplicity_gaps(
                 continue
             other_keys = pr_project_keys(other, record, issues, issue_index)
             shared = [key for key in keys if key in other_keys]
+            other_branch = parse_branch(_string(other.get("head_ref") or other.get("head"))) or {}
+            if not merged and other_branch.get("kind") == "project":
+                shared += [key for key in (other_branch["project_key"],) if key in issue_keys]
             if not shared:
                 continue
             if number is not None:

@@ -39,7 +39,7 @@ use crate::invoke::{
     ActionError, Authority, HandlerCtx, InvokeOutcome, InvokeRequest, UsageContext, invoke,
 };
 use crate::registry::registry;
-use crate::spec::{ActionKind, Effect, FieldError, ceiling_permits, validate_input};
+use crate::spec::{ActionKind, Effect, FieldError, ceiling_permits, validate_request};
 use conveyor_domain::organisation::{ReleaseAnatomy, parse_release_anatomy};
 
 /// The largest destination body the broker passes through. A bigger answer is refused rather
@@ -546,7 +546,7 @@ async fn invoke_call(
         }
     }
 
-    let errors = validate_input(&tool.input_schema, &call.input);
+    let errors = validate_request(ctx.tenant, &tool.input_schema, &call.input)?;
     if !errors.is_empty() {
         let error = invalid_tool_input(
             format!(
@@ -570,12 +570,17 @@ async fn invoke_call(
     let gated_by_destination = tool.toolkit_key == crate::ops::SERVICE
         && crate::ops::is_cluster_destination(&tool.handler_action);
     if effect == Effect::Destructive && !gated_by_destination {
-        let waived = store::approval_policy::waives(&mut tx, ctx.tenant, "tools.call")
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, tool = %call.tool, "broker: read the approval policy");
-                ActionError::internal()
-            })?;
+        // The waiver of `tools.call` covers the tools in general, not one whose act stays with a
+        // person whatever the tenant's policy says.
+        let stays_with_a_person = store::approval_policy::always_person(&tool.handler_action)
+            || store::approval_policy::always_person(&call.tool);
+        let waived = !stays_with_a_person
+            && store::approval_policy::waives(&mut tx, ctx.tenant, "tools.call")
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, tool = %call.tool, "broker: read the approval policy");
+                    ActionError::internal()
+                })?;
         if !waived {
             let approval_id = crate::control::approvals::require_approval_tx(
                 &mut tx,

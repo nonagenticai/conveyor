@@ -208,6 +208,7 @@ SOURCE_FILES: tuple[str, ...] = (
     "crates/actions/src/control/run_create.rs",
     "crates/actions/src/board/projects.rs",
     "crates/actions/src/coach.rs",
+    "crates/actions/src/coach/reads.rs",
     "crates/actions/src/ops/incidents.rs",
     "crates/actions/src/governance/requests.rs",
     "crates/actions/src/kata.rs",
