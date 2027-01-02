@@ -65,7 +65,7 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
     let review_id = arch::id_of(&review);
 
     let owner = f.owner;
-    let waiver_until = "2020-01-01T00:00:00Z".to_string();
+    let waiver_until = arch::in_days(90);
     let waiver = arch::created_as(
         &f.running,
         arch::OWNER,

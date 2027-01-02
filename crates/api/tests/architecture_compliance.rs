@@ -72,7 +72,7 @@ async fn one_level_and_a_dated_waiver() {
     );
 
     let owner = f.owner;
-    let reassessment_at = "2020-01-01T00:00:00Z".to_string();
+    let reassessment_at = arch::in_days(90);
     let waiver = arch::created_as(
         &f.running,
         arch::OWNER,

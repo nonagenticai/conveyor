@@ -294,7 +294,7 @@ async fn waiver_owner_and_dates() {
     .await;
     assert_eq!(text(&capa, "finding_id"), finding_id.to_string());
 
-    let reassessment_at = "2020-01-01T00:00:00Z".to_string();
+    let reassessment_at = arch::in_days(90);
     let high_risk = json!({
         "review_id": review_id,
         "owner_user_id": f.owner,
