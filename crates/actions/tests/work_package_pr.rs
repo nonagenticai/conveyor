@@ -37,6 +37,8 @@
 //! @verify=WPACT.9 `packages_that_share_their_first_8_characters_stay_apart`: only the full
 //! `wp:<uuid>`, in the body or as a label, says which package a PR delivers. A branch with the older
 //! first-8 name works for the package that its PR names in full, and for no other.
+//! @verify=DEPREAL.2 `a_real_dependency_blocks_and_names_the_result`: a package that uses a named
+//! result of a package that is not accepted cannot open its PR; the refusal names both.
 //! @verify=WPACT.10 `the_short_id_is_the_one_the_scripts_use`: the branch name shows the same 8
 //! characters in Rust as in `scripts/ci/work_package_lineage.py:short_id`.
 
@@ -1274,6 +1276,75 @@ async fn open_pr_refuses_an_unaccepted_needs_prerequisite() {
 
     // Met: the one `needs` prerequisite is accepted.
     set_wbs(&f, wp, "open", json!({})).await;
+    open_pr(&f, input).await;
+    assert_eq!(f.stub.open_pull_calls(), 1);
+}
+
+// ── DEPREAL.2 ─────────────────────────────────────────────────────────────────────────────
+
+/// Package B uses a named result of package A. While A is not accepted, B cannot open its pull
+/// request and the refusal names A and the result; once A is accepted, B opens.
+///
+/// @verify=DEPREAL.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_real_dependency_blocks_and_names_the_result() {
+    const RESULT: &str = "the signed import file";
+    let f = fixture().await;
+    let (programme_id, tranche_zero, _) = programme_with_active_tranche(&f).await;
+    let project_id = project(&f, "USES", Some(programme_id), Some(tranche_zero)).await;
+    link_repository(&f, project_id).await;
+    let a = insert_wbs(&f, project_id, "work_package", "Package A").await;
+    let b = insert_wbs(&f, project_id, "work_package", "Package B").await;
+    // The typed edge and the entry that names the result are one dependency, reported once.
+    let mut tx = store::begin_scoped(&f.pg.owner, f.seeded.tenant)
+        .await
+        .expect("scoped tx");
+    store::work_package_lineage::set_wbs_dependencies_tx(
+        &mut tx,
+        f.seeded.tenant,
+        b,
+        &[(a, "needs".to_owned())],
+    )
+    .await
+    .expect("set the dependency edge");
+    tx.commit().await.expect("commit the edge");
+    set_wbs(
+        &f,
+        b,
+        "open",
+        json!({"needs": [{"to": a, "result": RESULT}]}),
+    )
+    .await;
+    accept_scope_baseline(&f, project_id).await;
+    let input = open_input(b, &branch_for("USES", b, "package-b"), "project/USES", &[]);
+
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_open",
+            TOKEN,
+            input.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "A is not accepted: {refused}");
+    assert_eq!(
+        refused["type"],
+        json!("sequencing_prerequisite_not_accepted")
+    );
+    let detail = refused["detail"].as_str().expect("a detail");
+    assert!(detail.contains(&a.to_string()), "names A: {detail}");
+    assert!(detail.contains("Package A"), "names A: {detail}");
+    assert_eq!(
+        detail.matches(RESULT).count(),
+        1,
+        "names the result once: {detail}"
+    );
+    assert_eq!(f.stub.open_pull_calls(), 0, "the refusal opens no PR");
+
+    set_wbs(&f, a, "accepted", json!({})).await;
     open_pr(&f, input).await;
     assert_eq!(f.stub.open_pull_calls(), 1);
 }

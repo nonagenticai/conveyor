@@ -824,7 +824,8 @@ async fn sequencing_gaps(
     prerequisite_gaps(conn, tenant, wp, action).await
 }
 
-/// One gap per `needs` prerequisite of the work package that is absent or not `accepted`.
+/// One gap per `needs` prerequisite of the work package that is absent or not `accepted`. The gap
+/// names the prerequisite and, when the plan records it, the result that is waited for.
 async fn prerequisite_gaps(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -838,20 +839,41 @@ async fn prerequisite_gaps(
                 tracing::error!(%error, action, "read the work-package dependency edges");
                 ActionError::internal()
             })?;
-    // The listing carries both directions; only this node's own outgoing `needs` edges gate it.
-    let mut prerequisites: Vec<String> = Vec::new();
-    for target in edges
+    // The listing carries both directions; only this node's own outgoing `needs` edges gate it. The
+    // node's own list may repeat an edge to name the result that is used.
+    let declared = edges
         .into_iter()
         .filter(|edge| edge.from_node == wp.node.id && edge.kind == "needs")
-        .map(|edge| edge.to_node.to_string())
-        .chain(meta_needs(&wp.node.meta))
-    {
-        if target != wp.node.id.to_string() && !prerequisites.contains(&target) {
-            prerequisites.push(target);
+        .map(|edge| Need {
+            target: edge.to_node.to_string(),
+            result: None,
+        })
+        .chain(meta_needs(&wp.node.meta));
+    let mut prerequisites: Vec<Need> = Vec::new();
+    for need in declared {
+        if need.target == wp.node.id.to_string() {
+            continue;
+        }
+        match prerequisites
+            .iter()
+            .position(|known| known.target == need.target)
+        {
+            Some(index) if prerequisites[index].result.is_none() => {
+                prerequisites[index].result = need.result;
+            }
+            Some(_) => {}
+            None => prerequisites.push(need),
         }
     }
     let mut gaps = Vec::new();
-    for prerequisite in prerequisites {
+    for Need {
+        target: prerequisite,
+        result,
+    } in prerequisites
+    {
+        let used = result
+            .map(|result| format!("; its result {result:?} is used"))
+            .unwrap_or_default();
         let node = match Uuid::parse_str(&prerequisite) {
             Ok(id) => store::spine::get_wbs_tx(&mut *conn, tenant, id)
                 .await
@@ -865,14 +887,14 @@ async fn prerequisite_gaps(
             None => gaps.push((
                 "sequencing_prerequisite_missing",
                 format!(
-                    "`needs` prerequisite work package {prerequisite} for {} is absent from the WBS record",
+                    "`needs` prerequisite work package {prerequisite} for {} is absent from the WBS record{used}",
                     wp.node.id
                 ),
             )),
             Some(node) if node.status != "accepted" => gaps.push((
                 "sequencing_prerequisite_not_accepted",
                 format!(
-                    "`needs` prerequisite work package {prerequisite} ({}) for {} is {}, not accepted",
+                    "`needs` prerequisite work package {prerequisite} ({}) for {} is {}, not accepted{used}",
                     node.title, wp.node.id, node.status
                 ),
             )),
@@ -882,11 +904,19 @@ async fn prerequisite_gaps(
     Ok(gaps)
 }
 
-/// The `needs` targets a node's `meta` declares, as `wp_needs_edges` of the pure rule reads them:
+/// One prerequisite of a work package.
+struct Need {
+    /// The prerequisite node, as the plan names it.
+    target: String,
+    /// The result of the prerequisite that the package uses, when the plan names it.
+    result: Option<String>,
+}
+
+/// The `needs` prerequisites a node's `meta` declares, as `wp_needs_edges` of the pure rule reads them:
 /// a bare string counts only under `needs`; an object counts when its `kind` (or, without one, the
-/// list's own name) is `needs`.
-fn meta_needs(meta: &Value) -> Vec<String> {
-    let mut targets = Vec::new();
+/// list's own name) is `needs`. An object names the result that is used in `result`.
+fn meta_needs(meta: &Value) -> Vec<Need> {
+    let mut needs = Vec::new();
     for field in ["needs", "depends_on"] {
         let Some(items) = meta.get(field).and_then(Value::as_array) else {
             continue;
@@ -913,11 +943,19 @@ fn meta_needs(meta: &Value) -> Vec<String> {
                 _ => None,
             };
             if let Some(target) = target.map(str::trim).filter(|target| !target.is_empty()) {
-                targets.push(target.to_owned());
+                needs.push(Need {
+                    target: target.to_owned(),
+                    result: item
+                        .get("result")
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .filter(|result| !result.is_empty())
+                        .map(str::to_owned),
+                });
             }
         }
     }
-    targets
+    needs
 }
 
 /// The project's repository id and reference, and the GitHub transport under its credential.
