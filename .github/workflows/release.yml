@@ -282,11 +282,11 @@ jobs:
           set -euo pipefail
           tag="${RELEASE_REF#refs/tags/}"
           ref="ghcr.io/${GITHUB_REPOSITORY}"
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+          echo "$GH_TOKEN" | bash scripts/ci/docker_push_retry.sh login ghcr.io "$GH_ACTOR"
           sha="sha-${GITHUB_SHA::7}"
           for t in "$tag" "$sha"; do
             docker tag "$IMG" "$ref:$t"
-            docker push "$ref:$t"
+            bash scripts/ci/docker_push_retry.sh "$ref:$t"
           done
           echo "pushed $ref:$tag $ref:$sha"
 
