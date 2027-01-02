@@ -927,15 +927,15 @@ elif tag == "ADMC.4":
             error(f"implementation_migration_plan {eid} has unknown category {cat!r}")
     ms = phase_f.get("migration_state") or {}
     highest = str(ms.get("highest_committed_migration", ""))
-    if highest != "migrations/0338_run_started_by.sql":
-        error(f"highest committed migration is {highest!r}, expected migrations/0338_run_started_by.sql")
+    if highest != "migrations/0349_mcp_session.sql":
+        error(f"highest committed migration is {highest!r}, expected migrations/0349_mcp_session.sql")
     if not (ROOT / highest).is_file():
         error("highest committed migration file does not exist")
-    if ms.get("highest_version") != 338 or ms.get("next_free_id") != "0339":
-        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 338/0339")
+    if ms.get("highest_version") != 349 or ms.get("next_free_id") != "0350":
+        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 349/0350")
     migrate_text = read("crates/store/src/migrate.rs")
-    if not re.search(r'\(\s*338,\s*"run started by"', migrate_text):
-        error("crates/store/src/migrate.rs vector does not pin migration 338")
+    if not re.search(r'\(\s*349,\s*"mcp session"', migrate_text):
+        error("crates/store/src/migrate.rs vector does not pin migration 349")
     if not re.search(r'\(\s*285,\s*"phase d technology artifact types"', migrate_text):
         error("crates/store/src/migrate.rs vector does not pin migration 279")
     renumbered = ms.get("renumbered_landed") or {}
@@ -1284,17 +1284,17 @@ elif tag == "ADMC.5":
     for key, want in (("tables", 422), ("contexts", 13), ("columns", 5300), ("core_entities", 28),
                       ("glossary_terms", 2019), ("tenancy_allowlist", 13), ("force_rls_tables", 409),
                       ("fk_relationships", 1130), ("entities_with_fk", 384), ("external_stores", 7),
-                      ("committed_migration_files", 333), ("highest_version", 338), ("migrate_rs_pin", 338)):
+                      ("committed_migration_files", 335), ("highest_version", 349), ("migrate_rs_pin", 349)):
         if ms.get(key) != want:
             error(f"Phase C measured_state.{key} is {ms.get(key)!r}, expected {want!r}")
-    if ms.get("measured_head") != "68cb69f25a":
-        error(f"Phase C measured_head is {ms.get('measured_head')!r}, expected 68cb69f25a")
-    if ms.get("highest_committed_migration") != "migrations/0338_run_started_by.sql":
+    if ms.get("measured_head") != "ab804c052d":
+        error(f"Phase C measured_head is {ms.get('measured_head')!r}, expected ab804c052d")
+    if ms.get("highest_committed_migration") != "migrations/0349_mcp_session.sql":
         error(f"Phase C highest_committed_migration is {ms.get('highest_committed_migration')!r}")
-    want_contexts = {"delivery": 58, "spine": 46, "work": 88, "knowledge": 99, "architecture": 39, "inference": 29, "organisation": 21, "eval": 12, "operations": 10, "kata": 7, "benefits": 6, "benchmark": 4, "licensing": 3}
+    want_contexts = {"delivery": 58, "spine": 47, "work": 88, "knowledge": 99, "architecture": 39, "inference": 29, "organisation": 21, "eval": 12, "operations": 10, "kata": 7, "benefits": 6, "benchmark": 4, "licensing": 3}
     if ms.get("context_table_counts") != want_contexts:
         error(f"Phase C context_table_counts are {ms.get('context_table_counts')}")
-    if ms.get("lifecycle") != {"mutable": 262, "append_only": 149, "configuration": 11}:
+    if ms.get("lifecycle") != {"mutable": 263, "append_only": 149, "configuration": 11}:
         error(f"Phase C lifecycle counts are {ms.get('lifecycle')}")
     c_arts = {a.get("artifact_type_key"): a for a in pc.get("artefacts", []) if isinstance(a, dict)}
     if sorted(c_arts) != ["conceptual_data", "data_dissemination", "data_entity_catalog", "logical_data"]:
@@ -1329,9 +1329,9 @@ elif tag == "ADMC.5":
                           for c in ((e.get("value") or {}).get("contexts") or [])}:
         error("conceptual_data must not invent an organisation-context entry (ADM-C-GAP-06)")
     for path, needle in (
-        ("docs/plans/architecture/data-architecture-review.md", "422 tables in 13 bounded contexts"),
-        ("docs/plans/architecture/data-architecture-review.md", "334 migration files"),
-        ("docs/plans/architecture/data-architecture-review.md", "2019 glossary terms"),
+        ("docs/plans/architecture/data-architecture-review.md", "423 tables in 13 bounded contexts"),
+        ("docs/plans/architecture/data-architecture-review.md", "335 migration files"),
+        ("docs/plans/architecture/data-architecture-review.md", "2022 glossary terms"),
         ("docs/design/architecture/data-entities.json", "external_stores"),
         ("crates/store/src/migrate.rs", '"locale catalog"'),
     ):
@@ -1389,10 +1389,10 @@ elif tag == "ADMC.5":
         "`conceptual_data`",
         "`logical_data`",
         "`data_dissemination`",
-        "422 tables",
-        "5300 columns",
-        "0338_run_started_by.sql",
-        "68cb69f25a",
+        "423 tables",
+        "5304 columns",
+        "0349_mcp_session.sql",
+        "ab804c052d",
         "closed 2026-12-22",
         "open — live-pending",
     ):
@@ -1481,7 +1481,7 @@ elif tag == "ADMC.5":
     negative_fixture(drop_c_entry, "ADMC.5 Phase C dropped conceptual_data entry", "phase_c conceptual_data carries 9 entries, expected 10")
     negative_fixture(drop_term, "ADMC.5 Preliminary dropped terminology term", "phase_preliminary.terminology_register terms must be TERM-01..TERM-34")
     negative_fixture(false_approval_5, "ADMC.5 false adm_profile approval claimed", "phase_preliminary: forbidden live/approval key 'approved_by' is set")
-    negative_fixture(tampered_count, "ADMC.5 tampered measured tables count", "phase_c.measured_state.tables is 325, expected 422")
+    negative_fixture(tampered_count, "ADMC.5 tampered measured tables count", "phase_c.measured_state.tables is 325, expected 423")
     negative_fixture(wrong_kind, "ADMC.5 logical_data wrong artifact_kind", "phase_c.logical_data: artifact_kind is 'catalog', seeded standard says 'diagram' for logical_data")
     negative_fixture(invented_quote, "ADMC.5 terminology quote not in cited source", "phase_preliminary terminology TERM-01: quote is not stated")
     negative_fixture(wrong_profile_version, "ADMC.5 adm_profile version not matching receipt", "phase_preliminary.adm_profile.live_adopted.version is 4, expected 3")
@@ -1755,7 +1755,7 @@ elif tag == "ADMC.4":
     print(
         "ok: ADMC.4 Phase F carries a prepared implementation_migration_plan catalogue (26 "
         "entries: evolution phases 0-4, waves 1-4, measured migration files and the plateau "
-        "roadmap) with highest committed migration 0338_run_started_by.sql measured at HEAD 68cb69f25a; Phase G carries a "
+        "roadmap) with highest committed migration 0349_mcp_session.sql measured at HEAD ab804c052d; Phase G carries a "
         "prepared compliance_review catalogue (13 entries: six compliance levels, review/waiver/"
         "PDCA calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 live "
         "acts and contract chain); gaps are closed or live-pending with no approval or live "
@@ -1768,8 +1768,8 @@ elif tag == "ADMC.5":
         "architecture capability project plan from PROGRAMME.md (5 projects, 11 milestones, 28 "
         "work packages); Phase C carries prepared conceptual_data (10), logical_data (12) and "
         "data_dissemination (10) diagram views under the seeded c/hld types with the measured "
-        "committed-HEAD state (422 tables, 13 contexts, 5300 columns, 2019 glossary terms, 333 "
-        "committed migration files ending 0338, next free 0339); gaps are closed or live-pending "
+        "committed-HEAD state (423 tables, 13 contexts, 5304 columns, 2022 glossary terms, 335 "
+        "committed migration files ending 0349, next free 0350); gaps are closed or live-pending "
         "with no live row, profile "
         "row or approval claimed"
     )
