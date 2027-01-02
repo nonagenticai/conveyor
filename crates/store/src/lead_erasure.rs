@@ -1157,7 +1157,6 @@ pub async fn apply_tx(
     scope: &Scope,
     plan: &Plan,
 ) -> Result<(), sqlx::Error> {
-    eprintln!("DEBUG apply_tx: delete work_package_memory");
     sqlx::query("DELETE FROM work_package_memory WHERE tenant_id = $1 AND card_id = ANY($2)")
         .bind(tenant.as_uuid())
         .bind(&scope.cards)
@@ -1177,8 +1176,7 @@ pub async fn apply_tx(
         if ids.is_empty() {
             continue;
         }
-        for (index, statement) in place.apply.iter().enumerate() {
-            eprintln!("DEBUG apply_tx: place {} stmt {}", place.name, index);
+        for statement in place.apply {
             sqlx::query(*statement)
                 .bind(tenant.as_uuid())
                 .bind(&ids)

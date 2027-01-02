@@ -122,6 +122,14 @@ BEGIN
     INSERT INTO sales_contract (tenant_id, title, document_id, opportunity_id) VALUES (t, say, doc, sales);
 
     -- Process runs: one on the card, and one of somebody else that listed the person.
+    -- The project row exists so the run's foreign key is valid: an erasure updates the run in
+    -- its transaction, and PostgreSQL re-checks a foreign key on a row already touched there.
+    INSERT INTO portfolio (tenant_id, key, name, status)
+        VALUES (t, 'default', 'Default portfolio', 'active')
+        ON CONFLICT (tenant_id, key) DO NOTHING;
+    INSERT INTO project (id, tenant_id, key, name, portfolio_id)
+        VALUES (proj, t, 'fixture-' || proj::text, 'Fixture project',
+                (SELECT id FROM portfolio WHERE tenant_id = t AND key = 'default'));
     INSERT INTO run (id, tenant_id, card_id, project_id, status, inputs, error_message)
         VALUES (r, t, c, proj, 'failed', bag, say), (other, t, NULL, proj, 'failed',
                 jsonb_build_object('leads', jsonb_build_array(jsonb_build_object('address', mail, 'name', mark))), NULL);

@@ -73,11 +73,7 @@ pub(crate) fn store_error(error: sqlx::Error, action: &str) -> ActionError {
         );
     }
     tracing::error!(%error, action, "store failure");
-    ActionError::new(
-        500,
-        "internal_error",
-        format!("DEBUG store_error {action}: {error:?}"),
-    )
+    ActionError::internal()
 }
 
 /// A parent id that did not resolve in this tenant is a `404`, never an FK violation.
