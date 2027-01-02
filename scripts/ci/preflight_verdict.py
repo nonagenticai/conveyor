@@ -4,9 +4,9 @@
     python3 -I scripts/ci/preflight_verdict.py --sha <40-hex sha> [--repo owner/name]
 
 `preflight.yml` runs the format check and clippy (all targets, warnings denied) over the whole
-workspace on a GitHub-hosted runner. No Rust compile runs on local hardware (owner direction
-2026-11-20), so the local gate asks for that run's verdict instead of compiling. This command
-answers for ONE commit and fails closed:
+workspace on a GitHub-hosted runner when an operator dispatches it manually (no branch push
+triggers it since 2027-01-02). This standalone helper still answers for ONE commit and fails
+closed:
 
 * exit 0: the newest run for exactly this SHA, started by a push or a dispatch, concluded
   `success`, and its clippy step ran and passed;
@@ -74,7 +74,7 @@ def verdict(sha: str, runs: object, jobs_of) -> tuple[bool, str]:
         others = sorted({str(run.get("headSha"))[:12] for run in runs})
         if others:
             return False, f"no {WORKFLOW} run for this commit (runs exist only for {', '.join(others)})"
-        return False, f"no {WORKFLOW} run for this commit; push the branch or dispatch the workflow"
+        return False, f"no {WORKFLOW} run for this commit; dispatch the workflow manually"
     # The newest run decides. An older green run does not outvote a newer one that is still
     # running, was cancelled or failed: someone asked again, and that answer is not in yet.
     run = max(exact,key=lambda item: int(item.get("databaseId") or 0))

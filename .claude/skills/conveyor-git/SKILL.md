@@ -70,15 +70,12 @@ A push is a claim or a delivery, never a save button.
 
 Rules that hold across all three:
 
-- Branch pushes run **no PR CI**: `ci-public.yml` triggers only on `pull_request`, `merge_group`
-  and `push: main`, so there is no PR suite to see on a branch push — never push "to see CI".
-  A push to `issue/**`, `lane/**` or `slice/**` **does** start `preflight.yml` automatically:
-  it is the free GitHub-hosted compile/lint loop (no required status; fmt + clippy only, no
-  test step, on every diff; the merge queue never waits on it), so the
-  compile verdict arrives from the push you make anyway. `wp/**` is the target trigger for
-  work-package branches and lands with the gate-wiring
-  lane (#3832); until then push the transitional `issue/<anchor>-<slug>` branch or dispatch
-  `preflight.yml` with `--ref`.
+- Branch pushes start **no CI at all**: `ci-public.yml` triggers only on `pull_request`,
+  `merge_group` and `push: main`, and `preflight.yml` is manual `workflow_dispatch` only (no
+  branch push trigger; owner direction 2027-01-02). Never push "to see CI". If you explicitly
+  need the hosted compile/lint answer, dispatch it with
+  `gh workflow run preflight.yml --ref <branch>`; ordinary PRs run static-only `pr-static.yml`,
+  and full compile/lint/tests run at project/tranche integration, `merge_group` and `main`.
 - **never force-push**: a rejected push is a fetch, not a rewrite. Never push a scratch branch.
 - After each push, verify the remote SHA and update the issue's Claim HEAD field.
 

@@ -5,8 +5,8 @@
 #
 # Who can write it: any token with `statuses: write` on the repository. What it proves: nothing.
 # It repeats what the local stamp says, so no gate, hook or workflow accepts it as evidence. The
-# proof of the compile is the preflight run it links to; the proof of the Rust tests is the pull
-# request's required `checks` context.
+# compile/lint verdict belongs to ci-public at integration/merge_group/main (preflight.yml is
+# manual dispatch only); if a manual preflight run exists at this commit, its URL is linked.
 #
 # Best effort: it always exits 0, because the stamp is already written and stays the record.
 set -uo pipefail
@@ -19,7 +19,7 @@ head="$(git rev-parse HEAD)"
 stamped="$(cut -d' ' -f1 "$gitdir/conveyor-gate-ok" 2>/dev/null || true)"
 [ "$stamped" = "$head" ] || warn "no gate stamp for $head"
 
-# Link the preflight run only when it passed for this commit; a diff with no Rust needs none.
+# Link a manual preflight run only when one passed for this commit; none is normal now.
 fields=(-f state=success -f context=conveyor/gate-affected-local
   -f "description=Self-reported: static checks passed. Rust tests NOT run locally; the PR's checks context proves them")
 if verdict="$(python3 -I "$here/preflight_verdict.py" --sha "$head" --repo "$repo" 2>/dev/null)"; then

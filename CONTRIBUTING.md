@@ -80,16 +80,16 @@ acceptance criteria and definition of done — and links the report rather than 
 
 ## The local gate
 
-**Do not compile Rust locally.** The compile/lint verdict is the repository's `preflight.yml`:
-it runs automatically when you push a branch named `issue/**`, `lane/**`, `slice/**` or `wp/**`, or
-you dispatch it with `gh workflow run preflight.yml --ref <branch>`. Read its conclusion once with a
-bounded check (≤10 min). It is a free GitHub-hosted compile/lint loop: no required status, no
-test suite.
+**Do not compile Rust locally.** Branch pushes run no CI. `preflight.yml` is manual
+`workflow_dispatch` only: dispatch it with `gh workflow run preflight.yml --ref <branch>` when you
+want the GitHub-hosted compile/lint answer, and read its conclusion once with a bounded check
+(≤10 min). It has no required status and no test suite. Full compile/lint/tests belong to
+`ci-public.yml` at project/tranche integration, `merge_group` and `push: main`.
 
 The diff-scoped pre-PR gate is `bash scripts/ci/gate-affected.sh` — it refuses a branch whose
 merge with `origin/main` conflicts, runs the design pack's core invariants and the static checks, and
-compiles nothing: a diff with Rust in it needs a green `preflight.yml` run at the exact commit, so
-push first. It names the affected packages it did not test; the PR's `checks` context tests them.
+compiles nothing. It requires no hosted preflight verdict; it names the affected packages it did
+not test, which ci-public proves at integration.
 The full local gate is `scripts/ci/gate.sh`. That one compiles, and needs PostgreSQL 19 and Redis;
 it starts ephemeral services on random local ports and removes them on exit.
 
@@ -99,12 +99,16 @@ The checked-in git hooks are optional for a contribution; install them once per 
 with machine load), `.githooks/commit-msg` requires the `Signed-off-by:` trailer, and
 `.githooks/pre-push` chains any shared pre-push hook.
 
-CI (`.github/workflows/ci-public.yml`, running on `pull_request`, `merge_group` and `push: main`)
+Ordinary PRs run the static-only `.github/workflows/pr-static.yml`; full compile/test belongs to
+project/tranche integration PRs, `merge_group` and `push: main`. CI
+(`.github/workflows/ci-public.yml`, running on `pull_request`, `merge_group` and `push: main`)
 is tiered: `classify` computes the path gates; `checks-fast` runs the cheap static checks on PR
-and queue; four package-partitioned `checks-shard` legs run the Rust suite on PR and queue;
+and queue; four package-partitioned `checks-shard` legs run the Rust suite on integration PR
+and queue;
 `checks-merge` is the queue-only aggregate; `checks` is the required aggregate; `policy` carries
 lint, `dco`, the static gates and the design pack's core invariants; `web`/`walk` and `lean-model` are path-gated; `image` and `service-image` skip on `merge_group` by
-design. The compile/lint loop `preflight.yml` is separate and is not a required status.
+design. The manual-dispatch compile/lint loop `preflight.yml` is separate and is not a required
+status.
 
 A docs-only change does not need the Rust suite. CI still runs `secret-scan`, `no-private-refs`
 and `policy` (which carries `dco` and `lint`), and

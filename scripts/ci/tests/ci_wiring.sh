@@ -95,8 +95,8 @@ grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_reba
 # design-pack DATA list is a design input.
 bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
 # conveyor#3832: the work-package PR CI budget contract (one ci-public pull_request run per
-# work-package PR plus one merge_group validation and at most one fix run, the wp/** preflight
-# trigger, the same-head body-edit dedupe and required-check parity).
+# work-package PR plus one merge_group validation and at most one fix run, the manual-only
+# preflight trigger, the same-head body-edit dedupe and required-check parity).
 bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
 # conveyor#4317: the T0 project-completion harness (scenario-runs receipt at the snapshot pin,
 # the four T0 work packages mapped to the 12 scenarios, the lineage drift detector and PB.1-PB.14).
@@ -783,18 +783,18 @@ PYMUT
 done
 echo "ok: ci-flow.queue-batch.6 walk classifies the whole HEADGREEN stack too"
 
-# ---- #2510 follow-up: the cheap invariants refuse before the compile and the two suites -------
+# ---- #2510 follow-up: the cheap invariants refuse before the later gate checks ---------------
 # A 0.045 s static check refused `checks-merge` at minute 73 (run 49120702549) because the block
-# ran last. The order is the gate: a static failure must refuse before the compile, and the early
-# `exit 1` itself — not merely its comment — must sit between the statics and the compile.
+# ran last. The order is the gate: a static failure must refuse before the later checks, and the
+# early `exit 1` itself — not merely its comment — must sit between the statics and those checks.
 gatesh=scripts/ci/gate-affected.sh
 fastfail_gaps() { # <gate-affected.sh> -> the missing parts, one per line
   local g="$1" bl cl gl ge out=""
   bl="$(grep -n 'perf-budgets.py --check --evidence' "$g" | head -1 | cut -d: -f1)"
-  cl="$(grep -n 'check 1: clippy' "$g" | head -1 | cut -d: -f1)"
+  cl="$(grep -n 'check 1: hosted compile/lint' "$g" | head -1 | cut -d: -f1)"
   gl="$(grep -n 'nothing below can change a static verdict' "$g" | head -1 | cut -d: -f1)"
   if [ -z "$bl" ] || [ -z "$cl" ] || [ "$bl" -ge "$cl" ]; then
-    out+="statics do not precede the compile (budgets $bl vs clippy $cl)"$'\n'
+    out+="statics do not precede check 1 (budgets $bl vs check 1 $cl)"$'\n'
   fi
   if [ -z "$gl" ]; then
     out+="no early refusal after the statics"$'\n'
@@ -802,7 +802,7 @@ fastfail_gaps() { # <gate-affected.sh> -> the missing parts, one per line
     # the first `exit 1` after the guard comment is the early refusal
     ge="$(awk -v s="$gl" 'NR>s && /^[[:space:]]*exit 1$/ {print NR; exit}' "$g")"
     if [ -z "$ge" ] || [ "$ge" -ge "$cl" ]; then
-      out+="the early exit is not between the statics and the compile (guard $gl, exit $ge, clippy $cl)"$'\n'
+      out+="the early exit is not between the statics and check 1 (guard $gl, exit $ge, check 1 $cl)"$'\n'
     fi
   fi
   printf '%s' "$out"
