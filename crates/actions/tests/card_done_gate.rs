@@ -1122,6 +1122,69 @@ async fn a_rule_scoped_background_is_refused_by_the_spec_writer() {
     );
 }
 
+/// @verify=svc-10.3 — a spec missing its story, its tagged scenarios or its definition of ready is
+/// refused with that part's own code, and nothing is stored.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_spec_missing_the_delivery_item_shape_is_refused_by_type() {
+    let (pg, seeded) = fixture().await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card(&pg, &seeded, &board, &active).await;
+    let whole = json!({
+        "card_id": card,
+        "story_persona": "a delivery team",
+        "story_action": "the work package to carry its acceptance",
+        "story_benefit": "done is judged per scenario, not by a checkbox",
+        "feature": FEATURE,
+        "dor": ready_dor(),
+    });
+    let untagged = FEATURE.replace("  @verify=V2\n", "");
+    assert_ne!(untagged, FEATURE, "the second scenario lost its tag");
+    let mut short_dor = ready_dor();
+    short_dor
+        .as_object_mut()
+        .expect("the definition of ready")
+        .remove("testable");
+
+    for (part, value, code) in [
+        ("story_persona", json!(" "), "work_package_story_incomplete"),
+        ("story_action", json!(""), "work_package_story_incomplete"),
+        ("story_benefit", json!(""), "work_package_story_incomplete"),
+        (
+            "feature",
+            json!("Feature: no scenario\n"),
+            "work_package_scenarios_missing",
+        ),
+        ("feature", json!(untagged), "work_package_scenarios_missing"),
+        ("dor", short_dor, "work_package_dor_unmet"),
+    ] {
+        let mut spec = whole.clone();
+        spec[part] = value;
+        let refused = call(
+            &pg,
+            &seeded,
+            request(seeded.user_id, "cards.spec_put", spec),
+        )
+        .await
+        .expect_err("a spec with a missing part is refused");
+        assert_eq!(refused.status, 422, "{part}: {}", refused.detail);
+        assert_eq!(refused.code, code, "{part}: {}", refused.detail);
+        let absent = get_spec(&pg, &seeded, &card)
+            .await
+            .expect_err("the refused spec is not stored");
+        assert_eq!(absent.status, 404, "{part}: {}", absent.detail);
+    }
+
+    // The same spec with nothing missing is stored, so each refusal came from its missing part.
+    let stored = call(
+        &pg,
+        &seeded,
+        request(seeded.user_id, "cards.spec_put", whole),
+    )
+    .await
+    .expect("the whole spec is stored");
+    assert_eq!(stored.status, 200, "{}", stored.body);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_waiver_does_not_excuse_a_missing_spec() {
     let (pg, seeded) = fixture().await;
@@ -2127,6 +2190,43 @@ async fn done_without_evidence_is_refused_with_409_and_the_card_is_not_done() {
         stored.0,
         Uuid::parse_str(&done).expect("done uuid"),
         "the card is not marked done"
+    );
+}
+
+/// @verify=svc-10.4 — a work package with no `card_done` evidence does not enter done: not without
+/// the gate, and not with an approved gate that carries no evidence.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_work_package_without_evidence_is_refused_and_not_done() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, done) = board_and_lanes(&pg, &seeded).await;
+    let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("a ready spec is stored");
+    let in_active = (Uuid::parse_str(&active).expect("the active lane"), version);
+
+    let refused = move_to_done(&pg, &seeded, &card, version, &done)
+        .await
+        .expect_err("no card_done gate");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "card_done_criteria_unmet");
+    assert_eq!(
+        card_row_state(&pg, seeded.tenant_id, &card).await,
+        in_active,
+        "the card stays in its active lane"
+    );
+
+    approve_gate(&pg, &seeded, &card, json!({ "evidence": [] })).await;
+    let refused = move_to_done(&pg, &seeded, &card, version, &done)
+        .await
+        .expect_err("an approved gate without evidence proves nothing");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+    assert_eq!(
+        card_row_state(&pg, seeded.tenant_id, &card).await,
+        in_active,
+        "the card stays in its active lane"
     );
 }
 

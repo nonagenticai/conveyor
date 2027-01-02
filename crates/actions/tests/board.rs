@@ -262,6 +262,7 @@ async fn flow_wip_excludes_coach_cards() {
     );
 }
 
+/// @verify=svc-10.1 — the twelve board actions over HTTP, with the card they create.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_twelve_board_actions_work_over_http() {
     let (pg, running, seeded) = fixture().await;

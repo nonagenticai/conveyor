@@ -292,6 +292,8 @@ async fn a_run_without_a_binding_records_no_agent() {
     assert_eq!(recorded, None, "no binding means no recorded agent");
 }
 
+/// @verify=T0MODEL.4 — a run on a withdrawn agreement is refused 409 `job_binding_stale` and no run
+/// is stored.
 #[tokio::test]
 async fn run_on_a_retired_binding_is_refused_409_before_the_insert() {
     let db = common::TestDb::fresh().await;

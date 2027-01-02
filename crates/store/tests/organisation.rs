@@ -288,6 +288,7 @@ async fn job_departments_are_ordered_and_placement_is_validated() {
     tx.commit().await.expect("commit");
 }
 
+/// @verify=T0MODEL.3 — publishing unchanged content again returns the one version, same code.
 #[tokio::test]
 async fn release_hash_is_deterministic_and_publish_is_idempotent() {
     let db = support::TestDb::fresh().await;
@@ -603,6 +604,8 @@ impl Executor for ThirdExecutor {
     }
 }
 
+/// @verify=T0MODEL.6 — a kind the product does not know runs once it is registered, and is refused
+/// without the registration.
 #[tokio::test]
 async fn third_executor_kind_registers_without_editing_the_run_path() {
     let db = support::TestDb::fresh().await;
@@ -638,7 +641,15 @@ async fn third_executor_kind_registers_without_editing_the_run_path() {
     let run = insert_run_tx(&mut tx, org.tenant, &run_in)
         .await
         .expect("a run resolves the third kind without a run-path edit");
-    assert!(run.id != Uuid::nil());
+    let stored: (Option<Uuid>, Option<String>) = sqlx::query_as(
+        "SELECT job_binding_id, executor_kind FROM run WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(org.tenant.as_uuid())
+    .bind(run.id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the run is stored");
+    assert_eq!(stored, (Some(binding.id), Some("third".to_owned())));
 
     // The builtin registry refuses the same kind at binding creation: the registry, not the
     // run path, is the authority.

@@ -11,6 +11,7 @@
 
 use crate::support;
 
+use conveyor_domain::organisation::release_hash;
 use conveyor_store::begin_scoped;
 use conveyor_store::organisation::{NewIndustry, industry_create_tx};
 use serde_json::{Value, json};
@@ -21,9 +22,9 @@ const REVIEWER: &str = "dev:reviewer";
 const OTHER: &str = "dev:bob";
 
 struct Fixture {
-    _pg: support::Pg,
+    pg: support::Pg,
     running: support::Running,
-    _seeded: support::Seeded,
+    seeded: support::Seeded,
     industry: Uuid,
     department: Uuid,
 }
@@ -70,9 +71,9 @@ async fn fixture() -> Fixture {
         (industry.id, department.id)
     };
     Fixture {
-        _pg: pg,
+        pg,
         running,
-        _seeded: seeded,
+        seeded,
         industry,
         department,
     }
@@ -238,6 +239,59 @@ async fn jobs_create_creates_the_catalogue_position() {
         .invoke("jobs.create", TOKEN, json!({}), None, None, None)
         .await;
     assert_eq!(status, 422, "{empty}");
+}
+
+/// @verify=T0MODEL.1 — a job exists once: the first create stores a draft in its department, the
+/// second is refused and leaves that one job as it was.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_job_is_created_once_as_a_draft() {
+    let fixture = fixture().await;
+    let (job_id, _version) = create_job(&fixture, "backend_engineer").await;
+
+    // The same job again, under another title, so an overwrite would show as well as a second row.
+    let (status, refused) = fixture
+        .running
+        .invoke(
+            "jobs.create",
+            TOKEN,
+            json!({
+                "job_key": "backend_engineer",
+                "industry_id": fixture.industry,
+                "family": "engineering",
+                "title": "The second create",
+                "departments": [{
+                    "department_id": fixture.department,
+                    "ordinal": 1,
+                    "is_primary": true
+                }],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+
+    let stored: Vec<(Uuid, String, String, Uuid)> = sqlx::query_as(
+        "SELECT j.id, j.title, j.status, d.department_id
+           FROM job_catalogue j
+           JOIN job_department d ON d.tenant_id = j.tenant_id AND d.job_id = j.id
+          WHERE j.tenant_id = $1 AND j.job_key = 'backend_engineer'",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .fetch_all(&fixture.pg.super_pool)
+    .await
+    .expect("read the stored jobs");
+    assert_eq!(
+        stored,
+        vec![(
+            Uuid::parse_str(&job_id).expect("the job id"),
+            "backend_engineer position".to_owned(),
+            "draft".to_owned(),
+            fixture.department,
+        )],
+        "one draft job in its department, untouched by the refused create"
+    );
 }
 
 /// @verify=named-verbs.2
@@ -425,6 +479,94 @@ async fn jobs_release_publishes_an_immutable_release() {
         "{published}"
     );
     assert!(out["release_snapshot"].is_object(), "{published}");
+}
+
+/// Publish the job through `jobs.release`.
+async fn release(fixture: &Fixture, job_id: &str) -> (u16, Value) {
+    fixture
+        .running
+        .invoke(
+            "jobs.release",
+            TOKEN,
+            json!({"job_id": job_id}),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+/// The job's published versions, newest first, as `job_releases.list` returns them.
+async fn releases(fixture: &Fixture, job_id: &str) -> Vec<Value> {
+    let (status, listed) = fixture
+        .running
+        .invoke(
+            "job_releases.list",
+            TOKEN,
+            json!({"job_id": job_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{listed}");
+    output(&listed).as_array().expect("releases").clone()
+}
+
+/// @verify=T0MODEL.2 — a draft is not published; an active job is, as a version whose code is the
+/// hash of its content and which a later change of the job does not touch.
+#[tokio::test(flavor = "multi_thread")]
+async fn only_an_active_job_is_published_as_a_fixed_version() {
+    let fixture = fixture().await;
+    let (job_id, version) = create_job(&fixture, "released_job").await;
+
+    let (status, refused) = release(&fixture, &job_id).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "job_not_live", "{refused}");
+    assert!(
+        releases(&fixture, &job_id).await.is_empty(),
+        "the refused publish stored no version"
+    );
+
+    let version = activate(&fixture, &job_id, version).await;
+    let (status, published) = release(&fixture, &job_id).await;
+    assert_eq!(status, 200, "{published}");
+    let first = output(&published).clone();
+    assert_eq!(first["status"], "published", "{published}");
+    assert_eq!(
+        first["release_snapshot"]["title"], "released_job position",
+        "{published}"
+    );
+    assert_eq!(
+        first["release_hash"],
+        release_hash(&first["release_snapshot"]),
+        "the code is the hash of the published content: {published}"
+    );
+
+    // The job moves on; the published version does not.
+    let (status, renamed) = fixture
+        .running
+        .invoke(
+            "jobs.update",
+            TOKEN,
+            json!({"id": job_id, "version": version, "title": "Renamed position"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{renamed}");
+    assert_eq!(releases(&fixture, &job_id).await, vec![first.clone()]);
+
+    // Publishing the changed job adds a version with another code beside the first.
+    let (status, republished) = release(&fixture, &job_id).await;
+    assert_eq!(status, 200, "{republished}");
+    let second = output(&republished).clone();
+    assert_ne!(second["release_hash"], first["release_hash"]);
+    let all = releases(&fixture, &job_id).await;
+    assert_eq!(all.len(), 2, "{all:?}");
+    assert!(all.contains(&first), "the first version changed: {all:?}");
+    assert!(all.contains(&second), "{all:?}");
 }
 
 /// Create one programme through `programmes.create`; return its id.

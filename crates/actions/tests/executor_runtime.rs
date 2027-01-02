@@ -322,6 +322,8 @@ async fn an_unbound_run_keeps_the_start_hook() {
     assert_eq!(count(&pg, "run_step", seeded.tenant, run).await, 0);
 }
 
+/// @verify=T0MODEL.5 — a run that waited while its agreement was withdrawn fails with
+/// `job_binding_stale` when it is picked up, before any model or tool call.
 #[tokio::test]
 async fn a_retired_binding_refuses_before_any_model_call() {
     let (pg, seeded, running) = fixture().await;
@@ -375,6 +377,8 @@ async fn a_retired_binding_refuses_before_any_model_call() {
         .await
         .expect("retire");
     tx.commit().await.expect("commit");
+    let (status, _) = run_row(&pg, seeded.tenant, run).await;
+    assert_eq!(status, "queued", "the run still waits after the withdrawal");
 
     execute(&pg, &seeded, run).await;
 

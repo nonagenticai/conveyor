@@ -98,6 +98,7 @@ async fn create_card(running: &support::Running, board: &str, lane: &str) -> Str
     text(output(&created), "id")
 }
 
+/// @verify=svc-11.1 — a run records its executor and binding pin at creation.
 #[tokio::test]
 async fn the_run_carries_its_executor_and_binding_pin() {
     let pg = support::Pg::fresh().await;

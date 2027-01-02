@@ -75,6 +75,7 @@ async fn seed_earned_waiver(pg: &support::Pg, tenant: conveyor_domain::TenantId,
 }
 
 /// P1.1 — request → decide → invoke, with no parent anywhere in the chain.
+/// @verify=svc-12.1 — the approval runs the call it names and refuses every other call.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_standalone_gate_authorises_the_call_it_names() {
     let pg = support::Pg::fresh().await;
@@ -185,6 +186,32 @@ async fn a_standalone_gate_authorises_the_call_it_names() {
         "two distinct human decisions meet the quorum"
     );
 
+    // 3c. The approval is for that one call: the same action with another input, and another
+    // action on the same deployment, are both refused with it.
+    let mut other_input = scale_input();
+    other_input["replicas"] = json!(4);
+    let restart = json!({"namespace": "conveyor", "deployment": "conveyor", "dry_run": true});
+    for (action, input, code) in [
+        ("ops.k8s_scale", other_input, "approval_wrong_target"),
+        ("ops.k8s_restart", restart, "approval_wrong_action"),
+    ] {
+        let refused = invoke(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            request_as(
+                seeded.user_id,
+                action,
+                input,
+                Some(Uuid::parse_str(&approval_id).expect("uuid")),
+            ),
+        )
+        .await
+        .expect_err("the approval names another call");
+        assert_eq!(refused.status, 403, "{action}: {}", refused.detail);
+        assert_eq!(refused.code, code, "{action}: {}", refused.detail);
+    }
+
     // 4. The same call, now naming the gate, passes — and does what it says.
     let outcome = invoke(
         &pg.runtime,
@@ -203,6 +230,7 @@ async fn a_standalone_gate_authorises_the_call_it_names() {
 }
 
 /// P2.1 — the dev seed's second human: the principal who did NOT request the gate decides it.
+/// @verify=svc-12.2 — the requester is refused; a second principal decides.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_second_principal_decides_a_gate_the_first_requested() {
     let pg = support::Pg::fresh().await;
