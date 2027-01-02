@@ -411,7 +411,9 @@ fn parse_json_body<T: DeserializeOwned>(body: &Bytes) -> Result<T, ApiError> {
     if body.iter().all(|byte| byte.is_ascii_whitespace()) {
         return serde_json::from_str("{}").map_err(|_| ApiError::bad_request("invalid JSON body"));
     }
-    serde_json::from_slice(body).map_err(|_| ApiError::bad_request("invalid JSON body"))
+    let Json(value) =
+        Json::<T>::from_bytes(body).map_err(|_| ApiError::bad_request("invalid JSON body"))?;
+    Ok(value)
 }
 
 async fn verify_door(

@@ -388,11 +388,14 @@ pub async fn promote_source(
     input.insert("intake_id".to_owned(), json!(id));
     if !body.is_empty() {
         claim.admit(&body)?;
-        let parsed: Value = serde_json::from_slice(&body).map_err(|error| {
+        let Json(parsed) = Json::<Value>::from_bytes(&body).map_err(|error| {
             ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "action-invalid-input",
-                format!("store_id: the request body is not a JSON object ({error})"),
+                format!(
+                    "store_id: the request body is not a JSON object ({})",
+                    error.body_text()
+                ),
             )
         })?;
         let Some(object) = parsed.as_object() else {
