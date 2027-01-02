@@ -30,6 +30,7 @@ use uuid::Uuid;
 
 use crate::board::CARD_DONE_GATE;
 use crate::board::events::{self, RawEvent};
+use crate::capability::capabilities::{APPROVED_VERSION, CAPABILITY_PUBLISH_GATE};
 use crate::invoke::{ActionError, Authority, HandlerCtx, InvokeRequest};
 use crate::views::{EmptyIn, Page};
 
@@ -767,6 +768,23 @@ async fn approvals_request(
         if let Some(value) = value {
             meta.insert(key.to_owned(), Value::String(value));
         }
+    }
+    // The approval of a capability's publication names the version it covers. It is read here, not
+    // taken from the caller; `capabilities.publish` compares it with the version it publishes.
+    if gate == CAPABILITY_PUBLISH_GATE
+        && let Some(capability_id) = meta
+            .get("target")
+            .and_then(Value::as_str)
+            .and_then(|target| Uuid::parse_str(target).ok())
+        && let Some(capability) =
+            store::capability::get_capability_tx(&mut *tx, ctx.tenant, capability_id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "approvals.request: read the capability's version");
+                    ActionError::internal()
+                })?
+    {
+        meta.insert(APPROVED_VERSION.to_owned(), Value::from(capability.version));
     }
     if let Some(allowed) = input.allowed_decisions {
         // #2181 P3: the panel may only be offered decisions the server accepts. The vocabulary
@@ -2539,12 +2557,27 @@ async fn emit_terminal(
 /// run first. The gate's own decision is still valid and must not be rolled back because the
 /// run moved — the two are separate aggregates and the gate's record is the approver's, not
 /// the run's.
+///
+/// A gate may also name a run that still waits in the queue. Approving it starts that run, so the
+/// capabilities the run names are active here too; while one is not, the decision is recorded and
+/// the run stays queued.
 async fn settle_run(
     conn: &mut PgConnection,
     tenant: conveyor_domain::TenantId,
     run_id: Uuid,
     to: RunStatus,
 ) -> Result<bool, ActionError> {
+    if to == RunStatus::Running {
+        match store::run::ensure_queued_run_may_start_tx(&mut *conn, tenant, run_id).await {
+            // `false` is the usual case: the run waits for this gate and continues.
+            Ok(_) => {}
+            Err(store::RunStoreError::CapabilityNotActive { .. }) => return Ok(false),
+            Err(error) => {
+                tracing::error!(%error, "check the queued run behind a decided gate");
+                return Err(ActionError::internal());
+            }
+        }
+    }
     match store::run::transition_run_tx(conn, tenant, run_id, to).await {
         Ok(_) => Ok(true),
         Err(
@@ -2723,9 +2756,9 @@ pub(crate) async fn decisions_by_approval(
 /// A gate over one released version, not over a run: the target is the row id the approval must
 /// name, the gate name is the publishing action's own name, and the approval must carry **at
 /// least one `human` decision** — an agent, rule or triage decision is recorded evidence, never a
-/// person's act. A tenant's `approval_policy` row may waive the gate; a missing row is `required`
-/// (the #282 default). The requester-cannot-decide rule is enforced by the store's one decision
-/// writer, so this function never re-checks it.
+/// person's act. The gate is `required` (the #282 default); `approval_policies.set` accepts no
+/// policy for these publication gates. The requester-cannot-decide rule is enforced by the store's
+/// one decision writer, so this function never re-checks it.
 pub async fn require_human_gate_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,

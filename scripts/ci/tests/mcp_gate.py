@@ -46,7 +46,7 @@ def gh_untouched():
 
 
 def scenario_1():
-    base = {"draft": False, "body": "Closes #12", "head": {"ref": "issue/12-x", "sha": SHA}}
+    base = {"draft": False, "body": "Closes #12", "head": {"ref": "issue/12-x", "sha": SHA}, "base": {"ref": "main"}}
     commits = [{"sha": SHA, "commit": {"message": "#12 add: x"}}]
 
     def admit(pr=None, rows=commits):
@@ -120,7 +120,7 @@ esac
            "REPO": REPO, "PR_NUMBER": "50"}
 
     def step(text, draft):
-        dump("step-pr.json", {"draft": draft, "body": "Closes #12", "head": {"ref": "issue/12-x", "sha": SHA}})
+        dump("step-pr.json", {"draft": draft, "body": "Closes #12", "head": {"ref": "issue/12-x", "sha": SHA}, "base": {"ref": "main"}})
         return run("bash", "-c", text, env=env)
 
     code, out = step(script, False)
@@ -300,6 +300,43 @@ def scenario_2():
     check("a bundle for another repository is refused", code == 2 and "not nonagenticai/conveyor" in out, out)
     code, out = contract(bundle(), "--head-sha", SHA)
     check("a fact passed beside the bundle is refused", code == 2 and "--head-sha" in out, out)
+
+    # Another open PR closes #7 and #8; #8 is the work package of this PR's issue. A PR from
+    # 31 December 00:00 CET on is compared with every issue the other PR closes, an older one with
+    # the first only. That is the rule of the facts route.
+    wp = "wp:00000000-0000-4000-8000-000000000001"
+
+    def beside(created, issues=(7, 8)):
+        rows = {7: issue(7), 8: issue(8, labels=("unit", wp))}
+        data = bundle(issue=issue(labels=("unit", wp)), issues={str(n): rows[n] for n in issues})
+        other = {**copy.deepcopy(data["pull_request"]), "number": 60, "body": "Closes #7\nCloses #8",
+                 "head": {"ref": "issue/7-y", "sha": "b" * 40}}
+        data["pull_request"]["created_at"] = created
+        data["open_pull_requests"] = [data["pull_request"], other]
+        return data
+
+    before, start = "2026-12-30T22:59:59Z", "2026-12-30T23:00:00Z"
+    code, out = contract(beside(before))
+    check("before 31 December 00:00 CET only the first issue of another PR counts",
+          "duplicate_work_package_pr" not in out and "bundle refused" not in out, out)
+    code, out = contract(beside(start))
+    check("from 31 December 00:00 CET every issue of another PR counts",
+          code == 1 and "duplicate_work_package_pr" in out, out)
+    code, out = contract(beside(before, (7,)))
+    check("before the start the second issue is not asked for", "bundle refused" not in out, out)
+    code, out = contract(beside(start, (7,)))
+    check("from the start an absent second issue is refused by name",
+          code == 2 and "issues.8.labels" in out, out)
+    code, out = contract(without(bundle(), "pull_request", "created_at"))
+    check("a PR object without its creation time is refused", code == 2 and "created_at" in out, out)
+    unzoned = bundle()
+    unzoned["pull_request"]["created_at"] = "2026-12-31T00:00:00"
+    code, out = contract(unzoned)
+    check("a creation time without a time zone is refused",
+          code == 2 and "pull_request.created_at" in out and "no time zone" in out, out)
+    code, out = run(PY, "-c", "import sys; sys.path.insert(0, 'scripts/ci'); import pr_contract; "
+                    "pr_contract._enrich_pr_wp_labels('o/r', [], lambda number: [])")
+    check("the label function cannot land in another parameter", code == 1 and "TypeError" in out, out)
     check("no bundle case called gh", gh_untouched(), "gh was called")
 
 

@@ -1188,7 +1188,11 @@ pub(crate) async fn judge_and_record(
     match judge::judge_of(&inspection) {
         judge::JudgeKind::Checker { rule } => {
             let started = std::time::Instant::now();
-            let verdict = judge::checker_verdict(rule, &output);
+            let verdict = if step.kind == "agent" {
+                judge::agent_checker_verdict(rule, &output)
+            } else {
+                judge::checker_verdict(rule, &output)
+            };
             let decided = StepDecision {
                 rung: conveyor_domain::ladder::Rung::Rule,
                 judge: "checker",

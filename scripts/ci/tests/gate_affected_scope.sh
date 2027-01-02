@@ -778,6 +778,47 @@ grep -q 'conflict.txt' "$SB/out.log" \
   && ok "GATEAFF.4 check 1a names the conflicted path" \
   || bad "GATEAFF.4 check 1a must name the conflicted path"
 
+# 3i. a test that CI's checks-fast runs, and that names a changed script, runs here too (#4626).
+# @verify=GATEAFF.5
+git -C "$REPO" update-ref refs/remotes/origin/main "$(git -C "$REPO" rev-parse conflict-main)"
+git -C "$REPO" checkout -q -b ci-tests origin/main
+cp scripts/ci/affected_ci_tests.py "$REPO/scripts/ci/"
+mkdir -p "$REPO/.github/workflows"
+printf 'jobs:\n  checks-fast:\n    steps:\n      - run: bash scripts/ci/tests/lib_test.sh\n      - run: bash scripts/ci/tests/other_test.sh\n  policy:\n    steps: []\n' \
+  > "$REPO/.github/workflows/ci-public.yml"
+printf 'ANSWER = 1\n' > "$REPO/scripts/ci/deep.py"
+printf 'import deep\n' > "$REPO/scripts/ci/lib.py"
+printf '#!/usr/bin/env bash\npython3 scripts/ci/lib.py && grep -q "ANSWER = 1" scripts/ci/deep.py\n' > "$REPO/scripts/ci/tests/lib_test.sh"
+printf '#!/usr/bin/env bash\ntouch "%s/other-ran"\ncargo build\n' "$SB" > "$REPO/scripts/ci/tests/other_test.sh"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m ci-tests-base
+git -C "$REPO" update-ref refs/remotes/origin/main HEAD
+git -C "$REPO" checkout -q -b ci-tests-red
+printf 'ANSWER = 2\n' > "$REPO/scripts/ci/deep.py"
+git -C "$REPO" commit -qam ci-tests-red
+if run_gate ""; then bad "GATEAFF.5 a red CI test of a script two imports away must refuse"; else
+  ok "GATEAFF.5 a red CI test of a script two imports away refuses"; fi
+grep -q 'FAILED check: check 5: CI test bash scripts/ci/tests/lib_test.sh' "$SB/out.log" \
+  && ok "GATEAFF.5 the refusal names the test" || { bad "GATEAFF.5 the refusal must name the test"; cat "$SB/out.log"; }
+[ ! -e "$SB/other-ran" ] && ok "GATEAFF.5 a test that the diff does not touch is not run" || bad "GATEAFF.5 an unrelated test ran"
+printf 'ANSWER = 1 # the same\n' > "$REPO/scripts/ci/deep.py"
+git -C "$REPO" commit -qam ci-tests-green
+run_gate "" && ok "GATEAFF.5 the same test green passes" || { bad "GATEAFF.5 a green test must pass"; cat "$SB/out.log"; }
+printf '# changed\n' >> "$REPO/scripts/ci/tests/other_test.sh"
+git -C "$REPO" commit -qam ci-tests-compile
+if ! run_gate "" && grep -q 'no Rust compile on this host: cargo build' "$SB/out.log"; then ok "GATEAFF.5 a test that compiles Rust is refused by name"; else
+  bad "GATEAFF.5 a compile in a test must be refused"; cat "$SB/out.log"; fi
+
+pick="$SB/pick"; mkdir -p "$pick/.github/workflows" "$pick/scripts/ci"
+printf 'jobs:\n  checks-fast:\n    steps:\n      - run: python3 scripts/ci/lib.py --check\n      - name: x\n        run: |\n          python3 -I scripts/ci/lib.py --self-test\n          python3 scripts/ci/lib.py --write\n          python3 scripts/ci/lib.py --check "$BASE"\n  policy:\n    steps: []\n' \
+  > "$pick/.github/workflows/ci-public.yml"
+printf 'ANSWER = 1\n' > "$pick/scripts/ci/deep.py"
+printf 'import deep\n' > "$pick/scripts/ci/lib.py"
+picked="$(python3 -I scripts/ci/affected_ci_tests.py --root "$pick" --changed scripts/ci/deep.py)"
+[ "$picked" = "$(printf 'python3 scripts/ci/lib.py --check\npython3 -I scripts/ci/lib.py --self-test')" ] \
+  && ok "GATEAFF.5 the --check and --self-test commands of a changed script are selected, and no other command of it" \
+  || bad "GATEAFF.5 the --check and --self-test commands must be selected; got: $picked"
+
 # 4. the edited script's own self-test stays green (#1744).
 # @verify=GATEAFFECTED.3
 rm -f "$SB/affected.txt"

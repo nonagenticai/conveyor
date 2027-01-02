@@ -144,6 +144,10 @@ pub enum SnapshotError {
     /// A value could not be serialised.
     #[error("json: {0}")]
     Json(#[from] serde_json::Error),
+    /// A public row that the withdrawal check could not name. A view that left it out of the check
+    /// would go on showing it, so there is no view.
+    #[error("a public row of {0:?} has no readable id or publication instant")]
+    UnreadableRow(String),
     /// A published output page or index could not be written.
     #[error(transparent)]
     PublishOutputs(#[from] crate::outputs::PublishOutputsError),
