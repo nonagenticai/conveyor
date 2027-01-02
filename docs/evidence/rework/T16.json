@@ -163,7 +163,7 @@
           "crates/actions/tests/sop_ingestion.rs::a_false_precondition_stops_the_run",
           "crates/actions/tests/sop_ingestion.rs::an_unreviewed_source_cannot_bind"
         ],
-        "output_digest": "sha256:53045df6a7a1fb09b7b2ee6849cc64ca142cb90145dcb412c70f4a74b5d67650",
+        "output_digest": "sha256:763b8acaa3bb92be03a441ee44daf4903a8943491772b5b37db6ebf0b2f99d49",
         "schema": "gate-content/v1",
         "script": "scripts/check-t16-sop-gate.py",
         "snapshot": {
@@ -172,7 +172,7 @@
         },
         "source_files": {
           "crates/actions/src/capability/capabilities.rs": "sha256:802bc82cb83d6398c876b5c1e289b6da786baa20283abf97886bbacb1e7570b7",
-          "crates/actions/src/invoke.rs": "sha256:354e7c5d9ded1b6f91caa4e41e1fd6859a09618e30fc5c3a955055fe59aad67d",
+          "crates/actions/src/invoke.rs": "sha256:b340036605d6e70a2e4a3cc8105f480e09596fd74364390befff2356a8c4b226",
           "crates/actions/src/procedure/convert/bpmn.rs": "sha256:06b1a7758c75b3cde661e62e3f2ee9200bb0e07c3dd18d341fafe9a3b574eff4",
           "crates/actions/src/procedure/convert/drawio.rs": "sha256:56328fc4bcf5bf62800456cadfd4cd260c8ed42a69b3a8aacf0a7dd09fc1443d",
           "crates/actions/src/procedure/convert/mod.rs": "sha256:2ba7968fa19c2c9c5a83cd0f277e6565074fde8ec2004c66a893a58b750c1a3e",
@@ -197,7 +197,7 @@
           "crates/actions/tests/procedure_bpmn.rs": "sha256:b817becca67299ac241daaf7793370f32e18edb2e283947158825952f64809d9",
           "crates/actions/tests/procedure_versioning.rs": "sha256:aaeab40624e94ab2a9c2907327acefba42d5409962fa0c14b3d5c312966ce780",
           "crates/actions/tests/sop_ingestion.rs": "sha256:48e06f836d8a0a8377ed4590e077d11da7dc23c02b1ed3abf983547e5ee3caa3",
-          "crates/actions/tests/support/mod.rs": "sha256:020e6570b41f7d6b466d452c9aabf56c18e7529b31db0b8923f6833b6546d3f2"
+          "crates/actions/tests/support/mod.rs": "sha256:9f057aa50344d3e52e4189c19059451fded16ff23be46db34f42b0d56a0f3bb3"
         },
         "tests_passed": [
           "crates/actions/tests/sop_ingestion.rs::a_pdf_sop_becomes_a_pddl_procedure_draft",
@@ -226,7 +226,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t16-sop-gate: evidence at f01d57a88fe25f373b5318a94de1ff4b4ee0735e covers all 16 named tests\n"
+      "stdout": "t16-sop-gate: evidence at bd70945dcb919c796435dbbab5f5fdbfe2d28838 covers all 16 named tests\n"
     },
     {
       "check": "scope_coverage",
