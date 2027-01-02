@@ -1125,6 +1125,19 @@ async fn an_erased_address_stays_suppressed() {
             200,
         )
         .await;
+    // The message path also requires a typed lead row; give the new card one with consent so
+    // the suppression check itself is reached.
+    world
+        .sql(format!(
+            "INSERT INTO lead (tenant_id, card_id, name, accountable_seat, consent_to_contact,
+                               consent_recorded_at)
+             VALUES ('{}', '{again}', 'Again', '{}', true, now())
+             ON CONFLICT (tenant_id, card_id) DO UPDATE
+                 SET consent_to_contact = true,
+                     consent_recorded_at = coalesce(lead.consent_recorded_at, now())",
+            world.seeded.tenant_id, world.seeded.user_id
+        ))
+        .await;
     let before = world.snapshot().await;
     let (status, body) = world
         .call(
