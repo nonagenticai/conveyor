@@ -192,7 +192,7 @@ expect 1 "edited: a failed gate step is red" "finished failure" edited 9 success
   "suite(gates='failure', conclusion='failure')" "edit(9, conclusion=None)"
 expect 1 "edited: a failed required image is red though the gates passed" "image=failure" edited 9 success \
   "suite(image='failure', conclusion='failure')" "edit(9, conclusion=None)"
-expect 1 "edited: a running suite is red and names the suite" "still running: checks-shard (1)" edited 9 success \
+expect 0 "edited: a running suite is deferred and names the suite" "still running: checks-shard (1)" edited 9 success \
   "suite(shard=None, gates='absent', conclusion=None)" "edit(9, conclusion=None)"
 expect 1 "edited: a missing suite is red" "no suite run exists" edited 9 success "edit(9, conclusion=None)"
 expect 1 "edited: a cancelled job is red" "checks-shard (1)=cancelled" edited 9 success \
@@ -210,7 +210,7 @@ expect 1 "edited: the newest suite decides, not an older green one" "suite run 2
 table "$tmp/fix.later" "suite()" "edit(9, conclusion=None)"
 expect 0 "edited: a suite that settles during the wait is green" "passed" edited 9 success \
   "suite(gates='absent', conclusion=None)" "edit(9, conclusion=None)"
-expect 1 "edited: a suite that never settles is red after the wait" "has not reported its verdict" edited 9 success \
+expect 0 "edited: a suite that never settles is deferred after the wait" "has not reported its verdict" edited 9 success \
   "suite(gates='absent', conclusion=None)" "edit(9, conclusion=None)"
 
 # ── the contract after an edit ───────────────────────────────────────────────────────────────
@@ -222,6 +222,8 @@ expect 0 "edited: a suite red only for its contract heals with the body" "holds"
   "suite(contract='failure', conclusion='failure')" "edit(9, conclusion=None)"
 expect 1 "edited: a skipped or cancelled contract is no verdict" "pr-contract finished 'cancelled'" edited 9 cancelled \
   "suite()" "edit(9, 'cancelled', conclusion=None)"
+expect 0 "edited: a redundant edit defers to the in-flight suite's contract" "holds" edited 9 success \
+  "suite(contract=None, conclusion=None)" "edit(9, conclusion=None, judged='skipped')"
 expect 0 "suite: an unedited PR is green" "holds" synchronize 1 success "suite(conclusion=None)"
 expect 1 "suite: its own bad contract is red" "pr-contract finished 'failure'" synchronize 1 failure \
   "suite(contract='failure', conclusion=None)"

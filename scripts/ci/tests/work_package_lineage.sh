@@ -1519,10 +1519,27 @@ assert lineage.project_keys_of_labels(["unit", "T0", "REMED"], record) == ["REME
 assert lineage.project_keys_of_labels(["work-package", "T0", "wp:x"], record) == ["T0"]
 assert lineage.project_keys_of_labels(["unit", "T0"], record) == []
 assert lineage.project_keys_of_labels(["project:T0"], record) == ["T0"]
+
+# #4833: sibling issue/ task PRs sharing a wp: label are not duplicate work-package PRs;
+# an explicit work-package anchor still owns its wp delivery PR.
+wp = "11111111-2222-4333-8444-555500000001"
+cur = {"number": 1, "head_ref": "issue/4810-task-slice", "state": "OPEN",
+       "labels": [f"wp:{wp}"], "body": "Closes #4810"}
+other = {"number": 2, "head_ref": "issue/4777-other-slice", "state": "OPEN",
+         "labels": [f"wp:{wp}"], "body": "Closes #4777"}
+plain_issues = [{"number": 4810, "labels": ["unit", f"wp:{wp}"]},
+                {"number": 4777, "labels": ["unit", f"wp:{wp}"]}]
+gaps = lineage.multiplicity_gaps({"wp_id": wp}, cur, plain_issues, [other], None, None)
+assert not [g for g in gaps if g.code == "duplicate_work_package_pr"], gaps
+anchor_issues = [{"number": 4810, "labels": ["work-package", f"wp:{wp}"]}]
+wp_other = {"number": 3, "head_ref": "wp/T1-11111111-deliver", "state": "OPEN",
+            "labels": [f"wp:{wp}"], "body": ""}
+gaps = lineage.multiplicity_gaps({"wp_id": wp}, cur, anchor_issues, [wp_other], None, None)
+assert [g for g in gaps if g.code == "duplicate_work_package_pr"], gaps
 PY
   then
     wpl5=0
-    bad "WPL.5 a tranche label T<n> on a unit issue keyed a project"
+    bad "WPL.5 a tranche label T<n> on a unit issue keyed a project or sibling issue PRs collided on a shared wp label"
   fi
   [ "$wpl5" -eq 1 ] && ok "WPL.5 a second open PR for the same work package or the same project is refused duplicate_work_package_pr; a lone project PR, another project's PR and two transitional anchor lanes are accepted; a tranche label T<n> is not keyed as a project"
 fi
