@@ -61,34 +61,36 @@ PR shards restore it from the shared `checks` key.
 
 **1 full pipeline run per project PR and per tranche PR** (legacy in-flight lanes: 2 per issue,
 the PR run and the merge run), plus **at most one fix run** after a red. Only a PR into `main` also
-has a merge run. One project = one PR; its packages and tasks are commits (or nested issues); task commits
-are pushed before the PR opens and pay only the free `preflight.yml` loop. A `preflight` dispatch is the
-compile loop and is **not counted**. Never push to probe.
+has a merge run. One project = one PR; its packages and tasks are commits (or nested issues); branch
+pushes start no compile CI (`preflight.yml` is manual `workflow_dispatch` only). A manual
+`preflight` dispatch is the compile loop and is **not counted**. Never push to probe.
 
-**Project PR budget** (ADR 0044, #3832): one `ci-public` `pull_request` run per
-`project/<KEY>` PR and at most one fix run, no `merge_group` validation; a
-push to a `wp/**` branch runs only the free `preflight.yml` trigger, and a same-head
-`edited` run skips `pr-contract` only when an in-flight code run will read the live body.
+**Project PR budget** (ADR 0044, #3832): ordinary PRs (base `project/**` or a small `issue/**`/`wp/**`
+PR) run the static-only `pr-static.yml`; a project integration PR runs one `ci-public`
+`pull_request` run and at most one fix run, no `merge_group` validation; branch pushes start no
+compile CI (`preflight.yml` is manual `workflow_dispatch` only), and a same-head `edited` run skips
+`pr-contract` only when an in-flight code run will read the live body.
 
-**No local Rust compilation.** The compile/lint verdict is `preflight.yml`: it runs
-automatically on a push to `issue/**`, `lane/**`, `slice/**`, `wp/**` (the free GitHub-hosted compile
-loop; it writes no required status and runs fmt + clippy only, on every diff, no tests and no
-service images; #3332), or `gh workflow run preflight.yml
---ref <branch>`. `wp/**` is the preflight trigger for work-package branches (owner direction
-2026-12-27, ADR 0043; landed in #3832). Read one
-bounded conclusion (≤10 min). `~/.claude/scripts/cargo-guard.py` is
+**No local Rust compilation.** `preflight.yml` is manual `workflow_dispatch` only (no branch push
+trigger, owner direction 2027-01-02): `gh workflow run preflight.yml --ref <branch>` when you
+explicitly need the GitHub-hosted compile/lint answer, and read one bounded conclusion (≤10 min).
+It writes no required status and runs fmt + clippy only, no tests and no service images (#3332).
+Full compile/lint/tests run in `ci-public.yml` at project/tranche integration, `merge_group` and
+`push: main`. `~/.claude/scripts/cargo-guard.py` is
 interactive-only on m4 and never a gate route. `scripts/ci/gate-affected.sh` stays the repo's
-diff-scoped pre-PR gate. Install the checked-in hooks once per clone with
-`bash scripts/install-hooks.sh` (`.githooks/pre-commit` -> `scripts/ci/early-gate.sh`, offline
-static checks that take several seconds; the wall time varies with machine load).
+diff-scoped static pre-PR gate (it requires no hosted preflight verdict). Install the checked-in
+hooks once per clone with `bash scripts/install-hooks.sh` (`.githooks/pre-commit` ->
+`scripts/ci/early-gate.sh`, offline static checks that take several seconds; the wall time varies
+with machine load).
 
 ## Work-package PR budget
 
-Per work-package PR the budget is **1 `ci-public` `pull_request` run + 1 `merge_group`
-validation**, plus **at most one fix run** after a red (ADR 0043, #3832). The work-package branch
-convention is `wp/<project-key>-<wp8>-<slug>`; task commits push to that branch before the PR
-opens and run only the free `preflight.yml` compile/lint loop (`wp/**` alongside `issue/**`,
-`lane/**`, `slice/**`), never `ci-public`. A newer push to the same PR branch supersedes the
+Per work-package PR the budget is **1 static `pr-static` run** for ordinary work and **1
+`ci-public` `pull_request` run + 1 `merge_group` validation** for integration/roll-up, plus **at
+most one fix run** after a red (ADR 0043, #3832). The work-package branch convention is
+`wp/<project-key>-<wp8>-<slug>`; task commits push to that branch before the PR opens and start
+no compile CI (`preflight.yml` is manual `workflow_dispatch` only), never `ci-public` on a branch
+push. A newer push to the same PR branch supersedes the
 in-flight `pull_request` run through the per-PR concurrency group (`cancel-in-progress: true`);
 `push` to `main` and `merge_group` runs keep per-run groups with `cancel-in-progress: false` and
 are never cancelled. A `pull_request` `edited` body-edit run keeps its own per-run group (never
@@ -191,9 +193,10 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
   listed scenario passed at the head. Each package is accepted on that merge commit. A tranche
   rolls up only when every package is `accepted`, every project and every `depends_on_tranches` prerequisite is complete.
   Order comes from the record's `needs` edges (`branch_model.py:order_verdict`).
-- Per-level CI: task commits push `wp/**` (free `preflight.yml` only); a project PR
-  runs one `ci-public` `pull_request` suite + `branch-model` with no merge queue
-  and squash; a tranche→main PR runs one
+- Per-level CI: branch pushes run no compile CI (all levels; `preflight.yml` is manual
+  `workflow_dispatch` only); an ordinary work-package PR runs the static-only `pr-static.yml`; a
+  project integration PR runs one `ci-public` `pull_request` suite + `branch-model` with no merge
+  queue and squash; a tranche→main PR runs one
   `pull_request` suite + the
   main merge queue (HEADGREEN/build-1) + one push-to-main validation. `project/**` and
   `tranche/**` have no push CI. `--squash` is allowed only
@@ -207,8 +210,8 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
 ## Never
 
 - Push or open a draft PR to probe CI; budget the 2 full runs.
-- Compile Rust locally; `preflight.yml` is the compile/lint verdict (`cargo-guard.py` is
-  interactive-only on m4, never a gate).
+- Compile Rust locally; `preflight.yml` is the manual-dispatch compile/lint verdict
+  (`cargo-guard.py` is interactive-only on m4, never a gate).
 - Merge a `main`-based PR with `--squash` or any PR with `--delete-branch`; on `main` enqueue
   with `gh pr merge <n> --auto`. A project/tranche roll-up (base not `main`) may use `--squash`.
 - Open a second PR for a project while one is open, any PR from a `wp/` branch, or a

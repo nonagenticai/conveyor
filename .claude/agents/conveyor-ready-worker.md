@@ -49,8 +49,8 @@ not guess a verdict.
 5. **Claim and start** (per `issue-pickup` and `conveyor-ready-queue` §4): worktree
    `.worktrees/wp-<wp8>` off `origin/main` (never the shared root); branch
    `wp/<project-key>-<wp8>-<slug>` (until the gate-wiring lanes #3834/#4166 land `wp/**` in the
-   hooks and `preflight.yml`, the transitional `issue/<anchor>-<slug>` branch is accepted with
-   `wp:<uuid>` on the anchor — per CLAUDE.md); signed-off claim commit
+   hooks, the transitional `issue/<anchor>-<slug>` branch is accepted with `wp:<uuid>` on the
+   anchor — per CLAUDE.md; `preflight.yml` is manual dispatch only); signed-off claim commit
    `claim: conveyor#<anchor> <slug> (nonce <uuid>)`; push; verify `git ls-remote` equals
    `git rev-parse HEAD`; write the `## Claim` block into the anchor body; move the board item
    `Status` to `In Progress` (`gh project item-edit 2 --owner nonagenticai --url <anchor-url>

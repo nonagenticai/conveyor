@@ -362,6 +362,12 @@ if wanted("CISTATIC.7"):
     check("CISTATIC.7 ordinary wp PR names pr-static.yml",
           wp.get("workflow") == "pr-static.yml" and wp.get("base") == "project/T1"
           and wp.get("required_contexts") == [], wp)
+    wp_push = branch_model.ci_plan("wp/T1-11111111-smoke", "push")
+    check("CISTATIC.7 wp branch push runs no compile CI",
+          wp_push.get("workflow") is None and wp_push.get("runs") == 0, wp_push)
+    issue_push = branch_model.ci_plan("issue/7-demo", "push")
+    check("CISTATIC.7 legacy issue branch push runs no compile CI",
+          issue_push.get("workflow") is None and issue_push.get("runs") == 0, issue_push)
     project = branch_model.ci_plan("project/T1", "pull_request")
     tranche = branch_model.ci_plan("tranche/2-tranche-2", "pull_request")
     main_push = branch_model.ci_plan("main", "push")

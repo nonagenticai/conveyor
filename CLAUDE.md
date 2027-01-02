@@ -39,9 +39,10 @@ checks are `scripts/ci/branch_model.py` and `scripts/ci/work_package_lineage.py`
 - A project is a GitHub Project board projected from the record (observable, never closure or
   status authority).
 - The CI budget is **one `ci-public` PR run + one `merge_group` run + at most one fix run per
-  project PR** after a red. Task commits are pushed before the PR opens (branch pushes run
-  only the free `preflight.yml` compile/lint loop); the PR opens once when
-  `bash scripts/ci/gate-affected.sh` is green. No draft PRs, no push/draft to probe CI.
+  project PR** after a red. Task commits are pushed before the PR opens (branch pushes run no
+  compile CI; `preflight.yml` is manual workflow_dispatch only, owner direction 2027-01-02);
+  the PR opens once when `bash scripts/ci/gate-affected.sh` is green. No draft PRs, no
+  push/draft to probe CI.
 - **Only a finished tranche reaches `main`.** Older `issue/<n>-<slug>` branches have no exemption: their
   work moves to `project/<KEY>`. The one other way is an **urgent repair** of something broken on live, from
   `issue/<n>-<slug>`: `Urgent-fix:` in the PR and the issue, `Made-by:` with the maker's session, `Urgent-review:`
@@ -60,10 +61,10 @@ checks are `scripts/ci/branch_model.py` and `scripts/ci/work_package_lineage.py`
   static checks that take several seconds; the wall time varies with machine load — shell/Python
   syntax, actionlint when installed, the merge_proven, commit_msg_signoff and board fixtures),
   `.githooks/commit-msg` enforces the `Signed-off-by:` trailer, and `.githooks/pre-push` chains
-  the shared pre-push hook. A push to `issue/**`,
-  `lane/**` or `slice/**` automatically runs `preflight.yml` — the free compile/lint loop (no
-  required status; `wp/**` is the target trigger and lands with the gate-wiring lane); the PR
-  suite (`ci-public.yml`) runs on `pull_request`, `merge_group` and `push: main` only.
+  the shared pre-push hook. Branch pushes run **no** CI: `preflight.yml` is manual
+  workflow_dispatch only (no branch push trigger) and the PR suite (`ci-public.yml`) runs on
+  `pull_request`, `merge_group` and `push: main` only; ordinary PRs use the static-only
+  `pr-static.yml`, full compile at project/tranche integration, `merge_group` and `main`.
 - The repo-level `PreToolUse` guards are registered in `.claude/settings.json` (eleven):
   `block-shared-root-commit.py` (no `git commit` in the shared root), `block-unissued-pr.py`
   (hierarchy targets: `issue/<n>-*`→`main`, `project/<KEY>`→`tranche/...`
@@ -112,7 +113,7 @@ A hook refused you — that is the control working. The full catalog with the ex
 
 | Refusal | Sanctioned route |
 |---|---|
-| `BLOCKED: bare \`cargo test\` compiles locally` | no local Rust compile: `preflight.yml` is the compile/lint verdict (automatic on a branch push to `issue/**`/`lane/**`/`slice/**`, or `gh workflow run preflight.yml --ref <branch>`); `~/.claude/scripts/cargo-guard.py` is interactive-only on m4, never a gate |
+| `BLOCKED: bare \`cargo test\` compiles locally` | no local Rust compile: `preflight.yml` is manual workflow_dispatch only (`gh workflow run preflight.yml --ref <branch>`); full compile/lint belongs to ci-public at integration/merge_group/main. `~/.claude/scripts/cargo-guard.py` is interactive-only on m4, never a gate |
 | `FAIL: shell syntax` / `FAIL: python syntax` / `FAIL: fixture …` from `.githooks/pre-commit` | the early-gate pre-commit refusal: fix the named check, verify with `bash scripts/ci/early-gate.sh`, retry the same commit; never `--no-verify` |
 | push rejected because the branch is in the merge queue | dequeue (`dequeuePullRequest`), push the fix, re-enqueue with `gh pr merge <n> --auto`; load `queue-operations` |
 | `PR denied: … --draft` or `PR merge denied: … --squash` (on `main`) / `--delete-branch` | open non-draft; on `main` enqueue with `gh pr merge <n> --auto` (no `--squash`, no `--delete-branch`); a roll-up below `main` may squash; delete the branch separately after `MERGED` |

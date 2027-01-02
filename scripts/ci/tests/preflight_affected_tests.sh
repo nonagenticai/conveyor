@@ -8,7 +8,7 @@
 # With an id, runs only that scenario's checks and emits an attester-readable `ok: <id>` /
 # `FAIL: <id>` line; with no id, runs the whole fixture.
 #
-# @verify=CI-PREFLIGHT-AFFECTED.1 preflight pins the merged rust-preflight SHA and runs lint/compile only (no test_after_lint)
+# @verify=CI-PREFLIGHT-AFFECTED.1 preflight is manual workflow_dispatch only, pins the merged rust-preflight SHA and runs lint/compile only (no test_after_lint)
 # @verify=CI-PREFLIGHT-AFFECTED.2 docs/scripts-only diffs exit 0 without invoking cargo
 # @verify=CI-PREFLIGHT-AFFECTED.3 crate diffs run their affected packages in parallel under a timeout
 # @verify=PFAFF.1 a timed-out affected-test run is labelled timeout-not-compile-verdict and exits 124
@@ -53,13 +53,18 @@ pin_gaps() { # <workflow-file> -> missing assertions, one per line
     && out+="needs_redis is still true (no tests need services, #3332)"$'\n'
   grep -qE '^[[:space:]]+timeout_minutes:[[:space:]]*75[[:space:]]*$' "$f" \
     || out+="timeout_minutes is not bounded to 75"$'\n'
+  # 2027-01-02: branch pushes must not trigger the heavy compile; manual dispatch only.
+  awk '/^on:/{inside=1;next} inside && /^[^[:space:]#]/{inside=0} inside{print}' "$f" \
+    | grep -qE '^  push:' && out+="preflight still has a push trigger (branch pushes must not run compile)"$'\n'
+  awk '/^on:/{inside=1;next} inside && /^[^[:space:]#]/{inside=0} inside{print}' "$f" \
+    | grep -qE '^  workflow_dispatch:' || out+="workflow_dispatch trigger is missing"$'\n'
   printf '%s' "$out"
 }
 
 if runs CI-PREFLIGHT-AFFECTED.1; then
   gaps="$(pin_gaps "$WF")"
   if [ -z "$gaps" ]; then
-    ok "CI-PREFLIGHT-AFFECTED.1 preflight pins ${NEW_SHA} and keeps the 75-minute lint/compile budget with no test_after_lint phase"
+    ok "CI-PREFLIGHT-AFFECTED.1 preflight is manual workflow_dispatch only, pins ${NEW_SHA} and keeps the 75-minute lint/compile budget with no test_after_lint phase"
   else
     bad "CI-PREFLIGHT-AFFECTED.1 preflight wiring: $gaps"
   fi

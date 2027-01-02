@@ -66,8 +66,8 @@ goes into `main`.
   observable and derived, never closure or status authority.
 - **CI budget per project PR and per tranche PR:** one `ci-public` `pull_request` run (+
   `merge_group` for the tranche→main roll-up) + at most one fix run after a red. Task commits are pushed before the PR
-  opens (branch pushes run only the free `preflight.yml` compile/lint loop); the PR opens once
-  when `scripts/ci/gate-affected.sh` is green.
+  opens (branch pushes run no compile CI; `preflight.yml` is manual workflow_dispatch only); the
+  PR opens once when `scripts/ci/gate-affected.sh` is green.
 - **No other branch form reaches `main`.** An `issue/<anchor>-<slug>` branch does so only as an urgent
   repair (§ Which branch may target main). Other work on one moves to its `project/<KEY>` branch. The
   resolver is `scripts/ci/work_package_lineage.py`; its harness is `scripts/ci/tests/work_package_lineage.sh`.
@@ -118,11 +118,14 @@ result is not on `main`. Until the early-delivery unit adds that check, the revi
   unique active tranche (when one is in force) with its project-level `needs` complete; a tranche
   waits on its `depends_on_tranches`. `branch_model.py:order_verdict` prints ready/blocked and the
   deterministic topological order.
-- **Per-level CI budget.** Task commits push to `wp/**` and run only the free `preflight.yml`
-  compile loop. A project PR runs one `ci-public`
-  `pull_request` suite, with no merge queue, strict up-to-date and squash merge. A `sync/<n>-main` PR runs the same suite and is merged with a merge commit. A tranche→main PR runs one `pull_request` suite plus the main merge
-  queue (HEADGREEN/build-1) and one push-to-main validation. `project/**` and `tranche/**` have
-  no push CI.
+- **Per-level CI budget.** Branch pushes (including `wp/**`, `issue/**`, `lane/**`, `slice/**`)
+  run no compile CI (`preflight.yml` is manual workflow_dispatch only, owner direction
+  2027-01-02). An ordinary work-package PR runs
+  the static-only `pr-static.yml`; a project integration PR runs one `ci-public` `pull_request`
+  suite, with no merge queue, strict up-to-date and squash merge. A `sync/<n>-main` PR runs the
+  same suite and is merged with a merge commit. A tranche→main PR runs one `pull_request` suite
+  plus the main merge queue (HEADGREEN/build-1) and one push-to-main validation. `project/**` and
+  `tranche/**` have no push CI.
 - **Roll-up branch creation.** Creating `project/<KEY>` or `tranche/<n>-<slug>` is a roll-up
   action, not a unit claim: admitted when the record says the project/tranche is active or the
   branch exists, and excluded from the WIP lane count. The `project/**` and `tranche/**` rulesets
@@ -673,8 +676,9 @@ branch `wp/<project-key>-<wp8>-<slug>` from the anchor, run
 `python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <branch>` (exit 0
 ready; add `--wp <uuid>` when it reports a shared `wp8`), push its claim marker before the work, and record the branch in the anchor's `## Claim`
 block. Tasks are commits on that branch or nested `task` issues (native sub-issues); they never
-create a branch or PR. A push to the branch runs `preflight.yml`. The package lands on `project/<KEY>`
-without a PR of its own. The `issue/N-<slug>` claim above is for an urgent repair.
+create a branch or PR. A branch push runs no compile CI (`preflight.yml` is manual dispatch only).
+The package lands on `project/<KEY>` without a PR of its own. The `issue/N-<slug>` claim above is
+for an urgent repair.
 
 Write the `## Claim` block in the same operation — it is the machine-readable half of the claim:
 
@@ -784,14 +788,14 @@ gate.
 
 ## Work and gate
 
-- Commit freely on the issue branch (commits are free). A push to `issue/**`, `lane/**` or
-  `slice/**` automatically runs `preflight.yml` — the GitHub-hosted compile/lint loop (free, no
-  required status; it runs fmt + clippy only, on every diff, runs no tests and needs no service
-  images). The PR suite (`ci-public.yml`) triggers only
-  on `pull_request`, `merge_group` and `push: main`, so a branch push runs no PR CI; pushing to
-  "see CI" (the PR suite) is banned. The compile verdict arrives from the preflight triggered by
-  the push you make anyway. The test verdict is the PR's required `checks` context; the local
-  `gate-affected.sh` run before opening it compiles and tests nothing.
+- Commit freely on the issue branch (commits are free). Branch pushes run **no** CI: `ci-public.yml`
+  triggers only on `pull_request`, `merge_group` and `push: main`, and `preflight.yml` is manual
+  `workflow_dispatch` only (owner direction 2027-01-02 — pushes must not burn compile runners).
+  Ordinary PRs run the static-only `pr-static.yml`; full compile/lint/tests belong to
+  project/tranche integration PRs, `merge_group` and `push: main`. Pushing to "see CI" is banned.
+  The compile/lint verdict comes from `gh workflow run preflight.yml --ref <branch>` when a session
+  explicitly needs it, or from ci-public at integration; the local `gate-affected.sh` run before
+  opening a PR compiles and tests nothing.
 - A push carries a **completed** slice whose own check exited 0 at that HEAD; the claim marker is
   the only push before the work. A push is never a checkpoint. A pushed branch you will not resume
   is named, with the next step, in the handoff.
@@ -805,11 +809,12 @@ gate.
 - Run the diff-scoped pre-PR gate `bash scripts/ci/gate-affected.sh` at the exact head before any
   PR (the landed #1009 shard for the diff). Run the affected nextest/design/walk/ratchet checks
   only when the diff touches their inputs; the full gate (`bash scripts/ci/gate.sh`) runs once at
-  the final ready-lane head — the full gate once, not per push. The Rust compile/lint verdict is
-  the repo's `preflight.yml`: when the diff has a Rust surface, `gate-affected.sh` refuses unless
-  that workflow passed for exactly the HEAD it judges (`scripts/ci/preflight_verdict.py`), so
-  push the branch and let preflight finish first. This closes the contradiction with the
-  2026-11-20 direction raised in #2847's PR for this gate; `gate.sh` still compiles locally. Both gates run locally — the local Docker path stays the
+  the final ready-lane head — the full gate once, not per push. `preflight.yml` is manual
+  workflow_dispatch only; `gate-affected.sh` no longer requires a hosted verdict at HEAD — it
+  runs the static checks and names the affected packages and lock as not proved locally. The full
+  compile/lint/test verdict belongs to ci-public at project/tranche integration, merge_group and
+  main; `preflight_verdict.py` remains a standalone helper for an explicitly dispatched run.
+  `gate.sh` still compiles locally. Both gates run locally — the local Docker path stays the
   default and its secret scan requires `betterleaks 2.0.3`; the remote gate wrappers were removed
   in conveyor#4369.
 
@@ -824,11 +829,12 @@ gate.
   --core`: coverage schema, standards generation, action registry consistency — offline, cheap)
   → check 5 statics (fmt, metadata, migration ledger, perf budgets, gate text, skills,
   guard/CI fixtures, signoff, diff check, docs, private refs, evidence ratchet, registry, claims)
-  → 1d walk coverage → 1c served-spec lock (named, not proved) → 1 the hosted clippy verdict at
-  this HEAD → 2 tests that still carry a changed constant's old value (named, not run) → 2b the
-  affected packages' tests (named, not run). Nothing in it compiles Rust. Preflight
-  proves neither the lock nor the tests: the PR's required `checks` context decides both, on the PR
-  and in the merge queue. A docs-only or generated-only diff keeps the Rust jobs when it changes a
+  → 1d walk coverage → 1c served-spec lock (named, not proved) → 1 the affected-package closure
+  (no hosted preflight verdict required) → 2 tests that still carry a changed constant's old
+  value (named, not run) → 2b the affected packages' tests (named, not run). Nothing in it
+  compiles Rust. The full ci-public suite (project/tranche integration, merge_group and main)
+  decides the lock, the tests and the compile/lint verdict. A docs-only or generated-only diff
+  keeps the Rust jobs when it changes a
   file that Rust compiles in (`scripts/ci/rust_inputs.py`, #4588); a file that a test only reads at
   run time is not covered by that rule. A branch behind `origin/main` passes check 1a when its merge
   is clean and is refused only on a real conflict, which names the conflicted paths (#3464). Check 2 ignores a const
@@ -837,7 +843,7 @@ gate.
 
 | stack | gate |
 |---|---|
-| Rust | `cargo fmt --all -- --check` and `cargo metadata --locked --format-version 1`; the compile/lint verdict is the repo's GitHub preflight (`preflight.yml` runs automatically on a push to `issue/**`, `lane/**`, `slice/**`, or `gh workflow run preflight.yml --ref <branch>`) |
+| Rust | `cargo fmt --all -- --check` and `cargo metadata --locked --format-version 1`; the compile/lint verdict is the repo's GitHub preflight or ci-public at integration (`preflight.yml` is manual dispatch only: `gh workflow run preflight.yml --ref <branch>`) |
 | docs/skills only | `git diff --check` + every relative Markdown link resolves |
 
 - Paste the command, result and SHA into the PR body. **No PR until green.**
@@ -928,13 +934,13 @@ checked-in `.githooks` chain enforce the protocol:
 **Work-package PR lineage conflicts (recorded 2026-12-27; owner direction 2026-12-27).** The
 hooks, workflow triggers and contracts above still enforce the legacy `issue/<n>-*` head shape:
 `block-unissued-pr.py` (`HEAD_RE`), `block-unready-claim.py` (`ISSUE_REF_RE`),
-`block-over-cap-lane.py` (`BRANCH_PREFIX`), the `preflight.yml` push trigger,
+`block-over-cap-lane.py` (`BRANCH_PREFIX`), the `preflight.yml` trigger,
 `board.py` (`LANE_REF_RE`), `issue_contract.py`, `pr_contract.py`, `queue_alarm.py`,
 `queue_heal.py`, `served-spec-lock.py`, `wip.py` and `control_snapshot.py`.
 `scripts/ci/work_package_lineage.py` holds the target rules (`lineage_verdict`, `parse_branch`,
 `duplicate_work_package_pr`, `task_pr_forbidden`). The repo hooks, `board.yml` and
 `board.py --branch-claim` accept `wp/` branches; a new PR from one is refused
-(`scripts/ci/work_package_claim.py`, issue #4166). `preflight.yml` runs on `wp/**`. The full conflict report is `docs/evidence/work-package-lineage/2026-12-27-hook-gate-conflicts.md`.
+(`scripts/ci/work_package_claim.py`, issue #4166). `preflight.yml` is manual workflow_dispatch only (no branch push trigger). The full conflict report is `docs/evidence/work-package-lineage/2026-12-27-hook-gate-conflicts.md`.
 
 All the hooks **fail open** on an unparseable command: a parse gap must never block every
 session. The protocol text is authoritative; the hooks are the seatbelt. Their cases live in
@@ -1043,8 +1049,8 @@ gh pr create --base main --head issue/N-<slug> \
   opened before `EVERY_ISSUE_SINCE` (`scripts/ci/pr_facts.py`) gets a notice, not a refusal, about its second and later issues.
 - One CI run should follow. Red → fix locally and push the same branch (one fix run is legitimate;
   the budget is the PR's full run, the fix run and the merge). Red twice → `status:blocked`, an
-  owned, dated register row or coach card, + handoff; stop pushing. preflight dispatches are the
-  compile loop and are not counted.
+  owned, dated register row or coach card, + handoff; stop pushing. Manual preflight dispatches
+  are the compile loop and are not counted.
 - Take in the base only when the PR must be up to date or conflicts, then once: a project takes in its
   tranche, and only the tranche takes in `main`.
 - Before blaming the PR, check `main`: if main is red on the same job, this issue is the
@@ -1102,11 +1108,12 @@ gh pr create --base main --head issue/N-<slug> \
   `lean-model` runs on `lean_needed`. `image` and `service-image` skip at job level on `merge_group`
   by design, accepted by the `merge_proven.py` proof since #2844/#2846 (#2844 closed); the #2803
   service-image PR path gate is live (landed, U3). No local Rust compilation: `preflight.yml`
-  (automatic on a push to `issue/**`, `lane/**`, `slice/**`, `wp/**`, or `gh workflow run preflight.yml
-  --ref <branch>`) is the compile/lint verdict only (fmt + clippy, no test step, no service
-  images) and writes no required status. `scripts/ci/gate-affected.sh` requires it at the exact
-  HEAD for a Rust diff and runs no test; the test verdict is the PR's required `checks` context.
-  `scripts/ci/preflight-affected-tests.sh` is a standalone harness neither of them invokes.
+  is manual workflow_dispatch only (no branch push trigger; `gh workflow run preflight.yml
+  --ref <branch>`) and is the compile/lint verdict only (fmt + clippy, no test step, no service
+  images), writing no required status. `scripts/ci/gate-affected.sh` requires no hosted verdict
+  and runs no test; full compile/lint/tests belong to ci-public at project/tranche integration,
+  merge_group and main. `scripts/ci/preflight-affected-tests.sh` is a standalone harness neither
+  of them invokes.
 - **Landed CI units U1–U6 (live):** #2804 U1 `checks-early`; #2844/#2846 U2 designed
   merge-group skip accepted by `merge_proven.py` (#2844 closed); #2803 U3 service-image PR path
   gate; #2805 U4 affected-package shard selection; #2852 U5 web/walk proven-push skip and
@@ -1140,8 +1147,9 @@ gh pr create --base main --head issue/N-<slug> \
   `web` stage compiles third-party Rust dependencies in a cacheable layer before `COPY . .`.
 - **1 full pipeline run per project PR and per tranche PR** (legacy: 2 per issue): one `ci-public`
   `pull_request` run, plus one `merge_group` run for a PR into `main`, plus at most one fix run after a
-  red. Task commits pay only the free `preflight.yml` loop; preflight dispatches are the compile loop and are not
-  counted. Every run is a verdict, never a probe.
+  red. Branch pushes run no compile CI (`preflight.yml` is manual dispatch only); manual
+  preflight dispatches are the compile loop and are not counted. Every run is a verdict, never a
+  probe.
 - **Affected shard plans (#2805) fail closed.** `classify` selects with
   `scripts/ci/affected.py --fail-closed`: an empty or unreadable diff, any global/CI path, any
   unowned path, or a failed workspace read selects every package (`full`, four shards). An owned
@@ -1158,9 +1166,8 @@ gh pr create --base main --head issue/N-<slug> \
   assignment weights are 3237/3237/3294/3236 (max/min 1.02).
 - **Project PR CI budget (ADR 0044): 1 `ci-public` `pull_request` run per PR, plus at most one
   fix run after a red.** Only the tranche→main roll-up also has a `merge_group` validation. Task
-  commits are pushed before the project PR opens and run only the free `preflight.yml`
-  compile/lint loop (`wp/**`
-  alongside `issue/**`, `lane/**`, `slice/**`), never `ci-public`. A newer push to the same PR/
+  commits are pushed before the project PR opens and run no compile CI (`preflight.yml` is manual
+  workflow_dispatch only, never `ci-public` on branch pushes). A newer push to the same PR/
   branch supersedes the in-progress `pull_request` run through the workflow concurrency group
   (per PR ref, `cancel-in-progress: true`); `push` to `main` and `merge_group` runs keep per-run
   groups with `cancel-in-progress: false` and are never cancelled. A `pull_request` `edited`
