@@ -63,8 +63,8 @@ REPO_ROOT = HOOK_DIR.parents[1]
 REPO = "nonagenticai/conveyor"
 BRANCH_PREFIX = "issue/"
 ISSUE_REF_RE = re.compile(r"^issue/(\d+)(?:-|$)")
-# A work-package branch (ADR 0043): `wp/<project-key>-<wp8>-<slug>`, wp8 = first 8 hex of the
-# WBS work_package node UUID. Mirrors `scripts/ci/work_package_lineage.py:WP_BRANCH_RE`.
+# A work-package branch (ADR 0043): `wp/<project-key>-<wp8>-<slug>`, wp8 = last 8 hex of the
+# WBS work_package node UUID (`short_id` there). Mirrors `scripts/ci/work_package_lineage.py:WP_BRANCH_RE`.
 WP_REF_RE = re.compile(
     r"^wp/(?P<project>[A-Za-z0-9][A-Za-z0-9._-]*)-(?P<wp8>[0-9a-f]{8})-(?P<slug>[a-z0-9][a-z0-9-]*)$"
 )
@@ -555,7 +555,8 @@ def wp_deny_reason(lane: str, record: dict) -> str:
         "Gaps:",
         *[f"  - {gap}" for gap in gaps],
         "",
-        "A work-package branch is `wp/<project-key>-<wp8>-<slug>` and resolves to its open",
+        "A work-package branch is `wp/<project-key>-<wp8>-<slug>`, where `wp8` is the last 8",
+        "characters of the package id, and resolves to its open",
         "work-package anchor issue (`work-package` + `wp:<uuid>` labels) and, when the",
         "sequencing gate is in force, the authorised active tranche's accepted scope baseline.",
         "",

@@ -1,0 +1,5 @@
+# Expected withdrawals: rows whose text leaves the public pack on purpose (#4737).
+# checksum of the rows | kind | number of values | reason
+# The checksum is over the sorted row ids, each with a line end; the private report has it.
+# A line counts only when exactly these rows lose this number of values of this kind.
+# Reasons: test data, duplicate, retired.

@@ -34,6 +34,8 @@ mod copilot_async_drain_worker;
 mod db_guard;
 #[path = "delivery_retry.rs"]
 mod delivery_retry;
+#[path = "design_start.rs"]
+mod design_start;
 #[path = "documents_purge.rs"]
 mod documents_purge;
 #[path = "eval_audit.rs"]
