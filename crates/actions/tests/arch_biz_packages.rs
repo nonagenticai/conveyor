@@ -590,7 +590,11 @@ impl Strategy {
             .skeleton
             .replacen(&format!("\n## {first}\n"), "\n", 1);
         let artefact = self.write(category, &broken, 201).await;
-        assert_eq!(self.missing(&artefact).await, [first.clone()], "{category}");
+        assert_eq!(
+            self.missing(&artefact).await,
+            std::slice::from_ref(first),
+            "{category}"
+        );
 
         let artefact = self.write(category, &template.skeleton, 200).await;
         assert_eq!(
