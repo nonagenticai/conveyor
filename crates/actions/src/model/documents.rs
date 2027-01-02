@@ -683,7 +683,7 @@ pub struct BindingElementCountsOut {
     pub course_of_action: i64,
     /// Principle elements present.
     pub principle: i64,
-    /// Expected active capability elements (21, C-11 excluded).
+    /// Expected active capability elements (24, C-01..C-24).
     pub capability_expected: i64,
     /// Expected value-stream elements (3).
     pub value_stream_expected: i64,

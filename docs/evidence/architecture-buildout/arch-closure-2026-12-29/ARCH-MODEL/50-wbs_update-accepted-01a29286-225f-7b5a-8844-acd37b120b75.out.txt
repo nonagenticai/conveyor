@@ -1,0 +1,230 @@
+{
+ "acceptance": [
+  {
+   "criterion": "The Architecture destination carries a \"Motivation & Strategy\" tab that renders a published model, its elements and trace chips from rows, the programme benefit rail states `unlinked` and derives campaign/lead counts, and one Playwright spec covers empty, error, happy and one refusal.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3163 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (ARCH-CU5.1, CU8.1, ARCH-CU5.2, ARCH-CU5.3, CU8.2, CU8.3, ARCH-CU5.4, CU8.4) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3163.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3163\nGoal: The Architecture destination carries a \"Motivation & Strategy\" tab that renders a published model, its elements and trace chips from rows, the programme benefit rail states `unlinked` and derives campaign/lead counts, and one Playwright spec covers empty, error, happy and one refusal.\nUnit: C-U8 \u00b7 Wave: 3 \u00b7 Project: ARCH-MODEL \u00b7 Milestone: M3\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=ARCH-CU5.1\n- @verify=CU8.1 \u2014 apps/web/e2e/motivation-strategy.spec.ts::CU8.1\n- @verify=ARCH-CU5.2\n- @verify=ARCH-CU5.3\n- @verify=CU8.2 \u2014 apps/web/e2e/motivation-strategy.spec.ts::CU8.2\n- @verify=CU8.3 \u2014 apps/web/e2e/motivation-strategy.spec.ts::CU8.3\n- @verify=ARCH-CU5.4\n- @verify=CU8.4 \u2014 apps/web/e2e/motivation-strategy.spec.ts::CU8.4\nDependencies (from issue contract):\n- blocked-by #3149: C-U3 \u2014 the tab renders a model-backed artefact bound to the published model revision (`UNITS.md` \u00a71 C-U8; `06 \u00a71` prior CU5 omitted C-U3/C-U4)\n- blocked-by #3159: C-U4 \u2014 the rail's campaign/lead counts need a linked campaign with programme/project/strategy-set anchors (`02 \u00a76` C-U4; `00-decisions/04-consistency-audit.md` \u00a71 R CU5 missing dep C-U4)\n- blocked-by #3160: C-U5 \u2014 the rail reads `benefits.trace` for the path and the `unlinked` state (`02 \u00a76` C-U5; `01-prior/03` \u00a75 CU5)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3119: authors the OUT catalogue and keeps both OUT-04 goal edges before C-U9 publishes; the tab renders that Motivation spine; no ordering",
+ "business_value": 8,
+ "card_id": "01a29284-de53-7601-a833-6dd89e8892e7",
+ "created_at": "2026-12-20T08:16:33.431962Z",
+ "evidence": {
+  "evidence": {
+   "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+   "pr_number": 4338,
+   "scenarios": {
+    "ARCHBIZ.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.6": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "WALK-BROWSER.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    }
+   }
+  },
+  "schema": "work_package_acceptance/v1",
+  "status": "accepted",
+  "work_package_id": "01a29286-225f-7b5a-8844-acd37b120b75"
+ },
+ "id": "01a29286-225f-7b5a-8844-acd37b120b75",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3149",
+    "relation": "blocked-by",
+    "why": "C-U3 \u2014 the tab renders a model-backed artefact bound to the published model revision (`UNITS.md` \u00a71 C-U8; `06 \u00a71` prior CU5 omitted C-U3/C-U4)"
+   },
+   {
+    "issue": "#3159",
+    "relation": "blocked-by",
+    "why": "C-U4 \u2014 the rail's campaign/lead counts need a linked campaign with programme/project/strategy-set anchors (`02 \u00a76` C-U4; `00-decisions/04-consistency-audit.md` \u00a71 R CU5 missing dep C-U4)"
+   },
+   {
+    "issue": "#3160",
+    "relation": "blocked-by",
+    "why": "C-U5 \u2014 the rail reads `benefits.trace` for the path and the `unlinked` state (`02 \u00a76` C-U5; `01-prior/03` \u00a75 CU5)"
+   },
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   },
+   {
+    "issue": "#3119",
+    "relation": "related",
+    "why": "authors the OUT catalogue and keeps both OUT-04 goal edges before C-U9 publishes; the tab renders that Motivation spine; no ordering"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3163",
+  "issues": [
+   "#3163"
+  ],
+  "milestone": "M3",
+  "primary_issue": "#3163",
+  "project_key": "ARCH-MODEL",
+  "unit": "C-U8",
+  "verify_scenarios": [
+   "ARCH-CU5.1",
+   "CU8.1",
+   "ARCH-CU5.2",
+   "ARCH-CU5.3",
+   "CU8.2",
+   "CU8.3",
+   "ARCH-CU5.4",
+   "CU8.4"
+  ],
+  "wave": 3,
+  "wp_code": "P4.M3.2"
+ },
+ "parent_id": "01a29284-cac9-70b7-a2ee-aef6ec089127",
+ "position": 2.0,
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "risk_reduction": 5,
+ "status": "accepted",
+ "time_criticality": 6,
+ "title": "P4.M3.2 \u2014 C-U8 console Motivation & Strategy tab, benefit rail and Playwright (#3163)",
+ "updated_at": "2026-12-29T07:04:31.239511Z",
+ "version": 3,
+ "wsjf": 3.8
+}
+---ERR---

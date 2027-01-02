@@ -362,11 +362,42 @@ class GembaWalkAcceptance(unittest.TestCase):
         bad_p2 = dict(p2, missing_commit=1)
         self.assertFalse(p2_passes(bad_p2))
 
-        # The committed acceptance receipt agrees with the measured P1 verdict.
+        # After the 2026-12-26 programme record reset GEMBA-WALK is reopened active and the
+        # manifest pins status active. The 2026-12-28 tranche-0 completion backfill declares the
+        # scope_coverage check and the three behavioural scenarios, so scope-coverage-missing is
+        # gone and the scope_coverage check passes. The receipt is still honestly red: the
+        # live-record/owner acts remain open (review, WSJF inputs, tranche authorisation) and the
+        # merged tree carries its own honest reds (the served-spec lock rebuild and the gate
+        # evidence recorded before the census re-freeze). The historical readback (2026-12-16)
+        # keeps the closed status it measured; on the current red receipt P1 is no longer green,
+        # so the honest status is open.
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
-        self.assertEqual(receipt["verdict"], "green")
-        self.assertTrue(all(check.get("result") == "pass" for check in receipt["checks"]))
-        self.assertIn("GEMBA-WALK-gate", {check["id"] for check in receipt["checks"]})
+        self.assertEqual(receipt["verdict"], "red")
+        failures = " ".join(receipt.get("failures") or [])
+        self.assertNotIn("scope-coverage-missing", failures)
+        self.assertEqual(
+            receipt.get("snapshot", {}).get("git_sha"),
+            "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+        )
+        by_id = {check["id"]: check for check in receipt["checks"]}
+        self.assertEqual(by_id["GEMBA-WALK-scope-coverage"].get("check"), "scope_coverage")
+        self.assertEqual(by_id["GEMBA-WALK-scope-coverage"].get("result"), "pass")
+        self.assertIn("GEMBA-WALK-gate", by_id)
+        self.assertEqual(by_id["GEMBA-WALK-walk-gate"].get("result"), "pass")
+        self.assertTrue(
+            any(
+                by_id[identifier].get("result") == "fail"
+                for identifier in (
+                    "GEMBA-WALK-review",
+                    "GEMBA-WALK-wsjf",
+                    "GEMBA-WALK-artefact-standard",
+                    "GEMBA-WALK-rework",
+                )
+            ),
+            "no live-record failure is recorded on the red receipt",
+        )
+        self.assertFalse(p1_passes({"exit": 0, "verdict": receipt["verdict"], "checks": receipt["checks"]}))
+        self.assertEqual(honest_status(False, True), "open")
 
 
 if __name__ == "__main__":

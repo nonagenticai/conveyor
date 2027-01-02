@@ -20,9 +20,9 @@
 //! **The token is write-only.** It arrives from a sealed `secret`, is held in this struct, and is
 //! never returned, logged or put in an error. [`Debug`] is hand-written to redact it.
 
-use std::time::Duration;
-
+use std::collections::HashSet;
 use std::sync::Arc;
+use std::time::Duration;
 
 use base64::Engine as _;
 use chrono::{DateTime, Utc};
@@ -38,6 +38,13 @@ pub const DEFAULT_API: &str = "https://api.github.com";
 
 /// The per-call timeout. A blob upload is small; a hung GitHub must not hold a job for minutes.
 pub const DEFAULT_TIMEOUT_MS: u64 = 60_000;
+
+/// The GitHub pull-request list page size (`per_page`) and the page cap for one read
+/// (conveyor#4557): 50 pages covers 5,000 PRs, more than the 2,188 PRs measured on
+/// nonagenticai/conveyor on 2026-12-29, so a PR beyond the first page is reached while the loop
+/// stays bounded.
+const PULL_REQUEST_PAGE_SIZE: usize = 100;
+const PULL_REQUEST_MAX_PAGES: usize = 50;
 
 /// The API base from `CONVEYOR_GITHUB_API_BASE` (tests) or the public API.
 fn api_base_from_env() -> String {
@@ -159,12 +166,22 @@ pub struct PullSummary {
     /// The body; the publish's snapshot sha is carried there.
     #[serde(default)]
     pub body: Option<String>,
+    /// Its labels.
+    #[serde(default)]
+    pub labels: Vec<PullLabel>,
     /// The head ref, so an adopted PR still reports its branch.
     #[serde(default)]
     pub head: PullHead,
     /// The base ref, so an adopted PR is only adopted for the same base branch.
     #[serde(default)]
     pub base: PullHead,
+}
+
+/// One label of a pull request.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct PullLabel {
+    /// The label text.
+    pub name: String,
 }
 
 /// The `head` or `base` block of a pull request.
@@ -188,6 +205,12 @@ pub struct PullStatus {
     pub number: u64,
     /// `open` or `closed`.
     pub state: String,
+    /// The body, when GitHub carries one.
+    #[serde(default)]
+    pub body: Option<String>,
+    /// Its labels.
+    #[serde(default)]
+    pub labels: Vec<PullLabel>,
     /// Whether it has been merged.
     #[serde(default)]
     pub merged: bool,
@@ -221,6 +244,8 @@ pub struct PullSearchRow {
     pub head_ref: String,
     /// The body, when GitHub carries one.
     pub body: Option<String>,
+    /// Its labels.
+    pub labels: Vec<PullLabel>,
 }
 
 /// One commit message from the commits search (B02, #1714).
@@ -433,6 +458,28 @@ impl GitHubError {
     }
 }
 
+/// Remove a secret from text an upstream answered.
+pub(crate) fn redact(text: &str, secret: &str) -> String {
+    let secret = secret.trim();
+    if secret.is_empty() {
+        text.to_owned()
+    } else {
+        text.replace(secret, "<redacted>")
+    }
+}
+
+/// [`redact`] every string in a JSON value.
+fn redact_value(value: &mut Value, secret: &str) {
+    match value {
+        Value::String(text) => *text = redact(text, secret),
+        Value::Array(items) => items.iter_mut().for_each(|item| redact_value(item, secret)),
+        Value::Object(members) => members
+            .values_mut()
+            .for_each(|item| redact_value(item, secret)),
+        Value::Null | Value::Bool(_) | Value::Number(_) => {}
+    }
+}
+
 /// How the transport authenticates: a raw bearer token (PAT) or a GitHub App that mints
 /// installation tokens.
 #[derive(Clone)]
@@ -461,23 +508,30 @@ impl std::fmt::Debug for GitHub {
 }
 
 impl GitHub {
-    /// Build from `CONVEYOR_GITHUB_API_BASE` (tests) or the public API, with an explicit token.
-    pub fn new(token: impl Into<String>) -> Result<Self, GitHubError> {
-        let api = api_base_from_env();
-        Self::with_api(token, &api)
-    }
-
     /// Build from the environment with a sealed credential in either shape (PAT or App JSON).
     pub fn new_credential(credential: impl AsRef<str>) -> Result<Self, GitHubError> {
         let api = api_base_from_env();
         Self::with_credential(credential.as_ref(), &api, None)
     }
 
-    /// Build against a named API base. The test stub uses this.
+    /// Build against a named API base from a **raw bearer token**. A sealed credential goes
+    /// through [`Self::with_credential`]: it may be the JSON App credential, whose private key must
+    /// never reach an `Authorization` header.
+    ///
+    /// # Errors
+    ///
+    /// [`GitHubError::Unavailable`] for a blank token or a non-http(s) API base, and
+    /// [`GitHubError::Credential`] for a value that is a JSON or PEM document, not a token. The
+    /// error never carries the value.
     pub fn with_api(token: impl Into<String>, api: &str) -> Result<Self, GitHubError> {
         let token = token.into();
         if token.trim().is_empty() {
             return Err(GitHubError::Unavailable);
+        }
+        if !conveyor_store::secret::is_raw_bearer(&token) {
+            return Err(GitHubError::Credential(
+                "a raw bearer token is required, not a JSON or PEM credential".to_owned(),
+            ));
         }
         let api = normalize_api(api)?;
         Self::build_client(api, TokenSource::Static(token))
@@ -500,7 +554,8 @@ impl GitHub {
         let parsed = parse_credential(credential, installation_ref)?;
         let api = normalize_api(api)?;
         let source = match parsed {
-            GitHubCredential::Token(token) => TokenSource::Static(token),
+            // `with_api` refuses a structured value the JSON detection did not recognise.
+            GitHubCredential::Token(token) => return Self::with_api(token, &api),
             GitHubCredential::App(credential) => {
                 TokenSource::App(GitHubApp::from_credential(&credential, &api)?)
             }
@@ -577,16 +632,16 @@ impl GitHub {
         match &self.source {
             TokenSource::Static(token) => {
                 let request = self.api_request(method, path, token, body);
-                self.send_request(request, what).await
+                self.send_request(request, token, what).await
             }
             TokenSource::App(app) => {
                 let bearer = app.installation_token().await?;
                 let request = self.api_request(method.clone(), path, &bearer, body);
-                match self.send_request(request, what).await {
+                match self.send_request(request, &bearer, what).await {
                     Err(GitHubError::Unauthorized) => {
                         let fresh = app.refresh_token(&bearer).await?;
                         let request = self.api_request(method, path, &fresh, body);
-                        let result = self.send_request(request, what).await;
+                        let result = self.send_request(request, &fresh, what).await;
                         if matches!(result, Err(GitHubError::Unauthorized)) {
                             app.invalidate_token(&fresh).await;
                         }
@@ -601,27 +656,46 @@ impl GitHub {
     async fn send_request(
         &self,
         request: reqwest::RequestBuilder,
+        bearer: &str,
         what: &'static str,
     ) -> Result<Value, GitHubError> {
         let response = request
             .send()
             .await
             .map_err(|error| GitHubError::Transport(error.to_string()))?;
-        self.check(response, what).await
+        self.check(response, Some(bearer), what).await
     }
 
-    async fn check(&self, response: Response, what: &'static str) -> Result<Value, GitHubError> {
+    /// Read a response. `bearer` is the token the request carried: it is removed from an error
+    /// body, and from the `errors` a GraphQL call answers with status 200, before either can reach
+    /// an error or a log.
+    async fn check(
+        &self,
+        response: Response,
+        bearer: Option<&str>,
+        what: &'static str,
+    ) -> Result<Value, GitHubError> {
         let status = response.status();
         if status == StatusCode::NO_CONTENT {
             return Ok(Value::Null);
         }
         if status.is_success() {
-            return response
+            let mut value = response
                 .json::<Value>()
                 .await
-                .map_err(|error| GitHubError::Protocol(error.to_string()));
+                .map_err(|error| GitHubError::Protocol(error.to_string()))?;
+            if let Some(bearer) = bearer
+                && let Some(errors) = value.get_mut("errors")
+            {
+                redact_value(errors, bearer);
+            }
+            return Ok(value);
         }
         let body = response.text().await.unwrap_or_default();
+        let body = match bearer {
+            Some(bearer) => redact(&body, bearer),
+            None => body,
+        };
         let body = body.chars().take(500).collect::<String>();
         if status == StatusCode::UNAUTHORIZED {
             return Err(GitHubError::Unauthorized);
@@ -681,7 +755,7 @@ impl GitHub {
     async fn user_identity_from_app(&self, app: &GitHubApp) -> Result<(String, u64), GitHubError> {
         let jwt = app.jwt().map_err(GitHubError::Credential)?;
         let request = self.authed_request(Method::GET, "/app", &jwt);
-        let value = self.send_request(request, "app").await?;
+        let value = self.send_request(request, &jwt, "app").await?;
         let slug = value
             .get("slug")
             .and_then(Value::as_str)
@@ -699,7 +773,7 @@ impl GitHub {
             .send()
             .await
             .map_err(|error| GitHubError::Transport(error.to_string()))?;
-        let value = self.check(response, "user").await?;
+        let value = self.check(response, None, "user").await?;
         let id = value.get("id").and_then(Value::as_u64).ok_or_else(|| {
             GitHubError::Protocol("the App bot user has no numeric id".to_owned())
         })?;
@@ -1147,6 +1221,37 @@ impl GitHub {
         })
     }
 
+    /// Squash-merge a pull request directly, pinned to `expected_head_sha`: GitHub refuses the merge
+    /// when the head moved. Only for a base without a merge queue (ADR 0044: every base below
+    /// `main`); the caller owns the gate and the check verdict. Returns the merge commit SHA.
+    pub async fn merge_pull(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+        expected_head_sha: &str,
+    ) -> Result<String, GitHubError> {
+        let merged = self
+            .send_json(
+                Method::PUT,
+                &format!("/repos/{}/{}/pulls/{number}/merge", repo.owner, repo.name),
+                &json!({"merge_method": "squash", "sha": expected_head_sha}),
+                "pull request merge",
+            )
+            .await?;
+        if merged.get("merged").and_then(Value::as_bool) != Some(true) {
+            return Err(GitHubError::Validation {
+                status: 409,
+                body: format!("pull request #{number} was not merged: {merged}"),
+            });
+        }
+        merged
+            .get("sha")
+            .and_then(Value::as_str)
+            .filter(|sha| !sha.is_empty())
+            .map(str::to_owned)
+            .ok_or_else(|| GitHubError::Protocol("the merge answer has no sha".to_owned()))
+    }
+
     /// The merge commit SHA of the merged pull request `number` (#3369).
     ///
     /// `None` when the PR is not merged or GitHub reports no merge commit — an open PR's
@@ -1266,18 +1371,10 @@ impl GitHub {
     }
 
     /// Every pull request of the repository in any state with its head, base and merge facts
-    /// (conveyor#3177). One page of 100.
+    /// (conveyor#3177). Pages `state=all` in created-desc order until a page returns fewer than
+    /// [`PULL_REQUEST_PAGE_SIZE`] rows (at most [`PULL_REQUEST_MAX_PAGES`] pages), deduping by
+    /// number and keeping the first (newest) occurrence (conveyor#4557).
     pub async fn pull_requests(&self, repo: &RepoRef) -> Result<Vec<PullRequestInfo>, GitHubError> {
-        let value = self
-            .send(
-                Method::GET,
-                &format!(
-                    "/repos/{}/{}/pulls?state=all&per_page=100",
-                    repo.owner, repo.name
-                ),
-                "pull requests",
-            )
-            .await?;
         #[derive(Default, serde::Deserialize)]
         struct Ref {
             #[serde(default, rename = "ref")]
@@ -1309,9 +1406,32 @@ impl GitHub {
             #[serde(default)]
             html_url: String,
         }
-        let rows: Vec<Row> = serde_json::from_value(value).map_err(|error| {
-            GitHubError::Protocol(format!("the pull list is not readable: {error}"))
-        })?;
+        let mut rows: Vec<Row> = Vec::new();
+        let mut seen: HashSet<u64> = HashSet::new();
+        for page in 1..=PULL_REQUEST_MAX_PAGES {
+            let value = self
+                .send(
+                    Method::GET,
+                    &format!(
+                        "/repos/{}/{}/pulls?state=all&per_page={}&sort=created&direction=desc&page={page}",
+                        repo.owner, repo.name, PULL_REQUEST_PAGE_SIZE
+                    ),
+                    "pull requests",
+                )
+                .await?;
+            let page_rows: Vec<Row> = serde_json::from_value(value).map_err(|error| {
+                GitHubError::Protocol(format!("the pull list is not readable: {error}"))
+            })?;
+            let short = page_rows.len() < PULL_REQUEST_PAGE_SIZE;
+            for row in page_rows {
+                if seen.insert(row.number) {
+                    rows.push(row);
+                }
+            }
+            if short {
+                break;
+            }
+        }
         let mut pulls = Vec::with_capacity(rows.len());
         for row in rows {
             let merged_at = match row.merged_at.as_deref().filter(|raw| !raw.is_empty()) {
@@ -1408,6 +1528,27 @@ impl GitHub {
                     .collect(),
             })
             .collect())
+    }
+
+    /// The id of the Actions workflow run a check run belongs to. An Actions job and its check run
+    /// share one id; a check another App created has no job and is [`GitHubError::NotFound`].
+    pub async fn check_workflow_run_id(
+        &self,
+        repo: &RepoRef,
+        check_run_id: i64,
+    ) -> Result<u64, GitHubError> {
+        self.send(
+            Method::GET,
+            &format!(
+                "/repos/{}/{}/actions/jobs/{check_run_id}",
+                repo.owner, repo.name
+            ),
+            "workflow job",
+        )
+        .await?
+        .get("run_id")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| GitHubError::Protocol("the workflow job has no run_id".to_owned()))
     }
 
     /// One workflow run by id (#1480). A run that does not exist is [`GitHubError::NotFound`].
@@ -1532,6 +1673,8 @@ impl GitHub {
             #[serde(default)]
             body: Option<String>,
             #[serde(default)]
+            labels: Vec<PullLabel>,
+            #[serde(default)]
             head: Head,
         }
         let rows: Vec<Row> = serde_json::from_value(value).map_err(|error| {
@@ -1545,6 +1688,7 @@ impl GitHub {
                 title: row.title,
                 head_ref: row.head.ref_name,
                 body: row.body,
+                labels: row.labels,
             })
             .collect())
     }
@@ -1850,6 +1994,33 @@ mod tests {
             git_blob_sha(b"hello\n"),
             "ce013625030ba8dba906f756967f9e9ca394464a"
         );
+    }
+
+    #[test]
+    fn with_api_refuses_a_structured_credential_without_echoing_it() {
+        for value in [
+            r#"{"app_id":1,"installation_id":2,"private_key_pem":"KEY_MARKER"}"#,
+            "\n  {\"private_key_pem\":\"KEY_MARKER\"}",
+            "\u{feff}{\"private_key_pem\":\"KEY_MARKER\"}",
+            r#"["KEY_MARKER"]"#,
+            r#""KEY_MARKER""#,
+        ] {
+            let error = GitHub::with_api(value, DEFAULT_API).expect_err("a structured credential");
+            assert!(matches!(error, GitHubError::Credential(_)), "{error:?}");
+            assert!(!format!("{error} {error:?}").contains("KEY_MARKER"));
+        }
+        // A byte-order mark hides the JSON from the App detection; it must still be refused.
+        let hidden = "\u{feff}{\"private_key_pem\":\"KEY_MARKER\"}";
+        let error = GitHub::with_credential(hidden, DEFAULT_API, None).expect_err("hidden JSON");
+        assert!(matches!(error, GitHubError::Credential(_)), "{error:?}");
+        assert!(!format!("{error} {error:?}").contains("KEY_MARKER"));
+        assert!(GitHub::with_api("ghp_raw_token", DEFAULT_API).is_ok());
+    }
+
+    #[test]
+    fn an_echoed_bearer_is_redacted() {
+        assert_eq!(redact("bad ghs_x token", "ghs_x"), "bad <redacted> token");
+        assert_eq!(redact("nothing here", ""), "nothing here");
     }
 
     #[test]

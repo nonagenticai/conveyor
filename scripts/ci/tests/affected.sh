@@ -280,22 +280,20 @@ PY
 rc=$?
 if [ "$rc" -ne 0 ]; then fail=1; fi
 
-# ── #3464 check 1b: diff-scoped, base-pinned design-pack data ────────────────────────────────
-# Driven through gate-affected.sh's --design-check seam in a throwaway repository: the real
-# scripts/ci/classify_paths.py decides, and a stub design-pack.sh records its invocation plus
-# the PACK_DATA_PIN/PACK_BASE_SHA environment the gate exported.
+# ── #3464/#4578 check 1b: design-pack core invariants, offline on every diff ────────────────
+# Driven through gate-affected.sh's --design-check seam in a throwaway repository: a stub
+# design-pack.sh records its invocation and whether the check refuses when the core invariants
+# fail (conveyor#4578 removed the path-gated data list and the classify_paths design predicate).
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
 GATE_ABS="$(pwd)/scripts/ci/gate-affected.sh"
-CLS_ABS="$(pwd)/scripts/ci/classify_paths.py"
 Dtmp="$(mktemp -d "${TMPDIR:-/tmp}/affected-gate-1b.XXXXXX")"
 trap 'rm -rf "$Dtmp"' EXIT
 mkdir -p "$Dtmp/repo/scripts/ci"
-cp "$CLS_ABS" "$Dtmp/repo/scripts/ci/classify_paths.py"
 cat > "$Dtmp/repo/scripts/ci/design-pack.sh" <<EOF
 #!/usr/bin/env bash
-printf '%s PACK_DATA_PIN=%s PACK_BASE_SHA=%s\n' "\$*" "\${PACK_DATA_PIN:-}" "\${PACK_BASE_SHA:-}" >> "$Dtmp/design-calls"
-exit 0
+printf '%s\n' "\$*" >> "$Dtmp/design-calls"
+exit "\${DESIGN_PACK_STUB_RC:-0}"
 EOF
 git -C "$Dtmp/repo" init -q -b main
 git -C "$Dtmp/repo" config user.email fixture@example.invalid
@@ -311,7 +309,7 @@ run_design_check() {
       bash "$GATE_ABS" --no-fetch --design-check ) > "$Dtmp/out.log" 2>&1
 }
 
-# @verify=GATEAFF.1 — a non-design diff skips check 1b by name and runs no design-pack command.
+# @verify=GATEAFF.1 — check 1b runs design-pack.sh --core on a non-design diff.
 git -C "$Dtmp/repo" checkout -q -b non-design
 printf '# note\n' > "$Dtmp/repo/NOTES.md"
 git -C "$Dtmp/repo" add -A
@@ -322,33 +320,27 @@ if run_design_check; then
 else
   bad "GATEAFF.1 a diff with no design input must pass check 1b"; cat "$Dtmp/out.log"
 fi
-if grep -Fxq 'check 1b: skipped — the diff has no design input' "$Dtmp/out.log"; then
-  ok "GATEAFF.1 check 1b prints the named skip line"
+if grep -Fxq -- "--core" "$Dtmp/design-calls" 2>/dev/null; then
+  ok "GATEAFF.1 check 1b runs design-pack.sh --core"
 else
-  bad "GATEAFF.1 check 1b must print the named skip line"
-fi
-if [ ! -s "$Dtmp/design-calls" ]; then
-  ok "GATEAFF.1 no design-pack data command runs"
-else
-  bad "GATEAFF.1 a design-pack data command ran: $(cat "$Dtmp/design-calls")"
+  bad "GATEAFF.1 expected design-pack.sh --core (got: $(cat "$Dtmp/design-calls" 2>/dev/null))"
 fi
 
-# @verify=GATEAFF.2 — a design-touching diff invokes design-pack.sh --data pinned to the base.
-git -C "$Dtmp/repo" checkout -q -b design-change
-mkdir -p "$Dtmp/repo/docs/design/data"
-printf '{}\n' > "$Dtmp/repo/docs/design/data/fixture.json"
+# @verify=GATEAFF.2 — a failing core invariant refuses check 1b and names it.
+git -C "$Dtmp/repo" checkout -q -b core-failure
+printf '{}\n' > "$Dtmp/repo/NOTES.md"
 git -C "$Dtmp/repo" add -A
-git -C "$Dtmp/repo" commit -q -m design-change
+git -C "$Dtmp/repo" commit -q -m core-failure
 rm -f "$Dtmp/design-calls"
-if run_design_check; then
-  ok "GATEAFF.2 a design-touching diff passes check 1b"
+if DESIGN_PACK_STUB_RC=1 run_design_check; then
+  bad "GATEAFF.2 a failing core invariant must refuse check 1b"
 else
-  bad "GATEAFF.2 a design-touching diff must pass check 1b"; cat "$Dtmp/out.log"
+  ok "GATEAFF.2 a failing core invariant refuses check 1b"
 fi
-if grep -q -- "--data PACK_DATA_PIN=1 PACK_BASE_SHA=$base_sha" "$Dtmp/design-calls" 2>/dev/null; then
-  ok "GATEAFF.2 design-pack.sh --data runs with PACK_DATA_PIN=1 and PACK_BASE_SHA at the branch base"
+if grep -q 'REFUSED check 1b' "$Dtmp/out.log"; then
+  ok "GATEAFF.2 the refusal names check 1b"
 else
-  bad "GATEAFF.2 expected --data PACK_DATA_PIN=1 PACK_BASE_SHA=$base_sha (got: $(cat "$Dtmp/design-calls" 2>/dev/null))"
+  bad "GATEAFF.2 the refusal must name check 1b"; cat "$Dtmp/out.log"
 fi
 rm -rf "$Dtmp"
 trap - EXIT

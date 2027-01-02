@@ -12,6 +12,18 @@
 # @verify=WPPR.6 accepting a work package requires its merged PR and scenarios at the merge SHA
 # @verify=WPPR.7 one conveyor project projects to one GitHub Project board
 # @verify=WPPR.8 in-flight legacy work is grandfathered and new work must carry the identity
+# @verify=WPL.1 ADR 0043 is superseded by ADR 0044 (history kept) and the design section 6 implemented/deferred list is current
+# @verify=WPL.2 a new unit without work-package identity is refused and an anchor is accepted
+# @verify=WPL.3 a task claim is refused and pre-2026-12-27 issues are grandfathered
+# @verify=WPL.4 a task-owned PR is refused
+# @verify=WPL.5 a second open PR for the same work package is refused
+# @verify=WPL.6 a pre-2026-12-27 PR is grandfathered and an in-baseline PR is accepted
+# @verify=WPL.7 the branch slug and anchor labels resolve the same work package
+# @verify=WPL.8 the work-package lineage drift rules are declared in the conformance standard and its coverage register
+# @verify=WPL.9 the early gate wires the lineage fixture and the gate-level rules pass
+# @verify=REMED.2 one open PR per project at a time (ADR 0044): a second PR for the same
+#   project (project/<KEY> or wp/<KEY>-… head) is refused duplicate_work_package_pr at the
+#   pure lineage verdict and the PR contract, and a single project PR is accepted
 set -uo pipefail
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "work_package_lineage.sh: not inside a git work tree" >&2
@@ -21,8 +33,8 @@ cd "$root" || exit 2
 
 only="${1:-}"
 case "$only" in
-  ""|WPPR.1|WPPR.2|WPPR.3|WPPR.4|WPPR.5|WPPR.6|WPPR.7|WPPR.8) ;;
-  *) echo "work_package_lineage.sh: unknown scenario $only (want WPPR.1..WPPR.8)" >&2; exit 2 ;;
+  ""|WPPR.1|WPPR.2|WPPR.3|WPPR.4|WPPR.5|WPPR.6|WPPR.7|WPPR.8|WPL.1|WPL.2|WPL.3|WPL.4|WPL.5|WPL.6|WPL.7|WPL.8|WPL.9) ;;
+  *) echo "work_package_lineage.sh: unknown scenario $only (want WPPR.1..WPPR.8 or WPL.1..WPL.9)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 
@@ -376,7 +388,7 @@ pr_duplicate = pr(
 pr_closed_sibling = dict(pr_duplicate, number=4018, state="CLOSED")
 pr_branch_sibling = dict(
     pr_duplicate, number=4019,
-    head_ref=f"wp/T1-{WPS['ok'][:8]}-branch-only-sibling",
+    head_ref=f"wp/T1-{WPS['ok']}-branch-only-sibling",
     labels=["T1"], body=good_body("ok", include_wp=False),
 )
 pr_reordered_sibling = dict(
@@ -395,6 +407,11 @@ pr_badproject = pr(4012, f"wp/T0-{WPS['ok'][:8]}-lineage-resolver", "ok",
 pr_legacy_anchor = pr(
     4013, "issue/5001-legacy-anchor", "ok", include_wp=False,
     labels=["T1"], closes=("#5001", "#5002"), milestone="T2",
+)
+# A second transitional anchor lane of the same project (different work package).
+pr_legacy_anchor_sibling = pr(
+    4043, "issue/5011-legacy-anchor", "pre", include_wp=False,
+    labels=["T1"], closes=("#5011",), milestone="T2",
 )
 pr_legacy_unknown = pr(
     4014, "issue/9999-no-such-issue", None, include_wp=False, labels=["T1"],
@@ -433,6 +450,20 @@ pr_wrong_wp = pr(
     4030, f"wp/T0-{WPS['other'][:8]}-other-project", "other",
     project="T0", tranche=0, closes=("#5017",), milestone="T0",
     state="MERGED", merged_at="2026-12-27T10:00:00Z", merge_commit_sha="abc1234",
+)
+# A project has one PR (ADR 0044); a second PR for the same project (another project/<KEY> or a wp/<KEY>-… sibling) is
+# refused duplicate_work_package_pr.
+pr_project = pr(
+    4040, "project/T1", None, include_wp=False, labels=["T1"],
+    closes=("#5001",), milestone="T2",
+)
+pr_project_second = pr(
+    4041, "project/T1", None, include_wp=False, labels=["T1"],
+    closes=("#5001",), milestone="T2",
+)
+pr_wp_sibling = pr(
+    4042, f"wp/T1-{WPS['pre'][:8]}-accepted-prereq", "pre",
+    closes=("#5011",), milestone="T2",
 )
 pr_good_no_sha = dict(pr_good)
 pr_good_no_sha.pop("head_sha", None)
@@ -476,6 +507,7 @@ for name, payload in {
     "pr_bad8.json": pr_bad8,
     "pr_badproject.json": pr_badproject,
     "pr_legacy_anchor.json": pr_legacy_anchor,
+    "pr_legacy_anchor_sibling.json": pr_legacy_anchor_sibling,
     "pr_legacy_unknown.json": pr_legacy_unknown,
     "pr_feature.json": pr_feature,
     "pr_no_wp.json": pr_no_wp,
@@ -488,6 +520,9 @@ for name, payload in {
     "pr_no_task_close.json": pr_no_task_close,
     "pr_legacy_old.json": pr_legacy_old,
     "pr_wrong_wp.json": pr_wrong_wp,
+    "pr_project.json": pr_project,
+    "pr_project_second.json": pr_project_second,
+    "pr_wp_sibling.json": pr_wp_sibling,
     "pr_good_no_sha.json": pr_good_no_sha,
     "pr_merged_no_sha.json": pr_merged_no_sha,
     "pr_boundary_legacy.json": pr_boundary_legacy,
@@ -507,6 +542,11 @@ write("prs_branch_sibling.json", [pr_merged, pr_branch_sibling])
 write("prs_reordered_sibling.json", [pr_merged, pr_reordered_sibling])
 write("prs_wrong_wp.json", [pr_wrong_wp])
 write("prs_board.json", [pr_merged, pr_other])
+write("prs_project_duplicate.json", [pr_project, pr_project_second])
+write("prs_project_vs_wp.json", [pr_project])
+write("prs_same_project_siblings.json", [pr_good, pr_wp_sibling])
+write("prs_two_projects.json", [pr_good, pr_other])
+write("prs_legacy_anchor_siblings.json", [pr_legacy_anchor, pr_legacy_anchor_sibling])
 
 write("receipts.json", {"LINEAGE.1": {"result": "pass", "sha": "abc1234"}})
 write("receipts_missing.json", {})
@@ -665,7 +705,33 @@ if wants WPPR.3; then
   run_cli "$tmp/o3taskclose" --record "$tmp/record.json" --pr "$tmp/pr_no_task_close.json" \
     --issues "$tmp/issues.json" --json
   expect_refused "$tmp/o3taskclose" task_not_closed "WPPR.3 task not closed" || w3=0
-  [ "$w3" -eq 1 ] && ok "WPPR.3 one PR per work package; a second PR or a task-owned PR/branch is refused"
+  # A project has one PR (ADR 0044). A single project/<KEY> PR is ready; a
+  # second PR for the same project (project head, wp head, or a sibling work package) is
+  # refused; PRs in different projects do not collide.
+  run_cli "$tmp/o3proj" --record "$tmp/record.json" --pr "$tmp/pr_project.json" \
+    --issues "$tmp/issues.json" --head-sha abc1234 --json
+  expect_ready "$tmp/o3proj" "WPPR.3 single project PR" || w3=0
+  run_cli "$tmp/o3projdup" --record "$tmp/record.json" --pr "$tmp/pr_project.json" \
+    --issues "$tmp/issues.json" --prs "$tmp/prs_project_duplicate.json" --head-sha abc1234 --json
+  expect_refused "$tmp/o3projdup" duplicate_work_package_pr "WPPR.3 second project PR" || w3=0
+  run_cli "$tmp/o3wpvsproj" --record "$tmp/record.json" --pr "$tmp/pr_good.json" \
+    --issues "$tmp/issues.json" --prs "$tmp/prs_project_vs_wp.json" --head-sha abc1234 --json
+  expect_refused "$tmp/o3wpvsproj" duplicate_work_package_pr "WPPR.3 wp PR where the project has its PR" || w3=0
+  run_cli "$tmp/o3siblings" --record "$tmp/record.json" --pr "$tmp/pr_good.json" \
+    --issues "$tmp/issues.json" --prs "$tmp/prs_same_project_siblings.json" --head-sha abc1234 --json
+  expect_refused "$tmp/o3siblings" duplicate_work_package_pr "WPPR.3 second wp PR for the same project" || w3=0
+  run_cli "$tmp/o3diff" --record "$tmp/record.json" --pr "$tmp/pr_good.json" \
+    --issues "$tmp/issues.json" --prs "$tmp/prs_two_projects.json" --head-sha abc1234 --json
+  expect_ready "$tmp/o3diff" "WPPR.3 PRs of different projects do not collide" || w3=0
+  # Transitional anchor lanes (issue/<anchor>-<slug>) of one project are accepted side by side
+  # until the project PR path is wired; a project/<KEY> PR of the same project still refuses.
+  run_cli "$tmp/o3anchors" --record "$tmp/record.json" --pr "$tmp/pr_legacy_anchor.json" \
+    --issues "$tmp/issues.json" --prs "$tmp/prs_legacy_anchor_siblings.json" --head-sha abc1234 --json
+  expect_ready "$tmp/o3anchors" "WPPR.3 two transitional anchor lanes of one project" || w3=0
+  run_cli "$tmp/o3anchorproj" --record "$tmp/record.json" --pr "$tmp/pr_legacy_anchor.json" \
+    --issues "$tmp/issues.json" --prs "$tmp/prs_project_vs_wp.json" --head-sha abc1234 --json
+  expect_refused "$tmp/o3anchorproj" duplicate_work_package_pr "WPPR.3 anchor lane where the project PR exists" || w3=0
+  [ "$w3" -eq 1 ] && ok "WPPR.3 one PR per project; a second PR (same work package or same project) or a task-owned PR/branch is refused; transitional anchor lanes are accepted side by side"
 fi
 
 # ---------------------------------------------------------------- WPPR.4
@@ -802,7 +868,7 @@ if wants WPPR.7; then
     --issues "$tmp/issues.json" --prs "$tmp/prs_board.json" --json
   if [ "$RC" -eq 0 ]; then
     expect_field "$tmp/o7t1" "p['schema'] == 'work-package-board/v1' and p['project_key'] == 'T1' and p['tranche'] == 2 and p['state'] == 'active'" "WPPR.7 board header" || w7=0
-    expect_field "$tmp/o7t1" "p['fields'] == ['Project','Tranche','Work package','State','Delivery PR','Merge SHA','Scenarios','Tasks']" "WPPR.7 board fields" || w7=0
+    expect_field "$tmp/o7t1" "p['fields'] == ['Project','Tranche','Work package','State','Status','Delivery PR','Merge SHA','Scenarios','Tasks']" "WPPR.7 board fields" || w7=0
     expect_field "$tmp/o7t1" "len(p['items']) == 7 and all(i['id'] != '$WPS_OTHER' for i in p['items'])" "WPPR.7 only this project's items" || w7=0
     expect_field "$tmp/o7t1" "any(i['id'] == '$WPS_OK' and i['anchor_issue'] == 5001 and i['tasks'] == [{'number': 5002, 'title': 'Oracle scenario and fixtures', 'state': 'OPEN', 'parent': 5001, 'wp_id': '$WPS_OK'}] for i in p['items'])" "WPPR.7 anchor and nested tasks" || w7=0
     expect_field "$tmp/o7t1" "any(i['id'] == '$WPS_OK' and i['delivery']['pr_number'] == 4001 and i['delivery']['merged'] is True and i['delivery']['merge_sha'] == 'abc1234' and i['fields']['Scenarios'] == '1/1' and i['scenarios']['evidenced'] == 1 for i in p['items'])" "WPPR.7 delivery PR and scenario counts" || w7=0
@@ -818,11 +884,11 @@ if wants WPPR.7; then
     bad "WPPR.7 T0 board projection failed (rc=$RC): $(head -c 400 "$tmp/o7t0")"; w7=0
   fi
   if [ "$w7" -eq 1 ]; then
-    expect_field "$tmp/o7t1" "any(i['id'] == '$WPS_OK' and i['fields']['State'] == 'Blocked' for i in p['items'])" "WPPR.7 merged-awaiting-acceptance is Blocked" || w7=0
+    expect_field "$tmp/o7t1" "any(i['id'] == '$WPS_OK' and i['fields']['State'] == 'Blocked' and i['fields']['Status'] == 'QA' for i in p['items'])" "WPPR.7 merged-awaiting-acceptance is Blocked/QA" || w7=0
     expect_field "$tmp/o7t1" "any(i['id'] == '55555555-5555-4555-8555-555555555555' and i['fields']['State'] == 'Blocked' for i in p['items'])" "WPPR.7 unaccepted prerequisite is Blocked" || w7=0
-    expect_field "$tmp/o7t1" "any(i['id'] == '22222222-2222-4222-8222-222222222222' and i['fields']['State'] == 'Accepted' for i in p['items'])" "WPPR.7 accepted WP state" || w7=0
-    expect_field "$tmp/o7t1" "any(i['id'] == '66666666-6666-4666-8666-666666666666' and i['fields']['State'] == 'Ready' for i in p['items'])" "WPPR.7 ready WP state" || w7=0
-    expect_field "$tmp/o7t0" "p['items'][0]['fields']['State'] == 'In delivery'" "WPPR.7 open PR is In delivery" || w7=0
+    expect_field "$tmp/o7t1" "any(i['id'] == '22222222-2222-4222-8222-222222222222' and i['fields']['State'] == 'Accepted' and i['fields']['Status'] == 'Done' for i in p['items'])" "WPPR.7 accepted WP state and Status Done" || w7=0
+    expect_field "$tmp/o7t1" "any(i['id'] == '66666666-6666-4666-8666-666666666666' and i['fields']['State'] == 'Ready' and i['fields']['Status'] == 'Ready' for i in p['items'])" "WPPR.7 ready WP state and Status Ready" || w7=0
+    expect_field "$tmp/o7t0" "p['items'][0]['fields']['State'] == 'In delivery' and p['items'][0]['fields']['Status'] == 'In Progress'" "WPPR.7 open PR is In delivery/In Progress" || w7=0
   fi
   [ "$w7" -eq 1 ] && ok "WPPR.7 one conveyor project projects to one GitHub Project board with its work packages, delivery PRs, anchor and nested tasks only, and Ready/In delivery/Accepted/Blocked/Cancelled states"
 fi
@@ -884,6 +950,781 @@ PY
 )
   [ "$since" = "2026-12-27" ] || { w8=0; bad "WPPR.8 effective date is $since, expected 2026-12-27"; }
   [ "$w8" -eq 1 ] && ok "WPPR.8 in-flight legacy PRs are grandfathered with no target-model gap; the full UTC timestamp boundary 2026-12-27T00:00:00Z is pinned; new work must carry the work-package identity from 2026-12-27"
+fi
+
+
+# ---------------------------------------------------------------- WPL gate-level fixtures
+B="python3 scripts/ci/board.py"
+P="python3 scripts/ci/pr_contract.py"
+SEQ_FIX="scripts/ci/tests/fixtures/sequencing"
+SEQ_JSON="$SEQ_FIX/in_sequence.json"
+MULTI_JSON="$SEQ_FIX/multi_authorised.json"
+WPL_UUID="11111111-1111-4111-8111-111111111111"
+
+write_lineage_claim_body() { # tranche out
+  local tranche="$1" out="$2"
+  cat >"$out" <<BODY
+### Goal
+A lineage fixture unit for the claim gate.
+
+### Plan / audit source
+\`docs/plans/work-package-pr-lineage.md\` §6.
+
+### Programme
+
+| Field | Value |
+|---|---|
+| Tranche | ${tranche} |
+| Brief | docs/plans/03-DELIVERY.md |
+| ADM phase/plateau | none (no architecture change) |
+| Benefits | enabling — no direct benefit |
+| Package | #3721 |
+
+### References
+| Kind | Reference | Resolves at |
+|---|---|---|
+| Spec | \`docs/plans/03-DELIVERY.md\` § Issue content contract | main@4b68fda4a1 |
+
+### Baseline
+- Code: \`main@4b68fda4a1\`, measured 2026-12-26
+
+### User story
+As a delivery session, I want the lineage claim gate enforced, so that work packages stay observable.
+
+### Parts and acceptance criteria
+### P1 — claim gate
+@verify=WPLG.1
+Scenario: the claim gate decides the unit
+  Given a programme sequencing record
+  When the claim contract check runs
+  Then it refuses an unready unit and accepts a ready one
+Verify: \`bash scripts/ci/tests/work_package_lineage.sh WPLG.1\`
+
+### Dependencies
+| Relation | Issue | Why (source) | State |
+|---|---|---|---|
+| related | #3721 | remediation decision record | closed |
+
+### Definition of ready
+- [x] **Independent** — a fixture body only; no shared files
+- [x] **Negotiable** — the outcome is fixed; the wording is settled at delivery
+- [x] **Valuable** — enforces the work-package lineage claim gate
+- [x] **Estimable** — baseline main@4b68fda4a1 and the lineage fixtures named
+- [x] **Small** — one fixture body and one check
+- [x] **Testable** — WPLG.1 runs the lineage harness
+
+### Definition of done
+| Acceptance scenario | Evidence at completion | Verify: |
+|---|---|---|
+| WPLG.1 | to fill | \`bash scripts/ci/tests/work_package_lineage.sh WPLG.1\` |
+BODY
+}
+
+labels_file() { # out label...
+  local out="$1"; shift
+  python3 - "$out" "$@" <<'PY'
+import json
+import sys
+
+json.dump(list(sys.argv[2:]), open(sys.argv[1], "w", encoding="utf-8"))
+PY
+}
+
+write_snapshot_dir() { # source-combined-json dir
+  python3 - "$1" "$2" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+out = Path(sys.argv[2])
+out.mkdir(parents=True, exist_ok=True)
+msp = {key: value for key, value in data.items() if key != "projects"}
+json.dump(msp, open(out / "msp.json", "w", encoding="utf-8"))
+json.dump({"projects": data.get("projects", [])},
+          open(out / "programme.json", "w", encoding="utf-8"))
+PY
+}
+
+write_pinned_issue() { # body labels out number createdAt
+  python3 - "$1" "$2" "$3" "$4" "$5" <<'PY'
+import json
+import sys
+
+body = open(sys.argv[1], encoding="utf-8").read()
+labels = json.load(open(sys.argv[2], encoding="utf-8"))
+json.dump(
+    {
+        "number": int(sys.argv[4]),
+        "labels": [{"name": name} for name in labels],
+        "createdAt": sys.argv[5],
+        "body": body,
+    },
+    open(sys.argv[3], "w", encoding="utf-8"),
+)
+PY
+}
+
+write_lineage_issue_body() { # out
+  cat >"$1" <<'EOF'
+## Goal
+A lineage fixture unit for the PR contract.
+
+## Plan / audit source
+`docs/plans/03-DELIVERY.md` § Issue content contract.
+
+## Programme
+
+| Field | Value |
+|---|---|
+| Tranche | 2 |
+| Brief | docs/plans/03-DELIVERY.md |
+| ADM phase/plateau | none (no architecture change) |
+| Benefits | enabling — no direct benefit |
+
+## References
+| Kind | Reference | Resolves at |
+|---|---|---|
+| Spec | `docs/plans/03-DELIVERY.md` § Issue content contract | main@4b68fda4a1 |
+
+## Baseline
+- Code: `main@4b68fda4a1`, measured 2026-12-26
+
+## User story
+As a delivery session, I want the PR lineage contract enforced, so that one work package is one PR.
+
+## Parts and acceptance criteria
+
+### P1 — the PR lineage contract
+
+@verify=WPLG.1
+Scenario: the PR contract decides the work package
+  Given a pull request whose linked issue carries a work-package identity
+  When the PR contract runs with the lineage gate enforced
+  Then it refuses a task PR and a duplicate work-package PR
+
+Verify: `bash scripts/ci/tests/work_package_lineage.sh WPLG.1`
+
+## Dependencies
+| Relation | Issue | Why (source) | State |
+|---|---|---|---|
+| related | #3721 | remediation decision record | closed |
+
+## Definition of ready
+- [x] **Independent** — a fixture issue body only
+- [x] **Negotiable** — the outcome is fixed; wording settled at delivery
+- [x] **Valuable** — enforces one delivery PR at the PR gate
+- [x] **Estimable** — baseline main@4b68fda4a1 and one fixture tree
+- [x] **Small** — one fixture body and one check
+- [x] **Testable** — WPLG.1 runs the lineage harness
+
+## Definition of done
+| Scenario | Evidence at completion | Verify: |
+|---|---|---|
+| WPLG.1 | to fill | `bash scripts/ci/tests/work_package_lineage.sh WPLG.1` |
+EOF
+}
+
+write_anchor_issue_body() { # tranche out
+  local tranche="$1" out="$2"
+  cat >"$out" <<EOF
+<!-- work-package-anchor: wp:wp-ok -->
+
+## Work-package anchor (ADR 0043)
+
+This issue is the **work-package anchor** for WBS work package \`wp:wp-ok\` (ADR 0043). It is an anchor object, not a \`unit\` delivery issue: the four delivery artefacts (User story, Acceptance criteria Gherkin, Definition of ready, Definition of done) live on the work-package PR body.
+
+## Programme
+
+| Field | Value |
+|---|---|
+| Project | \`T1\` — Lineage project |
+| Tranche | \`${tranche}\` |
+| Work package | \`wp:wp-ok\` |
+| ADM phase/plateau | \`b\` / \`hld\` |
+| Benefits | none |
+
+## Work package
+
+| Field | Value |
+|---|---|
+| Work package id | \`wp-ok\` |
+| Short id (wp8) | \`11111111\` |
+| Branch | \`wp/T1-11111111-lineage\` |
+EOF
+}
+
+write_lineage_pr_body() { # out
+  cat >"$1" <<'EOF'
+Closes #1233
+
+## What
+The PR lineage contract check.
+
+## User story
+As a delivery session, I want the PR lineage contract enforced, so that one work package is one PR.
+
+## Acceptance criteria
+
+@verify=WPLG.1
+Scenario: the PR contract decides the work package
+  Given a pull request whose linked issue carries a work-package identity
+  When the PR contract runs with the lineage gate enforced
+  Then it refuses a task PR and a duplicate work-package PR
+
+## Definition of ready
+- [x] **Independent** — one fixture file, no blocked-by
+- [x] **Negotiable** — the outcome is fixed; wording settled at delivery
+- [x] **Valuable** — enforces one delivery PR at the PR gate
+- [x] **Estimable** — baseline main@4b68fda4a1 and one fixture tree
+- [x] **Small** — one issue, one PR
+- [x] **Testable** — WPLG.1 runs the lineage harness
+
+## Definition of done
+| Scenario | Command / test | Result | SHA |
+|---|---|---|---|
+| WPLG.1 | `bash scripts/ci/tests/work_package_lineage.sh WPLG.1` | pass | abc1234 |
+EOF
+}
+
+lineage_tree() {
+  mkdir -p "$1/scripts/ci/tests"
+  cat >"$1/scripts/ci/tests/fixture_ids.sh" <<'EOF'
+#!/usr/bin/env bash
+# @verify=WPLG.1
+EOF
+}
+
+run_pr_contract_bodies() { # outfile prbody issuebody prfile prsfile labelsfile issue_created
+  local outfile="$1" prbody="$2" issuebody="$3" prfile="$4" prsfile="$5"
+  local labelsfile="$6" issue_created="$7"
+  local out rc=0
+  out=$($P --pr-body "$prbody" --issue-body "$issuebody" \
+    --issue-number 1233 --issue-created "$issue_created" \
+    --issue-labels "$labelsfile" --tree "$tmp/wpl-tree" --head-sha abc1234 \
+    --tranche-table "$SEQ_JSON" --sequencing-table "$SEQ_JSON" \
+    --pr-file "$prfile" --prs "$prsfile" 2>&1) || rc=$?
+  printf '%s\n' "$out" >"$outfile"
+  RC=$rc
+}
+
+run_pr_contract() { # outfile prfile prsfile labelsfile issue_created
+  run_pr_contract_bodies "$1" "$tmp/wpl-pr.md" "$tmp/wpl-issue.md" "$2" "$3" "$4" "$5"
+}
+
+# ---------------------------------------------------------------- WPL.1
+if wants WPL.1; then
+  wpl1=1
+  adr="docs/decisions/0043-work-package-pr-lineage.md"
+  design="docs/plans/work-package-pr-lineage.md"
+  if ! grep -Fq '**Status:** Superseded' "$adr"; then
+    wpl1=0; bad "WPL.1 ADR 0043 is not marked Superseded"
+  fi
+  if ! grep -Fq 'Superseded by ADR 0044' "$adr"; then
+    wpl1=0; bad "WPL.1 ADR 0043 does not name ADR 0044 as its successor"
+  fi
+  for needle in 'owner direction 2026-12-26' \
+                'one Projects v2 board per conveyor project' \
+                'Anchor issue — required' \
+                'wp/<project-key>-<wp8>-<slug>' \
+                'issue/<anchor>-<slug>' \
+                'write route' \
+                'sibling unit'; do
+    if ! grep -Fiq "$needle" "$adr"; then
+      wpl1=0; bad "WPL.1 ADR 0043 lacks the adoption decision: $needle"
+    fi
+  done
+  if ! python3 - "$design" <<'PY'
+import sys
+
+text = open(sys.argv[1], encoding="utf-8").read()
+marker = text.find("## 6.")
+assert marker != -1, "design has no section 6"
+section = text[marker:]
+implemented = section.find("**Implemented enforcement wiring")
+deferred = section.find("**Deferred")
+assert implemented != -1, "section 6 has no implemented enforcement wiring block"
+assert deferred != -1 and deferred > implemented, "section 6 has no deferred block after implemented"
+impl_text = section[implemented:deferred]
+deferred_text = section[deferred:]
+for path in ("issue_contract.py", "pr_contract.py", "board.py", "sequencing.py",
+             "conformance.json",
+             "standards-coverage.json", "early-gate.sh", "work_package_lineage.sh"):
+    assert path in impl_text, f"implemented block lacks {path}"
+for path in ("block-unready-claim.py", "preflight.yml", "wbs_update",
+             "work_package_lineage.sh"):
+    assert path in deferred_text, f"deferred block lacks {path}"
+PY
+  then
+    wpl1=0; bad "WPL.1 design section 6 implemented/deferred is not current"
+  fi
+  [ "$wpl1" -eq 1 ] && ok "WPL.1 ADR 0043 is Superseded by ADR 0044 with the owner direction and five adoption choices kept as history; design section 6 implemented/deferred is current"
+fi
+
+# ---------------------------------------------------------------- WPL.2
+if wants WPL.2; then
+  wpl2=1
+  write_lineage_claim_body 2 "$tmp/wpl-claim.md"
+  labels_file "$tmp/wpl-unit.json" unit T1
+  rc=0
+  out=$($B --contract-body "$tmp/wpl-claim.md" --tranche-table "$SEQ_JSON" \
+    --sequencing-table "$SEQ_JSON" --labels "$tmp/wpl-unit.json" \
+    --issue-created 2026-12-27 --json 2>&1) || rc=$?
+  if [ "$rc" -ne 1 ] || [[ "$out" != *'"ready": false'* ]] \
+     || [[ "$out" != *'no work-package identity'* ]]; then
+    wpl2=0
+    bad "WPL.2 a new unit without work-package identity was not refused (rc=$rc): $out"
+  fi
+  labels_file "$tmp/wpl-anchor.json" unit T1 wp:wp-ok
+  rc=0
+  out=$($B --contract-body "$tmp/wpl-claim.md" --tranche-table "$SEQ_JSON" \
+    --sequencing-table "$SEQ_JSON" --labels "$tmp/wpl-anchor.json" \
+    --issue-created 2026-12-27 --json 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+    wpl2=0
+    bad "WPL.2 a work-package anchor with wp:<uuid> was refused (rc=$rc): $out"
+  fi
+  labels_file "$tmp/wpl-wplabel.json" work-package T1 wp:wp-ok
+  rc=0
+  out=$($B --contract-body "$tmp/wpl-claim.md" --tranche-table "$SEQ_JSON" \
+    --sequencing-table "$SEQ_JSON" --labels "$tmp/wpl-wplabel.json" \
+    --issue-created 2026-12-27 --json 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+    wpl2=0
+    bad "WPL.2 a work-package-labelled anchor was refused (rc=$rc): $out"
+  fi
+  # The real anchor shape (anchor text, none of the unit-issue artefacts) created 2026-12-26 —
+  # the date of the 289 anchors — is the claimable WP unit: exempt from the unit content
+  # contract, and the lineage gate treats it as new structure, never as a legacy unit.
+  write_anchor_issue_body 2 "$tmp/wpl-anchor-body.md"
+  rc=0
+  out=$($B --contract-body "$tmp/wpl-anchor-body.md" --tranche-table "$SEQ_JSON" \
+    --sequencing-table "$SEQ_JSON" --labels "$tmp/wpl-wplabel.json" \
+    --issue-created 2026-12-26 --json 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+    wpl2=0
+    bad "WPL.2 a work-package anchor body created 2026-12-26 was refused (rc=$rc): $out"
+  fi
+  # #4290 B6A.3: a record without a unique authorised active tranche fails closed as
+  # unprovable (never read as a clean pass); the anchor is refused on the sequencing state,
+  # not on the lineage gate.
+  rc=0
+  out=$($B --contract-body "$tmp/wpl-anchor-body.md" --tranche-table "$MULTI_JSON" \
+    --sequencing-table "$MULTI_JSON" --labels "$tmp/wpl-wplabel.json" \
+    --issue-created 2026-12-26 --json 2>&1) || rc=$?
+  if [ "$rc" -ne 1 ] || [[ "$out" != *'unprovable'* ]]; then
+    wpl2=0
+    bad "WPL.2 a work-package anchor under an unprovable sequencing state was not refused as unprovable (rc=$rc): $out"
+  fi
+  # An anchor with no wp:<uuid> identity (label or Programme Work package row) is refused.
+  printf '## Work-package anchor\n\nNo identity here.\n' >"$tmp/wpl-anchor-nowp.md"
+  labels_file "$tmp/wpl-anchor-nowp.json" work-package T1
+  rc=0
+  out=$($B --contract-body "$tmp/wpl-anchor-nowp.md" --tranche-table "$SEQ_JSON" \
+    --sequencing-table "$SEQ_JSON" --labels "$tmp/wpl-anchor-nowp.json" \
+    --issue-created 2026-12-26 --json 2>&1) || rc=$?
+  if [ "$rc" -ne 1 ] || [[ "$out" != *'no work-package identity'* ]]; then
+    wpl2=0
+    bad "WPL.2 a work-package anchor without wp:<uuid> was not refused (rc=$rc): $out"
+  fi
+  [ "$wpl2" -eq 1 ] && ok "WPL.2 a new unit without work-package identity is refused and a work-package anchor (wp:<uuid>) is accepted"
+fi
+
+# ---------------------------------------------------------------- WPL.3
+if wants WPL.3; then
+  wpl3=1
+  snap="$tmp/wpl-snap"
+  write_snapshot_dir "$SEQ_JSON" "$snap"
+  printf 'Task scope: commit on the work-package PR.\n' >"$tmp/wpl-task.md"
+  labels_file "$tmp/wpl-task-labels.json" task wp:wp-ok
+  write_pinned_issue "$tmp/wpl-task.md" "$tmp/wpl-task-labels.json" \
+    "$tmp/wpl-task-claim.json" 9301 "2026-12-27T00:00:00Z"
+  rc=0
+  out=$(BOARD_CLAIM_ISSUE_JSON="$(cat "$tmp/wpl-task-claim.json")" \
+    BOARD_LANE_COUNT_JSON='{"count":0,"cap":50,"lanes":[]}' \
+    BOARD_OPEN_UNITS_JSON='[]' \
+    $B --repo nonagenticai/conveyor --claim-check 9301 \
+    --tranche-table "$snap/msp.json" 2>&1) || rc=$?
+  if [ "$rc" -ne 1 ] || [[ "$out" != *'may not own a branch or PR'* ]]; then
+    wpl3=0
+    bad "WPL.3 a task claim was not refused (rc=$rc): $out"
+  fi
+  labels_file "$tmp/wpl-task-nowp.json" task
+  write_pinned_issue "$tmp/wpl-task.md" "$tmp/wpl-task-nowp.json" \
+    "$tmp/wpl-task-nowp-claim.json" 9302 "2026-12-27T00:00:00Z"
+  rc=0
+  out=$(BOARD_CLAIM_ISSUE_JSON="$(cat "$tmp/wpl-task-nowp-claim.json")" \
+    BOARD_LANE_COUNT_JSON='{"count":0,"cap":50,"lanes":[]}' \
+    BOARD_OPEN_UNITS_JSON='[]' \
+    $B --repo nonagenticai/conveyor --claim-check 9302 \
+    --tranche-table "$snap/msp.json" 2>&1) || rc=$?
+  if [ "$rc" -ne 1 ] || [[ "$out" != *'must carry a `wp:<uuid>` label'* ]]; then
+    wpl3=0
+    bad "WPL.3 a task issue without wp:<uuid> was not refused (rc=$rc): $out"
+  fi
+  # A task is the ADR 0043 structure whatever its creation date: created 2026-12-26 it still
+  # may not own a branch or PR (tasks are never grandfathered as legacy units).
+  write_pinned_issue "$tmp/wpl-task.md" "$tmp/wpl-task-labels.json" \
+    "$tmp/wpl-task-old-claim.json" 9303 "2026-12-26T23:00:00Z"
+  rc=0
+  out=$(BOARD_CLAIM_ISSUE_JSON="$(cat "$tmp/wpl-task-old-claim.json")" \
+    BOARD_LANE_COUNT_JSON='{"count":0,"cap":50,"lanes":[]}' \
+    BOARD_OPEN_UNITS_JSON='[]' \
+    $B --repo nonagenticai/conveyor --claim-check 9303 \
+    --tranche-table "$snap/msp.json" 2>&1) || rc=$?
+  if [ "$rc" -ne 1 ] || [[ "$out" != *'may not own a branch or PR'* ]]; then
+    wpl3=0
+    bad "WPL.3 a task issue created 2026-12-26 was not refused at claim (rc=$rc): $out"
+  fi
+  # Forward-only: an in-baseline issue created 2026-12-26 without work-package identity is
+  # grandfathered (the in-sequence fixture: tranche 2 is the one authorised active tranche).
+  write_lineage_claim_body 2 "$tmp/wpl-claim0.md"
+  labels_file "$tmp/wpl-old.json" unit T1
+  rc=0
+  out=$($B --contract-body "$tmp/wpl-claim0.md" --tranche-table "$SEQ_JSON" \
+    --sequencing-table "$SEQ_JSON" --labels "$tmp/wpl-old.json" \
+    --issue-created 2026-12-26 --json 2>&1) || rc=$?
+  # The sequencing gate (in force: tranche 2 is the one authorised active tranche) still
+  # requires a wp:<uuid> binding; the lineage gate grandfathers the pre-2026-12-27 issue,
+  # so no `no work-package identity` gap is reported.
+  if [ "$rc" -ne 1 ] || [[ "$out" == *'no work-package identity'* ]] \
+     || [[ "$out" != *'wp:<uuid>'* ]]; then
+    wpl3=0
+    bad "WPL.3 a pre-2026-12-27 issue was reddened by the lineage gate (rc=$rc): $out"
+  fi
+  rc=0
+  out=$($B --contract-body "$tmp/wpl-claim0.md" --tranche-table "$SEQ_JSON" \
+    --sequencing-table "$SEQ_JSON" --labels "$tmp/wpl-old.json" \
+    --issue-created 2026-12-27 --json 2>&1) || rc=$?
+  if [ "$rc" -ne 1 ] || [[ "$out" != *'no work-package identity'* ]]; then
+    wpl3=0
+    bad "WPL.3 the 2026-12-27 boundary did not enforce lineage (rc=$rc): $out"
+  fi
+  [ "$wpl3" -eq 1 ] && ok "WPL.3 a task claim is refused (with or without wp:<uuid>), pre-2026-12-27 issues are grandfathered and the 2026-12-27 boundary enforces"
+fi
+
+# ---------------------------------------------------------------- shared PR fixtures for WPL.4-6
+write_lineage_issue_body "$tmp/wpl-issue.md"
+write_lineage_pr_body "$tmp/wpl-pr.md"
+lineage_tree "$tmp/wpl-tree"
+printf '[]\n' >"$tmp/wpl-prs-empty.json"
+labels_file "$tmp/wpl-p-labels-task.json" task T1 wp:wp-ok
+labels_file "$tmp/wpl-p-labels-anchor.json" work-package T1 wp:wp-ok
+labels_file "$tmp/wpl-p-labels-other.json" work-package T1 wp:wp-other
+cat >"$tmp/wpl-p-task.json" <<'JSON'
+{"number": 4501, "head_ref": "issue/1233-task-slice", "created_at": "2026-12-27T10:00:00Z", "labels": [], "state": "OPEN"}
+JSON
+cat >"$tmp/wpl-p-anchor.json" <<'JSON'
+{"number": 4502, "head_ref": "issue/1233-anchor", "created_at": "2026-12-27T10:00:00Z", "labels": [], "state": "OPEN"}
+JSON
+cat >"$tmp/wpl-p-legacy.json" <<'JSON'
+{"number": 4503, "head_ref": "issue/1233-legacy", "created_at": "2026-12-26T23:59:59Z", "labels": [], "state": "OPEN"}
+JSON
+cat >"$tmp/wpl-p-boundary.json" <<'JSON'
+{"number": 4504, "head_ref": "issue/1233-boundary", "created_at": "2026-12-27T00:00:00Z", "labels": [], "state": "OPEN"}
+JSON
+cat >"$tmp/wpl-prs-duplicate.json" <<'JSON'
+[{"number": 4505, "head_ref": "wp/T1-11111111-second", "state": "OPEN", "labels": ["wp:wp-ok"], "body": ""}]
+JSON
+cat >"$tmp/wpl-p-project.json" <<'JSON'
+{"number": 4509, "head_ref": "project/T1", "created_at": "2026-12-27T10:00:00Z", "labels": [], "state": "OPEN"}
+JSON
+cat >"$tmp/wpl-prs-anchor-sibling.json" <<'JSON'
+[{"number": 4511, "head_ref": "issue/1234-anchor", "state": "OPEN", "labels": ["wp:wp-dep"], "body": ""}]
+JSON
+cat >"$tmp/wpl-prs-project-sibling.json" <<'JSON'
+[{"number": 4506, "head_ref": "wp/T1-22222222-dep", "state": "OPEN", "labels": ["wp:wp-dep"], "body": ""}]
+JSON
+cat >"$tmp/wpl-prs-project-other.json" <<'JSON'
+[{"number": 4507, "head_ref": "wp/T0-77777777-other", "state": "OPEN", "labels": ["wp:wp-other"], "body": ""}]
+JSON
+cat >"$tmp/wpl-prs-project-head.json" <<'JSON'
+[{"number": 4508, "head_ref": "project/T1", "state": "OPEN", "labels": [], "body": ""}]
+JSON
+cat >"$tmp/wpl-prs-project-self.json" <<'JSON'
+[{"number": 4510, "head_ref": "project/T1", "state": "OPEN", "labels": [], "body": ""}]
+JSON
+
+# ---------------------------------------------------------------- WPL.4
+if wants WPL.4; then
+  wpl4=1
+  run_pr_contract "$tmp/wpl-o4" "$tmp/wpl-p-task.json" "$tmp/wpl-prs-empty.json" \
+    "$tmp/wpl-p-labels-task.json" 2026-12-27
+  if [ "$RC" -ne 1 ] || ! grep -Fq 'task_pr_forbidden' "$tmp/wpl-o4"; then
+    wpl4=0
+    bad "WPL.4 a task-owned PR was not refused (rc=$RC): $(head -c 500 "$tmp/wpl-o4")"
+  fi
+  [ "$wpl4" -eq 1 ] && ok "WPL.4 a task-owned PR is refused task_pr_forbidden"
+fi
+
+# ---------------------------------------------------------------- WPL.5
+if wants WPL.5; then
+  wpl5=1
+  run_pr_contract "$tmp/wpl-o5" "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-duplicate.json" \
+    "$tmp/wpl-p-labels-anchor.json" 2026-12-27
+  if [ "$RC" -ne 1 ] || ! grep -Fq 'duplicate_work_package_pr' "$tmp/wpl-o5"; then
+    wpl5=0
+    bad "WPL.5 a second open PR for the same work package was not refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5")"
+  fi
+  # A project has one PR (ADR 0044). A sibling work package of the same
+  # project, a project/<KEY> PR of the same project and a current project/<KEY> PR duplicated
+  # are refused; a PR of another project is not.
+  run_pr_contract "$tmp/wpl-o5sibling" "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-project-sibling.json" \
+    "$tmp/wpl-p-labels-anchor.json" 2026-12-27
+  if [ "$RC" -ne 1 ] || ! grep -Fq 'duplicate_work_package_pr' "$tmp/wpl-o5sibling"; then
+    wpl5=0
+    bad "WPL.5 a second open PR for the same project was not refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5sibling")"
+  fi
+  run_pr_contract "$tmp/wpl-o5projhead" "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-project-head.json" \
+    "$tmp/wpl-p-labels-anchor.json" 2026-12-27
+  if [ "$RC" -ne 1 ] || ! grep -Fq 'duplicate_work_package_pr' "$tmp/wpl-o5projhead"; then
+    wpl5=0
+    bad "WPL.5 a work-package PR where the project has its PR was not refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5projhead")"
+  fi
+  run_pr_contract "$tmp/wpl-o5proj" "$tmp/wpl-p-project.json" "$tmp/wpl-prs-project-self.json" \
+    "$tmp/wpl-p-labels-anchor.json" 2026-12-27
+  if [ "$RC" -ne 1 ] || ! grep -Fq 'duplicate_work_package_pr' "$tmp/wpl-o5proj"; then
+    wpl5=0
+    bad "WPL.5 a second project/<KEY> PR was not refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5proj")"
+  fi
+  run_pr_contract "$tmp/wpl-o5projok" "$tmp/wpl-p-project.json" "$tmp/wpl-prs-empty.json" \
+    "$tmp/wpl-p-labels-anchor.json" 2026-12-27
+  if [ "$RC" -ne 0 ] || ! grep -Fq 'the PR carries the delivery contract for issue #1233' "$tmp/wpl-o5projok"; then
+    wpl5=0
+    bad "WPL.5 a first project/<KEY> PR was refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5projok")"
+  fi
+  run_pr_contract "$tmp/wpl-o5otherproj" "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-project-other.json" \
+    "$tmp/wpl-p-labels-anchor.json" 2026-12-27
+  if [ "$RC" -ne 0 ] || ! grep -Fq 'the PR carries the delivery contract for issue #1233' "$tmp/wpl-o5otherproj"; then
+    wpl5=0
+    bad "WPL.5 a PR of another project was refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5otherproj")"
+  fi
+  # Transitional anchor lanes of one project are accepted side by side until the project PR
+  # path is wired.
+  run_pr_contract "$tmp/wpl-o5anchors" "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-anchor-sibling.json" \
+    "$tmp/wpl-p-labels-anchor.json" 2026-12-27
+  if [ "$RC" -ne 0 ] || ! grep -Fq 'the PR carries the delivery contract for issue #1233' "$tmp/wpl-o5anchors"; then
+    wpl5=0
+    bad "WPL.5 a transitional anchor sibling was refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5anchors")"
+  fi
+  # T0 is both a project key and the tranche-0 label: a bare T<n> label is the tranche label
+  # on a unit issue and must not key a project.
+  if ! python3 -I - <<'PY'
+import sys
+sys.path.insert(0, "scripts/ci")
+import work_package_lineage as lineage
+
+record = {"projects": [{"id": "p0", "key": "T0"}, {"id": "pr", "key": "REMED"}], "wbs_nodes": []}
+assert lineage.project_keys_of_labels(["unit", "T0", "REMED"], record) == ["REMED"]
+assert lineage.project_keys_of_labels(["work-package", "T0", "wp:x"], record) == ["T0"]
+assert lineage.project_keys_of_labels(["unit", "T0"], record) == []
+assert lineage.project_keys_of_labels(["project:T0"], record) == ["T0"]
+PY
+  then
+    wpl5=0
+    bad "WPL.5 a tranche label T<n> on a unit issue keyed a project"
+  fi
+  [ "$wpl5" -eq 1 ] && ok "WPL.5 a second open PR for the same work package or the same project is refused duplicate_work_package_pr; a lone project PR, another project's PR and two transitional anchor lanes are accepted; a tranche label T<n> is not keyed as a project"
+fi
+
+# ---------------------------------------------------------------- WPL.6
+if wants WPL.6; then
+  wpl6=1
+  # In-flight PR created before 2026-12-27T00:00:00Z: grandfathered, even with a task label.
+  run_pr_contract "$tmp/wpl-o6legacy" "$tmp/wpl-p-legacy.json" "$tmp/wpl-prs-empty.json" \
+    "$tmp/wpl-p-labels-task.json" 2026-12-26
+  if [ "$RC" -ne 0 ] || ! grep -Fq 'the PR carries the delivery contract' "$tmp/wpl-o6legacy"; then
+    wpl6=0
+    bad "WPL.6 a pre-2026-12-27 PR was not grandfathered (rc=$RC): $(head -c 500 "$tmp/wpl-o6legacy")"
+  fi
+  # The same task PR created exactly at 2026-12-27T00:00:00Z is enforced.
+  run_pr_contract "$tmp/wpl-o6boundary" "$tmp/wpl-p-boundary.json" "$tmp/wpl-prs-empty.json" \
+    "$tmp/wpl-p-labels-task.json" 2026-12-27
+  if [ "$RC" -ne 1 ] || ! grep -Fq 'task_pr_forbidden' "$tmp/wpl-o6boundary"; then
+    wpl6=0
+    bad "WPL.6 the 2026-12-27T00:00:00Z boundary did not enforce lineage (rc=$RC): $(head -c 500 "$tmp/wpl-o6boundary")"
+  fi
+  # A new PR whose WP is in the active tranche's accepted scope baseline is accepted.
+  run_pr_contract "$tmp/wpl-o6ok" "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-empty.json" \
+    "$tmp/wpl-p-labels-anchor.json" 2026-12-27
+  if [ "$RC" -ne 0 ] || ! grep -Fq 'the PR carries the delivery contract for issue #1233' "$tmp/wpl-o6ok"; then
+    wpl6=0
+    bad "WPL.6 an in-baseline work-package PR was refused (rc=$RC): $(head -c 500 "$tmp/wpl-o6ok")"
+  fi
+  # A WP outside the accepted scope baseline is still refused by sequencing.
+  run_pr_contract "$tmp/wpl-o6other" "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-empty.json" \
+    "$tmp/wpl-p-labels-other.json" 2026-12-27
+  if [ "$RC" -ne 1 ] || ! grep -Fq 'unit_unsequenced' "$tmp/wpl-o6other"; then
+    wpl6=0
+    bad "WPL.6 an out-of-baseline work-package PR was not refused (rc=$RC): $(head -c 500 "$tmp/wpl-o6other")"
+  fi
+  # A work-package anchor is not a unit issue: its body carries no story/Gherkin/INVEST/DoD
+  # (design G2) and the work-package PR carries the four artefacts itself. A WP PR that names
+  # the anchor is accepted; one missing the PR-body artefacts is still refused.
+  write_anchor_issue_body 2 "$tmp/wpl-anchor-issue.md"
+  run_pr_contract_bodies "$tmp/wpl-o6anchor" "$tmp/wpl-pr.md" "$tmp/wpl-anchor-issue.md" \
+    "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-empty.json" "$tmp/wpl-p-labels-anchor.json" 2026-12-26
+  if [ "$RC" -ne 0 ] || ! grep -Fq 'the PR carries the delivery contract for issue #1233' "$tmp/wpl-o6anchor"; then
+    wpl6=0
+    bad "WPL.6 a work-package PR closing a real anchor body was refused (rc=$RC): $(head -c 500 "$tmp/wpl-o6anchor")"
+  fi
+  cat >"$tmp/wpl-pr-bare.md" <<'EOF'
+Closes #1233
+
+## Programme
+
+| Field | Value |
+|---|---|
+| Project | `T1` |
+| Tranche | `2` |
+| Work package | `wp:wp-ok` |
+EOF
+  run_pr_contract_bodies "$tmp/wpl-o6bare" "$tmp/wpl-pr-bare.md" "$tmp/wpl-anchor-issue.md" \
+    "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-empty.json" "$tmp/wpl-p-labels-anchor.json" 2026-12-26
+  if [ "$RC" -ne 1 ] || ! grep -Fq '`User story` section' "$tmp/wpl-o6bare"; then
+    wpl6=0
+    bad "WPL.6 a work-package PR missing the PR-body artefacts was not refused (rc=$RC): $(head -c 500 "$tmp/wpl-o6bare")"
+  fi
+  [ "$wpl6" -eq 1 ] && ok "WPL.6 a pre-2026-12-27 PR is grandfathered; the boundary is enforced; an in-baseline WP PR is accepted and an out-of-baseline one refused"
+fi
+
+# ---------------------------------------------------------------- WPL.7
+if wants WPL.7; then
+  wpl7=1
+  python3 - "$tmp/wpl-record.json" "$WPL_UUID" <<'PY'
+import json
+import sys
+
+out, wp = sys.argv[1], sys.argv[2]
+json.dump(
+    {
+        "tranches": [
+            {"id": "t2", "number": 2, "state": "authorised",
+             "authorised_at": "2026-12-21T00:00:00+00:00",
+             "authorisation_review_id": "rev2"}
+        ],
+        "tranche_reviews": [
+            {"id": "rev2", "tranche_id": "t2", "decision": "continue",
+             "reviewed_at": "2026-12-20T00:00:00+00:00",
+             "evidence": {"baselines": {}, "benefit_status": {}, "risk_register": {}}}
+        ],
+        "projects": [
+            {"id": "p1", "key": "T1", "name": "Lineage project", "status": "active",
+             "meta": {"tranche": 2}}
+        ],
+        "wbs_nodes": [
+            {"id": wp, "project_id": "p1", "kind": "work_package",
+             "title": "Lineage WP", "status": "open"}
+        ],
+        "project_baselines": [
+            {"id": "b1", "project_id": "p1", "kind": "scope",
+             "approved_by": "approver", "taken_by": "taker",
+             "taken_at": "2026-12-21T00:00:00+00:00",
+             "snapshot": {"frozen": True, "wbs": [{"id": wp}]}}
+        ],
+        "wbs_dependencies": [],
+    },
+    open(out, "w", encoding="utf-8"),
+)
+PY
+  rc=0
+  out=$($B --repo fixture/repo --branch-claim "wp/T1-11111111-lineage" \
+    --tranche-table "$tmp/wpl-record.json" --sequencing-table "$tmp/wpl-record.json" 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ] || [[ "$out" != *"$WPL_UUID"* ]] || [[ "$out" != *'ready'* ]]; then
+    wpl7=0
+    bad "WPL.7 an in-baseline wp branch claim was not accepted (rc=$rc): $out"
+  fi
+  rc=0
+  out=$($B --repo fixture/repo --branch-claim "wp/T1-deadbeef-lineage" \
+    --tranche-table "$tmp/wpl-record.json" --sequencing-table "$tmp/wpl-record.json" 2>&1) || rc=$?
+  if [ "$rc" -ne 1 ] || [[ "$out" != *'names no unique WBS work_package node'* ]]; then
+    wpl7=0
+    bad "WPL.7 a wp branch naming no WBS node was not refused (rc=$rc): $out"
+  fi
+  write_lineage_claim_body 2 "$tmp/wpl-claim2.md"
+  if ! python3 -I - "$tmp/wpl-record.json" "$tmp/wpl-claim2.md" "$WPL_UUID" <<'PY'
+import json
+import sys
+
+sys.path.insert(0, "scripts/ci")
+import board
+import sequencing
+
+record_path, claim_path, wp = sys.argv[1:4]
+table, error = sequencing.load_sequencing_table(record_path)
+assert error is None, error
+ids = sequencing.wp_ids_from_labels_and_branch(
+    ["unit", "T1"], "wp/T1-11111111-lineage", table
+)
+assert ids == [wp], ids
+tranche = board.tranche_context(record_path)
+raw = {
+    "number": 9401,
+    "labels": [{"name": "unit"}, {"name": "T1"}],
+    "createdAt": "2026-12-27T00:00:00Z",
+    "body": open(claim_path, encoding="utf-8").read(),
+}
+code, gaps, _message = board.readiness_verdict(
+    "fixture/repo",
+    raw,
+    tranche=tranche,
+    sequencing={
+        "sequencing_table": table,
+        "sequencing_source": record_path,
+        "sequencing_error": None,
+    },
+    branch_ref="wp/T1-11111111-lineage",
+)
+assert code == 0, (code, gaps)
+PY
+  then
+    wpl7=0
+    bad "WPL.7 the branch slug and anchor labels did not resolve the same work package in readiness"
+  fi
+  [ "$wpl7" -eq 1 ] && ok "WPL.7 the wp/<project-key>-<wp8>-<slug> branch slug and anchor labels resolve the same WBS work package; an in-baseline wp branch is accepted and an unknown wp8 refused"
+fi
+
+# ---------------------------------------------------------------- WPL.8
+if wants WPL.8; then
+  wpl8=1
+  if ! python3 -I - <<'PY'
+import json
+import sys
+
+rules = json.load(open("governance/conformance.json", encoding="utf-8"))["rules"]
+coverage = json.load(open("governance/standards-coverage.json", encoding="utf-8"))["entries"]
+for rule in ("duplicate_work_package_pr", "task_pr_forbidden", "work_package_pr_missing"):
+    assert rule in rules, f"missing conformance rule {rule}"
+    assert rule in coverage, f"missing standards coverage entry {rule}"
+sys.exit(0)
+PY
+  then
+    wpl8=0; bad "WPL.8 a lineage drift rule or coverage entry is missing"
+  fi
+  [ "$wpl8" -eq 1 ] && ok "WPL.8 the three work-package lineage drift rules are declared in the conformance standard and its coverage register"
+fi
+
+# ---------------------------------------------------------------- WPL.9
+if wants WPL.9; then
+  wpl9=1
+  if ! grep -Fq 'job_fixture work_package_lineage scripts/ci/tests/work_package_lineage.sh' scripts/ci/early-gate.sh; then
+    wpl9=0; bad "WPL.9 the early gate does not run scripts/ci/tests/work_package_lineage.sh"
+  fi
+  if ! grep -q '^    work_package_lineage)' scripts/ci/early-gate.sh; then
+    wpl9=0; bad "WPL.9 the early gate does not path-gate the work_package_lineage fixture"
+  fi
+  if ! grep -Fq 'work_package_lineage.sh' docs/plans/work-package-pr-lineage.md; then
+    wpl9=0; bad "WPL.9 the design does not name the work_package_lineage harness wiring"
+  fi
+  if ! grep -Fq 'job_fixture_optional project_board scripts/ci/tests/project_board.sh' scripts/ci/early-gate.sh; then
+    wpl9=0; bad "WPL.9 the early gate does not wire the guarded project_board fixture"
+  fi
+  rc=0
+  eg_out=$(bash scripts/ci/early-gate.sh --self-test 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ] || [[ "$eg_out" != *'early-gate self-test: OK'* ]]; then
+    wpl9=0; bad "WPL.9 the early-gate self-test failed (rc=$rc): $(printf '%s' "$eg_out" | tail -3)"
+  fi
+  [ "$wpl9" -eq 1 ] && ok "WPL.9 the early gate lists, path-gates and runs the lineage fixture; its self-test passes and the gate-level WPL.1-WPL.8 rules are wired"
 fi
 
 if [ "$fail" -eq 0 ]; then

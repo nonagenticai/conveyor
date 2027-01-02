@@ -1,0 +1,31 @@
+{
+ "approvals": 1,
+ "card_id": null,
+ "created_at": "2026-12-29T07:26:36.943618Z",
+ "decisions": [
+  {
+   "approver": "conveyor-approver",
+   "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "decided_at": "2026-12-29T07:26:42.403923Z",
+   "decided_by_kind": "human",
+   "decision": "approve",
+   "note": "Closure gate for ARCH-MODEL approved by the designated human approver: the T0 work packages and deliverable are accepted at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5, the mandatory artefacts and documents are published, and the closure review records no open items.",
+   "via": {
+    "channel": "web"
+   }
+  }
+ ],
+ "description": "Close ARCH-MODEL after the T0 delivery (PR #4338) and the live closure chain.",
+ "expires_at": null,
+ "gate": "closure",
+ "id": "01a2c0b1-a6c2-7c99-8ef1-8235e9d8c9e9",
+ "kind": "pm",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "approved",
+ "version": 2
+}

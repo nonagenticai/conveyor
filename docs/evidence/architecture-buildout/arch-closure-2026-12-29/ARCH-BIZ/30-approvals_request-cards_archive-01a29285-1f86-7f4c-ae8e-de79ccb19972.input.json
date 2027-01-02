@@ -1,0 +1,19 @@
+{
+ "action": "cards.archive",
+ "description": "Archive the open architecture_task card 'P5.M1.5 \u2014 author the architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (P-BA-05) (#3121)' (01a29285-1f86-7f4c-ae8e-de79ccb19972) on ARCH-BIZ: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a",
+   "kind": "baseline"
+  }
+ ],
+ "gate": "cards.archive",
+ "input": {
+  "id": "01a29285-1f86-7f4c-ae8e-de79ccb19972"
+ },
+ "kind": "action",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "proposed_input": {
+  "id": "01a29285-1f86-7f4c-ae8e-de79ccb19972"
+ }
+}

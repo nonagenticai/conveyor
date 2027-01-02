@@ -1,0 +1,55 @@
+{
+ "acceptance": [
+  {
+   "criterion": "The architecture KPI/measure set, the capability heat-map criteria and the Goal/Objective/Service view are authored as follow-ups under C-07/C-19/C-20, with no invented targets.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3121 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (KPI.1, KPI.2, KPI.3) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3121.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3121\nGoal: The architecture KPI/measure set, the capability heat-map criteria and the Goal/Objective/Service view are authored as follow-ups under C-07/C-19/C-20, with no invented targets.\nUnit: P-BA-05 \u00b7 Wave: 2 \u00b7 Project: ARCH-BIZ \u00b7 Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=KPI.1 \u2014 bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1\n- @verify=KPI.2 \u2014 bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.2\n- @verify=KPI.3 \u2014 bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.3\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19",
+ "business_value": 8,
+ "card_id": "01a29285-1f86-7f4c-ae8e-de79ccb19972",
+ "created_at": "2026-12-20T08:16:47.103466Z",
+ "evidence": [],
+ "id": "01a29286-57bf-7520-8eb0-175910c847dc",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3121",
+  "issues": [
+   "#3121"
+  ],
+  "milestone": "M1",
+  "primary_issue": "#3121",
+  "project_key": "ARCH-BIZ",
+  "unit": "P-BA-05",
+  "verify_scenarios": [
+   "KPI.1",
+   "KPI.2",
+   "KPI.3"
+  ],
+  "wave": 2,
+  "wp_code": "P5.M1.5"
+ },
+ "parent_id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+ "position": 5.0,
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "risk_reduction": 5,
+ "status": "open",
+ "time_criticality": 6,
+ "title": "P5.M1.5 \u2014 author the architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (P-BA-05) (#3121)",
+ "updated_at": "2026-12-29T06:48:46.762975Z",
+ "version": 2,
+ "wsjf": 3.8
+}
+---ERR---

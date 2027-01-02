@@ -1,0 +1,19 @@
+{
+  "approvals": 1,
+  "card_id": null,
+  "created_at": "2026-12-28T08:11:57.322782Z",
+  "decisions": [],
+  "description": "Approve the charter for ARCH-DATA",
+  "expires_at": null,
+  "gate": "charter",
+  "id": "01a2bbb4-cca0-7cc7-bd83-a88b28cb8b97",
+  "kind": "pm",
+  "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+  "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "requested_by_label": "georgiedekker",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "approved",
+  "version": 2
+}

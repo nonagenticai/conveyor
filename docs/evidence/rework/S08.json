@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b635-ce3e-790d-9295-2120b1aef576: every value input is zero, 01a2b635-ce57-7636-a95f-2a581bc31c2b: every value input is zero, 01a2b635-ce71-787b-9270-085d8c6de396: every value input is zero, 01a2b635-ce8a-7b22-9e8a-3849ac78eea0: every value input is zero, 01a2b635-cea3-7bfd-938b-ff53e6557f98: every value input is zero, 01a2b635-cebc-7b6c-95b6-be9296ee2fc3: every value input is zero, 01a2b635-ced5-78d7-b1ca-e3ba551293c0: every value input is zero, 01a2b635-ceee-735c-93a5-66c1ca4ea2fa: every value input is zero, 01a2b635-cf07-755d-be28-e97da5df2a7a: every value input is zero",
       "id": "S08-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,24 +124,91 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S08",
       "id": "S08-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S08 (P1)",
       "id": "S08-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-s08-render-export-gate.py --self-test",
+      "content": {
+        "check_id": "S08-render-export-gate",
+        "exit": 0,
+        "filters": [
+          "crates/render/tests/golden.rs::every_fixture_matches_its_golden_bytes",
+          "crates/render/tests/golden.rs::rendering_twice_produces_the_same_bytes",
+          "crates/render/tests/golden.rs::each_format_is_actually_that_format",
+          "crates/render/tests/golden.rs::the_insertion_order_of_the_graph_does_not_move_a_byte",
+          "crates/render/tests/xmi_roundtrip.rs::export_is_deterministic",
+          "crates/render/tests/xmi_roundtrip.rs::the_dialect_follows_the_model_language",
+          "crates/render/tests/xmi_roundtrip.rs::archimate_round_trip_is_canonically_equal",
+          "crates/render/tests/xmi_roundtrip.rs::uml_round_trip_is_canonically_equal",
+          "crates/render/tests/xmi_roundtrip.rs::a_re_export_after_the_store_is_canonically_equal",
+          "crates/render/tests/xmi_roundtrip.rs::the_archi_5_12_round_trip_preserves_the_s08_models",
+          "crates/api/tests/model_render.rs::the_byte_route_returns_exactly_the_bytes_the_action_returns",
+          "crates/api/tests/model_render.rs::the_xmi_route_returns_the_document_the_action_returned",
+          "crates/api/tests/portfolio_roundtrip.rs::every_family_round_trips_and_announces_one_event_per_mutation",
+          "crates/api/tests/portfolio_roundtrip.rs::s08_owns_no_principles_or_decisions_action",
+          "crates/store/tests/s08_portfolio.rs::every_family_round_trips_and_the_update_bumps_the_version",
+          "crates/store/tests/s08_portfolio.rs::a_second_tenant_reads_no_portfolio_rows",
+          "crates/store/tests/s08_models.rs::the_seven_model_tables_force_rls_with_one_policy_each",
+          "crates/store/tests/s08_models.rs::publish_freezes_one_revision_and_supersedes_the_previous",
+          "crates/store/tests/s08_models.rs::deleting_a_model_removes_its_whole_graph_and_revisions",
+          "crates/api/tests/model_profile.rs::a_model_round_trips_publishes_and_compares",
+          "crates/api/tests/model_profile.rs::an_out_of_profile_element_kind_is_refused_at_the_door"
+        ],
+        "output_digest": "sha256:b586a902a744b239df015e02d6d2ac4bda233b6c3712cf99c2b835255b8926e2",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-s08-render-export-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/api/tests/model_profile.rs": "sha256:3d3e6f41e600853a63eb87a346ea9e1c7cae031892f294ff471ff04d351692e9",
+          "crates/api/tests/model_render.rs": "sha256:b77bb8a65616f1151d4cd8fc1fc50b45ad719a633c126e09671807b3ea4233de",
+          "crates/api/tests/portfolio_roundtrip.rs": "sha256:86a57f41d0c166f72593fc800818e2ac07b25e009949c3229a22e7adefe1f5e4",
+          "crates/render/tests/golden.rs": "sha256:a734828f2e7e33e2070abd4bd0033709711beec2930255c319da01d923ba50ec",
+          "crates/render/tests/xmi_roundtrip.rs": "sha256:edc009044d2eb86561f45a2246e115a96690a091c92b2de4c1ca8c833469c4ca",
+          "crates/store/tests/s08_models.rs": "sha256:bc6f36c8d59df35890356c7f756ab9990f0b3388fae820c33cc1e66369b87b9f",
+          "crates/store/tests/s08_portfolio.rs": "sha256:f35b4c4c2b75da70e5c4eed14a652c00a25fe22ede34a00848a79cb14cd70265"
+        },
+        "tests_passed": [
+          "crates/render/tests/golden.rs::every_fixture_matches_its_golden_bytes",
+          "crates/render/tests/golden.rs::rendering_twice_produces_the_same_bytes",
+          "crates/render/tests/golden.rs::each_format_is_actually_that_format",
+          "crates/render/tests/golden.rs::the_insertion_order_of_the_graph_does_not_move_a_byte",
+          "crates/render/tests/xmi_roundtrip.rs::export_is_deterministic",
+          "crates/render/tests/xmi_roundtrip.rs::the_dialect_follows_the_model_language",
+          "crates/render/tests/xmi_roundtrip.rs::archimate_round_trip_is_canonically_equal",
+          "crates/render/tests/xmi_roundtrip.rs::uml_round_trip_is_canonically_equal",
+          "crates/render/tests/xmi_roundtrip.rs::a_re_export_after_the_store_is_canonically_equal",
+          "crates/render/tests/xmi_roundtrip.rs::the_archi_5_12_round_trip_preserves_the_s08_models",
+          "crates/api/tests/model_render.rs::the_byte_route_returns_exactly_the_bytes_the_action_returns",
+          "crates/api/tests/model_render.rs::the_xmi_route_returns_the_document_the_action_returned",
+          "crates/api/tests/portfolio_roundtrip.rs::every_family_round_trips_and_announces_one_event_per_mutation",
+          "crates/api/tests/portfolio_roundtrip.rs::s08_owns_no_principles_or_decisions_action",
+          "crates/store/tests/s08_portfolio.rs::every_family_round_trips_and_the_update_bumps_the_version",
+          "crates/store/tests/s08_portfolio.rs::a_second_tenant_reads_no_portfolio_rows",
+          "crates/store/tests/s08_models.rs::the_seven_model_tables_force_rls_with_one_policy_each",
+          "crates/store/tests/s08_models.rs::publish_freezes_one_revision_and_supersedes_the_previous",
+          "crates/store/tests/s08_models.rs::deleting_a_model_removes_its_whole_graph_and_revisions",
+          "crates/api/tests/model_profile.rs::a_model_round_trips_publishes_and_compares",
+          "crates/api/tests/model_profile.rs::an_out_of_profile_element_kind_is_refused_at_the_door"
+        ]
+      },
       "description": "the named tests exercise the declared gate clause by clause: golden SVG/PNG/PDF/XMI fixtures, and Part A's round-trip is the governance floor",
       "detail": "exit 0",
       "exit": 0,
@@ -154,27 +221,42 @@
     },
     {
       "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S08-project, S08-baseline, S08-charter, S08-contract, S08-review, S08-waivers, S08-pi-cadence, S08-pi-plan, S08-pi-objectives, S08-wsjf, S08-demo-credits, S08-lessons, S08-product, S08-artefact-standard, S08-rework, S08-render-export-gate",
+      "detail": "the gate check 'S08-wsjf' did not pass; the gate check 'S08-artefact-standard' did not pass; the gate check 'S08-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S08-wsjf (P0): WBS nodes without WSJF inputs: 01a2b635-ce3e-790d-9295-2120b1aef576: every value input is zero, 01a2b635-ce57-7636-a95f-2a581bc31c2b: every value input is zero, 01a2b635-ce71-787b-9270-085d8c6de396: every value input is zero, 01a2b635-ce8a-7b22-9e8a-3849ac78eea0: every value input is zero, 01a2b635-cea3-7bfd-938b-ff53e6557f98: every value input is zero, 01a2b635-cebc-7b6c-95b6-be9296ee2fc3: every value input is zero, 01a2b635-ced5-78d7-b1ca-e3ba551293c0: every value input is zero, 01a2b635-ceee-735c-93a5-66c1ca4ea2fa: every value input is zero, 01a2b635-cf07-755d-be28-e97da5df2a7a: every value input is zero",
+    "S08-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S08",
+    "S08-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S08 (P1)",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'S08-wsjf' did not pass; the gate check 'S08-artefact-standard' did not pass; the gate check 'S08-rework' did not pass"
+  ],
   "gate": "S08's gate is golden SVG/PNG/PDF/XMI fixtures, and Part A's round-trip is the governance floor.",
-  "generated_at": "2026-12-16T22:31:46.670691+00:00",
+  "generated_at": "2026-12-28T18:53:12.014236+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S08.toml",
   "name": "Governance, modelling, render and export",
   "project": "S08",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

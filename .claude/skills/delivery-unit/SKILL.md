@@ -71,9 +71,9 @@ call `channels.*` — a grant change is a person's act, made once by the operato
     "implementer_id":"<uuid>","description":"<the unit's user story and its scenario count>",
     "acceptance_command":"<the acceptance scenario's `Verify:` line, exactly as the issue states it>"}
    ```
-   The `lane` is the work-package branch `wp/<project-key>-<wp8>-<slug>` for new work from
-   2026-12-27 (owner direction 2026-12-27, ADR 0043: anchor issue `work-package` + `wp:<uuid>`,
-   tasks as commits/nested issues); legacy in-flight lanes keep `issue/<n>-<slug>`.
+   The `lane` is `project/<KEY>` for new work (one project = one PR, ADR 0044;
+   anchor issue `work-package` + `wp:<uuid>`, work packages and tasks as commits/nested issues);
+   legacy in-flight lanes keep `issue/<n>-<slug>`.
    The same repo/lane/implementer/issue replays to the same row; a different one is refused
    `409 charter_mismatch`. Read it back with `development_projects.get`. The charter's
    `description` carries the unit's story and its scenario count onto the project row, and
@@ -84,8 +84,8 @@ call `channels.*` — a grant change is a person's act, made once by the operato
 
 3. **Record each step, in order, with its own evidence.** `record_step` takes
    `{"development_project_id":"…","step":"…","evidence":{…}}`:
-   - `branch` — `{"name":"wp/<project-key>-<wp8>-<slug>","base":"main"}` (work package from
-     2026-12-27; legacy `issue/<n>-<slug>`)
+   - `branch` — `{"name":"project/<KEY>","base":"tranche/<n>-<slug>"}` (project PR, one per
+     project from 2026-12-28; legacy `issue/<n>-<slug>`)
    - `pull_request` — `{"number":N,"url":"https://…","head_sha":"<40 hex>","paths":["…"]}`
    - `ci` — `{"run_id":"…","sha":"<hex>","verdict":"green"}` — a red verdict is recorded only as
      `"red"` and blocks the merge gate; never record green you have not seen.

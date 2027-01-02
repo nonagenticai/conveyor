@@ -9,6 +9,9 @@
 # The GEMBA-WALK gate runs its offline shell checks, node tests and local Playwright suite.
 # The JS walk client is the porting source (ADR 0027, owner direction 2026-12-02), so its
 # deployed/OIDC specs are retired from the gate.
+#
+# A dispatch with `wp_tests` runs only the `work-package-tests` job. A green run of this workflow
+# proves nothing by itself: cite that job and its receipt, whose name carries the commit and attempt.
 name: gate-evidence
 
 on:
@@ -28,9 +31,16 @@ on:
         type: boolean
         required: false
         default: true
+      wp_tests:
+        description: "Run only these tests of a work package: <package>/<lib or test target>/<test path>, space separated"
+        type: string
+        required: false
+        default: ""
 
 concurrency:
-  group: gate-evidence-${{ github.ref }}
+  # GitHub keeps one waiting run per group and cancels the older one, so each named-test dispatch
+  # gets a group of its own.
+  group: gate-evidence-${{ inputs.wp_tests && format('wp-tests-{0}', github.run_id) || github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -38,7 +48,7 @@ permissions:
 
 jobs:
   rust-gates:
-    if: ${{ !github.event.repository.private && ((github.event_name == 'workflow_dispatch' && inputs.run_rust_gates) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gate-evidence]'))) }}
+    if: ${{ !github.event.repository.private && ((github.event_name == 'workflow_dispatch' && inputs.run_rust_gates && !inputs.wp_tests) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gate-evidence]'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -153,8 +163,103 @@ jobs:
           done
           exit "$status"
 
+  # A work package's own tests, executed at the dispatched ref and recorded by name. preflight.yml
+  # runs no test, so this is the run a `wp/**` branch cites before its project PR opens.
+  work-package-tests:
+    if: ${{ !github.event.repository.private && github.event_name == 'workflow_dispatch' && inputs.wp_tests }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+      CARGO_BUILD_JOBS: "4"
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+      REDIS_URL: redis://127.0.0.1:6379/
+      TEST_REDIS_PRIVATE_URL: redis://127.0.0.1:6380/
+      # Public images, named once (the same pattern as ci-public.yml's checks-shard).
+      PG_IMAGE: mirror.gcr.io/library/postgres:19
+      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain follows rust-toolchain.toml
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: checks
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          env-vars: |
+            CARGO_PROFILE_DEV_DEBUG
+            CARGO_PROFILE_TEST_DEBUG
+
+      - name: media tools (ffmpeg, ffprobe) for the media render cases
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -1
+
+      - name: start Postgres 19 and Redis (the real-Postgres tests)
+        run: |
+          set -euo pipefail
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
+          docker run -d --rm --name ci-pg \
+            -e POSTGRES_PASSWORD=postgres \
+            --shm-size=1g \
+            -p 127.0.0.1:5432:5432 \
+            "$PG_IMAGE" -c fsync=off -c max_connections=300
+          docker run -d --name ci-redis \
+            --tmpfs /data -p 127.0.0.1:6379:6379 \
+            "$REDIS_IMAGE"
+          docker run -d --name ci-redis-private \
+            --tmpfs /data -p 127.0.0.1:6380:6379 \
+            "$REDIS_IMAGE"
+          for _ in $(seq 1 60); do
+            docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres
+          for _ in $(seq 1 60); do
+            docker exec ci-redis redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-redis redis-cli ping
+          for _ in $(seq 1 60); do
+            docker exec ci-redis-private redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-redis-private redis-cli ping
+
+      - name: the runner refuses bad names, self-skips and miscounts (self-test)
+        run: python3 -I scripts/ci/wp_test_evidence.py --self-test
+
+      - name: run the named tests
+        env:
+          WP_TESTS: ${{ inputs.wp_tests }}
+        run: python3 -I scripts/ci/wp_test_evidence.py --tests "$WP_TESTS" --out "$RUNNER_TEMP/wp-test-evidence.json"
+
+      - name: upload the receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wp-test-evidence-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/wp-test-evidence.json
+          if-no-files-found: warn
+
   gate-evidence-walk:
-    if: ${{ !github.event.repository.private && ((github.event_name == 'workflow_dispatch' && inputs.run_walk_gate) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gate-evidence]'))) }}
+    if: ${{ !github.event.repository.private && ((github.event_name == 'workflow_dispatch' && inputs.run_walk_gate && !inputs.wp_tests) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gate-evidence]'))) }}
     # Same image as walk.yml: ubuntu-latest intermittently omits the font packages that
     # `npx playwright install --with-deps chromium` needs.
     runs-on: ubuntu-24.04

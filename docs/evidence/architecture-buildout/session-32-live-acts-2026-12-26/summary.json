@@ -1,0 +1,2244 @@
+{
+ "schema": "s32-evidence-summary/v2",
+ "session": 32,
+ "run_date": "2026-12-26",
+ "sources": [
+  "s32-arch-role-agents.json",
+  "s32-content-live.json",
+  "s32-content-prompts.json",
+  "s32-contracts.json",
+  "s32-deploy-proof.json",
+  "s32-deploy-publish.json",
+  "s32-documents-publish.json",
+  "s32-final-verification.json",
+  "s32-model-metadata.json",
+  "s32-model-publish.json",
+  "s32-p-series-completion.json",
+  "s32-p-series.json",
+  "s32-pre-deploy-baseline.json",
+  "s32-procedures.json",
+  "s32-profile-v4.json",
+  "s32-release.json",
+  "s32-verification.json"
+ ],
+ "live_baseline": {
+  "collected_at_utc": "2026-12-26T07:24:27Z",
+  "origin_main": "9226a38fe9dc87e86c87f13fca383e05f126b4b1",
+  "deployed_git_sha": "9226a38fe9dc87e86c87f13fca383e05f126b4b1",
+  "deployed_equals_origin_main": true,
+  "migrations_applied_count": 284,
+  "highest_applied_migration": "0289_produce_qc_result.sql",
+  "batch_merge_deployment": {
+   "baseline_status": "pending (not live at baseline; baseline records lane head e0e8c653d3 / PR #3758 CLOSED unmerged; live ran origin/main 9226a38fe9)",
+   "final_status": "merged and deployed",
+   "pr": 3780,
+   "pr_head_branch": "issue/3330-rework-pin-refresh",
+   "pr_head_sha": "bfbe2c5bc86abec344995b0e15c5affcf8ccafcb",
+   "pr_merged_at": "2026-12-26T20:54:12Z",
+   "merge_commit": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+   "tree_sha": "7c65491fa5cd750b067b7d51098fbaaf078dacb6",
+   "pr_head_tree_equals_merge_tree": true,
+   "deployed_image": "sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34",
+   "build_time": "2026-12-26T21:00:01Z",
+   "migrations_applied": 326,
+   "migrations_highest": "migrations/0331_tranche_reopen.sql",
+   "source": "s32-release.json merge + deployed_identity; s32-deploy-proof.json"
+  }
+ },
+ "architecture_capability_agents": [
+  {
+   "key": "strategic_architect",
+   "id": "01a2b151-9873-7bef-862a-c1cd8c23940d",
+   "status": "active",
+   "allowed_actions_count": 66,
+   "version": 1,
+   "prompt_ref": "agent@1",
+   "model_ref": "tier-high",
+   "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+   "max_iterations": 16,
+   "timeout_secs": 300,
+   "created_at": "2026-12-26T07:47:24.174351Z"
+  },
+  {
+   "key": "enterprise_architect",
+   "id": "01a2b151-9fd7-77fe-813f-6fc7a6f1bdc5",
+   "status": "active",
+   "allowed_actions_count": 75,
+   "version": 1,
+   "prompt_ref": "agent@1",
+   "model_ref": "tier-high",
+   "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+   "max_iterations": 16,
+   "timeout_secs": 300,
+   "created_at": "2026-12-26T07:47:26.058595Z"
+  },
+  {
+   "key": "programme_architect",
+   "id": "01a2b151-a725-7bd9-8cfd-52454ed106e3",
+   "status": "active",
+   "allowed_actions_count": 75,
+   "version": 1,
+   "prompt_ref": "agent@1",
+   "model_ref": "tier-high",
+   "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+   "max_iterations": 16,
+   "timeout_secs": 300,
+   "created_at": "2026-12-26T07:47:27.933269Z"
+  },
+  {
+   "key": "domain_architect",
+   "id": "01a2b151-ae9b-71b8-acd8-1b836900381d",
+   "status": "active",
+   "allowed_actions_count": 70,
+   "version": 1,
+   "prompt_ref": "agent@1",
+   "model_ref": "tier-high",
+   "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+   "max_iterations": 16,
+   "timeout_secs": 300,
+   "created_at": "2026-12-26T07:47:29.845086Z"
+  },
+  {
+   "key": "system_architect",
+   "id": "01a2b151-b5df-788b-9cf6-7c0a51943fc4",
+   "status": "active",
+   "allowed_actions_count": 66,
+   "version": 1,
+   "prompt_ref": "agent@1",
+   "model_ref": "tier-high",
+   "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+   "max_iterations": 16,
+   "timeout_secs": 300,
+   "created_at": "2026-12-26T07:47:31.703924Z"
+  }
+ ],
+ "content_prompt_recipes": [
+  {
+   "key": "content_researcher",
+   "version": 1,
+   "status": "active",
+   "prompt_ref": "content_researcher@1",
+   "created_status": "draft",
+   "activated_status": "active",
+   "reused": false
+  },
+  {
+   "key": "grounding_auditor",
+   "version": 1,
+   "status": "active",
+   "prompt_ref": "grounding_auditor@1",
+   "created_status": "draft",
+   "activated_status": "active",
+   "reused": false
+  },
+  {
+   "key": "copy_editor",
+   "version": 1,
+   "status": "active",
+   "prompt_ref": "copy_editor@1",
+   "created_status": "draft",
+   "activated_status": "active",
+   "reused": false
+  },
+  {
+   "key": "visual_designer",
+   "version": 1,
+   "status": "active",
+   "prompt_ref": "visual_designer@1",
+   "created_status": "draft",
+   "activated_status": "active",
+   "reused": false
+  },
+  {
+   "key": "benchmark_records",
+   "version": 1,
+   "status": "active",
+   "prompt_ref": "benchmark_records@1",
+   "created_status": "draft",
+   "activated_status": "active",
+   "reused": false
+  },
+  {
+   "key": "writer",
+   "version": 1,
+   "status": "active",
+   "prompt_ref": "writer@1",
+   "created_status": "draft",
+   "activated_status": "active",
+   "reused": false
+  },
+  {
+   "key": "visual_qa",
+   "version": 1,
+   "status": "active",
+   "prompt_ref": "visual_qa@1",
+   "created_status": "draft",
+   "activated_status": "active",
+   "reused": false
+  },
+  {
+   "key": "verifier",
+   "version": 1,
+   "status": "active",
+   "prompt_ref": "verifier@1",
+   "created_status": "draft",
+   "activated_status": "active",
+   "reused": false
+  }
+ ],
+ "content_prompt_recipes_summary": {
+  "created": 8,
+  "reused": 0,
+  "activated": 8,
+  "refused": 0
+ },
+ "contracts": [
+  {
+   "gap": "ADM-F-GAP-04",
+   "id": "01a2b151-c138-75b7-8c96-fa0fee57ac8e",
+   "kind": "delivery_contract",
+   "phase_code": "f",
+   "title": "Delivery Contract \u2014 conveyor architecture capability buildout (Phase F)",
+   "status": "live",
+   "version": 2,
+   "approval_id": "01a2b151-ce88-7987-b7f9-120a99927ae0",
+   "board_approval_id": "01a2b151-ce88-7987-b7f9-120a99927ae0",
+   "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+   "board_decided_by_kind": [
+    "rule"
+   ],
+   "board_approver_id": [
+    "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+   ],
+   "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "approved_at": "2026-12-26T07:47:42.396715Z",
+   "approve_http_status": 200,
+   "requester_approver_distinct": true,
+   "verified": true,
+   "readback_status": "live"
+  },
+  {
+   "gap": "ADM-G-GAP-05",
+   "id": "01a2b151-f44d-7651-89b1-40d4f87680e6",
+   "kind": "statement_of_intent",
+   "phase_code": "g",
+   "title": "Statement of Intent \u2014 conveyor architecture capability buildout (Phase G)",
+   "status": "live",
+   "version": 2,
+   "approval_id": "01a2b152-01f1-70e6-8c53-2c4032023e14",
+   "board_approval_id": "01a2b152-01f1-70e6-8c53-2c4032023e14",
+   "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+   "board_decided_by_kind": [
+    "rule"
+   ],
+   "board_approver_id": [
+    "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+   ],
+   "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "approved_at": "2026-12-26T07:47:55.597440Z",
+   "approve_http_status": 200,
+   "requester_approver_distinct": true,
+   "verified": true,
+   "readback_status": "live"
+  }
+ ],
+ "procedures": [
+  {
+   "key": "pr-arch-01",
+   "title": "Capability modelling",
+   "procedure_id": "01a2b151-980b-7e1f-9d4e-9b7cf1fd5f15",
+   "version": 1,
+   "status": "published",
+   "lock_version": 2,
+   "publish_refused": false
+  },
+  {
+   "key": "pr-arch-02",
+   "title": "Resource-gap analysis",
+   "procedure_id": "01a2b151-df79-75d7-a27c-ba4c9749160b",
+   "version": 1,
+   "status": "published",
+   "lock_version": 2,
+   "publish_refused": false
+  },
+  {
+   "key": "pr-arch-03",
+   "title": "Current-state architecture",
+   "procedure_id": "01a2b151-f476-7824-8ea6-937a8657400e",
+   "version": 1,
+   "status": "published",
+   "lock_version": 2,
+   "publish_refused": false
+  },
+  {
+   "key": "pr-arch-04",
+   "title": "Future-state and gap closure",
+   "procedure_id": "01a2b152-08be-717c-8c62-44090380b449",
+   "version": 1,
+   "status": "published",
+   "lock_version": 2,
+   "publish_refused": false
+  },
+  {
+   "key": "pr-arch-05",
+   "title": "State per tranche/project",
+   "procedure_id": "01a2b152-1cd4-79e9-8a4b-902bfd8923a8",
+   "version": 1,
+   "status": "published",
+   "lock_version": 2,
+   "publish_refused": false
+  },
+  {
+   "key": "pr-arch-06",
+   "title": "Plateau planning",
+   "procedure_id": "01a2b152-3169-7b02-87fc-6b398404cce7",
+   "version": 1,
+   "status": "published",
+   "lock_version": 2,
+   "publish_refused": false
+  },
+  {
+   "key": "pr-arch-07",
+   "title": "Service catalogue and service BDD",
+   "procedure_id": "01a2b152-4ce7-703a-b7b1-9b07ece523d3",
+   "version": 1,
+   "status": "published",
+   "lock_version": 2,
+   "publish_refused": false
+  },
+  {
+   "key": "pr-arch-08",
+   "title": "Studio publication and verification",
+   "procedure_id": "01a2b152-7059-729a-bbe5-ebbb102031d7",
+   "version": 1,
+   "status": "published",
+   "lock_version": 2,
+   "publish_refused": false
+  },
+  {
+   "key": "pr-arch-09",
+   "title": "RCDA decision cycle",
+   "procedure_id": "01a2b152-84a1-7759-917e-26ec5586cc5a",
+   "version": 1,
+   "status": "published",
+   "lock_version": 2,
+   "publish_refused": false
+  },
+  {
+   "key": "pr-arch-10",
+   "title": "Architecture runway",
+   "procedure_id": "01a2b152-9999-719e-8a9a-492a60d45341",
+   "version": 1,
+   "status": "published",
+   "lock_version": 2,
+   "publish_refused": false
+  },
+  {
+   "key": "pr-arch-11",
+   "title": "Compliance review",
+   "procedure_id": "01a2b152-adcf-7900-b821-e2dde0eebdb2",
+   "version": 1,
+   "status": "published",
+   "lock_version": 2,
+   "publish_refused": false
+  },
+  {
+   "key": "pr-arch-12",
+   "title": "Waiver and PDCA review calendar",
+   "procedure_id": "01a2b152-c2a0-7566-892d-aa4fb630e690",
+   "version": 1,
+   "status": "published",
+   "lock_version": 2,
+   "publish_refused": false
+  },
+  {
+   "key": "pr-arch-13",
+   "title": "Phase advance",
+   "procedure_id": "01a2b152-d687-7a9e-b332-edcddda0795c",
+   "version": 1,
+   "status": "published",
+   "lock_version": 2,
+   "publish_refused": false
+  },
+  {
+   "key": "pr-arch-14",
+   "title": "Board lifecycle",
+   "procedure_id": "01a2b152-eab0-7ba8-843e-ba4e7f17a2ca",
+   "version": 1,
+   "status": "published",
+   "lock_version": 2,
+   "publish_refused": false
+  }
+ ],
+ "published_documents": {
+  "summary": {
+   "total": 31,
+   "published": 31,
+   "already_published": 0,
+   "refused": 0,
+   "by_project": {
+    "ARCH-PRELIM": {
+     "total": 20,
+     "published": 20,
+     "already_published": 0,
+     "refused": 0
+    },
+    "ARCH-DATA": {
+     "total": 4,
+     "published": 4,
+     "already_published": 0,
+     "refused": 0
+    },
+    "ARCH-BIZ": {
+     "total": 5,
+     "published": 5,
+     "already_published": 0,
+     "refused": 0
+    },
+    "ARCH-PRINCIPLES": {
+     "total": 2,
+     "published": 2,
+     "already_published": 0,
+     "refused": 0
+    }
+   }
+  },
+  "all_outcome": "published",
+  "verification": {
+   "verified_at": "2026-12-26T08:07:09.702756+00:00",
+   "all_ok": true,
+   "bad": 0
+  },
+  "rows": [
+   {
+    "key": "ADM-A-GAP-06:driver_goal_objective",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Driver/Goal/Objective Catalog (Phase A, PSA)",
+    "document_id": "01a2ab48-e7c1-77de-aba3-3da3721f74e8",
+    "approval_id": "01a2b15c-96b5-73b9-be6d-143fe3b11a50",
+    "published_at": "2026-12-26T07:59:35.330871Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-A-GAP-06:requirements_catalog",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Requirements Catalog (Phase A, PSA)",
+    "document_id": "01a2ab49-4ace-74f5-86f7-70d338aa66d2",
+    "approval_id": "01a2b15d-5bf1-76f5-9477-18273b2bc46d",
+    "published_at": "2026-12-26T08:00:20.543704Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-A-GAP-06:solution_concept",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Solution Concept Diagram (Phase A, PSA)",
+    "document_id": "01a2ab49-c37d-705f-8781-626dee1146dc",
+    "approval_id": "01a2b15d-8769-70a9-b2b5-a9ce7bac5bce",
+    "published_at": "2026-12-26T08:00:31.394420Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-A-GAP-06:stakeholder_map",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Stakeholder Map (Phase A, PSA)",
+    "document_id": "01a2ab48-5598-7566-ad1a-577c1adc8059",
+    "approval_id": "01a2b15d-b11c-7bd9-bcdb-b648e4021d98",
+    "published_at": "2026-12-26T08:00:41.723617Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-C-GAP-05:conceptual_data",
+    "group": "ARCH-DATA",
+    "title": "Conveyor \u2014 Conceptual Data Diagram (Phase C, HLD)",
+    "document_id": "01a2ab4a-340c-7783-b2ba-ff4b7314a328",
+    "approval_id": "01a2b15d-d8f3-72ca-81ce-b64e55528e14",
+    "published_at": "2026-12-26T08:00:52.140923Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-C-GAP-05:data_dissemination",
+    "group": "ARCH-DATA",
+    "title": "Conveyor \u2014 Data Dissemination Diagram (Phase C, HLD)",
+    "document_id": "01a2ab4a-a363-7792-958b-3510d352e47d",
+    "approval_id": "01a2b15e-0274-76d1-8398-d09f9d1b78a1",
+    "published_at": "2026-12-26T08:01:03.615812Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-C-GAP-05:logical_data",
+    "group": "ARCH-DATA",
+    "title": "Conveyor \u2014 Logical Data Diagram (Phase C, HLD)",
+    "document_id": "01a2ab4b-0cca-74ec-99d7-da36931c558f",
+    "approval_id": "01a2b15e-30a9-7f0a-9c2a-1777ed1881f7",
+    "published_at": "2026-12-26T08:01:15.107878Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-C-GAP-07:data_entity_catalog",
+    "group": "ARCH-DATA",
+    "title": "Conveyor \u2014 Data Entity/Data Component Catalog (Phase C, HLD)",
+    "document_id": "01a2ab4b-7187-77c2-a444-8e461dcd7461",
+    "approval_id": "01a2b15e-5ccb-76ab-96ef-7b60f0cf4273",
+    "published_at": "2026-12-26T08:01:25.900810Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-D-GAP-04:technology_standards",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Technology Standards Catalog (Phase D, HLD)",
+    "document_id": "01a2ab4c-8bf7-76ea-a875-bf21f99fd563",
+    "approval_id": "01a2b15e-86bb-70f3-8253-0a352046cc22",
+    "published_at": "2026-12-26T08:01:36.626163Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-E-GAP-09:benefits_diagram",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Benefits Diagram (Phase E, HLD)",
+    "document_id": "01a2ab4c-d949-7592-aed8-a41ffdd29fbd",
+    "approval_id": "01a2b15e-b1d3-71eb-8887-a9c83eba1655",
+    "published_at": "2026-12-26T08:01:47.705460Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-E-GAP-09:candidate_solutions",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Candidate Solutions Catalog (Phase E, HLD)",
+    "document_id": "01a2ab4d-294d-75fb-a342-6ed4f04960e7",
+    "approval_id": "01a2b15e-ded6-7998-beb4-85009283b804",
+    "published_at": "2026-12-26T08:01:59.755991Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-E-GAP-09:gap_analysis",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Gap Analysis Matrix (Phase E, HLD)",
+    "document_id": "01a2ab4d-7ca0-7302-8d13-f365bc3aed2c",
+    "approval_id": "01a2b15f-0a85-79c9-b5ff-52ce574c04c5",
+    "published_at": "2026-12-26T08:02:10.587732Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-E-GAP-09:project_context_diagram",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Project Context Diagram (Phase E, HLD)",
+    "document_id": "01a2ab4d-c690-7605-a23a-69c4be89dbb5",
+    "approval_id": "01a2b15f-3521-7b08-8a17-86ea6fdd9bd3",
+    "published_at": "2026-12-26T08:02:21.551874Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-F-GAP-04:implementation_migration_plan",
+    "group": "ARCH-BIZ",
+    "title": "Conveyor \u2014 Implementation and Migration Plan (Phase F, HLD)",
+    "document_id": "01a2ab4e-18eb-76cf-bbf0-e6274cdce779",
+    "approval_id": "01a2b15f-5f80-790e-b4ff-a103cf8e52b4",
+    "published_at": "2026-12-26T08:02:32.177317Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-G-GAP-06:compliance_review",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Phase-G Compliance Review (Phase G, HLD)",
+    "document_id": "01a2ab4e-6579-75f7-aafa-95b1e410d821",
+    "approval_id": "01a2b15f-895b-7b4e-ad00-d21fa1515621",
+    "published_at": "2026-12-26T08:02:42.976310Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-H-GAP-04:architecture_change_request",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Architecture Change Request CHG-01: compliance-review coverage (Phase H, HLD)",
+    "document_id": "01a2ab4e-b132-70cc-a16e-b16e8fca1054",
+    "approval_id": "01a2b15f-b381-7dba-9f7e-1d43d2b73502",
+    "published_at": "2026-12-26T08:02:53.268775Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-H-GAP-04:architecture_requirement",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Architecture Requirements for CHG-01 (Phase H, HLD)",
+    "document_id": "01a2ab4f-0204-7350-9245-1b9f048f2095",
+    "approval_id": "01a2b15f-db07-7417-be76-b441e23904dc",
+    "published_at": "2026-12-26T08:03:03.812007Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-P-GAP-07:principle_derivation",
+    "group": "ARCH-PRINCIPLES",
+    "title": "Conveyor \u2014 Principle Derivation Diagram (Preliminary, PSA)",
+    "document_id": "01a2ab50-2a98-7636-a8f9-bd530949c1f2",
+    "approval_id": "01a2b160-05c8-7eaf-a178-90e50bf338ab",
+    "published_at": "2026-12-26T08:03:14.874593Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-P-GAP-07:principle_realization",
+    "group": "ARCH-PRINCIPLES",
+    "title": "Conveyor \u2014 Principle Realization Diagram (Preliminary, PSA)",
+    "document_id": "01a2ab50-7b27-72cc-a981-ebaa054d61b4",
+    "approval_id": "01a2b160-300b-7125-97c4-37f55ade5f04",
+    "published_at": "2026-12-26T08:03:24.847723Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-D-GAP-04:application_technology_matrix",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Application/Technology Matrix (Phase D, HLD)",
+    "document_id": "01a2ab4b-c107-716d-b099-5617aac9d2a6",
+    "approval_id": "01a2b160-5779-7a82-8965-a54d933a00f2",
+    "published_at": "2026-12-26T08:03:35.437549Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-D-GAP-04:system_technology_matrix",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 System/Technology Matrix (Phase D, HLD)",
+    "document_id": "01a2ab4c-022d-75bd-b636-e9d5ca4bfb91",
+    "approval_id": "01a2b160-8176-7fac-aadf-f83eae507b9a",
+    "published_at": "2026-12-26T08:03:46.257972Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-D-GAP-04:technology_portfolio",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Technology Portfolio Catalog (Phase D, HLD)",
+    "document_id": "01a2ab4c-4764-76a4-b72b-6a17a22eacbb",
+    "approval_id": "01a2b160-ab3a-771e-9f98-3b6f45e488c2",
+    "published_at": "2026-12-26T08:03:57.198282Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-P-GAP-04:terminology_register",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Terminology Register (Preliminary, PSA)",
+    "document_id": "01a2ab4f-5a65-70ab-83f3-c6f7c8e7b6bc",
+    "approval_id": "01a2b160-d76b-7d8e-ba30-59925b45e4d1",
+    "published_at": "2026-12-26T08:04:07.963874Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-P-GAP-05:project_plan",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Architecture Capability Project Plan (Preliminary, PSA)",
+    "document_id": "01a2ab4f-bf2f-7333-8ca3-c01eaedd2438",
+    "approval_id": "01a2b160-ff16-7c11-8910-81777dac9323",
+    "published_at": "2026-12-26T08:04:18.682871Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-B-GAP-04:business_capability_map",
+    "group": "ARCH-BIZ",
+    "title": "Conveyor \u2014 Business Capability Map (Phase B, HLD)",
+    "document_id": "01a2ac6a-e5a9-7107-b2e8-b129fd09abca",
+    "approval_id": "01a2b161-2958-7520-8d59-858d4e2741a5",
+    "published_at": "2026-12-26T08:04:29.040413Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-B-GAP-04:business_footprint",
+    "group": "ARCH-BIZ",
+    "title": "Conveyor \u2014 Business Footprint (Phase B, HLD)",
+    "document_id": "01a2ac6b-2af1-70cb-9972-53a96005f4f2",
+    "approval_id": "01a2b161-5143-7710-ac02-485387edb2ab",
+    "published_at": "2026-12-26T08:04:39.677496Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-B-GAP-04:functional_decomposition",
+    "group": "ARCH-BIZ",
+    "title": "Conveyor \u2014 Functional Decomposition (Phase B, HLD)",
+    "document_id": "01a2ac6b-70de-7594-b37b-68e91d979be1",
+    "approval_id": "01a2b161-7b44-723b-a11d-155d95423d4b",
+    "published_at": "2026-12-26T08:04:50.801646Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-B-GAP-04:value_stream_stages",
+    "group": "ARCH-BIZ",
+    "title": "Conveyor \u2014 Value Stream Stages (Phase B, HLD)",
+    "document_id": "01a2ac6b-b482-7099-a338-dcd720dbaef7",
+    "approval_id": "01a2b161-a7a9-76b6-8bf4-c303c5779dd4",
+    "published_at": "2026-12-26T08:05:01.965057Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-D-GAP-04:environments_locations",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Phase D environments and locations",
+    "document_id": "01a2ac6b-fcd9-743c-8de4-ee325a958c3f",
+    "approval_id": "01a2b161-d34d-75f7-9463-61945445c09e",
+    "published_at": "2026-12-26T08:05:13.294055Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-D-GAP-04:platform_decomposition",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Phase D platform decomposition (technology baseline)",
+    "document_id": "01a2ac6c-40b7-76cb-8979-198bbd058442",
+    "approval_id": "01a2b162-0012-7a5d-b61b-8f55bb416e72",
+    "published_at": "2026-12-26T08:05:24.522963Z",
+    "outcome": "published",
+    "document_version": 1
+   },
+   {
+    "key": "ADM-D-GAP-04:processing",
+    "group": "ARCH-PRELIM",
+    "title": "Conveyor \u2014 Phase D processing (technology functions and processes)",
+    "document_id": "01a2ac6c-8185-7077-aed3-acac46fc8261",
+    "approval_id": "01a2b162-7e43-79d5-8cba-cb2dda56a959",
+    "published_at": "2026-12-26T08:06:03.802184Z",
+    "outcome": "published",
+    "document_version": 1
+   }
+  ]
+ },
+ "p_series": {
+  "SPEC-V2": {
+   "issue": 3311,
+   "status": "completed",
+   "contract": {
+    "old_id": "01a23f95-1228-777f-a3c7-34a29fe1aae6",
+    "successor_id": "01a2b156-1ff0-777c-8246-76de6109fe29",
+    "successor_approval_id": "01a2b156-27ba-7e15-8bb4-079e01d9f2fb",
+    "successor_status": "live",
+    "successor_version": 2
+   },
+   "artifacts": [
+    {
+     "old_id": "01a227a3-2eda-7ae0-9d24-4a09c829c02a",
+     "new_id": "01a2b156-57d7-7266-8f53-237a60758422",
+     "old_status": "superseded",
+     "old_version": 5,
+     "new_status": "approved",
+     "new_version": 3,
+     "new_artifact_version": 5,
+     "entries_count": null,
+     "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+    },
+    {
+     "old_id": "01a227a4-b357-765b-8a74-d47086c3b2e9",
+     "new_id": "01a2b156-b6e2-751f-b143-653787829d6c",
+     "old_status": "superseded",
+     "old_version": 4,
+     "new_status": "approved",
+     "new_version": 4,
+     "new_artifact_version": 2,
+     "entries_count": 7,
+     "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+    },
+    {
+     "old_id": "01a227a3-0797-7046-a459-73cb7eafd2e8",
+     "new_id": "01a2b161-860b-7103-91a4-bcf88a4a1dca",
+     "old_status": "superseded",
+     "old_version": 5,
+     "new_status": "approved",
+     "new_version": 3,
+     "new_artifact_version": 5,
+     "entries_count": 7,
+     "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+    },
+    {
+     "old_id": "01a227a2-e275-7b7c-9f93-5fc5f9cd61ea",
+     "new_id": "01a2b161-db2a-7f5f-9246-0c2c12feb39d",
+     "old_status": "superseded",
+     "old_version": 5,
+     "new_status": "approved",
+     "new_version": 3,
+     "new_artifact_version": 5,
+     "entries_count": 8,
+     "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+    }
+   ],
+   "documents": [
+    {
+     "document_id": "01a275b4-3091-7467-b213-ef7c98ee40b2",
+     "title": "Statement Of Intent \u2014 SPEC V2 \u2014 the organisational operating model",
+     "category": "statement-of-intent",
+     "version": 2,
+     "body_matches_prepared": true
+    },
+    {
+     "document_id": "01a27589-e8fc-705d-aef4-ece9be73f090",
+     "title": "User stories \u2014 SPEC V2 \u2014 the organisational operating model",
+     "category": "user-stories",
+     "version": 2,
+     "body_matches_prepared": true
+    },
+    {
+     "document_id": "01a27589-e8ed-756c-8cb8-76e6ec724d5b",
+     "title": "Acceptance criteria \u2014 SPEC V2 \u2014 the organisational operating model",
+     "category": "acceptance-criteria",
+     "version": 2,
+     "body_matches_prepared": true
+    },
+    {
+     "document_id": "01a27589-ee40-709e-8c57-9d3461993eed",
+     "title": "Definition of ready \u2014 SPEC V2 \u2014 the organisational operating model",
+     "category": "definition-of-ready",
+     "version": 2,
+     "body_matches_prepared": true
+    },
+    {
+     "document_id": "01a27594-338f-70ea-a265-a238c7cfa51b",
+     "title": "Requirements catalog \u2014 SPEC-V2 (retrospective, 2026-11-21)",
+     "category": "architecture-artifact-instance",
+     "version": 2,
+     "body_matches_prepared": true
+    },
+    {
+     "document_id": "01a27594-6735-732f-911d-263304086939",
+     "title": "Architecture Requirement Catalogue \u2014 SPEC-V2 (retrospective, 2026-11-26)",
+     "category": "architecture-artifact-instance",
+     "version": 2,
+     "body_matches_prepared": true
+    },
+    {
+     "document_id": "01a27594-2cbb-734a-9029-f0266bc0acde",
+     "title": "Stakeholder map \u2014 SPEC-V2 (retrospective, 2026-11-21)",
+     "category": "architecture-artifact-instance",
+     "version": 2,
+     "body_matches_prepared": true
+    }
+   ]
+  },
+  "T12": {
+   "project": "T12",
+   "issue": 3313,
+   "status": "live-pending",
+   "reason": "stopped: the draft successor of the requirements catalog requires change_initiative, purpose, stakeholders and scope, and none of them has an authoritative source for this artifact. Nothing was written.",
+   "refused_in_prior_run": "409 architecture_artifact_incomplete: 'the catalog artefact is incomplete: missing change_initiative, purpose, stakeholders, scope'",
+   "executed_actions_count": 0,
+   "artifacts": [
+    {
+     "artifact_id": "01a2b154-9a5d-7358-8d88-273994db6f64",
+     "role": "draft successor of 01a22d27-9005-71f4-9797-9f71d10e4a81 (entries already updated in prior run)",
+     "status": "draft",
+     "version": 2,
+     "artifact_version": 2,
+     "missing_fields": [
+      "change_initiative",
+      "purpose",
+      "stakeholders",
+      "scope"
+     ]
+    },
+    {
+     "artifact_id": "01a22d27-9005-71f4-9797-9f71d10e4a81",
+     "role": "superseded old artifact (approved, not retired)",
+     "status": "approved",
+     "version": 3,
+     "artifact_version": null,
+     "missing_fields": [
+      "change_initiative",
+      "purpose",
+      "stakeholders",
+      "scope"
+     ]
+    }
+   ],
+   "metadata_sources_found": {
+    "change_initiative": null,
+    "purpose": null,
+    "scope": null,
+    "stakeholders": null
+   },
+   "notes": [
+    "docs/evidence/rework/tranche-13/rework-content-T12.json: all 7 artifacts omit purpose, scope, stakeholders and change_initiative keys.",
+    "live T12 document 01a27599-72f0-719a-9be8-3edbe09a54f6 Metadata names owner 'the programme architect' and reviewer 'the Architecture Board' only; it states no purpose/scope.",
+    "docs/plans/inception/T12/02-architecture-design.md carries a project stakeholder map and a metadata block for the 'T12 acceptance coverage catalogue', not for the Requirements Catalog.",
+    "live sibling T12 artifacts 01a23b79, 01a23b78, 01a23b77 carry stakeholders arrays but no change_initiative; none supplies the requirements catalog purpose/scope."
+   ],
+   "contract": null
+  },
+  "T19": {
+   "project": "T19",
+   "issue": 3315,
+   "status": "live-pending",
+   "reason": "stopped: every T19 artifact in this plan requires change_initiative and no authoritative source exists for that field. Purpose/scope are already present; stakeholders has an authoritative committed source in rework-content-T19.json, but change_initiative does not, so nothing was written, the second artifact was not started, and the prepared document updates were not run.",
+   "refused_in_prior_run": "409 architecture_artifact_incomplete: 'the catalog artefact is incomplete: missing change_initiative, stakeholders'",
+   "executed_actions_count": 0,
+   "artifacts": [
+    {
+     "artifact_id": "01a2b155-e591-7739-afc0-5f45dcf01ce0",
+     "role": "draft successor of 01a22408-17a2-7a4e-855b-211237d4f836 (technology standards; entries already updated in prior run)",
+     "status": "draft",
+     "version": 2,
+     "artifact_version": 3,
+     "missing_fields": [
+      "change_initiative",
+      "stakeholders"
+     ]
+    },
+    {
+     "artifact_id": "01a22408-17a2-7a4e-855b-211237d4f836",
+     "role": "old technology standards (approved, not retired)",
+     "status": "approved",
+     "version": 4,
+     "artifact_version": null,
+     "missing_fields": [
+      "change_initiative",
+      "stakeholders"
+     ]
+    },
+    {
+     "artifact_id": "01a22407-a652-72df-b425-6e28be1061d6",
+     "role": "skipped artifact: requirements catalog (approved, not superseded)",
+     "status": "approved",
+     "version": 4,
+     "artifact_version": null,
+     "missing_fields": [
+      "change_initiative",
+      "stakeholders"
+     ]
+    }
+   ],
+   "skipped_document_updates": [
+    "01a275ad-1e35-7517-b4c4-2c63ca2711ba",
+    "01a27585-a3bc-767f-ac78-67e2c1dead85",
+    "01a2758d-56f7-7537-a469-460a101b7b33",
+    "01a275ad-2271-70fd-9a1e-f36d6fc419ea",
+    "01a2758b-4d67-754d-89bb-2135889585a5",
+    "01a27585-a45e-75a0-accd-548066463393",
+    "01a2757e-9590-7114-933d-45ab181a9d9e",
+    "01a2661a-8b3a-7146-a3d1-82792e11de3f",
+    "01a2661a-b830-7113-8145-73f43f62af4c"
+   ],
+   "metadata_sources_found": {
+    "change_initiative": null,
+    "purpose": "already present on live artifacts (T19 rework transcript create inputs)",
+    "scope": "already present on live artifacts (T19 rework transcript create inputs)",
+    "stakeholders": {
+     "status": "authoritative value found, not written because change_initiative is missing",
+     "source": "docs/evidence/rework/tranche-4/rework-content-T19.json",
+     "by_artifact": {
+      "01a2b155-e591-7739-afc0-5f45dcf01ce0": "artifacts['T19 \u2014 Technology standards'].stakeholders",
+      "01a22407-a652-72df-b425-6e28be1061d6": "artifacts['T19 \u2014 Requirements catalog'].stakeholders"
+     }
+    }
+   },
+   "contract": {
+    "old_id": "01a27fee-20e7-7e0c-b567-7051c1256e7f",
+    "successor_id": "01a2b155-ac91-7fe8-9fa3-d12ce15fa26f",
+    "successor_approval_id": "01a2b155-b455-7521-a20d-74c784641072",
+    "successor_status": "live",
+    "successor_version": 2
+   }
+  },
+  "T0": {
+   "project": "T0",
+   "issue": 3312,
+   "status": "live-pending",
+   "reason": "stopped: every T0 artifact in this plan requires change_initiative and no authoritative source exists for that field. Purpose/scope are already present on all three; stakeholders has an authoritative committed source in rework-content-T0.json, but change_initiative does not, so nothing was written and no skipped artifact was started.",
+   "refused_in_prior_run": "409 architecture_artifact_incomplete: 'the catalog artefact is incomplete: missing change_initiative, stakeholders'",
+   "executed_actions_count": 0,
+   "artifacts": [
+    {
+     "artifact_id": "01a2b157-2b7f-7a0c-9854-8e48bff3e94d",
+     "role": "draft successor of 01a22787-9c5c-7955-81b8-7a4f5f7e3200 (requirements catalog; entries already updated in prior run)",
+     "status": "draft",
+     "version": 2,
+     "artifact_version": 5,
+     "missing_fields": [
+      "change_initiative",
+      "stakeholders"
+     ]
+    },
+    {
+     "artifact_id": "01a22787-9c5c-7955-81b8-7a4f5f7e3200",
+     "role": "old requirements catalog (approved, not retired)",
+     "status": "approved",
+     "version": 4,
+     "artifact_version": null,
+     "missing_fields": [
+      "change_initiative",
+      "stakeholders"
+     ]
+    },
+    {
+     "artifact_id": "01a22788-3693-75f5-b604-cdf61f404af0",
+     "role": "skipped artifact: technology standards catalog (approved, not superseded)",
+     "status": "approved",
+     "version": 4,
+     "artifact_version": null,
+     "missing_fields": [
+      "change_initiative",
+      "stakeholders"
+     ]
+    },
+    {
+     "artifact_id": "01a22787-772b-748f-a3dd-398587c23912",
+     "role": "skipped artifact: driver/goal/objective catalog (approved, not superseded)",
+     "status": "approved",
+     "version": 4,
+     "artifact_version": null,
+     "missing_fields": [
+      "change_initiative",
+      "stakeholders"
+     ]
+    }
+   ],
+   "metadata_sources_found": {
+    "change_initiative": null,
+    "purpose": "already present on live artifacts (T0 rework transcript create inputs)",
+    "scope": "already present on live artifacts (T0 rework transcript create inputs)",
+    "stakeholders": {
+     "status": "authoritative value found, not written because change_initiative is missing",
+     "source": "docs/evidence/rework/tranche-0/rework-content-T0.json",
+     "by_artifact": {
+      "01a2b157-2b7f-7a0c-9854-8e48bff3e94d": "artifacts['Requirements Catalog \u2014 T0 Model and contracts (Phase A)'].stakeholders",
+      "01a22788-3693-75f5-b604-cdf61f404af0": "artifacts['Technology Standards Catalog \u2014 T0 Model and contracts (Phase D)'].stakeholders",
+      "01a22787-772b-748f-a3dd-398587c23912": "artifacts['Driver/Goal/Objective Catalog \u2014 T0 Model and contracts (Phase A)'].stakeholders"
+     }
+    }
+   },
+   "contract": {
+    "old_id": "01a23d06-7e49-7ee0-9b10-e2283af0f106",
+    "successor_id": "01a2b156-f3a0-7006-8613-cb590e8b17db",
+    "successor_approval_id": "01a2b156-fb34-7a94-a012-1c29b2db2088",
+    "successor_status": "live",
+    "successor_version": 2
+   }
+  },
+  "S06c": {
+   "project": "S06c",
+   "issue": 3301,
+   "status": "live-pending (unchanged; no live write target)",
+   "reason": "No live reviewed-record target carries the retired citation: the live S06c statement-of-architecture-work contract 01a23cfb-0962-7ba1-8cb1-68d5dc5e236d (live v2), the four live S06c SoAW documents (2,278 B each; ids 01a2290c-5557-74b1-8d2f-942b2d4e171d, 01a2758f-e4bb-7480-8a1d-33f78de0901d, 01a26621-a422-72b6-8a92-a4c4d29efc11, 01a2658b-1fe3-7287-ab1b-57e0e7841b49), all live S06c architecture_artifact entries and all 72 live S06c documents contain no retired principle id (P1\u2013P11) and no composed live-record SoAW document exists (the 12 composed live-record SoAW documents with meta.natural_key are S06/S06b/S06d/S08/S10/S11/S13/S15/S17/S19/T17/T19F; none is S06c). The stale citation in the issue's source is in the committed local rework-batch snapshot docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/statement-of-architecture-work.md (603,560 B), which embeds the T0 SoAW contract row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 (superseded; its live successor T0 SoAW 01a23d06-7e49-7ee0-9b10-e2283af0f106 carries the citation and is targeted by #3312). No live write target can be named without inventing one.",
+   "refused_in_prior_run": null,
+   "executed_actions_count": 0
+  },
+  "S16": {
+   "project": "S16",
+   "issue": 3308,
+   "status": "live-pending (unchanged; no live write target)",
+   "reason": "No live reviewed-record target carries the retired citation: the live S16 statement-of-architecture-work contract 01a23d02-3e5c-7827-9923-3af83d87f2c1 (live v2), the four live S16 SoAW documents (2,356 B each; ids 01a22918-7686-71ab-9b64-853dd80a5368, 01a27590-dd6d-7357-82b3-5e4a23226202, 01a26622-9d2e-70e2-85f0-25440467f6cc, 01a2658b-d39d-7243-9665-13ec65c7e436), all live S16 architecture_artifact entries and all 72 live S16 documents contain no retired principle id (P1\u2013P11) and no composed live-record SoAW document exists for S16. The stale citation in the issue's source is in the committed local rework-batch snapshot docs/evidence/rework/batch/tranche-7/S16-bodies/S16/statement-of-architecture-work.md, which embeds the T0 SoAW contract row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 (targeted by #3312). No live write target can be named without inventing one.",
+   "refused_in_prior_run": null,
+   "executed_actions_count": 0
+  }
+ },
+ "adm_profile_v4": {
+  "task": "ADM-P-GAP-06 tailored profile adoption (conveyor-software-delivery-v4)",
+  "status": "COMPLETE",
+  "executed_at": "2026-12-26T08:23:07.816033+00:00",
+  "old_profile": {
+   "id": "01a1f2c1-14c1-74c5-a078-eef117c4f82c",
+   "key": "conveyor-software-delivery",
+   "status": "adopted",
+   "version": 3,
+   "adopted_at": "2026-11-19T07:50:26.220655Z",
+   "board_decision_id": "01a1f2c8-e26f-79ce-a082-5526648a47c5",
+   "unchanged": true
+  },
+  "new_profile": {
+   "id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+   "key": "conveyor-software-delivery-v4",
+   "name": "Conveyor software delivery \u2014 tailored ADM (v4, phases e\u2013h requirements)",
+   "status": "adopted",
+   "version": 3,
+   "adopted_at": "2026-12-26T08:22:46.279822Z",
+   "board_decision_id": "01a2b171-e9cc-7998-b015-c817a29cbc9f"
+  },
+  "board_decision": {
+   "approval_id": "01a2b171-e9cc-7998-b015-c817a29cbc9f",
+   "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+   "subject_kind": "adm_profile",
+   "subject_id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+   "decision": "approved",
+   "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+  },
+  "phase_count": 9,
+  "phases": [
+   "preliminary",
+   "a",
+   "b",
+   "c",
+   "d",
+   "e",
+   "f",
+   "g",
+   "h"
+  ],
+  "artifact_requirement_counts_by_phase": {
+   "preliminary": 3,
+   "a": 4,
+   "b": 1,
+   "c": 1,
+   "d": 1,
+   "e": 4,
+   "f": 1,
+   "g": 1,
+   "h": 2
+  },
+  "total_artifact_requirements": 18,
+  "contract_kinds": {
+   "a": "statement_of_architecture_work",
+   "f": "delivery_contract",
+   "g": "statement_of_intent",
+   "h": "request_for_architecture"
+  },
+  "standard_rows": 64,
+  "current_default_adopted_profile": {
+   "key": "conveyor-software-delivery-v4",
+   "id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+   "conclusion": "newest adopted_at wins; profile_get with no key returns v4"
+  },
+  "approval_read": {
+   "attempted_action": "approvals.get",
+   "result": "not registered (404 no action approvals.get); approval_id is recorded on the profile as board_decision_id",
+   "stderr": "Defaulted container \"conveyor\" out of: conveyor, design-pack-sync, ca-bundle (init), migrate (init), design-pack-seed (init)\nerror: no action \"approvals.get\"\ncommand terminated with exit code 1"
+  }
+ },
+ "independent_verification": {
+  "verified_at": "2026-12-26T08:20:59.284755+00:00",
+  "verifier": "fresh read-only verifier agent (separation of duties; did not perform writes)",
+  "overall": "PASS",
+  "summary": {
+   "arch_role_agents": {
+    "checked": 5,
+    "passed": 5
+   },
+   "content_prompts": {
+    "checked": 8,
+    "passed": 8
+   },
+   "contracts": {
+    "checked": 2,
+    "passed": 2
+   },
+   "procedures": {
+    "checked": 14,
+    "passed": 14
+   },
+   "documents_publish": {
+    "checked": 31,
+    "passed": 31
+   },
+   "p_series_artifacts": {
+    "checked": 17,
+    "passed": 17
+   },
+   "p_series_contracts": {
+    "checked": 6,
+    "passed": 6
+   },
+   "p_series_documents": {
+    "checked": 7,
+    "passed": 7
+   },
+   "discrepancies": 0,
+   "extra_checks_pass": true
+  },
+  "discrepancies": [],
+  "observations": [
+   {
+    "id": "board_rule_approver_equals_requester",
+    "severity": "info"
+   },
+   {
+    "id": "p_series_earlier_status",
+    "severity": "info"
+   },
+   {
+    "id": "skipped_t19_documents",
+    "severity": "info"
+   }
+  ],
+  "extra_checks_pass": true,
+  "covers_profile_v4": false,
+  "note": "verification verified_at 2026-12-26T08:20:59Z precedes profile-v4 adoption at 2026-12-26T08:22:46Z; profile-v4.json self-records step readbacks"
+ },
+ "post_deploy": {
+  "deploy": {
+   "verified_at": "2026-12-26T21:39:24Z",
+   "target_sha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+   "all_conveyor_git_sha_match_target": true,
+   "image_digest_all_workloads": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34",
+   "build_time": "2026-12-26T21:00:01Z",
+   "build_time_source": "s32-content-live.json deploy.version.build_time (deploy-proof.json carries no build_time field)",
+   "replicas_expected_vs_actual": {
+    "conveyor": {
+     "expected": 2,
+     "running_ready": 2
+    },
+    "conveyor-worker": {
+     "expected": 1,
+     "running_ready": 1
+    },
+    "conveyor-record-worker": {
+     "expected": 1,
+     "running_ready": 1
+    }
+   },
+   "pods": [
+    {
+     "name": "conveyor-696b74b8f8-bxk6d",
+     "node": "<node>",
+     "phase": "Running",
+     "containers": [
+      {
+       "name": "conveyor",
+       "ready": true,
+       "restartCount": 0,
+       "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34"
+      },
+      {
+       "name": "design-pack-sync",
+       "ready": true,
+       "restartCount": 0,
+       "imageID": "registry.k8s.io/git-sync/git-sync@sha256:c5e1976da735bf0b53979f079a07475d77174c51863cd084e928ff6074480717"
+      }
+     ]
+    },
+    {
+     "name": "conveyor-696b74b8f8-t8f5s",
+     "node": "<node>",
+     "phase": "Running",
+     "containers": [
+      {
+       "name": "conveyor",
+       "ready": true,
+       "restartCount": 0,
+       "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34"
+      },
+      {
+       "name": "design-pack-sync",
+       "ready": true,
+       "restartCount": 0,
+       "imageID": "registry.k8s.io/git-sync/git-sync@sha256:c5e1976da735bf0b53979f079a07475d77174c51863cd084e928ff6074480717"
+      }
+     ]
+    },
+    {
+     "name": "conveyor-record-worker-bfdcc755d-jr4wj",
+     "node": "<node>",
+     "phase": "Running",
+     "containers": [
+      {
+       "name": "conveyor-record-worker",
+       "ready": true,
+       "restartCount": 0,
+       "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34"
+      }
+     ]
+    },
+    {
+     "name": "conveyor-worker-848ff8c68-stldf",
+     "node": "<node>",
+     "phase": "Running",
+     "containers": [
+      {
+       "name": "conveyor-worker",
+       "ready": true,
+       "restartCount": 0,
+       "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34"
+      }
+     ]
+    }
+   ],
+   "migrator": {
+    "origin_main_tip": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+    "expected_migration_files_origin_main": 326,
+    "expected_highest_origin_main": "migrations/0331_tranche_reopen.sql",
+    "deployed_sha_2cea1ac_migration_files": 326,
+    "deployed_sha_2cea1ac_highest": "migrations/0331_tranche_reopen.sql",
+    "all_init_migrate_terminated_exit_0": true,
+    "match": true
+   },
+   "health": {
+    "GET https://conveyor.nonagentic.ai/health": {
+     "http_code": 200,
+     "content_type": "application/json",
+     "body": {
+      "status": "ok"
+     }
+    },
+    "GET https://conveyor.nonagentic.ai/health/ready": {
+     "http_code": 200,
+     "content_type": "application/json",
+     "body": {
+      "status": "ok",
+      "components": {
+       "database": {
+        "status": "ok"
+       },
+       "action_registry": {
+        "status": "ok"
+       },
+       "worker": {
+        "status": "ok"
+       }
+      }
+     }
+    }
+   },
+   "api_actions": {
+    "method": "GET",
+    "action": "/api/actions",
+    "via": "/tmp/s30-approver_call.py /api/actions (approver bearer)",
+    "http_status": 200,
+    "total_role_filtered_action_count": 1536,
+    "generated_at": "2026-12-26T21:34:22.637382671Z",
+    "six_new_actions": {
+     "erp.invoice_from_acceptance": true,
+     "media.qa_page": true,
+     "content.qa_record": true,
+     "content.build_verify": true,
+     "content.page_list": true,
+     "content.page_get": true
+    },
+    "all_six_present": true
+   },
+   "content_route": {
+    "GET https://conveyor.nonagentic.ai/content": {
+     "http_code": 200,
+     "content_type": "text/html; charset=utf-8",
+     "body_prefix": "<!DOCTYPE html>"
+    }
+   }
+  },
+  "release_receipt": {
+   "markdown": "docs/evidence/RELEASE-2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb.md",
+   "json": "docs/evidence/v4-release-receipt-2cea1ac7.json",
+   "measured_at": "2026-12-26T21:43:05Z",
+   "validator_command": "python3 scripts/release-receipt.py check --receipt docs/evidence/v4-release-receipt-2cea1ac7.json --deployed 2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+   "validator_recheck_result": "OK 2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb \u2014 8 probes PASS; rollback 165s",
+   "validator_recheck_exit_code": 0,
+   "probes_pass": 8,
+   "probes_total": 8,
+   "rollback_seconds": 165,
+   "rollback_measured": "2m45s - 2026-11-27 live drill (suspend -> restored and Ready), docs/evidence/S14-rollback-2026-11-27.md; not re-exercised in this session",
+   "note": "s32-release.json records an earlier validator exit 1 REFUSED on probe evidence-ratchet FAIL; the filed receipt carries evidence-ratchet PASS and re-running the validator gives OK 8/8.",
+   "deploy_publish_run": {
+    "databaseId": 52007246998,
+    "workflowName": "design-pack-publish",
+    "event": "push",
+    "headSha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+    "conclusion": "failure",
+    "createdAt": "2026-12-26T20:54:14Z",
+    "updatedAt": "2026-12-26T20:58:54Z",
+    "failing_step": "one atomic ref update, never a pull request",
+    "checks_run": 166,
+    "checks_passed": 163,
+    "checks_failed": 3,
+    "failed_checks": [
+     "python3 -I scripts/verify-claims.py --check",
+     "bash scripts/ci/tests/choice_analysis.sh",
+     "bash scripts/ci/tests/studio_roadmap.sh REM.2"
+    ],
+    "first_failure_message": "claims: FAIL project:T10: PROVEN project receipt is not proof: the acceptance receipt is stale: it names snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f, the installed snapshot is 9657884d89bd6a1acd5ec9a572afd4d056f942e8; a receipt proves only at the snapshot git_sha",
+    "secondary_failure_message": "AssertionError: (12, 15)",
+    "tertiary_failure_message": "studio_roadmap REM.2: 7 passed, 1 failed (REM.2 - the claim ledger passes verify-claims --check)",
+    "classification": "real_content_check_data_failure",
+    "source": "/tmp/s32-agent-results/deploy-publish.json; /tmp/s32-agent-results/run52007246998.log; gh run view 52007246998"
+   },
+   "ci_runs": {
+    "pr_3780_ci_run": {
+     "databaseId": 51993035942,
+     "workflowName": "ci",
+     "event": "pull_request",
+     "headSha": "bfbe2c5bc86abec344995b0e15c5affcf8ccafcb",
+     "conclusion": "success",
+     "policy_job": "success",
+     "evidence_ratchet_step": "evidence-ratchet: the required-evidence ratchet: success",
+     "source": "gh run view 51993035942 --json jobs 2026-12-26"
+    },
+    "main_push_ci_run": {
+     "databaseId": 52007247022,
+     "workflowName": "ci",
+     "event": "push",
+     "headSha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+     "conclusion": "success",
+     "image_job": "success",
+     "checks_job": "success",
+     "policy_job": "skipped (push main)",
+     "source": "gh run view 52007247022 --json jobs 2026-12-26"
+    }
+   },
+   "registry_invariants": "python3 -I scripts/check-registry-invariants.py --rev 2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb -> exit 0; 1,537 actions consistent across EXPECTED, api count, parity samples, actions dump"
+  },
+  "design_pack_publish": {
+   "run_id": 52007246998,
+   "workflowName": "design-pack-publish",
+   "headSha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+   "createdAt": "2026-12-26T20:54:14Z",
+   "updatedAt": "2026-12-26T20:58:54Z",
+   "conclusion": "failure",
+   "failing_step": {
+    "number": 5,
+    "name": "one atomic ref update, never a pull request",
+    "conclusion": "failure",
+    "startedAt": "2026-12-26T20:54:50Z",
+    "completedAt": "2026-12-26T20:58:52Z"
+   },
+   "failure_classification": "real_content_check_data_failure",
+   "failure_classification_reason": "The publish fence ran data checks and failed on verify-claims.py --check (stale acceptance receipt), choice_analysis.sh, and studio_roadmap.sh REM.2; these are real data/content checks, not infra/transient.",
+   "first_failure": {
+    "command": "python3 -I scripts/verify-claims.py --check",
+    "message": "claims: FAIL project:T10: PROVEN project receipt is not proof: the acceptance receipt is stale: it names snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f, the installed snapshot is 9657884d89bd6a1acd5ec9a572afd4d056f942e8; a receipt proves only at the snapshot git_sha",
+    "timestamp": "2026-12-26T20:58:49.8323235Z"
+   },
+   "secondary_failure": {
+    "command": "bash scripts/ci/tests/choice_analysis.sh",
+    "message": "AssertionError: (12, 15)"
+   },
+   "failed_checks": [
+    "design-pack: FAILED (data) \u2014 python3 -I scripts/verify-claims.py --check",
+    "design-pack: FAILED (data) \u2014 bash scripts/ci/tests/choice_analysis.sh",
+    "design-pack: FAILED (data) \u2014 bash scripts/ci/tests/studio_roadmap.sh REM.2"
+   ],
+   "checks_run": 166,
+   "checks_passed": 163,
+   "checks_failed": 3,
+   "refs": {
+    "design-pack-live": {
+     "sha": "71a6b6299d0ac8ea48bdb2c7f5a57d0f7040b24b",
+     "commit_message": "design-pack-live: from c84e2d7b4edbf5a24890da7dba40a37901246a61",
+     "commit_time": "2026-12-26T16:07:56Z"
+    },
+    "design-pack-data": {
+     "sha": "063767246987903d73630c34479132585f5d4c1e",
+     "commit_message": "design-pack-data: snapshot bundle 20261226T155600Z",
+     "commit_time": "2026-12-26T16:53:24+01:00"
+    },
+    "tag_design_pack_data_at_target_2cea1ac": null,
+    "tag_query": "git ls-remote origin refs/tags/design-pack-data-at/2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb (empty output, exit 0)",
+    "tag_design_pack_data_at_c84e2d7": {
+     "tag": "refs/tags/design-pack-data-at/c84e2d7b4edbf5a24890da7dba40a37901246a61",
+     "sha": "71a6b6299d0ac8ea48bdb2c7f5a57d0f7040b24b"
+    },
+    "design_pack_data_at_tags_count": 18
+   },
+   "live_bundle_origin_design_pack_live": {
+    "ref": "refs/remotes/origin/design-pack-live",
+    "commit": "71a6b6299d0ac8ea48bdb2c7f5a57d0f7040b24b",
+    "snapshot_file": "docs/design/data/snapshot.js",
+    "snapshot_sha256": "7184511f2dc31de8bbd056375b0d3ad64bf4b1456695926dbaeba0afed933f91",
+    "snapshot": {
+     "generated_at": "2026-12-25T18:25:06.822182+00:00",
+     "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+     "governed_assets": 317,
+     "adr_rows_kind_eq_adr": 122,
+     "adr_status_counts": {
+      "approved": 109,
+      "draft": 5,
+      "archived": 7,
+      "superseded": 1
+     },
+     "adr_0042_present": true,
+     "adr_0042": {
+      "key": "adr-0042",
+      "title": "C1-D1: improvement baseline decision record",
+      "status": "approved"
+     },
+     "documents": 2227,
+     "projects": 83,
+     "contracts": 321
+    },
+    "expected": {
+     "adr_rows": 121,
+     "governed_assets": 315
+    },
+    "matches_expected_counts": false,
+    "counts_note": "Measured 122 ADR rows (kind=adr) and 317 governed assets on the live branch; not 121/315. adr-0042 is present."
+   },
+   "staging_bundle_design_pack_data": {
+    "ref": "refs/remotes/origin/design-pack-data",
+    "commit": "063767246987903d73630c34479132585f5d4c1e",
+    "snapshot_sha256": "167064376feaa7bcb94e413baaf6249d5d876cb2168e97aab9bf0965baf874dc",
+    "snapshot": {
+     "generated_at": "2026-12-26T08:06:21.627925+00:00",
+     "git_sha": "9657884d89bd6a1acd5ec9a572afd4d056f942e8",
+     "governed_assets": 317,
+     "adr_rows_kind_eq_adr": 122,
+     "adr_status_counts": {
+      "approved": 109,
+      "draft": 5,
+      "archived": 7,
+      "superseded": 1
+     },
+     "adr_0042_present": true,
+     "adr_0042": {
+      "key": "adr-0042",
+      "title": "C1-D1: improvement baseline decision record",
+      "status": "approved"
+     },
+     "documents": 2258,
+     "projects": 84,
+     "contracts": 326
+    }
+   },
+   "served_public_snapshot": {
+    "url": "https://conveyor.nonagentic.ai/design/data/snapshot.js",
+    "served_from": "conveyor live record route (record_snapshot DB row); stamped with deployed CONVEYOR_GIT_SHA",
+    "sha256": "bd838b50c93f146fcdd0f0edf64bc4527ccba8d4d3e84394a481c51bc65a370f",
+    "snapshot": {
+     "generated_at": "2026-12-26T08:06:21.627925+00:00",
+     "git_sha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+     "governed_assets": 317,
+     "adr_rows_kind_eq_adr": 122,
+     "adr_status_counts": {
+      "approved": 109,
+      "draft": 5,
+      "archived": 7,
+      "superseded": 1
+     },
+     "adr_0042_present": true,
+     "adr_0042": {
+      "key": "adr-0042",
+      "title": "C1-D1: improvement baseline decision record",
+      "status": "approved"
+     },
+     "documents": 2258,
+     "projects": 84,
+     "contracts": 326
+    },
+    "note": "Pod /pack/current/docs/design/data/snapshot.js matches origin/design-pack-live sha256 7184511f...; the HTTP route serves the live record snapshot with git_sha 2cea1ac75..."
+   },
+   "pod_pack_file": {
+    "path": "/pack/current/docs/design/data/snapshot.js",
+    "sha256": "7184511f2dc31de8bbd056375b0d3ad64bf4b1456695926dbaeba0afed933f91",
+    "matches_origin_design_pack_live": true
+   },
+   "study_freshness": {
+    "worktree_exit_code": 1,
+    "worktree_result": "DRIFT (20 figures) vs docs/evidence/study-snapshot-2026-12-24",
+    "origin_main_exit_code": 1,
+    "origin_main_result": "DRIFT (16 figures) vs docs/evidence/study-snapshot-2026-12-26",
+    "live_figures": {
+     "documents": 2258,
+     "governed_assets": 317,
+     "contracts_total": 326,
+     "projects_total": 84
+    },
+    "evidence_worktree_figures": {
+     "documents": 2220,
+     "governed_assets": 315,
+     "contracts_total": 319,
+     "projects_total": 82
+    },
+    "evidence_origin_main_figures": {
+     "documents": 2227,
+     "governed_assets": 315,
+     "contracts_total": 321,
+     "projects_total": 83
+    },
+    "note": "Worktree HEAD e0e8c653 is behind origin/main 4b68fda; origin/main carries study-snapshot-2026-12-26. Both runs exit 1 DRIFT because the live served record (84 projects, 326 contracts, 2258 docs) is newer than both evidence snapshots."
+   },
+   "known_follow_ups": [
+    "refresh the T10 acceptance receipt to the installed snapshot 9657884d89bd6a1acd5ec9a572afd4d056f942e8",
+    "fix choice_analysis (AssertionError: (12, 15))",
+    "re-run design-pack-publish",
+    "refresh the study snapshot evidence"
+   ]
+  },
+  "model_publish": {
+   "generated_at": "2026-12-26T21:35:09.367560+00:00",
+   "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+   "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+   "status": "published",
+   "steps": [
+    {
+     "step": 1,
+     "action": "models.get",
+     "rc": 0
+    },
+    {
+     "step": 2,
+     "action": "(no call \u2014 validation verified live from models.get)",
+     "rc": null
+    },
+    {
+     "step": 3,
+     "action": "models.publish",
+     "rc": 0
+    },
+    {
+     "step": 4,
+     "action": "architecture.board_decide",
+     "rc": 0
+    },
+    {
+     "step": 5,
+     "action": "models.get",
+     "rc": 0
+    },
+    {
+     "step": 5.1,
+     "action": "models.list",
+     "rc": 0
+    },
+    {
+     "step": 5.2,
+     "action": "approvals.list",
+     "rc": 0
+    }
+   ],
+   "readback": {
+    "version": 2,
+    "head_revision": 1,
+    "published_revision": null,
+    "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+    "latest_validation_run": {
+     "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+     "created_at": "2026-12-25T03:59:33.073454Z",
+     "findings": [],
+     "id": "01a2ab5a-a586-74c5-a5ed-955f2616061e",
+     "ruleset": "conveyor-archimate-3.2-v1",
+     "ruleset_version": "2",
+     "status": "ok"
+    },
+    "published_content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+    "validation_content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+    "published_hash_matches_validation": true,
+    "revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+    "seq": 1,
+    "board_approval_id": "01a2b447-0191-79e9-a20d-cc15197420d1",
+    "board_approval_status": "approved"
+   },
+   "refusals": [],
+   "brief_content_hash_note": {
+    "brief_quoted": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed088c5",
+    "live_and_claimed": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+    "note": "brief text quoted ...51ed088c5 (one hex digit different); live models.get validation hash and model-publish.json agree on ...51ed058c5; treated as a brief typo, not a live discrepancy"
+   }
+  },
+  "model_metadata_update": {
+   "recorded_at_utc": "2026-12-26T21:50:45Z",
+   "task": "Make CONVEYOR-STRATEGY published model metadata truthful via models.update (remove DRAFT/Not published wording) without changing graph or breaking publish",
+   "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+   "result": {
+    "status": "SUCCESS",
+    "before": {
+     "title": "CONVEYOR-STRATEGY \u2014 DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+     "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the draft model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Not published. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+     "version": 2,
+     "head_revision": 1,
+     "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+     "latest_validation_run_content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5"
+    },
+    "after": {
+     "title": "CONVEYOR-STRATEGY \u2014 Phase B business architecture (Business layer + Strategy reference slice)",
+     "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+     "version": 3,
+     "head_revision": 1,
+     "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+     "latest_validation_run_content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5"
+    },
+    "all_checks_passed": true,
+    "checks_passed": "14/14",
+    "brief_context_discrepancy": "Brief context quoted content_hash ending 088c5; live model latest_validation_run.content_hash is 02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5 (ends 058c5), identical before and after models.update. Live value is authoritative; hash unchanged."
+   },
+   "checks": {
+    "title_changed": true,
+    "description_changed": true,
+    "version_before": 2,
+    "version_after": 3,
+    "version_incremented_by_one": true,
+    "published_revision_id_unchanged": true,
+    "published_revision_id_matches_expected": true,
+    "head_revision_unchanged": true,
+    "content_hash_unchanged": true,
+    "content_hash_before": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+    "content_hash_after": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+    "content_hash_matches_brief_context": false,
+    "note_content_hash": "Live content_hash is ...51ed058c5 both before and after (unchanged). The brief context quoted ...51ed088c5; live value differs at the 3rd character from the end and is the authoritative value.",
+    "validation_status_ok": true,
+    "no_draft_wording_in_title": true,
+    "no_draft_or_not_published_wording_in_description": true,
+    "elements_count_unchanged": true,
+    "relationships_count_unchanged": true,
+    "views_count_unchanged": true,
+    "models_list_after_matches": true,
+    "_informational": {
+     "content_hash_matches_brief_context": false,
+     "brief_context_stated_content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed088c5",
+     "live_content_hash_before_and_after": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+     "discrepancy": "Brief context quoted content_hash ending 088c5; live model latest_validation_run.content_hash is 02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5 (ends 058c5), identical before and after models.update. Live value is authoritative; hash unchanged."
+    }
+   },
+   "steps": [
+    "step1_models_get_before",
+    "step2_source_inspection_and_proposal",
+    "step3_models_update",
+    "step4_readback",
+    "step5_checks"
+   ],
+   "note": "models.update v2->v3 removing DRAFT/Not published wording; published_revision_id and content_hash unchanged; graph counts unchanged; all 14/14 checks passed."
+  },
+  "content_live": {
+   "executed_at": "2026-12-26",
+   "deploy": {
+    "git_sha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+    "build_time": "2026-12-26T21:00:01Z"
+   },
+   "expected_git_sha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+   "api_actions_get": {
+    "status": 200,
+    "total_actions": 1536,
+    "six_actions_present": [
+     "content.build_verify",
+     "content.page_get",
+     "content.page_list",
+     "content.qa_record",
+     "erp.invoice_from_acceptance",
+     "media.qa_page"
+    ]
+   },
+   "probes_summary": {
+    "P1-content-page-list": true,
+    "P2-content-page-get-unknown": true,
+    "P3-erp-invoice-from-acceptance-unknown": true,
+    "P4-media-qa-page-empty": true,
+    "P5-content-qa-record-missing-result": true,
+    "P5-content-qa-record-unknown-job": true,
+    "P6-content-build-verify-forbidden-command": true
+   },
+   "probes_passed": 7,
+   "probes_total": 7,
+   "page_spec": {
+    "document_id": "01a2b447-36b6-719d-80e8-f4c188460474",
+    "title": "Conveyor \u2014 one Rust application",
+    "status": "active",
+    "version": 1,
+    "content_type": "text/markdown",
+    "page_spec": {
+     "schema": "site.page_spec/2",
+     "tenant": "nonagentic",
+     "review_status": "draft",
+     "domain": "conveyor.nonagentic.ai",
+     "channel": "website",
+     "locale": "en-GB",
+     "i18n": "en_only",
+     "route": "/",
+     "adapter": "homepage_manifest_v1",
+     "page_path": "content/pages/home.md",
+     "blocks": 5
+    },
+    "plan_document_id": "b0b8c3f7-72f8-5e77-87f8-a60f6b30f85d",
+    "page_plan_sha": "2038429f3497f9391f2dd3bac24fa8ca09599b02b824d9e735d79c0df1570132",
+    "branch": "content/content-pages-home-md",
+    "files": [
+     {
+      "bytes": 250,
+      "media_type": "application/json",
+      "repo_path": "content/index.json",
+      "sha256": "9ae983ff972f941e752b79e1579a5bdd9f5465e8c6691967c847a2d6599ca896"
+     },
+     {
+      "bytes": 1948,
+      "media_type": "text/markdown",
+      "repo_path": "content/pages/home.md",
+      "sha256": "4f61d9df38a07ed4b8152cc56506516ca5baf028af7be4086c796c83b316827d"
+     }
+    ],
+    "render_created": true,
+    "render_repeat_created": false
+   },
+   "capability_agents": {
+    "content_researcher": {
+     "id": "01a2b448-8cb1-7211-a9a9-ea479aa3056c",
+     "status": "active",
+     "prompt_ref": "content_researcher@1",
+     "allowed_actions_count": 5
+    },
+    "grounding_auditor": {
+     "id": "01a2b448-9461-7da6-997c-61e9fcb922e4",
+     "status": "active",
+     "prompt_ref": "grounding_auditor@1",
+     "allowed_actions_count": 5
+    },
+    "copy_editor": {
+     "id": "01a2b448-9bbd-703d-806b-28d0ae1378c8",
+     "status": "active",
+     "prompt_ref": "copy_editor@1",
+     "allowed_actions_count": 4
+    },
+    "visual_designer": {
+     "id": "01a2b448-a312-7a45-a696-dda8de7aebde",
+     "status": "active",
+     "prompt_ref": "visual_designer@1",
+     "allowed_actions_count": 4
+    },
+    "benchmark_records": {
+     "id": "01a2b448-ab4a-7d27-9c29-4fea8d2ca5df",
+     "status": "active",
+     "prompt_ref": "benchmark_records@1",
+     "allowed_actions_count": 4
+    },
+    "writer": {
+     "id": "01a2b448-b2ab-760d-857a-6c282b5857fe",
+     "status": "active",
+     "prompt_ref": "writer@1",
+     "allowed_actions_count": 5
+    },
+    "visual_qa": {
+     "id": "01a2b448-b9ff-7b74-875b-d266ab4bdcb3",
+     "status": "active",
+     "prompt_ref": "visual_qa@1",
+     "allowed_actions_count": 5
+    },
+    "verifier": {
+     "id": "01a2b448-c226-7931-b35c-ea416736b57c",
+     "status": "active",
+     "prompt_ref": "verifier@1",
+     "allowed_actions_count": 9
+    }
+   },
+   "existing_matches_for_8_role_keys": [],
+   "refusals": []
+  },
+  "final_verification": {
+   "verified_at": "2026-12-26T21:49:17Z",
+   "verifier": "fresh read-only final verifier agent (separation of duties; own reads; no live writes)",
+   "target_sha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+   "overall": "PASS",
+   "discrepancies": [],
+   "items": {
+    "1_deployment": {
+     "pass": true,
+     "checks": {
+      "pods_running_4_of_4": true,
+      "all_containers_ready": true,
+      "conveyor_git_sha_all_match_target": true,
+      "image_digest_all_workloads_match": true,
+      "migrator_326_all_pods": true,
+      "migrator_init_exit_0_all_pods": true,
+      "health_200_status_ok": true,
+      "health_ready_200_all_ok": true
+     },
+     "note": "Namespace conveyor has 3 deployments (conveyor 2/2 replicas, conveyor-worker 1/1, conveyor-record-worker 1/1) = 4 pods; all 4 pods running+ready, all report CONVEYOR_GIT_SHA 2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb and carry the conveyor image digest sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34; init migrate containers exit 0 with 326 migrations in each pod log."
+    },
+    "2_conveyor_strategy_model": {
+     "pass": true,
+     "checks": {
+      "version_is_2": true,
+      "published_revision_id_matches": true,
+      "content_hash_matches_claim": true,
+      "validation_run_status_ok": true,
+      "models_get_identical_to_stage5_claim": true,
+      "board_approval_visible_in_approvals_list": true,
+      "board_approval_status_approved": true,
+      "board_approval_matches_claim": true
+     },
+     "note": null
+    },
+    "3_content_capability": {
+     "pass": true,
+     "checks": {
+      "api_actions_200": true,
+      "api_actions_contains_six_new_actions": true,
+      "page_list_total_1": true,
+      "page_list_item_document_id": true,
+      "page_list_item_plan_reference_populated": true,
+      "page_get_spec_status_and_plan_present": true,
+      "page_list_matches_claim": true,
+      "page_get_matches_claim": true,
+      "eight_content_agents_active": true,
+      "five_arch_agents_active": true,
+      "content_agents_match_claim_summary": true,
+      "prompt_recipes_match_claim": true,
+      "eight_prompt_recipes_active": true
+     },
+     "note": null
+    },
+    "4_earlier_live_acts": {
+     "pass": true,
+     "checks": {
+      "f04_live_v2": true,
+      "g05_live_v2": true,
+      "pr_arch_14_published_ids_match_claim": true,
+      "documents_31_published_match_claim": true,
+      "profile_v4_adopted_v3_current_default": true,
+      "profile_old_v3_unchanged": true,
+      "spec_v2_new_artifacts_approved": true,
+      "spec_v2_old_artifacts_superseded": true,
+      "spec_v2_docs_v2_active": true,
+      "t0_t19_t12_drafts_unapproved_live_pending": true,
+      "t0_t19_t12_no_approval_references_draft": true,
+      "p_series_artifacts_match_prior_live_snapshot": true,
+      "p_series_contracts_match_prior_live_snapshot": true,
+      "p_series_docs_match_prior_live_snapshot": true,
+      "t19_skipped_docs_remain_v1": true
+     },
+     "note": null
+    },
+    "5_architecture_strategy_use_surface": {
+     "pass": true,
+     "checks": {
+      "architecture_board_list_readable": true,
+      "models_list_arch_biz_readable": true,
+      "artifacts_list_arch_prelim_20_approved": true,
+      "documents_get_published_artefact_readable": true,
+      "profile_v4_adopted": true
+     },
+     "note": null
+    }
+   },
+   "usability_checks": {
+    "published_model_title_description_still_says_DRAFT_or_Not_published": {
+     "present": true,
+     "live_title": "CONVEYOR-STRATEGY \u2014 DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+     "live_description_excerpt": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 acti",
+     "assessment": "STALE METADATA after publish: models.get shows version 2 with published_revision_id set, yet title still says \"DRAFT\" and description says \"the draft model carries 164 elements ... Not published.\" This is the named usability blocker and it remains. It is cosmetic/metadata only (publish fields are set, validation hash matches)."
+    },
+    "profile_v4_current_adopted": {
+     "ok": true
+    },
+    "content_page_review_status": {
+     "review_status": "draft",
+     "delivery": null,
+     "qa_artifacts": [],
+     "note": "draft review status / no delivery is expected for a content spec that has not been delivered to a repo PR"
+    }
+   },
+   "observations": [
+    {
+     "id": "model_metadata_stale",
+     "severity": "usability-blocker",
+     "detail": "Published CONVEYOR-STRATEGY model title says DRAFT and description says Not published (see 5_architecture_strategy_use_surface.usability_checks)."
+    },
+    {
+     "id": "board_decision_rule_kind",
+     "severity": "info",
+     "detail": "architecture_board approval 01a2b447-0191-79e9-a20d-cc15197420d1 was decided by kind=rule with approver_id == requested_by (service actor 01a1cf1e-09dd-7580-99cc-de395f3e86cc) under delegation_ref 01a2757e-5905-778d-bf46-25155d50a106; matches the prior verification observation and code (delegated_decider_kind service principal => rule)."
+    },
+    {
+     "id": "t0_t19_t12_live_pending_by_design",
+     "severity": "info",
+     "detail": "T0/T19/T12 draft successors remain draft (version 2, reviewer_id null); no approval row references them (0 mentions across all 4722 approval rows scanned); their _new contracts are live v2 and _old contracts superseded; T19 skipped documents remain version 1."
+    },
+    {
+     "id": "content_spec_draft",
+     "severity": "info",
+     "detail": "content.page_get for document 01a2b447-36b6-719d-80e8-f4c188460474 shows review_status=draft, delivery=null, qa_artifacts=[]; plan object is populated (page_plan_sha 2038429f... and plan document b0b8c3f7...)."
+    }
+   ],
+   "prior_verification_recheck": {
+    "source": "/tmp/s32-agent-results/verification.json",
+    "prior_discrepancies_claimed": 0,
+    "reverification_discrepancies": 0,
+    "result": "consistent"
+   },
+   "claimed_files_compared": [
+    "arch-role-agents.json",
+    "content-live.json",
+    "content-prompts.json",
+    "contracts.json",
+    "deploy-proof.json",
+    "documents-publish.json",
+    "model-publish.json",
+    "p-series-completion.json",
+    "procedures.json",
+    "profile-v4.json",
+    "verification.json"
+   ],
+   "note": "final_verification verified_at 2026-12-26T21:49:17Z predates the models.update metadata refresh at 2026-12-26T21:50:45Z (s32-model-metadata.json)."
+  }
+ },
+ "resolved_post_deploy": [
+  {
+   "item": "CONVEYOR-STRATEGY model publish",
+   "morning_status": "live-pending",
+   "final_status": "completed post-deploy at 2cea1ac7",
+   "resolution": {
+    "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+    "seq": 1,
+    "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+    "validator_content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+    "board_approval_id": "01a2b447-0191-79e9-a20d-cc15197420d1",
+    "board_approval_status": "approved",
+    "model_version_after_publish": 2,
+    "model_version_after_metadata_update": 3,
+    "title_after_metadata_update": "CONVEYOR-STRATEGY \u2014 Phase B business architecture (Business layer + Strategy reference slice)",
+    "evidence": "s32-model-publish.json; s32-model-metadata.json; s32-final-verification.json"
+   }
+  },
+  {
+   "item": "content workbench page, 6 content actions probes, and 8 content role agents",
+   "morning_status": "live-pending (wait deploy)",
+   "final_status": "completed post-deploy at 2cea1ac7",
+   "resolution": {
+    "six_actions_served": [
+     "content.build_verify",
+     "content.page_get",
+     "content.page_list",
+     "content.qa_record",
+     "erp.invoice_from_acceptance",
+     "media.qa_page"
+    ],
+    "api_actions_total_role_filtered": 1536,
+    "content_page_document_id": "01a2b447-36b6-719d-80e8-f4c188460474",
+    "content_page_plan_document_id": "b0b8c3f7-72f8-5e77-87f8-a60f6b30f85d",
+    "content_page_plan_sha": "2038429f3497f9391f2dd3bac24fa8ca09599b02b824d9e735d79c0df1570132",
+    "probes": {
+     "P1-content-page-list": true,
+     "P2-content-page-get-unknown": true,
+     "P3-erp-invoice-from-acceptance-unknown": true,
+     "P4-media-qa-page-empty": true,
+     "P5-content-qa-record-missing-result": true,
+     "P5-content-qa-record-unknown-job": true,
+     "P6-content-build-verify-forbidden-command": true
+    },
+    "content_capability_agents": {
+     "content_researcher": {
+      "id": "01a2b448-8cb1-7211-a9a9-ea479aa3056c",
+      "status": "active",
+      "prompt_ref": "content_researcher@1",
+      "allowed_actions_count": 5
+     },
+     "grounding_auditor": {
+      "id": "01a2b448-9461-7da6-997c-61e9fcb922e4",
+      "status": "active",
+      "prompt_ref": "grounding_auditor@1",
+      "allowed_actions_count": 5
+     },
+     "copy_editor": {
+      "id": "01a2b448-9bbd-703d-806b-28d0ae1378c8",
+      "status": "active",
+      "prompt_ref": "copy_editor@1",
+      "allowed_actions_count": 4
+     },
+     "visual_designer": {
+      "id": "01a2b448-a312-7a45-a696-dda8de7aebde",
+      "status": "active",
+      "prompt_ref": "visual_designer@1",
+      "allowed_actions_count": 4
+     },
+     "benchmark_records": {
+      "id": "01a2b448-ab4a-7d27-9c29-4fea8d2ca5df",
+      "status": "active",
+      "prompt_ref": "benchmark_records@1",
+      "allowed_actions_count": 4
+     },
+     "writer": {
+      "id": "01a2b448-b2ab-760d-857a-6c282b5857fe",
+      "status": "active",
+      "prompt_ref": "writer@1",
+      "allowed_actions_count": 5
+     },
+     "visual_qa": {
+      "id": "01a2b448-b9ff-7b74-875b-d266ab4bdcb3",
+      "status": "active",
+      "prompt_ref": "visual_qa@1",
+      "allowed_actions_count": 5
+     },
+     "verifier": {
+      "id": "01a2b448-c226-7931-b35c-ea416736b57c",
+      "status": "active",
+      "prompt_ref": "verifier@1",
+      "allowed_actions_count": 9
+     }
+    },
+    "evidence": "s32-content-live.json; s32-deploy-proof.json; s32-final-verification.json"
+   }
+  }
+ ],
+ "live_pending": [
+  {
+   "item": "ADM-F-GAP-03-plateau",
+   "status": "live-pending",
+   "action": "architecture.artifacts_create (24 plateau rows as entries of a container artefact) + artifacts_approve + architecture.board_decide",
+   "reason": "Live has no artifact_type for a plateau container (the 64 seeded rows of architecture.profile_get standard contain no plateau type) and the plateau-plan \u00a75.2 questions Q5 (SD ownership; no project reaches SD) and Q8 (who authors and approves the 24 typed plateau rows and under which contract) remain open. The prepared entries (24 rows: 7 programme + 17 tranche) are authored; the container fields project_id, artifact_type_id, phase_code, plateau, artifact_kind, title, purpose, scope remain unresolved \u2014 a new type via architecture.types_create and a Board Q8/Q5 decision are owner/Board acts.",
+   "evidence_ids": {
+    "prepared": "ADM-F-GAP-03-plateau-rows-create.json (24 entries)",
+    "plateau_plan": "docs/plans/architecture/plateau-plan.md \u00a75.2 Q5/Q8 + status 2026-12-25"
+   }
+  },
+  {
+   "item": "ADM-H-GAP-01-changes-request",
+   "status": "live-pending",
+   "action": "changes.request (project_id resolved; baseline_id missing)",
+   "reason": "changes.request on the direct route requires baseline_id = the project's current approved scope baseline (approved_by IS NOT NULL; baseline_not_found / baseline_not_scope / baseline_not_approved / baseline_not_current otherwise); the process route with job_binding_id still requires baseline_id. ARCH-PRELIM (the project of the CHG-01 architecture change request artefacts) has baselines.list items=[] and pm.get baselines=[] gates=[]. baselines.take writes a baseline with approved_by NULL (not approved); projects.baseline requires an approved 'charter' gate first and then opens a 'baseline' approval gate. project_id is resolved to 01a29281-ea0a-765f-8ef6-2b5f0d015b7e; baseline_id cannot be supplied without a live approved scope baseline (none exists) and is not invented.",
+   "evidence_ids": {
+    "project": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+    "baselines": "baselines.list project ARCH-PRELIM -> items []",
+    "pm_get": "baselines [], gates []",
+    "prepared": "ADM-H-GAP-01-changes-request.json (code field removed; title/body/impact authored)"
+   }
+  },
+  {
+   "item": "ADM-H-GAP-02-design-board",
+   "status": "live-pending",
+   "action": "architecture.board_open (draft) then architecture.board_decide (subject_kind board)",
+   "reason": "owner-supplied fields missing: commissioning_authority (string), members (seat/position records), and decision_limits beyond the committed governance-baseline \u00a72 hand-off (quorum, sitting rules). A draft body opened without them is a stub; architecture.board_decide refuses a stub (governance_body_stub_fields: charter, commissioning_authority, members, decision_limits all non-empty). Live architecture.board_list (kind any) has only conveyor-architecture-board and t19f-live-gate-board; no conveyor-design-board row exists. No owner value is invented.",
+   "evidence_ids": {
+    "boards": [
+     "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+     "01a210c8-579b-7808-bc32-aef8899b0b7a"
+    ],
+    "prepared_payload": "ADM-H-GAP-02-board-open-design-board.json",
+    "charter": "docs/plans/architecture/preliminary/design-board-charter.md \u00a73 (owner-supplied pending)",
+    "rfaw_live": "01a2ab51-3d24-73b6-9fc9-53b2367a08f4 (Request for Architecture Work \u2014 compliance-review coverage gap (G-07), live v2, approved under delegation 01a2757e-5905-778d-bf46-25155d50a106; approval 01a2ab51-54af-74a8-b352-8452e144104f)"
+   }
+  },
+  {
+   "item": "ADM-G-GAP-05-waiver-cycle",
+   "status": "live-pending",
+   "action": "architecture.reviews_record -> architecture.reviews_waive -> architecture.waivers_renew/close",
+   "reason": "no live waiver (architecture.waivers_list items=[]) and no ARCH-PRELIM delivery contract or compliance review. A deviation review needs a chosen live delivery_contract, a distinct reviewer, a level/findings judgement and a delegation_ref; the waiver then needs an owner_user_id (accepting asset owner distinct from reviewer), reason, cost_impact, risk_impact, a future reassessment_at and, for high/unknown risk, an approved board decision about the review. All are owner/reviewer/judgement inputs not present in committed sources; none is invented. For the ARCH-PRELIM chain the delivery contract (F-04) and its compliance review must exist first.",
+   "evidence_ids": {
+    "waivers": "architecture.waivers_list -> items []",
+    "reviews_archprelim": "architecture.reviews_list project ARCH-PRELIM -> items []",
+    "contracts_archprelim": [
+     "01a2ab51-01d4-7076-9b2f-655f40470ccb (SoAW live)",
+     "01a2ab51-3d24-73b6-9fc9-53b2367a08f4 (RfAW live)"
+    ]
+   }
+  },
+  {
+   "item": "ADM-F-GAP-04-phases-advance-f",
+   "status": "live-pending",
+   "action": "architecture.phases_advance {project_id, phase_code:'f'} with an approved architecture.phases_advance approval gate",
+   "reason": "1) No phase WBS nodes exist on ARCH-PRELIM or ARCH-BIZ (wbs.list). 2) Earlier phases preliminary..e must be accepted first (earlier_unaccepted_phase). 3) Each phase's mandatory approved artefacts must be on the SAME project as the advance: ARCH-PRELIM has a (4/4), d (technology_standards), e (4/4) but lacks the 3 preliminary mandatory types (principles_catalog, principle_derivation, principle_realization), b business_capability_map, c data_entity_catalog and f implementation_migration_plan (the f plan is on ARCH-BIZ); ARCH-BIZ has b business_capability_map + f implementation_migration_plan but lacks preliminary, a, c, d, e mandatory artefacts. 4) phase f profile contract_kinds f=delivery_contract needs a live delivery_contract on that project (none yet; step above creates one on ARCH-PRELIM). 5) No approved architecture.phases_advance approval exists.",
+   "evidence_ids": {
+    "arts_archprelim": "20 approved (a 4, d 5 incl technology_standards, e 4, g 1, h 2, preliminary 2 non-mandatory keys project_plan/terminology_register)",
+    "arts_archbiz": "5 approved (b 4 incl business_capability_map, f implementation_migration_plan 01a2ab4e-2e80-7f56-b458-6ebe592b8ca8)",
+    "wbs_archprelim": "8 nodes none phase",
+    "wbs_archbiz": "9 nodes none phase"
+   }
+  },
+  {
+   "item": "ADM-G-GAP-05-phases-advance-g",
+   "status": "live-pending",
+   "action": "architecture.phases_advance {project_id, phase_code:'g'} with an approved approval gate architecture.phases_advance for (project, phase g)",
+   "reason": "1) No ADM phase WBS nodes exist on ARCH-PRELIM (wbs.list: 8 nodes, kinds milestone/work_package only; materialise_adm_phases creates nine OPEN nodes only on a project create/update/programme_meta/plan call \u2014 none has run for ARCH-PRELIM since adm_phase was declared). 2) advance_phase_tx refuses any requested phase when an earlier phase node is unaccepted (earlier_unaccepted_phase): preliminary..f must each be accepted first, each needing its own approved architecture.phases_advance gate and its mandatory approved artefacts on the SAME project. 3) Phase g is the design gate: it needs a live delivery_contract on the project, a compliance review on that contract and a live statement_of_intent (plus an active waiver if the review level is non_conformant/irrelevant). ARCH-PRELIM holds no delivery_contract, no compliance review and no statement_of_intent. 4) No approved architecture.phases_advance approval row exists (approvals.list project ARCH-PRELIM items=[]). 5) No project currently holds a full phase chain: the 31 approved ADM artefacts are split across ARCH-PRELIM (20), ARCH-BIZ (5), ARCH-DATA (4), ARCH-PRINCIPLES (2) and the three mandatory preliminary types include principles_catalog which is not approved on any project.",
+   "evidence_ids": {
+    "archprelim_wbs": "wbs.list 01a29281-... -> 8 nodes, none kind=phase",
+    "archprelim_contracts": [
+     "01a2ab51-01d4-7076-9b2f-655f40470ccb SoAW a live",
+     "01a2ab51-3d24-73b6-9fc9-53b2367a08f4 RfAW h live"
+    ],
+    "archprelim_artifacts_approved": 20,
+    "profile": "conveyor-software-delivery id 01a1f2c1-14c1-74c5-a078-eef117c4f82c status adopted v3"
+   }
+  },
+  {
+   "item": "ADM-G-GAP-06-07-compliance-coverage",
+   "status": "live-pending",
+   "action": "architecture.reviews_record per uncovered live contract (distinct reviewer) or architecture.reviews_waive (owner) or architecture.contracts_supersede (disposition)",
+   "reason": "Templates only: each act needs a chosen level/findings/evidence for a specific contract by an actor other than the contract requester, and a waiver additionally needs an accepting owner, reason, cost/risk impact and future reassessment date. No waiver exists live (architecture.waivers_list -> items []). The prepared 100-row list (docs/evidence/architecture-buildout/phase-g-compliance-coverage/prepared-live-acts.md, measured 2026-12-22) is now stale: live 2026-12-26 measurement is 325 contracts, 155 live, 53 live reviewed by 175 reviews, 102 live without a compliance review (54 statement_of_architecture_work, 41 statement_of_intent, 6 request_for_architecture, 1 delivery_contract); the two new ARCH-PRELIM contracts are among the uncovered. The compliance_review catalogue artefact is approved live on ARCH-PRELIM (01a2ab4e-773b-7c68-970f-885fc0b80070).",
+   "evidence_ids": {
+    "reviews_total": 175,
+    "contracts_total": 325,
+    "live_contracts": 155,
+    "live_reviewed": 53,
+    "live_unreviewed": 102
+   }
+  },
+  {
+   "item": "ADM-B-GAP-02-notation",
+   "status": "live-pending",
+   "action": "author a business_use_case or process_flow artefact (both live non-mandatory diagram b/hld types) and approve it; or a Board decision not to",
+   "reason": "Optional notation: live standard carries business_use_case 01a22e43-1d9c-7050-a941-97ab76e82aca and process_flow 01a22e43-1d9d-7108-97bc-0812b5c59ced (both non-mandatory, b/hld diagram); no content for either key is authored in committed sources and the choice is an owner decision. No live architecture_artifact of either type exists. The prepared ADM-B-GAP-02-board-decide-optional-notation.json carries only the decision evidence; no invented content.",
+   "evidence_ids": {
+    "standard_keys": [
+     "business_use_case",
+     "process_flow"
+    ]
+   }
+  },
+  {
+   "item": "phases_advance (all ADM phases)",
+   "status": "live-pending",
+   "reason": "No ADM phase WBS nodes exist on any ARCH-* project (wbs.list): ARCH-PRELIM 8 nodes, ARCH-BIZ 9, ARCH-DATA 7, ARCH-MODEL 10, ARCH-PRINCIPLES 5 \u2014 all kinds milestone/work_package. materialise_adm_phases_tx inserts nine phase nodes with status 'open' only via projects.create / projects.update / projects.programme_meta / pm.charter / pm.plan. advance_phase_tx also requires an approved approval at gate 'architecture.phases_advance' for (project, phase) and that every earlier phase node is accepted. Each phase needs its mandatory approved artefacts on the same project_id and its profile contract_kind live: preliminary (principles_catalog, principle_derivation, principle_realization \u2014 principles_catalog not approved on any project), a (4, only on ARCH-PRELIM), b (business_capability_map, only on ARCH-BIZ), c (data_entity_catalog, only on ARCH-DATA), d (technology_standards, only on ARCH-PRELIM), e (4, only on ARCH-PRELIM), f (implementation_migration_plan, only on ARCH-BIZ + live delivery_contract), g (compliance_review, only on ARCH-PRELIM + live delivery_contract and its compliance review + live statement_of_intent), h (architecture_change_request + architecture_requirement, only on ARCH-PRELIM + outcome on a live delivery_contract).",
+   "evidence_ids": {
+    "standard_mandatory": {
+     "preliminary": [
+      "principles_catalog",
+      "principle_derivation",
+      "principle_realization"
+     ],
+     "a": [
+      "stakeholder_map",
+      "driver_goal_objective",
+      "requirements_catalog",
+      "solution_concept"
+     ],
+     "b": [
+      "business_capability_map"
+     ],
+     "c": [
+      "data_entity_catalog"
+     ],
+     "d": [
+      "technology_standards"
+     ],
+     "e": [
+      "gap_analysis",
+      "candidate_solutions",
+      "project_context_diagram",
+      "benefits_diagram"
+     ],
+     "f": [
+      "implementation_migration_plan"
+     ],
+     "g": [
+      "compliance_review"
+     ],
+     "h": [
+      "architecture_change_request",
+      "architecture_requirement"
+     ]
+    }
+   }
+  },
+  {
+   "item": "#3186 benefit baseline B10 (BL-04)",
+   "status": "live-pending",
+   "reason": "B10 profile is draft v5 with baseline 0.0; session-30 evidence records benefits.baseline refused 409 benefit_change_required: approved benefit_profile gate + placeholder baseline 0.0; benefits.baseline has no change_id input; a change request is required (repo evidence, not re-executed).",
+   "profile_id": "01a27f47-4899-7328-aeee-80f416ff1699",
+   "baseline_value": 0.0,
+   "baseline_unit": "metered production runs (M1 BL-04)",
+   "measured_at": "2026-12-16T00:00:00+00:00",
+   "measurement_row_ids": [
+    "01a29799-d353-7d2c-96d8-914977a11519",
+    "01a27f96-e359-7e51-98be-0c698af557b1"
+   ],
+   "session_30_evidence": "docs/architecture-buildout session-30 README records benefits.baseline on B10 refused 409 benefit_change_required: approved benefit_profile gate + placeholder baseline 0.0; benefits.baseline has no change_id input; a change request is required (repo evidence, not re-executed)."
+  },
+  {
+   "item": "design-pack-publish red at 2cea1ac7 / study snapshot refresh",
+   "status": "live-pending",
+   "reason": "design-pack-publish run 52007246998 at head 2cea1ac7 failed 3 real data/content checks: verify-claims T10 stale acceptance receipt (names snapshot 3d38a377..., installed 9657884d...), choice_analysis AssertionError (12, 15), studio_roadmap REM.2. design-pack-live remains 71a6b629... (from c84e2d7b); design-pack-data is 06376724...; no design-pack-data-at/2cea1ac tag. Live served snapshot is 317 assets / 122 ADR rows / 2258 documents / 84 projects / 326 contracts; study freshness DRIFT (20 figures worktree, 16 figures origin/main).",
+   "evidence": "s32-deploy-publish.json; docs/evidence/RELEASE-2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb.md",
+   "known_follow_ups": [
+    "refresh the T10 acceptance receipt to the installed snapshot 9657884d89bd6a1acd5ec9a572afd4d056f942e8",
+    "fix choice_analysis (AssertionError: (12, 15))",
+    "re-run design-pack-publish",
+    "refresh the study snapshot evidence"
+   ]
+  }
+ ]
+}

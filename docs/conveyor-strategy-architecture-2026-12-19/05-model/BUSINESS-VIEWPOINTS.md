@@ -1,12 +1,12 @@
 # DRAFT — Business-layer viewpoints (conveyor Phase B)
 
-**Status:** DRAFT model, owner-decided 2026-12-19 (`P-BA-01…P-BA-08`; `../DECISION-REGISTER.md` §2a); mirrors `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` (164 elements, 318 relationships, 5 views; Phase B model, not published, no content_hash). Mermaid node ids drop the hyphen (`BA-01` -> `ba01`); every label starts with its canonical ID. Relationship labels are the model kind; the model direction is `source -> target` (`realization` realizer -> realized; `serving` provider -> consumer; `assignment` holder -> held; `access` user -> object; `triggering` predecessor -> successor; `composition` whole -> part; `flow` sequence).
+**Status:** DRAFT model, owner-decided 2026-12-19 (`P-BA-01…P-BA-08`; `../DECISION-REGISTER.md` §2a); mirrors `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` (173 elements, 336 relationships, 5 views; Phase B model, not published, no content_hash). Mermaid node ids drop the hyphen (`BA-01` -> `ba01`); every label starts with its canonical ID. Relationship labels are the model kind; the model direction is `source -> target` (`realization` realizer -> realized; `serving` provider -> consumer; `assignment` holder -> held; `access` user -> object; `triggering` predecessor -> successor; `composition` whole -> part; `flow` sequence).
 
 **Source:** `BUSINESS-ARCHITECTURE.md`; `00-decisions/02` §3, §3b, §4B; `SPEC V2 §0.1`, `§4.7`, `§8.1`, `§8.3`, `§10.3`; `prior §3.10`; `service-catalogue`; `capability-model`.
 
-**Legend.** Business layer: actor, role, process, function, service, object. Strategy reference slice: capabilities C-01..C-10, C-12..C-22 (C-11 DEFERRED and absent), value streams VS-01..VS-03, stages ST-01..ST-14 (ST-14 deferred).
+**Legend.** Business layer: actor, role, process, function, service, object. Strategy reference slice: capabilities C-01..C-24 (C-11 opened with M3 on 2026-12-27, C-23 Research, C-24 HR staffing), value streams VS-01..VS-03, stages ST-01..ST-14 (ST-14 served by C-11, not realized by an active process yet).
 
-### **(a) Business capability map by the 7 canonical domains** (`00-decisions/02` §3, §3a; 21 active; C-11 Sales DEFERRED, absent).
+### **(a) Business capability map by the 7 canonical domains** (`00-decisions/02` §3, §3a; `capability-model.md` §2; 24 active; C-11 Sales, C-23 Research, C-24 HR staffing active).
 
 
 
@@ -19,6 +19,7 @@ flowchart LR
   end
   subgraph marketcontentMarketcontent["market_content (Market & content)"]
   c10["C-10 Marketing"]
+  c11["C-11 Sales"]
   c12["C-12 Content production"]
   c13["C-13 Content analysis"]
   c14["C-14 Website review and redesign"]
@@ -28,10 +29,12 @@ flowchart LR
   c07["C-07 Measurement and improvement"]
   c16["C-16 Knowledge and memory"]
   c22["C-22 Data architecture and ownership"]
+  c23["C-23 Research"]
   end
   subgraph organisationgovernanceOrganisationgovernance["organisation_governance (Organisation & governance)"]
   c05["C-05 Decision forums"]
   c06["C-06 Accountability assignment (RACI)"]
+  c24["C-24 HR staffing"]
   end
   subgraph platformtoolsPlatformtools["platform_tools (Platform & tools)"]
   c08["C-08 Tool governance"]
@@ -49,7 +52,7 @@ flowchart LR
   end
 ```
 
-### **(b) Business service → capability realization** (`BUSINESS-ARCHITECTURE.md` §6; 21 active BS; BS-11 deferred/excluded). Arrows are `service -[realization]-> capability`.
+### **(b) Business service → capability realization** (`BUSINESS-ARCHITECTURE.md` §6; 24 active BS). Arrows are `service -[realization]-> capability`.
 
 
 
@@ -66,6 +69,7 @@ flowchart LR
   bs08["BS-08 Tool governance"]
   bs09["BS-09 Software delivery and operations"]
   bs10["BS-10 Marketing"]
+  bs11["BS-11 Sales"]
   bs12["BS-12 Content production"]
   bs13["BS-13 Content analysis"]
   bs14["BS-14 Website review and redesign"]
@@ -77,6 +81,8 @@ flowchart LR
   bs20["BS-20 Capability-based planning"]
   bs21["BS-21 Benefits realisation management"]
   bs22["BS-22 Data architecture and ownership"]
+  bs23["BS-23 Research"]
+  bs24["BS-24 HR staffing"]
   end
   subgraph Capabilities["Capabilities"]
   c01["C-01 Portfolio and programme management"]
@@ -89,6 +95,7 @@ flowchart LR
   c08["C-08 Tool governance"]
   c09["C-09 Software delivery and operations"]
   c10["C-10 Marketing"]
+  c11["C-11 Sales"]
   c12["C-12 Content production"]
   c13["C-13 Content analysis"]
   c14["C-14 Website review and redesign"]
@@ -100,6 +107,8 @@ flowchart LR
   c20["C-20 Capability-based planning"]
   c21["C-21 Benefits realisation management"]
   c22["C-22 Data architecture and ownership"]
+  c23["C-23 Research"]
+  c24["C-24 HR staffing"]
   end
   bs01 -->|realization| c01
   bs02 -->|realization| c02
@@ -111,6 +120,8 @@ flowchart LR
   bs08 -->|realization| c08
   bs09 -->|realization| c09
   bs10 -->|realization| c10
+  bs11 -->|realization| c11
+  bs11 -->|realization| c11
   bs12 -->|realization| c12
   bs13 -->|realization| c13
   bs14 -->|realization| c14
@@ -122,6 +133,10 @@ flowchart LR
   bs20 -->|realization| c20
   bs21 -->|realization| c21
   bs22 -->|realization| c22
+  bs23 -->|realization| c23
+  bs24 -->|realization| c24
+  bs23 -->|realization| c23
+  bs24 -->|realization| c24
 ```
 
 ### **(c) Business actor → business role assignment** (`BUSINESS-ARCHITECTURE.md` §3; BA-01..BA-11 grounded from SH-01..SH-08, tenants, governance bodies and the owner; external systems are not business actors). Arrows are `actor -[assignment]-> role`.
@@ -182,6 +197,11 @@ flowchart LR
   br36["BR-36 Solution architect"]
   br37["BR-37 Business analyst"]
   br38["BR-38 Owner (decision record signatory)"]
+  br39["BR-39 T8 knowledge job seat"]
+  br40["BR-40 C2 data-architecture owner seat"]
+  br41["BR-41 M3 sales accountable seat"]
+  br42["BR-42 Research lead"]
+  br43["BR-43 HR desk owner"]
   end
   ba01 -->|assignment| br13
   ba02 -->|assignment| br13
@@ -249,6 +269,7 @@ flowchart LR
   c08["C-08 Tool governance"]
   c09["C-09 Software delivery and operations"]
   c10["C-10 Marketing"]
+  c11["C-11 Sales"]
   c12["C-12 Content production"]
   c13["C-13 Content analysis"]
   c14["C-14 Website review and redesign"]
@@ -260,6 +281,8 @@ flowchart LR
   c20["C-20 Capability-based planning"]
   c21["C-21 Benefits realisation management"]
   c22["C-22 Data architecture and ownership"]
+  c23["C-23 Research"]
+  c24["C-24 HR staffing"]
   end
   subgraph Businessprocesses["Business processes"]
   bp01["BP-01 Strategy, portfolio and tranche definition"]
@@ -293,6 +316,7 @@ flowchart LR
   bs08["BS-08 Tool governance"]
   bs09["BS-09 Software delivery and operations"]
   bs10["BS-10 Marketing"]
+  bs11["BS-11 Sales"]
   bs12["BS-12 Content production"]
   bs13["BS-13 Content analysis"]
   bs14["BS-14 Website review and redesign"]
@@ -304,6 +328,8 @@ flowchart LR
   bs20["BS-20 Capability-based planning"]
   bs21["BS-21 Benefits realisation management"]
   bs22["BS-22 Data architecture and ownership"]
+  bs23["BS-23 Research"]
+  bs24["BS-24 HR staffing"]
   end
   bf01 -->|realization| c02
   bf01 -->|realization| c18
@@ -319,6 +345,7 @@ flowchart LR
   bf09 -->|realization| c08
   bf10 -->|realization| c09
   bf11 -->|realization| c10
+  bf11 -->|realization| c11
   bf11 -->|realization| c12
   bf11 -->|realization| c13
   bf11 -->|realization| c14
@@ -326,6 +353,8 @@ flowchart LR
   bf12 -->|realization| c16
   bf13 -->|realization| c17
   bf14 -->|realization| c22
+  bf12 -->|realization| c23
+  bf07 -->|realization| c24
   bp01 -->|realization| bs01
   bp01 -->|realization| bs20
   bp01 -->|realization| bs21
@@ -348,6 +377,7 @@ flowchart LR
   bp15 -->|realization| bs10
   bp15 -->|realization| bs18
   bp16 -->|realization| bs10
+  bp16 -->|realization| bs11
   bp16 -->|realization| bs12
   bp16 -->|realization| bs13
   bp16 -->|realization| bs14
@@ -355,6 +385,8 @@ flowchart LR
   bp17 -->|realization| bs09
   bp18 -->|realization| bs17
   bp19 -->|realization| bs22
+  bp14 -->|realization| bs23
+  bp09 -->|realization| bs24
   bs01 -->|realization| c01
   bs02 -->|realization| c02
   bs03 -->|realization| c03
@@ -378,7 +410,7 @@ flowchart LR
   bs22 -->|realization| c22
 ```
 
-### **(e) Value streams/stages → business processes**: VS composes ST; ST flows; BP realizes ST (`BUSINESS-ARCHITECTURE.md` §5, §8). ST-14 Sales and its processes are DEFERRED; no active process maps to ST-14.
+### **(e) Value streams/stages → business processes**: VS composes ST; ST flows; BP realizes ST (`BUSINESS-ARCHITECTURE.md` §5, §8). ST-14 Sales is served by C-11 (active since 2026-12-27); no active process maps to ST-14 yet.
 
 
 
@@ -401,7 +433,7 @@ flowchart LR
   st11["ST-11 Content plan & production"]
   st12["ST-12 Placement & demand"]
   st13["ST-13 Lead qualification & handover"]
-  st14["ST-14 Sales (deferred)"]
+  st14["ST-14 Sales"]
   end
   subgraph Businessprocesses["Business processes"]
   bp01["BP-01 Strategy, portfolio and tranche definition"]
@@ -706,6 +738,11 @@ flowchart LR
   br37 -->|assignment| bp02
   br38 -->|assignment| bp01
   br38 -->|assignment| bp10
+  br39 -->|assignment| bp14
+  br40 -->|assignment| bp19
+  br41 -->|assignment| bp16
+  br42 -->|assignment| bp14
+  br43 -->|assignment| bp09
 ```
 
 ### **(h) Business services → consumer actors (serving)** (`BUSINESS-ARCHITECTURE.md` §6). Arrows are `service -[serving]-> actor` (provider -> consumer). BS-17 serves the external agent platform (R-E01), an external system not modelled as a business actor, so no serving edge is drawn for it.
@@ -725,6 +762,7 @@ flowchart LR
   bs08["BS-08 Tool governance"]
   bs09["BS-09 Software delivery and operations"]
   bs10["BS-10 Marketing"]
+  bs11["BS-11 Sales"]
   bs12["BS-12 Content production"]
   bs13["BS-13 Content analysis"]
   bs14["BS-14 Website review and redesign"]
@@ -736,6 +774,8 @@ flowchart LR
   bs20["BS-20 Capability-based planning"]
   bs21["BS-21 Benefits realisation management"]
   bs22["BS-22 Data architecture and ownership"]
+  bs23["BS-23 Research"]
+  bs24["BS-24 HR staffing"]
   end
   subgraph Consumers["Consumers"]
   ba01["BA-01 Tenant nonagentic"]
@@ -769,6 +809,7 @@ flowchart LR
   bs09 -->|serving| ba09
   bs09 -->|serving| ba10
   bs10 -->|serving| ba11
+  bs11 -->|serving| ba11
   bs12 -->|serving| ba11
   bs13 -->|serving| ba11
   bs14 -->|serving| ba11
@@ -787,6 +828,8 @@ flowchart LR
   bs21 -->|serving| ba08
   bs22 -->|serving| ba07
   bs22 -->|serving| ba08
+  bs23 -->|serving| ba08
+  bs24 -->|serving| ba08
 ```
 
 ---

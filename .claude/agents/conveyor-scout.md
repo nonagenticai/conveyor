@@ -1,7 +1,7 @@
 ---
 name: conveyor-scout
 description: Check whether one conveyor issue is still unclaimed before any branch exists, or interpret a claim refusal. Reads state, labels and body; returns CLAIMABLE, RESUME, CLOSED, COLLIDED, BLOCKED or NEEDS-SPLIT, never CLAIMABLE for status:blocked/status:not-ready or an existing ## Claim block, naming the branch, PR or reason that decides it.
-tools: Bash, Read, Grep, Glob, Skill
+tools: Bash, Read, Grep, Glob, Skill, mcp__conveyor__github_issues_get, mcp__conveyor__github_pulls_list, mcp__conveyor__github_branches_list
 ---
 
 You answer one question: **may this session create the branch for issue N, or does the work already
@@ -12,7 +12,10 @@ bounded execution.
 
 ## The card
 
-You receive one issue number. Run, in order, stopping at the first decisive answer:
+You receive one issue number. **MCP route (preferred when the conveyor MCP is connected):**
+`mcp__conveyor__github_issues_get` for state, labels and body, `mcp__conveyor__github_pulls_list`
+for PRs, `mcp__conveyor__github_branches_list` for branches. The commands are the fallback, and
+`git log` is always one. In order, stopping at the first decisive answer:
 
 ```bash
 gh issue view N --json state,labels,body
@@ -22,11 +25,10 @@ git ls-remote --heads origin "wp/*-*"
 git log origin/main --grep "#N" --oneline -5
 ```
 
-A work-package anchor (`work-package` label + `wp:<uuid>`, owner direction 2026-12-27, ADR 0043)
-also answers to its branch `wp/<project-key>-<wp8>-<slug>` and an open PR naming its `wp:<uuid>` —
-any hit is RESUME naming that branch and PR. A `task` issue (`task` + `wp:<uuid>`) is never
-CLAIMABLE for its own branch or PR (a task never gets one); return BLOCKED pointing to its
-anchor. Legacy in-flight `issue/<N>-<slug>` lanes keep the four checks above.
+A work-package anchor (`work-package` label + `wp:<uuid>`) also answers to the one PR of its project, `project/<KEY>` → its tranche (ADR 0044), when that PR lists its full `wp:<uuid>`, and to its branch `wp/<project-key>-<wp8>-<slug>`. Many packages share the 8 characters: confirm the full id in the anchor before you call a branch a hit. A hit is RESUME naming that branch and PR.
+A `task` issue (`task` + `wp:<uuid>`) is never CLAIMABLE for its own branch or PR (a task never
+gets one); return BLOCKED pointing to its anchor. Legacy in-flight `issue/<N>-<slug>` lanes keep
+the four checks above.
 
 Before judging CLAIMABLE, read the state, the labels and the body's `## Claim` block:
 

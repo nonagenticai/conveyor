@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "S01 is closed",
-      "detail": "project S01 is closed",
+      "detail": "project S01 is active",
       "id": "S01-project",
       "kind": "snapshot",
       "result": "pass",
@@ -80,14 +80,14 @@
       "check": null,
       "command": "python3 scripts/check-s01-decision-record.py",
       "description": "the decision record states what is observable, marks metrics 5\u20137 not recoverable, and the project re-closed through the one gate",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: check-s01-decision-record: S01 is 'active', not closed through its one gate",
+      "exit": 1,
       "id": "S01-decision-record",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "check-s01-decision-record: PASS project=S01 closure_reviews=01a26648-735f-73bf-a84f-192fe7ecfa37,01a275a9-f51b-73a8-9685-3ae364a7ff9b gate=closed through the one closure gate\n"
+      "stderr": "check-s01-decision-record: S01 is 'active', not closed through its one gate\n",
+      "stdout": ""
     },
     {
       "check": "pi_cadence",
@@ -101,10 +101,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b634-6c3c-7fb7-827d-86d669c490fe: every value input is zero, 01a2b634-6c5b-7825-925c-69eb13607a7f: every value input is zero, 01a2b634-6c75-7d4d-9e2a-02f95fa86e66: every value input is zero, 01a2b634-6c8f-7923-a1ee-a478e9a0bcaa: every value input is zero, 01a2b634-6caa-700f-ad51-dd7eda7e9589: every value input is zero, 01a2b634-6cc2-7fcf-9ccd-aeb8997830c6: every value input is zero, 01a2b634-6cdc-738a-bf66-ac9eb2bfd18c: every value input is zero, 01a2b634-6cf4-7cee-aa88-43fd0dbd3d00: every value input is zero, 01a2b634-6d0e-719e-81e6-9feaeded4d89: every value input is zero",
       "id": "S01-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -128,17 +128,26 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "3 mandatory artefact package(s) open: project_in_unauthorised_tranche:S01, std-safe-epic-s01:S01, std-pmp-project-registers-s01:S01",
       "id": "S01-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S01 (P1), std-safe-epic-s01:S01 (P1)",
       "id": "S01-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every S01 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source e3ec03e76dbc9e080670cb551493de7cbca8d807 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for S01.1, S01.2, S01.3",
+      "id": "S01-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
@@ -146,26 +155,32 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S01-project, S01-baseline, S01-charter, S01-closure-outputs, S01-contract, S01-review, S01-closure-gate, S01-waivers, S01-decision-record, S01-pi-cadence, S01-wsjf, S01-demo-credits, S01-product, S01-artefact-standard, S01-rework",
+      "detail": "the gate check 'S01-decision-record' did not pass; the gate check 'S01-wsjf' did not pass; the gate check 'S01-artefact-standard' did not pass; the gate check 'S01-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S01-decision-record (P0): exit 1: check-s01-decision-record: S01 is 'active', not closed through its one gate",
+    "S01-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-6c3c-7fb7-827d-86d669c490fe: every value input is zero, 01a2b634-6c5b-7825-925c-69eb13607a7f: every value input is zero, 01a2b634-6c75-7d4d-9e2a-02f95fa86e66: every value input is zero, 01a2b634-6c8f-7923-a1ee-a478e9a0bcaa: every value input is zero, 01a2b634-6caa-700f-ad51-dd7eda7e9589: every value input is zero, 01a2b634-6cc2-7fcf-9ccd-aeb8997830c6: every value input is zero, 01a2b634-6cdc-738a-bf66-ac9eb2bfd18c: every value input is zero, 01a2b634-6cf4-7cee-aa88-43fd0dbd3d00: every value input is zero, 01a2b634-6d0e-719e-81e6-9feaeded4d89: every value input is zero",
+    "S01-artefact-standard (P1): 3 mandatory artefact package(s) open: project_in_unauthorised_tranche:S01, std-safe-epic-s01:S01, std-pmp-project-registers-s01:S01",
+    "S01-rework (P0): 2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S01 (P1), std-safe-epic-s01:S01 (P1)",
+    "gate (P0): the gate check 'S01-decision-record' did not pass; the gate check 'S01-wsjf' did not pass; the gate check 'S01-artefact-standard' did not pass; the gate check 'S01-rework' did not pass"
+  ],
   "gate": "The decision record states what is observable and marks the rest not recoverable; the project re-closes through the one gate.",
-  "generated_at": "2026-12-16T16:19:48.340665+00:00",
+  "generated_at": "2026-12-29T02:40:12.825232+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S01.toml",
   "name": "UI spike \u2014 Leptos CSR vs Leptos SSR",
   "project": "S01",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T14:38:59.448137+00:00",
-    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
-    "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

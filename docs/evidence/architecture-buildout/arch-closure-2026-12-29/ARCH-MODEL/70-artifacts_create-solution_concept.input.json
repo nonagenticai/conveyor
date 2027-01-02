@@ -1,0 +1,57 @@
+{
+ "artifact_kind": "diagram",
+ "artifact_type_id": "01a1f2c1-143c-73a5-8820-83771e8602ca",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "document_id": "01a2c0a9-60d5-73a3-ab13-cdd58bce26a5",
+ "entries": [
+  {
+   "axis_a": "ARCH-MODEL-outcome",
+   "axis_b": "solution-concept",
+   "position": 0,
+   "value": {
+    "statement": "ARCH-MODEL \u2014 Motivation & Strategy model core and trace \u2014 delivers the Strategy and motivation modelling capability (C-18); gate: not recorded in seed"
+   }
+  },
+  {
+   "axis_a": "C-18",
+   "axis_b": "capability",
+   "position": 1,
+   "value": {
+    "domain": "strategy_architecture",
+    "name": "Strategy and motivation modelling"
+   }
+  },
+  {
+   "axis_a": "C-19",
+   "axis_b": "capability",
+   "position": 2,
+   "value": {
+    "domain": "strategy_architecture",
+    "name": "Architecture governance and compliance"
+   }
+  }
+ ],
+ "meta": {
+  "viewpoint": "solution-concept"
+ },
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "purpose": "The solution elements and capabilities of ARCH-MODEL.",
+ "scope": "ARCH-MODEL \u2014 Motivation & Strategy model core and trace \u2014 delivers the Strategy and motivation modelling capability (C-18); gate: not recorded in seed",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "title": "ARCH-MODEL \u2014 Solution Concept"
+}

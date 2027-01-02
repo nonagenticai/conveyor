@@ -75,7 +75,7 @@ pub struct SnapshotArgs {
     pub outputs_dir: Option<PathBuf>,
     /// A fixed RFC 3339 timestamp, for a byte-identical re-run. Defaults to now.
     pub generated_at: Option<String>,
-    /// The committed `gh issue list` registry (`issues.json`).
+    /// The optional issue registry input (`issues.json`); absence publishes an empty registry.
     pub issues: PathBuf,
     /// The committed rework register (`schema: "conveyor-rework/v1"`). Absent means the pack
     /// publishes no `rework` section and writes no `rework.json`.
@@ -144,6 +144,10 @@ pub enum SnapshotError {
     /// A value could not be serialised.
     #[error("json: {0}")]
     Json(#[from] serde_json::Error),
+    /// A public row that the withdrawal check could not name. A view that left it out of the check
+    /// would go on showing it, so there is no view.
+    #[error("a public row of {0:?} has no readable id or publication instant")]
+    UnreadableRow(String),
     /// A published output page or index could not be written.
     #[error(transparent)]
     PublishOutputs(#[from] crate::outputs::PublishOutputsError),
@@ -620,14 +624,43 @@ fn collect_files(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(), s
 ///
 /// The live `/design/data/programme.json` route serves this from memory, so the download and the
 /// file `conveyor snapshot` writes are the same bytes: one header, one redaction pass, one
-/// ordering.
+/// ordering. The section is redacted while it serialises (#4414) — the build does not clone it.
 pub(crate) fn section_json(section: &Value, generated_at: &str) -> Result<String, SnapshotError> {
-    let mut value = section.clone();
-    redact(&mut value);
-    let value = with_header(value, SCHEMA, generated_at);
-    let mut text = serde_json::to_string_pretty(&value)?;
-    text.push('\n');
-    Ok(text)
+    // Count the exact output size first, then write into a buffer reserved for it: the buffer
+    // never reallocates while the published snapshot is live.
+    let mut counter = CountWriter(0);
+    match section.as_object() {
+        Some(map) => {
+            let entries = section_entries(map, generated_at);
+            serde_json::to_writer_pretty(&mut counter, &entries)?;
+            let mut bytes = Vec::with_capacity(counter.0 + 1);
+            serde_json::to_writer_pretty(&mut bytes, &entries)?;
+            bytes.push(b'\n');
+            Ok(String::from_utf8(bytes).expect("serde_json writes UTF-8"))
+        }
+        None => {
+            serde_json::to_writer_pretty(&mut counter, &Redacted(section))?;
+            let mut bytes = Vec::with_capacity(counter.0 + 1);
+            serde_json::to_writer_pretty(&mut bytes, &Redacted(section))?;
+            bytes.push(b'\n');
+            Ok(String::from_utf8(bytes).expect("serde_json writes UTF-8"))
+        }
+    }
+}
+
+/// The standalone section's entries: the section's own keys plus the schema and timestamp, in
+/// the order the sorted `serde_json::Map` published them.
+fn section_entries<'a>(
+    map: &'a serde_json::Map<String, Value>,
+    generated_at: &'a str,
+) -> std::collections::BTreeMap<&'a str, WrapperValue<'a>> {
+    let mut entries = std::collections::BTreeMap::new();
+    for (key, value) in map {
+        entries.insert(key.as_str(), WrapperValue::Section(value));
+    }
+    entries.insert("schema", WrapperValue::Text(SCHEMA));
+    entries.insert("generated_at", WrapperValue::Text(generated_at));
+    entries
 }
 
 /// The clock the CLI and the live view share: the newest published document in the programme
@@ -708,53 +741,175 @@ pub(crate) struct SnapshotHeader<'a> {
     pub deployed_at: &'a str,
 }
 
+/// A JSON value that redacts its strings as it serialises (#4414).
+///
+/// The wrapper used to deep-copy every section through `json!`, redact the copy and then hold
+/// three full serialisations at once. This adapter walks the borrowed value instead: the hash
+/// pass streams through SHA-256 without buffering, and the published pass writes the one
+/// wrapper string — the build holds no second copy of its data.
+struct Redacted<'a>(&'a Value);
+
+impl Serialize for Redacted<'_> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self.0 {
+            Value::Null => serializer.serialize_unit(),
+            Value::Bool(value) => serializer.serialize_bool(*value),
+            Value::Number(value) => value.serialize(serializer),
+            Value::String(text) => serializer.serialize_str(&redact_string(text)),
+            Value::Array(items) => {
+                use serde::ser::SerializeSeq;
+                let mut seq = serializer.serialize_seq(Some(items.len()))?;
+                for item in items {
+                    seq.serialize_element(&Redacted(item))?;
+                }
+                seq.end()
+            }
+            Value::Object(map) => {
+                use serde::ser::SerializeMap;
+                let mut entries = serializer.serialize_map(Some(map.len()))?;
+                for (key, value) in map {
+                    entries.serialize_entry(key, &Redacted(value))?;
+                }
+                entries.end()
+            }
+        }
+    }
+}
+
+/// One entry of the snapshot wrapper: a redacted section or a plain header string.
+enum WrapperValue<'a> {
+    Section(&'a Value),
+    Text(&'a str),
+}
+
+impl Serialize for WrapperValue<'_> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            WrapperValue::Section(value) => Redacted(value).serialize(serializer),
+            WrapperValue::Text(text) => serializer.serialize_str(text),
+        }
+    }
+}
+
+/// The wrapper's entries in the order the sorted `serde_json::Map` published them.
+fn wrapper_entries<'a>(
+    data: &'a store::snapshot::SnapshotData,
+    rework: Option<&'a Value>,
+    register: Option<&'a Value>,
+    header: SnapshotHeader<'a>,
+    payload_sha256: Option<&'a str>,
+) -> std::collections::BTreeMap<&'a str, WrapperValue<'a>> {
+    let mut entries = std::collections::BTreeMap::new();
+    entries.insert("schema", WrapperValue::Text(SCHEMA));
+    entries.insert("tenant", WrapperValue::Text(header.tenant));
+    entries.insert("generated_at", WrapperValue::Text(header.generated_at));
+    entries.insert("git_sha", WrapperValue::Text(header.git_sha));
+    entries.insert("deployed_at", WrapperValue::Text(header.deployed_at));
+    entries.insert("feedback_url", WrapperValue::Text(header.feedback_url));
+    entries.insert("programme", WrapperValue::Section(&data.programme));
+    entries.insert("organisation", WrapperValue::Section(&data.organisation));
+    entries.insert("config", WrapperValue::Section(&data.config));
+    entries.insert("work", WrapperValue::Section(&data.work));
+    entries.insert("msp", WrapperValue::Section(&data.msp));
+    entries.insert("artefacts", WrapperValue::Section(&data.artefacts));
+    entries.insert("architecture", WrapperValue::Section(&data.architecture));
+    entries.insert("compliance", WrapperValue::Section(&data.compliance));
+    entries.insert("ops", WrapperValue::Section(&data.ops));
+    entries.insert("measure", WrapperValue::Section(&data.measure));
+    entries.insert("delivery", WrapperValue::Section(&data.delivery));
+    entries.insert("proofs", WrapperValue::Section(&data.proofs));
+    entries.insert(
+        "programme_health",
+        WrapperValue::Section(&data.programme_health),
+    );
+    // The register is not a store section (`SnapshotData` is owned by `conveyor_store`), so it
+    // is attached here, before redaction — present only when the caller supplied one, absent
+    // otherwise, so a snapshot without `--conformance` keeps its exact bytes.
+    if let Some(rework) = rework {
+        entries.insert("rework", WrapperValue::Section(rework));
+    }
+    // The declared-vs-evidenced register rides with the rows it judges, so the studio reads one
+    // global and a reader can diff the section against the standalone `register.json`.
+    if let Some(register) = register {
+        entries.insert("register", WrapperValue::Section(register));
+    }
+    if let Some(hash) = payload_sha256 {
+        entries.insert("payload_sha256", WrapperValue::Text(hash));
+    }
+    entries
+}
+
+/// A sink that feeds the serialised payload straight into SHA-256 and counts its bytes — no
+/// buffered copy.
+struct HashWriter {
+    hasher: Sha256,
+    len: usize,
+}
+
+impl std::io::Write for HashWriter {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.hasher.update(buf);
+        self.len += buf.len();
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+fn finish_hash(writer: HashWriter) -> (String, usize) {
+    let HashWriter { hasher, len } = writer;
+    let digest = hasher
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    (digest, len)
+}
+
+/// A sink that only measures the bytes a serialiser writes, so the output buffer can be
+/// reserved at its exact size.
+struct CountWriter(usize);
+
+impl std::io::Write for CountWriter {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0 += buf.len();
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
 pub(crate) fn snapshot_js(
     data: &store::snapshot::SnapshotData,
     rework: Option<&Value>,
     register: Option<&Value>,
     header: SnapshotHeader<'_>,
 ) -> Result<String, SnapshotError> {
-    let mut value = json!({
-        "schema": SCHEMA,
-        "tenant": header.tenant,
-        "generated_at": header.generated_at,
-        "git_sha": header.git_sha,
-        "deployed_at": header.deployed_at,
-        "feedback_url": header.feedback_url,
-        "programme": data.programme,
-        "organisation": data.organisation,
-        "config": data.config,
-        "work": data.work,
-        "msp": data.msp,
-        "artefacts": data.artefacts,
-        "architecture": data.architecture,
-        "compliance": data.compliance,
-        "ops": data.ops,
-        "measure": data.measure,
-        "delivery": data.delivery,
-        "proofs": data.proofs,
-        "programme_health": data.programme_health,
-    });
-    // The register is not a store section (`SnapshotData` is owned by `conveyor_store`), so it
-    // is attached here, before redaction — present only when the caller supplied one, absent
-    // otherwise, so a snapshot without `--conformance` keeps its exact bytes.
-    if let Some(rework) = rework {
-        value["rework"] = rework.clone();
-    }
-    // The declared-vs-evidenced register rides with the rows it judges, so the studio reads one
-    // global and a reader can diff the section against the standalone `register.json`.
-    if let Some(register) = register {
-        value["register"] = register.clone();
-    }
-    redact(&mut value);
     // The hash covers the payload BEFORE this field is added; it is what the LIVE ribbon shows
-    // and what a reader cites when reporting on a screenshot.
-    let payload = serde_json::to_string(&value)?;
-    value["payload_sha256"] = json!(sha256_hex(payload.as_bytes()));
-    Ok(format!(
-        "window.CONVEYOR_SNAPSHOT = {};\n",
-        serde_json::to_string(&value)?
-    ))
+    // and what a reader cites when reporting on a screenshot. Pass 1 streams the payload into
+    // the digest and measures it; pass 2 writes the published wrapper once, with the hash field
+    // in place, into a buffer reserved for its exact size.
+    let mut hasher = HashWriter {
+        hasher: Sha256::new(),
+        len: 0,
+    };
+    serde_json::to_writer(
+        &mut hasher,
+        &wrapper_entries(data, rework, register, header, None),
+    )?;
+    let (payload_sha256, payload_len) = finish_hash(hasher);
+    let entries = wrapper_entries(data, rework, register, header, Some(&payload_sha256));
+    // The hash field adds `,"payload_sha256":"<64 hex>"` (84 bytes); the prefix and suffix add
+    // 30. A little slack keeps the capacity a single allocation.
+    let mut bytes = Vec::with_capacity(payload_len + 160);
+    bytes.extend_from_slice(b"window.CONVEYOR_SNAPSHOT = ");
+    serde_json::to_writer(&mut bytes, &entries)?;
+    bytes.extend_from_slice(b";\n");
+    Ok(String::from_utf8(bytes).expect("serde_json writes UTF-8"))
 }
 
 fn write_file(
@@ -866,6 +1021,42 @@ static NODE_PATTERN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::ne
         .expect("the node-name pattern is a constant")
 });
 
+/// Mask one free-text string with the shared safety net, borrowing it unchanged when it carries
+/// nothing private. The serialising wrapper calls this per string so a build redacts without
+/// copying the section it serialises (#4414).
+fn redact_string(text: &str) -> std::borrow::Cow<'_, str> {
+    let masked = DATABASE_URL_PATTERN.replace_all(text, "$1[redacted]");
+    let masked = BEARER_PATTERN.replace_all(&masked, "Bearer [redacted-token]");
+    let masked = EMAIL_PATTERN.replace_all(&masked, "***@redacted");
+    let masked = TOKEN_PATTERN.replace_all(&masked, "[redacted-token]");
+    let masked = PRIVATE_KEY_PATTERN.replace_all(&masked, "[redacted-key]");
+    let masked = IP_PATTERN.replace_all(&masked, "[redacted-ip]");
+    let masked = HOME_PATH_PATTERN.replace_all(&masked, "[redacted-path]");
+    let masked = INTERNAL_HOST_PATTERN.replace_all(&masked, ".example.com${1}");
+    let masked = PRIVATE_REPO_PATTERN.replace_all(&masked, "gitops-production");
+    let masked = DEPLOY_KEY_PATTERN.replace_all(&masked, "deploy-key");
+    let masked = DEPLOY_HOST_PATTERN.replace_all(&masked, "deploy-host");
+    let masked = TAILNET_PATTERN.replace_all(&masked, "tailnet");
+    let masked = NODE_PATTERN.replace_all(&masked, |caps: &regex::Captures<'_>| {
+        match &caps[1] {
+            "hp1" => "compute-1",
+            "hp2" => "ci-1",
+            "mf1" => "storage-1",
+            "worker3" => "registry-1",
+            "mini1" => "media-1",
+            "mini2" => "media-2",
+            "pgx" => "gpu-1",
+            _ => "",
+        }
+        .to_owned()
+    });
+    if masked.as_ref() == text {
+        std::borrow::Cow::Borrowed(text)
+    } else {
+        std::borrow::Cow::Owned(masked.into_owned())
+    }
+}
+
 /// Mask emails, credential-shaped strings, IPs and home paths anywhere in a value.
 ///
 /// The structural queries already exclude every free-text field that is likely to carry
@@ -873,36 +1064,10 @@ static NODE_PATTERN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::ne
 /// safety net for the fields that remain public (titles, charters, configuration text).
 pub(crate) fn redact(value: &mut Value) {
     match value {
-        Value::String(text) => {
-            let masked = DATABASE_URL_PATTERN.replace_all(text, "$1[redacted]");
-            let masked = BEARER_PATTERN.replace_all(&masked, "Bearer [redacted-token]");
-            let masked = EMAIL_PATTERN.replace_all(&masked, "***@redacted");
-            let masked = TOKEN_PATTERN.replace_all(&masked, "[redacted-token]");
-            let masked = PRIVATE_KEY_PATTERN.replace_all(&masked, "[redacted-key]");
-            let masked = IP_PATTERN.replace_all(&masked, "[redacted-ip]");
-            let masked = HOME_PATH_PATTERN.replace_all(&masked, "[redacted-path]");
-            let masked = INTERNAL_HOST_PATTERN.replace_all(&masked, ".example.com${1}");
-            let masked = PRIVATE_REPO_PATTERN.replace_all(&masked, "gitops-production");
-            let masked = DEPLOY_KEY_PATTERN.replace_all(&masked, "deploy-key");
-            let masked = DEPLOY_HOST_PATTERN.replace_all(&masked, "deploy-host");
-            let masked = TAILNET_PATTERN.replace_all(&masked, "tailnet");
-            let masked = NODE_PATTERN.replace_all(&masked, |caps: &regex::Captures<'_>| {
-                match &caps[1] {
-                    "hp1" => "compute-1",
-                    "hp2" => "ci-1",
-                    "mf1" => "storage-1",
-                    "worker3" => "registry-1",
-                    "mini1" => "media-1",
-                    "mini2" => "media-2",
-                    "pgx" => "gpu-1",
-                    _ => "",
-                }
-                .to_owned()
-            });
-            if masked.as_ref() != text.as_str() {
-                *text = masked.into_owned();
-            }
-        }
+        Value::String(text) => match redact_string(text) {
+            std::borrow::Cow::Borrowed(_) => {}
+            std::borrow::Cow::Owned(masked) => *text = masked,
+        },
         Value::Array(items) => items.iter_mut().for_each(redact),
         Value::Object(map) => map.values_mut().for_each(redact),
         _ => {}
@@ -921,6 +1086,8 @@ pub fn redact_text(text: &str) -> String {
 
 /// The bytes come back so the manifest can name the registry it published — its provenance.
 ///
+/// The registry is optional: an absent path publishes an empty registry with no bytes (the
+/// committed `issues.json` was retired in conveyor#4369; the app reads GitHub live).
 /// A registry that exists must name the tenant it was fetched for. The publisher runs in a
 /// multi-tenant estate: an image built for one tenant must never inject its registry into
 /// another tenant's programme, so a missing or foreign `provenance.tenant` is refused, never
@@ -975,8 +1142,18 @@ pub(crate) fn issue_registry_hash(mut registry: Value) -> Result<Value, Snapshot
     if !registry.get("provenance").is_some_and(Value::is_object) {
         return Ok(registry);
     }
-    let issues = registry.get("issues").cloned().unwrap_or_else(|| json!([]));
-    let digest = sha256_hex(serde_json::to_string(&issues)?.as_bytes());
+    // Hash the issues array in place while it serialises: no clone and no buffered copy.
+    let digest = match registry.get("issues") {
+        Some(issues) => {
+            let mut hasher = HashWriter {
+                hasher: Sha256::new(),
+                len: 0,
+            };
+            serde_json::to_writer(&mut hasher, issues)?;
+            finish_hash(hasher).0
+        }
+        None => sha256_hex(b"[]"),
+    };
     if let Some(provenance) = registry
         .get_mut("provenance")
         .and_then(Value::as_object_mut)
@@ -1136,7 +1313,6 @@ mod private_ref_tests {
         }
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1222,5 +1398,121 @@ mod tests {
         .expect("the snapshot");
         assert!(js.contains("\"compliance\":{"), "{js}");
         assert!(js.contains("\"control_obligations\":[]"), "{js}");
+    }
+
+    /// @verify=APIMEM.2 — the wrapper the streaming build writes equals the wrapper built from
+    /// a redacted deep copy, including the payload hash, while carrying no private text.
+    #[test]
+    fn the_wrapper_equals_a_redacted_copy() {
+        // The shared private-refs fixture carries the private-looking text, so this source file
+        // keeps no literal reference of its own.
+        let fixtures: Vec<Value> =
+            serde_json::from_str(include_str!("../../../scripts/fixtures/private-refs.json"))
+                .expect("the shared private-refs fixture is valid JSON");
+        // A fixture case whose redacted form equals its input is a look-alike that must stay
+        // readable (e.g. `foo.internalish and foo.internal_bar stay readable`); only the cases
+        // the redactor changes are private text the wrapper must not carry verbatim.
+        let private: Vec<String> = fixtures
+            .iter()
+            .filter(|case| case["rust"].as_str() != case["input"].as_str())
+            .map(|case| case["input"].as_str().expect("input").to_owned())
+            .collect();
+        let email = "alice@example.com".to_owned();
+        let token = format!("ghp_{}", "C".repeat(30));
+
+        let mut data = empty_data();
+        data.programme = json!({
+            "projects": [{
+                "key": "DEMO",
+                "name": format!("Contact {email}"),
+                "note": format!("token {token}"),
+                "cases": private,
+            }],
+            "issue_registry": {
+                "schema": "issue-registry/v1",
+                "provenance": {"tenant": "tenant", "source": "github:nonagenticai/conveyor", "sha256": "abc"},
+                "issues": [
+                    {"number": 1, "title": "fix the deploy", "state": "OPEN", "labels": [], "url": "https://example.test/issues/1"},
+                    {"number": 2, "title": format!("email {email}"), "state": "CLOSED", "labels": [{"name": "feedback"}], "url": "https://example.test/issues/2"}
+                ]
+            }
+        });
+        data.work = json!({
+            "cards": [{"name": format!("Bearer {token}"), "body": format!("see {email}")}]
+        });
+        data.artefacts = json!({
+            "documents": [{"title": format!("Use {token}"), "updated_at": "2026-12-29T00:00:00Z"}]
+        });
+        let rework = json!({"schema": "conveyor-rework/v1", "note": format!("owner said {token}")});
+        let register =
+            json!({"schema": "output-register/v1", "gaps": [{"title": format!("ping {email}")}]});
+        let header = SnapshotHeader {
+            tenant: "tenant",
+            feedback_url: "https://example.test/feedback",
+            generated_at: "2026-12-29T00:00:00Z",
+            git_sha: "abc123",
+            deployed_at: "2026-12-29T06:00:00Z",
+        };
+
+        let js = snapshot_js(&data, Some(&rework), Some(&register), header).expect("the wrapper");
+
+        // The reference: the redacted deep copy the previous implementation built.
+        let mut copy = json!({
+            "schema": SCHEMA,
+            "tenant": header.tenant,
+            "generated_at": header.generated_at,
+            "git_sha": header.git_sha,
+            "deployed_at": header.deployed_at,
+            "feedback_url": header.feedback_url,
+            "programme": data.programme,
+            "organisation": data.organisation,
+            "config": data.config,
+            "work": data.work,
+            "msp": data.msp,
+            "artefacts": data.artefacts,
+            "architecture": data.architecture,
+            "compliance": data.compliance,
+            "ops": data.ops,
+            "measure": data.measure,
+            "delivery": data.delivery,
+            "proofs": data.proofs,
+            "programme_health": data.programme_health,
+        });
+        copy["rework"] = rework.clone();
+        copy["register"] = register.clone();
+        redact(&mut copy);
+        let payload = serde_json::to_string(&copy).expect("payload json");
+        let expected_hash = sha256_hex(payload.as_bytes());
+        copy["payload_sha256"] = json!(expected_hash);
+        let expected = format!(
+            "window.CONVEYOR_SNAPSHOT = {};\n",
+            serde_json::to_string(&copy).expect("wrapper json")
+        );
+
+        assert_eq!(
+            js, expected,
+            "the streaming wrapper equals the redacted-copy wrapper"
+        );
+        let published: Value = serde_json::from_str(
+            js.strip_prefix("window.CONVEYOR_SNAPSHOT = ")
+                .and_then(|rest| rest.strip_suffix(";\n"))
+                .expect("the wrapper's exact shape"),
+        )
+        .expect("the wrapper is JSON");
+        assert_eq!(
+            published["payload_sha256"].as_str(),
+            Some(expected_hash.as_str()),
+            "the payload hash is the redacted payload's hash"
+        );
+        assert!(!js.contains(&email), "the wrapper leaks the email");
+        assert!(!js.contains(&token), "the wrapper leaks the token");
+        for case in &private {
+            assert!(!js.contains(case), "the wrapper leaks {case}");
+        }
+        assert!(js.contains("***@redacted"), "the email is visibly masked");
+        assert!(
+            js.contains("[redacted-token]"),
+            "the token is visibly masked"
+        );
     }
 }

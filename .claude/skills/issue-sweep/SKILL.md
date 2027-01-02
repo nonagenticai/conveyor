@@ -13,6 +13,12 @@ Run it from the repo root. It costs no CI run: every command below is `gh`/`git`
 
 ## Collect
 
+**MCP route (preferred when the conveyor MCP is connected):**
+`mcp__conveyor__github_issues_list`, `mcp__conveyor__github_issues_get`,
+`mcp__conveyor__github_pulls_list`, `mcp__conveyor__github_branches_list` and
+`mcp__conveyor__github_commits_get` give the same facts. Call only these read tools here: the sweep
+writes nothing on either route. The commands are the fallback:
+
 ```bash
 git fetch origin --prune
 git ls-remote --heads origin | sed 's#refs/heads/##' | awk '{print $2}' | sort
@@ -55,9 +61,9 @@ Then the **drift** set — a row here is a lie the next session would act on:
 5. **open-issue-with-merged-pr** — an open issue whose linked PR is `MERGED` (the `Closes` did not
    fire).
 6. **branch-without-issue** — a non-`main` head that is neither `issue/<n>-*` nor
-   `wp/<project-key>-<wp8>-<slug>` (work package from 2026-12-27, owner direction 2026-12-27, ADR
-   0043) nor recorded in any issue body/comment. A work package has one PR per `wp:<uuid>`
-   (`duplicate_work_package_pr`) and a `task` issue owns no branch or PR (`task_pr_forbidden`).
+   `wp/<project-key>-<wp8>-<slug>` nor recorded in any issue body/comment. One project = one PR
+   (ADR 0044): a second open PR for a project or a `wp:<uuid>` is
+   `duplicate_work_package_pr`, a new PR from a `wp/` branch is `package_pr_retired`, and a `task` issue owns no branch or PR (`task_pr_forbidden`).
 7. **blocked-with-closed-blocker** — `status:blocked` whose `Blocker: #<M>` is closed.
 8. **orphan** — a `unit` issue with no status label, no PR, and no live branch.
 9. **abandoned-claim** — `status:claimed` with a live branch, but no push to that branch and no

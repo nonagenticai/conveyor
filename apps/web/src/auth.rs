@@ -6,6 +6,8 @@
 //! switcher; `/api/me` answers `200` with the membership list (`active_tenant: null`) before
 //! one is chosen, which is what draws the switcher.
 
+use std::cell::Cell;
+
 use base64::Engine;
 use serde::Deserialize;
 use serde_json::Value;
@@ -20,7 +22,116 @@ use crate::models::Me;
 const VERIFIER_KEY: &str = "conveyor.pkce.verifier";
 const STATE_KEY: &str = "conveyor.pkce.state";
 const RETURN_KEY: &str = "conveyor.pkce.return";
+/// The Keycloak refresh token. It is session-scoped (cleared with the tab) and never the
+/// access token: the access token stays in memory only (ADR 0001).
+const REFRESH_KEY: &str = "conveyor.oidc.refresh";
 const REDIRECT_PATH: &str = "/";
+
+thread_local! {
+    /// One silent recovery at a time: concurrent 401s from several screens must not each
+    /// start a refresh/redirect.
+    static RECOVERING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Claim the single recovery slot; false when a recovery is already in flight.
+pub fn begin_recovery() -> bool {
+    RECOVERING.with(|slot| {
+        if slot.get() {
+            false
+        } else {
+            slot.set(true);
+            true
+        }
+    })
+}
+
+/// Release the recovery slot after a recovery that did not navigate away.
+pub fn end_recovery() {
+    RECOVERING.with(|slot| slot.set(false));
+}
+
+/// Persist the refresh token for this tab so a page reload (which discards the in-memory
+/// access token) can silently obtain a new one.
+fn store_refresh_token(token: &str) {
+    if let Ok(storage) = session_storage() {
+        let _ = storage.set_item(REFRESH_KEY, token);
+    }
+}
+
+/// Drop the stored refresh token (the token endpoint refused it).
+pub fn clear_refresh_token() {
+    if let Ok(storage) = session_storage() {
+        let _ = storage.remove_item(REFRESH_KEY);
+    }
+}
+
+/// The refresh token stored for this tab, when one is present.
+pub fn stored_refresh_token() -> Option<String> {
+    session_storage()
+        .ok()
+        .and_then(|storage| storage.get_item(REFRESH_KEY).ok().flatten())
+        .filter(|token| !token.trim().is_empty())
+}
+
+/// Exchange the stored refresh token for a new access token (and keep the rotated refresh
+/// token). `Ok(None)` means there is no refresh token or the endpoint refused it; a malformed
+/// token response is a schema error.
+pub async fn refresh_access_token(config: &Config) -> Result<Option<String>, ApiError> {
+    let Some(refresh_token) = stored_refresh_token() else {
+        return Ok(None);
+    };
+    let window = web_sys::window().ok_or_else(|| ApiError::Network("no window".into()))?;
+    let body = format!(
+        "grant_type=refresh_token&refresh_token={}&client_id={}",
+        encode(&refresh_token),
+        encode(&config.client_id),
+    );
+    let init = RequestInit::new();
+    init.set_method("POST");
+    init.set_mode(RequestMode::Cors);
+    init.set_credentials(RequestCredentials::Omit);
+    let headers = web_sys::Headers::new().map_err(js)?;
+    headers
+        .set("content-type", "application/x-www-form-urlencoded")
+        .map_err(js)?;
+    init.set_headers(&headers);
+    init.set_body(&JsValue::from_str(&body));
+    let url = format!(
+        "{}/protocol/openid-connect/token",
+        config.issuer.trim_end_matches('/')
+    );
+    let request = Request::new_with_str_and_init(&url, &init).map_err(js)?;
+    let response = JsFuture::from(window.fetch_with_request(&request))
+        .await
+        .map_err(js)?;
+    let response: Response = response
+        .dyn_into()
+        .map_err(|_| ApiError::Network("the token endpoint did not return a Response".into()))?;
+    let text = JsFuture::from(response.text().map_err(js)?)
+        .await
+        .map_err(js)?
+        .as_string()
+        .unwrap_or_default();
+    if !response.ok() {
+        clear_refresh_token();
+        return Ok(None);
+    }
+    let value: Value = serde_json::from_str(&text)
+        .map_err(|error| ApiError::schema("token refresh", error.to_string()))?;
+    let Some(token) = value.get("access_token").and_then(Value::as_str) else {
+        clear_refresh_token();
+        return Ok(None);
+    };
+    if let Some(next) = value.get("refresh_token").and_then(Value::as_str) {
+        store_refresh_token(next);
+    }
+    Ok(Some(token.to_owned()))
+}
+
+/// Silent resume for a page reload: exchange the stored refresh token, if any.
+pub async fn resume_session(config: &Config) -> Option<String> {
+    refresh_access_token(config).await.unwrap_or_default()
+}
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct Config {
@@ -43,7 +154,7 @@ pub async fn load_config() -> Option<Config> {
 
 pub async fn load_me(client: &Client) -> Result<Me, ApiError> {
     let value = client.get("/api/me").await?;
-    serde_json::from_value(value).map_err(|error| ApiError::Network(format!("me: {error}")))
+    serde_json::from_value(value).map_err(|error| ApiError::schema("me", error.to_string()))
 }
 
 /// What a screen needs to decide whether a sign-in is possible.
@@ -95,6 +206,64 @@ pub async fn dev_login(login: &str) -> Result<(), ApiError> {
     if !response.ok() {
         return Err(ApiError::Forbidden(
             "the server refused the dev login (is CONVEYOR_DEV_AUTH on?)".into(),
+        ));
+    }
+    window.location().reload().map_err(js)?;
+    Ok(())
+}
+
+/// Sign out of the console: clear the session-scoped refresh token and the PKCE keys, then end
+/// the session at the identity provider (`end_session_endpoint` with `client_id` and the origin
+/// root as `post_logout_redirect_uri`) — or, in dev-cookie mode, `POST /__dev/logout` and reload
+/// back into the signed-out boot.
+pub async fn sign_out(config: Option<Config>) -> Result<(), ApiError> {
+    let window = web_sys::window().ok_or_else(|| ApiError::Network("no window".into()))?;
+    clear_refresh_token();
+    if let Ok(storage) = session_storage() {
+        let _ = storage.remove_item(VERIFIER_KEY);
+        let _ = storage.remove_item(STATE_KEY);
+        let _ = storage.remove_item(RETURN_KEY);
+    }
+    match config {
+        Some(config) if config.dev_auth => dev_logout(&window).await,
+        Some(config) if !config.issuer.trim().is_empty() && !config.client_id.trim().is_empty() => {
+            let redirect = format!(
+                "{}{}",
+                window.location().origin().map_err(js)?,
+                REDIRECT_PATH
+            );
+            let url = format!(
+                "{}/protocol/openid-connect/logout?client_id={}&post_logout_redirect_uri={}",
+                config.issuer.trim_end_matches('/'),
+                encode(&config.client_id),
+                encode(&redirect),
+            );
+            window.location().set_href(&url).map_err(js)?;
+            Ok(())
+        }
+        Some(_) => {
+            window.location().set_href("/").map_err(js)?;
+            Ok(())
+        }
+        None => dev_logout(&window).await,
+    }
+}
+
+async fn dev_logout(window: &web_sys::Window) -> Result<(), ApiError> {
+    let init = RequestInit::new();
+    init.set_method("POST");
+    init.set_mode(RequestMode::SameOrigin);
+    init.set_credentials(RequestCredentials::SameOrigin);
+    let request = Request::new_with_str_and_init("/__dev/logout", &init).map_err(js)?;
+    let response = JsFuture::from(window.fetch_with_request(&request))
+        .await
+        .map_err(js)?;
+    let response: Response = response
+        .dyn_into()
+        .map_err(|_| ApiError::Network("dev logout did not return a Response".into()))?;
+    if !response.ok() {
+        return Err(ApiError::Forbidden(
+            "the server refused the dev sign-out (is CONVEYOR_DEV_AUTH on?)".into(),
         ));
     }
     window.location().reload().map_err(js)?;
@@ -206,12 +375,16 @@ pub async fn complete_login(config: &Config) -> Result<Option<String>, ApiError>
         )));
     }
     let value: Value = serde_json::from_str(&text)
-        .map_err(|error| ApiError::Network(format!("token response: {error}")))?;
+        .map_err(|error| ApiError::schema("token response", error.to_string()))?;
     let token = value
         .get("access_token")
         .and_then(Value::as_str)
         .ok_or_else(|| ApiError::Network("the token response has no access_token".into()))?
         .to_owned();
+    match value.get("refresh_token").and_then(Value::as_str) {
+        Some(refresh) => store_refresh_token(refresh),
+        None => clear_refresh_token(),
+    }
 
     let return_to = storage.get_item(RETURN_KEY).map_err(js)?;
     let _ = storage.remove_item(VERIFIER_KEY);

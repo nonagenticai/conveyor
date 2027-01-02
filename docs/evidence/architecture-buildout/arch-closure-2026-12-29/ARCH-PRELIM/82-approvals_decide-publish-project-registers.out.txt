@@ -1,0 +1,21 @@
+{
+ "approvals": 1,
+ "card_id": null,
+ "created_at": "2026-12-29T07:23:07.503416Z",
+ "decisions": [],
+ "description": "Publish the ARCH-PRELIM project-registers document for the project's closure package.",
+ "expires_at": null,
+ "gate": "documents.publish",
+ "id": "01a2c0ae-725c-7256-bf61-e2ac0151509d",
+ "kind": "gate",
+ "project_id": null,
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "approved",
+ "target": "document/01a2c0a9-de76-7357-a037-621922d168d5",
+ "version": 2
+}
+---ERR---

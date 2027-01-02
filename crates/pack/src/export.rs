@@ -146,7 +146,10 @@ pub async fn run(args: ExportArgs) -> Result<ExportReport, ExportError> {
 /// Build the tree for one tenant from the published set.
 pub async fn build(pool: &PgPool, tenant: TenantId) -> Result<ExportReport, ExportError> {
     let mut tx = store::begin_scoped_read_only(pool, tenant).await?;
-    let documents = store::document::list_published_outputs_tx(&mut tx, tenant).await?;
+    let mut documents = store::document::list_published_outputs_tx(&mut tx, tenant).await?;
+    // The list is body-free (conveyor#4715 P2); the export renders every body, so it reads them
+    // back in ONE batched query, never one query per document.
+    store::document::hydrate_published_output_bodies_tx(&mut tx, tenant, &mut documents).await?;
     let projects = store::project::list_projects_tx(&mut tx, tenant, None, 1000).await?;
     tx.rollback().await?;
     Ok(render(&documents, &projects))

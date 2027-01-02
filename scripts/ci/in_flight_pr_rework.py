@@ -28,7 +28,7 @@ THE RULES
 - Forward-only boundary: a PR created before `--effective-since` (default
   `2026-12-27T00:00:00Z`, ADR 0043 `EFFECTIVE_SINCE_TS`) is `legacy_grandfathered`; nothing is
   reopened and no second PR is created for it.
-- One PR per work package: two open PRs naming the same A3 work package are both flagged
+- One PR delivers a work package: two open PRs naming the same A3 work package are both flagged
   `duplicate_work_package_pr` (naming the other). Two open PRs closing the same issue are
   `duplicate_closing_issue`. Neither is closed here.
 - Branch convention: `wp/<project-key>-<wp8>-<slug>`; a legacy `issue/<n>-<slug>` or other branch
@@ -40,7 +40,8 @@ THE RULES
   `duplicate_work_package_pr`, `duplicate_closing_issue`, `legacy_in_flight` (a legacy/out-of-
   sequence PR with no A3 work-package match — the live in-flight set), `automation_exempt`
   (automation registry refresh, not a work-package PR).
-- Safe edits: `single_wp_pr` gets its project label + `wp:<uuid>` + `WP <wp8> <PROJECT> — ...`;
+- Safe edits: `single_wp_pr` gets its project label + `wp:<uuid>` + the readable
+  `T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <desc> - <wp8>`;
   `legacy_in_flight` with one matched project gets only its project label and keeps its own
   title (no wp8 exists, so a `WP` title would invent an identity; a LEGACY prefix is not
   applied); an ambiguous PR gets no guessed project/work-package label; `automation_exempt`
@@ -67,6 +68,10 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import work_package_lineage as lineage  # noqa: E402  (the one short-id rule)
+import wp_titles  # noqa: E402  (the one readable title model)
 
 SCHEMA = "in-flight-pr-rework/v1"
 DEFAULT_PLAN = "docs/plans/architecture/a3-remediation-plan.json"
@@ -180,6 +185,7 @@ def parse_branch(ref: str) -> dict[str, Any]:
             "kind": "wp",
             "project_key": match.group("project"),
             "wp8": match.group("wp8"),
+            "wp_id": (lineage.parse_branch(text) or {}).get("wp_id"),
             "slug": match.group("slug"),
             "raw": text,
         }
@@ -262,6 +268,7 @@ def build_plan_index(plan: dict[str, Any]) -> dict[str, Any]:
         "wps": wps,
         "wps_by_project": wps_by_project,
         "work_packages_total": len(wps),
+        "titles": wp_titles.build_title_model(plan),
     }
 
 
@@ -395,12 +402,13 @@ def _resolve_work_package(
             continue
         add(node["id"], "wp_label")
 
-    if branch["kind"] == "wp":
+    if branch["kind"] == "wp" and not candidates:
+        # The branch shows the last 8 characters: it finds a package, but never outvotes a full id.
         branch_project = project or branch["project_key"]
         hits = [
             wp
             for wp in index["wps_by_project"].get(branch_project, [])
-            if wp["id"].startswith(branch["wp8"])
+            if lineage.branch_fits(branch, wp["id"])
         ]
         for wp in hits:
             add(wp["id"], "wp_branch")
@@ -455,7 +463,7 @@ def _resolve_work_package(
 
 def _branch_gap(branch: dict[str, Any], wp_id: str | None) -> str | None:
     if branch["kind"] == "wp":
-        if wp_id and not wp_id.lower().startswith(branch["wp8"].lower()):
+        if wp_id and lineage.branch_contradicts(branch, wp_id):
             return (
                 f"branch_identity_mismatch: branch {branch['raw']} carries wp8 "
                 f"{branch['wp8']} but the work package is {wp_id}"
@@ -463,7 +471,7 @@ def _branch_gap(branch: dict[str, Any], wp_id: str | None) -> str | None:
         return None
     if branch["kind"] == "legacy_issue":
         expected = (
-            f"wp/<project-key>-{wp_id[:8].lower()}-<slug>"
+            f"wp/<project-key>-{lineage.short_id(wp_id)}-<slug>"
             if wp_id
             else "wp/<project-key>-<wp8>-<slug>"
         )
@@ -481,7 +489,7 @@ def _clean_description(title: str) -> str:
     return text.strip()
 
 
-def propose_edits(row: dict[str, Any]) -> dict[str, Any]:
+def propose_edits(row: dict[str, Any], titles: wp_titles.TitleModel | None = None) -> dict[str, Any]:
     """The safe edits for one resolved PR row: labels, title and the marker comment."""
     labels = set(row["labels_before"])
     add_labels: list[str] = []
@@ -496,8 +504,10 @@ def propose_edits(row: dict[str, Any]) -> dict[str, Any]:
         add_labels.append(project)
     if wp_id and project and f"wp:{wp_id}" not in labels:
         add_labels.append(f"wp:{wp_id}")
-    if wp_id and project:
-        wanted = f"WP {wp_id[:8]} {project} — {desc}"
+    if wp_id and project and titles is not None:
+        identity = titles.identity(wp_id)
+        desc = wp_titles.extract_pr_description(desc, identity, wp_id[:8])
+        wanted = titles.pr_title(wp_id, desc)
         if wanted != row["title_before"]:
             title = wanted
     # legacy_in_flight / duplicate_closing_issue PRs keep their own title: there is no wp8,
@@ -522,8 +532,8 @@ def _comment_text(row: dict[str, Any]) -> str:
         lines.append(
             f"This PR is the single work-package PR for `{wp_id}` (project `{project}`, tranche "
             f"`{tranche}`). Labels `{project}` and `wp:{wp_id}` are added and the title follows "
-            "`WP <wp8> <PROJECT> — ...`. Keep fixes as commits on this branch — a task never "
-            "owns a PR."
+            "`T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <desc> - "
+            "<wp8>`. Keep fixes as commits on this branch — a task never owns a PR."
         )
     elif disposition == "duplicate_work_package_pr":
         others = ", ".join(f"#{n}" for n in row["duplicate_of"])
@@ -574,7 +584,7 @@ def _comment_text(row: dict[str, Any]) -> str:
     if added:
         lines.append("Labels added: " + ", ".join(f"`{label}`" for label in added) + ".")
     lines.append(
-        "Going forward (ADR 0043): one PR per work package — anchor issue labelled `work-package` "
+        "Going forward (ADR 0044): one PR per project — each package has an anchor issue labelled `work-package` "
         "+ `wp:<uuid>`, branch `wp/<project-key>-<wp8>-<slug>`; tasks are commits or sub-issues "
         "under the anchor and never own a PR. Report: "
         "`docs/evidence/lineage/in-flight-pr-rework-2026-12-27.json` (unit #3851)."
@@ -830,10 +840,10 @@ def build_report(
             else (
                 None
                 if row["work_package_status"] == "matched"
-                else "title is not 'WP <wp8> <PROJECT> — ...'"
+                else "title is not the readable work-package title convention"
             )
         )
-        row["proposed"] = propose_edits(row)
+        row["proposed"] = propose_edits(row, index["titles"])
         reasons: list[str] = []
         if "merge_conflict" in row["stale_flags"]:
             reasons.append(
@@ -902,7 +912,7 @@ def build_report(
         "summary": _build_summary(rows, overlaps, index["work_packages_total"]),
         "notes": [
             "A PR is never closed, merged, force-pushed or branch-renamed by this rework.",
-            "A wp:<uuid> or WP <wp8> <PROJECT> title is never invented without an A3 work-package match.",
+            "A wp:<uuid> or readable work-package title is never invented without an A3 work-package match.",
             (
                 f"{len(matched_wps)} of {index['work_packages_total']} A3 work packages are "
                 "matched by the live open PRs."

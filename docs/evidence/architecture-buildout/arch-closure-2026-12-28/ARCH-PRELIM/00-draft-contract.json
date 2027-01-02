@@ -1,0 +1,65 @@
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "adm_phase": "preliminary",
+    "adm_phase_source": "seed/snapshot meta.adm_phase",
+    "benefits": [],
+    "boundary": "capability-level delivery of C-02 (Enterprise architecture design (ADM)); owns no application-service, component, interface or data subject",
+    "canonical_components": [],
+    "canonical_interfaces": [],
+    "capability": "C-02",
+    "compliance_gate": {
+      "artefact": "compliance_review",
+      "gate": null,
+      "phase": "g",
+      "status": "pending-baseline (A4)"
+    },
+    "declared_outputs": [
+      "ARCH-PRELIM:project-brief",
+      "ARCH-PRELIM:inception-analysis",
+      "ARCH-PRELIM:architecture-analysis",
+      "ARCH-PRELIM:architecture-design",
+      "ARCH-PRELIM:architecture-artifact",
+      "ARCH-PRELIM:statement-of-architecture-work",
+      "ARCH-PRELIM:delivery-contract",
+      "ARCH-PRELIM:compliance-review",
+      "ARCH-PRELIM:project-wbs",
+      "ARCH-PRELIM:project-baseline",
+      "ARCH-PRELIM:project-registers",
+      "ARCH-PRELIM:change-control",
+      "ARCH-PRELIM:user-stories",
+      "ARCH-PRELIM:acceptance-criteria",
+      "ARCH-PRELIM:definition-of-ready",
+      "ARCH-PRELIM:definition-of-done",
+      "ARCH-PRELIM:evidence",
+      "ARCH-PRELIM:closure-review"
+    ],
+    "mandatory_artefacts": [
+      "principle_derivation",
+      "principle_realization",
+      "principles_catalog"
+    ],
+    "plateau": "psa",
+    "requirements": [
+      "RQ-02"
+    ],
+    "source": "A3 remediation plan (conveyor-remediation-plan/v1)"
+  },
+  "enacting_actions": [],
+  "id": "01a2b65a-bcfe-75d6-95a9-64e409ee9872",
+  "kind": "statement_of_architecture_work",
+  "phase_code": "preliminary",
+  "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+  "purpose": "ARCH-PRELIM — Preliminary foundations, governance & harness — delivers the Enterprise architecture design (ADM) capability (C-02); gate: not recorded in seed",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "review_date": "2027-01-15",
+  "scope": "capability-level delivery of C-02 (Enterprise architecture design (ADM)); owns no application-service, component, interface or data subject",
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": null,
+  "title": "Architecture contract — ARCH-PRELIM ARCH-PRELIM — Preliminary foundations, governance & harness",
+  "version": 1
+}

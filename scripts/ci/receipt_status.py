@@ -10,9 +10,9 @@ status recorded for the id decides — a later failure or pending row supersedes
 
 A GATED row may pass only through an explicit waiver: the id must be listed in
 `docs/evidence/gated-receipt-waivers.json` (with an issue number, non-empty reason and an
-`added` date), and that issue must be OPEN in the offline issue registry
-(`docs/design/data/issues.json`). The check fails closed when the waiver register is
-unreadable/malformed, the issue registry is unreadable/malformed, the registry carries no
+`added` date), and that issue must be OPEN in the snapshot's embedded issue registry
+(`docs/design/data/programme.json` `issue_registry`). The check fails closed when the waiver
+register is unreadable/malformed, the issue registry is unreadable/malformed, the registry carries no
 `issue-registry/v1` provenance (tenant, source, generated_at), the registry snapshot is stale
 (more than one day older than the newest issue updatedAt), the waiver was added after the
 registry snapshot date, or the waiver issue is CLOSED/unknown. A GATED row with no waiver still
@@ -41,7 +41,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_WAIVERS = ROOT / "docs" / "evidence" / "gated-receipt-waivers.json"
-DEFAULT_ISSUES = ROOT / "docs" / "design" / "data" / "issues.json"
+DEFAULT_ISSUES = ROOT / "docs" / "design" / "data" / "programme.json"
 WAIVER_SCHEMA = "gated-receipt-waivers/v1"
 REGISTRY_SCHEMA = "issue-registry/v1"
 REGISTRY_SOURCE = "github:nonagenticai/conveyor"
@@ -187,6 +187,8 @@ def load_issue_states(path: Path) -> tuple[dict[int, str], datetime.datetime | N
         data = json.loads(raw)
     except json.JSONDecodeError as error:
         return {}, None, f"offline issue registry {path} is not valid JSON: {error}"
+    if isinstance(data, dict) and isinstance(data.get("issue_registry"), dict):
+        data = data["issue_registry"]
     if not isinstance(data, dict) or data.get("schema") != REGISTRY_SCHEMA:
         return {}, None, f"offline issue registry {path} is not a `{REGISTRY_SCHEMA}` record"
     provenance = data.get("provenance")

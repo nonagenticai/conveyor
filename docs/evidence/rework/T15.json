@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b638-ba9a-7980-911a-82d27bcfaac5: every value input is zero, 01a2b638-bab4-7655-9478-9f768f451ad2: every value input is zero, 01a2b638-bacd-7a9c-86a8-84c1f4139b70: every value input is zero, 01a2b638-bae7-70ae-89a7-4e362a1d432f: every value input is zero, 01a2b638-bb00-7606-9624-307f2b01d8f6: every value input is zero, 01a2b638-bb1a-782b-8713-0d5baf6c40a7: every value input is zero, 01a2b638-bb34-75ec-844a-70c95d6a270b: every value input is zero, 01a2b638-bb4e-7053-9bfc-a8beab812475: every value input is zero, 01a2b638-bb67-7fa4-9b3a-93a4e7a9f082: every value input is zero",
       "id": "T15-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,19 +124,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T15 (2 not yet due: tranche planned)",
       "id": "T15-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T15 (P1) (2 not yet due: tranche planned)",
       "id": "T15-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -171,12 +171,12 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t15-tool-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-25T18:25:06.822182+00:00",
-          "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
-          "crates/actions/tests/byo_tools.rs": "sha256:ebee54d1af68d431c0a4abf90b805a5f5f2d08232d4c1a44b0bf09a1bd4b9700",
+          "crates/actions/tests/byo_tools.rs": "sha256:60526e390d35b8bdde5ae5ce2953c5ac511c61387d0c8079ada280f96e6d74c4",
           "crates/actions/tests/jeveration_text_to_image.rs": "sha256:a8ac65740f35deb1cebf079ba481afccaf0ac458a18e5b90052108ca6e84e551",
           "crates/actions/tests/openapi31.rs": "sha256:4555a026348501eac291ee6477537d5bbe70b101f993d83502a605b80616b142",
           "crates/actions/tests/tool_authoring.rs": "sha256:521f41bb9eaad1c43f50c2a9a6952629e57d7512b873c0ad3add4be141d4c88c",
@@ -220,28 +220,94 @@
       "stdout": "t15-tool-gate: 4 clauses and 12 tests are mapped and bound; 2 contract clauses and 5 tests are bound; 3 reconciled clauses and 4 tests are bound\n"
     },
     {
+      "check": "scope_coverage",
+      "description": "every T15 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "3 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source a0abe2bb5ae518e5949d1616b1f5c7465346f720 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-26.1, svc-26.2, svc-26.3, svc-26.4",
+      "id": "T15-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t15_svc_proof.sh svc-26.1",
+      "description": "the svc-26.1 scenario harness passes: a tool draft from a spec is validated and replayed before publication (crates/actions/tests/tool_authoring.rs::a_tool_generated_from_a_spec_is_published_and_called)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T15-scenario-svc-26.1",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-26.1 a tool draft from a spec is validated and replayed before publication \u2014 crates/actions/tests/tool_authoring.rs::a_tool_generated_from_a_spec_is_published_and_called is defined and un-ignored\nok: svc-26.1\nt15_svc_proof: svc-26.1 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t15_svc_proof.sh svc-26.2",
+      "description": "the svc-26.2 scenario harness passes: publication refuses a draft with no passing recorded replay (crates/actions/tests/tool_authoring.rs::publication_refuses_a_draft_with_no_passing_recorded_replay)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T15-scenario-svc-26.2",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-26.2 publication refuses a draft with no passing recorded replay \u2014 crates/actions/tests/tool_authoring.rs::publication_refuses_a_draft_with_no_passing_recorded_replay is defined and un-ignored\nok: svc-26.2\nt15_svc_proof: svc-26.2 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t15_svc_proof.sh svc-26.3",
+      "description": "the svc-26.3 scenario harness passes: a write-bound publishing job cannot publish a destructive tool (crates/actions/tests/tool_authoring.rs::the_publishing_job_cannot_widen_its_own_effect_ceiling)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T15-scenario-svc-26.3",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-26.3 a write-bound publishing job cannot publish a destructive tool \u2014 crates/actions/tests/tool_authoring.rs::the_publishing_job_cannot_widen_its_own_effect_ceiling is defined and un-ignored\nok: svc-26.3\nt15_svc_proof: svc-26.3 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t15_svc_proof.sh svc-26.4",
+      "description": "the svc-26.4 scenario harness passes: promotion of a tenant toolkit needs platform review (crates/actions/tests/tool_authoring.rs::promotion_is_not_an_admin_toggle)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T15-scenario-svc-26.4",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-26.4 promotion of a tenant toolkit needs platform review \u2014 crates/actions/tests/tool_authoring.rs::promotion_is_not_an_admin_toggle is defined and un-ignored\nok: svc-26.4\nt15_svc_proof: svc-26.4 ok\n"
+    },
+    {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T15-project, T15-baseline, T15-charter, T15-contract, T15-review, T15-waivers, T15-pi-cadence, T15-pi-plan, T15-pi-objectives, T15-wsjf, T15-demo-credits, T15-lessons, T15-product, T15-artefact-standard, T15-rework, T15-tool-gate",
+      "detail": "the gate check 'T15-wsjf' did not pass; the gate check 'T15-artefact-standard' did not pass; the gate check 'T15-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T15-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-ba9a-7980-911a-82d27bcfaac5: every value input is zero, 01a2b638-bab4-7655-9478-9f768f451ad2: every value input is zero, 01a2b638-bacd-7a9c-86a8-84c1f4139b70: every value input is zero, 01a2b638-bae7-70ae-89a7-4e362a1d432f: every value input is zero, 01a2b638-bb00-7606-9624-307f2b01d8f6: every value input is zero, 01a2b638-bb1a-782b-8713-0d5baf6c40a7: every value input is zero, 01a2b638-bb34-75ec-844a-70c95d6a270b: every value input is zero, 01a2b638-bb4e-7053-9bfc-a8beab812475: every value input is zero, 01a2b638-bb67-7fa4-9b3a-93a4e7a9f082: every value input is zero",
+    "T15-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T15 (2 not yet due: tranche planned)",
+    "T15-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T15 (P1) (2 not yet due: tranche planned)",
+    "gate (P0): the gate check 'T15-wsjf' did not pass; the gate check 'T15-artefact-standard' did not pass; the gate check 'T15-rework' did not pass"
+  ],
   "gate": "T15 is accepted on delivered evidence \u2014 `SPEC_V2` \u00a712: 'a tool generated from a spec is published and called by a job; publication approval defaults to a human and is tenant-configurable; a BYO MCP server is bound, narrowed and audited; a tenant cannot exceed its effect ceiling' \u2014 delivered by PR #666 (merge `a2ef9194eb2c`), with the published closure review `01a2a33f-123f-7147-a70c-e6eea8b1eba4` (superseding `01a27599-5d15-761d-bb82-c6b3c3a43e26`) reconciled 2026-12-23 under `docs/evidence/rework/T15/2026-12-23-reconcile/` (Open items: None.) and the record row measured built. Contract clauses (#3139): `tools.publish` refuses a draft with no passing recorded-replay `tool_authoring.test` result at the draft's content hash and refuses a call with no binding (`binding_required`), so the binding effect ceiling cannot be skipped. Reconciled open items: the OpenAPI 3.1 typed-refusal fixture `crates/actions/tests/openapi31.rs` (T15-R1), the promotion `platform_version` stamp (`TOOL.9`), and the BYO tenant-endpoint probe (`BYOPROBE.1-2`) are bound to existing tests.",
-  "generated_at": "2026-12-26T15:42:44.191914+00:00",
+  "generated_at": "2026-12-28T21:07:51.405188+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T15.toml",
   "name": "Tool authoring and BYO",
   "project": "T15",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-25T18:25:06.822182+00:00",
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

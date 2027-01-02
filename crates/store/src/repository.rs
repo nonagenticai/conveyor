@@ -310,7 +310,8 @@ pub async fn open_repository_credential_tx(
 ///
 /// A raw BYO credential is stored as its token bytes; a licence-minted credential is the JSON
 /// envelope `{"token": "...", ...}`. Both shapes are accepted; a JSON envelope without a usable
-/// `token` member is refused rather than sent as a raw bearer.
+/// `token` member, a PEM key and a document behind a byte-order mark are refused rather than sent as
+/// a raw bearer.
 pub fn credential_token(bytes: &[u8]) -> Option<String> {
     let text = std::str::from_utf8(bytes).ok()?;
     let trimmed = text.trim();
@@ -323,10 +324,10 @@ pub fn credential_token(bytes: &[u8]) -> Option<String> {
             .get("token")
             .and_then(serde_json::Value::as_str)
             .map(str::trim)
-            .filter(|token| !token.is_empty())?;
+            .filter(|token| crate::secret::is_raw_bearer(token))?;
         return Some(token.to_owned());
     }
-    Some(trimmed.to_owned())
+    crate::secret::is_raw_bearer(trimmed).then(|| trimmed.to_owned())
 }
 
 const REPOSITORY_COLUMNS: &str = "id, provider, url, default_branch, installation_ref, \
@@ -618,4 +619,26 @@ async fn lock_repository_tx(
         .fetch_optional(&mut *conn)
         .await?;
     row.map(Into::into).ok_or(RepositoryStoreError::NotFound)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::credential_token;
+
+    #[test]
+    fn only_a_raw_token_or_an_envelope_token_is_a_bearer() {
+        assert_eq!(credential_token(b" ghp_raw\n").as_deref(), Some("ghp_raw"));
+        assert_eq!(
+            credential_token(br#"{"token":"minted","source":"licences"}"#).as_deref(),
+            Some("minted")
+        );
+        for value in [
+            r#"{"app_id":1,"private_key_pem":"KEY_MARKER"}"#,
+            "\u{feff}{\"app_id\":1,\"private_key_pem\":\"KEY_MARKER\"}",
+            "-----BEGIN KEY_MARKER",
+            r#"{"token":"-----BEGIN KEY_MARKER"}"#,
+        ] {
+            assert_eq!(credential_token(value.as_bytes()), None, "{value:?}");
+        }
+    }
 }

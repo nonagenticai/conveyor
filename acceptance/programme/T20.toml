@@ -1,8 +1,9 @@
 [project]
 key = "T20"
 name = "Org charts, the chain of command and RACI"
+evidence_class = "behavioural"
 gate = "a programme and a project each render their chart from the one position graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is `409 accountable_exists`; one seat as both `R` and `A` is `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card"
-gate_checks = ["T20-project", "T20-script-delivery", "T20-script-model-source", "T20-script-artefact-pack", "T20-script-design-doc", "T20-chart-projections", "T20-escalation", "T20-one-accountable", "T20-sole-holder", "T20-benefit-accountable-seat", "T20-chain-gate"]
+gate_checks = ["T20-project", "T20-baseline", "T20-script-delivery", "T20-script-model-source", "T20-script-artefact-pack", "T20-script-design-doc", "T20-chart-projections", "T20-escalation", "T20-one-accountable", "T20-sole-holder", "T20-benefit-accountable-seat", "T20-chain-gate", "T20-scope-coverage"]
 
 # T20 is `active`: its closure is the tranche rollup's decision (#1256), so this manifest
 # declares no closure check and the project row is read from the design-pack snapshot.
@@ -12,6 +13,18 @@ check = "project"
 status = "active"
 severity = "P0"
 description = "T20 is active; the live project row is 01a249bc-6380-7de8-bf09-8367397aa880"
+
+# The approved, frozen scope baseline the scope-coverage check reads: a live project_baselines
+# row with kind = scope, approved_by distinct from its taker, and snapshot.frozen true. Taken
+# and approved on 2026-12-27 under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b
+# (baseline 01a2b657-7b9b-70ec-aae9-a7d105933e53; act pack
+# docs/evidence/rework/T20/2026-12-27-scope-baseline/).
+[[check]]
+id = "T20-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved and frozen; the close gate reads the approved row"
 
 # The four tree checks T20's record already measured green (#2229). They stay executable
 # rows so the manifest, not a prose claim, carries them.
@@ -101,3 +114,82 @@ kind = "command"
 severity = "P0"
 description = "the declared gate is bound clause by clause to named executable tests: the charts are one position graph, accept escalates to the lowest holder and refuses no_authority_in_chain, a second A is accountable_exists, one seat as both R and A is dual_control_same_holder while a one-human tenant may use two seats, a benefit resolves through RACI A or the approve chain, the implementer cannot be the accountable, a lapsed delegation stops resolving, and a note to a vacant seat is position_vacant and moves no card."
 command = '''python3 -I scripts/check-t20-chain-gate.py --self-test'''
+
+# T20's behavioural scenarios (2026-12-27 scope-baseline unit). Each is keyed by its
+# @verify id in docs/evidence/rework/T20/scenario-runs.json and executed by
+# scripts/ci/tests/t20_scope_baseline.sh.
+[[scenario]]
+id = "T20BASE.1"
+surface = "code"
+description = "the snapshot carries an approved frozen scope baseline for T20: kind scope, approved_by distinct from taken_by, snapshot.frozen true and the 10 frozen WBS nodes"
+command = "bash scripts/ci/tests/t20_scope_baseline.sh T20BASE.1"
+
+[[scenario]]
+id = "T20BASE.2"
+surface = "code"
+description = "acceptance/programme/T20.toml declares the T20-baseline project_baseline check, the T20-scope-coverage check in gate_checks, its @verify scenarios and a [[scope]] row for every baseline deliverable"
+command = "bash scripts/ci/tests/t20_scope_baseline.sh T20BASE.2"
+
+[[scenario]]
+id = "T20BASE.3"
+surface = "code"
+description = "every baseline deliverable maps to a declared @verify scenario and every mapped scenario binds an executable repository command for the scenario runner"
+command = "bash scripts/ci/tests/t20_scope_baseline.sh T20BASE.3"
+
+# Every deliverable the approved frozen scope baseline declares (the 10 WBS nodes of the
+# baseline snapshot) maps to the scenarios that prove the baseline and its coverage.
+[[scope]]
+kind = "output"
+id = "01a2b639-a6b9-7f82-b965-95fae729d759"
+scenarios = ["T20BASE.1", "T20BASE.2", "T20BASE.3"]
+
+[[scope]]
+kind = "output"
+id = "01a26f28-ed8e-7c0e-a1d3-5f958eeecd58"
+scenarios = ["T20BASE.1", "T20BASE.2", "T20BASE.3"]
+
+[[scope]]
+kind = "output"
+id = "01a2b639-a6d2-7fc2-8a90-6e7c1718e16f"
+scenarios = ["T20BASE.1", "T20BASE.2", "T20BASE.3"]
+
+[[scope]]
+kind = "output"
+id = "01a2b639-a6ec-7078-a87f-b31a3669f72e"
+scenarios = ["T20BASE.1", "T20BASE.2", "T20BASE.3"]
+
+[[scope]]
+kind = "output"
+id = "01a2b639-a705-7377-ac37-ef94aab73e17"
+scenarios = ["T20BASE.1", "T20BASE.2", "T20BASE.3"]
+
+[[scope]]
+kind = "output"
+id = "01a2b639-a71e-700d-9ed4-5dde835500ce"
+scenarios = ["T20BASE.1", "T20BASE.2", "T20BASE.3"]
+
+[[scope]]
+kind = "output"
+id = "01a2b639-a737-72e8-a42e-b9bf552d0186"
+scenarios = ["T20BASE.1", "T20BASE.2", "T20BASE.3"]
+
+[[scope]]
+kind = "output"
+id = "01a2b639-a750-769f-b19a-d4fae0ab543d"
+scenarios = ["T20BASE.1", "T20BASE.2", "T20BASE.3"]
+
+[[scope]]
+kind = "output"
+id = "01a2b639-a769-7b49-a6fe-e58316e12601"
+scenarios = ["T20BASE.1", "T20BASE.2", "T20BASE.3"]
+
+[[scope]]
+kind = "output"
+id = "01a2b639-a782-7ef4-8f8d-97daacbbc2f7"
+scenarios = ["T20BASE.1", "T20BASE.2", "T20BASE.3"]
+
+[[check]]
+id = "T20-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline deliverable maps to a declared @verify scenario and every scenario has a passing keyed run at the snapshot SHA"

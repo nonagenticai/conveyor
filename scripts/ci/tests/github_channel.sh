@@ -260,10 +260,25 @@ elif sid == "GHCHP2.2":
         ):
             need(verify, needle, "verify_step_against_github_facts")
     handler = fn_body(dev, "development_projects_record_step")
-    if "&input.evidence,\n        Some(ctx.actor_id)" in handler:
-        errors.append("record_step still writes the unverified input evidence")
-    need(handler, "&evidence,\n        Some(ctx.actor_id)", "record_step handler")
-    need(handler, "synced_head != Some(ci_head)", "record_step merge head check")
+    if not handler:
+        errors.append("development_projects_record_step handler is missing")
+    else:
+        if "&input.evidence,\n        Some(ctx.actor_id)" in handler:
+            errors.append("record_step still writes the unverified input evidence")
+        if "store::development::record_step_tx" in handler:
+            errors.append("record_step writes the step row directly instead of record_step_row")
+        need(handler, "&evidence,\n        \"development_projects.record_step\",",
+             "record_step handler")
+        need(handler, "synced_head != Some(ci_head)", "record_step merge head check")
+    # The row write lives in the shared `record_step_row`; it must persist the verified
+    # `evidence` (not `input.evidence`) with the caller's actor id.
+    writer = fn_body(dev, "record_step_row")
+    if not writer:
+        errors.append("record_step_row is missing")
+    else:
+        need(writer, "store::development::record_step_tx(", "record_step_row")
+        need(writer, "evidence,\n        Some(ctx.actor_id)",
+             "record_step_row verified evidence write")
     need(store_mod, "pub async fn merge_by_sha_tx(", "crates/store/src/github_channel.rs")
     need(migration, "CONSTRAINT github_merge_fact_merge_sha_key UNIQUE (tenant_id, repository_id, merge_sha)",
          "migrations/0236_github_channel.sql")

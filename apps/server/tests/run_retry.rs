@@ -166,7 +166,8 @@ struct WorkerChild {
 }
 
 impl WorkerChild {
-    fn spawn(db: &common::TestDb) -> Self {
+    async fn spawn(db: &common::TestDb) -> Self {
+        let mark = common::worker_heartbeat_mark(&db.super_pool).await;
         let child = Command::new(env!("CARGO_BIN_EXE_conveyor"))
             .arg("worker")
             .env("APP_ENV", "test")
@@ -181,6 +182,7 @@ impl WorkerChild {
             .spawn()
             .expect("spawn the conveyor worker binary");
         println!("spawned worker pid={}", child.id());
+        common::wait_worker_ready(&db.super_pool, mark).await;
         Self { child }
     }
 }
@@ -363,7 +365,7 @@ async fn the_worker_starts_a_queued_run_exactly_once() {
     assert_eq!(status, 201, "{body}");
     let run_id = id_of(&body["output"]["id"]);
 
-    let _worker = WorkerChild::spawn(&fixture.db);
+    let _worker = WorkerChild::spawn(&fixture.db).await;
     wait_for(
         "the worker to start the run",
         Duration::from_secs(30),
@@ -411,7 +413,7 @@ async fn a_dead_driving_job_is_reaped_as_crashed_and_the_next_attempt_is_two() {
     .rows_affected();
     assert_eq!(parked, 1, "the run.reap schedule row is seeded");
 
-    let worker = WorkerChild::spawn(&fixture.db);
+    let worker = WorkerChild::spawn(&fixture.db).await;
     wait_for(
         "the worker to start the run",
         Duration::from_secs(30),
@@ -540,7 +542,7 @@ async fn the_andon_cord_refuses_creates_and_holds_a_queued_run_execute() {
     assert_eq!(status, 409, "{refused}");
     assert_eq!(refused["type"], "andon-engaged");
 
-    let _worker = WorkerChild::spawn(&fixture.db);
+    let _worker = WorkerChild::spawn(&fixture.db).await;
     wait_for(
         "the engaged worker's tick to materialise the sweep job",
         Duration::from_secs(30),

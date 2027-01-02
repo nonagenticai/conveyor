@@ -31,6 +31,8 @@ pub struct Anchor {
     pub run_b: Uuid,
     /// The capability whose knowledge pin must not move.
     pub capability_id: Uuid,
+    /// A T7 incident card: a card of the catalogue type `incident` (§9.2).
+    pub incident_a: Uuid,
 }
 
 /// One evidence ref object in the action's wire shape.
@@ -137,6 +139,28 @@ pub async fn anchor(pg: &Pg) -> Anchor {
     .await
     .expect("card b");
 
+    let incident_type_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'incident', 'Incident')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("incident card type");
+    let incident_a: Uuid = sqlx::query_scalar(
+        "INSERT INTO card
+             (tenant_id, board_id, list_id, card_type_id, name, position, created_by)
+         VALUES ($1, $2, $3, $4, 'An incident card', 2048, $5) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board_id)
+    .bind(list_id)
+    .bind(incident_type_id)
+    .bind(seeded.user_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("incident card");
+
     let run_a: Uuid = sqlx::query_scalar(
         "INSERT INTO run (tenant_id, card_id, project_id, status, error_class)
          VALUES ($1, $2, $3, 'failed', 'tool_error') RETURNING id",
@@ -159,7 +183,7 @@ pub async fn anchor(pg: &Pg) -> Anchor {
     .expect("run b");
 
     let capability_id: Uuid = sqlx::query_scalar(
-        "INSERT INTO capability (tenant_id, code, label) VALUES ($1, 'lesson', 'Lesson')
+        "INSERT INTO capability (tenant_id, code, label, status) VALUES ($1, 'lesson', 'Lesson', 'active')
          RETURNING id",
     )
     .bind(seeded.tenant_id)
@@ -187,7 +211,68 @@ pub async fn anchor(pg: &Pg) -> Anchor {
         run_a,
         run_b,
         capability_id,
+        incident_a,
     }
+}
+
+/// Insert one incident card (a card whose `card_type.code` is `incident`) in `seeded`'s tenant
+/// on a fresh project/board/list, returning its id. Used to prove a cross-tenant incident
+/// reference cannot resolve.
+pub async fn incident_card(pg: &Pg, seeded: &Seeded, name: &str) -> Uuid {
+    let tenant: TenantId = seeded.tenant;
+    let mut tx = begin_scoped(&pg.owner, tenant).await.expect("scope");
+    let project_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, project_type_code)
+         VALUES ($1, $2, $3, 'delivery') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("INC-{}", Uuid::now_v7().simple()))
+    .bind(name)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("project");
+    let board_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO board (tenant_id, project_id, name, position)
+         VALUES ($1, $2, 'Incident board', 0) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("board");
+    let list_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO list (tenant_id, board_id, name, position, kind)
+         VALUES ($1, $2, 'Active', 1024, 'active') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("list");
+    let incident_type_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'incident', 'Incident')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("incident card type");
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO card
+             (tenant_id, board_id, list_id, card_type_id, name, position, created_by)
+         VALUES ($1, $2, $3, $4, $5, 1024, $6) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board_id)
+    .bind(list_id)
+    .bind(incident_type_id)
+    .bind(name)
+    .bind(seeded.user_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("incident card");
+    tx.commit().await.expect("commit the incident card fixture");
+    id
 }
 
 /// Insert a machine principal holding `role`, and return its user id.

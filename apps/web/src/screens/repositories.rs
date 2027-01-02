@@ -96,13 +96,11 @@ pub fn RepositoriesScreen() -> impl IntoView {
             } else {
                 Vec::new()
             };
-            let projects = client
-                .get("/api/projects?limit=200")
-                .await
-                .ok()
-                .and_then(|value| serde_json::from_value::<Page<ProjectOut>>(value).ok())
-                .map(|page| page.items)
-                .unwrap_or_default();
+            let projects: Vec<ProjectOut> = serde_json::from_value::<Page<ProjectOut>>(
+                client.get("/api/projects?limit=200").await?,
+            )
+            .map_err(|error| ApiError::schema("projects", error.to_string()))?
+            .items;
             Ok::<(Vec<Value>, Vec<ProjectOut>), ApiError>((repositories, projects))
         }
     });
@@ -117,12 +115,7 @@ pub fn RepositoriesScreen() -> impl IntoView {
             if project.is_empty() {
                 return Ok::<Vec<Value>, ApiError>(Vec::new());
             }
-            let value = client
-                .get(&format!("/api/projects/{project}"))
-                .await
-                .map_err(|error| {
-                    ApiError::Network(format!("the project's repositories: {error}"))
-                })?;
+            let value = client.get(&format!("/api/projects/{project}")).await?;
             Ok(value
                 .get("repositories")
                 .and_then(Value::as_array)

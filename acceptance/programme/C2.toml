@@ -30,8 +30,8 @@ print("C2-plan: the C2 plan carries its five deliverables and acceptance section
 id = "C2-governance"
 kind = "command"
 severity = "P0"
-description = "every catalogued table resolves to an owner, a classification and a retention class in the data governance gate"
-command = '''python3 scripts/check-data-governance.py --check'''
+description = "the data-architecture catalogue gate verifies the catalogued table, column, lifecycle and tenancy records against the migrations"
+command = '''python3 scripts/check-data-architecture.py --check'''
 
 [[check]]
 id = "C2-architecture"

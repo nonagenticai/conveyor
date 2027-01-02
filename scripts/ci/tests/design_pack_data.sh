@@ -6,15 +6,16 @@
 # live database, no real ref push. Every scenario the issue's contract names:
 #
 # @verify=SNAPDATA.1 — a valid bundle installs exactly its files (hash-checked); the ref commit a
-#                      tree build produces carries the installed bytes; actions.json/issues.json
-#                      stay the branch's own.
+#                      tree build produces carries the installed bytes; actions.json
+#                      stays the branch's own.
 # @verify=SNAPDATA.2 — a mismatched hash, an unlisted file and a listed-but-missing file are each
 #                      refused by name, and a refused install changes nothing.
 # @verify=SNAPDATA.3 — with no PACK_DATA_REF the materialisation is one build-design-pack.sh call
 #                      (the previous half carried unchanged); the workflow's dispatch input is
 #                      gated on workflow_dispatch, and the lease/push site is the baseline's.
 # @verify=SNAPDATA.4 — publish-data.sh --data-only runs with no homepage, verifies the bundle
-#                      manifest, writes the bundle, and prints the staging-ref push and dispatch.
+#                      manifest, writes the bundle, and prints the push step; that step pushes the
+#                      staging ref and prints the dispatch (#4737).
 # @verify=SNAPDATA.5 — the no-input case controls PACK_DATA_REF itself: the suite passes with the
 #                      publisher's ambient PACK_DATA_REF set (the dispatch step's environment).
 # @verify=SNAPDATA.6 — a push or schedule publish installs refs/heads/design-pack-data by
@@ -40,7 +41,7 @@ root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
 # Hermetic against a caller's pin environment (gate-affected check 1b exports
-# PACK_DATA_PIN=1 for design-pack.sh --data): each scenario sets what it tests.
+# PACK_DATA_PIN=1 for design-pack.sh --build): each scenario sets what it tests.
 unset PACK_DATA_PIN PACK_DATA_REF PACK_BASE_SHA
 
 export GIT_AUTHOR_NAME="design-pack-data test"
@@ -107,7 +108,6 @@ carried_sandbox() {
   git -C "$1" remote add origin "$2"
   mkdir -p "$1/docs/design/data" "$1/docs/design/docs"
   printf 'branch actions\n' >"$1/docs/design/data/actions.json"
-  printf 'branch issues\n' >"$1/docs/design/data/issues.json"
   printf 'older half\n' >"$1/docs/design/data/old.json"
   printf 'older page\n' >"$1/docs/design/docs/output-old.html"
   python3 -I "$tmp/manifest.py" "$1/docs/design/data"
@@ -142,7 +142,6 @@ bundle_dir() {
   printf 'fresh snapshot\n' >"$1/docs/design/data/snapshot.json"
   printf 'fresh msp\n' >"$1/docs/design/data/msp.json"
   printf 'bundle actions\n' >"$1/docs/design/data/actions.json"
-  printf 'bundle issues\n' >"$1/docs/design/data/issues.json"
   printf '<html>fresh page</html>\n' >"$1/docs/design/docs/output-fresh.html"
   python3 -I "$tmp/manifest.py" "$1/docs/design/data" \
     '{"tenant": "nonagentic", "generated_at": "2026-12-11T00:00:00Z"}'
@@ -184,6 +183,31 @@ git init -q --bare "$origin"
 work="$tmp/bundle-work"
 make_repo "$work"
 bundle_dir "$work"
+# An older bundle still carries the retired standalone issue registry and names it in its
+# manifest: the installer ignores it and drops its manifest entry.
+data_dir="$work/docs/design/data"
+printf 'retired registry\n' >"$data_dir/issues.json"
+python3 -I - "$data_dir" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+data = Path(sys.argv[1])
+raw = (data / "issues.json").read_bytes()
+manifest = json.loads((data / "manifest.json").read_text(encoding="utf-8"))
+manifest["files"].append(
+    {
+        "path": "issues.json",
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "bytes": len(raw),
+        "records": 0,
+    }
+)
+(data / "manifest.json").write_text(
+    json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+)
+PY
 # A published live-pack bundle also carries source-rendered docs pages (not in the output-page
 # manifest): the installer accepts them and does not install them.
 printf '<html>rendered source doc</html>\n' >"$work/docs/design/docs/KNOWLEDGE-MEMORY.html"
@@ -205,8 +229,9 @@ cmp -s "$work/docs/design/data/msp.json" "$sandbox/docs/design/data/msp.json" ||
   fail "SNAPDATA.1: msp.json was not installed from the bundle"
 [ "$(cat "$sandbox/docs/design/data/actions.json")" = "branch actions" ] ||
   fail "SNAPDATA.1: actions.json was replaced instead of kept"
-[ "$(cat "$sandbox/docs/design/data/issues.json")" = "branch issues" ] ||
-  fail "SNAPDATA.1: issues.json was replaced instead of kept"
+sandbox_data="$sandbox/docs/design/data"
+[ ! -e "$sandbox_data/issues.json" ] ||
+  fail "SNAPDATA.1: a retired registry from an older bundle was installed"
 [ "$(cat "$sandbox/docs/design/data/old.json")" = "older half" ] ||
   fail "SNAPDATA.1: a carried file was touched"
 cmp -s "$work/docs/design/docs/output-fresh.html" "$sandbox/docs/design/docs/output-fresh.html" ||
@@ -229,12 +254,12 @@ for path in (
     "snapshot.json",
     "msp.json",
     "actions.json",
-    "issues.json",
     "old.json",
     "../docs/output-fresh.html",
 ):
     assert path in paths, f"the installed manifest lost {path}"
 assert "../docs/output-old.html" not in paths, "the stale page kept its manifest entry"
+assert "issues.json" not in paths, "the retired registry kept its manifest entry"
 PY
 # The ref commit the publisher builds is made from this tree: it must carry the installed bytes.
 git -C "$sandbox" add -f -A docs/design/data docs/design/docs
@@ -388,7 +413,7 @@ cmp -s "$tmp/wire.expected" "$wire_log" ||
 
 # The workflow side: the input is a dispatch's, the push/schedule default names the current
 # bundle (#2964), and the lease/push site is the baseline's.
-wf=.github/workflows/design-pack-publish.yml
+wf=.github/workflows/publish-pack.yml
 grep -qF 'data_ref:' "$wf" || fail "SNAPDATA.3: the workflow carries no data_ref input"
 grep -qF -- '--force-with-lease="refs/heads/design-pack-live:${current}"' "$wf" ||
   fail "SNAPDATA.3: the lease push site changed"
@@ -499,10 +524,12 @@ echo "design_pack_data: no input carries the previous half; the lease and push s
 # ── SNAPDATA.4 — the producer runs without a homepage and names the operator commands ──────────
 pub="$tmp/pub"
 make_repo "$pub"
-mkdir -p "$pub/docs/design/scripts" "$pub/docs/design/data"
-cp "$root/docs/design/scripts/publish-data.sh" "$pub/docs/design/scripts/publish-data.sh"
+mkdir -p "$pub/docs/design/scripts" "$pub/docs/design/data" "$pub/scripts/ci" "$pub/docs/evidence"
+cp "$root/docs/design/scripts/publish-data.sh" "$root/docs/design/scripts/push-pack-data.sh" \
+  "$pub/docs/design/scripts/"
+cp "$root/scripts/ci/check-pack-publication.py" "$root/scripts/ci/public_text.py" \
+  "$root/scripts/ci/public-text-patterns.json" "$pub/scripts/ci/"
 printf 'tracked actions\n' >"$pub/docs/design/data/actions.json"
-printf 'tracked issues\n' >"$pub/docs/design/data/issues.json"
 commit_all "$pub" "publish fixture"
 git init -q --bare "$tmp/pub-origin.git"
 git -C "$pub" remote add origin "$tmp/pub-origin.git"
@@ -584,6 +611,7 @@ manifest = {
     "schema": "design-snapshot/v1",
     "tenant": "nonagentic",
     "generated_at": "2026-12-11T00:00:00Z",
+    "publication_rule": {"id": "card-origin", "version": 1},
     "files": files,
 }
 (data / "manifest.json").write_text(
@@ -593,18 +621,44 @@ PY
 SH
 chmod +x "$tmp/conveyor-stub"
 
+# The published pack and the accepted reference that the new bundle is compared with (#4737).
+live="$tmp/pub-live"
+mkdir -p "$live/docs/design/data" "$live/docs/design/docs"
+"$tmp/conveyor-stub" snapshot --out "$live/docs/design/data" --outputs-dir "$live/docs/design/docs"
+git -C "$live" init -q
+commit_all "$live" "live"
+live_commit="$(git -C "$live" rev-parse HEAD)"
+live_tag="refs/tags/design-pack-data-at/$live_commit"
+git -C "$live" -c core.hooksPath="$tmp/no-hooks" push -q "$tmp/pub-origin.git" \
+  "HEAD:refs/heads/design-pack-live" "HEAD:$live_tag"
+printf '{"commit":"%s","manifest_sha256":"%s","ref":"%s"}\n' "$live_commit" \
+  "$(python3 -I -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' \
+    "$live/docs/design/data/manifest.json")" "$live_tag" \
+  >"$pub/docs/evidence/pack-publication-reference.json"
+commit_all "$pub" "the accepted reference"
+git -C "$pub" -c core.hooksPath="$tmp/no-hooks" push -q origin "HEAD:refs/heads/main"
+git -C "$pub" update-ref refs/remotes/origin/main HEAD
+printf '# salt: %s\nQuillon Verbeke\n' "$(printf '5a%.0s' $(seq 32))" >"$tmp/pub-names"
+export PUBLIC_PACK_NAMES_FILE="$tmp/pub-names"
+
 rc=0
 pub_out="$(cd "$pub" && CONVEYOR_BIN="$tmp/conveyor-stub" HOMEPAGE="$tmp/no-homepage" \
   BUNDLE_DIR="$tmp/pub-bundle" bash "$pub/docs/design/scripts/publish-data.sh" --data-only 2>&1)" || rc=$?
 [ "$rc" -eq 0 ] || { printf '%s\n' "$pub_out" >&2; fail "SNAPDATA.4: --data-only exited $rc"; }
 printf '%s\n' "$pub_out" | grep -qi 'no homepage' &&
   fail "SNAPDATA.4: --data-only asked for a homepage"
-printf '%s\n' "$pub_out" |
-  grep -qF 'gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data' ||
+built_commit="$(printf '%s\n' "$pub_out" |
+  sed -nE 's#^.*/docs/design/scripts/push-pack-data\.sh ([0-9a-f]{40})$#\1#p')"
+[ -n "$built_commit" ] || fail "SNAPDATA.4: the push step was not printed"
+push_out="$(cd "$pub" && bash docs/design/scripts/push-pack-data.sh "$built_commit" 2>&1)" ||
+  { printf '%s\n' "$push_out" >&2; fail "SNAPDATA.4: the push step refused the bundle"; }
+printf '%s\n' "$push_out" |
+  grep -qF 'gh workflow run publish-pack.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data' ||
   fail "SNAPDATA.4: the dispatch command carrying the bundle ref was not printed"
-bundle_commit="$(printf '%s\n' "$pub_out" | grep -oE '[0-9a-f]{40}:refs/heads/design-pack-data' |
-  head -1 | cut -d: -f1)"
-[ -n "$bundle_commit" ] || fail "SNAPDATA.4: the staging-ref push command was not printed"
+bundle_commit="$(git -C "$tmp/pub-origin.git" rev-parse --verify --quiet refs/heads/design-pack-data)" ||
+  fail "SNAPDATA.4: the staging ref was not pushed"
+printf '%s\n' "$push_out" | grep -qF "\"bundle_commit\": \"$bundle_commit\"" ||
+  fail "SNAPDATA.4: the pin does not name the pushed commit"
 git -C "$pub" cat-file -e "$bundle_commit:docs/design/data/snapshot.json" ||
   fail "SNAPDATA.4: the pushed bundle commit does not carry snapshot.json"
 git -C "$pub" cat-file -p "$bundle_commit:docs/design/data/snapshot.json" |
@@ -629,7 +683,6 @@ for path in (
     "snapshot.json",
     "msp.json",
     "actions.json",
-    "issues.json",
     "../docs/output-fixture.html",
 ):
     assert path in paths, f"the bundle manifest does not name {path}"
@@ -638,7 +691,7 @@ for entry in manifest["files"]:
     raw = (data / entry["path"]).read_bytes()
     assert hashlib.sha256(raw).hexdigest() == entry["sha256"], entry["path"]
 PY
-echo "design_pack_data: --data-only runs without a homepage and prints the push and dispatch (SNAPDATA.4)"
+echo "design_pack_data: --data-only runs without a homepage; the push step pushes the bundle and prints the dispatch (SNAPDATA.4)"
 echo "design_pack_data: --data-only stages data and docs from one snapshot, homepage-free (DOCS.1)"
 
 echo "design_pack_data: all scenarios passed"

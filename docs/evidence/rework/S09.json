@@ -97,10 +97,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b635-efda-78a9-a951-06ade38e00cc: every value input is zero, 01a2b635-eff4-7453-bfe1-8023919cadbe: every value input is zero, 01a2b635-f00d-79dd-a70a-9399290dc4e4: every value input is zero, 01a2b635-f026-7c00-a11a-109ee76f4c52: every value input is zero, 01a2b635-f03f-79b9-b4f1-2c091ea729a4: every value input is zero, 01a2b635-f058-7d82-8a55-562a4b29837c: every value input is zero, 01a2b635-f071-7c16-8c1b-0eae126edbc4: every value input is zero, 01a2b635-f08a-7c07-af46-27ec5ec91c53: every value input is zero, 01a2b635-f0a3-7e65-9045-585783585e5f: every value input is zero",
       "id": "S09-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,24 +124,78 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S09",
       "id": "S09-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S09 (P1)",
       "id": "S09-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-s09-feature-gate.py --self-test",
+      "content": {
+        "check_id": "S09-feature-gate",
+        "exit": 0,
+        "filters": [
+          "crates/api/tests/documents_roundtrip.rs::a_document_round_trips_through_the_action_and_the_route",
+          "apps/server/tests/documents_purge.rs::the_purge_removes_the_object_and_clears_the_key",
+          "crates/api/tests/documents_limits.rs::the_ten_mebibyte_cap_is_a_refusal_at_the_byte",
+          "crates/api/tests/secrets_never_revealed.rs::a_secret_is_written_read_rotated_and_never_returned",
+          "crates/actions/tests/tool_destinations.rs::workers_list_is_the_queue_and_the_host_registry",
+          "apps/web/e2e/admin.spec.ts::the Workers tab lists a live lease and the answering build",
+          "apps/web/e2e/admin.spec.ts::the registry, its schema, the audit trail, the licence and the honest externals",
+          "crates/api/tests/reports_match_sql.rs::every_number_equals_its_sql_count",
+          "crates/api/tests/externals_declared.rs::the_displays_are_read_only_and_carry_a_timeout",
+          "crates/api/tests/externals_declared.rs::no_handler_calls_a_service_directly",
+          "crates/actions/tests/external_actions.rs::the_external_fixtures_behave_exactly_as_the_plan_states",
+          "crates/actions/tests/registry.rs::the_registry_is_exactly_the_declared_set",
+          "crates/actions/tests/tool_destinations.rs::billing_summary_is_the_ledger_figure"
+        ],
+        "output_digest": "sha256:8728b5d74cfc1b3324fb098d751c4f6c525e81941581fa5d7aef1cfe005287df",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-s09-feature-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "apps/server/tests/documents_purge.rs": "sha256:1afc69ef919a025c75062455c2dadf0227bd2ba2e5fed459ed12a459e7ac44fa",
+          "apps/web/e2e/admin.spec.ts": "sha256:13f800f1ff1972994d94b8054d386f83bebc734e67fa57c3939da101486326b9",
+          "crates/actions/tests/external_actions.rs": "sha256:7307bc92600c49e02f5535711fdb682d5bf59eb271b892c7fc0da70d800cf040",
+          "crates/actions/tests/registry.rs": "sha256:39e297cfccccb2af5c1bc2a1c23fedceed0642e7b51117b743871a44aab22326",
+          "crates/actions/tests/tool_destinations.rs": "sha256:bc812438644a8e43016b92b4e2c07f24cecddf488ed4eb7fb327edd1eef917d6",
+          "crates/api/tests/documents_limits.rs": "sha256:555af3c4f57ae6bc3a127fec4957567e80d692d0a915d48529a64a95d224ad61",
+          "crates/api/tests/documents_roundtrip.rs": "sha256:8c8410c30ac13366dd806d3892fcacc4672bb563f0b8b2ec2824c5ee9be0022b",
+          "crates/api/tests/externals_declared.rs": "sha256:d1f85c2d1db3663b11e1200cec1b6ea264177e85b463df98d58a313222017306",
+          "crates/api/tests/reports_match_sql.rs": "sha256:732fea407d68a449c9e32c1fcdc0ff95f73ea8b2037fa75aa4fd956f08cfbe48",
+          "crates/api/tests/secrets_never_revealed.rs": "sha256:92baf844731d12a172afdabc789866d374fed0907b9fb74572238591e41cb7e1"
+        },
+        "tests_passed": [
+          "crates/api/tests/documents_roundtrip.rs::a_document_round_trips_through_the_action_and_the_route",
+          "apps/server/tests/documents_purge.rs::the_purge_removes_the_object_and_clears_the_key",
+          "crates/api/tests/documents_limits.rs::the_ten_mebibyte_cap_is_a_refusal_at_the_byte",
+          "crates/api/tests/secrets_never_revealed.rs::a_secret_is_written_read_rotated_and_never_returned",
+          "crates/actions/tests/tool_destinations.rs::workers_list_is_the_queue_and_the_host_registry",
+          "apps/web/e2e/admin.spec.ts::the Workers tab lists a live lease and the answering build",
+          "apps/web/e2e/admin.spec.ts::the registry, its schema, the audit trail, the licence and the honest externals",
+          "crates/api/tests/reports_match_sql.rs::every_number_equals_its_sql_count",
+          "crates/api/tests/externals_declared.rs::the_displays_are_read_only_and_carry_a_timeout",
+          "crates/api/tests/externals_declared.rs::no_handler_calls_a_service_directly",
+          "crates/actions/tests/external_actions.rs::the_external_fixtures_behave_exactly_as_the_plan_states",
+          "crates/actions/tests/registry.rs::the_registry_is_exactly_the_declared_set",
+          "crates/actions/tests/tool_destinations.rs::billing_summary_is_the_ledger_figure"
+        ]
+      },
       "description": "the feature-list items are green \u2014 a 1 MiB round-trip whose sha256 equals `content_hash` with the object key gone after delete, a 10 MiB upload refused `413`, secrets never returning plaintext, the workers page rendering live rows, every report number equal to its SQL count, `timeout_ms` on every external, and billing with no write action and no metering event",
       "detail": "exit 0",
       "exit": 0,
@@ -153,28 +207,94 @@
       "stdout": "s09-feature-gate: 7 clauses and 13 tests are mapped and bound\n"
     },
     {
+      "check": "scope_coverage",
+      "description": "every S09 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "4 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-36.1, svc-36.2, svc-36.3, svc-36.4",
+      "id": "S09-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/s09_svc_proof.sh svc-36.1",
+      "description": "the svc-36.1 scenario harness passes: a publish records the approval that decided it (crates/actions/tests/document_gate.rs)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S09-scenario-svc-36.1",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-36.1 a publish records the approval that decided it \u2014 crates/actions/tests/document_gate.rs defines un-ignored tests\nok: svc-36.1\ns09_svc_proof: svc-36.1 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/s09_svc_proof.sh svc-36.2",
+      "description": "the svc-36.2 scenario harness passes: a document with no content cannot publish (crates/actions/tests/documents_bodyless_publish.rs::a_document_with_no_content_is_refused)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S09-scenario-svc-36.2",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-36.2 a document with no content cannot publish \u2014 crates/actions/tests/documents_bodyless_publish.rs::a_document_with_no_content_is_refused is defined and un-ignored\nok: svc-36.2\ns09_svc_proof: svc-36.2 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/s09_svc_proof.sh svc-36.3",
+      "description": "the svc-36.3 scenario harness passes: a generated draft cannot attach to a card through compose (crates/actions/tests/documents_compose_gate.rs)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S09-scenario-svc-36.3",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-36.3 a generated draft cannot attach to a card through compose \u2014 crates/actions/tests/documents_compose_gate.rs defines un-ignored tests\nok: svc-36.3\ns09_svc_proof: svc-36.3 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/s09_svc_proof.sh svc-36.4",
+      "description": "the svc-36.4 scenario harness passes: an HTML document round-trips and a binary body is refused (crates/actions/tests/documents_html.rs::text_html_round_trips_and_a_binary_body_is_refused)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S09-scenario-svc-36.4",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-36.4 an HTML document round-trips and a binary body is refused \u2014 crates/actions/tests/documents_html.rs::text_html_round_trips_and_a_binary_body_is_refused is defined and un-ignored\nok: svc-36.4\ns09_svc_proof: svc-36.4 ok\n"
+    },
+    {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S09-project, S09-baseline, S09-charter, S09-contract, S09-review, S09-waivers, S09-pi-cadence, S09-pi-plan, S09-pi-objectives, S09-lessons, S09-wsjf, S09-demo-credits, S09-product, S09-artefact-standard, S09-rework, S09-feature-gate",
+      "detail": "the gate check 'S09-wsjf' did not pass; the gate check 'S09-artefact-standard' did not pass; the gate check 'S09-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S09-wsjf (P0): WBS nodes without WSJF inputs: 01a2b635-efda-78a9-a951-06ade38e00cc: every value input is zero, 01a2b635-eff4-7453-bfe1-8023919cadbe: every value input is zero, 01a2b635-f00d-79dd-a70a-9399290dc4e4: every value input is zero, 01a2b635-f026-7c00-a11a-109ee76f4c52: every value input is zero, 01a2b635-f03f-79b9-b4f1-2c091ea729a4: every value input is zero, 01a2b635-f058-7d82-8a55-562a4b29837c: every value input is zero, 01a2b635-f071-7c16-8c1b-0eae126edbc4: every value input is zero, 01a2b635-f08a-7c07-af46-27ec5ec91c53: every value input is zero, 01a2b635-f0a3-7e65-9045-585783585e5f: every value input is zero",
+    "S09-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S09",
+    "S09-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S09 (P1)",
+    "gate (P0): the gate check 'S09-wsjf' did not pass; the gate check 'S09-artefact-standard' did not pass; the gate check 'S09-rework' did not pass"
+  ],
   "gate": "the feature-list items are green \u2014 a 1 MiB round-trip whose sha256 equals `content_hash` with the object key gone after delete, a 10 MiB upload refused `413`, secrets never returning plaintext, the workers page rendering live rows, every report number equal to its SQL count, `timeout_ms` on every external, and billing with no write action and no metering event",
-  "generated_at": "2026-12-16T22:31:47.094766+00:00",
+  "generated_at": "2026-12-28T18:53:14.379349+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S09.toml",
   "name": "Documents, repositories, secrets, workers UI, reports/metrics, billing display",
   "project": "S09",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

@@ -60,11 +60,9 @@ fixture="$(mktemp -d)"
 trap 'rm -rf "$fixture"' EXIT
 mkdir -p "$fixture/repo/docs/design/scripts" "$fixture/repo/scripts" "$fixture/homepage/design"
 cp docs/design/scripts/publish-data.sh "$fixture/repo/docs/design/scripts/publish-data.sh"
-cat > "$fixture/repo/scripts/fetch-issues.sh" <<'SH'
-#!/usr/bin/env bash
-printf '[]\n' > "$1"
-SH
-chmod +x "$fixture/repo/scripts/fetch-issues.sh"
+# The fixture has no published pack to compare with; pack_publication.sh tests that check.
+mkdir -p "$fixture/repo/scripts/ci"
+printf 'raise SystemExit(0)\n' > "$fixture/repo/scripts/ci/check-pack-publication.py"
 cat > "$fixture/conveyor" <<'SH'
 #!/usr/bin/env bash
 out=""

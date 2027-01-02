@@ -8,8 +8,8 @@ use conveyor_blog::evidence::{
     missing_capture_claim_text,
 };
 use conveyor_blog::{
-    ArticleInput, ArticleSections, CheckInput, ClaimMapInput, ClaimState, Severity, check,
-    check_article, claim_map,
+    ArticleInput, ArticleSections, CheckInput, ClaimMapInput, ClaimState, Severity,
+    beat_for_check_finding, check, check_article, claim_map, normalize,
 };
 use std::collections::BTreeMap;
 
@@ -483,5 +483,420 @@ fn thin_dossier_draft_coverage_and_capture_definition() {
         missing_capture_claim_text(&[THIN_CLAIM.to_owned()], LEI_CAPTURE)
             .is_some_and(|text| text.starts_with("The placement in plain view")),
         "the research helper still reports the captured definition missing from the thin dossier"
+    );
+}
+
+fn sections_with_beats(beats: &[(&str, &str)]) -> ArticleSections {
+    ArticleSections {
+        order: beats.iter().map(|(beat, _)| (*beat).to_owned()).collect(),
+        beats: beats
+            .iter()
+            .map(|(beat, text)| ((*beat).to_owned(), (*text).to_owned()))
+            .collect(),
+    }
+}
+
+fn replace_article_section(article: &mut String, id: &str, body_html: &str) {
+    let marker = format!("<section class=\"block\" id=\"{id}\">");
+    let start = article
+        .find(&marker)
+        .unwrap_or_else(|| panic!("section {id} start"));
+    let end = article[start..]
+        .find("</section>")
+        .map(|offset| start + offset + "</section>".len())
+        .expect("section end");
+    let heading = match id {
+        "classical" => "What does the classical account say?",
+        "action" => "What can you do next?",
+        "transfer" => "What transfers, and what does not?",
+        _ => "Section",
+    };
+    let replacement = format!(
+        "<section class=\"block\" id=\"{id}\">\n    <div class=\"wrap\">\n      <div class=\"measure\">\n        <h2>{heading}</h2>\n        <p>{body_html}</p>\n      </div>\n    </div>\n  </section>"
+    );
+    article.replace_range(start..end, &replacement);
+}
+
+fn article_with_run7_sections(
+    classical_html: &str,
+    action_html: &str,
+    transfer_html: &str,
+) -> String {
+    let mut article = common::source("contract/fields-clean.html")
+        .replacen(
+            "sources: msp-5\n",
+            "sources: imai-gemba-kaizen\nresearch: research/fields-clean.toml\n",
+            1,
+        )
+        .replace(r#"<span class="cite">(msp-5, ch. 4, pp. 61–74)</span>"#, "");
+    replace_article_section(&mut article, "classical", classical_html);
+    replace_article_section(&mut article, "action", action_html);
+    replace_article_section(&mut article, "transfer", transfer_html);
+    article
+}
+
+/// `@verify=B023COV.4` — the run-7 final draft design/recommendation/analysis sentences are not
+/// external assertions, while genuine external/classical assertions still require a citation and
+/// citing them clears coverage.
+#[test]
+fn requires_citation_classifies_run7_design_and_classical_sentences() {
+    let dossier = lei_dossier();
+    let design_sentences: &[(&str, &str)] = &[
+        (
+            "action",
+            "For a leader evaluating this design, the first step is to instrument the system to measure whether computed presence actually prevents ghost states in production.",
+        ),
+        (
+            "action",
+            "For a leader evaluating this design, the first step is to instrument the system to measure whether the computed presence approach prevents ghost states in production.",
+        ),
+        (
+            "action",
+            "Without these measurements, the design remains an architectural proposal with a clear theoretical advantage over stored-heartbeat approaches but no demonstrated practical payoff.",
+        ),
+        (
+            "transfer",
+            "What does not transfer from lean visual management is the assumption that physical proximity to information is sufficient.",
+        ),
+        (
+            "transfer",
+            "In a manufacturing cell, the physical parts and indicators are themselves the work; a board showing the state of AI runs is a representation of work, not the work itself.",
+        ),
+        (
+            "transfer",
+            "In a factory, a shadow board does not go stale when a worker leaves; in a distributed orchestration system, a presence entry can become orphaned when a writer crashes mid-operation.",
+        ),
+        (
+            "transfer",
+            "This constraint — that visibility must survive the failure of the very process that generates it — has no analogue in the physical visual management tradition and is the governing boundary of the transfer.",
+        ),
+        (
+            "transfer",
+            "The design must therefore solve a problem that the classical tradition never had to face: the mechanism producing the visible state must itself be trustworthy, and a design that computes presence from live state rather than storing heartbeats addresses a specific failure mode that a simple display layer does not.",
+        ),
+        (
+            "mechanism",
+            "The practitioner lesson generalises: any visibility mechanism that relies on a separate heartbeat or presence table introduces a class of error where the board shows work as active after the writer has crashed.",
+        ),
+        (
+            "classical",
+            "It does not automatically hold when the work is distributed across processes that may crash, and the board is a separate surface entirely.",
+        ),
+    ];
+    let external_sentences: &[(&str, &str)] = &[
+        (
+            "classical",
+            "The Lean Enterprise Institute defines visual management as a technique that makes information visible so that problems and status can be understood at a glance by anyone in the workplace.",
+        ),
+        (
+            "classical",
+            "The lean tradition has long recognised that making work status legible without interrogation is a precondition for improvement, not a luxury.",
+        ),
+        (
+            "classical",
+            "The principle rests on a simple observation: when status is hidden, someone must ask, and asking introduces delay, interpretation, and political friction into what should be a direct read of reality.",
+        ),
+        (
+            "classical",
+            "The tradition treats visibility as a property of the physical environment: a board on the factory floor, a shadow outline for a tool, a coloured indicator on a machine.",
+        ),
+        (
+            "classical",
+            "The classical tradition therefore provides both the aspiration — visibility without asking — and the boundary condition that makes the transfer non-trivial.",
+        ),
+        (
+            "classical",
+            "This is the classical assumption that the Conveyor design must confront: in a manufacturing cell, the tool and the indicator share the same physical space, and the worker's body is the transport between them.",
+        ),
+    ];
+    let mut beats: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (beat, text) in design_sentences.iter().chain(external_sentences.iter()) {
+        beats
+            .entry((*beat).to_owned())
+            .or_default()
+            .push((*text).to_owned());
+    }
+    let order = ["classical", "transfer", "mechanism", "action"];
+    let sections = ArticleSections {
+        order: order.iter().map(|beat| (*beat).to_owned()).collect(),
+        beats: beats
+            .into_iter()
+            .map(|(beat, sentences)| (beat, sentences.join(" ")))
+            .collect(),
+    };
+    let body = order
+        .iter()
+        .filter_map(|beat| sections.beats.get(*beat))
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let map = claim_map(&ClaimMapInput {
+        slug: "fields-clean".to_owned(),
+        body,
+        dossier_toml: dossier.clone(),
+        sections: Some(sections.clone()),
+    })
+    .expect("the run-7 claim map parses");
+    let uncited: Vec<&str> = map
+        .sentences
+        .iter()
+        .filter(|sentence| {
+            sentence
+                .reason
+                .as_deref()
+                .is_some_and(|reason| reason.starts_with("uncited_external"))
+        })
+        .map(|sentence| sentence.text.as_str())
+        .collect();
+    for &(_, text) in design_sentences {
+        assert!(
+            !uncited
+                .iter()
+                .any(|found| found.contains(text) || text.contains(*found)),
+            "design/recommendation/analysis sentence must not be uncited_external: {text}"
+        );
+    }
+    for &(_, text) in external_sentences {
+        assert!(
+            uncited.iter().any(|found| found.contains(text)),
+            "genuine external/classical assertion must still fail uncited_external: {text}\n{uncited:?}"
+        );
+    }
+
+    let mut cited_beats = BTreeMap::new();
+    for beat in order {
+        let mut text = sections.beats.get(beat).cloned().unwrap_or_default();
+        if beat == "classical" {
+            for &(_, sentence) in external_sentences {
+                text = text.replace(
+                    sentence,
+                    &format!(
+                        "{sentence} {{{{cite:imai-gemba-kaizen, https://www.lean.org/lexicon-terms/visual-management/}}}}"
+                    ),
+                );
+            }
+        }
+        cited_beats.insert(beat.to_owned(), text);
+    }
+    let cited_sections = ArticleSections {
+        order: order.iter().map(|beat| (*beat).to_owned()).collect(),
+        beats: cited_beats,
+    };
+    let cited_body = order
+        .iter()
+        .filter_map(|beat| cited_sections.beats.get(*beat))
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let cited_map = claim_map(&ClaimMapInput {
+        slug: "fields-clean".to_owned(),
+        body: cited_body,
+        dossier_toml: dossier,
+        sections: Some(cited_sections),
+    })
+    .expect("the cited run-7 claim map parses");
+    assert!(
+        cited_map.sentences.iter().all(|sentence| {
+            !sentence
+                .reason
+                .as_deref()
+                .is_some_and(|reason| reason.starts_with("uncited_external"))
+        }),
+        "citing every genuine assertion clears uncited_external: {:?}",
+        cited_map
+            .sentences
+            .iter()
+            .filter(|sentence| sentence
+                .reason
+                .as_deref()
+                .is_some_and(|reason| reason.starts_with("uncited_external")))
+            .collect::<Vec<_>>()
+    );
+}
+
+/// `@verify=B023COV.6` — ordinary business/engineering vocabulary and transfer cues do not mark
+/// a sentence external; substantive domain assertions still do.
+#[test]
+fn generic_vocabulary_and_transfer_cues_do_not_flag_engineering_sentences() {
+    let generic_sentences = [
+        "For a leader evaluating this design, the first step is to instrument the system to measure whether computed presence actually prevents ghost states in production.",
+        "Without these measurements, the design remains an architectural proposal with a clear theoretical advantage over stored-heartbeat approaches but no demonstrated practical payoff.",
+        "The practitioner lesson generalises: any visibility mechanism that relies on a separate heartbeat or presence table introduces a class of error where the board shows work as active after the writer has crashed.",
+        "In a manufacturing cell, the physical parts and indicators are themselves the work; a board showing the state of AI runs is a representation of work, not the work itself.",
+        "The production line records status on a board.",
+        "Manufacturing teams review factory metrics and operational status.",
+        "A lean process uses a standard board to track status.",
+    ];
+    let external_sentences = [
+        "Kaizen cycles pair visible status with daily improvement.",
+        "The gemba walk observes conditions firsthand.",
+        "The andon cord signals a production condition.",
+        "Standardized work makes status understood at a glance.",
+        "Lean manufacturing practice expects visible production activities.",
+        "Visual management places tools in plain view.",
+    ];
+    for sentence in generic_sentences {
+        assert!(
+            !conveyor_blog::claim_map::has_external_cue(&normalize(sentence)),
+            "generic/design sentence is not an external cue: {sentence}"
+        );
+    }
+    for sentence in external_sentences {
+        assert!(
+            conveyor_blog::claim_map::has_external_cue(&normalize(sentence)),
+            "substantive external assertion is still an external cue: {sentence}"
+        );
+    }
+    let generic_text = generic_sentences.join(" ");
+    let external_text = external_sentences.join(" ");
+    let sections = sections_with_beats(&[
+        ("action", generic_text.as_str()),
+        ("evidence", external_text.as_str()),
+    ]);
+    let map = claim_map(&ClaimMapInput {
+        slug: "fields-clean".to_owned(),
+        body: format!("{generic_text} {external_text}"),
+        dossier_toml: lei_dossier(),
+        sections: Some(sections),
+    })
+    .expect("the generic/external claim map parses");
+    let uncited: Vec<&str> = map
+        .sentences
+        .iter()
+        .filter(|sentence| {
+            sentence
+                .reason
+                .as_deref()
+                .is_some_and(|reason| reason.starts_with("uncited_external"))
+        })
+        .map(|sentence| sentence.text.as_str())
+        .collect();
+    for sentence in generic_sentences {
+        assert!(
+            !uncited.iter().any(|found| found.contains(sentence)),
+            "generic sentence must not fail uncited_external: {sentence}\n{uncited:?}"
+        );
+    }
+    for sentence in external_sentences {
+        assert!(
+            uncited.iter().any(|found| found.contains(sentence)),
+            "external sentence must fail uncited_external: {sentence}\n{uncited:?}"
+        );
+    }
+}
+
+/// `@verify=B023COV.5` — blog.check flags only genuine classical assertions in the run-7 shape,
+/// does not force an exempt analysis sentence through the classical section rule, names the
+/// section for review routing, and citations clear coverage; the PR354 count stays at least six.
+#[test]
+fn check_external_uncited_ignores_run7_design_sentences() {
+    let dossier = lei_dossier();
+    let classical = [
+        "The Lean Enterprise Institute defines visual management as a technique that makes information visible so that problems and status can be understood at a glance by anyone in the workplace.",
+        "The tradition treats visibility as a property of the physical environment: a board on the factory floor, a shadow outline for a tool, a coloured indicator on a machine.",
+        "The classical tradition therefore provides both the aspiration — visibility without asking — and the boundary condition that makes the transfer non-trivial.",
+        "It does not automatically hold when the work is distributed across processes that may crash, and the board is a separate surface entirely.",
+    ];
+    let action = [
+        "For a leader evaluating this design, the first step is to instrument the system to measure whether computed presence actually prevents ghost states in production.",
+        "For a leader evaluating this design, the first step is to instrument the system to measure whether the computed presence approach prevents ghost states in production.",
+        "Without these measurements, the design remains an architectural proposal with a clear theoretical advantage over stored-heartbeat approaches but no demonstrated practical payoff.",
+    ];
+    let transfer = [
+        "What does not transfer from lean visual management is the assumption that physical proximity to information is sufficient.",
+        "In a manufacturing cell, the physical parts and indicators are themselves the work; a board showing the state of AI runs is a representation of work, not the work itself.",
+        "In a factory, a shadow board does not go stale when a worker leaves; in a distributed orchestration system, a presence entry can become orphaned when a writer crashes mid-operation.",
+        "The design must therefore solve a problem that the classical tradition never had to face: the mechanism producing the visible state must itself be trustworthy, and a design that computes presence from live state rather than storing heartbeats addresses a specific failure mode that a simple display layer does not.",
+    ];
+    let article =
+        article_with_run7_sections(&classical.join(" "), &action.join(" "), &transfer.join(" "));
+    let report = run_check(&article, &dossier);
+    let findings: Vec<&_> = report
+        .findings
+        .iter()
+        .filter(|finding| finding.rule == "sources.external_uncited")
+        .collect();
+    assert!(
+        !findings.is_empty(),
+        "the genuine classical assertions fail: {:?}",
+        report.findings
+    );
+    for needle in [
+        "The Lean Enterprise Institute defines visual management",
+        "The tradition treats visibility",
+        "The classical tradition therefore provides",
+    ] {
+        assert!(
+            findings
+                .iter()
+                .any(|finding| finding.message.contains(needle)),
+            "genuine classical assertion is reported: {needle}\n{:?}",
+            findings
+                .iter()
+                .map(|finding| &finding.message)
+                .collect::<Vec<_>>()
+        );
+    }
+    for sentence in [
+        classical[3],
+        action[0],
+        action[1],
+        action[2],
+        transfer[0],
+        transfer[1],
+        transfer[2],
+        transfer[3],
+    ] {
+        assert!(
+            !findings
+                .iter()
+                .any(|finding| finding.message.contains(sentence)),
+            "design/recommendation/analysis sentence must not be external_uncited: {sentence}"
+        );
+    }
+    let classical_message = findings
+        .iter()
+        .find(|finding| finding.message.contains("The tradition treats visibility"))
+        .expect("classical finding")
+        .message
+        .clone();
+    assert!(classical_message.contains("section 'classical'"));
+    assert_eq!(
+        beat_for_check_finding("sources.external_uncited", &classical_message),
+        Some("classical".to_owned())
+    );
+
+    let cite = r#"<span class="cite">(imai-gemba-kaizen, https://www.lean.org/lexicon-terms/visual-management/)</span>"#;
+    let cited_html = classical
+        .iter()
+        .map(|sentence| format!("{sentence} {cite}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let cited = run_check(
+        &article_with_run7_sections(&cited_html, &action.join(" "), &transfer.join(" ")),
+        &dossier,
+    );
+    assert!(
+        cited
+            .findings
+            .iter()
+            .all(|finding| finding.rule != "sources.external_uncited"),
+        "citing every genuine assertion clears sources.external_uncited: {:?}",
+        cited.findings
+    );
+
+    let pr354_html = PR354_CLASSICAL.replace(
+        "{{cite:imai-gemba-kaizen, https://www.lean.org/lexicon-terms/visual-management/}}",
+        cite,
+    );
+    let pr354 = run_check(&article_with_classical(&pr354_html), &dossier);
+    let pr354_external = pr354
+        .findings
+        .iter()
+        .filter(|finding| finding.rule == "sources.external_uncited")
+        .count();
+    assert!(
+        pr354_external >= 6,
+        "the PR354 classical coverage count stays at least six: {pr354_external}"
     );
 }

@@ -90,7 +90,7 @@ status, superseded_by, amended_by)` digest over the SPEC source, not a file dige
 
 `bash scripts/ci/tests/d100_live_register.sh D100REG.1` and `D100REG.2` — offline/static,
 exit 0 for the prepared 118-row state, the measured intermediate 119-row state and the
-executed 121-row refreshed pack. They verify the SPEC source row and prepared row hash, the
+executed 122-row refreshed pack. They verify the SPEC source row and prepared row hash, the
 111-row seed expectation (42 adr + 69 spec, approved 106), the prepared live act (`--apply`,
 `decisions.create`/`decisions.update`, idempotent re-run), and the published pack against
 exactly three accepted shapes:
@@ -105,14 +105,14 @@ exactly three accepted shapes:
   exit 0 with exactly 1 P1 finding `adr_missing_row adr-0042`; `seed_adr_register.sh`
   exits 1 naming `adr-0042`. (Measured on `refs/heads/design-pack-data` at `bf709b61bf`,
   119 adr rows.)
-- **C — executed:** 121 adr rows including `adr-0041` (`approved`, version 3, `content_sha256
+- **C — executed:** 122 adr rows including `adr-0041` (`approved`, version 3, `content_sha256
   6f46321bcfaf2d663eb8bef3a75a7b102f6ea82618ef5630fcf3ded77b829085`), `adr-0042`
   (`approved`, version 3, `content_sha256
   77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811`) and `spec-d100`
   (`approved`, version 3, `content_sha256
   880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8`), last spec key
   `spec-d100` (compared numerically, so `spec-d100` > `spec-d99`); `check-registers --check`
-  exits 0 with 0 findings and `adr_rows` 121; `seed_adr_register.sh` exits 0.
+  exits 0 with 0 findings and `adr_rows` 122; `seed_adr_register.sh` exits 0.
 
 Any other pack shape (118+`adr-0042`, 119+`adr-0042` without `spec-d100`, 120, 122, missing
 row, wrong hash/status/version, content mismatch, stale `spec-d99` last spec key) fails

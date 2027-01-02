@@ -1,0 +1,165 @@
+SET
+ba-01|01a2ab4b-bd14-7754-99bf-4198c456ace2|1|business_actor|BA-01 Tenant nonagentic
+ba-02|01a2ab4b-c9d1-793d-acff-49bc2f1f9849|1|business_actor|BA-02 Tenant AHTAPol
+ba-03|01a2ab4b-d84a-73ba-a189-4e5d93b36cfc|1|business_actor|BA-03 Tenant w2v
+ba-04|01a2ab4b-e6bd-7e87-899c-cc1d9eb23fdf|1|business_actor|BA-04 Programme owner (the owner)
+ba-05|01a2ab4b-f442-77d4-86fc-832903834670|1|business_actor|BA-05 Sponsoring group
+ba-06|01a2ab4c-0269-7593-8c28-5a144c39f2bb|1|business_actor|BA-06 Programme Board
+ba-07|01a2ab4c-10f6-7067-a503-51a72841d118|1|business_actor|BA-07 Architecture Board
+ba-08|01a2ab4c-1f2a-73f3-99b6-38a20b6b21dc|1|business_actor|BA-08 Programme office / PMO and governance seats
+ba-09|01a2ab4c-2cfe-7cb4-9ec7-65897fe2ab62|1|business_actor|BA-09 Delivery teams and agent sessions
+ba-10|01a2ab4c-3b2a-75e3-aa5c-d2a6fa64c733|1|business_actor|BA-10 Operations / on-call
+ba-11|01a2ab4c-4961-7542-a840-1cd29efb7354|1|business_actor|BA-11 Marketing/sales staff and product-application audiences
+bf-01|01a2ab4e-f7b6-7d36-86d6-7a13230b26dd|1|business_function|BF-01 Strategy and architecture design
+bf-02|01a2ab4f-0716-7c7d-9317-6e5d5db6017d|1|business_function|BF-02 Architecture governance and compliance
+bf-03|01a2ab4f-18d3-743e-9d86-554d3a989666|1|business_function|BF-03 Programme, portfolio and capability planning
+bf-04|01a2ab4f-3242-710d-8195-34d225cb5df4|1|business_function|BF-04 Benefits realisation management
+bf-05|01a2ab4f-468b-744d-b2da-1e0414be1e80|1|business_function|BF-05 Project delivery management
+bf-06|01a2ab4f-5b61-71ea-a26e-519227cb916f|1|business_function|BF-06 Work-package delivery
+bf-07|01a2ab4f-7258-77f0-a3b0-a0e775b32833|1|business_function|BF-07 Decision and accountability management
+bf-08|01a2ab4f-83db-7c85-9e29-3c7713830bf5|1|business_function|BF-08 Measurement and improvement
+bf-09|01a2ab4f-9535-7fd9-82da-096bfba049b6|1|business_function|BF-09 Tool governance
+bf-10|01a2ab4f-a5f0-7222-a7de-be4e9d4c091c|1|business_function|BF-10 Software delivery and operations
+bf-11|01a2ab4f-c010-7a6a-bdab-a867e92103c8|1|business_function|BF-11 Marketing and market content
+bf-12|01a2ab4f-d534-7349-8199-05e0260f12c9|1|business_function|BF-12 Knowledge and memory
+bf-13|01a2ab4f-e8c1-710d-a570-1b9a2a5b9708|1|business_function|BF-13 Agent integration
+bf-14|01a2ab4f-fc5f-70df-b33b-cb06b0aae355|1|business_function|BF-14 Data architecture and ownership
+bo-01|01a2ab55-92ba-79fd-b58f-42fad4ea4e2e|1|business_object|BO-01 Portfolio, programme and tranche
+bo-02|01a2ab55-91f5-7497-91cc-32ebaf29f4be|1|business_object|BO-02 WBS, baseline, register and dependency
+bo-03|01a2ab55-92e4-7f9c-9889-51b4f3f27243|1|business_object|BO-03 Benefit profile, link and transition
+bo-04|01a2ab55-9172-7a4a-ade4-85a9c0401fe3|1|business_object|BO-04 Work-package specification and card
+bo-05|01a2ab55-9405-7383-bcc6-8cd67425b77d|1|business_object|BO-05 Run, step and approval
+bo-06|01a2ab55-933d-7692-a095-c04f8df21f84|1|business_object|BO-06 Evidence and proof
+bo-07|01a2ab55-9313-7656-9347-c37b15e52324|1|business_object|BO-07 Architecture artifact
+bo-08|01a2ab55-9424-7072-a9a4-394bfd03e630|1|business_object|BO-08 Architecture contract, compliance review and waiver
+bo-09|01a2ab55-9210-7d9f-8a1e-dfedc112e2cb|1|business_object|BO-09 Model, element, relationship and view
+bo-10|01a2ab55-9264-7d7a-9068-e6b42ac3c6dd|1|business_object|BO-10 Governance body, meeting and decision
+bo-11|01a2ab55-9265-7d86-b6c3-402edc779c60|1|business_object|BO-11 Position, authority, delegation and RACI
+bo-12|01a2ab55-98d0-7113-bff8-226f4b269018|1|business_object|BO-12 Capability, domain and value-stream catalogue
+bo-13|01a2ab55-9a23-7a1a-a929-a67deeb34e7d|1|business_object|BO-13 Strategy set, claim and brand identity
+bo-14|01a2ab55-9a2a-7dc8-a319-7161e5bcf37d|1|business_object|BO-14 Campaign, lead and sales transition
+bo-15|01a2ab55-9bc2-7541-a0d3-5d721b83ff2f|1|business_object|BO-15 Tool, toolkit, binding and tool call
+bo-16|01a2ab55-9a3c-79ad-b763-1f4e1a9d82c0|1|business_object|BO-16 Procedure, knowledge pack and lesson
+bo-17|01a2ab55-9a4b-7340-a5a8-b1b9826f3377|1|business_object|BO-17 Document and content asset
+bo-18|01a2ab55-9a7c-73bb-841a-e38ecc948ee1|1|business_object|BO-18 Data entity catalogue and ownership record
+bo-19|01a2ab55-9c9d-7912-b2fc-e26b8c9537b2|1|business_object|BO-19 Governed programme definition document
+bo-20|01a2ab55-9c76-7cb3-9609-b771e01f3f81|1|business_object|BO-20 Incident and runbook record
+bo-21|01a2ab55-9b22-789a-97bc-9eeb0b52180f|1|business_object|BO-21 Metric, eval and benchmark record
+bp-01|01a2ab50-16cc-7b22-a8c6-16a86a8ce01b|1|business_process|BP-01 Strategy, portfolio and tranche definition
+bp-02|01a2ab50-291b-70c9-ab1a-e902a30d58a9|1|business_process|BP-02 Architecture development (ADM) cycle
+bp-03|01a2ab50-3d5e-708e-b287-09c04c105935|1|business_process|BP-03 Architecture governance, compliance and waiver
+bp-04|01a2ab50-4bb2-701b-8e0a-ce61df759a29|1|business_process|BP-04 Capability-based planning and portfolio review
+bp-05|01a2ab50-5af5-7780-a9cc-3dae8ec74a7e|1|business_process|BP-05 Project chartering, baseline and closure
+bp-06|01a2ab50-6afc-77a6-b342-19a59b2a2826|1|business_process|BP-06 Delivery-item completion
+bp-07|01a2ab50-7afa-785c-a0be-2fc9898608de|1|business_process|BP-07 Software delivery, release and rollback
+bp-08|01a2ab50-8971-7840-9f15-c826066d96ec|1|business_process|BP-08 Decision forum sitting
+bp-09|01a2ab50-98a4-77fb-857a-47375d550d57|1|business_process|BP-09 Position, authority and RACI assignment
+bp-10|01a2ab50-a8d5-771d-aeff-7bd436bf5c20|1|business_process|BP-10 Tranche review and continuation decision
+bp-11|01a2ab50-b985-784c-9aef-a72356a551ce|1|business_process|BP-11 Benefits baseline, transition and realisation
+bp-12|01a2ab50-c7ce-71a8-9e9e-29ad029741b1|1|business_process|BP-12 Measurement, coach and kata improvement loop
+bp-13|01a2ab50-d702-7ff0-8765-578c10c7708a|1|business_process|BP-13 Tool governance and broker invocation
+bp-14|01a2ab50-e51c-7db3-a3d1-98ef31916ae4|1|business_process|BP-14 Knowledge query, lesson and memory promotion
+bp-15|01a2ab50-f478-720f-b8fc-6bb57999ecd2|1|business_process|BP-15 Strategy and brand set authoring and approval
+bp-16|01a2ab51-0504-7aae-9f00-65173bfe8b01|1|business_process|BP-16 Campaign, content, publication and lead qualification
+bp-17|01a2ab51-15d2-7fcc-b3f0-b36c87c2d57a|1|business_process|BP-17 Incident, runbook and postmortem response
+bp-18|01a2ab51-2483-711b-806a-2cffbc96d355|1|business_process|BP-18 Agent task execution through MCP
+bp-19|01a2ab51-3503-799e-a62a-e8778cddb78d|1|business_process|BP-19 Data architecture and ownership governance
+br-01|01a2ab4c-57da-77e8-b3d7-0d99dbbc9c7f|1|business_role|BR-01 SRO (sponsoring group)
+br-02|01a2ab4c-652b-72e0-bcdd-ff73c3128724|1|business_role|BR-02 Business change manager (BCM)
+br-03|01a2ab4c-7253-71b5-ae7e-88c7d2671c49|1|business_role|BR-03 Programme manager
+br-04|01a2ab4c-7f63-74c2-9921-42c6ea4a0f7b|1|business_role|BR-04 Programme architect
+br-05|01a2ab4c-8dde-76ea-8c49-67863ba55e91|1|business_role|BR-05 PMO lead
+br-06|01a2ab4c-9cb2-7452-8cf9-ad654300349d|1|business_role|BR-06 Quality manager
+br-07|01a2ab4c-aa24-77b8-b672-05e09119f1f8|1|business_role|BR-07 Project manager
+br-08|01a2ab4c-b9b5-7790-a0e7-6f256d089d79|1|business_role|BR-08 Kanban coach
+br-09|01a2ab4c-cb56-7878-8a47-fe04b4c0e422|1|business_role|BR-09 Kata owner
+br-10|01a2ab4c-e095-73b9-8554-a5159bb96147|1|business_role|BR-10 Operations / on-call engineer
+br-11|01a2ab4c-f43c-7cdf-8ae0-54dc10f436d0|1|business_role|BR-11 Implementer / bound job
+br-12|01a2ab4d-045d-77a3-880b-73b636144d25|1|business_role|BR-12 Accountable seat (RACI A)
+br-13|01a2ab4d-140a-7f73-bd51-64b7ac1f855b|1|business_role|BR-13 Position holder / tenant seat holder
+br-14|01a2ab4d-24bb-7fa8-ada1-18a52f0ae180|1|business_role|BR-14 Independent approver (dual control)
+br-15|01a2ab4d-3895-74c5-ae6b-7540f82d8a54|1|business_role|BR-15 Meeting chair
+br-16|01a2ab4d-4a98-7ad4-817f-c408b08cfef5|1|business_role|BR-16 Architecture Board chair
+br-17|01a2ab4d-5c87-7651-8e38-db4185e3e43a|1|business_role|BR-17 Architecture Board member
+br-18|01a2ab4d-72d9-7211-8a47-f249e52a7a87|1|business_role|BR-18 Benefit owner
+br-19|01a2ab4d-832d-722e-9138-100ad6bf6a33|1|business_role|BR-19 Data owner / steward
+br-20|01a2ab4d-93fb-733f-8852-1d15027f29a9|1|business_role|BR-20 Toolkit owner (per service)
+br-21|01a2ab4d-a33a-7d1d-8110-30a703c54530|1|business_role|BR-21 Knowledge owner
+br-22|01a2ab4d-b303-766e-8dcd-706a5305f54b|1|business_role|BR-22 Channel owner / A1 agent-integration seat
+br-23|01a2ab4d-c465-74cd-87d3-a777a5779fda|1|business_role|BR-23 Release manager / release gate
+br-24|01a2ab4d-d469-7bd6-b7b2-79af7b81fa4a|1|business_role|BR-24 Development job
+br-25|01a2ab4d-e3a4-76ec-a319-e0c221fd7c11|1|business_role|BR-25 Strategy architect (PROPOSED, C-U7 skill)
+br-26|01a2ab4d-f410-7ab1-bdad-13b28670cdb1|1|business_role|BR-26 M4 marketing accountable seat
+br-27|01a2ab4e-0636-79e4-b8c1-8679a58fe056|1|business_role|BR-27 Content production seats (M5A/M5T/M5V/ASSET)
+br-28|01a2ab4e-1d38-740a-be71-13c83d996fa3|1|business_role|BR-28 Content analysis seat (M5B)
+br-29|01a2ab4e-2f05-74af-a5d6-ffe50b1b97b5|1|business_role|BR-29 Website review seat (M5C)
+br-30|01a2ab4e-405f-748f-933d-7be30efa09ab|1|business_role|BR-30 Web presence seat (W1)
+br-31|01a2ab4e-4e52-74a8-8f86-88556b85e01f|1|business_role|BR-31 Sponsoring Group seat
+br-32|01a2ab4e-5e07-7294-a24f-ffa5c2a871b3|1|business_role|BR-32 Programme Board seat
+br-33|01a2ab4e-6cfd-74c6-8246-e1785f5953f6|1|business_role|BR-33 PM job (meta-job)
+br-34|01a2ab4e-7aac-7a79-a0d1-b2ae8269d4d9|1|business_role|BR-34 Asset owner (waiver accepting owner)
+br-35|01a2ab4e-8958-7d85-86e5-f7d01949c538|1|business_role|BR-35 Incident commander
+br-36|01a2ab4e-999d-7df9-9ecc-b93f3392e856|1|business_role|BR-36 Solution architect
+br-37|01a2ab4e-abcf-7443-aa4b-d496f99d8486|1|business_role|BR-37 Business analyst
+br-38|01a2ab4e-bec0-7ec9-ac14-ea66257cf620|1|business_role|BR-38 Owner (decision record signatory)
+br-39|01a2ab4e-d6c6-73a7-8398-30ccd4be1290|1|business_role|BR-39 T8 knowledge job seat
+br-40|01a2ab4e-e6dd-7b19-9a4b-f51ed8968761|1|business_role|BR-40 C2 data-architecture owner seat
+bs-01|01a2ab51-44c9-7ced-8d18-6bee9e853a39|1|business_service|BS-01 Portfolio and programme management
+bs-02|01a2ab51-5345-7d71-a44a-8f68456ba6ad|1|business_service|BS-02 Enterprise architecture design (ADM)
+bs-03|01a2ab51-622a-7a45-a9b7-ebac872663af|1|business_service|BS-03 Project delivery
+bs-04|01a2ab51-74eb-7814-be1c-35095483b749|1|business_service|BS-04 Work-package completion
+bs-05|01a2ab51-84b2-71e6-a52c-43959d7cc908|1|business_service|BS-05 Decision forums
+bs-06|01a2ab51-946a-766a-abab-acd388cbf51b|1|business_service|BS-06 Accountability assignment (RACI)
+bs-07|01a2ab51-a2f8-78bd-92df-3f4e6125346a|1|business_service|BS-07 Measurement and improvement
+bs-08|01a2ab51-b6c2-7fbe-9786-7ba7f048efa4|1|business_service|BS-08 Tool governance
+bs-09|01a2ab51-d12e-742e-9d32-b74400820380|1|business_service|BS-09 Software delivery and operations
+bs-10|01a2ab51-eb85-7b6d-a865-5ec123fe352a|1|business_service|BS-10 Marketing
+bs-12|01a2ab51-ff6a-78dd-b567-8afd31bbecfb|1|business_service|BS-12 Content production
+bs-13|01a2ab52-0d72-7824-a8c6-439940cafb2a|1|business_service|BS-13 Content analysis
+bs-14|01a2ab52-1e0c-730d-8bff-b1310b67c402|1|business_service|BS-14 Website review and redesign
+bs-15|01a2ab52-2baf-7a1f-880a-5d5c3ee86ecd|1|business_service|BS-15 Web presence
+bs-16|01a2ab52-3b3c-7f3a-8a3b-9b314f798ae8|1|business_service|BS-16 Knowledge and memory
+bs-17|01a2ab52-4acf-7bfc-adf0-6630dec6afc7|1|business_service|BS-17 Agent integration
+bs-18|01a2ab52-5b9c-73a8-93ce-bd84b4fdba9d|1|business_service|BS-18 Strategy and motivation modelling
+bs-19|01a2ab52-6ab5-7b9a-8364-2e5d59d3f1cd|1|business_service|BS-19 Architecture governance and compliance
+bs-20|01a2ab52-7c44-7ca8-9356-cc21051160e5|1|business_service|BS-20 Capability-based planning
+bs-21|01a2ab52-8c71-79cc-b53c-23f033ba2538|1|business_service|BS-21 Benefits realisation management
+bs-22|01a2ab55-93c9-7f0f-9485-81562f4b472e|1|business_service|BS-22 Data architecture and ownership
+c-01|01a2ab48-7580-7ca0-b1df-5d4713a9af29|1|capability|C-01 Portfolio and programme management
+c-02|01a2ab48-8f13-704c-8953-a96ef92f50a3|1|capability|C-02 Enterprise architecture design (ADM)
+c-03|01a2ab48-a3fd-781f-b7d8-2c5b980b6106|1|capability|C-03 Project delivery
+c-04|01a2ab48-b983-7390-ad03-70498328ca7a|1|capability|C-04 Work-package completion
+c-05|01a2ab48-d02b-7cfd-b317-9ff95fb4887d|1|capability|C-05 Decision forums
+c-06|01a2ab48-e30f-75be-b376-16f39e5fa348|1|capability|C-06 Accountability assignment (RACI)
+c-07|01a2ab48-f4b8-760a-99ff-136e7d4cf7b9|1|capability|C-07 Measurement and improvement
+c-08|01a2ab49-07c2-7dc8-8a6b-65d46d69c921|1|capability|C-08 Tool governance
+c-09|01a2ab49-19e2-796c-9353-8c7fed9bc4d9|1|capability|C-09 Software delivery and operations
+c-10|01a2ab49-30a9-7de5-a094-e7595d963b14|1|capability|C-10 Marketing
+c-12|01a2ab49-480a-7156-969d-2ec46dd0c99c|1|capability|C-12 Content production
+c-13|01a2ab49-6311-71a1-a825-0060957e785e|1|capability|C-13 Content analysis
+c-14|01a2ab49-79c2-7101-89bd-ee5069e6a248|1|capability|C-14 Website review and redesign
+c-15|01a2ab49-90d6-7a63-9777-a304da9831b9|1|capability|C-15 Web presence
+c-16|01a2ab49-a8e6-7c08-9144-e4196e61eb71|1|capability|C-16 Knowledge and memory
+c-17|01a2ab49-c432-7035-a756-76a3d9cd6527|1|capability|C-17 Agent integration
+c-18|01a2ab49-dd86-739b-a7a0-e9c80ae7eb3e|1|capability|C-18 Strategy and motivation modelling
+c-19|01a2ab49-fb4f-7fef-89e5-4e02e21f5a60|1|capability|C-19 Architecture governance and compliance
+c-20|01a2ab4a-1da6-767c-b087-6fd294ba8067|1|capability|C-20 Capability-based planning
+c-21|01a2ab4a-3545-71d4-b509-00d0549f9766|1|capability|C-21 Benefits realisation management
+c-22|01a2ab4a-4d4e-767f-9aaa-3e383516d39e|1|capability|C-22 Data architecture and ownership
+st-01|01a2ab4a-a45d-7bb3-95f1-93a5fc4f1a40|1|value_stream|ST-01 Strategy
+st-02|01a2ab4a-b62d-774c-96a1-24d73c361b33|1|value_stream|ST-02 Tactical architecture
+st-03|01a2ab4a-cbce-7cdf-8746-0719c33959d7|1|value_stream|ST-03 Project execution
+st-04|01a2ab4a-e3d3-756f-a906-b3901b5c4249|1|value_stream|ST-04 Work-package completion
+st-05|01a2ab4a-f613-7acf-8c2c-5b060c1ce1a0|1|value_stream|ST-05 Detect/escalate
+st-06|01a2ab4b-0e8e-773b-aac1-77a9731f2867|1|value_stream|ST-06 Diagnose
+st-07|01a2ab4b-2316-7863-890d-e77266b4958a|1|value_stream|ST-07 Change
+st-08|01a2ab4b-4345-734a-90ca-2dc4408bc77f|1|value_stream|ST-08 Measure & adopt
+st-09|01a2ab4b-5593-7da1-8fa3-ed94b6d7b2ec|1|value_stream|ST-09 Strategy + brand set
+st-10|01a2ab4b-6857-755c-9fd3-20902e7c7cef|1|value_stream|ST-10 Prospecting/reconnaissance
+st-11|01a2ab4b-840d-7157-b83e-22536808856e|1|value_stream|ST-11 Content plan & production
+st-12|01a2ab4b-94d4-70ed-be12-838efa8914ef|1|value_stream|ST-12 Placement & demand
+st-13|01a2ab4b-a21f-74e6-a7e8-f1d809bae491|1|value_stream|ST-13 Lead qualification & handover
+st-14|01a2ab4b-afc6-75cf-b3de-7b8e3115a2e4|1|value_stream|ST-14 Sales (deferred)
+vs-01|01a2ab4a-600f-7de6-b280-b315cbd3ce27|1|value_stream|VS-01 Concept-to-realized-benefit
+vs-02|01a2ab4a-787f-74a3-8889-b8a9fc8b96f6|1|value_stream|VS-02 Telemetry-to-configuration improvement (CMMI-5 loop)
+vs-03|01a2ab4a-8ea6-71fe-8cf4-9551420faf58|1|value_stream|VS-03 Brief-to-published campaign/site

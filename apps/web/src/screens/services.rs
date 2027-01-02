@@ -515,7 +515,7 @@ fn EndpointEditor(
                         <button
                             class="btn primary"
                             data-testid="save"
-                            disabled=move || save_disabled()
+                            disabled=save_disabled
                             on:click=save
                         >
                             "Save"
@@ -525,7 +525,7 @@ fn EndpointEditor(
                         <button
                             class="btn"
                             data-testid="clear-token"
-                            disabled=move || clear_token_disabled()
+                            disabled=clear_token_disabled
                             on:click=clear_token_click
                         >
                             "Clear token"
@@ -615,7 +615,6 @@ pub fn Services() -> impl IntoView {
                                             >
                                                 <h2>{title}</h2>
                                                 {items.into_iter().map(|(spec, row)| {
-                                                    let refresh = refresh;
                                                     view! {
                                                         <EndpointEditor
                                                             spec=spec

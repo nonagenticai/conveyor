@@ -10,7 +10,7 @@
 # #3066: the three T4 systemic and kata P1 findings were delivered on this branch and the
 # closure-review items in `docs/evidence/closure-open-items.json` are carried by this OPEN T4
 # unit rather than former CLOSED carrier #2091. Each scenario resolves the ledger carrier for
-# its finding against `docs/design/data/issues.json` (and the owners supplement
+# its finding against the retained issue registry (and the owners supplement
 # `docs/evidence/closure-open-owners.json` for units newer than the registry snapshot), requires
 # OPEN + `unit` + `T4`, verifies a CLOSED-carrier temp fixture is refused, and statically
 # witnesses the delivered Rust tests and source paths (the compile/test verdict is preflight;
@@ -35,7 +35,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$root"
 
 ledger="docs/evidence/closure-open-items.json"
-registry="docs/design/data/issues.json"
+registry=""
 owners="docs/evidence/closure-open-owners.json"
 unit_issue=3066
 former_carrier=2091
@@ -62,6 +62,7 @@ bad() {
 carrier_witness() {
   python3 -I - "$1" "$2" "$registry" "$owners" "$unit_issue" <<'PY'
 import json
+import os
 import re
 import sys
 
@@ -72,7 +73,7 @@ owners_path = sys.argv[4]
 issue = int(sys.argv[5])
 
 ledger = json.load(open(ledger_path, encoding="utf-8"))
-registry = json.load(open(registry_path, encoding="utf-8"))
+registry = json.load(open(registry_path, encoding="utf-8")) if os.path.exists(registry_path) else {"issues": []}
 owners = json.load(open(owners_path, encoding="utf-8"))
 rows = {row["number"]: row for row in registry.get("issues", [])}
 owner_rows = {row["number"]: row for row in owners.get("issues", [])}

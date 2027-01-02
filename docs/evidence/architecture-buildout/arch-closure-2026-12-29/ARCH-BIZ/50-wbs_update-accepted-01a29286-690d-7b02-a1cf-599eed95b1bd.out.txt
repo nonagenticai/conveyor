@@ -1,0 +1,211 @@
+{
+ "acceptance": [
+  {
+   "criterion": "The four T9 board and contracts P1 findings (v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4) are delivered and owned by one open T9 unit, so the closure-review items that name them no longer sit on a former carrier issue.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3067 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CLOWN.T9.1, CLOWN.T9.2, CLOWN.T9.3, CLOWN.T9.4) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3067.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3067\nGoal: The four T9 board and contracts P1 findings (v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4) are delivered and owned by one open T9 unit, so the closure-review items that name them no longer sit on a former carrier issue.\nUnit: T9-CLOSURE \u00b7 Wave: 2 \u00b7 Project: ARCH-BIZ \u00b7 Milestone: M2\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CLOWN.T9.1\n- @verify=CLOWN.T9.2\n- @verify=CLOWN.T9.3\n- @verify=CLOWN.T9.4\nDependencies (from issue contract):\n- related #3042: the closure-item ownership slice that created this owner unit\n- related #2089: former carrier of the v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4 items; state recorded CLOSED in the registry (reference only)",
+ "business_value": 8,
+ "card_id": "01a29285-41aa-7080-9431-53b9c096bf1f",
+ "created_at": "2026-12-20T08:16:51.541325Z",
+ "evidence": {
+  "evidence": {
+   "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+   "pr_number": 4338,
+   "scenarios": {
+    "ARCHBIZ.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.6": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "WALK-BROWSER.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    }
+   }
+  },
+  "schema": "work_package_acceptance/v1",
+  "status": "accepted",
+  "work_package_id": "01a29286-690d-7b02-a1cf-599eed95b1bd"
+ },
+ "id": "01a29286-690d-7b02-a1cf-599eed95b1bd",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3042",
+    "relation": "related",
+    "why": "the closure-item ownership slice that created this owner unit"
+   },
+   {
+    "issue": "#2089",
+    "relation": "related",
+    "why": "former carrier of the v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4 items; state recorded CLOSED in the registry (reference only)"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3067",
+  "issues": [
+   "#3067"
+  ],
+  "milestone": "M2",
+  "primary_issue": "#3067",
+  "project_key": "ARCH-BIZ",
+  "unit": "T9-CLOSURE",
+  "verify_scenarios": [
+   "CLOWN.T9.1",
+   "CLOWN.T9.2",
+   "CLOWN.T9.3",
+   "CLOWN.T9.4"
+  ],
+  "wave": 2,
+  "wp_code": "P5.M2.2"
+ },
+ "parent_id": "01a29285-2880-72a0-a252-d6ef135d87a8",
+ "position": 2.0,
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "risk_reduction": 5,
+ "status": "accepted",
+ "time_criticality": 6,
+ "title": "P5.M2.2 \u2014 T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4 (#3067)",
+ "updated_at": "2026-12-29T07:01:54.009947Z",
+ "version": 3,
+ "wsjf": 3.8
+}
+---ERR---

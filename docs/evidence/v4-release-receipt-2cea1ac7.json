@@ -1,0 +1,61 @@
+{
+  "schema": "v4-release-receipt/v1",
+  "deployed_revision": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+  "image_digest": "sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34",
+  "build_time": "2026-12-26T21:00:01Z",
+  "measured_at": "2026-12-26T21:43:05Z",
+  "probes": [
+    {
+      "id": "api-health",
+      "status": "PASS",
+      "observed": "GET https://conveyor.nonagentic.ai/health -> 200 {\"status\":\"ok\"} at the 2cea1ac deployment",
+      "source": "live curl 2026-12-26T21:41Z; deploy-proof.json health (verified_at 2026-12-26T21:39:24Z)"
+    },
+    {
+      "id": "ready",
+      "status": "PASS",
+      "observed": "GET https://conveyor.nonagentic.ai/health/ready -> 200 {\"status\":\"ok\",\"components\":{\"database\":{\"status\":\"ok\"},\"action_registry\":{\"status\":\"ok\"},\"worker\":{\"status\":\"ok\"}}}",
+      "source": "live curl 2026-12-26T21:41Z; deploy-proof.json health (verified_at 2026-12-26T21:39:24Z)"
+    },
+    {
+      "id": "actions-list",
+      "status": "PASS",
+      "observed": "GET /api/actions with the designated conveyor-approver bearer and X-Active-Tenant nonagentic -> 200, 1,536 role-filtered actions; all six new actions present: content.build_verify, content.page_get, content.page_list, content.qa_record, erp.invoice_from_acceptance, media.qa_page",
+      "source": "live read 2026-12-26T21:42Z (approver helper); deploy-proof.json api_actions (generated_at 2026-12-26T21:34:22Z); content-live.json api_actions_get"
+    },
+    {
+      "id": "web-root",
+      "status": "PASS",
+      "observed": "GET https://conveyor.nonagentic.ai/ -> 200; GET https://conveyor.nonagentic.ai/content -> 200 (text/html)",
+      "source": "live curl 2026-12-26T21:41Z; deploy-proof.json content_route"
+    },
+    {
+      "id": "worker",
+      "status": "PASS",
+      "observed": "conveyor 2/2 ready (conveyor-696b74b8f8-bxk6d on <node>, conveyor-696b74b8f8-t8f5s on <node>), conveyor-worker 1/1 ready (conveyor-worker-848ff8c68-stldf), conveyor-record-worker 1/1 ready (conveyor-record-worker-bfdcc755d-jr4wj), all restartCount 0 on image sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34; CONVEYOR_GIT_SHA=2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb in all four workloads",
+      "source": "deploy-proof.json pods (verified_at 2026-12-26T21:39:24Z); deploy_rs.json"
+    },
+    {
+      "id": "auth-realm",
+      "status": "PASS",
+      "observed": "GET https://auth.nonagentic.ai/realms/portal -> 200",
+      "source": "live curl 2026-12-26T21:41Z"
+    },
+    {
+      "id": "registry-count",
+      "status": "PASS",
+      "observed": "served role-filtered listing 1,536 actions; six new actions present (6/6); registry invariant at 2cea1ac: 1,537 actions consistent across EXPECTED, the api count, the parity samples and the actions dump (check-registry-invariants.py --rev 2cea1ac exit 0)",
+      "source": "GET /api/actions 2026-12-26T21:42Z; python3 -I scripts/check-registry-invariants.py --rev 2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb exit 0"
+    },
+    {
+      "id": "evidence-ratchet",
+      "status": "PASS",
+      "observed": "PR #3780 ci run 51993035942 (pull_request, head bfbe2c5b, tree 7c65491f = merge 2cea1ac) policy job success with step \"evidence-ratchet: the required-evidence ratchet\" success; main push ci run 52007247022 at 2cea1ac success (image success, checks success; policy skipped on push main). Separate design-pack-publish run 52007246998 at 2cea1ac failed on data checks (T10 stale acceptance receipt, choice_analysis, studio_roadmap REM.2) — recorded under Post-merge defect in RELEASE-2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb.md; design-pack-live remains on the prior ref c84e2d7b.",
+      "source": "gh run view 51993035942 / 52007247022 / 52007246998 2026-12-26; git rev-parse tree 2cea1ac = bfbe2c5b = 7c65491f; deploy-publish.json"
+    }
+  ],
+  "rollback": {
+    "duration_seconds": 165,
+    "measured": "2m45s - 2026-11-27 live drill (suspend -> restored and Ready), docs/evidence/S14-rollback-2026-11-27.md; not re-exercised in this session"
+  }
+}

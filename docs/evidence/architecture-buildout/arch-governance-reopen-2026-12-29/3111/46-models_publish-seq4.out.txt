@@ -1,0 +1,25 @@
+{
+  "content_hash": "d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8",
+  "model": {
+    "created_at": "2026-12-25T03:39:33.335744Z",
+    "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; the BA1.3 model-binding/DB half landed locally in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (24 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11 opened with M3 on 2026-12-27, C-23 Research, C-24 HR staffing) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21) and extended 2026-12-28 to the 24 active capabilities: the catalogues, capability x stage matrix and 24-capability RACI (new roles BR-39..BR-43) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the published model carries 173 elements (43 business roles incl. br-39..br-43), 336 relationships and 5 views, published as revision seq 4 on 2026-12-29. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+    "head_revision": 4,
+    "id": "01a2ab48-538a-7352-9853-81191838d917",
+    "language": "archimate",
+    "language_version": "3.2",
+    "meta": {
+      "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
+      "phase_code": "b",
+      "plateau": "hld",
+      "project_key": "CONVEYOR-STRATEGY"
+    },
+    "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+    "published_revision_id": "01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b",
+    "title": "CONVEYOR-STRATEGY — Phase B business architecture (Business layer + Strategy reference slice)",
+    "updated_at": "2026-12-29T12:42:39.593737Z",
+    "version": 8
+  },
+  "revision_id": "01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b",
+  "seq": 4
+}
+---ERR---

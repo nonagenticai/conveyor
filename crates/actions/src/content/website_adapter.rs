@@ -7,7 +7,10 @@
 //! an asset file plan with `repo_path`, `sha256` and `bytes`, an optional bounded index-entry
 //! patch and a deterministic `page_plan_sha`. It emits files only: it never edits renderer build
 //! scripts, hosting or cluster configuration and never synthesises build output. W1's
-//! `site.publish_page` HTTP seam is untouched; both paths consume the same content spec.
+//! `site.publish_page` HTTP seam stays for legacy `site.page_spec/1` page specs; a
+//! `site.page_spec/2` content spec is delivered through this adapter and the git delivery lane
+//! (`content.page_render` → `content.page_commit` → `content.page_open_pr`), and
+//! `site.publish_page` refuses a `/2` document naming that path.
 //!
 //! The contract is pinned to the homepage renderer fixture commit; a changed renderer contract is
 //! reported as a harness request (`409 harness_request`) and never triggers a renderer edit from

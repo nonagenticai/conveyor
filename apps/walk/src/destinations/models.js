@@ -3,6 +3,10 @@
 // one model; an edit carries the row version as If-Match, and every write refetches.
 
 import { el } from "../dom.js";
+import { detailUnavailable, notGranted } from "./unavailable.js";
+
+/** The way back from a detail. */
+const BACK = { href: "/design/models", text: "← All models" };
 
 /** @param {any} value @returns {any[]} */
 function rows(value) {
@@ -60,14 +64,7 @@ async function detail(ctx, id) {
   const section = el("section", { class: "destination" });
   // #1049: the detail read is gated like its list; an ungranted models.get is named, not issued.
   if (!ctx.hasAction("models.get")) {
-    section.append(
-      el("p", { class: "eyebrow" }, el("a", { href: "/design/models", text: "← All models" })),
-      el("div", { class: "panel" },
-        el("h2", { text: "Not yet live" }),
-        el("p", { class: "field-hint", text: "models.get is not in this principal's manifest" }),
-      ),
-    );
-    return { element: section, title: "Model" };
+    return detailUnavailable(section, { back: BACK, title: "Model", reason: notGranted("models.get") });
   }
   try {
     const result = await ctx.api.invoke("models.get", { id });
@@ -175,8 +172,7 @@ async function detail(ctx, id) {
     }
     return { element: section, title: text(model, "title") };
   } catch (error) {
-    section.replaceChildren(el("p", { class: "eyebrow" }, el("a", { href: "/design/models", text: "← All models" })), ctx.shell.problemPanel(error));
-    return { element: section, title: "Model" };
+    return detailUnavailable(section, { back: BACK, title: "Model", reason: ctx.shell.problemPanel(error) });
   }
 }
 

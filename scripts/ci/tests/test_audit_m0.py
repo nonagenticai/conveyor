@@ -30,15 +30,15 @@ def ensure_design_pack() -> None:
 
     The scenario-attest job checks out only the head commit; docs/design/data and
     docs/design/docs are build outputs and absent there. Install the published
-    design-pack-data bundle so the assertions read the real index and pages instead
+    pinned design-pack bundle (docs/evidence/design-pack-snapshot-pin.json) so the assertions read the real index and pages instead
     of failing on a missing build artefact.
     """
     pack = ROOT / "docs" / "design"
     if (pack / "docs" / "outputs.js").is_file() and (pack / "data" / "manifest.json").is_file():
         return
-    installer = ROOT / "scripts" / "ci" / "install-design-pack-data.sh"
+    installer = ROOT / "scripts" / "ci" / "install-design-pack-pin.sh"
     completed = subprocess.run(
-        ["bash", str(installer), "refs/heads/design-pack-data"],
+        ["bash", str(installer)],
         cwd=ROOT,
         capture_output=True,
         text=True,

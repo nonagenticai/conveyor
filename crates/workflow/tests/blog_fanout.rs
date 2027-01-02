@@ -81,6 +81,7 @@ fn claim_map_output() -> ClaimMapResult {
         slug: "r08".to_owned(),
         sentences,
         slice_claim_ids: (1..=6).map(|index| format!("c{index:012}")).collect(),
+        verbatim_claims: "none".to_owned(),
     }
 }
 
@@ -217,7 +218,9 @@ fn one_verifier_per_sentence() {
                             .collect();
                         json!({
                             "sections": {"order": DRAFT_BEATS, "beats": Value::Object(beat_map)},
-                            "changed_beats": []
+                            "changed_beats": [],
+                            "unchanged_beats": [],
+                            "progressed": true
                         })
                     }
                     id if id.starts_with("render") => json!({

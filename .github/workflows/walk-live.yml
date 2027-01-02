@@ -1,0 +1,370 @@
+# The live walk corpus, right after each deploy.
+#
+# Owner decision 2026-12-28 (conveyor#4335): before a merge, `walk-gate` (walk.yml) runs the page
+# tests on the change's own build and blocks. This workflow runs the executed corpus (#1923)
+# against the DEPLOYED application after the deploy. Its failure is a red run on main and one open
+# issue (label `walk-live-red`), and work does not count as done until a complete pass closes it:
+# `walk_live.py proof` answers that for one merge commit, from the record `publish` puts on
+# `walk-live`; the nine-gate evaluator (G7) and the closure check (issue_integrity.py) refuse on it.
+# A deployed version without any verdict after 1 hour (6 while a run is under way) is caught by
+# merge-flow.yml.
+# It has no pull_request or merge_group trigger, so it can neither hold up a pull request nor hand
+# one the operator secrets or the in-cluster runner.
+#
+# No `paths:` filter: whether a push deploys anything is ci's decision, read from its `image` job.
+# A push that built no image says "nothing new was deployed" and runs no corpus; that is no pass.
+#
+# Waiting is per job, not per workflow: each group holds one running and one waiting job, and
+# GitHub replaces the waiting one with a newer one. A replaced job is `cancelled`, which is no
+# verdict while a newer run on main exists; cancelled without one is red. `walk-live-scope` stands outside the groups, so a push that deploys nothing cannot
+# replace a waiting run that would have tested something.
+name: walk-live
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  walk-live-scope:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      # Reads the verdict of ci's image job.
+      actions: read
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+      target: ${{ steps.scope.outputs.target }}
+    steps:
+      - name: only main is deployed
+        if: ${{ github.ref != 'refs/heads/main' }}
+        run: |
+          echo "::error title=not main::the live corpus tests the deployed main; dispatch it on main"
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: does this commit deploy anything
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/walk_live.py scope --repo "$GITHUB_REPOSITORY" --sha "$GITHUB_SHA" \
+            --event "$GITHUB_EVENT_NAME" --timeout 1800
+
+  walk-deploy-arrived:
+    if: ${{ needs.walk-live-scope.outputs.scope == 'deploys' }}
+    needs: [walk-live-scope]
+    runs-on: ubuntu-latest
+    # The image build takes about 30 minutes (its own limit is 60), then Flux rolls it out.
+    timeout-minutes: 100
+    concurrency:
+      group: walk-live-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      state: ${{ steps.wait.outputs.state }}
+      live_sha: ${{ steps.wait.outputs.live_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: the live application reports this commit or a newer one
+        id: wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ needs.walk-live-scope.outputs.target }}
+          VERSION_URL: ${{ vars.WALK_API_BASE }}/version
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/walk_live.py wait --repo "$GITHUB_REPOSITORY" --sha "$TARGET" \
+            --version-url "$VERSION_URL" --timeout 5400
+
+  # The corpus needs the tailnet transport (CONVEYOR_CI_HOST), which GitHub-hosted runners cannot
+  # reach (measured 2026-12-28 on a6ac2616d1), so it runs on the in-cluster ARC runner (python3,
+  # ssh, curl, git; no gh). Only main ever gets here.
+  walk-corpus:
+    if: ${{ github.ref == 'refs/heads/main' && needs.walk-deploy-arrived.outputs.state == 'arrived' }}
+    needs: [walk-live-scope, walk-deploy-arrived]
+    runs-on: arc-medium
+    # The corpus step's 100, up to 5 for a steady version before and after it, and the setup.
+    timeout-minutes: 130
+    concurrency:
+      group: walk-live-corpus
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    outputs:
+      live_sha: ${{ steps.live.outputs.live_sha }}
+      moved: ${{ steps.after.outputs.moved }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: the live version still contains the commit under test
+        # This job may have waited for an earlier corpus, so the version is read again.
+        id: live
+        env:
+          TARGET: ${{ needs.walk-live-scope.outputs.target }}
+          VERSION_URL: ${{ vars.WALK_API_BASE }}/version
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/walk_live.py check --sha "$TARGET" --version-url "$VERSION_URL"
+      - name: the corpus of the version that is live
+        env:
+          LIVE_SHA: ${{ steps.live.outputs.live_sha }}
+        run: git checkout -q --detach "$LIVE_SHA"
+      - name: materialise the walk credentials
+        id: walk_credentials
+        # The secrets are CONTENT: CONVEYOR_CI_SSH_KEY is a private key and the walk credentials
+        # are documents. They go only into 0600 files under RUNNER_TEMP; the transport and the
+        # harness read FILES. Never echo them.
+        # The key is not an operator's: its login runs two actions, jobs.get and
+        # media.run_gherkin, checks their input on the host and refuses everything else
+        # (conveyor#4637). A new action or input field needs a change there first.
+        env:
+          # zizmor: ignore[secrets-outside-env] — operator transport by design (no environment holds
+          # them); the corpus step names a missing secret and fails closed.
+          WALK_API_TOKEN: ${{ secrets.WALK_API_TOKEN }}
+          # zizmor: ignore[secrets-outside-env] — same operator transport, same reason.
+          WALK_LOGIN_JSON: ${{ secrets.WALK_LOGIN_JSON }}
+          # zizmor: ignore[secrets-outside-env] — same operator transport, same reason.
+          CONVEYOR_CI_SSH_KEY: ${{ secrets.CONVEYOR_CI_SSH_KEY }}
+          # zizmor: ignore[secrets-outside-env] — same transport, same reason: the pinned host key.
+          CONVEYOR_CI_KNOWN_HOSTS: ${{ secrets.CONVEYOR_CI_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/walk-ssh-key"
+          known_hosts="$RUNNER_TEMP/walk-known-hosts"
+          api_token_file="$RUNNER_TEMP/walk-api-token"
+          login_file="$RUNNER_TEMP/walk-login.json"
+          if [ -n "$CONVEYOR_CI_SSH_KEY" ]; then printf '%s\n' "$CONVEYOR_CI_SSH_KEY" > "$key"; fi
+          if [ -n "$CONVEYOR_CI_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$CONVEYOR_CI_KNOWN_HOSTS" > "$known_hosts"
+          fi
+          if [ -n "$WALK_API_TOKEN" ]; then printf '%s' "$WALK_API_TOKEN" > "$api_token_file"; fi
+          if [ -n "$WALK_LOGIN_JSON" ]; then printf '%s' "$WALK_LOGIN_JSON" > "$login_file"; fi
+          {
+            echo "ssh_key_path=$key"
+            echo "known_hosts_path=$known_hosts"
+            echo "api_token_file=$api_token_file"
+            echo "login_file=$login_file"
+          } >> "$GITHUB_OUTPUT"
+      - name: the grounded corpus executes through media.run_gherkin
+        id: corpus
+        # The step's own limit makes a hung corpus a failure that the steps below still judge; the
+        # record it wrote so far is kept, marked incomplete.
+        # Measured 2026-12-29: 96 scenarios at about 10 seconds each are 16 minutes; one feature is
+        # given up after 15.
+        timeout-minutes: 100
+        env:
+          WALK_ORIGIN: ${{ vars.WALK_ORIGIN }}
+          WALK_API_BASE: ${{ vars.WALK_API_BASE }}
+          WALK_API_TOKEN_FILE: ${{ steps.walk_credentials.outputs.api_token_file }}
+          WALK_LOGIN_FILE: ${{ steps.walk_credentials.outputs.login_file }}
+          # The transport reads the key and the pinned host key as PATHS, never the secrets.
+          WALK_SSH_KEY_FILE: ${{ steps.walk_credentials.outputs.ssh_key_path }}
+          WALK_KNOWN_HOSTS_FILE: ${{ steps.walk_credentials.outputs.known_hosts_path }}
+          # The restricted login. The harness also removes this value from what it records.
+          # zizmor: ignore[secrets-outside-env] — same operator transport, same reason.
+          CONVEYOR_HOST: ${{ secrets.CONVEYOR_CI_HOST }}
+          LIVE_SHA: ${{ steps.live.outputs.live_sha }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in WALK_ORIGIN WALK_API_BASE CONVEYOR_HOST; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error title=executed walk evidence::$name is not configured"
+              missing=1
+            fi
+          done
+          for name in WALK_API_TOKEN_FILE WALK_LOGIN_FILE WALK_SSH_KEY_FILE WALK_KNOWN_HOSTS_FILE; do
+            if [ ! -s "${!name:-}" ]; then
+              echo "::error title=executed walk evidence::the secret behind $name is not configured"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+          # programme-record.py puts the action's command line after this prefix, so the host
+          # receives exactly one of the two command lines its gate accepts.
+          PROGRAMME_RECORD_CMD="ssh -i $WALK_SSH_KEY_FILE -o IdentitiesOnly=yes -o BatchMode=yes"
+          PROGRAMME_RECORD_CMD+=" -o ConnectTimeout=10 -o StrictHostKeyChecking=yes"
+          PROGRAMME_RECORD_CMD+=" -o UserKnownHostsFile=$WALK_KNOWN_HOSTS_FILE $CONVEYOR_HOST"
+          export PROGRAMME_RECORD_CMD
+          python3 scripts/ci/run-walk-gherkin.py \
+            --origin "$WALK_ORIGIN" \
+            --features apps/walk/features \
+            --evidence docs/evidence/walk-evidence \
+            --mode job \
+            --login-file "$WALK_LOGIN_FILE" \
+            --api-base "$WALK_API_BASE" \
+            --token-file "$WALK_API_TOKEN_FILE" \
+            --baseline "$LIVE_SHA"
+      - name: the live version did not go back during the corpus
+        id: after
+        if: ${{ !cancelled() && steps.corpus.outcome != 'skipped' }}
+        env:
+          LIVE_SHA: ${{ steps.live.outputs.live_sha }}
+          VERSION_URL: ${{ vars.WALK_API_BASE }}/version
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/walk_live.py after --sha "$LIVE_SHA" --version-url "$VERSION_URL" \
+            --evidence docs/evidence/walk-evidence/walk-evidence.json
+      - name: a moved deploy gives no verdict
+        # A corpus that ran on two versions tested neither whole: the run must not be green. The
+        # report job still decides whether a newer run took over (no issue) or none exists (red).
+        if: ${{ !cancelled() && steps.corpus.outcome != 'skipped' && steps.after.outputs.moved == 'true' }}
+        env:
+          LIVE_SHA: ${{ steps.live.outputs.live_sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/walk_live.py moved --sha "$LIVE_SHA" \
+            --evidence docs/evidence/walk-evidence/walk-evidence.json
+      - name: every scenario passed on the live version
+        # The runner exits 0 when every scenario is RECORDED, passed or failed; this is the verdict.
+        # When a newer version went live meanwhile there is none: that version's own run gives it.
+        if: ${{ !cancelled() && steps.corpus.outcome != 'skipped' && steps.after.outputs.moved != 'true' }}
+        env:
+          LIVE_SHA: ${{ steps.live.outputs.live_sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/walk_live.py verdict --sha "$LIVE_SHA" \
+            --evidence docs/evidence/walk-evidence/walk-evidence.json
+      - name: the instrument reads the executed evidence at the P6 gate
+        # Every route and action is verified by a job-backed passed scenario or carries an approved
+        # exclusion. The last published record is the parity-lie baseline (#1195): a status it
+        # claims that this tree cannot substantiate is a gap.
+        if: ${{ steps.after.outputs.moved != 'true' }}
+        run: |
+          set -euo pipefail
+          if git fetch -q origin +refs/heads/walk-live:refs/remotes/origin/walk-live; then
+            git show origin/walk-live:docs/evidence/walk-coverage.json > docs/evidence/walk-coverage.json
+          fi
+          python3 scripts/build-walk-coverage.py --check --require-verified --gate=P6 \
+            --evidence docs/evidence/walk-evidence/walk-evidence.json
+          python3 scripts/build-walk-coverage.py --write \
+            --evidence docs/evidence/walk-evidence/walk-evidence.json
+      - name: upload the executed evidence
+        if: ${{ always() && steps.corpus.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: walk-evidence
+          path: docs/evidence/walk-evidence/walk-evidence.json
+          if-no-files-found: error
+          overwrite: true
+      - name: upload the coverage record for the publisher
+        if: ${{ steps.after.outputs.moved != 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: walk-coverage
+          # A single file is stored at the artifact root, so the publisher extracts it straight
+          # into docs/evidence/.
+          path: docs/evidence/walk-coverage.json
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    # The coverage is a build output of main, never a branch artefact: one writer, one rolling
+    # ref, no generated-data pull request (the publish-record.yml pattern, #1195). It moves only
+    # after a complete live pass.
+    # The name carries the version: `walk_live.py proof` asks GitHub which version a run published.
+    name: publish ${{ needs.walk-corpus.outputs.live_sha }}
+    if: ${{ github.ref == 'refs/heads/main' && needs.walk-corpus.result == 'success' && needs.walk-corpus.outputs.moved != 'true' }}
+    needs: [walk-corpus]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # The push below uses the credential checkout keeps, so no token stands in a URL or an
+      # argument; this job uploads no artifact that could carry it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: true # zizmor: ignore[artipacked]
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: walk-coverage
+          # By name, the artifact's contents extract directly into this path.
+          path: docs/evidence/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: walk-evidence
+          path: docs/evidence/walk-evidence/
+      - name: the record must prove every route and action with executed evidence
+        # The guard requires counts, job-backed run ids and the baseline sha of the live version
+        # the corpus ran on; a missing or proxy record fails before any ref update.
+        env:
+          LIVE_SHA: ${{ needs.walk-corpus.outputs.live_sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/require-walk-verified.py docs/evidence/walk-coverage.json \
+            --evidence docs/evidence/walk-evidence/walk-evidence.json \
+            --expected-sha "$LIVE_SHA"
+      - name: one atomic ref update, never a pull request
+        env:
+          GIT_AUTHOR_NAME: walk coverage publisher
+          GIT_AUTHOR_EMAIL: record-publisher@nonagentic.ai
+          GIT_COMMITTER_NAME: walk coverage publisher
+          GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
+          LIVE_SHA: ${{ needs.walk-corpus.outputs.live_sha }}
+        run: |
+          set -euo pipefail
+          commit=$(bash scripts/build-walk-ref.sh docs/evidence/walk-coverage.json "walk-live: from ${LIVE_SHA}")
+          # A force-update of this one ref is atomic: a reader sees the old coverage or the new
+          # one, and a failed step above never reaches this one, so the previous ref stands.
+          git push --force origin "$commit:refs/heads/walk-live"
+
+  walk-live-report:
+    # always(): a failure anywhere above must reach the issue. "Nothing new was deployed" and a run
+    # that a newer one replaced are no verdict and change nothing; any other cancelled run is red.
+    if: ${{ always() && !github.event.repository.private && github.ref == 'refs/heads/main' }}
+    needs: [walk-live-scope, walk-deploy-arrived, walk-corpus, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Whether a cancelled run was replaced: is there a newer run of this workflow on main?
+      actions: read
+      # The one write: the walk-live-red issue and its label.
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        # A corpus that broke before it wrote a record has no artifact; the issue then says so.
+        if: ${{ needs.walk-corpus.result != 'skipped' }}
+        continue-on-error: true
+        with:
+          name: walk-evidence
+          path: walk-evidence/
+      - name: one issue, opened or updated on red and closed by the next complete pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCOPE_RESULT: ${{ needs.walk-live-scope.result }}
+          DEPLOY_RESULT: ${{ needs.walk-deploy-arrived.result }}
+          DEPLOY_STATE: ${{ needs.walk-deploy-arrived.outputs.state }}
+          CORPUS_RESULT: ${{ needs.walk-corpus.result }}
+          CORPUS_MOVED: ${{ needs.walk-corpus.outputs.moved }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+          TARGET: ${{ needs.walk-live-scope.outputs.target || github.sha }}
+          LIVE_SHA: ${{ needs.walk-corpus.outputs.live_sha || needs.walk-deploy-arrived.outputs.live_sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/walk_live.py report --repo "$GITHUB_REPOSITORY" --sha "$TARGET" \
+            --live-sha "$LIVE_SHA" --evidence walk-evidence/walk-evidence.json \
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

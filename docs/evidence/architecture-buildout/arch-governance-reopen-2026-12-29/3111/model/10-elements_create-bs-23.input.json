@@ -1,0 +1,10 @@
+{
+ "documentation": "Business service for capability C-23; status exposed.",
+ "kind": "business_service",
+ "meta": {
+  "authoring_key": "bs-23",
+  "layer": "business"
+ },
+ "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+ "name": "BS-23 Research"
+}

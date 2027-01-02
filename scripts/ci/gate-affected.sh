@@ -13,61 +13,45 @@
 #       the merge is clean; a merge that conflicts is refused and names the conflicted paths (#3464);
 #   3.  a migration version added on BOTH this branch and origin/main (a collision);
 #   3b. a published migration file edited or deleted by this diff (#2070) — cheap git checks
-#       before the design-pack build and any compile;
-#   1b. the design-pack data list from its one source, scripts/ci/design-pack.sh — the same
-#       commands CI runs (#1086), but only when the diff touches a design input per
-#       scripts/ci/classify_paths.py's `design` predicate, with the snapshot pinned to the diff's
-#       base commit via PACK_DATA_PIN=1/PACK_BASE_SHA (#3464; conveyor#3463);
+#       before the design pack's core invariants;
+#   1b. the design pack's core invariants from their one source, scripts/ci/design-pack.sh
+#       --core (coverage schema, standards generation, action registry consistency; conveyor#4578);
 #   5.  fmt, cargo metadata --locked, the migration-ledger check, the perf-budget ledger and the
 #       gate-text test, git diff --check, check-docs, collect_units, the offline parity fixtures
-#       (claims, evidence ratchet, registry invariants, migration ledger);
+#       (claims, registry invariants, migration ledger);
 #   1d. the walk route/action population is grounded — offline census/grounding commands, only
 #       when the diff touches that surface;
-#   0b. invalidates the changed packages' roots so the shared target cannot serve an artifact built
-#       from ANOTHER worktree (#1033);
-#   1c. served-spec lock: builds conveyor-server and checks the lock BEFORE the lint sweep so a
-#       stale lock refuses before clippy and the test suite — the stale lock is regenerated in
-#       place and named (2026-12-20: #3149 failed here after 15235 s because the script kept going);
-#   1.  clippy --all-targets -D warnings on the affected packages;
-#   2.  the tests that name a changed constant AND still carry its old value (#1079) — narrowed to
-#       the matched test targets, not the reverse-dependency closure (2026-12-20: RESERVED_GAPS);
-#   2b. the affected packages' own tests (#1678): the closure `affected.sh` returns is the diff's
-#       real test surface, so a stale expectation in one of its tests reds here, not in CI's shard;
-#   2/2b each pass `--test-threads=1`: the affected tests run serially, so this shard does not
-#       diverge from CI's per-test-process isolation (nextest) (#1744; test-side #1706);
-#   4.  a stale or missing artifact behind a compile error (a phantom symbol OR a missing rlib)
-#       → clean -p, retry once.
-# Exit 0 = the PR may open. Anything else names the check and the file.
+#   1.  the hosted clippy verdict: when the diff has a Rust surface, preflight.yml must have passed
+#       for exactly this HEAD (scripts/ci/preflight_verdict.py). Missing, running, red, cancelled,
+#       for another SHA or unreadable all refuse;
+#   1c, 2, 2b. what this gate does NOT prove, by name: the served-spec lock, the tests that still
+#       carry a changed constant's old value (#1079) and the affected packages' tests (#1678).
+#       Each needs a compiled binary and preflight runs none of them. The PR's required `checks`
+#       context is where they are proved, on the PR and again in the merge queue;
+#   6.  the tests of CI's `checks-fast` and `policy` jobs that this diff can turn red, selected by
+#       scripts/ci/affected_ci_tests.py (#4626). They need no compiler; a `cargo` that compiles is
+#       refused while they run.
 #
-# ⛔ It does not replace scripts/ci/gate.sh. That is the full gate; this is the shard for the
-# diff, ~5 minutes on a warm target. Use it before every PR; use gate.sh when the diff is
-# broad or the full suite is the acceptance.
+# NOTHING HERE COMPILES RUST (owner direction 2026-11-20): cargo is called for `fmt` and
+# `metadata` only. scripts/ci/tests/gate_affected_scope.sh runs the gate end to end and
+# fails on any other cargo or cargo-guard call.
+# Exit 0 with a stamp = the PR may open. An empty diff, or a HEAD that is not checked out, exits 0
+# and says NO STAMP. Tracked files that differ from HEAD refuse (check 0). Anything else names the
+# check and the file.
+# Known limit: a stamp covers the diff against the BASE this run was given, and does not record it.
+#
+# It does not replace the PR's CI: a pass here means the static checks and the hosted compile/lint
+# verdict are green, not that the tests ran.
 set -euo pipefail
 
 START=$SECONDS
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
-# Shared ephemeral-service provider (#3332), beside this script in a real tree. Fixture
-# sandboxes that copy gate-affected.sh alone leave GATE_SERVICES_LIB=0 and fall back to the
-# named refusal rather than starting services.
-GATE_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-GATE_SERVICES_LIB=0
-if [ -f "$GATE_SCRIPT_DIR/gate-services.sh" ]; then
-  # shellcheck source=scripts/ci/gate-services.sh
-  . "$GATE_SCRIPT_DIR/gate-services.sh"
-  GATE_SERVICES_LIB=1
-fi
-
 BASE="${BASE:-origin/main}"
 HEAD="${HEAD:-HEAD}"
-# CI debug-profile parity: ci-public.yml and gate-evidence.yml build with full debug info off.
-# Without this the local shared target bloats past the disk and the link step fails with errno=28.
-export CARGO_PROFILE_DEV_DEBUG="${CARGO_PROFILE_DEV_DEBUG:-0}"
-export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
 FETCH=1
 MODE=""
-CARGO_RUN=()
 for arg in "$@"; do
   case "$arg" in
     --no-fetch) FETCH=0 ;;
@@ -80,13 +64,8 @@ for arg in "$@"; do
   esac
 done
 
-# ── remote route (opt-in) ────────────────────────────────────────────────────────────────────
-# GATE_AFFECTED_REMOTE=<ssh-host> runs this gate on another host through scripts/ci/gate-remote.sh
-# (an isolated target, ephemeral Postgres/Redis, one gate at a time) instead of the shared local
-# target. Self-test/seam modes and the host-side sentinel GATE_REMOTE_INNER always stay local.
-if [ -z "${GATE_REMOTE_INNER:-}" ] && [ -n "${GATE_AFFECTED_REMOTE:-}" ] && [ -z "$MODE" ]; then
-  exec bash "$ROOT/scripts/ci/gate-remote.sh" "$@"
-fi
+# Checks that read this ran cargo tests themselves when it was 1; nothing under this gate compiles.
+unset SHORTCUT_CARGO
 
 # ── pure extractors (self-tested below; no git, no cargo) ─────────────────────────────────────
 
@@ -201,114 +180,11 @@ spec_surface_of() {
     grep -Ev '(^|/)tests/|(^|/)tests\.rs$' || true
 }
 
-# Map matched test files to the cargo test targets that own them, instead of `affected.sh`'s
-# reverse-dependency closure: a changed constant in `crates/store` selected every dependent
-# package's tests (33 packages, ~3.5 h on 2026-12-20). Each output line is
-# `package<TAB>kind<TAB>target` where kind is `lib`, `test`, `bin`, or `*` (all the package's
-# tests). `*` is the safe fallback when a file cannot be tied to one target. Exits non-zero when
-# a file belongs to no workspace package, so the caller can fall back to the closure.
-const_test_specs() {
-  [ "$#" -gt 0 ] || return 0
-  local root meta
-  root="$(git rev-parse --show-toplevel)"
-  if ! meta="$(cargo metadata --format-version 1 --no-deps --locked 2>/dev/null)"; then
-    return 1
-  fi
-  printf '%s' "$meta" | python3 -c '
-import json, os, sys
-# realpath on both sides: on macOS /tmp and /var are symlinks to /private/..., and cargo
-# metadata may report the unresolved or resolved form of the checkout path.
-root = os.path.realpath(sys.argv[1])
-files = [os.path.realpath(os.path.join(root, f)) for f in sys.argv[2:]]
-try:
-    meta = json.load(sys.stdin)
-except Exception:
-    raise SystemExit(1)
-pkgs = []
-for p in meta.get("packages", []):
-    mp = p.get("manifest_path") or ""
-    if mp:
-        pkgs.append((os.path.realpath(os.path.dirname(mp)), p))
-def owner(path):
-    best = None
-    for d, p in pkgs:
-        if path == d or path.startswith(d + os.sep):
-            if best is None or len(d) > len(best[0]):
-                best = (d, p)
-    return best[1] if best else None
-specs = []
-seen = set()
-def emit(p, kind, name):
-    key = (p, kind, name)
-    if key not in seen:
-        seen.add(key)
-        specs.append("\t".join(key))
-for f in files:
-    p = owner(f)
-    if p is None:
-        raise SystemExit(2)
-    pname = p["name"]
-    targets = p.get("targets") or []
-    matched = None
-    for t in targets:
-        sp = t.get("src_path") or ""
-        if sp and os.path.realpath(sp) == f:
-            matched = t
-            break
-    if matched is not None:
-        kinds = matched.get("kind") or []
-        tname = matched.get("name") or ""
-        if "test" in kinds and tname:
-            emit(pname, "test", tname)
-        elif ("lib" in kinds or "proc-macro" in kinds) and tname:
-            emit(pname, "lib", tname)
-        elif "bin" in kinds and tname:
-            emit(pname, "bin", tname)
-        else:
-            emit(pname, "*", "*")
-        continue
-    if not targets:
-        # Fixture metadata without targets: still narrow to the owning package.
-        emit(pname, "*", "*")
-        continue
-    src_dir = os.path.realpath(os.path.join(os.path.dirname(p.get("manifest_path") or ""), "src"))
-    if f.startswith(src_dir + os.sep):
-        lib = next((t for t in targets if "lib" in (t.get("kind") or []) and t.get("name")), None)
-        if lib is not None:
-            emit(pname, "lib", lib["name"])
-            continue
-    emit(pname, "*", "*")
-for line in specs:
-    print(line)
-' "$root" "$@"
-}
-
 # The packages whose own tests this diff can red: `affected.sh`'s closure over the diff — the
 # same set check 1 clippy-scopes. An empty diff (or a diff with no Rust package) prints nothing,
 # and check 2b then runs no test target (#1678).
 affected_test_packages() {
   bash scripts/ci/affected.sh --base "$1" --head "$2"
-}
-
-# Whether the exact selected cargo/nextest targets include the real-S3 wire proof (#1744). The
-# wire package/target names live in one place — scripts/ci/shard_s3_profile.py, the same
-# predicate ci-public's checks-shard selector uses — and the selection is fed in its
-# `-p <pkg> [--test <target>]` argv-line shape so a renamed or added wire target cannot drift
-# between CI and the local gate. Returns 0 when S3 is needed, 1 when not, 2 when the predicate
-# could not be evaluated (the caller refuses by name instead of running wire tests against the
-# in-memory backend).
-selection_needs_s3() {
-  local script_dir helper rc=0 detail
-  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  helper="$script_dir/shard_s3_profile.py"
-  [ -f "$helper" ] || return 2
-  command -v python3 >/dev/null 2>&1 || return 2
-  detail="$(python3 -I "$helper" 2>&1)" || rc=$?
-  case "$rc" in
-    0) return 0 ;;
-    1) return 1 ;;
-    *) echo "selection_needs_s3: ${detail:-shard_s3_profile.py exited $rc}" >&2; return 2 ;;
-  esac
 }
 
 # Published migration files this diff changed or deleted, from `git diff --name-status` lines
@@ -514,7 +390,6 @@ CHECK_TMP="$PWD/.gate-tmp/gate-$$"
 cleanup_gate_affected() {
   [ -n "${CHECK_TMP:-}" ] && rm -rf "$CHECK_TMP" 2>/dev/null || true
   rmdir "$PWD/.gate-tmp" 2>/dev/null || true
-  if [ "${GATE_SERVICES_LIB:-0}" = 1 ]; then gate_services_cleanup; fi
 }
 trap cleanup_gate_affected EXIT
 CHECK_N=0
@@ -571,6 +446,7 @@ _run_check() {
     return 0
   fi
   CHECK_RC=1
+  CHECK_EXIT="$rc"
   report_failed_check "$name" "$_check_log" "$rc"
   return 0
 }
@@ -922,7 +798,7 @@ fi
 # two offline checks read. It mirrors `.github/workflows/walk.yml`'s source list without the
 # build inputs (Cargo.toml, Dockerfile) the census itself does not parse.
 walk_surface_of() {
-  git diff --name-only "$BASE...$HEAD" | \
+  git diff --name-only --no-renames "$BASE...$HEAD" | \
     grep -E '^(apps/web/src/app\.rs$|apps/walk/|crates/walk-world/|crates/actions/|docs/design/data/actions\.json$|docs/evidence/walk-|served-spec\.lock\.json$|scripts/build-v2-coverage\.py$|scripts/build-walk-coverage\.py$|scripts/ci/walk-grounding-check\.py$|scripts/ci/tests/walk_|\.github/workflows/walk\.yml$)' || true
 }
 
@@ -942,37 +818,21 @@ check_walk_coverage() {
   return 0
 }
 
-# ── 1b helper: design-pack data, diff-scoped and base-pinned (#3464) ──────────────────────────
-# The `design` predicate from scripts/ci/classify_paths.py is the one classifier (the same one
-# ci-public.yml's classify job calls). No design input in the diff -> a named skip and no
-# design-pack command at all. A design-touching diff runs the full data list with
-# PACK_DATA_PIN=1 and PACK_BASE_SHA pinned to the base commit the diff is computed against (the
-# merge-base of $BASE and $HEAD), so design-pack materialises the base's immutable snapshot tag
-# (conveyor#3463) instead of a moving ref. Fail-safe: an absent classifier or an unreadable diff
-# yields no "false" verdict, so the data list runs rather than silently skipping.
-# Whether check 1b built the design pack for THIS checkout (#3584): check 5's check-docs reads
-# the generated docs index (docs/design/docs/documents.json), which is a design-pack build output
-# and is gitignored. When 1b skips (no design input) nothing has regenerated that index for this
-# commit, so on a reused checkout (the m1 gate host) it can only belong to another branch's build
-# (measured 2026-12-24: check-docs failed on README.md, STUDIO-SPEC.md and t14/live-gate.md that
-# another branch had regenerated). CI never runs check-docs on a non-design diff either: the
-# design-data jobs are skipped for the same path predicate. The flag is set only by a successful
-# build, so check-docs still runs (and can fail) whenever the pack was built for this commit.
+# ── 1b helper: design-pack core invariants (conveyor#4578) ───────────────────────────────────
+# The PR-path design-pack data jobs and the classify_paths `design` predicate were removed in
+# conveyor#4578. Check 1b runs the offline core invariants from their one source,
+# scripts/ci/design-pack.sh --core: the coverage schema, standards generation and action
+# registry consistency. It is cheap and needs no snapshot or network.
+#
+# Whether check 1b rebuilt the generated design-pack docs index for THIS checkout (#3584): it
+# does not. Check 5's check-docs reads the generated docs index, a gitignored build output; with
+# no pack build in this gate the index can only belong to another branch's build (measured
+# 2026-12-24 on the shared m1 gate host), so check-docs stays skipped by name. The flag is set
+# only by a successful pack build, so a gate that builds one still runs check-docs.
 DESIGN_BUILT=0
 check_design_data() {
-  local need pin_base
-  need="$(git diff --name-only "$BASE...$HEAD" | python3 -I scripts/ci/classify_paths.py design 2>/dev/null || true)"
-  if [ "$need" = "false" ]; then
-    echo "check 1b: skipped — the diff has no design input"
-    return 0
-  fi
-  if [ "$need" != "true" ]; then
-    echo "check 1b: design verdict unavailable (classify_paths.py) — running the data list (fail-safe)" >&2
-  fi
-  pin_base="$(git merge-base "$HEAD" "$BASE")"
-  echo "check 1b: design-pack data — diff touches a design input; snapshot pinned to base ${pin_base:0:9}"
-  PACK_DATA_PIN=1 PACK_BASE_SHA="$pin_base" bash scripts/ci/design-pack.sh --data || return $?
-  DESIGN_BUILT=1
+  echo "check 1b: design-pack core invariants (scripts/ci/design-pack.sh --core)"
+  bash scripts/ci/design-pack.sh --core || return $?
 }
 
 # ── 1a helper: merge cleanliness against the base tip (#3464) ─────────────────────────────────
@@ -997,7 +857,26 @@ merge_conflict_paths() {
   return 2
 }
 
+# ── 0. the stamp vouches for HEAD, but the static checks read the worktree ────────────────────
+# So the two must agree. Untracked files are not part of HEAD either; they are named, not refused.
+refuse_changed_worktree() { # $1 = when the difference was seen
+  local tracked rc=0
+  tracked="$(git status --porcelain --untracked-files=no 2>&1)" || rc=$?
+  if [ "$rc" -eq 0 ] && [ -z "$tracked" ]; then return 0; fi
+  if [ "$rc" -ne 0 ]; then
+    echo "REFUSED check 0: git status could not compare the worktree with HEAD (exit $rc)"
+  else
+    echo "REFUSED check 0: tracked files differ from HEAD $1; the checks read the worktree and the stamp names HEAD:"
+  fi
+  printf '%s\n' "$tracked" | sed 's/^/    /'
+  echo "  Commit or restore them, then re-run"
+  failed=1; record_failure "check 0: worktree differs from HEAD"
+  refuse_now
+}
+
 # ── route ──────────────────────────────────────────────────────────────────────────────────────
+# A run starts without a stamp: a refusal must not leave the pass of an earlier run standing.
+if [ -z "$MODE" ]; then rm -f "$(git rev-parse --absolute-git-dir)/conveyor-gate-ok"; fi
 if [ "$FETCH" = 1 ]; then
   git fetch --quiet origin main 2>/dev/null || echo "WARN: could not fetch origin/main; using the local ref"
 fi
@@ -1013,8 +892,15 @@ fi
 # paying for the other checks.
 if [ "$MODE" = "design-check" ]; then
   if check_design_data; then exit 0; fi
-  echo "REFUSED check 1b: the design pack's data checks failed (see above)"
+  echo "REFUSED check 1b: the design pack's core invariants failed (see above)"
   exit 1
+fi
+
+refuse_changed_worktree "at the start"
+UNTRACKED="$(git ls-files --others --exclude-standard)"
+if [ -n "$UNTRACKED" ]; then
+  echo "check 0: untracked files, not in HEAD and not vouched for: $(printf '%s\n' "$UNTRACKED" | wc -l | tr -d ' ')"
+  printf '%s\n' "$UNTRACKED" | sed -n '1,10s/^/    /p'
 fi
 
 # ── 1a. the base is current or its merge is clean — CI validates the merge ref ────────────────
@@ -1065,9 +951,9 @@ fi
 
 # ── 3. migration version added on both this branch and origin/main (cheap git check) ─────────
 MB="$(git merge-base "$HEAD" "$BASE")"
-BRANCH_MIGS="$(git diff --name-only --diff-filter=A "$MB".."$HEAD" -- migrations \
+BRANCH_MIGS="$(git diff --name-only --no-renames --diff-filter=A "$MB".."$HEAD" -- migrations \
   | sed -nE 's#^migrations/([0-9]{4})_.*#\1#p' | sort -u)"
-MAIN_MIGS="$(git diff --name-only --diff-filter=A "$MB".."$BASE" -- migrations \
+MAIN_MIGS="$(git diff --name-only --no-renames --diff-filter=A "$MB".."$BASE" -- migrations \
   | sed -nE 's#^migrations/([0-9]{4})_.*#\1#p' | sort -u)"
 COLL="$(migration_collisions "$BRANCH_MIGS" "$MAIN_MIGS")"
 if [ -n "$COLL" ]; then
@@ -1109,16 +995,17 @@ if [ -n "$EDITED_MIGRATIONS" ]; then
 else
   echo "check 3b: no applied migration edited or deleted"
 fi
-# The migration checks are pure git and run before the ~10-minute design-pack build.
+# The migration checks are pure git and run before the design pack's core invariants.
 refuse_now
 
-# ── 1b. the design-pack data list — only for a design-touching diff, pinned to the base ──────
+# ── 1b. the design-pack core invariants — offline on the checked-out tree ─────────────────────
 if ! check_design_data; then
-  echo "REFUSED check 1b: the design pack's data checks failed (see above)"
+  echo "REFUSED check 1b: the design pack's core invariants failed (see above)"
   exit 1
 fi
 
-CHANGED="$(git diff --name-only "$BASE...$HEAD")"
+# A moved file counts under both its old and its new path, whatever the host's git config says.
+CHANGED="$(git diff --name-only --no-renames "$BASE...$HEAD")"
 # The diff's Rust surface (#1762): skip check 2b only when EVERY changed path is CI config, a
 # script, documentation or an acceptance manifest. Acceptance manifests are declarative Python/
 # verifier data (affected.py maps them to no package; no crate reads acceptance/), so counting
@@ -1127,38 +1014,16 @@ CHANGED="$(git diff --name-only "$BASE...$HEAD")"
 # inputs — can change a Rust test's behaviour and keeps today's refusal. The local gate must not
 # demand the workspace suite the owner's 2026-11-20 direction keeps off this host; CI's
 # checks-shard still runs it.
-RUST_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
+RUST_SURFACE="$(git diff --name-only --no-renames "$BASE...$HEAD" | \
   grep -Ev '^(\.github/|\.claude/|\.githooks/|scripts/|docs/|acceptance/)|\.md$' || true)"
-[ -n "$CHANGED" ] || echo "check 0: empty diff vs $BASE — only the cheap checks run"
-
-# CI parity (#3332): ci-public.yml and the remote gate runners compile with full debug info
-# off; a caller-supplied value is preserved.
-export CARGO_PROFILE_DEV_DEBUG="${CARGO_PROFILE_DEV_DEBUG:-0}"
-export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
-GUARD="${CARGO_GUARD:-$HOME/.claude/scripts/cargo-guard.py}"
-if [ -x "$GUARD" ] && TARGET="$("$GUARD" --print-target 2>/dev/null)"; then
-  CARGO_RUN=("$GUARD")
-  export CARGO_TARGET_DIR="$TARGET"
-  echo "route: cargo-guard; target $TARGET; debug profile: CARGO_PROFILE_DEV_DEBUG=$CARGO_PROFILE_DEV_DEBUG CARGO_PROFILE_TEST_DEBUG=$CARGO_PROFILE_TEST_DEBUG"
-else
-  CARGO_RUN=(cargo)
-  COMMON="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
-  TARGET=""
-  [ -n "$COMMON" ] && TARGET="$(dirname "$COMMON")/target/claude"
-  [ -n "$TARGET" ] && export CARGO_TARGET_DIR="$TARGET"
-  echo "route: plain cargo — cargo-guard NOT installed; compiling checks will refuse; debug profile: CARGO_PROFILE_DEV_DEBUG=$CARGO_PROFILE_DEV_DEBUG CARGO_PROFILE_TEST_DEBUG=$CARGO_PROFILE_TEST_DEBUG"
+# A prompt or a catalogue under docs/ that Rust compiles in is Rust surface too; CI's `classify`
+# asks the same script (#4588). No answer counts as yes.
+if [ -n "$CHANGED" ] && [ -z "$RUST_SURFACE" ]; then
+  RUST_INPUT="$(python3 -I scripts/ci/rust_inputs.py --range "$BASE...$HEAD")" || RUST_INPUT=true
+  if [ "$RUST_INPUT" != "false" ]; then RUST_SURFACE="$CHANGED"; fi
 fi
-[ -n "$TARGET" ] && [ ! -d "$TARGET" ] && echo "COLD: $TARGET does not exist; the first compile may exceed 5 minutes"
-
-# Bound the machine-wide slot wait and make an exhausted queue an outcome, not a red gate (#2032).
-# `cargo-guard` waits CARGO_GUARD_TIMEOUT seconds (default 3600) and dies with exit 1, the same
-# code a compile failure can use -- so the log line, not the status, is the discriminator.
-# The local build slots themselves are owned by the out-of-repo cargo-guard.py
-# (~/.claude/scripts/cargo-guard.py on m4): its slot acquisition/wait loop is not in this
-# repository, so the FIFO queue (scripts/ci/gate-queue.sh) is integrated into the remote host
-# lock in gate-remote-runner.sh rather than here; moving the local slots onto gate-queue.sh
-# requires changing cargo-guard.py (#3332).
-export CARGO_GUARD_TIMEOUT="${CARGO_GUARD_TIMEOUT:-600}"
+HEAD_SHA="$(git rev-parse --verify "$HEAD^{commit}")"
+[ -n "$CHANGED" ] || echo "check 0: empty diff vs $BASE — only the cheap checks run"
 
 # ── 5. the cheap invariants — FIRST, so a static failure refuses before the compile ─────────
 run_named "check 5: cargo fmt" cargo fmt --all -- --check
@@ -1167,11 +1032,11 @@ run_named "check 5: migration ledger" python3 scripts/check-migration-ledger.py 
 
 # #3332: the self-contained static checks run as one bounded-parallel batch (run_check5_parallel
 # above); output is replayed in list order after the batch drains. Checks that touch the checkout
-# or share a TMPDIR (skills, guard fixtures, the evidence ratchet, claims/reauthor, queue
-# mechanism tests) stay serial below.
+# or share a TMPDIR (skills, guard fixtures, claims/reauthor, queue mechanism tests) stay
+# serial below.
 check5_specs=()
 # The CI speed budgets and platform evidence (#2097): the same ledger and gate-text check the
-# full gate runs, so a stale or unmeasured row cannot ride into a PR. Skipped in a fixture or
+# full gate runs, so an unmeasured or invalid row cannot ride into a PR. Skipped in a fixture or
 # sandbox tree that does not carry the checker (`--self-test`, the selection fixtures).
 if [ -f scripts/ci/perf-budgets.py ]; then
   check5_specs+=("perf budgets + platform evidence|python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json")
@@ -1186,6 +1051,9 @@ fi
 if [ -f scripts/ci/tests/ci_wiring.sh ]; then
   check5_specs+=("CI wiring|bash scripts/ci/tests/ci_wiring.sh")
 fi
+if [ -f scripts/ci/tests/walk_live.sh ]; then
+  check5_specs+=("live walk corpus|bash scripts/ci/tests/walk_live.sh")
+fi
 if [ -f scripts/ci/tests/ci_aggregate.sh ]; then
   check5_specs+=("CI aggregate|bash scripts/ci/tests/ci_aggregate.sh")
 fi
@@ -1195,14 +1063,13 @@ fi
 check5_specs+=("signoff|bash scripts/ci/check-signoff.sh $(printf '%q' "$BASE") $(printf '%q' "$HEAD")")
 check5_specs+=("signoff (fixtures)|bash scripts/ci/tests/signoff.sh")
 check5_specs+=("git diff --check|git diff --check $(printf '%q' "$BASE...$HEAD")")
-# #3584: check-docs reads the generated docs index, which only check 1b's design-pack build
-# makes valid for this commit. Without a design input the index belongs to whatever build last
-# ran in this checkout (the shared m1 gate host) or to the bootstrap snapshot; skip it by name,
-# as CI skips design-data for the same predicate.
+# #3584: check-docs reads the generated docs index, a build output that check 1b no longer
+# rebuilds (it runs the core invariants only, conveyor#4578). The index belongs to whatever
+# build last ran in this checkout or to the bootstrap snapshot; skip check-docs by name.
 if [ "${DESIGN_BUILT:-0}" = 1 ]; then
   check5_specs+=("check-docs|node docs/design/scripts/check-docs.cjs")
 else
-  echo "check 5: check-docs — skipped (no design input; the generated docs index is built by check 1b's design pack)"
+  echo "check 5: check-docs — skipped (the generated docs index is not rebuilt by check 1b's core invariants)"
 fi
 # Offline parity with the full gate / host PR gate: private-reference scan and the static
 # registry invariants. Both are offline; neither touches GitHub. Guarded for the sandbox
@@ -1210,8 +1077,14 @@ fi
 if [ -f scripts/ci/no-private-refs.sh ]; then
   check5_specs+=("no private references|bash scripts/ci/no-private-refs.sh")
 fi
+if [ -f scripts/ci/tests/secret_args.sh ]; then
+  check5_specs+=("no secret on a child's command line|bash scripts/ci/tests/secret_args.sh")
+fi
 if [ -f scripts/check-registry-invariants.py ]; then
   check5_specs+=("registry invariants|python3 scripts/check-registry-invariants.py --repo . --quiet")
+fi
+if [ -f scripts/check-web-wire-models.py ]; then
+  check5_specs+=("web wire models|python3 scripts/check-web-wire-models.py --repo . --quiet")
 fi
 check5_specs+=("collect_units|python3 scripts/proof/collect_units.py --self-test")
 check5_specs+=("release-fetch retry|python3 scripts/ci/check-release-fetch.py --self-test")
@@ -1270,68 +1143,25 @@ if [ -f .claude/hooks/tests/test-guards.py ]; then
 else
   echo "check 5: guard fixtures — skipped (no .claude/hooks)"
 fi
-# Offline parity with the full gate / host PR gate: the evidence ratchet against BASE where the
-# refs carry the record. Offline; never touches GitHub. Guarded for the sandbox fixtures that
-# do not carry it.
-if [ -f scripts/check-evidence-ratchet.py ] && [ -f docs/design/data/standards.js ]; then
-  RATCHET_BASE="$BASE"
-  if ! git cat-file -e "$BASE:docs/design/data/standards.js" 2>/dev/null \
-     && git cat-file -e "refs/heads/design-pack-live:docs/design/data/standards.js" 2>/dev/null; then
-    # CI parity (#2414, ci-public.yml evidence-ratchet): the base commit carries no committed
-    # scorecard, so rebuild it from BASE source with the snapshot installed in check 1b. A
-    # snapshot-only data change is therefore not charged as this PR's artefact growth; a
-    # source/template change that raises the gap still differs from BASE.
-    rb_tmp="$(mktemp -d "${TMPDIR:-/tmp}/ratchet-base.XXXXXX")"
-    rb_wt="$rb_tmp/wt"
-    rb_ok=0
-    if git worktree add --detach "$rb_wt" "$BASE" >/dev/null 2>&1 \
-       && cp -R docs/design/data/. "$rb_wt/docs/design/data/" \
-       && mkdir -p "$rb_wt/docs/design/docs" \
-       && cp -R docs/design/docs/. "$rb_wt/docs/design/docs/" \
-       && git -C "$rb_wt" checkout -- docs/design/data/actions.json docs/design/data/issues.json; then
-      if (cd "$rb_wt" && PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh >/dev/null); then
-        rb_ok=1
-      else
-        # The base generator may not read a record state the current snapshot carries
-        # (measured 2026-12-20: five draft projects in the undated tranche 17 crashed
-        # the base generate-standards on scheduled phases). Rebuild the base scorecard
-        # with HEAD's generate-standards.py over the base source so both sides are
-        # measured on one snapshot; a real growth check still compares the trees.
-        echo "check 5: base source cannot generate the scorecard from the current snapshot; retrying with HEAD's generate-standards.py over base source" >&2
-        rm -f "$rb_wt/docs/design/data/standards.js"
-        cp -R docs/design/data/. "$rb_wt/docs/design/data/" 2>/dev/null || true
-        git -C "$rb_wt" checkout -- docs/design/data/actions.json docs/design/data/issues.json 2>/dev/null || true
-        if cp scripts/generate-standards.py "$rb_wt/scripts/generate-standards.py" \
-           && (cd "$rb_wt" && PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh >/dev/null); then
-          rb_ok=1
-        fi
-      fi
-    fi
-    if [ "$rb_ok" = 1 ] \
-       && git -C "$rb_wt" add -f docs/design/data/standards.js \
-       && git -C "$rb_wt" -c user.name="evidence ratchet base" \
-            -c user.email="ratchet-base@nonagenticai.invalid" \
-            commit -q --no-verify -s -m "evidence ratchet base: scorecard from base source and current snapshot"; then
-      RATCHET_BASE="$(git -C "$rb_wt" rev-parse HEAD)"
-    else
-      echo "check 5: evidence ratchet base rebuild failed" >&2
-      failed=1; record_failure "check 5: evidence ratchet base rebuild"
-    fi
-    git worktree remove --force "$rb_wt" >/dev/null 2>&1 || true
-    rm -rf "$rb_tmp"
-  fi
-  if git cat-file -e "$RATCHET_BASE:docs/design/data/standards.js" 2>/dev/null; then
-    run_named "check 5: evidence ratchet" python3 scripts/check-evidence-ratchet.py --base "$RATCHET_BASE"
-  else
-    echo "check 5: evidence ratchet — skipped (no standards record at $BASE or refs/heads/design-pack-live)"
-  fi
-elif [ -f scripts/check-evidence-ratchet.py ]; then
-  echo "check 5: evidence ratchet — skipped (no built docs/design/data/standards.js)"
-fi
 # The claim ledger: a delivered status exists only on a PROVEN row. The check is diff-scoped so
 # an unrelated diff pays nothing; a diff that moves a claim source or the ledger runs it.
-if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|docs/design/v2\.js|scripts/claims/action-residuals\.(py|json)|scripts/claims/write-bindings\.json|scripts/claims/generate-write-bindings\.py|scripts/ci/tests/test_action_residuals\.py|scripts/claims/remediation-map\.json|scripts/ci/check-claims-feed\.py|scripts/ci/tests/test_claims_feed\.py|docs/design/data/coverage\.json|docs/design/data/coverage\.js)$'; then
+if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|scripts/claims/action-residuals\.(py|json)|scripts/claims/write-bindings\.json|scripts/claims/generate-write-bindings\.py|scripts/ci/tests/test_action_residuals\.py|scripts/claims/remediation-map\.json|scripts/ci/check-claims-feed\.py|scripts/ci/tests/test_claims_feed\.py|docs/design/data/coverage\.json|docs/design/data/coverage\.js)$'; then
   run_named "check 5: claims ledger" python3 -I scripts/verify-claims.py --check
+  # The CI wiring fixtures above install the pinned design-pack snapshot when the checkout has
+  # none, and that bundle carries the coverage.json of its own commit. Derive it again from this
+  # tree, in the same loop as build-design-pack.sh, before the ledger tests read it (measured
+  # 2026-12-30: two ledger tests red on main 4e18afdec9 with the pinned bundle, green after the
+  # rebuild). coverage.json and coverage.js are gitignored; no tracked file changes.
+  if [ -f docs/design/docs/outputs.js ] && [ -f docs/design/data/manifest.json ]; then
+    run_named "check 5: coverage rebuild on the installed snapshot" bash -c '
+      set -euo pipefail
+      for _ in 1 2 3; do
+        python3 -I scripts/build-coverage.py
+        if python3 -I scripts/build-coverage.py --check; then exit 0; fi
+      done
+      echo "coverage rebuild: no fixpoint after three rounds" >&2
+      exit 1'
+  fi
   run_named "check 5: claims ledger tests" python3 -I scripts/ci/tests/test_verify_claims.py
   # #2495: the published coverage document's claim feed is held to the ledger and the registry.
   run_named "check 5: claims feed" python3 -I scripts/ci/check-claims-feed.py
@@ -1384,12 +1214,7 @@ if [ "$failed" -ne 0 ]; then
   exit 1
 fi
 
-# ── 1e. test services: provision ephemeral PostgreSQL 19 + Redis or refuse before any compile ──
-# The affected checks need the test services only when they will actually run tests: check 2
-# (a changed constant matched a test) or check 2b (the diff has a Rust surface and the affected
-# closure names packages). Resolve that need NOW, before clippy/served-spec-lock compile, so a
-# missing runtime refuses with a named actionable message and starts no compile (GATELOCAL.3).
-# A caller-supplied TEST_DATABASE_URL is used unchanged and starts no service (GATELOCAL.2).
+# ── the affected test selection (no compile): checks 2 and 2b name it as not proved here ─────
 TEST_PKGS=""
 test_closure_failed=0
 if [ -n "$CHANGED" ]; then
@@ -1409,180 +1234,6 @@ $files"
   CONST_MATCHES="$(printf '%s\n' "$CONST_MATCHES" | sed '/^$/d' | sort -u)"
 fi
 
-# Check 2's selection is resolved once here, before any service start, so the S3 wire decision
-# inspects the exact targets check 2 will run (the narrowed const_test_specs route, or its
-# affected.sh --files fallback); check 2 reuses these values and prints the same refusal names.
-CHECK2_MODE="none"
-CHECK2_SPECS=""
-CHECK2_PKGS=""
-CHECK2_FAIL=""
-if [ -n "$CONST_MATCHES" ]; then
-  if CHECK2_SPECS="$(const_test_specs $(printf '%s' "$CONST_MATCHES" | tr '\n' ' '))" && [ -n "$CHECK2_SPECS" ]; then
-    CHECK2_PKGS="$(printf '%s\n' "$CHECK2_SPECS" | cut -f1 | sort -u | tr '\n' ' ' | sed 's/ $//')"
-    CHECK2_MODE="narrowed"
-  else
-    CHECK2_SPECS=""
-    CHECK2_MODE="fallback"
-    if ! CHECK2_PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$CONST_MATCHES" | tr '\n' ' ')")"; then
-      CHECK2_FAIL="closure"
-      CHECK2_PKGS=""
-    elif [ -z "$CHECK2_PKGS" ]; then
-      CHECK2_FAIL="unmapped"
-    fi
-  fi
-fi
-
-NEED_TEST_SERVICES=0
-if [ -n "$CONST_MATCHES" ] || { [ -n "$RUST_SURFACE" ] && [ -n "$TEST_PKGS" ]; }; then
-  NEED_TEST_SERVICES=1
-fi
-if [ "$NEED_TEST_SERVICES" = 1 ]; then
-  REFUSE_CHECK_NAME="check 2b"
-  REFUSE_FAILURE="check 2b: affected tests (no service runtime)"
-  S3_REFUSE_FAILURE="check 2b: affected tests (no S3 endpoint)"
-  if [ -z "$TEST_PKGS" ] && [ -n "$CONST_MATCHES" ]; then
-    REFUSE_CHECK_NAME="check 2"
-    REFUSE_FAILURE="check 2: changed-constant tests (no service runtime)"
-    S3_REFUSE_FAILURE="check 2: changed-constant tests (no S3 endpoint)"
-  fi
-  NEED_SERVICES_PG=0
-  NEED_SERVICES_REDIS=0
-  NEED_SERVICES_PRIVATE_REDIS=0
-  [ -n "${TEST_DATABASE_URL:-}" ] || NEED_SERVICES_PG=1
-  [ -n "${REDIS_URL:-}" ] || NEED_SERVICES_REDIS=1
-  # The S3 wire tests (#1744) refuse the in-memory backend. Decide from the exact selection
-  # check 2 (narrowed or fallback) and check 2b will run, through the shared CI predicate.
-  SELECTION_LINES=""
-  if [ -n "$CONST_MATCHES" ]; then
-    if [ "$CHECK2_MODE" = "narrowed" ]; then
-      while IFS=$'\t' read -r p kind t; do
-        [ -n "$p" ] || continue
-        case "$kind" in
-          lib|bin) ;;
-          test) SELECTION_LINES="${SELECTION_LINES}-p $p --test $t"$'\n' ;;
-          *) SELECTION_LINES="${SELECTION_LINES}-p $p"$'\n' ;;
-        esac
-      done <<< "$CHECK2_SPECS"
-    elif [ -n "$CHECK2_PKGS" ]; then
-      for p in $CHECK2_PKGS; do SELECTION_LINES="${SELECTION_LINES}-p $p"$'\n'; done
-    fi
-  fi
-  if [ -n "$RUST_SURFACE" ] && [ -n "$TEST_PKGS" ]; then
-    for p in $TEST_PKGS; do SELECTION_LINES="${SELECTION_LINES}-p $p"$'\n'; done
-  fi
-  SELECTION_NEEDS_S3=0
-  if [ -n "$SELECTION_LINES" ]; then
-    s3_pred_rc=0
-    printf '%s' "$SELECTION_LINES" | selection_needs_s3 || s3_pred_rc=$?
-    case "$s3_pred_rc" in
-      0) SELECTION_NEEDS_S3=1 ;;
-      1) SELECTION_NEEDS_S3=0 ;;
-      *)
-        echo "REFUSED $REFUSE_CHECK_NAME: cannot decide whether the selected tests include the S3 wire proof (scripts/ci/shard_s3_profile.py failed)"
-        failed=1; record_failure "$S3_REFUSE_FAILURE"
-        refuse_now
-        ;;
-    esac
-  fi
-  NEED_SERVICES_S3=0
-  if [ "$SELECTION_NEEDS_S3" = 1 ] && [ -z "${CONVEYOR_S3_ENDPOINT:-}" ]; then
-    NEED_SERVICES_S3=1
-  fi
-  # A caller-supplied endpoint must be complete (the wire tests read all four CONVEYOR_S3_*
-  # variables) and never run beside an inherited in-memory backend choice.
-  if [ "$SELECTION_NEEDS_S3" = 1 ] && [ -n "${CONVEYOR_S3_ENDPOINT:-}" ]; then
-    s3_caller_missing=""
-    if [ "$GATE_SERVICES_LIB" = 1 ] && command -v gate_services_s3_caller_missing >/dev/null 2>&1; then
-      s3_caller_missing="$(gate_services_s3_caller_missing)"
-    else
-      [ -n "${CONVEYOR_S3_ACCESS_KEY:-}" ] || s3_caller_missing="$s3_caller_missing CONVEYOR_S3_ACCESS_KEY"
-      [ -n "${CONVEYOR_S3_SECRET_KEY:-}" ] || s3_caller_missing="$s3_caller_missing CONVEYOR_S3_SECRET_KEY"
-      [ -n "${CONVEYOR_S3_BUCKET:-}" ] || s3_caller_missing="$s3_caller_missing CONVEYOR_S3_BUCKET"
-      s3_caller_missing="${s3_caller_missing# }"
-    fi
-    if [ -n "$s3_caller_missing" ]; then
-      echo "REFUSED $REFUSE_CHECK_NAME: caller-supplied CONVEYOR_S3_ENDPOINT=${CONVEYOR_S3_ENDPOINT} is incomplete: the selected targets include the S3 wire proof, which needs CONVEYOR_S3_ACCESS_KEY, CONVEYOR_S3_SECRET_KEY and CONVEYOR_S3_BUCKET; missing: $s3_caller_missing"
-      failed=1; record_failure "$S3_REFUSE_FAILURE"
-      refuse_now
-    fi
-    unset CONVEYOR_S3_BACKEND || true
-  fi
-  # The FLUSHALL rehearsal needs its own Redis (#3332). Provision it beside a provisioned shared
-  # Redis unless the caller already named one, matching gate.sh's TEST_REDIS_PRIVATE_URL.
-  if [ "$NEED_SERVICES_REDIS" = 1 ] && [ -z "${TEST_REDIS_PRIVATE_URL:-}" ]; then
-    NEED_SERVICES_PRIVATE_REDIS=1
-  fi
-  if [ "$NEED_SERVICES_PG" = 0 ] && [ "$NEED_SERVICES_REDIS" = 0 ] && [ "$NEED_SERVICES_S3" = 0 ]; then
-    echo "test services: using caller-supplied TEST_DATABASE_URL and REDIS_URL unchanged (no services started)"
-  else
-    if [ "$NEED_SERVICES_PG" = 0 ] && [ "$NEED_SERVICES_REDIS" = 0 ]; then
-      echo "test services: using caller-supplied TEST_DATABASE_URL and REDIS_URL unchanged; provisioning the S3 wire endpoint"
-    else
-      if [ "$NEED_SERVICES_PG" = 0 ]; then
-        echo "test services: using caller-supplied TEST_DATABASE_URL unchanged; provisioning Redis"
-      elif [ "$NEED_SERVICES_REDIS" = 0 ]; then
-        echo "test services: using caller-supplied REDIS_URL unchanged; provisioning PostgreSQL 19"
-      fi
-      SERVICE_RUNTIME=""
-      if [ "$GATE_SERVICES_LIB" != 1 ]; then
-        SERVICE_ERROR="no test-service provider (scripts/ci/gate-services.sh is missing) and no service runtime available: Docker daemon or native PostgreSQL 19 + redis-server; set TEST_DATABASE_URL and REDIS_URL to already-running services"
-      elif ! SERVICE_RUNTIME="$(gate_services_detect_runtime "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS")"; then
-        SERVICE_ERROR="$(gate_services_runtime_error "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS")"
-      else
-        SERVICE_ERROR=""
-      fi
-      if [ -n "$SERVICE_ERROR" ]; then
-        echo "REFUSED $REFUSE_CHECK_NAME: the affected tests need the test services, but $SERVICE_ERROR"
-        failed=1; record_failure "$REFUSE_FAILURE"
-        refuse_now
-      fi
-      if [ "$NEED_SERVICES_PG" = 1 ] && [ "$NEED_SERVICES_REDIS" = 1 ]; then
-        echo "==> starting ephemeral PostgreSQL 19 and Redis on private random local ports ($SERVICE_RUNTIME)"
-      elif [ "$NEED_SERVICES_PG" = 1 ]; then
-        echo "==> starting ephemeral PostgreSQL 19 on a private random local port ($SERVICE_RUNTIME)"
-      else
-        echo "==> starting ephemeral Redis on a private random local port ($SERVICE_RUNTIME)"
-      fi
-      if ! gate_services_start "$SERVICE_RUNTIME" "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS" "$NEED_SERVICES_PRIVATE_REDIS"; then
-        echo "REFUSED $REFUSE_CHECK_NAME: failed to start ephemeral PostgreSQL 19/Redis ($SERVICE_RUNTIME); set TEST_DATABASE_URL and REDIS_URL to already-running services"
-        failed=1; record_failure "$REFUSE_FAILURE"
-        gate_services_cleanup
-        refuse_now
-      fi
-      if [ "$NEED_SERVICES_PG" = 1 ]; then
-        export TEST_DATABASE_URL="postgres://postgres:postgres@127.0.0.1:${GATE_SERVICES_PG_PORT}/postgres"
-      fi
-      if [ "$NEED_SERVICES_REDIS" = 1 ]; then
-        export REDIS_URL="redis://127.0.0.1:${GATE_SERVICES_REDIS_PORT}/"
-        if [ "$NEED_SERVICES_PRIVATE_REDIS" = 1 ]; then
-          export TEST_REDIS_PRIVATE_URL="redis://127.0.0.1:${GATE_SERVICES_PRIVATE_REDIS_PORT}/"
-        fi
-      fi
-      echo "    TEST_DATABASE_URL=$TEST_DATABASE_URL"
-      echo "    REDIS_URL=${REDIS_URL:-}"
-      echo "    TEST_REDIS_PRIVATE_URL=${TEST_REDIS_PRIVATE_URL:-}"
-    fi
-    if [ "$NEED_SERVICES_S3" = 1 ]; then
-      S3_ERROR=""
-      if [ "$GATE_SERVICES_LIB" != 1 ] || ! command -v gate_services_start_s3 >/dev/null 2>&1; then
-        S3_ERROR="no S3 service provider (scripts/ci/gate-services.sh is missing) and CONVEYOR_S3_ENDPOINT is unset; set CONVEYOR_S3_ENDPOINT, CONVEYOR_S3_ACCESS_KEY, CONVEYOR_S3_SECRET_KEY and CONVEYOR_S3_BUCKET, or start Docker"
-      elif ! gate_services_start_s3; then
-        S3_ERROR="could not start the RustFS S3-compatible endpoint (Docker/RustFS unavailable); set CONVEYOR_S3_ENDPOINT, CONVEYOR_S3_ACCESS_KEY, CONVEYOR_S3_SECRET_KEY and CONVEYOR_S3_BUCKET to an already-running endpoint"
-      fi
-      if [ -n "$S3_ERROR" ]; then
-        echo "REFUSED $REFUSE_CHECK_NAME: the affected tests need an S3-compatible endpoint (the selected targets include the real S3 wire proof), but $S3_ERROR"
-        failed=1; record_failure "$S3_REFUSE_FAILURE"
-        if [ "$GATE_SERVICES_LIB" = 1 ]; then gate_services_cleanup; fi
-        refuse_now
-      fi
-      echo "    CONVEYOR_S3_ENDPOINT=$CONVEYOR_S3_ENDPOINT"
-      echo "    CONVEYOR_S3_BUCKET=${CONVEYOR_S3_BUCKET:-}"
-    elif [ "$SELECTION_NEEDS_S3" = 1 ]; then
-      echo "test services: using caller-supplied CONVEYOR_S3_ENDPOINT=${CONVEYOR_S3_ENDPOINT} unchanged (no S3 service started)"
-    fi
-  fi
-fi
-
 # ── 1d. the walk route/action population is grounded before the PR opens ─────────────────────
 # CI's walk census job runs these offline commands when the walk surface changes
 # (.github/workflows/walk.yml): `build-walk-coverage.py --check --game` and
@@ -1598,185 +1249,41 @@ fi
 run_check "check 1d: walk coverage" check_walk_coverage "$WALK_SURFACE"
 refuse_now
 
-# ── 0b. invalidate the crates whose SOURCES this diff changes ────────────────────────────────
-# Touching EVERY clippy-scope package would rebuild the workspace even on a scripts-only diff
-# (measured 29 packages / 29.5 min, audit 2026-11-29). Touching only the changed sources is
-# sufficient: cargo rebuilds every dependent itself once a dependency's mtime moves (#1033).
-TOUCH_FILES="$(git diff --name-only "$BASE...$HEAD" -- '*.rs' 'Cargo.toml' 'Cargo.lock')"
-if [ -n "$TOUCH_FILES" ]; then
-  if ! TOUCH_PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$TOUCH_FILES" | tr '\n' ' ')")"; then
-    echo "REFUSED check 0b: scripts/ci/affected.sh failed to map the changed sources"
-    failed=1; record_failure "check 0b: affected closure"
-    TOUCH_PKGS=""
-  fi
-  if [ -n "${TOUCH_PKGS:-}" ]; then
-    echo "check 0b: invalidated $(invalidate_packages $TOUCH_PKGS) root file(s) for $TOUCH_PKGS"
-  fi
-fi
-refuse_now
-
-run_guarded() {
-  log="$(mktemp "${TMPDIR:-/tmp}/gate-affected.XXXXXX")"
-  if "${CARGO_RUN[@]}" "$@" >"$log" 2>&1; then
-    tail -3 "$log"; rm -f "$log"; return 0
-  fi
-  cat "$log"
-  if grep -q 'cargo-guard: no build slot freed within' "$log"; then
-    echo "GATE BUSY: both build slots held; waited ${CARGO_GUARD_TIMEOUT}s" >&2
-    rm -f "$log"
-    exit 75
-  fi
-  parts="$(stale_parts < "$log")"
-  crate="$(printf '%s\n' "$parts" | awk '{print $1}')"
-  sym="$(printf '%s\n' "$parts" | awk '{print $2}')"
-  # Capture this BEFORE any retry overwrites $log: a failed phantom retry must not hide the
-  # missing-artifact shape that a later attempt would recover from.
-  art="$(artifact_parts < "$log")"
-  if [ -n "$crate" ] && [ -n "$sym" ] && ! git grep -qw -- "$sym"; then
-    retry_pkgs="$(stale_retry_packages "$crate" < "$log" | tr '\n' ' ')"
-    echo "STALE-ARTIFACT: '$sym' is absent from git grep; invalidating ${retry_pkgs% } and retrying once"
-    invalidate_stale_packages $retry_pkgs
-    if "${CARGO_RUN[@]}" "$@" >"$log" 2>&1; then
-      echo "STALE-ARTIFACT: the retry passed"
-      tail -3 "$log"; rm -f "$log"; return 0
-    fi
-    cat "$log"
-  fi
-  if [ -n "$art" ]; then
-    retry_pkgs="$(stale_retry_packages "$art" < "$log" | tr '\n' ' ')"
-    echo "STALE-ARTIFACT: a missing or foreign artifact for '$art'; invalidating ${retry_pkgs% } and retrying once"
-    invalidate_stale_packages $retry_pkgs
-    if "${CARGO_RUN[@]}" "$@" >"$log" 2>&1; then
-      echo "STALE-ARTIFACT: the retry passed"
-      tail -3 "$log"; rm -f "$log"; return 0
-    fi
-    cat "$log"
-  fi
-  rm -f "$log"; return 1
-}
-
-run_package_tests() {
-  # The packages' tests (#1939). The queue's gate (MERGE_GATE_NEXTEST=1, checks-merge) builds
-  # the WHOLE workspace so its dependency unification is the one rust-cache restores from
-  # main's shards, and filters to these packages at run time; a `-p`-restricted build unifies
-  # features differently and misses that cache (run 48173009988 recompiled the whole
-  # dependency graph beside the cached one and filled the runner: 82 GB -> 58 MB). The local
-  # gate leaves the variable unset and keeps the `-p` form.
-  pkgs="$1"
-  specs="${2:-}"
-  if [ -n "$specs" ]; then
-    # Check 2's narrowed route: only the matched test target(s), one cargo call per package
-    # instead of `affected.sh`'s reverse-dependency closure (2026-12-20: an array-literal edit
-    # selected 33 packages / ~3.5 h). Two calls in parallel never share a harness process: each
-    # target still runs under --test-threads=1.
-    rc=0
-    while IFS=$'\t' read -r p kind t; do
-      [ -n "$p" ] || continue
-      args=(-p "$p")
-      case "$kind" in
-        lib) args+=(--lib) ;;
-        test) args+=(--test "$t") ;;
-        bin) args+=(--bin "$t") ;;
-        *) args+=(--lib --tests) ;;
-      esac
-      echo "route: test ${args[*]} -- --test-threads=1"
-      if ! run_guarded test "${args[@]}" -- --test-threads=1; then rc=1; fi
-    done <<< "$specs"
-    return "$rc"
-  fi
-  if [ "${MERGE_GATE_NEXTEST:-0}" = "1" ] && [ -n "${NEXTEST_BIN:-}" ] && [ -x "${NEXTEST_BIN}" ]; then
-    filter=""
-    for p in $pkgs; do
-      [ -n "$filter" ] && filter="$filter + "
-      filter="${filter}package($p)"
-    done
-    echo "route: nextest --workspace, filtered to $pkgs (the queue gate's cache-compatible build)"
-    log="$(mktemp "${TMPDIR:-/tmp}/gate-affected-nextest.XXXXXX")"
-    if "$NEXTEST_BIN" nextest run --workspace --no-tests=fail --color never --locked \
-        -E "$filter" >"$log" 2>&1; then
-      tail -3 "$log"; rm -f "$log"; return 0
-    fi
-    cat "$log"; rm -f "$log"; return 1
-  fi
-  # #1893: the per-crate integration tests are one binary per crate. Plain `cargo test` runs
-  # every test in that binary inside ONE process, so process-global state from one module leaks
-  # into the next; nextest keeps the per-test process isolation CI relies on (#1744). The gate
-  # host opts in through GATE_LOCAL_NEXTEST once cargo-nextest is installed there.
-  if [ "${GATE_LOCAL_NEXTEST:-0}" = "1" ] && [ -n "${NEXTEST_BIN:-}" ] && [ -x "${NEXTEST_BIN}" ]; then
-    args=(); for p in $pkgs; do args+=(-p "$p"); done
-    echo "route: nextest run -p $pkgs --no-tests=fail --color never --locked"
-    # Split the local nextest run into bounded parallel partitions when the helper exists (exit 0
-    # all pass, 1 test failure, 124 timeout). Missing helper keeps the single run_guarded call.
-    split_helper="${ROOT:-}/scripts/ci/gate-nextest-split.sh"
-    if [ -f "$split_helper" ]; then
-      split_rc=0
-      bash "$split_helper" --nextest "$NEXTEST_BIN" \
-        --partitions "${GATE_2B_PARTITIONS:-4}" --jobs "${GATE_2B_JOBS:-2}" \
-        --timeout "${GATE_2B_TIMEOUT:-2400}" -- \
-        "${args[@]}" --no-tests=fail --color never --locked || split_rc=$?
-      if [ "$split_rc" -eq 124 ]; then
-        echo "gate-affected: check 2b TIMEOUT (not a test verdict) after ${GATE_2B_TIMEOUT:-2400}s — rerun or raise GATE_2B_TIMEOUT"
-      fi
-      return "$split_rc"
-    fi
-    run_guarded nextest run "${args[@]}" --no-tests=fail --color never --locked
-    return $?
-  fi
-  args=(); for p in $pkgs; do args+=(-p "$p"); done
-  echo "route: test -p $pkgs --lib --tests -- --test-threads=1"
-  run_guarded test "${args[@]}" --lib --tests -- --test-threads=1
-}
-
-# ── 1c. the served-spec lock matches the document the built binary emits ─────────────────────
-# CI's `checks-fast` job regenerates the lock from the built binary and fails when the committed
-# file differs (#1396). Before this check a schema change passed the local gate and reded only in
-# CI (the 2026-11-30 shape; #2164/#2173 and #2192/#2197 needed a local build). The same script and
-# flags run on both sides — scripts/ci/served-spec-lock.sh is the one source.
-# Runs BEFORE clippy: a stale lock on 2026-12-20 (#3149) was found after a 15m clippy sweep and
-# then the script went on to run the 3h45m test suite; failing here refuses in minutes.
-SPEC_SURFACE="$(git diff --name-only "$BASE...$HEAD" | spec_surface_of)"
+# ── 1c. the served-spec lock: named here, proved by CI ───────────────────────────────────────
+# The lock is regenerated from the built server binary, so it cannot be proved without a compile.
+# preflight.yml does not build it either; the PR's required `checks` context decides it.
+SPEC_SURFACE="$(git diff --name-only --no-renames "$BASE...$HEAD" | spec_surface_of)"
 if [ -n "$SPEC_SURFACE" ]; then
-  echo "check 1c: served-spec lock — $(printf '%s' "$SPEC_SURFACE" | tr '\n' ' ')"
-  if [ "${CARGO_RUN[0]}" != "$GUARD" ]; then
-    echo "REFUSED check 1c: cargo-guard.py is required to build the lock writer; install it or use gate.sh"
-    failed=1; record_failure "check 1c: served-spec lock (cargo-guard missing)"
-  else
-    run_check "check 1c: build conveyor-server" run_guarded build --locked -q -p conveyor-server --bin conveyor
-    if [ "$CHECK_RC" -eq 0 ]; then
-      run_check "check 1c: served-spec-lock" bash scripts/ci/served-spec-lock.sh --binary "$TARGET/debug/conveyor" --check
-      if [ "$CHECK_RC" -ne 0 ]; then
-        echo "check 1c: served-spec.lock.json is stale — the regenerated lock was written to $ROOT/served-spec.lock.json by scripts/ci/served-spec-lock.sh; commit it (or download the CI artifact) and re-run. Stopping before clippy and the test suite."
-      fi
-    fi
-  fi
+  echo "check 1c: NOT PROVED HERE — served-spec.lock.json for $(printf '%s' "$SPEC_SURFACE" | tr '\n' ' '); preflight does not build it. The PR's required \`checks\` context decides it"
 else
   echo "check 1c: skipped — the diff changes no served-spec source"
 fi
-refuse_now
 
-# ── 1. clippy on the crates the diff affects ─────────────────────────────────────────────────
-# A diff with no Rust surface compiles nothing (#2032): measured 2026-12-10, a `.claude/`-only
-# lane selected 31 packages and spent 11+ minutes in clippy while holding one of the two slots.
-# `scripts/ci/` is IGNORED for *selection* inside affected.py (#3332): a harness-only change
-# no longer widens the closure to every package; it also never drags a compile when the diff
-# changes no Rust, manifest or build input.
+# ── 1. the compile and lint verdict is hosted: preflight.yml at exactly this HEAD ────────────
+# preflight.yml lints the whole workspace, so its verdict covers every package the diff affects.
+# A diff with no Rust surface needs no compile verdict (#2032).
 if [ -n "$RUST_SURFACE" ]; then
   if ! PKGS="$(bash scripts/ci/affected.sh --base "$BASE" --head "$HEAD")"; then
     echo "REFUSED check 1: scripts/ci/affected.sh failed to compute the diff closure"
     failed=1; record_failure "check 1: affected closure"
-    PKGS=""
-  fi
-  if [ -n "$PKGS" ]; then
-    if [ -x "$GUARD" ]; then
-      args=(); for p in $PKGS; do args+=(-p "$p"); done
-      echo "check 1: clippy -p $PKGS"
-      run_check "check 1: clippy -p $PKGS" run_guarded clippy "${args[@]}" --all-targets --locked -- -D warnings
-    else
-      echo "REFUSED check 1: cargo-guard.py is required for a local compile; install it or use gate.sh"
-      failed=1; record_failure "check 1: clippy (cargo-guard missing)"
+  else
+    # The run lints with the branch's own preflight.yml, so a branch cannot vouch for a new one.
+    if printf '%s\n' "$CHANGED" | grep -qx '.github/workflows/preflight.yml'; then
+      echo "REFUSED check 1: this branch changes .github/workflows/preflight.yml, the workflow whose verdict its Rust diff needs; land that file in a PR with no Rust change first, then merge main here"
+      failed=1; record_failure "check 1: clippy verdict (the branch changes preflight.yml)"
+      refuse_now
     fi
-  elif [ "$failed" -eq 0 ]; then
-    echo "check 1: no Rust package is affected"
+    run_check "check 1: clippy verdict (preflight.yml at $HEAD_SHA)" \
+      python3 -I scripts/ci/preflight_verdict.py --sha "$HEAD_SHA"
+    if [ "$CHECK_RC" -ne 0 ] && [ "$CHECK_EXIT" -eq 2 ]; then
+      echo "check 1: the verdict could not be read, so a new push will not help; check \`gh auth status\` and \`gh api rate_limit\`, then re-run"
+    elif [ "$CHECK_RC" -ne 0 ]; then
+      echo "check 1: no Rust compile runs on this host; push the branch and let preflight.yml pass at this commit, then re-run"
+      echo "check 1: a push starts preflight.yml only on the branch names it lists; on any other (project/, tranche/, fix/) run: gh workflow run preflight.yml --ref $(git symbolic-ref --short -q HEAD || echo '<branch>')"
+      echo "check 1: from a fork no such run can exist here; open the PR, its own CI is the proof of the Rust change"
+    elif [ -n "$PKGS" ]; then
+      echo "check 1: the verdict covers the affected packages: $(printf '%s' "$PKGS" | tr '\n' ' ')"
+    fi
   fi
 else
   if [ -n "$CHANGED" ]; then
@@ -1790,86 +1297,62 @@ refuse_now
 # ── 2. a changed constant's old value still expected by a test ───────────────────────────────
 if [ -n "$CONSTS" ]; then
   echo "check 2: changed constants: $(printf '%s' "$CONSTS" | tr '\n' ';')"
-  MATCHES="$CONST_MATCHES"
-  if [ -n "$MATCHES" ]; then
-    echo "check 2: tests still carry an old value:"
-    printf '%s\n' "$MATCHES" | sed 's/^/    /'
-    if [ -z "${TEST_DATABASE_URL:-}" ]; then
-      echo "REFUSED check 2: these tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one)"
-      failed=1; record_failure "check 2: changed-constant tests (no TEST_DATABASE_URL)"
-    else
-      # Resolved once before the 1e service decision (CHECK2_*), so the S3 wire decision saw the
-      # exact selection this block runs. Prefer the matched files' own cargo targets (package +
-      # test target), never the reverse-dependency closure; fall back to `affected.sh` only when
-      # a file cannot be mapped, so an unmapped path can never silently run no check.
-      CONST_SPECS=""
-      PKGS=""
-      if [ "$CHECK2_MODE" = "fallback" ]; then
-        echo "check 2: could not map the matching tests to workspace targets; falling back to the affected closure" >&2
-        if [ "$CHECK2_FAIL" = "closure" ]; then
-          echo "REFUSED check 2: scripts/ci/affected.sh failed to map the matching tests to a package"
-          failed=1; record_failure "check 2: affected closure"
-        elif [ "$CHECK2_FAIL" = "unmapped" ]; then
-          echo "REFUSED check 2: could not map the matching tests to a package"
-          failed=1; record_failure "check 2: changed-constant tests (unmapped package)"
-        fi
-      fi
-      if [ -n "$CHECK2_PKGS" ]; then
-        CONST_SPECS="$CHECK2_SPECS"
-        PKGS="$CHECK2_PKGS"
-        echo "check 2: the matching tests' packages: $PKGS"
-        run_check "check 2: changed-constant tests" run_package_tests "$PKGS" "$CONST_SPECS"
-      fi
-    fi
+  if [ -n "$CONST_MATCHES" ]; then
+    echo "check 2: NOT PROVED HERE — tests still carry an old value; read them before the PR:"
+    printf '%s\n' "$CONST_MATCHES" | sed 's/^/    /'
   else
     echo "check 2: no test still carries an old value"
   fi
 else
   echo "check 2: no changed numeric constant"
 fi
-refuse_now
 
 # ── 2b. the affected packages' own tests ─────────────────────────────────────────────────────
-# Check 2 selects a test only when a removed `const` names it. The #1596 miss (measured at
-# 1cb15b34e) changed a bare array literal in `crates/api/src/lib.rs` and a bare expectation in a
-# test, so check 2 printed "no changed numeric constant" and the stale expectation reded first in
-# CI's shard. `affected.sh`'s closure is the diff's real test surface — check 1 already
-# clippy-scopes the same set — so its test targets run here, under check 2's TEST_DATABASE_URL
-# bound. A diff with no Rust package (docs-only) runs no test target. Both 2 and 2b pass
-# `--test-threads=1`, so the affected tests run serially instead of sharing one harness process:
-# the local shard matches CI's per-test-process isolation (nextest) (#1744; test-side #1706).
-if [ -n "$CHANGED" ]; then
-  if [ "$test_closure_failed" -ne 0 ]; then
-    if [ -z "$RUST_SURFACE" ]; then
-      # No Rust source/manifest/build input changed, so check 2b is skipped by design and the
-      # closure tool is not needed; CI's checks-shard covers the diff.
-      echo "check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI's checks-shard runs the full suite"
-    else
-      echo "REFUSED check 2b: scripts/ci/affected.sh failed to compute the affected packages"
-      failed=1; record_failure "check 2b: affected closure"
-    fi
-  elif [ -n "$TEST_PKGS" ]; then
-    if [ -z "$RUST_SURFACE" ]; then
-      echo "check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI's checks-shard runs the full suite"
-    elif [ -z "${TEST_DATABASE_URL:-}" ]; then
-      echo "REFUSED check 2b: the affected packages' tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one)"
-      failed=1; record_failure "check 2b: affected tests (no TEST_DATABASE_URL)"
-    else
-      echo "check 2b: $TEST_PKGS; disk free $(df -Pk / | awk 'NR==2 {printf "%.1f GB", $4/1048576}')"
-      run_check "check 2b: affected tests" run_package_tests "$TEST_PKGS"
-    fi
-  elif [ "$failed" -eq 0 ]; then
-    echo "check 2b: no Rust package is affected"
-  fi
-else
+if [ -z "$CHANGED" ]; then
   echo "check 2b: skipped (empty diff)"
+elif [ -z "$RUST_SURFACE" ] && { [ "$test_closure_failed" -ne 0 ] || [ -n "$TEST_PKGS" ]; }; then
+  echo "check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config"
+elif [ "$test_closure_failed" -ne 0 ]; then
+  echo "REFUSED check 2b: scripts/ci/affected.sh failed to compute the affected packages"
+  failed=1; record_failure "check 2b: affected closure"
+elif [ -n "$TEST_PKGS" ]; then
+  echo "check 2b: NOT PROVED HERE — no test ran for the affected packages: $(printf '%s' "$TEST_PKGS" | tr '\n' ' ')"
+  echo "check 2b: the PR's required \`checks\` context decides them, on the PR and in the merge queue"
+else
+  echo "check 2b: no Rust package is affected"
 fi
 
-# Check 2b is the last check; fail fast named refusal (migrations ran first, check 1c before clippy).
+# Fail fast with a named refusal.
 refuse_now
 
+# ── 6. the tests of CI's compiler-free jobs that this diff can turn red (#4626) ───────────────
+if [ -n "$CHANGED" ] && [ -f scripts/ci/affected_ci_tests.py ]; then
+  if ! CI_TESTS="$(python3 -I scripts/ci/affected_ci_tests.py --base "$BASE" --head "$HEAD")"; then
+    echo "REFUSED check 6: scripts/ci/affected_ci_tests.py could not select the tests"
+    failed=1; record_failure "check 6: test selection"
+    refuse_now
+  fi
+  ci_test_specs=()
+  while IFS= read -r one; do
+    # What check 5 ran is not run again.
+    case "$one" in ""|*/test-guards.py|*/ci_wiring.sh|*/session_review.sh|*/walk_live.sh|*/ci_aggregate.sh|*/ci_report.sh|*/gate_text.sh|*/workflow_cancel_guard.sh|*/release_fetch_retry.sh) continue ;; esac
+    ci_test_specs+=("CI test $one|$one")
+  done <<< "$CI_TESTS"
+  if [ "${#ci_test_specs[@]}" -gt 0 ]; then
+    echo "check 6: ${#ci_test_specs[@]} test(s) of checks-fast and policy concern this diff"
+    ci_shim="$CHECK_TMP/no-compile"; mkdir -p "$ci_shim"
+    real_cargo="$(command -v cargo || echo false)"
+    printf '#!/usr/bin/env bash\ncase "${1:-}" in fmt|metadata|--version|-V) exec %q "$@" ;; esac\necho "check 6: no Rust compile on this host: cargo $*" >&2\nexit 97\n' "$real_cargo" > "$ci_shim/cargo"
+    chmod +x "$ci_shim/cargo"
+    PATH="$ci_shim:$PATH" run_check5_parallel "${ci_test_specs[@]}"
+  else
+    echo "check 6: no test of checks-fast or policy concerns this diff"
+  fi
+  refuse_now
+fi
+
 # ── 1a (end). origin/main may have advanced while the gate ran ────────────────────────────────
-# A long gate (clippy + tests) can outlive a merge to main. Re-check the merge against the CURRENT
+# A long gate can outlive a merge to main. Re-check the merge against the CURRENT
 # origin/main tip before stamping; a conflict or an untestable merge refuses without writing the
 # stamp. A missing origin/main (synthetic/fixture repositories) is not a failure.
 END_MAIN_TIP="$(git rev-parse --verify --quiet origin/main || echo "")"
@@ -1888,6 +1371,17 @@ if [ -n "$END_MAIN_TIP" ]; then
   echo "check 1a (end): origin/main $END_MAIN_TIP still merge-clean"
 fi
 
+refuse_changed_worktree "after the checks ran"
+# The stamp names the checked-out commit, so it may only follow a judgement of that commit.
+if [ "$HEAD_SHA" != "$(git rev-parse HEAD)" ]; then
+  echo "gate-affected: OK for $HEAD_SHA — NO STAMP: the checkout is at $(git rev-parse HEAD)"
+  exit 0
+fi
+# With nothing between the base and HEAD, no change was judged: BASE=HEAD must not buy a stamp.
+if [ -z "$CHANGED" ]; then
+  echo "gate-affected: OK — NO STAMP: the diff against $BASE is empty, so no change was judged"
+  exit 0
+fi
 # The stamp is the last write. Capture it so a failing gate-stamp.sh is named and recorded
 # instead of exiting rc=1 silently after check 2b.
 stamp_log="$(mktemp "${TMPDIR:-/tmp}/gate-stamp.XXXXXX")"
@@ -1899,4 +1393,5 @@ fi
 cat "$stamp_log" 2>/dev/null || true
 rm -f "$stamp_log" 2>/dev/null || true
 rm -rf "$CHECK_TMP" 2>/dev/null || true
+if [ "${GATE_PUBLISH_STATUS:-0}" = 1 ]; then bash scripts/ci/gate-status.sh; fi
 echo "gate-affected: OK — the PR may open ($((SECONDS - START))s)"

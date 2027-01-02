@@ -1,0 +1,19 @@
+{
+  "step": "4-phase-g-compliance-review",
+  "action": "architecture.reviews_record",
+  "attempted": false,
+  "outcome": "refused",
+  "reason": "no live delivery contract exists for ARCH-MODEL: architecture.contracts_list returns only the draft statement_of_architecture_work 01a2b65a-a979-74f9-9901-3c96b2186b61 (status draft, v1). A Phase-G compliance review's subject is the project's live delivery contract (governance-baseline.md \u00a73/\u00a75; the close gate refuses 409 closure_contract_missing); recording a review against a draft contract would be an invalid subject.",
+  "live_read": "00-architecture.contracts_list.json",
+  "contracts": [
+    {
+      "id": "01a2b65a-a979-74f9-9901-3c96b2186b61",
+      "kind": "statement_of_architecture_work",
+      "status": "draft"
+    }
+  ],
+  "reviews_list": {
+    "items": [],
+    "read": "00-architecture.reviews_list.json"
+  }
+}

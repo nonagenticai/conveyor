@@ -1,0 +1,21 @@
+{
+ "approvals": 0,
+ "card_id": null,
+ "created_at": "2026-12-29T07:21:48.796332Z",
+ "decisions": [],
+ "description": "Publish the ARCH-MODEL project-brief document for the project's closure package.",
+ "expires_at": null,
+ "gate": "documents.publish",
+ "id": "01a2c0ad-3ee7-7a8f-94b0-f02931b1ca74",
+ "kind": "gate",
+ "project_id": null,
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "pending",
+ "target": "document/01a2c0a9-60d5-73a3-ab13-cdd58bce26a5",
+ "version": 1
+}
+---ERR---

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "docs/design/game.html — the F levels table, the zones palette and the makeState() room seed (the nine-floor mock, #1260). Extracted 2026-12-02 for the bevy/world part (plan §7.1 step 5); P2 (bevy/simulation) re-homes the full building.json with walls/vertical links.",
+  "source": "the retired studio game mock — the F levels table, the zones palette and the makeState() room seed (the nine-floor mock, #1260). Extracted 2026-12-02 for the bevy/world part (plan §7.1 step 5); P2 (bevy/simulation) re-homes the full building.json with walls/vertical links.",
   "levels": [
     {
       "index": 0,

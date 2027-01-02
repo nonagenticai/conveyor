@@ -101,24 +101,23 @@ async fn load(ctx: AppCtx) -> Result<SpendData, ApiError> {
     }
 
     let mut budgets_by_stream: HashMap<String, f64> = HashMap::new();
-    if ctx.has_action("value_stream_budgets.list") {
-        if let Ok(invocation) = client
+    if ctx.has_action("value_stream_budgets.list")
+        && let Ok(invocation) = client
             .invoke(
                 "value_stream_budgets.list",
                 json!({}),
                 InvokeOptions::default(),
             )
             .await
-        {
-            for budget in rows(&invocation.output) {
-                let stream_id = budget
-                    .get("value_stream_id")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_owned();
-                if let Some(cents) = budget.get("amount_cents").and_then(Value::as_i64) {
-                    budgets_by_stream.insert(stream_id, cents as f64 / 100.0);
-                }
+    {
+        for budget in rows(&invocation.output) {
+            let stream_id = budget
+                .get("value_stream_id")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            if let Some(cents) = budget.get("amount_cents").and_then(Value::as_i64) {
+                budgets_by_stream.insert(stream_id, cents as f64 / 100.0);
             }
         }
     }

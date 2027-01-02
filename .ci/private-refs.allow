@@ -14,7 +14,6 @@
 # The three rules below are NOT a scrub exemption — they cover the redaction machinery itself,
 # which necessarily spells the patterns out (same reason this guard excludes its own script):
 # a page generator has to name `*.internal` to redact it, and its checker has to assert it.
-docs/design/scripts/build-docs.py:re\.compile          # the redaction rules, not a reference
 docs/design/scripts/check-docs.cjs:\.internal hostname # the assertion label, not a reference
 */studio.css:agent-avatar\.internal                    # CSS class name (design pack + its generated app copy), not a hostname
 apps/research/src/fetch.rs:\.internal                   # the SSRF guard's own blocklist suffix, not a hostname
@@ -48,11 +47,11 @@ docs/contracts/tenant-services/v1/destination-policy.json:100\.64\.0\.0/10  # fr
 docs/contracts/tenant-services/v1/destination-policy.json:100\.100\.100\.100  # frozen destination-policy vector address inside the Tailscale CGNAT range
 crates/actions/src/content/checks.rs:\.internal           # the content quality check's private-host refusal rule, not a hostname
 crates/actions/src/content/public_links.rs:link\.internal  # the public-link analysis field name, not a hostname
-scripts/ci/tests/fetch_issues_transform.sh:evil\.<router>\.internal  # redaction fixture: placeholder hostname proving fetch-issues rewrites it, not estate infrastructure
-scripts/ci/tests/private_refs_redaction.sh:HOST_SUFFIX\s*=\s*re\.compile  # the redaction assertion's own pattern, not a reference
+archive/ci-theatre/scripts/ci/tests/fetch_issues_transform.sh:evil\.<router>\.internal  # archived redaction fixture: placeholder hostname proving the retired fetch-issues transform redacts it, not estate infrastructure
+archive/ci-theatre/scripts/ci/tests/private_refs_redaction.sh:HOST_SUFFIX\s*=\s*re\.compile  # archived redaction assertion's own pattern, not a reference (#4353)
 crates/actions/tests/content_checks.rs:db\.internal       # the content check's private-host refusal fixture, not infrastructure
 crates/actions/src/service_endpoint/destination.rs:(\.internal suffix|model\.internal\.)  # the destination guard's host_not_allowed detail and trailing-dot suffix test, not a host
 apps/server/src/admin/media_discovery_backfill.rs:media-discovery\.internal  # the operator backfill's canonical default media_discovery destination, not estate infrastructure
 apps/server/tests/media_discovery_backfill.rs:media-discovery\.internal  # the backfill test's assertion on the canonical default destination, not estate infrastructure
 crates/actions/tests/tenant_services_followup_v3.rs:deployment-strata\.internal  # P3 provenance fixture: an HTTPS internal deployment standard dependency, not estate infrastructure
-docs/evidence/lineage/in-flight-snapshot-2026-12-27.json:evil\.<router>\.internal  # snapshot of the open issue bodies quotes #3769's Gherkin redaction-fixture placeholder hostname (same placeholder allowlisted at scripts/ci/tests/fetch_issues_transform.sh), not estate infrastructure
+docs/evidence/lineage/in-flight-snapshot-2026-12-27.json:evil\.<router>\.internal  # snapshot of the open issue bodies quotes #3769's Gherkin redaction-fixture placeholder hostname (the placeholder host in the retained issue-body snapshot), not estate infrastructure

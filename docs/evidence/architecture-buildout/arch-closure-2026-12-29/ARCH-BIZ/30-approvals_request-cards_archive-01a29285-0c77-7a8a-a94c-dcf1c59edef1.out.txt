@@ -1,0 +1,30 @@
+{
+ "approvals": 0,
+ "card_id": null,
+ "created_at": "2026-12-29T07:11:02.989158Z",
+ "decisions": [],
+ "description": "Archive the open architecture_task card 'P5.M1.3 \u2014 author the adopted Table C strategy artefacts \u2014 BMC, three-horizon, SWOT/Balanced Scorecard, workshop sequence, Enterprise Continuum and industry templates (#3116)' (01a29285-0c77-7a8a-a94c-dcf1c59edef1) on ARCH-BIZ: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a",
+   "kind": "baseline"
+  }
+ ],
+ "expires_at": null,
+ "gate": "cards.archive",
+ "id": "01a2c0a3-6513-7fae-aaa6-b1720044780d",
+ "kind": "action",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "proposed_input": {
+  "id": "01a29285-0c77-7a8a-a94c-dcf1c59edef1"
+ },
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "pending",
+ "target": "card/01a29285-0c77-7a8a-a94c-dcf1c59edef1/archive",
+ "version": 1
+}
+---ERR---

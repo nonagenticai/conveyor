@@ -79,10 +79,12 @@ pub(crate) struct SiteConfig {
 
 /// The UI's `/config.json` view of the effective server configuration, for one host.
 ///
-/// The game host answers its own public client; every other host keeps the operator client.
+/// The game and walk hosts answer their own public client (the walk client); every other host
+/// keeps the operator client.
 pub(crate) fn site_config(state: &AppState, host: &str) -> SiteConfig {
     let auth = &state.config.auth;
-    let client_id = if state.config.is_game_host(host) {
+    let walk_surface = state.config.is_game_host(host) || state.config.is_walk_host(host);
+    let client_id = if walk_surface {
         state
             .config
             .game_client_id()
@@ -95,7 +97,7 @@ pub(crate) fn site_config(state: &AppState, host: &str) -> SiteConfig {
         issuer: auth.oidc_issuer.clone().unwrap_or_default(),
         client_id,
         dev_auth: auth.dev_auth && conveyor_auth::is_development_env(&state.config.app_env),
-        game_url: if state.config.is_game_host(host) {
+        game_url: if walk_surface {
             None
         } else {
             state.config.game_public_url.clone()
@@ -107,6 +109,7 @@ pub(crate) fn site_config(state: &AppState, host: &str) -> SiteConfig {
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct HostDispatch<'a> {
     pub game: bool,
+    pub walk: bool,
     pub game_public_url: Option<&'a str>,
 }
 
@@ -115,6 +118,7 @@ impl HostDispatch<'_> {
     fn operator() -> Self {
         Self {
             game: false,
+            walk: false,
             game_public_url: None,
         }
     }
@@ -129,21 +133,22 @@ fn request_host(headers: &HeaderMap, uri: &Uri) -> String {
     }
 }
 
-/// The game host's hard boundary, applied **outside** the router.
+/// The game and walk hosts' hard boundary, applied **outside** the router.
 ///
 /// Axum routes pre-empt the fallback, so a check inside `not_found_or_web` could never stop
 /// `/mcp` (a real route) or the live design window. This middleware runs before both: on a
-/// configured game host, the operator-only surfaces are a 404.
+/// configured game host, the operator-only surfaces are a 404; on a walk host the MCP transport
+/// is a 404 (its `/design/*` paths are walk routes served from the walk SPA).
 pub(crate) async fn game_host_gate(
     State(state): State<AppState>,
     request: Request,
     next: Next,
 ) -> Response {
-    if state
-        .config
-        .is_game_host(&request_host(request.headers(), request.uri()))
-        && is_operator_surface(request.uri().path())
-    {
+    let host = request_host(request.headers(), request.uri());
+    let path = request.uri().path();
+    let refused = (state.config.is_game_host(&host) && is_operator_surface(path))
+        || (state.config.is_walk_host(&host) && is_mcp_surface(path));
+    if refused {
         let method = request.method().clone();
         let uri = request.uri().clone();
         return crate::not_found(method, uri).await.into_response();
@@ -151,10 +156,15 @@ pub(crate) async fn game_host_gate(
     next.run(request).await
 }
 
+/// The MCP transport, an operator/agent surface that no game or walk host serves.
+fn is_mcp_surface(path: &str) -> bool {
+    path == "/mcp" || path.starts_with("/mcp/")
+}
+
 /// The surfaces that exist only on the operator origin: the MCP transport and the live
 /// design window. Everything else is judged by `serve_host` (walk tree vs operator tree).
 fn is_operator_surface(path: &str) -> bool {
-    path == "/mcp" || path.starts_with("/mcp/") || path == "/design" || path.starts_with("/design/")
+    is_mcp_surface(path) || path == "/design" || path.starts_with("/design/")
 }
 
 /// The router fallback: the live design window, then the static UI, then the API's 404.
@@ -166,16 +176,22 @@ pub(crate) async fn not_found_or_web(
 ) -> Response {
     let host = request_host(&headers, &uri);
     let game = state.config.is_game_host(&host);
+    let walk = state.config.is_walk_host(&host);
     // The live window answers first on the operator origin: these paths must come from
     // Postgres, never from a stale file baked into the image. It has no business on the game
-    // host (the middleware refuses it there too; this is the belt-and-braces).
-    if !game && let Some(response) = crate::design::serve(&state, &method, &uri, &headers).await {
+    // host (the middleware refuses it there too; this is the belt-and-braces) or on the walk
+    // host (whose own `/design/*` routes are served from the walk SPA).
+    if !game
+        && !walk
+        && let Some(response) = crate::design::serve(&state, &method, &uri, &headers).await
+    {
         return response;
     }
     let root = web_root();
     let design_root = design_pack_root();
     let dispatch = HostDispatch {
         game,
+        walk,
         game_public_url: state.config.game_public_url.as_deref(),
     };
     if let Some(response) = serve_host(
@@ -224,6 +240,15 @@ pub(crate) async fn serve(
     .await
 }
 
+/// `path` with exactly one slash in front: one way of reading paths, also for the legacy prefix.
+/// A browser reads a backslash as a slash and skips control characters, so those go too.
+fn on_this_host(path: &str) -> String {
+    let rest = path.trim_start_matches(|character: char| {
+        matches!(character, '/' | '\\') || character.is_control() || character.is_whitespace()
+    });
+    format!("/{rest}")
+}
+
 /// A permanent redirect to `location` (a path or an absolute URL), preserving the query.
 fn redirect_to(location: &str, query: Option<&str>) -> Option<Response> {
     let location = match query {
@@ -255,27 +280,47 @@ async fn serve_host(
         return Some(config_response(config));
     }
 
-    // A legacy /walk path on the game host goes to the same host's root remainder. This needs
-    // no web root, so it answers in an API-only build too.
-    if dispatch.game && (path == "/walk" || path.starts_with("/walk/")) {
-        let rest = &path["/walk".len()..];
-        let rest = if rest.is_empty() { "/" } else { rest };
-        return redirect_to(rest, uri.query());
+    // A legacy /walk path on the game or walk host goes to the same host's root remainder.
+    // This needs no web root, so it answers in an API-only build too.
+    if (dispatch.game || dispatch.walk) && (path == "/walk" || path.starts_with("/walk/")) {
+        return redirect_to(&on_this_host(&path["/walk".len()..]), uri.query());
     }
 
     // The operator origin: the old /walk prefix is a 308 to the configured game origin. It
     // is checked before any static lookup so `/walk` (no slash) does not 308 to `/walk/`
     // first. The target is configuration, never the request Host.
     if !dispatch.game
+        && !dispatch.walk
         && let Some(base) = dispatch.game_public_url
         && (path == "/walk" || path.starts_with("/walk/"))
     {
-        let rest = &path["/walk".len()..];
-        let rest = if rest.is_empty() { "/" } else { rest };
+        let rest = on_this_host(&path["/walk".len()..]);
         return redirect_to(&format!("{base}{rest}"), uri.query());
     }
 
     let root = root?;
+
+    // The walk host is the cluster-reachable walk SPA: the baked walk tree (`apps/walk`, under
+    // `/srv/site/walk`) is served at the root, with `/config.json` and the API. It never serves
+    // the Bevy game tree, the operator index, a directory index or the design pack; a missing
+    // asset is a 404, never the SPA entry.
+    if dispatch.walk {
+        let relative = sanitize(path)?;
+        if relative.extension().is_some() {
+            let file = root.join("walk").join(&relative);
+            if let Ok(bytes) = tokio::fs::read(&file).await {
+                return Some(file_response(
+                    file.extension().and_then(|ext| ext.to_str()).unwrap_or(""),
+                    bytes,
+                    method,
+                    &config.issuer,
+                ));
+            }
+            return None;
+        }
+        let bytes = tokio::fs::read(root.join("walk/index.html")).await.ok()?;
+        return Some(file_response("html", bytes, method, &config.issuer));
+    }
 
     // The game host is a separate application: the game tree (the Bevy game, `web/` baked as
     // `/srv/site/game`) is at the root, with `/config.json` and the API. It never serves the
@@ -309,6 +354,10 @@ async fn serve_host(
     // resolved from the image root exactly as before. Both roots carry the same layout, so the
     // same sanitized relative path is joined to whichever root answers.
     let live_design = is_design_subtree(&relative);
+    // One way of reading paths for both routes: the live route answers for its own paths.
+    if crate::design::is_live(&relative) {
+        return None;
+    }
     if relative.extension().is_some() {
         let live = if live_design {
             live_design_file(design_root, &relative).await
@@ -345,13 +394,8 @@ async fn serve_host(
     .then(|| directory.join("index.html"));
     if let Some(index) = live_index.or(image_index) {
         if !path.ends_with('/') {
-            let location = match uri.query() {
-                Some(query) => format!("{path}/?{query}"),
-                None => format!("{path}/"),
-            };
-            let mut headers = HeaderMap::new();
-            headers.insert(header::LOCATION, HeaderValue::from_str(&location).ok()?);
-            return Some((StatusCode::PERMANENT_REDIRECT, headers).into_response());
+            let directory = on_this_host(relative.to_str()?);
+            return redirect_to(&format!("{directory}/"), uri.query());
         }
         let bytes = tokio::fs::read(index).await.ok()?;
         return Some(file_response("html", bytes, method, &config.issuer));
@@ -444,7 +488,7 @@ async fn live_design_index(design_root: Option<&Path>, relative: &Path) -> Optio
 }
 
 /// A path that cannot escape the site root: only normal components are accepted.
-fn sanitize(path: &str) -> Option<PathBuf> {
+pub(crate) fn sanitize(path: &str) -> Option<PathBuf> {
     let mut out = PathBuf::new();
     for component in Path::new(path.trim_start_matches('/')).components() {
         match component {
@@ -850,6 +894,9 @@ mod tests {
         tokio::fs::create_dir_all(root.join("design/assets"))
             .await
             .expect("the temp site");
+        tokio::fs::create_dir_all(root.join("design/data"))
+            .await
+            .expect("the design data directory");
         tokio::fs::create_dir_all(root.join("design/architecture/diagrams"))
             .await
             .expect("the design diagram directory");
@@ -861,16 +908,13 @@ mod tests {
             .expect("index");
         tokio::fs::write(
             root.join("design/index.html"),
-            "<!doctype html><title>studio</title>",
+            "<!doctype html><title>design index</title>",
         )
         .await
         .expect("the design index");
-        tokio::fs::write(
-            root.join("design/studio.html"),
-            "<!doctype html><title>studio</title>",
-        )
-        .await
-        .expect("the design entry");
+        tokio::fs::write(root.join("design/data/coverage.json"), "{}")
+            .await
+            .expect("the design data file");
         tokio::fs::write(root.join("design/assets/plex.css"), "body{}")
             .await
             .expect("the design asset");
@@ -925,17 +969,21 @@ mod tests {
         .await
         .expect("the design index");
         assert_eq!(response.status(), StatusCode::OK);
-        assert!(body_text(response).await.contains("<title>studio</title>"));
+        assert!(
+            body_text(response)
+                .await
+                .contains("<title>design index</title>")
+        );
 
         let response = serve(
             &config(),
             Some(&root),
             None,
             &Method::GET,
-            &Uri::from_static("/design/studio.html"),
+            &Uri::from_static("/design/data/coverage.json"),
         )
         .await
-        .expect("the design entry");
+        .expect("the design data file");
         assert_eq!(response.status(), StatusCode::OK);
 
         let response = serve(
@@ -1029,6 +1077,7 @@ mod tests {
     fn game_dispatch() -> HostDispatch<'static> {
         HostDispatch {
             game: true,
+            walk: false,
             game_public_url: None,
         }
     }
@@ -1271,9 +1320,141 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_walk_host_serves_the_walk_tree_at_the_root() {
+        let root =
+            std::env::temp_dir().join(format!("conveyor-web-unit-walkhost-{}", std::process::id()));
+        tokio::fs::create_dir_all(root.join("src"))
+            .await
+            .expect("the operator src");
+        tokio::fs::create_dir_all(root.join("walk/src"))
+            .await
+            .expect("the walk src");
+        tokio::fs::create_dir_all(root.join("walk/data"))
+            .await
+            .expect("the walk data");
+        tokio::fs::write(
+            root.join("index.html"),
+            "<!doctype html><title>operator</title>",
+        )
+        .await
+        .expect("operator index");
+        tokio::fs::write(root.join("src/main.js"), "console.log('operator')")
+            .await
+            .expect("operator asset");
+        tokio::fs::write(
+            root.join("walk/index.html"),
+            "<!doctype html><title>walk</title>",
+        )
+        .await
+        .expect("walk index");
+        tokio::fs::write(root.join("walk/style.css"), "body{}")
+            .await
+            .expect("walk style");
+        tokio::fs::write(root.join("walk/src/main.js"), "console.log('walk')")
+            .await
+            .expect("walk asset");
+        tokio::fs::write(root.join("walk/data/world.json"), "{\"rooms\":[]}")
+            .await
+            .expect("walk data");
+
+        let dispatch = HostDispatch {
+            game: false,
+            walk: true,
+            game_public_url: Some("https://game.nonagentic.ai"),
+        };
+        // Deep links, including the walk's own /design/* routes, serve the walk SPA entry —
+        // never the operator index and never a 308 to the public game host.
+        for path in ["/", "/portfolio", "/design/adm", "/boards"] {
+            let response = serve_host(
+                &game_config(),
+                dispatch,
+                Some(&root),
+                None,
+                &Method::GET,
+                &Uri::from_static(path),
+                &HeaderMap::new(),
+            )
+            .await
+            .unwrap_or_else(|| panic!("{path} is a walk path"));
+            assert_eq!(response.status(), StatusCode::OK, "{path}");
+            let body = body_text(response).await;
+            assert!(body.contains("<title>walk</title>"), "{path}: {body}");
+        }
+
+        for (path, content_type, body) in [
+            ("/style.css", "text/css; charset=utf-8", "body{}"),
+            (
+                "/src/main.js",
+                "text/javascript; charset=utf-8",
+                "console.log('walk')",
+            ),
+            (
+                "/data/world.json",
+                "application/json; charset=utf-8",
+                "{\"rooms\":[]}",
+            ),
+        ] {
+            let response = serve_host(
+                &game_config(),
+                dispatch,
+                Some(&root),
+                None,
+                &Method::GET,
+                &Uri::from_static(path),
+                &HeaderMap::new(),
+            )
+            .await
+            .unwrap_or_else(|| panic!("{path} is a walk asset"));
+            assert_eq!(response.status(), StatusCode::OK, "{path}");
+            assert_eq!(
+                response.headers().get(header::CONTENT_TYPE).unwrap(),
+                content_type,
+                "{path}"
+            );
+            assert_eq!(body_text(response).await, body, "{path}");
+        }
+
+        assert!(
+            serve_host(
+                &game_config(),
+                dispatch,
+                Some(&root),
+                None,
+                &Method::GET,
+                &Uri::from_static("/src/missing.js"),
+                &HeaderMap::new(),
+            )
+            .await
+            .is_none(),
+            "a missing walk asset is a 404, never the SPA entry"
+        );
+
+        // The legacy prefix on the walk host maps to the same host's root.
+        let legacy = serve_host(
+            &game_config(),
+            dispatch,
+            None,
+            None,
+            &Method::GET,
+            &Uri::from_static("/walk/portfolio?x=1"),
+            &HeaderMap::new(),
+        )
+        .await
+        .expect("the legacy redirect");
+        assert_eq!(legacy.status(), StatusCode::PERMANENT_REDIRECT);
+        assert_eq!(
+            legacy.headers().get(header::LOCATION).unwrap(),
+            "/portfolio?x=1"
+        );
+
+        let _ = tokio::fs::remove_dir_all(&root).await;
+    }
+
+    #[tokio::test]
     async fn the_operator_host_redirects_walk_to_the_configured_game_origin() {
         let dispatch = HostDispatch {
             game: false,
+            walk: false,
             game_public_url: Some("https://game.nonagentic.ai"),
         };
         for (path, want) in [
@@ -1404,7 +1585,7 @@ mod tests {
         tokio::fs::create_dir_all(live.join("design"))
             .await
             .expect("the live design directory");
-        tokio::fs::write(image.join("design/control.js"), "window.control = 'image';")
+        tokio::fs::write(image.join("design/docs.css"), "body{}")
             .await
             .expect("the image asset");
         tokio::fs::write(live.join("design/live-only.js"), "window.live = true;")
@@ -1418,14 +1599,14 @@ mod tests {
             Some(&image),
             Some(&live),
             &Method::GET,
-            &Uri::from_static("/design/control.js"),
+            &Uri::from_static("/design/docs.css"),
         )
         .await
         .expect("the image fallback");
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(
             body_text(response).await,
-            tokio::fs::read_to_string(image.join("design/control.js"))
+            tokio::fs::read_to_string(image.join("design/docs.css"))
                 .await
                 .expect("the image file"),
             "the image bytes are served unchanged"
@@ -1562,6 +1743,231 @@ mod tests {
             "no file outside either root is read"
         );
 
+        let _ = tokio::fs::remove_dir_all(&base).await;
+    }
+
+    /// The ways in which the test below writes a path; it also combines every two of them.
+    const WAYS: [fn(&str) -> String; 16] = [
+        |path| path.to_owned(),
+        |path| format!("/{path}"),
+        |path| path.replacen("design/", "design//", 1),
+        |path| format!("{path}/"),
+        |path| format!("{path}//"),
+        |path| format!("{path}/."),
+        |path| path.replacen("design/", "design/./", 1),
+        |path| path.replacen("design/", "design/docs/../", 1),
+        |path| path.replacen("design/", "design/%2e%2e/design/", 1),
+        |path| path.replacen("design/", "design%2F", 1),
+        |path| path.replacen("design/", "design%252f", 1),
+        |path| path.replacen('.', "%2E", 1),
+        |path| path.replacen("design", "%64esign", 1),
+        |path| path.replacen("design/", "design\\", 1),
+        |path| path.to_uppercase(),
+        |path| format!("{path}."),
+    ];
+
+    /// @verify=DPATH.1 — the static lookup leaves the paths of the live route to it, for GET and HEAD.
+    #[tokio::test]
+    async fn both_routes_read_a_path_the_same_way() {
+        let (base, image, live) = design_pack_roots("one-reading").await;
+        let id = uuid::Uuid::nil();
+        let files = [
+            "design/data/snapshot.js".to_owned(),
+            "design/data/programme.json".to_owned(),
+            "design/data/programme.csv".to_owned(),
+            "design/data/standards.json".to_owned(),
+            "design/data/standards.js".to_owned(),
+            "design/data/issues.json".to_owned(),
+            "design/docs/outputs.js".to_owned(),
+            format!("design/docs/output-{id}.html"),
+            format!("design/docs/attachment-{id}"),
+            format!("design/docs/attachment-{id}.pdf"),
+        ];
+        for root in [&image, &live] {
+            for folder in ["design/data", "design/docs/standards"] {
+                tokio::fs::create_dir_all(root.join(folder))
+                    .await
+                    .expect("a folder");
+            }
+            for file in files.iter().map(String::as_str).chain([
+                "index.html",
+                "design/docs/control.json",
+                "design/docs/standards/std-made-up.html",
+            ]) {
+                tokio::fs::write(root.join(file), "a file")
+                    .await
+                    .expect("a file");
+            }
+        }
+        let status = async |path: &str, method: &Method| {
+            let uri: Uri = path.parse().expect("a uri");
+            serve(&config(), Some(&image), Some(&live), method, &uri)
+                .await
+                .map(|response| response.status())
+        };
+        for file in &files {
+            for first in WAYS {
+                for second in WAYS {
+                    let path = second(&first(&format!("/{file}")));
+                    for method in [Method::GET, Method::HEAD] {
+                        assert_eq!(status(&path, &method).await, None, "{method} {path}");
+                    }
+                }
+            }
+        }
+
+        // The files beside them, and the declared fallback of a standards page, still answer.
+        for path in [
+            "/design/docs/control.json",
+            "/design//docs/control.json",
+            "/design/docs/standards/std-made-up.html",
+            "/design/docs//standards/std-made-up.html",
+        ] {
+            let found = status(path, &Method::GET).await;
+            assert_eq!(found, Some(StatusCode::OK), "{path}");
+        }
+        for path in [
+            "/design/docs/standards/STD-MADE-UP.HTML",
+            "/design/docs/standards/std-made-up.html.",
+            "/design/docs/standards%2Fstd-made-up.html",
+            "/design/docs/standards\\std-made-up.html",
+        ] {
+            assert_eq!(status(path, &Method::GET).await, None, "{path}");
+        }
+        let _ = tokio::fs::remove_dir_all(&base).await;
+    }
+
+    /// The target of the redirect for `path` with the query `x=1`, or `None` when it has another
+    /// answer.
+    async fn redirect_target(
+        root: &Path,
+        dispatch: HostDispatch<'_>,
+        path: &str,
+    ) -> Option<String> {
+        let uri: Uri = format!("{path}?x=1").parse().expect("a uri");
+        let headers = HeaderMap::new();
+        let response = serve_host(
+            &config(),
+            dispatch,
+            Some(root),
+            None,
+            &Method::GET,
+            &uri,
+            &headers,
+        )
+        .await?;
+        let target = response.headers().get(header::LOCATION)?;
+        assert_eq!(response.status(), StatusCode::PERMANENT_REDIRECT, "{path}");
+        Some(target.to_str().expect("the target").to_owned())
+    }
+
+    /// @verify=DPATH.5 — one way of reading paths, also for the legacy prefix: every redirect has a
+    /// target on its own host and keeps the query.
+    #[tokio::test]
+    async fn a_redirect_reads_a_path_the_same_way() {
+        let (base, image, _) = design_pack_roots("redirects").await;
+        tokio::fs::create_dir_all(image.join("design"))
+            .await
+            .expect("a folder");
+        tokio::fs::write(image.join("design/index.html"), "a file")
+            .await
+            .expect("a file");
+        for (rest, plain) in [
+            ("", "/"),
+            ("/", "/"),
+            ("/portfolio", "/portfolio"),
+            ("/portfolio//a", "/portfolio//a"),
+            ("//example.test", "/example.test"),
+            ("///example.test/a", "/example.test/a"),
+            ("/\\example.test", "/example.test"),
+            ("/\\/example.test", "/example.test"),
+            ("//\\\\example.test", "/example.test"),
+            ("/%2Fexample.test", "/%2Fexample.test"),
+            ("/%5Cexample.test", "/%5Cexample.test"),
+            ("/%09/example.test", "/%09/example.test"),
+        ] {
+            let path = format!("/walk{rest}");
+            for game in [true, false] {
+                let legacy = HostDispatch {
+                    game,
+                    walk: !game,
+                    game_public_url: None,
+                };
+                assert_eq!(
+                    redirect_target(&image, legacy, &path).await,
+                    Some(format!("{plain}?x=1")),
+                    "{path}"
+                );
+            }
+            let operator = HostDispatch {
+                game_public_url: Some("https://game.test"),
+                ..HostDispatch::operator()
+            };
+            assert_eq!(
+                redirect_target(&image, operator, &path).await,
+                Some(format!("https://game.test{plain}?x=1")),
+                "{path}"
+            );
+        }
+        for path in ["/design", "//design", "///design", "/./design"] {
+            assert_eq!(
+                redirect_target(&image, HostDispatch::operator(), path).await,
+                Some("/design/?x=1".to_owned()),
+                "{path}"
+            );
+        }
+        // A request line cannot hold these characters; the function does not rely on that.
+        for path in [
+            "\t/example.test",
+            "/\n/example.test",
+            "\\\r\t\\ example.test",
+        ] {
+            assert_eq!(super::on_this_host(path), "/example.test", "{path:?}");
+        }
+        let _ = tokio::fs::remove_dir_all(&base).await;
+    }
+
+    /// @verify=DPATH.6 — the legacy prefix can occur more than once. Each redirect leads to the next,
+    /// every step is on a configured host, and the last one keeps the query.
+    #[tokio::test]
+    async fn a_chain_of_redirects_stays_on_the_configured_hosts() {
+        const GAME: &str = "https://game.test";
+        let (base, image, _) = design_pack_roots("redirect-chain").await;
+        for (path, last) in [
+            ("/walk/walk//example.test/a", "/example.test/a"),
+            ("/walk//walk//example.test/a", "/example.test/a"),
+            ("/walk/walk/walk/walk//example.test/a", "/example.test/a"),
+            ("/walk/walk/\\example.test/a", "/example.test/a"),
+            ("/walk/\\walk/\\/example.test/a", "/example.test/a"),
+            ("/walk/walk/%2Fexample.test/a", "/%2Fexample.test/a"),
+            ("/walk/walk%2F/example.test/a", "/walk%2F/example.test/a"),
+            ("/walk/walk/%5C%5Cexample.test", "/%5C%5Cexample.test"),
+            ("/walk/walk", "/"),
+        ] {
+            let operator = HostDispatch {
+                game_public_url: Some(GAME),
+                ..HostDispatch::operator()
+            };
+            let first = redirect_target(&image, operator, path)
+                .await
+                .expect("the first redirect");
+            let mut target = first.strip_prefix(GAME).expect("the game host").to_owned();
+            for _ in 0..8 {
+                assert!(target.starts_with('/'), "{path} leads to {target}");
+                assert!(!target[1..].starts_with(['/', '\\']), "{path}: {target}");
+                let plain = target.strip_suffix("?x=1").expect("the query").to_owned();
+                let game = HostDispatch {
+                    game: true,
+                    walk: false,
+                    game_public_url: Some(GAME),
+                };
+                match redirect_target(&image, game, &plain).await {
+                    Some(next) => target = next,
+                    None => break,
+                }
+            }
+            assert_eq!(target, format!("{last}?x=1"), "{path}");
+        }
         let _ = tokio::fs::remove_dir_all(&base).await;
     }
 }

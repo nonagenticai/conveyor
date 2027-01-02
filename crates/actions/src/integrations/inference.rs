@@ -29,6 +29,35 @@ use crate::spec::{
 /// The legacy service key; invoke resolves it to the canonical `llm_medium` row.
 pub const SERVICE: &str = "inference";
 
+/// S10 §5.5's accepted bound for the copilot's `completions.create` call, in milliseconds.
+pub const COMPLETIONS_CREATE_TIMEOUT_MS: u32 = 60_000;
+/// The workflow loop's `inference.chat` action bound, in milliseconds.
+pub const INFERENCE_CHAT_TIMEOUT_MS: u32 = 1_200_000;
+
+// Compile-time ordering guards for the nested timeout budgets (conveyor#3769 P6). These live
+// here because this crate sees both the action bounds and the workflow constants; a later edit
+// cannot silently invert an inner budget past its outer bound.
+const _: () = assert!(
+    COMPLETIONS_CREATE_TIMEOUT_MS < INFERENCE_CHAT_TIMEOUT_MS,
+    "completions.create (60 s) must be strictly below inference.chat (1,200 s)"
+);
+const _: () = assert!(
+    crate::process::judge::ROUTER_JUDGE_DEADLINE_MS < COMPLETIONS_CREATE_TIMEOUT_MS,
+    "router judge deadline (25 s) must be strictly below completions.create (60 s)"
+);
+const _: () = assert!(
+    (INFERENCE_CHAT_TIMEOUT_MS as i64) < conveyor_workflow::agent::MAX_TIMEOUT_MS,
+    "inference.chat (1,200,000 ms) must be strictly below the workflow agent MAX_TIMEOUT_MS"
+);
+const _: () = assert!(
+    conveyor_workflow::agent::MAX_TIMEOUT_MS < conveyor_workflow::definition::MAX_TIMEOUT_MS,
+    "the workflow agent MAX_TIMEOUT_MS must be strictly below the definition MAX_TIMEOUT_MS"
+);
+const _: () = assert!(
+    crate::invoke::BOOKKEEPING_TIMEOUT_MS < COMPLETIONS_CREATE_TIMEOUT_MS,
+    "the bookkeeping transaction timeout must fit inside an action bound"
+);
+
 /// The per-tenant sealed secret carrying this tenant's inference-router token (BYO).
 ///
 /// There is no platform token. A tenant registers its own with `secrets.create`/`secrets.rotate`
@@ -160,7 +189,7 @@ fn chat_spec(name: &'static str, timeout_ms: u32) -> ActionSpec {
 fn completions_create() -> ActionSpec {
     // S10 §5.5's accepted bound. `models:invoke` in that plan is not a scope the registry
     // admits; `model:write` is the admitted scope for this action, so the spec keeps it.
-    chat_spec("completions.create", 60_000)
+    chat_spec("completions.create", COMPLETIONS_CREATE_TIMEOUT_MS)
 }
 
 /// The workflow engine's model call (S13 step 8). A workflow step reaches a model only through the
@@ -171,7 +200,7 @@ fn inference_chat() -> ActionSpec {
     // loop reaches it through this declaration, so the bound stays at the cap rather than S10's
     // 60 s turn bound. A call above ~100 s only completes because the engine streams it (the
     // public path is behind a CDN that answers 524 to a silent origin; #972).
-    chat_spec("inference.chat", 1_200_000)
+    chat_spec("inference.chat", INFERENCE_CHAT_TIMEOUT_MS)
 }
 
 inventory::submit! { ActionRegistration::new(completions_create) }

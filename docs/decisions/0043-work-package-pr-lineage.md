@@ -1,7 +1,13 @@
 # 0043 — Delivery lineage: a project is a GitHub Project, a work package is a PR, a task is an issue or commit
 
-**Status:** Proposed · Date: 2026-12-26 · Issue: #3800
-- **Adoption:** owner direction 2026-12-26; adoption decision requested on § Open owner decisions.
+**Status:** Superseded · Date: 2026-12-26 · Issue: #3800 · Adoption: #3834 (2026-12-26)
+Superseded by ADR 0044, as amended on 2026-12-31: a project has one PR, and a work package has none of its own. The record below is kept as history.
+- **Adoption:** owner direction 2026-12-26 (programme remediation), adopted 2026-12-26 by #3834:
+  all five open decisions resolved using the recommended options (§ Adoption record below).
+- **Superseded by:** ADR 0044 `docs/decisions/0044-hierarchical-branch-merge-ci.md` (accepted
+  2026-12-29, amended 2026-12-31): `project/<KEY>` → `tranche/<n>-<slug>` → `main`. The work-package
+  identity below (anchor issue `work-package` + `wp:<uuid>`, task = issue or commit, BDD artefacts,
+  `work_package_acceptance/v1`) remains. The PR for each package and its `wp8` identity are replaced.
 - **Scope:** the delivery lineage model in `docs/plans/work-package-pr-lineage.md`, the pure
   resolver `scripts/ci/work_package_lineage.py` and its offline harness
   `scripts/ci/tests/work_package_lineage.sh`.
@@ -51,7 +57,7 @@ stays in the conveyor record and the evidence ledger:
 | Work package | `wbs_node(kind='work_package')` row (id, `project_id`, status `open→accepted`, `card_id` → `work_package_spec`) | **One PR** on one branch, many commits; an anchor issue (label `work-package`, `wp:<uuid>`) carries claim/discussion/task nesting and is closed by the PR | WBS row = plan identity; PR = delivery, CI conclusion and merge SHA; DoD acceptance moves the WBS row to `accepted` |
 | Task | `task` issues (label `task`, `wp:<uuid>`) and commits on the work-package branch | task issue nested under the anchor (native sub-issue) and commit; `Closes #<task>` in the PR body | issue/commit; never its own branch or PR |
 
-1. **A work package is one PR.** One branch `wp/<project-key>-<wp8>-<slug>` (or, in transition, a
+1. **A work package is one PR.** (Replaced on 2026-12-31: a project has one PR, ADR 0044.) One branch `wp/<project-key>-<wp8>-<slug>` (or, in transition, a
    legacy `issue/<anchor>-<slug>` resolved through the anchor's `wp:<uuid>` label), many commits —
    one per task/slice — and one non-draft PR. Task issues are nested under the anchor issue and
    close via `Closes #<task>` lines in the PR body; they never get a branch or a PR of their own.
@@ -84,6 +90,30 @@ stays in the conveyor record and the evidence ledger:
    compile/lint loop); the PR opens once when the local `gate-affected.sh` gate is green; the
    merge queue validates the group once (HEADGREEN / `max_entries_to_build: 1` is the target
    ruleset change). No push to probe CI and no task-level PR.
+
+## Adoption record (2026-12-26)
+
+The owner direction of 2026-12-26 adopts this decision. The five open decisions are resolved as
+follows (the recommended options, as directed):
+
+1. **GitHub Project topology — one Projects v2 board per conveyor project.** Named
+   `<project key> — <project name>`, carrying the § Decision 2 fields and items only.
+2. **Anchor issue — required.** A work package carries a `work-package` anchor issue with a
+   `wp:<uuid>` label for claim, discussion and task nesting; the PR closes the anchor. A `task`
+   issue is nested under the anchor and never owns a branch or PR.
+3. **Branch convention — `wp/<project-key>-<wp8>-<slug>`**, with the existing
+   `issue/<anchor>-<slug>` accepted for the anchor in transition (resolved through the anchor's
+   `wp:<uuid>` label).
+4. **GitHub Projects v2 write route — whatever the organisation permits, documented.** The
+   automated route is a GitHub App with organisation Projects (v2) read/write permission
+   (`organization_projects: write`); until the App carries that permission, the board is
+   human-maintained through a maintainer PAT while the pure projection
+   (`work_package_lineage.project_board`) and the CLI are the source of truth. Live sync is
+   deferred to the Projects v2 board unit; no board edit writes programme state.
+5. **Merge-queue ruleset change — handled by a sibling unit.** The ALLGREEN/build-3 to
+   HEADGREEN/build-1 change (with the CI budget in § Decision 6) is owned by the work-package PR
+   CI budget unit, not by this adoption; this ADR records the target and makes no live ruleset
+   change.
 
 ## Alternatives considered
 
@@ -148,14 +178,18 @@ rules for the new objects. The contested files (`scripts/ci/issue_contract.py`,
 `scripts/audit-programme-conformance.py`, `governance/*`, `.github/workflows/ci-public.yml`,
 `scripts/ci/early-gate.sh`) are recorded as required changes, not edited in this unit.
 
-## Open owner decisions
+## Open owner decisions — resolved 2026-12-26
 
-1. GitHub Project topology: one Projects v2 board per conveyor project (recommended) or one
-   programme board with a `Project` field.
-2. Anchor issue: required work-package anchor issue (recommended; carries claim, task nesting and
-   `Closes`) or the PR alone as the work package.
-3. Branch convention: `wp/<project-key>-<wp8>-<slug>` (recommended) or keep `issue/<anchor>-<slug>`.
-4. GitHub Projects v2 write route: GitHub App organisation Projects permission or a
-   human-maintained board (the pure projection lands now; live sync is deferred).
-5. Whether the merge-queue ruleset moves from ALLGREEN/build-3 to HEADGREEN/build-1 as part of
-   the A4 re-baseline, and who signs the ADR adoption.
+All five decisions are resolved by the adoption record above (owner direction 2026-12-26):
+
+1. GitHub Project topology: **resolved** — one Projects v2 board per conveyor project.
+2. Anchor issue: **resolved** — a work-package anchor issue is required (`work-package` +
+   `wp:<uuid>`); tasks are nested under it.
+3. Branch convention: **resolved** — `wp/<project-key>-<wp8>-<slug>`, with the existing
+   `issue/<anchor>-<slug>` accepted for the anchor in transition.
+4. GitHub Projects v2 write route: **resolved** — whatever the organisation permits (the GitHub
+   App organisation Projects permission when granted, otherwise a human-maintained board with a
+   PAT); the route is documented and live sync is deferred.
+5. Merge-queue ruleset change (ALLGREEN/build-3 to HEADGREEN/build-1) and ADR adoption signer:
+   **resolved** — the queue CI change is handled by the sibling work-package PR CI budget unit;
+   the ADR is accepted by this adoption record on the 2026-12-26 owner direction.

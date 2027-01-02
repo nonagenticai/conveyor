@@ -1,0 +1,133 @@
+{
+ "generated_at": "2026-12-29",
+ "issues": {
+  "3111": {
+   "acts": {
+    "board_decision": "01a2c1d3-5330-7088-b654-dd660e51e942",
+    "bytes": 365882,
+    "content_hash": "d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8",
+    "elements": 173,
+    "model": "01a2ab48-538a-7352-9853-81191838d917",
+    "model_version": 8,
+    "published_revision": "01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b",
+    "relationships": 336,
+    "validation_run": "01a2c1d3-44d5-780f-b3c9-a054e94890e1",
+    "views": 5
+   },
+   "finding": "partly stale: a model was published 2026-12-26 (seq 1); the current graph was synced and published 2026-12-29 (seq 4). RACI rows are blocked.",
+   "residual": [
+    "RACI rows not written: 0 live capability rows C-01..C-24 (C-U1 #3147 human-gated capabilities.publish per row), 13 BR roles lack a live position (BR-12,13,15,24,26,27,28,29,30,33,41,42,43), 10 A/R seat pairs share one holder (dual_control_same_holder) for C-02, C-07, C-09, C-18, C-22",
+    "the issue acceptance BA1.2 (RACI assigned) and the reopen comment (\"the RACI rows recorded live\") are not met, so #3111 is referenced (Refs #3111), not closed"
+   ],
+   "title": "arch: adopt the Phase B Business layer in C-U9/C-U6 with new roles, RACI and bound views (P-BA-01/02/03/04/08)",
+   "status": "open — the issue stays open (Refs #3111): its BA1.2 acceptance requires the RACI rows written live; the model publish, board decision and validation are done",
+   "closed_by_pr_4455": false
+  },
+  "3137": {
+   "acts": {
+    "board_decisions": {
+     "gemba_walk": "01a2c1cc-b137-7d8f-b328-eed8a548ae64",
+     "pf1": "01a2c1cc-9aa6-7f1b-bc33-c363ab22e7f1"
+    },
+    "snapshot_after": {
+     "board_problems": [],
+     "principles_catalogs_missing_board_decision": []
+    },
+    "stub_board_retired": {
+     "governance_body": "01a210c8-579b-7808-bc32-aef8899b0b7a",
+     "status": "retired",
+     "version": 3
+    }
+   },
+   "finding": "true (live before acts: stub board active without members; two visible principles catalogues without board decision)",
+   "residual": [
+    "archived live-proof project catalogue 01a261bc-d513-7f3d-81ae-44cfbcc23079 (outside the public programme boundary) still lacks a board decision",
+    "adm_profile repair and phase-node backfill were not part of the reopen comment"
+   ],
+   "title": "T9: apply the ADM phase gate and Preliminary approval on the programme's architecture-governed projects"
+  },
+  "3153": {
+   "acts": {
+    "board_decide": {
+     "approval": "01a2c1cb-4350-773f-b223-89b50c097eff",
+     "status": "active",
+     "version": 2
+    },
+    "board_open": {
+     "governance_body": "01a2c1cb-3132-7949-aac4-8533df2058cc",
+     "key": "conveyor-design-board",
+     "kind": "design_board"
+    },
+    "calendar": "01a2c1cb-9f46-7610-80d2-ddb4c49a081a",
+    "calendar_stage": "act",
+    "calendar_status": "completed",
+    "procedures_published": {
+     "pr-arch-11": "01a2b152-adcf-7900-b821-e2dde0eebdb2",
+     "pr-arch-12": "01a2b152-c2a0-7566-892d-aa4fb630e690",
+     "pr-arch-13": "01a2b152-d687-7a9e-b332-edcddda0795c",
+     "pr-arch-14": "01a2b152-eab0-7ba8-843e-ba4e7f17a2ca"
+    },
+    "review": "01a2c1cb-8cbe-7880-bc06-7a7a6025ac60",
+    "waiver": "01a2c1cb-9f0e-74bb-8364-75ab8fa9caad",
+    "waiver_status": "closed",
+    "waiver_version": 3
+   },
+   "finding": "true (live 2026-12-29 before acts: 0 design boards, 0 waivers); PR-ARCH-11..14 were already published 2026-12-26",
+   "residual": [
+    "#3153 P2 SoI-gate live proof pending",
+    "Design Board has no meeting_type row (sitting not yet possible); quorum/sitting rules unset by the hand-off"
+   ],
+   "title": "arch: complete the architecture governance baseline — Design Board, procedures, contract chain and waiver PDCA"
+  },
+  "3154": {
+   "acts": {
+    "plan_nodes": [
+     "01a2c1cd-5fb1-79f6-8e1d-254358b42f0e",
+     "01a2c1cd-5fcc-7ffe-926d-357548aef7ad",
+     "01a2c1cd-5fe7-7880-8172-631a6b7ce4d1",
+     "01a2c1cd-6001-7097-9c36-1768b4e61e17"
+    ],
+    "remove_approval": "01a2c1cc-f73b-7d38-b9e5-a58c51cb812c",
+    "removed_assessment": "01a1f2ca-fdf6-7698-b685-e1e94dd454be",
+    "retained_assessment": "01a1f2c2-3e8c-730f-906d-cd2baf65722a"
+   },
+   "finding": "true (live before acts: 18 maturity rows = 2 groups of 9; 0 maturity plans)",
+   "residual": [],
+   "title": "arch: harden the maturity and skills assessment surface — duplicate group, maturity plan, job linkage and owner"
+  },
+  "3155": {
+   "acts": {
+    "procedures_published": {
+     "pr-arch-09": "01a2b152-84a1-7759-917e-26ec5586cc5a",
+     "pr-arch-10": "01a2b152-9999-719e-8a9a-492a60d45341"
+    },
+    "runway_artefact": "01a2c1cc-38c8-7fdf-b830-013635a1cc3d",
+    "runway_feature": "01a2c1cc-239d-79d0-a109-975638e8a28b",
+    "runway_nfr": "01a2c1cc-4eb6-7282-b42c-6ecea02d7fbc",
+    "runway_trace": "01a2c1cc-5619-71bf-90d3-05a59535662c"
+   },
+   "finding": "stale at the live version: PR-ARCH-09/10 already published 2026-12-26",
+   "residual": [],
+   "title": "arch: publish the RCDA procedure drafts and exercise the architecture runway backlog"
+  }
+ },
+ "live_build": "5271e6eaa0",
+ "main": "8098254717528539a201b79e0de1bae95d448602",
+ "schema": "arch-governance-reopen-summary/v1",
+ "tenant": "nonagentic",
+ "identities": {
+  "file": "identities.json",
+  "summary": "Every architecture_board decision of this reopen was requested and decided by the SAME identity by rule under delegation 01a2757d (human-approved by 01a1e8a7, distinct from the requester 01a1cf1e) — not an independent approval. The only different-identity approval is the 3154 assessments_remove approval (requested 01a1cf1e, decided 01a1e8a7).",
+  "same_identity_board_decisions": [
+   "01a2c1cb-4350-773f-b223-89b50c097eff",
+   "01a2c1cc-9aa6-7f1b-bc33-c363ab22e7f1",
+   "01a2c1cc-b137-7d8f-b328-eed8a548ae64",
+   "01a2c1d3-5330-7088-b654-dd660e51e942"
+  ],
+  "different_identity_approvals": [
+   "01a2c1cc-f73b-7d38-b9e5-a58c51cb812c"
+  ],
+  "waiver": "review reviewed_by 01a1e8a7 (distinct from contract requester 01a1cf1e), review act by 01a1e8a7; waiver owner/closed_by 01a1cf1e (owner distinct from reviewer, same identity owned, renewed and closed) — not dual control",
+  "validation": "requested by actor 01a1cf1e; executed by ruleset conveyor-archimate-3.2-v1 v2; no human validator"
+ }
+}

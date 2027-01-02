@@ -31,7 +31,22 @@ pub const MAX_LOOP_NESTING: usize = 3;
 /// A node's timeout when it declares none (S13 §5.3).
 pub const DEFAULT_TIMEOUT_MS: i64 = 30_000;
 /// The publish cap on a node's timeout (S13 §5.3).
-pub const MAX_TIMEOUT_MS: i64 = 600_000;
+///
+/// Strictly above the workflow agent loop bound (`crate::agent::MAX_TIMEOUT_MS` 1,260,000 ms)
+/// and the `inference.chat` action bound (1,200,000 ms) by a documented 60 s margin
+/// (conveyor#3769 P6). The previous 600,000 ms cap was an inversion: a node could not grant an
+/// `agent.run` the timeout its own ceiling allows.
+pub const MAX_TIMEOUT_MS: i64 = 1_320_000;
+
+// Compile-time ordering guards (conveyor#3769 P6).
+const _: () = assert!(
+    MAX_TIMEOUT_MS > crate::agent::MAX_TIMEOUT_MS,
+    "definition MAX_TIMEOUT_MS must strictly exceed the agent loop MAX_TIMEOUT_MS"
+);
+const _: () = assert!(
+    crate::agent::MAX_TIMEOUT_MS > 1_200_000,
+    "agent MAX_TIMEOUT_MS must strictly exceed inference.chat 1,200,000 ms"
+);
 /// The external action that reaches the model. A node may not name it directly: a procedure or
 /// workflow step reaches a model only through the capped `agent.run` loop (CONTRACT §17, S13 §8
 /// trap "a second loop beside `agent.run`").

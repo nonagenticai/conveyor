@@ -494,11 +494,18 @@ pub async fn published_bodies_tx(
 
 /// Every published, active output a public reader can serve, oldest first.
 ///
-/// This is the publish path's read: the filter is the publication decision (`published_at IS NOT
-/// NULL AND status='active'`), and the row must carry content the pack can present — a text body,
+/// This is the publish path's list read: the filter is the publication decision (`published_at IS
+/// NOT NULL AND status='active'`), and the row must carry content the pack can present — a text body,
 /// or object-stored bytes with the hash the byte route verifies. `publishable` alone is not
 /// publication — a row composed through the bulk path can carry the bit without ever having been
 /// published.
+///
+/// The projection is the body-free list shape ([`DOCUMENT_LIST_COLUMNS`]): the body is the bulk of
+/// the payload (conveyor#4715), so a list reader that does not render every body must not fetch
+/// it. A caller that renders a page reads the body it needs through
+/// [`get_published_output_body_tx`] (one document, the unique-key lookup) or
+/// [`hydrate_published_output_bodies_tx`] (the batch form for a builder that renders every page).
+///
 /// There is deliberately no page: a tenant's published output set is small, and a publish must
 /// see all of it to build one complete index.
 pub async fn list_published_outputs_tx(
@@ -506,7 +513,7 @@ pub async fn list_published_outputs_tx(
     tenant: TenantId,
 ) -> Result<Vec<DocumentRecord>, DocumentStoreError> {
     let sql = format!(
-        "SELECT {DOCUMENT_COLUMNS} FROM document
+        "SELECT {DOCUMENT_LIST_COLUMNS} FROM document
           WHERE tenant_id = $1 AND published_at IS NOT NULL AND status = 'active'
             AND (body IS NOT NULL OR (object_key IS NOT NULL AND content_hash IS NOT NULL))
           ORDER BY created_at, id"
@@ -516,6 +523,88 @@ pub async fn list_published_outputs_tx(
         .fetch_all(&mut *conn)
         .await?;
     Ok(rows.into_iter().map(Into::into).collect())
+}
+
+/// The Markdown body of ONE published, active output (conveyor#4715 P2).
+///
+/// One document by the unique `(tenant_id, id)` key: the live page route reads the single body it
+/// renders instead of every published body. `None` when the row is not a published active output
+/// or its bytes live in the object store (no body).
+pub async fn get_published_output_body_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<String>, DocumentStoreError> {
+    let body: Option<String> = sqlx::query_scalar(
+        "SELECT body FROM document
+          WHERE tenant_id = $1 AND id = $2
+            AND published_at IS NOT NULL AND status = 'active'
+            AND body IS NOT NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(body)
+}
+
+/// Attach the stored bodies to a body-free published-output list in ONE batched read
+/// (conveyor#4715 P2).
+///
+/// Builders that render every published page (`conveyor snapshot`, `export::build`) call the
+/// body-free list and then this: a batch of ids in one statement, never one query per document.
+/// Rows that have no body (byte-backed outputs) stay `body: None`.
+pub async fn hydrate_published_output_bodies_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    records: &mut [DocumentRecord],
+) -> Result<(), DocumentStoreError> {
+    let ids: Vec<Uuid> = records.iter().map(|record| record.id).collect();
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let rows: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT id, body FROM document
+          WHERE tenant_id = $1 AND id = ANY($2)
+            AND published_at IS NOT NULL AND status = 'active'
+            AND body IS NOT NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(ids)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut bodies: HashMap<Uuid, String> = rows.into_iter().collect();
+    for record in records.iter_mut() {
+        if let Some(body) = bodies.remove(&record.id) {
+            record.body = Some(body);
+        }
+    }
+    Ok(())
+}
+
+/// When `id` was published, if it is one published output the public live view serves: the
+/// published-active list predicate and the live view's programme boundary, in one lookup on
+/// `document_tenant_id_key` (conveyor#4715 follow-up: an unknown page id answers 404 before the
+/// view is built).
+pub async fn published_output_instant_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<DateTime<Utc>>, DocumentStoreError> {
+    let published_at = sqlx::query_scalar(
+        "SELECT d.published_at FROM document d
+           LEFT JOIN project p ON p.id = d.project_id AND p.tenant_id = d.tenant_id
+          WHERE d.tenant_id = $1 AND d.id = $2
+            AND d.published_at IS NOT NULL AND d.status = 'active'
+            AND (d.body IS NOT NULL
+                 OR (d.object_key IS NOT NULL AND d.content_hash IS NOT NULL))
+            AND (d.project_id IS NULL OR (p.programme_id IS NOT NULL AND NOT p.hidden))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(published_at)
 }
 
 /// Update the title and/or metadata of one document, at the caller's version.
@@ -834,6 +923,8 @@ pub async fn card_project_tx(
 ///
 /// The history rows (`revision`) record content, not the public bit; the state change is an
 /// outbox event plus these columns. Published rows therefore keep their content version.
+/// Publishing a published row keeps its first instant and publisher, as an edit does: a new
+/// instant means that the row was withdrawn in between.
 ///
 /// `gate` is the approving approval the publish was decided by (`documents.publish`); `Some`
 /// merges its id into `meta.gate` in the same UPDATE as the public bit, so the row can never be
@@ -857,8 +948,8 @@ pub async fn set_publishable_tx(
     let sql = format!(
         "UPDATE document
             SET publishable = $3,
-                published_at = CASE WHEN $3 THEN now() ELSE NULL END,
-                published_by = CASE WHEN $3 THEN $4 ELSE NULL END,
+                published_at = CASE WHEN $3 THEN COALESCE(published_at, now()) ELSE NULL END,
+                published_by = CASE WHEN $3 THEN COALESCE(published_by, $4) ELSE NULL END,
                 publish_requested_at = NULL,
                 meta = CASE
                          WHEN $5::text IS NULL THEN meta

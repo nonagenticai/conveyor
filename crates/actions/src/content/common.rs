@@ -161,7 +161,8 @@ pub async fn document_bytes_tx(
 }
 
 /// The repository row's GitHub client and parsed slug. The write credential is the repository's
-/// sealed secret; it never appears in input, output or an error detail.
+/// sealed secret — a raw token or the JSON App credential, checked against the row's
+/// `installation_ref`; it never appears in input, output or an error detail.
 pub async fn open_repository_github_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -190,7 +191,7 @@ pub async fn open_repository_github_tx(
             "the delivery target must be a GitHub repository URL",
         )
     })?;
-    let token = store::secret::open_tx(&mut *conn, tenant, secret_id)
+    let credential = store::secret::open_tx(&mut *conn, tenant, secret_id)
         .await
         .map_err(|error| {
             tracing::error!(%error, action, "open the credential");
@@ -200,7 +201,7 @@ pub async fn open_repository_github_tx(
                 "the repository credential cannot be opened",
             )
         })?;
-    let token = String::from_utf8(token)
+    let credential = String::from_utf8(credential)
         .map_err(|_| {
             ActionError::new(
                 422,
@@ -210,26 +211,31 @@ pub async fn open_repository_github_tx(
         })?
         .trim()
         .to_owned();
-    if token.is_empty() {
+    if credential.is_empty() {
         return Err(ActionError::new(
             422,
             "publish_not_configured",
             "the repository credential is empty",
         ));
     }
-    let github = GitHub::with_api(token, api_base)
-        .map_err(|error| crate::blog::github_failure(action, error))?;
+    let github = GitHub::with_credential(
+        &credential,
+        api_base,
+        repository.installation_ref.as_deref(),
+    )
+    .map_err(|error| crate::blog::github_failure(action, error))?;
     Ok((repo, github))
 }
 
 /// Read-only GitHub client from the tenant's sealed `github.token` secret (public-link metadata).
+/// The secret is a raw token or the JSON App credential.
 pub async fn tenant_github_read_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     api_base: &str,
     action: &'static str,
 ) -> Result<GitHub, ActionError> {
-    let token = store::secret::open_named_tx(&mut *conn, tenant, "github.token")
+    let credential = store::secret::open_named_tx(&mut *conn, tenant, "github.token")
         .await
         .map_err(|_| {
             ActionError::new(
@@ -238,7 +244,7 @@ pub async fn tenant_github_read_tx(
                 format!("{action}: the tenant has no github.token secret"),
             )
         })?;
-    let token = String::from_utf8(token)
+    let credential = String::from_utf8(credential)
         .map_err(|_| {
             ActionError::new(
                 422,
@@ -248,14 +254,15 @@ pub async fn tenant_github_read_tx(
         })?
         .trim()
         .to_owned();
-    if token.is_empty() {
+    if credential.is_empty() {
         return Err(ActionError::new(
             503,
             "github_unconfigured",
             format!("{action}: the tenant has no github.token secret"),
         ));
     }
-    GitHub::with_api(token, api_base).map_err(|error| crate::blog::github_failure(action, error))
+    GitHub::with_credential(&credential, api_base, None)
+        .map_err(|error| crate::blog::github_failure(action, error))
 }
 
 /// Append one outbox event inside the caller's transaction.

@@ -65,6 +65,10 @@ pub fn Preview() -> impl IntoView {
     let last_key = StoredValue::new(String::new());
     // Last-request-wins: a follow stops as soon as this no longer equals its generation.
     let generation = StoredValue::new(0_u64);
+    // Leaving the route stops the debounce/follow loop: no poller outlives the panel.
+    on_cleanup(move || {
+        generation.set_value(generation.get_value().wrapping_add(1));
+    });
 
     let timecode_now = move || {
         ctx.timeline
@@ -289,7 +293,7 @@ pub fn Preview() -> impl IntoView {
     view! {
         <section class="panel" data-testid="editor-preview" aria-labelledby="editor-preview-title">
             <h2 id="editor-preview-title">"Preview"</h2>
-            <div class="editor-preview-frame" role="img" aria-label=move || state_text()>
+            <div class="editor-preview-frame" role="img" aria-label=state_text>
                 {move || artifact.get().map(|frame| {
                     let job_id = job.get().unwrap_or_default();
                     view! { <Artifact job_id=job_id artifact=frame/> }

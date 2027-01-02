@@ -9,6 +9,10 @@ const VERIFIER_KEY = "conveyor.walk.pkce.verifier";
 const STATE_KEY = "conveyor.walk.pkce.state";
 const RETURN_KEY = "conveyor.walk.return";
 const TENANT_KEY = "conveyor.walk.tenant";
+// A non-secret marker that this tab has a Keycloak session. The access token stays in memory
+// (SPEC §9); on a full load without one, the marker starts a silent PKCE round trip through the
+// still-live Keycloak SSO cookie, which restores the in-memory token without storing it.
+const SESSION_HINT_KEY = "conveyor.walk.session";
 
 /** @typedef {{tenant_id: string, slug: string, name: string, role: string}} Membership */
 /** @typedef {{principal: {id: string, subject: string, display_name: string, email?: string|null}, active_tenant: Membership|null, memberships: Membership[], is_super_admin?: boolean}} Me */
@@ -25,6 +29,8 @@ export class Auth {
     this.tenant = null;
     /** @type {string|null} */
     this.error = null;
+    /** True while a sign-in redirect has been issued and the document is about to unload. */
+    this.redirecting = false;
   }
 
   modes() {
@@ -34,16 +40,40 @@ export class Auth {
   /** Complete a callback if present, then resolve the current session. */
   async boot() {
     const url = new URL(window.location.href);
-    if (url.searchParams.has("code") || url.searchParams.has("error")) {
+    const callback = url.searchParams.has("code") || url.searchParams.has("error");
+    if (callback) {
       await this.completeCallback(url);
     }
     this.tenant = sessionStorage.getItem(TENANT_KEY);
     await this.refreshMe();
+    if (callback && this.token && !this.me) {
+      // The token exchanged but /api/me refused it: clear the hint so boot cannot loop.
+      sessionStorage.removeItem(SESSION_HINT_KEY);
+      this.error = "the session token was not accepted";
+    }
     // One membership needs no choice: name it so every later call carries the tenant.
     if (this.me && !this.me.active_tenant && this.me.memberships.length === 1) {
       this.tenant = this.me.memberships[0].tenant_id;
       sessionStorage.setItem(TENANT_KEY, this.tenant);
       await this.refreshMe();
+    }
+    // A CI-driven sign-in (`?signin=1`, used by scripts/ci/run-walk-gherkin.py --login-file):
+    // start the same auth-code + PKCE round trip as the button, so the executor's login document
+    // lands on the Keycloak form. A tab that already signed in carries the non-secret session
+    // marker: on a full page load (the memory-only token is gone) it starts the same round trip,
+    // and the Keycloak SSO cookie completes it without a form. The one-time param is dropped
+    // from the path the callback returns to, so a completed sign-in never loops.
+    const wantsSignin = url.searchParams.get("signin") === "1";
+    const hasSession = sessionStorage.getItem(SESSION_HINT_KEY) === "1";
+    if (
+      !this.me
+      && !this.error
+      && (wantsSignin || (hasSession && modes(this.config).oidc))
+    ) {
+      const clean = new URL(url.href);
+      clean.searchParams.delete("signin");
+      await this.signIn(clean.pathname + clean.search);
+      return null;
     }
     return this.me;
   }
@@ -108,6 +138,7 @@ export class Auth {
     const state = randomString(32);
     sessionStorage.setItem(VERIFIER_KEY, verifier);
     sessionStorage.setItem(STATE_KEY, state);
+    this.redirecting = true;
     window.location.assign(authorizeUrl(this.config, challenge, state));
   }
 
@@ -132,7 +163,7 @@ export class Auth {
     this.token = null;
     this.me = null;
     this.tenant = null;
-    for (const key of [VERIFIER_KEY, STATE_KEY, RETURN_KEY, TENANT_KEY]) {
+    for (const key of [VERIFIER_KEY, STATE_KEY, RETURN_KEY, TENANT_KEY, SESSION_HINT_KEY]) {
       sessionStorage.removeItem(key);
     }
     document.cookie = "conveyor_dev=; Max-Age=0; Path=/";
@@ -153,10 +184,12 @@ export class Auth {
     // Remove the one-time code from the address bar before any other work.
     history.replaceState(null, "", returnTo);
     if (error) {
+      sessionStorage.removeItem(SESSION_HINT_KEY);
       this.error = `sign-in refused: ${error}`;
       return;
     }
     if (!code || !state || !expected || state !== expected || !verifier) {
+      sessionStorage.removeItem(SESSION_HINT_KEY);
       this.error = "sign-in state did not match";
       return;
     }
@@ -174,14 +207,18 @@ export class Auth {
       body,
     });
     if (!response.ok) {
+      sessionStorage.removeItem(SESSION_HINT_KEY);
       this.error = `token exchange refused (${response.status})`;
       return;
     }
     const payload = await response.json();
     if (typeof payload.access_token !== "string" || payload.access_token === "") {
+      sessionStorage.removeItem(SESSION_HINT_KEY);
       this.error = "token exchange returned no access token";
       return;
     }
     this.token = payload.access_token;
+    this.error = null;
+    sessionStorage.setItem(SESSION_HINT_KEY, "1");
   }
 }

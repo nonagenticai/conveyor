@@ -50,7 +50,7 @@ pub struct StarterCapability {
 
 /// The starter capability set, with its domain mapping to the seven defaults (C-U1): the starter
 /// codes stay unchanged, and every starter domain is one of `DOMAIN_CODES`. The codes avoid the
-/// 21 active catalogue C-IDs so the tenant's agent capabilities and the business catalogue
+/// 24 active catalogue C-IDs so the tenant's agent capabilities and the business catalogue
 /// coexist without colliding.
 pub const STARTER_CAPABILITIES: &[StarterCapability] = &[
     StarterCapability {
@@ -356,7 +356,7 @@ pub async fn provision(
             .iter()
             .map(|pattern| (*pattern).to_owned())
             .collect();
-        capability::create_capability_tx(
+        capability::install_capability_tx(
             &mut tx,
             tenant,
             &NewCapability {

@@ -706,13 +706,14 @@ pub struct BuiltState {
 
 /// Per-class character budgets for the classifier state. The newest user message and the
 /// tool-name section are capped; conversation context has no fixed cap and receives whatever
-/// budget remains. The total stays within 4096 characters, below the checkpoint's 8192-token
-/// window even under one-character-per-token worst-case tokenisation.
-const STATE_TOTAL_CHARS: usize = 4096;
+/// budget remains. The total stays within 6144 characters (1536 four-character tokens); under
+/// one-character-per-token worst-case tokenisation the 6144-character state plus the ~120-token
+/// question head is 6264 tokens, inside laya-serve's 8192-position ModernBERT window.
+const STATE_TOTAL_CHARS: usize = 6144;
 const TOOL_BEARING_CURRENT_CHARS: usize = 2304;
 const TOOL_BEARING_TOOLS_CHARS: usize = 768;
 const TOOL_FREE_SHORT_CURRENT_CHARS: usize = 3072;
-const TOOL_FREE_LONG_CURRENT_CHARS: usize = 3072;
+const TOOL_FREE_LONG_CURRENT_CHARS: usize = 4608;
 
 /// Bounded conversation context and tool declarations for the classifier under the per-class
 /// `laya_state_v3` budgets. Tool-bearing requests render only the declared tool count and names

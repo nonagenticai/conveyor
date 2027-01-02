@@ -173,6 +173,10 @@
       "class": "write",
       "target": "crates/actions/tests/authoring_assistant.rs::proposal_accept_drafts_and_never_publishes"
     },
+    "authoring.promote_source": {
+      "class": "write",
+      "target": "crates/actions/tests/authoring_assistant.rs::promote_queued_media_submits_to_documents_ingest"
+    },
     "authoring.publish": {
       "class": "write",
       "target": "crates/api/tests/meetings_authoring.rs::policy_publish_requires_review"
@@ -424,6 +428,10 @@
     "channels.unbind": {
       "class": "destructive",
       "target": "crates/actions/tests/parity_http_mcp.rs::a_binding_stays_in_the_callers_tenant_and_unbind_removes_it_once"
+    },
+    "channels.webhook_repair": {
+      "class": "write",
+      "target": "crates/api/tests/telegram_binding.rs::webhook_repair_registers_the_binding_and_reports_health"
     },
     "coach.escalate": {
       "class": "write",
@@ -752,6 +760,14 @@
     "development_projects.merge_gate": {
       "class": "write",
       "target": "crates/actions/tests/development_closure_receipt.rs::an_unreproducible_live_check_is_refused"
+    },
+    "development_projects.pr_merge": {
+      "class": "write",
+      "target": "crates/actions/tests/development_pr_actions.rs::pr_merge_requires_the_ci_verdict_the_review_gate_and_the_merge_gate"
+    },
+    "development_projects.pr_open": {
+      "class": "write",
+      "target": "crates/actions/tests/development_pr_actions.rs::pr_open_calls_the_gateway_and_records_the_pull_request_step"
     },
     "development_projects.record_step": {
       "class": "write",
@@ -1709,6 +1725,10 @@
       "class": "write",
       "target": "crates/actions/tests/named_verbs.rs::programme_config_set_writes_under_the_precondition"
     },
+    "programme_definition_jobs.set": {
+      "class": "write",
+      "target": "crates/actions/tests/work_package_lineage_record.rs::programme_definition_jobs_set_records_the_four_jobs_idempotently"
+    },
     "programme_lessons.propose": {
       "class": "write",
       "target": "crates/actions/tests/demo_credit.rs::a_credit_and_a_lesson_round_trip"
@@ -2421,6 +2441,10 @@
       "class": "write",
       "target": "crates/actions/tests/safe_cadence.rs::pi_commitments_roundtrip"
     },
+    "tenant_services.slot_sync_replay": {
+      "class": "write",
+      "target": "crates/actions/tests/slot_sync_replay.rs::replay_records_actor_and_audit_without_secret"
+    },
     "tool_authoring.draft": {
       "class": "write",
       "target": "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"
@@ -2533,6 +2557,10 @@
       "class": "write",
       "target": "crates/actions/tests/vo_lines.rs::line_text_is_verbatim_and_speed_is_bounded"
     },
+    "wbs.cards_backfill": {
+      "class": "write",
+      "target": "crates/actions/tests/wp_cards_backfill.rs::backfill_creates_a_card_for_every_cardless_work_package_and_records_it"
+    },
     "wbs.create": {
       "class": "write",
       "target": "crates/actions/tests/plan_spine.rs::a_wbs_create_after_a_baseline_requires_an_approved_change"
@@ -2540,6 +2568,10 @@
     "wbs.delete": {
       "class": "destructive",
       "target": "crates/actions/tests/plan_spine.rs::a_wbs_create_after_a_baseline_requires_an_approved_change"
+    },
+    "wbs.dependencies_set": {
+      "class": "write",
+      "target": "crates/actions/tests/work_package_lineage_record.rs::wbs_dependency_edges_set_and_list_round_trip"
     },
     "wbs.update": {
       "class": "write",
@@ -2560,6 +2592,14 @@
     "webhooks.update": {
       "class": "write",
       "target": "crates/api/tests/webhook_shape.rs::webhook_crud_is_write_once_and_the_card_move_envelope_is_exact"
+    },
+    "work_package.pr_merge": {
+      "class": "write",
+      "target": "crates/actions/tests/work_package_pr.rs::merge_enqueues_the_pr_behind_an_approved_gate"
+    },
+    "work_package.pr_open": {
+      "class": "write",
+      "target": "crates/actions/tests/work_package_pr.rs::open_pr_opens_the_work_package_pr_and_adopts_a_repeat"
     },
     "workflow_runs.cancel": {
       "class": "write",

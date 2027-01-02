@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""PreToolUse hook: refuse a NEW `issue/<n>-*` branch on a unit that is not ready (#2472).
+"""PreToolUse hook: refuse a NEW `issue/<n>-*` branch on a unit that is not ready (#2472), and
+a NEW `wp/<project-key>-<wp8>-<slug>` branch whose work-package claim is not ready (ADR 0043).
 
 WHY. The Definition of Ready was checked on every issue open/edit and the run stayed green:
 `issue-dor.yml` maps exit 1 (gaps) to `exit 0`, so the verdict was a label and a comment and
@@ -9,9 +10,11 @@ the readiness rule lived in a skill sentence. This hook puts the verdict where e
 passes: the moment a lane is made (`git checkout -b`, `git switch -c`, `git worktree add -b`),
 exactly as `block-over-cap-lane.py` puts the WIP cap there.
 
-THE INSTRUMENT IS THE ONE THE GATES USE. `board.py --contract N --json` prints the same
-`unit-contract/v1` record the PR gate reads, so a unit cannot be refused here for a gap the
-merge gate would accept, or the reverse.
+THE INSTRUMENT IS THE ONE THE GATES USE. For a unit lane, `board.py --contract N --json` prints
+the same `unit-contract/v1` record the PR gate reads. For a work-package lane (ADR 0043, from
+2026-12-27), `scripts/ci/work_package_claim.py --ref <lane> --json` resolves the branch to its
+open work-package anchor (`work-package` + `wp:<uuid>`) and applies the sequencing gate — the
+same instrument the server-side `board.py --branch-claim` reads.
 
 ADR 0044 (hierarchical branch/merge CI, 2026-12-27) adds roll-up branches: creating
 `project/<KEY>` or `tranche/<n>-<slug>` is a roll-up action, not a unit claim. It is admitted
@@ -21,6 +24,7 @@ record reader and the sequencing state). `ROLLUP_RECORD_JSON` (a record
 object) and `ROLLUP_RECORD_PATH` (a record file/dir) are the documented test/emergency pins.
 
 DENIED in this repo: a branch-creating command naming `issue/<n>-*` when the contract verdict is
+`ready:false`, or a `wp/<project-key>-<wp8>-<slug>` branch when the work-package verdict is
 `ready:false`, with every gap and the one command that repairs the derivable part.
 ALLOWED: `ready:true`, any other branch name, another repository, a not-yet-created issue (a
 `git worktree add` naming a branch whose issue does not exist yet is `gh`'s 404 — the server-side
@@ -59,6 +63,14 @@ REPO_ROOT = HOOK_DIR.parents[1]
 REPO = "nonagenticai/conveyor"
 BRANCH_PREFIX = "issue/"
 ISSUE_REF_RE = re.compile(r"^issue/(\d+)(?:-|$)")
+# A work-package branch (ADR 0043): `wp/<project-key>-<wp8>-<slug>`, wp8 = last 8 hex of the
+# WBS work_package node UUID (`short_id` there). Mirrors `scripts/ci/work_package_lineage.py:WP_BRANCH_RE`.
+WP_REF_RE = re.compile(
+    r"^wp/(?P<project>[A-Za-z0-9][A-Za-z0-9._-]*)-(?P<wp8>[0-9a-f]{8})-(?P<slug>[a-z0-9][a-z0-9-]*)$"
+)
+# The documented test/emergency pin for the work-package verdict: a `work-package-claim/v1`
+# JSON object with a boolean `ready` (`WP_CLAIM_JSON`), mirroring `DOR_VERDICT_JSON`.
+WP_CLAIM_PIN_ENV = "WP_CLAIM_JSON"
 # ADR 0044 roll-up branches: a project or tranche branch is a roll-up action, not a unit claim.
 PROJECT_REF_RE = re.compile(r"^project/(?P<key>[A-Za-z0-9][A-Za-z0-9._-]*)$")
 TRANCHE_REF_RE = re.compile(r"^tranche/(?P<number>\d+)-[a-z0-9][a-z0-9-]*$")
@@ -492,8 +504,70 @@ def verdict(number: int) -> tuple[dict | None, bool]:
     return record, False
 
 
+def wp_verdict(lane: str) -> tuple[dict | None, bool]:
+    """The work-package claim record and whether the environment pinned it.
+
+    `WP_CLAIM_JSON` is the documented test/emergency pin (a `work-package-claim/v1` object with
+    a boolean `ready`); otherwise `scripts/ci/work_package_claim.py --ref <lane> --json` is the
+    one instrument the server-side board workflow also reads. Unreadable -> (None, False), and
+    the caller fails open, exactly as `verdict()` does for a unit claim.
+    """
+    pinned = os.environ.get(WP_CLAIM_PIN_ENV, "").strip()
+    if pinned:
+        try:
+            parsed = json.loads(pinned)
+        except json.JSONDecodeError:
+            return None, True
+        if not isinstance(parsed, dict) or not isinstance(parsed.get("ready"), bool):
+            return None, True
+        return parsed, True
+    script = REPO_ROOT / "scripts" / "ci" / "work_package_claim.py"
+    try:
+        out = subprocess.run(
+            [sys.executable or "python3", str(script), "--repo", REPO, "--ref", lane, "--json"],
+            capture_output=True, text=True, timeout=20, cwd=REPO_ROOT, check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None, False
+    if out.returncode not in (0, 1):
+        return None, False
+    try:
+        record = json.loads(out.stdout.strip().splitlines()[-1] if out.stdout.strip() else "")
+    except (json.JSONDecodeError, IndexError):
+        return None, False
+    if not isinstance(record, dict) or not isinstance(record.get("ready"), bool):
+        return None, False
+    return record, False
+
+
+def wp_deny_reason(lane: str, record: dict) -> str:
+    gaps = record.get("gaps")
+    if not isinstance(gaps, list):
+        gaps = [gaps] if gaps else []
+    gaps = gaps or ["the work-package claim is not ready"]
+    lines = [
+        f"REFUSED: `{lane}` is not a ready work-package claim "
+        "(`scripts/ci/work_package_claim.py` refuses it).",
+        "",
+        "Gaps:",
+        *[f"  - {gap}" for gap in gaps],
+        "",
+        "A work-package branch is `wp/<project-key>-<wp8>-<slug>`, where `wp8` is the last 8",
+        "characters of the package id, and resolves to its open",
+        "work-package anchor issue (`work-package` + `wp:<uuid>` labels) and, when the",
+        "sequencing gate is in force, the authorised active tranche's accepted scope baseline.",
+        "",
+        "A deliberate exception carries an audited reason:",
+        f'  DOR_OVERRIDE="why this work-package lane starts" '
+        f"git worktree add -b {lane} .worktrees/wp origin/main",
+        "",
+        "Every refusal and its sanctioned route: skill `conveyor-refusals`.",
+    ]
+    return "\n".join(lines)
+
+
 def log_override(
-    lane: str, number: int, record: dict | None, reason: str, source: str = "DOR_OVERRIDE"
+    lane: str, number: int | None, record: dict | None, reason: str, source: str = "DOR_OVERRIDE"
 ) -> None:
     """One JSON line per admitted bypass, never able to fail the command.
 
@@ -618,7 +692,16 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         lane, base = cap._new_branch(tokens)
         if lane is None:
             continue
-        if PROJECT_REF_RE.match(lane) or TRANCHE_REF_RE.match(lane):
+        if (
+            WP_REF_RE.match(lane)
+            or PROJECT_REF_RE.match(lane)
+            or TRANCHE_REF_RE.match(lane)
+        ):
+            # Work-package lane (ADR 0043) or a roll-up lane (ADR 0044): the work-package claim
+            # instrument or the roll-up record decides. A wp/ branch resolves to its open anchor
+            # issue (`work-package` + `wp:<uuid>`) and applies the sequencing gate when a unique
+            # authorised tranche is in force; a project/<KEY> or tranche/<n>-<slug> branch is a
+            # roll-up action admitted by the programme record or an existing branch.
             if base is not None:
                 target = os.path.expanduser(base)
                 if not os.path.isabs(target):
@@ -630,6 +713,36 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 return True, f"`{lane}`: repository cannot be resolved — allowed (fail open)"
             if os.path.realpath(repo) != os.path.realpath(this_repo):
                 continue  # another repository: out of scope, silently
+            if WP_REF_RE.match(lane):
+                wp_record, wp_pinned = wp_verdict(lane)
+                if wp_pinned:
+                    log_override(
+                        lane,
+                        None,
+                        wp_record,
+                        "WP_CLAIM_JSON pinned the verdict; work_package_claim.py was not consulted",
+                        source="WP_CLAIM_JSON",
+                    )
+                if wp_record is None:
+                    if not wp_pinned:
+                        log_override(
+                            lane,
+                            None,
+                            None,
+                            "work-package readiness verdict unreadable — allowed (fail open)",
+                            source="WP_UNREADABLE",
+                        )
+                    return True, (
+                        f"`{lane}`: work-package readiness verdict unreadable — allowed (fail open)"
+                    )
+                if wp_record.get("ready") is not False:
+                    return True, f"`{lane}`: work-package claim is ready — allowed"
+                if reason is not None:
+                    log_override(lane, None, wp_record, reason)
+                    return True, (
+                        f'`{lane}`: work-package not ready; DOR_OVERRIDE "{reason}" recorded'
+                    )
+                return False, wp_deny_reason(lane, wp_record)
             ok, why = rollup_admit(lane, repo)
             if not ok:
                 return False, why

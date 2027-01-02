@@ -1,0 +1,330 @@
+# ARCH-DATA — acceptance manifest (close plan P1.3 / B2 backfill, 2026-12-28).
+#
+# ARCH-DATA — Capability catalogue, data truth & portfolio — delivers the C-22 capability; requirements CON-05, CON-07, RQ-10, RQ-14.
+#
+# Before this file the project had no manifest: verify-project.py and the nine-gate
+# evaluator reported G1/G2/G7 "manifest unavailable: no manifest at acceptance/programme/ARCH-DATA.toml".
+#
+# Scenarios: the A3 plan's scenario inventory records 31 prior ids for this project
+# (ARCH-CU, ARCH-CU1.1 … ARCH-CU7.4) from the 2026-12-19 prior input
+# docs/conveyor-strategy-architecture-2026-12-19/01-prior/03-app-capability-analysis.md.
+# That document is marked PRIOR INPUT — its ids are prior ids, not the issue contract,
+# and no test in the repository binds them. The canonical scenarios re-authored from it
+# (CU1.x…CU9.x, PU1.x/PU3.x, ADMP*, PGST*, BA1*, ADMC*, DATA-*, RUP-TENANT.4, C1BL.1)
+# are proved by the committed offline harnesses. By the same recorded decision as the T0
+# meta ids (conveyor#4299, P2.1) the 31 prior ARCH-CU ids are dropped from this manifest:
+# ARCH-CU, ARCH-CU1.1, ARCH-CU1.2, ARCH-CU1.3, ARCH-CU1.4, ARCH-CU1.5, ARCH-CU2.1, ARCH-CU2.2, ARCH-CU2.3, ARCH-CU2.4, ARCH-CU2.5, ARCH-CU3.1, ARCH-CU3.2, ARCH-CU3.3, ARCH-CU3.4, ARCH-CU3.5, ARCH-CU4.1, ARCH-CU4.2, ARCH-CU4.3, ARCH-CU4.4, ARCH-CU5.1, ARCH-CU5.2, ARCH-CU5.3, ARCH-CU5.4, ARCH-CU6.1, ARCH-CU6.2, ARCH-CU6.3, ARCH-CU7.1, ARCH-CU7.2, ARCH-CU7.3, ARCH-CU7.4.
+# The scenarios below are the behavioural proofs that discharge this project's gate; each
+# command runs scripts/ci/tests/arch_projects_acceptance_proof.sh <id>, which runs the
+# canonical harness (or asserts the named Rust test is defined and not #[ignore]d).
+
+[project]
+key = "ARCH-DATA"
+name = "ARCH-DATA — Capability catalogue, data truth & portfolio"
+evidence_class = "behavioural"
+gate = "the data architecture review and governance cover every governed table, tenant provisioning creates the tenant, first user and licence token once, and a new tenant table carries RLS ENABLE+FORCE with a tenant_isolation policy"
+gate_checks = ["ARCH-DATA-project", "ARCH-DATA-baseline", "ARCH-DATA-contract", "ARCH-DATA-review", "ARCH-DATA-waivers", "ARCH-DATA-pi-cadence", "ARCH-DATA-wsjf", "ARCH-DATA-demo-credits", "ARCH-DATA-product", "ARCH-DATA-artefact-standard", "ARCH-DATA-rework", "ARCH-DATA-scope-coverage"]
+
+[[check]]
+id = "ARCH-DATA-project"
+check = "project"
+severity = "P0"
+description = "the project's live row is recorded; it is closed only when the measured acceptance is green"
+
+[[check]]
+id = "ARCH-DATA-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "ARCH-DATA-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "ARCH-DATA-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "ARCH-DATA-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "ARCH-DATA-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "ARCH-DATA-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "ARCH-DATA-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "ARCH-DATA-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "ARCH-DATA-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "ARCH-DATA-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "ARCH-DATA-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[scenario]]
+id = "ARCHDATA.1"
+surface = "code"
+description = "the full-scope data architecture review names the measured landscape"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.1"
+
+[[scenario]]
+id = "ARCHDATA.2"
+surface = "code"
+description = "every governed catalogued table carries owner, classification and retention; gaps are named"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.2"
+
+[[scenario]]
+id = "ARCHDATA.3"
+surface = "code"
+description = "the capability catalogue maps every legacy capability domain to its corrected new domain"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.3"
+
+[[scenario]]
+id = "ARCHDATA.4"
+surface = "code"
+description = "an approved request provisions the tenant, the first user and the one-time licence token once"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.4"
+
+[[scenario]]
+id = "ARCHDATA.5"
+surface = "code"
+description = "a new tenant table carries RLS ENABLE+FORCE and a tenant_isolation policy (structural tenant isolation)"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.5"
+
+# ── the scope map: the project's requirements, declared outputs and deliverable ──
+
+[[scope]]
+kind = "requirement"
+id = "CON-05"
+scenarios = ["ARCHDATA.4"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-07"
+scenarios = ["ARCHDATA.3", "ARCHDATA.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-10"
+scenarios = ["ARCHDATA.2"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-14"
+scenarios = ["ARCHDATA.1", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "13af8357-c5cb-5701-b0c5-b7235a466da5"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:project-brief"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:inception-analysis"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:architecture-analysis"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:architecture-design"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:architecture-artifact"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:statement-of-architecture-work"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:delivery-contract"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:compliance-review"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:project-wbs"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:project-baseline"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:project-registers"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:change-control"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:user-stories"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:acceptance-criteria"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:definition-of-ready"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:definition-of-done"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:evidence"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-DATA:closure-review"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+# ── the approved scope baseline's WBS nodes (the frozen baseline snapshot) ──
+# scope_coverage reads every requirement, output and benefit the approved frozen baseline
+# carries: its `wbs` nodes are outputs and must map to the declared scenarios.
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e0a6-7dd1-b079-6556f482f641"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a29284-5131-7813-a75e-aaac584b8498"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-c3d5-7bb4-bd5c-80ade6d877a4"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-e0cc-769d-b293-afe50696f170"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e0c0-7909-9f9c-b355fecf3bd4"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a29284-78d2-73d6-b727-2a622a92045f"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-cd84-7454-a61c-e1862ba04dd7"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-ea4c-785b-9895-03addbc3d138"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e0dc-784a-8166-236a0564a34c"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-d715-7adf-8335-b14811d6fd6d"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e0f7-74d9-87ce-864561d8a900"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e111-7398-a9be-92763d604aac"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e12b-706e-8747-89e153319b97"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e144-793c-8c47-9477d6947b5d"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e15d-7e42-b18b-22ba7d879014"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e177-7294-bbb7-df0520b1fb17"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]

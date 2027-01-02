@@ -1,0 +1,152 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "T9",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "T9.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t9_adm_proof.sh T9.1",
+      "scenario_keys": [
+        "T9.1"
+      ]
+    },
+    {
+      "id": "T9.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t9_adm_proof.sh T9.2",
+      "scenario_keys": [
+        "T9.2"
+      ]
+    },
+    {
+      "id": "T9.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t9_adm_proof.sh T9.3",
+      "scenario_keys": [
+        "T9.3"
+      ]
+    },
+    {
+      "id": "svc-06.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t9_adm_proof.sh svc-06.1",
+      "scenario_keys": [
+        "svc-06.1"
+      ]
+    },
+    {
+      "id": "svc-06.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t9_adm_proof.sh svc-06.2",
+      "scenario_keys": [
+        "svc-06.2"
+      ]
+    },
+    {
+      "id": "svc-06.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t9_adm_proof.sh svc-06.3",
+      "scenario_keys": [
+        "svc-06.3"
+      ]
+    },
+    {
+      "id": "svc-06.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t9_adm_proof.sh svc-06.4",
+      "scenario_keys": [
+        "svc-06.4"
+      ]
+    },
+    {
+      "id": "svc-07.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t9_adm_proof.sh svc-07.1",
+      "scenario_keys": [
+        "svc-07.1"
+      ]
+    },
+    {
+      "id": "svc-07.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t9_adm_proof.sh svc-07.2",
+      "scenario_keys": [
+        "svc-07.2"
+      ]
+    },
+    {
+      "id": "svc-07.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t9_adm_proof.sh svc-07.3",
+      "scenario_keys": [
+        "svc-07.3"
+      ]
+    },
+    {
+      "id": "svc-07.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t9_adm_proof.sh svc-07.4",
+      "scenario_keys": [
+        "svc-07.4"
+      ]
+    },
+    {
+      "id": "svc-15.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t9_adm_proof.sh svc-15.1",
+      "scenario_keys": [
+        "svc-15.1"
+      ]
+    },
+    {
+      "id": "svc-15.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t9_adm_proof.sh svc-15.2",
+      "scenario_keys": [
+        "svc-15.2"
+      ]
+    },
+    {
+      "id": "svc-15.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t9_adm_proof.sh svc-15.3",
+      "scenario_keys": [
+        "svc-15.3"
+      ]
+    },
+    {
+      "id": "svc-15.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t9_adm_proof.sh svc-15.4",
+      "scenario_keys": [
+        "svc-15.4"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-28T20:55:38Z",
+  "source_sha": "d42651b96bd2342223e32f47a276990c491e25c4",
+  "scenario_files": {
+    "acceptance/programme/T9.toml": "sha256:8ec007d80574ec2d5a66c331fbdd1e4973a389b2de6c7d392028f60a827b2360",
+    "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
+    "scripts/check-t9-adm-gate.py": "sha256:80bc655e81ffe781a5df23d526472ed8d73bff9f5bb2dfab88ef0bb46f610191",
+    "scripts/ci/tests/t9_adm_proof.sh": "sha256:b3c8070a4de0edba019fb3b401669bbc86b64e369d35c69777d7df40a585623f"
+  }
+}

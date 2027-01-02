@@ -1,0 +1,5 @@
+SET
+revision
+ERROR:  relation "model_revision" does not exist
+LINE 1: ...gth(content::text), content_hash, created_at FROM model_revi...
+                                                             ^

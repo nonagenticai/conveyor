@@ -648,11 +648,11 @@
           "note": "programme seed store"
         },
         {
-          "evidence": "scripts/audit-programme-conformance.py",
+          "evidence": "scripts/generate-standards.py",
           "note": "programme conformance check"
         }
       ],
-      "body_sha256": "737a44d922adc3e65a1d70427c0a864920e111feda2a740f4a4074496628f74f"
+      "body_sha256": "29e9587855bb2da7e8e40f018be00ffbde9ae1bcd6e0a2165228bface0a446ec"
     },
     {
       "id": "AP-17",
@@ -1021,7 +1021,7 @@
       ],
       "realization": [
         {
-          "evidence": "scripts/check-data-governance.py",
+          "evidence": "docs/design/architecture/data-entities.json",
           "note": "data-governance row check"
         },
         {
@@ -1029,7 +1029,7 @@
           "note": "governance catalogue rows"
         }
       ],
-      "body_sha256": "8d39b55815c83e23d8b99216fda9bfd31fd5dc7d07be3db46fe82ffe5e33e169"
+      "body_sha256": "2a4c8d6bb6d993d29010f1d991b7c0e4a6752dfed77616942c0b0f4e79fbc6ce"
     },
     {
       "id": "AP-30",
@@ -1148,5 +1148,5 @@
       "body_sha256": "f2e2db4b38f4717dd7febf6bd941feeeddb75ee376cd95a1367aae5428fc8759"
     }
   ],
-  "snapshot_sha256": "fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238"
+  "snapshot_sha256": "5485c819885e409d3d5117451fd40bcd5a875b9794d7bb33d114752df98651a0"
 }

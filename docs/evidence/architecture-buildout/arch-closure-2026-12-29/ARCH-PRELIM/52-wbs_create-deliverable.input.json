@@ -1,0 +1,30 @@
+{
+ "acceptance": [
+  {
+   "id": "ARCHPRELIM.1",
+   "text": "scenario ARCHPRELIM.1 passes at the merge commit"
+  },
+  {
+   "id": "ARCHPRELIM.2",
+   "text": "scenario ARCHPRELIM.2 passes at the merge commit"
+  },
+  {
+   "id": "ARCHPRELIM.3",
+   "text": "scenario ARCHPRELIM.3 passes at the merge commit"
+  },
+  {
+   "id": "ARCHPRELIM.4",
+   "text": "scenario ARCHPRELIM.4 passes at the merge commit"
+  }
+ ],
+ "body": "The ARCH-PRELIM T0 delivery: the behavioural acceptance scenarios ARCHPRELIM.1, ARCHPRELIM.2, ARCHPRELIM.3, ARCHPRELIM.4 pass through acceptance/programme/ARCH-PRELIM.toml, the 18 declared outputs are committed under docs/plans/ARCH-PRELIM/, and the work packages are accepted at the merge commit of PR #4338.",
+ "business_value": 8,
+ "change_id": "01a2c08e-5055-7fdd-8f73-eb5eb350ed6a",
+ "job_size": 5,
+ "kind": "deliverable",
+ "parent_id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+ "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+ "risk_reduction": 5,
+ "time_criticality": 6,
+ "title": "ARCH-PRELIM T0 delivery \u2014 the T0 work packages delivered and validated (PR #4338)"
+}

@@ -1,0 +1,39 @@
+{
+ "acceptance": [
+  {
+   "criterion": "Work package P1.M2.1 (#3152) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  },
+  {
+   "criterion": "Work package P1.M2.2 (#3157) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  }
+ ],
+ "body": "Mandatory artefact metadata is enforced in the C-02/C-U3 artefact unit, and the ADM phase coverage gaps (Phase D technology baseline/target and standards catalogue, Phase E schemes/gap analysis/candidate solutions, Phase H change trigger and Request for Architecture Work, Phase A SoAW approval, stakeholder-map edges and Requirements Catalog) are closed. Delivers #3152 and #3157.",
+ "business_value": 6,
+ "card_id": null,
+ "created_at": "2026-12-20T08:14:16.038348Z",
+ "evidence": [],
+ "id": "01a29284-08ce-772c-b69a-9d024a4f4f1b",
+ "job_size": 5,
+ "kind": "milestone",
+ "meta": {
+  "issues": [
+   "#3152",
+   "#3157"
+  ],
+  "milestone": "M2",
+  "project_key": "ARCH-PRELIM"
+ },
+ "parent_id": null,
+ "position": 2.0,
+ "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+ "risk_reduction": 3,
+ "status": "open",
+ "time_criticality": 4,
+ "title": "M2 \u2014 Artefact metadata and ADM phase coverage enforced",
+ "updated_at": "2026-12-29T06:50:26.274716Z",
+ "version": 2,
+ "wsjf": 2.6
+}
+---ERR---

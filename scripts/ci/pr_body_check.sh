@@ -5,10 +5,9 @@
 #   scripts/ci/pr_body_check.sh <pr> [owner/name]
 #   scripts/ci/pr_body_check.sh            # offline fixture self-test (no network)
 #
-# `<pr>` mode fetches the pull request body, the linked issue's body and creation date, the
-# PR's commits and changed files through `gh api`, then runs scripts/ci/pr_contract.py with the
-# same arguments as the `pr-contract` job in .github/workflows/ci-public.yml. Its exit code is
-# the checker's: 0 carry, 1 gaps named, 2 unreadable input.
+# `<pr>` mode reads the live pull request once with scripts/ci/pr_facts.py, then judges every issue
+# it closes and its branch, as the `pr-contract` job in .github/workflows/ci-public.yml does. Exit
+# 0 carried and admitted, 1 gaps named, 2 unreadable input.
 #
 # No arguments runs the offline self-test: a stub `gh` serves a defective fixture and a clean
 # one; the wrapper must exit non-zero on the defective body and print the same
@@ -23,34 +22,18 @@ if [ "$#" -ge 1 ] && [ -n "${1:-}" ]; then
   REPO="${2:-nonagenticai/conveyor}"
   work="$(mktemp -d)"
   trap 'rm -rf "$work"' EXIT
-  gh api "repos/${REPO}/pulls/${PR}" --jq .body > "$work/pr.md"
-  body_sha=$(sha256sum "$work/pr.md" | cut -c1-12)
-  echo "pr_body_check: live body ${body_sha} ($(wc -c < "$work/pr.md") bytes) from PR #${PR}" >&2
-  issue=$(sed -nE 's/.*[Cc]loses[[:space:]]+#([0-9]+).*/\1/p' "$work/pr.md" | head -1 || true)
-  if [ -z "$issue" ]; then
-    echo "no Closes #N in the PR body: the PR contract covers unit work; not applicable"
-    exit 0
-  fi
-  gh api "repos/${REPO}/issues/${issue}" --jq .body > "$work/issue.md"
-  created=$(gh api "repos/${REPO}/issues/${issue}" --jq .created_at | cut -c1-10)
-  gh api --paginate "repos/${REPO}/pulls/${PR}/commits" --jq '.[].sha' > "$work/commits.txt"
-  gh api --paginate "repos/${REPO}/pulls/${PR}/files" --jq '.[].filename' > "$work/changed.txt"
-  head_sha=$(gh api "repos/${REPO}/pulls/${PR}" --jq .head.sha)
+  python3 scripts/ci/pr_facts.py --repo "$REPO" --pr "$PR" --out "$work/facts.json" >&2
   tree="${PR_BODY_CHECK_TREE:-$(git rev-parse --show-toplevel)}"
   rc=0
-  python3 scripts/ci/pr_contract.py \
-    --pr-body "$work/pr.md" \
-    --issue-body "$work/issue.md" \
-    --issue-number "$issue" \
-    --issue-created "$created" \
-    --tree "$tree" \
-    --changed-files "$work/changed.txt" \
-    --head-sha "$head_sha" \
-    --commit-shas "$work/commits.txt" || rc=$?
+  python3 scripts/ci/pr_contract.py --facts "$work/facts.json" --tree "$tree" || rc=$?
+  python3 scripts/ci/pr_route.py --facts "$work/facts.json" >&2 || { code=$?; [ "$rc" -ne 0 ] || rc=$code; }
   exit "$rc"
 fi
 
 # ── offline self-test (no network) ───────────────────────────────────────────────────────────
+# The checker reads the Actions event payload (GITHUB_EVENT_PATH) in CI for the live PR metadata
+# and the open-PR list; this self-test is a fixture and must not inherit the runner's event.
+unset GITHUB_EVENT_PATH
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 fail=0
@@ -63,26 +46,46 @@ mkdir -p "$fix" "$tmp/bin" "$tree/scripts/ci/tests"
 printf '%s\n' '#!/usr/bin/env bash' '# @verify=WRAP.1' > "$tree/scripts/ci/tests/wrap_fixture.sh"
 
 cat > "$tmp/bin/gh" <<'STUB'
-#!/usr/bin/env bash
-# Fixture stub for the gh api calls scripts/ci/pr_body_check.sh makes.
-args="$*"
-case "$args" in
-  *pulls/*--jq\ .head.sha*) cat "$FIX/head_sha" ;;
-  *pulls/*--jq\ .body*) cat "$FIX/pr_body.md" ;;
-  *issues/*--jq\ .body*) cat "$FIX/issue_body.md" ;;
-  *issues/*--jq\ .created_at*) cat "$FIX/created_at" ;;
-  *pulls/*commits*) cat "$FIX/commits.txt" ;;
-  *pulls/*files*) cat "$FIX/changed.txt" ;;
-  *) echo "stub gh: unhandled args: $args" >&2; exit 2 ;;
-esac
+#!/usr/bin/env python3
+# Fixture stub for the reads scripts/ci/pr_facts.py makes.
+import json, os, sys
+fix = os.environ["FIX"]
+text = lambda name: open(f"{fix}/{name}", encoding="utf-8").read()
+args = " ".join(sys.argv[1:])
+sha = "abc1234" + "0" * 33
+if "graphql" in args:
+    refs = {"totalCount": 0, "nodes": []}
+    print(json.dumps({"data": {"repository": {"pullRequest": {"closingIssuesReferences": refs}}}}))
+elif "/pulls/4185/files" in args:
+    print(json.dumps(text("changed.txt").strip()))
+elif "/pulls/4185/commits" in args:
+    print(json.dumps({"sha": sha, "commit": {"message": "x"}}))
+elif "/pulls/4185" in args:
+    print(json.dumps({"number": 4185, "state": "open", "draft": False, "labels": [], "changed_files": 1, "commits": 1,
+                      "created_at": "2026-12-02T00:00:00Z", "merged_at": None, "body": text("pr_body.md"),
+                      "user": {"login": "someone", "type": "User"}, "base": {"ref": "main"},
+                      "head": {"ref": "issue/4185-x", "sha": sha, "repo": {"full_name": "nonagenticai/conveyor"}}}))
+elif "/collaborators/reviewer/permission" in args:
+    print(json.dumps({"permission": "write"}))
+elif "/issues/comments/7" in args:
+    print(json.dumps({"user": {"login": "reviewer", "type": "User"}, "author_association": "CONTRIBUTOR", "performed_via_github_app": None,
+                      "issue_url": "https://api.github.com/repos/nonagenticai/conveyor/issues/4185",
+                      "body": f"Urgent-review: agreed {sha}\nReviewed-by: fixture-reviewer, session 0000\nChecked: that this fixture is whole"}))
+elif "/issues/4185" in args:
+    print(json.dumps({"number": 4185, "state": "open", "labels": [], "created_at": "2026-12-02T00:00:00Z",
+                      "body": text("issue_body.md")}))
+elif "/pulls" in args:
+    print("[]")
+else:
+    sys.exit(f"stub gh: unhandled args: {args}")
 STUB
 chmod +x "$tmp/bin/gh"
-printf '%s\n' '2026-12-02' > "$fix/created_at"
-printf '%s\n' 'abc1234' > "$fix/head_sha"
 printf '%s\n' 'abc1234' > "$fix/commits.txt"
 printf '%s\n' 'scripts/ci/tests/wrap_fixture.sh' > "$fix/changed.txt"
 
 cat > "$fix/issue_body.md" <<'EOF'
+Urgent-fix: this fixture must pass on any date
+
 ## User story
 As a wrapper tester, I want the local wrapper, so that the gaps are visible.
 
@@ -104,6 +107,13 @@ EOF
 
 cat > "$fix/pr_body.md" <<'EOF'
 Closes #4185
+
+Urgent-fix: this fixture must pass on any date
+Made-by: fixture-maker, session 1111
+Urgent-review: abc1234000000000000000000000000000000000 https://github.com/nonagenticai/conveyor/issues/4185#issuecomment-7
+
+## Undo
+Revert the merge commit; the fixture holds no data.
 
 ## User story
 As a wrapper tester, I want a different story, so that the gap is visible.

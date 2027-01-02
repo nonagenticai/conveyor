@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "S00's live project row is recorded; it is closed only when the measured acceptance is green",
-      "detail": "project S00 is closed",
+      "detail": "project S00 is active",
       "id": "S00-project",
       "kind": "snapshot",
       "result": "pass",
@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b634-4f2c-7731-927f-170b93ba3465: every value input is zero, 01a2b634-4f46-7c52-bbd9-cc7488363731: every value input is zero, 01a2b634-4f61-73dc-a55b-26d2e130b14d: every value input is zero, 01a2b634-4f7b-7852-af71-e17451b1a4c8: every value input is zero, 01a2b634-4f95-7070-959e-c7df38626a47: every value input is zero, 01a2b634-4fae-7a67-be54-fdc6c59c37bc: every value input is zero, 01a2b634-4fc8-7492-ae4f-8eddba850e28: every value input is zero, 01a2b634-4fe2-7251-99ff-eb1572272b2b: every value input is zero, 01a2b634-4ffb-7c28-95f8-d287472e0170: every value input is zero",
       "id": "S00-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -115,57 +115,98 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S00, std-safe-epic-s00:S00",
       "id": "S00-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S00 (P1), std-safe-epic-s00:S00 (P1)",
       "id": "S00-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "python3 -I scripts/check-s00-parity-gate.py",
+      "content": {
+        "check_id": "S00-parity-gate",
+        "exit": 1,
+        "filters": [
+          "scripts/check-parity.py::validate",
+          "scripts/check-parity.py::main",
+          "scripts/verify-project.py::check_closure_outputs",
+          "scripts/verify-project.py::check_artefact_standard",
+          "scripts/verify-project.py::check_project",
+          "scripts/verify-project.py::check_closure_gate",
+          "scripts/verify-project.py::gate_problem"
+        ],
+        "output_digest": "sha256:93f1d47cca5d676b5a2004d587388fb0f5c4a2f123b63f83744a68bb473e6cf9",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-s00-parity-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "scripts/check-parity.py": "sha256:201086a1179e6ca64b687e345fe1d3c47f569e86fa70cc541ddbc4599e361226",
+          "scripts/verify-project.py": "sha256:d7c131fdafe21348ef8a351a1077228cdb87d5f5865ccb4d46d6c7eb81864842"
+        },
+        "tests_passed": []
+      },
+      "description": "the named checks discharge the declared gate clause by clause: the A\u2013D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate",
+      "detail": "exit 1: check-s00-parity-gate: S00 is 'active', not closed through its one gate",
+      "exit": 1,
+      "id": "S00-parity-gate",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "check-s00-parity-gate: S00 is 'active', not closed through its one gate\n",
+      "stdout": ""
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every S00 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source e3ec03e76dbc9e080670cb551493de7cbca8d807 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for S00.1, S00.2, S00.3",
+      "id": "S00-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
-      "command": "python3 -I scripts/check-s00-parity-gate.py",
-      "description": "the named checks discharge the declared gate clause by clause: the A\u2013D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate",
-      "detail": "exit 0",
-      "exit": 0,
-      "id": "S00-parity-gate",
-      "kind": "command",
-      "result": "pass",
-      "severity": "P0",
-      "stderr": "",
-      "stdout": "check-s00-parity-gate: PASS project=S00 phases={'a': 4, 'b': 1, 'c': 1, 'd': 1} closure_reviews=01a26648-a010-7711-8d9a-e533b85b15f8,01a275a9-f0c1-770e-9ac3-ecdc8a489491 outputs=38 gate=01a2277b-a241-7af3-8f2f-ae4caa204949\n"
-    },
-    {
-      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S00-project, S00-baseline, S00-charter, S00-closure-outputs, S00-contract, S00-review, S00-closure-gate, S00-waivers, S00-pi-cadence, S00-wsjf, S00-demo-credits, S00-product, S00-artefact-standard, S00-rework, S00-parity-gate",
+      "detail": "the gate check 'S00-wsjf' did not pass; the gate check 'S00-artefact-standard' did not pass; the gate check 'S00-rework' did not pass; the gate check 'S00-parity-gate' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S00-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-4f2c-7731-927f-170b93ba3465: every value input is zero, 01a2b634-4f46-7c52-bbd9-cc7488363731: every value input is zero, 01a2b634-4f61-73dc-a55b-26d2e130b14d: every value input is zero, 01a2b634-4f7b-7852-af71-e17451b1a4c8: every value input is zero, 01a2b634-4f95-7070-959e-c7df38626a47: every value input is zero, 01a2b634-4fae-7a67-be54-fdc6c59c37bc: every value input is zero, 01a2b634-4fc8-7492-ae4f-8eddba850e28: every value input is zero, 01a2b634-4fe2-7251-99ff-eb1572272b2b: every value input is zero, 01a2b634-4ffb-7c28-95f8-d287472e0170: every value input is zero",
+    "S00-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S00, std-safe-epic-s00:S00",
+    "S00-rework (P0): 2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S00 (P1), std-safe-epic-s00:S00 (P1)",
+    "S00-parity-gate (P0): exit 1: check-s00-parity-gate: S00 is 'active', not closed through its one gate",
+    "gate (P0): the gate check 'S00-wsjf' did not pass; the gate check 'S00-artefact-standard' did not pass; the gate check 'S00-rework' did not pass; the gate check 'S00-parity-gate' did not pass"
+  ],
   "gate": "The A\u2013D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate.",
-  "generated_at": "2026-12-16T22:31:28.307043+00:00",
+  "generated_at": "2026-12-29T02:40:07.785733+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S00.toml",
   "name": "Usage inventory \u2192 parity/parity.yaml",
   "project": "S00",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

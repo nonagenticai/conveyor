@@ -1,0 +1,319 @@
+# ARCH-BIZ — acceptance manifest (close plan P1.3 / B2 backfill, 2026-12-28).
+#
+# ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate — delivers the C-02 capability; requirements RQ-02.
+#
+# Before this file the project had no manifest: verify-project.py and the nine-gate
+# evaluator reported G1/G2/G7 "manifest unavailable: no manifest at acceptance/programme/ARCH-BIZ.toml".
+#
+# Scenarios: the A3 plan's scenario inventory records 31 prior ids for this project
+# (ARCH-CU, ARCH-CU1.1 … ARCH-CU7.4) from the 2026-12-19 prior input
+# docs/conveyor-strategy-architecture-2026-12-19/01-prior/03-app-capability-analysis.md.
+# That document is marked PRIOR INPUT — its ids are prior ids, not the issue contract,
+# and no test in the repository binds them. The canonical scenarios re-authored from it
+# (CU1.x…CU9.x, PU1.x/PU3.x, ADMP*, PGST*, BA1*, ADMC*, DATA-*, RUP-TENANT.4, C1BL.1)
+# are proved by the committed offline harnesses. By the same recorded decision as the T0
+# meta ids (conveyor#4299, P2.1) the 31 prior ARCH-CU ids are dropped from this manifest:
+# ARCH-CU, ARCH-CU1.1, ARCH-CU1.2, ARCH-CU1.3, ARCH-CU1.4, ARCH-CU1.5, ARCH-CU2.1, ARCH-CU2.2, ARCH-CU2.3, ARCH-CU2.4, ARCH-CU2.5, ARCH-CU3.1, ARCH-CU3.2, ARCH-CU3.3, ARCH-CU3.4, ARCH-CU3.5, ARCH-CU4.1, ARCH-CU4.2, ARCH-CU4.3, ARCH-CU4.4, ARCH-CU5.1, ARCH-CU5.2, ARCH-CU5.3, ARCH-CU5.4, ARCH-CU6.1, ARCH-CU6.2, ARCH-CU6.3, ARCH-CU7.1, ARCH-CU7.2, ARCH-CU7.3, ARCH-CU7.4.
+# The scenarios below are the behavioural proofs that discharge this project's gate; each
+# command runs scripts/ci/tests/arch_projects_acceptance_proof.sh <id>, which runs the
+# canonical harness (or asserts the named Rust test is defined and not #[ignore]d).
+
+[project]
+key = "ARCH-BIZ"
+name = "ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate"
+evidence_class = "behavioural"
+gate = "the Phase B business layer is catalogued and bound to the Phase B model, the capability catalogue is served from the database, the companion architecture artefacts bind their published models, and the ADM phase coverage carries the Phase D technology baseline, target and standards"
+gate_checks = ["ARCH-BIZ-project", "ARCH-BIZ-baseline", "ARCH-BIZ-contract", "ARCH-BIZ-review", "ARCH-BIZ-waivers", "ARCH-BIZ-pi-cadence", "ARCH-BIZ-wsjf", "ARCH-BIZ-demo-credits", "ARCH-BIZ-product", "ARCH-BIZ-artefact-standard", "ARCH-BIZ-rework", "ARCH-BIZ-scope-coverage"]
+
+[[check]]
+id = "ARCH-BIZ-project"
+check = "project"
+severity = "P0"
+description = "the project's live row is recorded; it is closed only when the measured acceptance is green"
+
+[[check]]
+id = "ARCH-BIZ-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "ARCH-BIZ-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "ARCH-BIZ-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "ARCH-BIZ-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "ARCH-BIZ-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "ARCH-BIZ-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "ARCH-BIZ-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "ARCH-BIZ-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "ARCH-BIZ-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "ARCH-BIZ-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "ARCH-BIZ-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[scenario]]
+id = "ARCHBIZ.1"
+surface = "code"
+description = "the Phase B business layer catalogue and matrix agree with the Phase B model"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.1"
+
+[[scenario]]
+id = "ARCHBIZ.2"
+surface = "code"
+description = "a draft or stale model binding on a typed ADM artefact is refused and writes no row"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.2"
+
+[[scenario]]
+id = "ARCHBIZ.3"
+surface = "code"
+description = "the capability catalogue and domain vocabulary are served from the database"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.3"
+
+[[scenario]]
+id = "ARCHBIZ.4"
+surface = "code"
+description = "ADM phase coverage: Phase D technology baseline/target and technology_standards catalogue"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.4"
+
+# ── the scope map: the project's requirements, declared outputs and deliverable ──
+
+[[scope]]
+kind = "requirement"
+id = "RQ-02"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "8bb5c342-a2f2-5377-94b0-af1670f53d2f"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:project-brief"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:inception-analysis"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:architecture-analysis"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:architecture-design"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:architecture-artifact"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:statement-of-architecture-work"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:delivery-contract"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:compliance-review"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:project-wbs"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:project-baseline"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:project-registers"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:change-control"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:user-stories"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:acceptance-criteria"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:definition-of-ready"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:definition-of-done"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:evidence"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-BIZ:closure-review"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+# ── the approved scope baseline's WBS nodes (the frozen baseline snapshot) ──
+# scope_coverage reads every requirement, output and benefit the approved frozen baseline
+# carries: its `wbs` nodes are outputs and must map to the declared scenarios.
+
+[[scope]]
+kind = "output"
+id = "01a2b630-bd71-7b5b-bbfd-4d4195d1cd7d"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29284-ef14-7fa9-a725-6e905f091ab5"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-336b-7d6a-871e-dc2119aa6e84"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-604c-7f58-9cf3-b108d442465a"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-bd8d-76b3-80d2-fdd94bb47aa0"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-2880-72a0-a252-d6ef135d87a8"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-3c13-7663-ad8c-d8e7940a02df"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-690d-7b02-a1cf-599eed95b1bd"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-bda7-77d6-87b9-d88629ee72d9"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-451c-77cd-b3bb-10eb831f1d1d"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-bdc1-7ba8-9fcc-ecc0589fae16"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-4e4f-78a0-ba00-63b54840e628"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-bdda-7d15-8953-66ff3aa6aa46"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-57bf-7520-8eb0-175910c847dc"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-bdf3-7e23-bd30-e027729697f9"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-be0d-7bf7-9ba8-31b5a36fa848"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-be29-78a9-ae8b-4ffd567b05fb"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-be42-7be3-a7ab-a383e349e59e"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]

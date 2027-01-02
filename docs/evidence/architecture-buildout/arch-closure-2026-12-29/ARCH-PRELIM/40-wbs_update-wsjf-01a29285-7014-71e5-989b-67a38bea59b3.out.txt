@@ -1,0 +1,59 @@
+{
+ "acceptance": [
+  {
+   "criterion": "The maturity and skills assessment surface is hardened: the duplicate `architecture_maturity` group is removed, `architecture.maturity_plan` has a behavioural test and a dated target plan, `architecture_skill_assessment.role` and `job_key` link to `job_catalogue`, and a runtime owner is named for the assessments.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3154 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (MSH.1, MSH.2) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3154.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3154\nGoal: The maturity and skills assessment surface is hardened: the duplicate `architecture_maturity` group is removed, `architecture.maturity_plan` has a behavioural test and a dated target plan, `architecture_skill_assessment.role` and `job_key` link to `job_catalogue`, and a runtime owner is named for the assessments.\nUnit: PRELIM-MAT \u00b7 Wave: 1 \u00b7 Project: ARCH-PRELIM \u00b7 Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=MSH.1 \u2014 bash scripts/ci/tests/maturity_skills_hardening.sh MSH.1\n- @verify=MSH.2 \u2014 bash scripts/ci/tests/maturity_skills_hardening.sh MSH.2\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3113: delivered `architecture-maturity-model.md` \u00a73/\u00a76 and `architecture-skills-framework.md` \u00a75/\u00a76 (PR #3144, head `60baced132`) record these gaps; no ordering",
+ "business_value": 8,
+ "card_id": "01a29283-e8e7-750b-b416-908c45f0045f",
+ "created_at": "2026-12-20T08:15:47.789585Z",
+ "evidence": [],
+ "id": "01a29285-7014-71e5-989b-67a38bea59b3",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   },
+   {
+    "issue": "#3113",
+    "relation": "related",
+    "why": "delivered `architecture-maturity-model.md` \u00a73/\u00a76 and `architecture-skills-framework.md` \u00a75/\u00a76 (PR #3144, head `60baced132`) record these gaps; no ordering"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3154",
+  "issues": [
+   "#3154"
+  ],
+  "milestone": "M1",
+  "primary_issue": "#3154",
+  "project_key": "ARCH-PRELIM",
+  "unit": "PRELIM-MAT",
+  "verify_scenarios": [
+   "MSH.1",
+   "MSH.2"
+  ],
+  "wave": 1,
+  "wp_code": "P1.M1.2"
+ },
+ "parent_id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+ "position": 2.0,
+ "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+ "risk_reduction": 5,
+ "status": "open",
+ "time_criticality": 6,
+ "title": "P1.M1.2 \u2014 harden the maturity and skills assessment surface \u2014 duplicate group, maturity plan, job linkage and owner (#3154)",
+ "updated_at": "2026-12-29T06:50:28.173956Z",
+ "version": 2,
+ "wsjf": 3.8
+}
+---ERR---
