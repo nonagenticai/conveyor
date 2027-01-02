@@ -176,10 +176,10 @@ fn each_architecture_role_holds_exactly_what_its_instructions_name() {
             .filter(|action| action.name.starts_with("architecture."))
             .filter(|action| {
                 release
-                    .enabled_grant(action.name)
+                    .enabled_grant(&action.name)
                     .is_some_and(|grant| admitted_by(action.effect, grant.max_side_effect))
             })
-            .map(|action| action.name)
+            .map(|action| &*action.name)
             .collect();
         assert_eq!(held, named, "{role}: grants and instructions differ");
 
