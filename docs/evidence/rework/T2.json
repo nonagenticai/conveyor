@@ -224,7 +224,7 @@
           "crates/actions/tests/documents_compose_gate.rs::a_declared_generated_draft_cannot_attach_a_card",
           "crates/actions/tests/documents_compose_gate.rs::a_person_authored_output_may_attach"
         ],
-        "output_digest": "sha256:c45e271d5fd333389f2faa3ac44136996165bec4b0710822d3f25c1b7fd96799",
+        "output_digest": "sha256:28a587d7da19683a98bf38410e71964ccdc7a97f6cf09c0a54ea05426008a74d",
         "snapshot": {
           "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
           "generated_at": "2026-12-27T08:55:44.640130+00:00"
@@ -238,7 +238,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t2-decision-ladder-gate: evidence at 737ad91e22170a608dd99f838b3a54e10881de2d covers all 22 named tests\n"
+      "stdout": "t2-decision-ladder-gate: evidence at de34962a574cd4ca80ed785344d15c51ca243614 covers all 22 named tests\n"
     },
     {
       "check": "benefit_baseline",
