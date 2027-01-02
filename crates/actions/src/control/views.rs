@@ -480,7 +480,8 @@ pub struct ApprovalDecideIn {
 
 /// One acceptance scenario's evidence for a work package's `card_done` gate.
 ///
-/// Exactly one of `run_id`, `step_id` or `proof_id` names what verifies the scenario.
+/// Exactly one of `run_id`, `step_id` or `proof_id` names the evidence. Only a run or a step can prove
+/// the scenario.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ScenarioEvidenceIn {
     /// The scenario key from the card's work-package spec.
@@ -491,7 +492,8 @@ pub struct ScenarioEvidenceIn {
     /// A step of one of the gate's card's runs that exercises the scenario.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub step_id: Option<Uuid>,
-    /// A verified Lean certificate for the card's scenario contract that proves the scenario.
+    /// A verified Lean certificate over the card's stored scenario text. It runs nothing, so it is only
+    /// extra information beside a run or step that proves the scenario, and is refused on its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proof_id: Option<Uuid>,
 }
