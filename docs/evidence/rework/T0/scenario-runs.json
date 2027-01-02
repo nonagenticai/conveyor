@@ -27,7 +27,7 @@
       "id": "svc-10.3",
       "status": "passed",
       "exit": 0,
-      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/pr-arch-07.rs::spec_and_readiness",
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/card_done_gate.rs::a_spec_missing_the_delivery_item_shape_is_refused_by_type",
       "scenario_keys": [
         "svc-10.3"
       ]
@@ -36,7 +36,7 @@
       "id": "svc-10.4",
       "status": "passed",
       "exit": 0,
-      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/card_done_gate.rs::done_without_evidence_is_refused_with_409_and_the_card_is_not_done",
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/card_done_gate.rs::a_work_package_without_evidence_is_refused_and_not_done",
       "scenario_keys": [
         "svc-10.4"
       ]
@@ -112,14 +112,78 @@
       "scenario_keys": [
         "svc-12.4"
       ]
+    },
+    {
+      "id": "T0MODEL.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/named_verbs.rs::a_job_is_created_once_as_a_draft",
+      "scenario_keys": [
+        "T0MODEL.1"
+      ]
+    },
+    {
+      "id": "T0MODEL.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/named_verbs.rs::only_an_active_job_is_published_as_a_fixed_version",
+      "scenario_keys": [
+        "T0MODEL.2"
+      ]
+    },
+    {
+      "id": "T0MODEL.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/store/tests/organisation.rs::release_hash_is_deterministic_and_publish_is_idempotent",
+      "scenario_keys": [
+        "T0MODEL.3"
+      ]
+    },
+    {
+      "id": "T0MODEL.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh apps/server/tests/organisation_gate.rs::run_on_a_retired_binding_is_refused_409_before_the_insert",
+      "scenario_keys": [
+        "T0MODEL.4"
+      ]
+    },
+    {
+      "id": "T0MODEL.5",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/executor_runtime.rs::a_retired_binding_refuses_before_any_model_call",
+      "scenario_keys": [
+        "T0MODEL.5"
+      ]
+    },
+    {
+      "id": "T0MODEL.6",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/store/tests/organisation.rs::third_executor_kind_registers_without_editing_the_run_path",
+      "scenario_keys": [
+        "T0MODEL.6"
+      ]
+    },
+    {
+      "id": "T0MODEL.7",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_one_store.py",
+      "scenario_keys": [
+        "T0MODEL.7"
+      ]
     }
   ],
-  "recorded_at": "2026-12-29T05:54:58Z",
-  "source_sha": "6d95e7f3c97786b2181fb71a0d32cfd43419feb9",
+  "recorded_at": "2027-01-02T20:10:17Z",
+  "source_sha": "5e97c3aabb17cf6f41d476999f84c0e5c2754c86",
   "scenario_files": {
-    "acceptance/programme/T0.toml": "sha256:f6321cc27af6be0c3b438d877fed0cfc0089c940353a39bb7d46fef3af734416",
+    "acceptance/programme/T0.toml": "sha256:8d2e9b016aaf8c7fa36363d56465f810df676cbb110526e885232cbe7753c85e",
     "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
     "scripts/check-t0-ad-gate.py": "sha256:e9dde962fd15fa6d67589a9ffa924593a08c50046991946cfbc718687007bf10",
-    "scripts/ci/tests/t0_model_contracts_proof.sh": "sha256:852ff31fe5fd4b2c93396731c68b137364eff56dbfcd43fca76f1023b4e078fd"
+    "scripts/ci/tests/t0_model_contracts_proof.sh": "sha256:cd792cf23508fc7b56cdda0e27e76abe2404131c232dd7ef7d5a2857a9fbf46b",
+    "scripts/ci/tests/test_one_store.py": "sha256:7d1efba631ba46bb1a7c337b0589c1c8693cfd90eb6df011e5928e419896000e"
   }
 }
