@@ -222,6 +222,15 @@
       "sha256": "783c03670721d8d0828c07113da0f91df5499ca36e7ad7172b7e89d94f8e08a4",
       "reviewed_by": "Claude reviewer agent (independent of the test author)",
       "reviewed_at": "2027-01-02"
+    },
+    "crates/actions/tests/support/mod.rs": {
+      "reason": "Creates a fresh migrated Postgres 19 database per test, serves the real app on a local port, seeds principals and gates, and provides stubs and an MCP client. Setup, queries and actions end in expect, assert or panic. An answer that breaks off or is not JSON fails the test, and so does a success without a body except 202 and 204; an error without a body reads as Null. Every MCP request must get a body. Only clean-up ignores errors, and a response header that is not text is left out.",
+      "no_silent_skip": true,
+      "no_swallowed_error": true,
+      "no_weakened_assertion": true,
+      "sha256": "22c046122eb947482cf3cd2cb59b1b651e86843b819f338969eea4a9fd63315c",
+      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_at": "2027-01-02"
     }
   }
 }
