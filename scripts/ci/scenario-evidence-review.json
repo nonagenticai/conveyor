@@ -87,7 +87,7 @@
       ],
       "reason": "Calls cards.spec_put through the action engine six times, each with one part missing (persona, action, benefit, scenarios, one tag, one definition-of-ready item). Asserts 422 with that part's own code and that no spec is stored each time, then that the complete spec is accepted.",
       "never_skips": true,
-      "sha256": "9910c485d589d90e7c7f36e0962d5827dc468bc425a5785fa44ab3d84b4b4623",
+      "sha256": "4ef241fe384b4cfb59be020fe2b3b4b330fec4b359287b79fc2ee0d15eedb424",
       "reviewed_by": "Claude reviewer agent (independent of the test author)",
       "reviewed_at": "2027-01-02"
     },
@@ -97,7 +97,7 @@
       ],
       "reason": "Calls cards.move to done for a delivery card with a stored spec: without a gate it asserts 409 card_done_criteria_unmet, with an approved gate whose evidence is empty 409 work_package_evidence_unmet. After each refusal it reads the card row and asserts the same lane and version.",
       "never_skips": true,
-      "sha256": "9910c485d589d90e7c7f36e0962d5827dc468bc425a5785fa44ab3d84b4b4623",
+      "sha256": "4ef241fe384b4cfb59be020fe2b3b4b330fec4b359287b79fc2ee0d15eedb424",
       "reviewed_by": "Claude reviewer agent (independent of the test author)",
       "reviewed_at": "2027-01-02"
     },
@@ -193,6 +193,24 @@
       "no_swallowed_error": true,
       "no_weakened_assertion": true,
       "sha256": "e3041edb633990fbc052d892e647facb1f4db533f77f4c110d1fecf10e5c95e9",
+      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_at": "2027-01-02"
+    },
+    "crates/actions/tests/support/proof.rs": {
+      "reason": "Seeds development units and drives the real proof actions against a stub prover; every action ends in expect, assert or panic. The stub refuses a request without a source. It answers valid to every source that the test did not refute, as its header says, so a test that uses it shows how conveyor handles an answer and never that a proof holds.",
+      "no_silent_skip": true,
+      "no_swallowed_error": true,
+      "no_weakened_assertion": true,
+      "sha256": "ee6205a4074a84ddf83373b1f858857fc8b5d1210144af312aacc74bae411d8c",
+      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_at": "2027-01-02"
+    },
+    "crates/actions/tests/support/work_package.rs": {
+      "reason": "Seeds delivery cards, specs, runs, gates and decisions through the product's own actions and store functions; every call ends in expect or assert, and a gate without a basis or a card without a version panics. approve() leaves out the laya decision only for a card without a stored spec and then still asserts that the human decision answers 200.",
+      "no_silent_skip": true,
+      "no_swallowed_error": true,
+      "no_weakened_assertion": true,
+      "sha256": "5dfc7f0cfca699d2081b984d4616e893aca7c3fad5720fd84cbe7c11d15345ca",
       "reviewed_by": "Claude reviewer agent (independent of the test author)",
       "reviewed_at": "2027-01-02"
     }
