@@ -1274,11 +1274,19 @@ async fn truncated_refresh_refuses_instead_of_serving_a_short_map() {
     let response = signed_in_get(&running, "/api/issues").await;
     assert_eq!(
         response.status(),
-        502,
-        "a truncated sweep must not be served as a github snapshot"
+        503,
+        "a truncated sweep is an explicit refusal, never a silently short map"
+    );
+    assert_eq!(
+        response
+            .headers()
+            .get(reqwest::header::RETRY_AFTER)
+            .and_then(|value| value.to_str().ok()),
+        Some("5"),
+        "the not-loaded refusal asks for a retry"
     );
     let body: Value = response.json().await.expect("json");
-    assert_eq!(body["type"], "issue-registry-unavailable");
+    assert_eq!(body["type"], "issue-registry-not-loaded");
     assert!(
         body.get("issues").is_none(),
         "no shortened issue list is served"
