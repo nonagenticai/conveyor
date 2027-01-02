@@ -447,6 +447,11 @@ async fn tenants_update_settings(
             detail: "must be a JSON object".into(),
         }]));
     }
+    let current = store::actions::tenant_get(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| store_error(error, "tenants.update_settings"))?
+        .ok_or_else(|| ActionError::resource_not_found("tenant"))?;
+    crate::ci_evidence::ensure_may_set(&ctx, &current.settings, &input.settings)?;
     match store::actions::tenant_update_settings(
         &mut *tx,
         ctx.tenant,

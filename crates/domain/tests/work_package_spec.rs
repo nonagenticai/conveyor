@@ -9,7 +9,9 @@
 //!
 //! `cargo test -p conveyor-domain --test work_package_spec`.
 
-use conveyor_domain::work_package_spec::{SpecError, WorkPackageSpecIn, dod, validate};
+use conveyor_domain::work_package_spec::{
+    SpecError, WorkPackageSpecIn, dod, says_the_same, scenarios_in_markdown, validate,
+};
 use serde_json::json;
 
 fn spec(feature: &str) -> WorkPackageSpecIn {
@@ -206,4 +208,40 @@ fn an_outlines_docstring_and_table_are_expanded_with_its_examples() {
             vec!["role".to_owned(), "lead".to_owned()],
         ])
     );
+}
+
+/// The text of an issue is compared scenario by scenario, whatever stands around it.
+#[test]
+fn a_scenario_is_compared_with_the_text_of_an_issue() {
+    let stated = "  @verify=I.1\n  Scenario: it works\n    Given a thing\n    When it is used\n\
+                  \u{20}   Then it works\n";
+    let card = validate(&spec(&format!(
+        "Feature: a thing\n{}",
+        stated.replace("@verify=I.1", "@verify=I.1 @test=a.rs::b")
+    )))
+    .expect("the card's spec");
+    let issue = |feature: &str| format!("# The work\n\n```gherkin\n{feature}```\n\nMore text.\n");
+    let same = |markdown: &str| {
+        scenarios_in_markdown(markdown)
+            .iter()
+            .any(|scenario| says_the_same(scenario, &card[0]))
+    };
+    assert!(same(&issue(&format!("Feature: another title\n{stated}"))));
+    assert!(same(&issue(&format!(
+        "Feature: a thing\n{}",
+        stated.replace("Given a thing", "Given   a thing")
+    ))));
+    for (from, to) in [
+        ("Then it works", "Then it prints its help"),
+        ("Given a thing", "Given another thing"),
+        ("Scenario: it works", "Scenario: it starts"),
+        ("I.1", "I.2"),
+        // A block that is no valid feature states nothing.
+        ("@verify=I.1", ""),
+    ] {
+        let changed = issue(&format!("Feature: a thing\n{}", stated.replace(from, to)));
+        assert!(!same(&changed), "{changed}");
+    }
+    // Text outside a block of scenarios states nothing either.
+    assert!(!same(&format!("Feature: a thing\n{stated}")));
 }

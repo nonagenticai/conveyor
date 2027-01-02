@@ -60,6 +60,8 @@ pub mod campaign_budget;
 pub mod benefit_trace;
 // S06d: the connector standard — grants, compiled defaults, the machine floor and adapters.
 pub mod channel;
+// conveyor#4596: `ci.scenario_attestation` — a scenario proven by a test CI ran on main.
+pub mod ci_evidence;
 pub mod coach;
 // #2983: the governance & compliance action family — compliance domain plus governance
 // lifecycle extensions over the existing bodies and policy rows.
@@ -277,7 +279,7 @@ pub mod tool_authoring;
 pub mod ladder;
 // SPEC_V2 §7.3: the mandatory laya decision path shared by the production cases.
 pub mod decision_case;
-// #1693: `verify.command` — the second scenario executor, a non-browser argv command.
+// #1693: `verify.command` — run a card scenario as an argv its caller names.
 pub mod verify;
 pub mod views;
 // #450 (SPEC_V2 §11.2): the worker and provider inventory — the durable queue and the host

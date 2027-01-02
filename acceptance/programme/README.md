@@ -23,7 +23,7 @@ A `[[scenario]]` row names its proof in `test`. Keep `command`: `scripts/ci/scen
 | Rust | `crates/<crate>/tests/<file>.rs::<fn>`, or `crates/<crate>/src/<file>.rs::<module>::<fn>` |
 | Browser | `apps/web/e2e/<file>.spec.ts::@verify=<id>`, with that tag in exactly one test title |
 | Python | `scripts/ci/tests/test_<x>.py::<Class>` or `::<Class>.<method>`, a `unittest` class |
-| Script | `scripts/ci/tests/<x>.sh::<id>`, which exits 0 and prints `ok: <id>` |
+| Script | none: a script prints its own result, and the code it tests can print the same, so it never counts |
 
 On a push to `main`, `scenario-attest-main.yml` records which of these ran and passed for that
 commit, when its full test run passed. Pushes take turns, so a commit that a newer push replaced has
@@ -34,7 +34,7 @@ A test that returns early is reported as passed. It is refused when its output s
 `skipping` or `NOT RUN`, or when a Rust test body holds `return;` or `return Ok(());`. Only the
 reviewer can see the rest: another form such as `return Default::default()` or `return Ok(value)`, a
 test whose checks stand inside an `if` that was false, and any silent early end in a helper or in a
-browser, script or Python test.
+browser or Python test.
 
 **Nobody is told when there is no record.** If the queue run failed, its files expired or the evidence
 was refused, this commit has no record. The workflow run says why, but it is not a required check and
@@ -42,8 +42,11 @@ sends no alert.
 
 ### Which work package it proves
 
-`wp` names the package, as one id or a list: `wp = "01a2c138-0000-7000-8000-000000000001"`.
+`wp` names the package: `wp = "01a2c138-0000-7000-8000-000000000001"`.
 
+- One test proves one package. A row may list several ids, but then the engine takes it as proof for
+  none of them (`ci_evidence_shared`), and the same holds for a test that rows of two packages name.
+  The pull request that adds such a row fails. A test that already closed one card never closes another.
 - It is the id of the live WBS node, the one `wbs.get` finds. It is not the plan's id. The same
   package has both, and most `wp:<id>` issue labels carry the plan's id.
 - A plan id, or a value that is not a lowercase UUID, makes the row not pass and fails the pull request
@@ -79,7 +82,8 @@ helpers that it uses through another helper.
 
 **An independent reviewer signs, never the author of the change. Nothing enforces that:**
 `reviewed_by` is only a claim by the author of the pull request. The pull request job prints each
-added, changed or removed entry so that somebody can ask.
+added, changed or removed entry so that somebody can ask, and the close gate shows the name to its
+approver as `reviewed_by_unchecked`.
 
 A complete file:
 

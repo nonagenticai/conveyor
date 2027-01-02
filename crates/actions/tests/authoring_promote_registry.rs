@@ -39,8 +39,8 @@ fn promote_action_registry_parity_and_openapi_lockstep() {
         "EXPECTED carries authoring.promote_source"
     );
     assert!(
-        registry_src.contains("const EXPECTED: [&str; 1549]"),
-        "EXPECTED count is 1549"
+        registry_src.contains("const EXPECTED: [&str; 1550]"),
+        "EXPECTED count is 1550"
     );
 
     // Parity sample.

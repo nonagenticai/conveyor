@@ -143,9 +143,8 @@
       "check": null,
       "command": "python3 -I scripts/check-t2-decision-ladder-gate.py --check",
       "content": {
-        "schema": "gate-content/v1",
         "check_id": "",
-        "script": "scripts/check-t2-decision-ladder-gate.py",
+        "exit": 0,
         "filters": [
           "crates/actions/tests/decision_ladder.rs::a_rule_a_laya_and_a_human_decision_share_one_audit_shape",
           "crates/actions/tests/decision_ladder.rs::a_laya_decision_derives_its_fields_latency_and_provenance_from_the_response",
@@ -170,20 +169,18 @@
           "crates/actions/tests/documents_compose_gate.rs::a_declared_generated_draft_cannot_attach_a_card",
           "crates/actions/tests/documents_compose_gate.rs::a_person_authored_output_may_attach"
         ],
-        "test_files": {
-          "crates/actions/tests/decision_ladder.rs": "sha256:0bb1ff9ccb9eb99672bdbf84a87f5368fda4732cf749bc163e9f39f333f7ac30",
-          "crates/actions/tests/documents_compose_gate.rs": "sha256:972de3907a0d60e9ba2ee78b8b55f17982d1f302db2f9bb67deccd79ed8f183e",
-          "crates/actions/tests/internal_agent_runtime.rs": "sha256:b194ac99679e07ce52ec539f3b850dca7bdcb181f80e7e2287b4f1c7c6c30c0f",
-          "crates/actions/tests/ladder_human_gate.rs": "sha256:30f7636731702cf21d2e130142d681795d52802bf2842f45eaa4aef8a75a917b",
-          "crates/actions/tests/refinement_gate.rs": "sha256:4d6437af7cd2a6942977ea927cb3eb5c087b3801a6b91274b39063103d51c632",
-          "crates/actions/tests/support/mod.rs": "sha256:9f057aa50344d3e52e4189c19059451fded16ff23be46db34f42b0d56a0f3bb3",
-          "crates/actions/tests/t1_t2_declared_rules.rs": "sha256:4c85a3faabb242735bb0bce35baf5e43ea92ecb0168a9d51aa2fa71d3f1e4ba9"
+        "output_digest": "sha256:7b560b348ab77d152ac5f89022203e775c512e2de9d360ef58c330d11863bd1c",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t2-decision-ladder-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {
-          "crates/actions/src/board/projects.rs": "sha256:5a439107f8688abe4fe330c2c4b330ffe4ff01f59a91ef006e33a40f09cdc0fd",
+          "crates/actions/src/board/projects.rs": "sha256:93ed38becef3b559e0756b33a583e13fa24f7657f83b6d1797d7dbdcd759657c",
           "crates/actions/src/coach.rs": "sha256:026dad5e5bfa758893ed528e538972bb47a5e9e59abec8d287b13337d2851bf8",
           "crates/actions/src/coach/reads.rs": "sha256:94d77349a5c54fe27a00572c6384ca44f0fc548fbba0406b5c18124e7147cfaf",
-          "crates/actions/src/control/approvals.rs": "sha256:0010957f8767a902c08c025856e2b94ad9d7cd21608a164d0f19b73e238224b5",
+          "crates/actions/src/control/approvals.rs": "sha256:f873670cd052e9271e9f7b85aff624a22c36b6b6cfff3f3c9095a03a5059e030",
           "crates/actions/src/control/run_create.rs": "sha256:0e352a413570256e99d5759e1e4230568b5b82aabc37b256259427b163ce9176",
           "crates/actions/src/decision_case.rs": "sha256:e220e018cef60a99e93ae5f0a66632a65abad2f1bdd32da885d709582cd8a211",
           "crates/actions/src/documents/actions.rs": "sha256:4ffa1f02a6e369b38ca67bbe09a4bb68e01701eb91d204c2b467a737c733772d",
@@ -199,7 +196,15 @@
           "crates/store/src/ladder.rs": "sha256:c4b69f81d3c76faa5e316af24c41561a6a8a1c5e98ad5d8f2c7616c2406e54c8",
           "crates/store/src/seed_ladder.rs": "sha256:5bffc845032b73f60c87dc7c59f7a5bf3e2d2d1209366dbfb3e1efb97f2e9fc0"
         },
-        "exit": 0,
+        "test_files": {
+          "crates/actions/tests/decision_ladder.rs": "sha256:0bb1ff9ccb9eb99672bdbf84a87f5368fda4732cf749bc163e9f39f333f7ac30",
+          "crates/actions/tests/documents_compose_gate.rs": "sha256:972de3907a0d60e9ba2ee78b8b55f17982d1f302db2f9bb67deccd79ed8f183e",
+          "crates/actions/tests/internal_agent_runtime.rs": "sha256:b194ac99679e07ce52ec539f3b850dca7bdcb181f80e7e2287b4f1c7c6c30c0f",
+          "crates/actions/tests/ladder_human_gate.rs": "sha256:30f7636731702cf21d2e130142d681795d52802bf2842f45eaa4aef8a75a917b",
+          "crates/actions/tests/refinement_gate.rs": "sha256:4d6437af7cd2a6942977ea927cb3eb5c087b3801a6b91274b39063103d51c632",
+          "crates/actions/tests/support/mod.rs": "sha256:9f057aa50344d3e52e4189c19059451fded16ff23be46db34f42b0d56a0f3bb3",
+          "crates/actions/tests/t1_t2_declared_rules.rs": "sha256:4c85a3faabb242735bb0bce35baf5e43ea92ecb0168a9d51aa2fa71d3f1e4ba9"
+        },
         "tests_passed": [
           "crates/actions/tests/decision_ladder.rs::a_rule_a_laya_and_a_human_decision_share_one_audit_shape",
           "crates/actions/tests/decision_ladder.rs::a_laya_decision_derives_its_fields_latency_and_provenance_from_the_response",
@@ -223,12 +228,7 @@
           "crates/actions/tests/documents_compose_gate.rs::a_model_draft_without_the_flag_is_recognised",
           "crates/actions/tests/documents_compose_gate.rs::a_declared_generated_draft_cannot_attach_a_card",
           "crates/actions/tests/documents_compose_gate.rs::a_person_authored_output_may_attach"
-        ],
-        "output_digest": "sha256:a2c1a740530609aa4ba05c04999fcca6b44e5659ebf0d0cce05c9660b661fa85",
-        "snapshot": {
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
-          "generated_at": "2026-12-27T08:55:44.640130+00:00"
-        }
+        ]
       },
       "description": "the named decision-ladder tests exercise the declared gate: a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
       "detail": "exit 0",
@@ -238,7 +238,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t2-decision-ladder-gate: evidence at 3de2a19151d9ea6c989a84c30994d277635acb9c covers all 22 named tests\n"
+      "stdout": "t2-decision-ladder-gate: evidence at b58b1f8ff37dadc2dc763ae44425e98ff127dd8d covers all 22 named tests\n"
     },
     {
       "check": "benefit_baseline",

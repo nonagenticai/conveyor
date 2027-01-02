@@ -13,13 +13,16 @@ row's `test` field names the test that proves it:
     crates/<crate>/src/<file>.rs::<mods>::<fn>      the same, for a unit test
     apps/web/e2e/<file>.spec.ts::@verify=<id>       read from the queue run's Playwright JUnit
     scripts/ci/tests/test_<x>.py::<Class>[.<method>]  a unittest class, run here
-    scripts/ci/tests/<x>.sh::<id>                   a harness, run here
+    scripts/ci/tests/<x>.sh::<id>                   a script; not run, and never proof (below)
 
 Each row carries an `evidence_class`, and only `executed` can pass. Every test needs an entry in
 `scenario-evidence-review.json`: a result file cannot show whether a test ran the feature, only
 looked at the source, or asserted nothing. The entry approves the content of the test file and names
 the scenarios it proves. Every test helper file it uses, also through another helper, needs an entry of
 its own. A row must also name its work package.
+
+A script writes its own verdict: `ok: <id>` and exit 0. The code it tests can do the same, so a
+script proves nothing here until its result is written where that code cannot reach.
 
 A test that ends early is reported as passed too. So its own output must not say that it skipped
 itself, its body must not hold an empty `return`, and its entry must state that it never skips.
@@ -390,6 +393,19 @@ def packages(given: object, plan: set[str], snapshot: set[str] | None) -> tuple[
     return named, WP_NOT_IN, f"`wp` {_line(named)} is no work package of the live record's snapshot"
 
 
+def shared_tests(rows: list[dict]) -> dict[str, list[str]]:
+    """{test: its work packages} of every test on which more than one package relies.
+
+    The engine takes such a row as proof for neither package (`ci_evidence_shared`).
+    """
+    using: dict[str, set[str]] = {}
+    for row in rows:
+        named = row["wp"] if isinstance(row["wp"], list) else [row["wp"]]
+        if row["test"]:
+            using.setdefault(row["test"], set()).update(one for one in named if isinstance(one, str))
+    return {test: sorted(named) for test, named in using.items() if len(named) > 1}
+
+
 def read_review(root: Path) -> tuple[dict[str, dict], dict[str, str], dict[str, str]]:
     """(the test entries that count, {test: why} of the others, {helper file: why} of bad entries).
 
@@ -573,6 +589,12 @@ def check_review(root: Path, base: str) -> int:
             caused = row["manifest"] in changed
             failed = failed or caused
             note("error" if caused else "warning", row["manifest"], f"{row['id']}: {why}")
+    for test, named in shared_tests(rows).items():
+        caused = test in bound
+        failed = failed or caused
+        note("error" if caused else "warning", MANIFEST_DIR,
+             f"{test} is the proof of {len(named)} work packages ({', '.join(named)}) and so counts for "
+             "none of them: each package needs a test of its own")
     print(
         f"{REVIEW_FILE}: {len(good)} of {len(now[0])} test entries and {len(now[1]) - len(bad)} of "
         f"{len(now[1])} helper entries count; {len(lines)} changed since {start}"
@@ -1157,21 +1179,7 @@ class Judge:
         refusal = self._unreviewed(row, path)
         if refusal:
             return refusal
-        argv, _path, _name, problem = attest._parse_harness(f"bash {path} {identifier}", self.root)
-        if argv is None:
-            return "unbound", False, problem
-        try:
-            code, out, err = self._run(argv)
-        except subprocess.TimeoutExpired:
-            return "executed", False, f"{path} {identifier} did not finish in time"
-        said = [line.split() for line in out.splitlines()]
-        passed = any(words[:2] == ["ok:", identifier] for words in said)
-        failed = any(words[:1] == ["FAIL:"] for words in said)
-        if code != 0 or failed or not passed:
-            return "executed", False, f"{path} {identifier} exited {code} without a clean `ok: {identifier}`"
-        if SKIP_RE.search(f"{out}\n{err}"):
-            return "not-run", False, f"{path} {identifier} says in its own output that it skipped itself"
-        return "executed", True, f"{path} {identifier} ran and passed"
+        return "not-run", False, f"{path} prints its own result, and the code it tests can print the same"
 
 
 def run_unittest(path: str, name: str, report: str) -> int:

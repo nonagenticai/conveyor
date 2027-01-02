@@ -247,23 +247,20 @@ pub fn Approvals() -> impl IntoView {
                                         let items = row
                                             .evidence
                                             .iter()
-                                            .map(|item| {
-                                                let kind = item
-                                                    .get("kind")
-                                                    .and_then(Value::as_str)
-                                                    .unwrap_or("evidence");
-                                                let id = item
-                                                    .get("id")
-                                                    .and_then(Value::as_str)
-                                                    .unwrap_or("—");
-                                                format!("{kind} {id}")
-                                            })
+                                            .map(crate::approver_text::approver_text)
                                             .collect::<Vec<_>>()
-                                            .join(", ");
+                                            .join("; ");
+                                        let maker = row.evidence.iter().find_map(|item| {
+                                            let maker = item.get("maker")?.as_str()?;
+                                            Some(format!("Maker {maker}"))
+                                        });
                                         view! {
                                             <p class="muted evidence" data-testid="approval-evidence">
                                                 {"Evidence: "}{items}
                                             </p>
+                                            {maker.map(|maker| view! {
+                                                <p class="muted" data-testid="approval-maker">{maker}</p>
+                                            })}
                                         }
                                     })}
                                     <p class="muted">

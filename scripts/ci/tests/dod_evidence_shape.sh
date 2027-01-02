@@ -47,7 +47,7 @@ KEY_SCENARIO = "fixture-scenario"
 VERIFY = "FIX.1"
 CARD = "card-1"
 PROOF = "11111111-1111-4111-8111-111111111111"
-EXECUTOR = "verify.command"
+EXECUTOR = "media.run_gherkin"
 
 
 def uid(label: str) -> str:
@@ -346,10 +346,11 @@ NOT_EXECUTED = {
     "null-action": {"action": None},
     "asserted-agent": {"action": "agent.run"},
     "unregistered": {"action": "cards.get"},
+    "chosen-command": {"action": "verify.command"},
 }
 
 if CASE == "DODEV.1":
-    for action in ("verify.command", "media.run_gherkin"):
+    for action in ("media.run_gherkin", "ci.scenario_attestation"):
         expect_absent(
             f"run-valid-{action}",
             dod_evidence=cite(run="run-1"),
@@ -444,7 +445,7 @@ if CASE == "DODEV.1":
         (root / source).parent.mkdir(parents=True)
         (root / "docs").mkdir()
         (root / "docs" / "SPEC.md").write_text("fixture\n", encoding="utf-8")
-        for module in ("media.rs", "verify.rs"):
+        for module in ("media.rs", "verify.rs", "ci_evidence.rs"):
             path = source.with_name(module)
             (root / path).write_bytes((ROOT / path).read_bytes())
         if text is not None:

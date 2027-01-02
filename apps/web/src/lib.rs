@@ -17,6 +17,7 @@ mod api;
 mod app;
 #[cfg(target_arch = "wasm32")]
 mod approvals;
+pub mod approver_text;
 #[cfg(target_arch = "wasm32")]
 mod auth;
 #[cfg(target_arch = "wasm32")]
