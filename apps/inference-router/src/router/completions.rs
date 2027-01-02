@@ -2590,19 +2590,17 @@ async fn finalise_stream(
         let usage = if served {
             // The served stream books what the provider reported, else the call's one estimate —
             // claimed here, in attempt order, or nothing once an earlier attempt booked it.
-            let estimate = hold
-                .budget_scope
-                .filter(|_| !capture.overloaded && capture.usage.is_none())
-                .map(|_| {
+            capture.usage.clone().or_else(|| {
+                hold.budget_scope.filter(|_| !capture.overloaded).map(|_| {
                     if hold.claim_estimate() {
                         estimated_usage(&request, capture.generated_chars)
                     } else {
                         Usage::default()
                     }
-                });
-            capture.usage.as_ref().or(estimate.as_ref())
+                })
+            })
         } else {
-            settled_usage(&request, &hold, attempt).as_ref()
+            settled_usage(&request, &hold, attempt)
         };
         crate::metrics::record_attempt(
             &attempt.provider,
@@ -2618,7 +2616,7 @@ async fn finalise_stream(
             attempt,
             index > 0,
             &hold,
-            usage,
+            usage.as_ref(),
             if served {
                 capture.served_model.as_deref()
             } else {
