@@ -49,8 +49,8 @@ on:
 
 # #2964: only a pull_request may be superseded by concurrency. An in-flight merge_group run is
 # never cancelled (measured cancelled merge-group run 49980004085), and a push to main is never
-# cancelled and never waits pending behind an older push: every push/merge_group/dispatch run gets
-# its own group via github.run_id; a pull_request keeps one shared group per ref with
+# cancelled and never waits as a whole behind an older push (#4845: only its test jobs take turns,
+# see `checks-build`): every push/merge_group/dispatch run gets its own group via github.run_id; a pull_request keeps one shared group per ref with
 # cancel-in-progress so a newer commit supersedes the older suite. The `image` job carries its own
 # `image-deploy-main` lock so main deploys still serialise without holding the whole run.
 # ADR 0043 CI budget: one ci-public pull_request run per project PR (branch project/<KEY> or the
@@ -1416,8 +1416,9 @@ jobs:
     if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && (github.event_name != 'push' || needs.classify.outputs.merge_proven != 'true') && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.static_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && github.event.action != 'edited' }}
     # #4845: on a push to main this job starts the test work, so pushes take turns here. GitHub
     # keeps one running and one waiting job per group: a newer push replaces the one that waits,
-    # and no running job is cancelled (workflow_cancel_guard.sh), so some commit always finishes
-    # its tests. The replaced push is red: its commit was not tested. Other events never wait.
+    # and no running job is cancelled (workflow_cancel_guard.sh), so some build always
+    # finishes. `checks-doc` has a turn of its own, so a push can also lose only its doctests. A
+    # replaced push is red: its commit was not fully tested. Other events never wait.
     concurrency:
       group: ci-main-tests-build-${{ github.event_name == 'push' && github.ref || github.run_id }}
       cancel-in-progress: false

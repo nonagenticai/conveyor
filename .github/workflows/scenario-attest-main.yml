@@ -18,8 +18,10 @@ on:
 permissions:
   contents: read
 
+# One job at a time waits for the tests, so a row of merges does not take the runners that the tests
+# need. A newer push replaces a waiting one: the newest commit gets a record, an older one may not.
 concurrency:
-  group: scenario-attest-main-${{ github.sha }}
+  group: scenario-attest-main
   cancel-in-progress: false
 
 jobs:

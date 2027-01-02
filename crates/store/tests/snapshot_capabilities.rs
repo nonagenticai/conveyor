@@ -1166,12 +1166,13 @@ async fn the_process_keys_agree_in_every_section() {
     assert_eq!(row(&data.msp["cadences"], cadence)["meta"], expected);
     let unit = row(&data.delivery["units"], unit);
     assert_eq!(unit["closure"]["live_check"], expected);
-    // One approval reads the same in both lists that carry it.
+    // One approval reads the same in both lists that carry it. Its metadata is published by a list
+    // of known fields (`public_approval_meta.txt`), and none of these names is on it.
     for list in [
         &data.work["approvals"],
         &data.architecture["board_decisions"],
     ] {
-        assert_eq!(row(list, decision)["meta"], expected);
+        assert_eq!(row(list, decision)["meta"], json!({}));
     }
 }
 
@@ -1299,7 +1300,14 @@ async fn the_board_decisions_agree_with_the_lists() {
             "subject_id": capability.id,
         })
     };
-    let target = |capability: &Capability, target: String| json!({"target": target, "description": format!("Decide on {}", capability.code)});
+    // The governance body gives the decision its origin, so its text is published.
+    let target = |capability: &Capability, target: String| {
+        json!({
+            "body_id": body,
+            "target": target,
+            "description": format!("Decide on {}", capability.code),
+        })
+    };
 
     let gate = "architecture_board";
     let note = "Agreed on harbour";
@@ -1417,8 +1425,8 @@ async fn an_ordinary_approval_stays_with_its_evidence() {
             {"kind": "content"},
             "content",
             "process:airship",
-            {"agent": "content-agent"},
-            {"capability_id": preparing.id, "process_id": drafted.id},
+            {"title": "content-agent"},
+            {"id": preparing.id, "ref": drafted.id},
             preparing.id,
             format!("capability:{}", preparing.id),
         ],
@@ -1440,8 +1448,8 @@ async fn an_ordinary_approval_stays_with_its_evidence() {
                 {"kind": "content"},
                 "content",
                 "process:airship",
-                {"agent": "content-agent"},
-                {"capability_id": null, "process_id": null},
+                {"title": "content-agent"},
+                {"id": null, "ref": null},
             ],
         })
     );
@@ -1479,15 +1487,15 @@ async fn a_shared_name_follows_the_listed_row() {
     agent(&f, harbour.id, "ask_fr", "draft").await;
     let body = board(&f).await;
     let gate = "architecture_board";
-    let target = |target: &str| json!({"target": target});
+    let target = |target: &str| json!({"body_id": body, "target": target});
     let kept = [
         board_decision(&f, gate, target("ask_fr"), "Agreed").await,
         board_decision(&f, gate, target("process:ask_fr"), "Agreed").await,
-        board_decides(&f, body, json!({"refs": ["ask_fr"]})).await,
+        board_decides(&f, body, json!({"scope": ["ask_fr"]})).await,
     ];
     let left_out = [
         board_decision(&f, gate, target("agent:ask_fr"), "Agreed").await,
-        board_decides(&f, body, json!({"refs": ["agent:ask_fr"]})).await,
+        board_decides(&f, body, json!({"scope": ["agent:ask_fr"]})).await,
     ];
     let data = export(&f).await;
 
@@ -1496,7 +1504,7 @@ async fn a_shared_name_follows_the_listed_row() {
     assert_eq!(row(decisions, kept[1])["meta"], target("process:ask_fr"));
     assert_eq!(
         row(decisions, kept[2])["meta"]["evidence"],
-        json!({"refs": ["ask_fr"]})
+        json!({"scope": ["ask_fr"]})
     );
     for id in left_out {
         assert!(find(decisions, id).is_none(), "{id} is left out");
@@ -1517,8 +1525,10 @@ async fn a_structured_reference_names_its_row() {
     // The same shape beside an ordinary target; a sentence is no reference.
     let sentence = format!("Read {} first.", autonomy(&preparing));
     let ordinary = json!({
-        "scope": autonomy(&preparing),
-        "scopes": [autonomy(&harbour), autonomy(&preparing)],
+        "evidence": {
+            "scope": autonomy(&preparing),
+            "follow_ons": [autonomy(&harbour), autonomy(&preparing)],
+        },
         "description": sentence,
     });
     let ordinary = project_approval(&f, "projects.close", ordinary).await;
@@ -1533,8 +1543,7 @@ async fn a_structured_reference_names_its_row() {
     assert_eq!(
         row(approvals, ordinary)["meta"],
         json!({
-            "scope": null,
-            "scopes": [autonomy(&harbour)],
+            "evidence": {"scope": null, "follow_ons": [autonomy(&harbour)]},
             "description": sentence,
         })
     );
@@ -1599,7 +1608,8 @@ async fn a_proposal_and_an_escalation_follow_their_row() {
 
         let approvals = &data.work["approvals"];
         row(approvals, kept);
-        assert_eq!(row(approvals, follows)["meta"], escalation(kept));
+        // The id of the escalated approval is no public field; the rule still reads it.
+        assert_eq!(row(approvals, follows)["meta"], json!({"reason": "Late"}));
         for id in [left_out, proposed, left_out_too] {
             assert!(find(approvals, id).is_none(), "{gate}: {id} is left out");
         }
@@ -1615,17 +1625,17 @@ async fn a_similar_code_stays() {
     process(&f, "airship", 1, "draft").await;
     let body = board(&f).await;
     let evidence = json!({
-        "capability": similar.code,
-        "refs": [
+        "package": similar.code,
+        "scope": [
             "capability:zeppelin-dock",
             "zeppelin_dock",
             "process:airship-two",
             "agent:zeppelin-agent-two",
         ],
-        "minute": "The zeppelin dock opens for the airship in May.",
+        "note": "The zeppelin dock opens for the airship in May.",
     });
     let decided = board_decides(&f, body, evidence.clone()).await;
-    let target = json!({"target": "zeppelin-dock"});
+    let target = json!({"body_id": body, "target": "zeppelin-dock"});
     let targeted = board_decision(&f, "architecture_board", target.clone(), "Agreed").await;
     let meta = json!({"target": "zeppelin-dock", "evidence": evidence});
     let approval = project_approval(&f, "capabilities.publish", meta.clone()).await;
