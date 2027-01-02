@@ -1086,6 +1086,9 @@ fi
 if [ -f scripts/check-registry-invariants.py ]; then
   check5_specs+=("registry invariants|python3 scripts/check-registry-invariants.py --repo . --quiet")
 fi
+if [ -f scripts/check-master-data.py ]; then
+  check5_specs+=("one table per concept|python3 -I scripts/check-master-data.py --check")
+fi
 if [ -f scripts/check-web-wire-models.py ]; then
   check5_specs+=("web wire models|python3 scripts/check-web-wire-models.py --repo . --quiet")
 fi

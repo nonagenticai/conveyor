@@ -11,6 +11,11 @@ conveyor#2784 (C2 data governance and management, H2-D1/H2-D2; DA-R04) requires:
     pinned source, deterministic match rule and approval state, with no copied external row and
     no merge without a recorded approval.
 
+The register is also the list that says which table holds which concept (SPEC_V2 §10.1, one record
+per fact): an entity is a concept and has exactly one record table. A second table for it is refused,
+naming the concept and both tables, and so is a table that no migration creates. The register is
+authored, so a table that nobody lists is not seen.
+
 The authored source is ``docs/design/architecture/master-data.json`` (mirrored into the
 ``master_entity``, ``source_of_truth_matrix`` and ``identity_crosswalk`` tables by
 ``migrations/0206_master_data.sql``). This checker is the read-time gate the design-pack list
@@ -92,6 +97,7 @@ FORBIDDEN_COPY_KEYS = frozenset(
     {"row", "external_row", "payload", "copy", "copied_row", "snapshot", "record", "data"}
 )
 FUZZY_WORDS = ("fuzzy", "similar", "levenshtein", "heuristic", "guess", "approx")
+ENTITY_RE = re.compile(r"^[a-z][a-z0-9_]*$")  # the CHECK of migration 0206, so one concept has one spelling
 KEY_RE = re.compile(r"^[a-z_][a-z0-9_]*(\s*,\s*[a-z_][a-z0-9_]*)*$")
 SCHEMA = "master-data/v1"
 
@@ -141,6 +147,16 @@ def _systems_from(raw: Any, row: dict) -> list[str]:
     return out
 
 
+def _tables_from(row: dict) -> list[str]:
+    """Every record table a register row names, under either field name, once each."""
+    out: list[str] = []
+    for raw in (row.get("table"), row.get("record_table")):
+        for value in raw if isinstance(raw, list) else [raw]:
+            if _nonempty(value) and value.strip() not in out:
+                out.append(value.strip())
+    return out
+
+
 def _validate(data: Any, catalogue_tables: set[str] | None) -> tuple[list[str], dict]:
     gaps: list[str] = []
     if not isinstance(data, dict):
@@ -163,9 +179,13 @@ def _validate(data: Any, catalogue_tables: set[str] | None) -> tuple[list[str], 
         if not _nonempty(entity):
             gaps.append(f"register row {index} has no entity name")
             continue
+        tables = _tables_from(row)
         if entity in entities:
-            gaps.append(f"master entity {entity!r} is registered twice")
+            both = [entities[entity]["table"], *tables]
+            gaps.append(f"master entity {entity!r} is registered twice, with tables {', '.join(both)}")
             continue
+        if not ENTITY_RE.match(entity):
+            gaps.append(f"master entity {entity!r} is not a lowercase name")
         systems = _systems_from(row.get("system_of_record"), row)
         if len(systems) != 1:
             if len(systems) > 1:
@@ -188,14 +208,18 @@ def _validate(data: Any, catalogue_tables: set[str] | None) -> tuple[list[str], 
                 gaps.append(
                     f"master entity {entity!r} {field} {value!r} is not a column list"
                 )
-        table = row.get("table") or row.get("record_table")
-        if not _nonempty(table):
+        if not tables:
             gaps.append(f"master entity {entity!r} names no record table")
-        elif catalogue_tables is not None and table not in catalogue_tables:
+        elif len(tables) > 1:
             gaps.append(
-                f"master entity {entity!r} names record table {table!r}, which is not in "
-                "docs/design/architecture/data-entities.json"
+                f"master entity {entity!r} names {len(tables)} record tables: {', '.join(tables)}"
             )
+        for table in tables:
+            if catalogue_tables is not None and table not in catalogue_tables:
+                gaps.append(
+                    f"master entity {entity!r} names record table {table!r}, which is not in "
+                    "docs/design/architecture/data-entities.json, so no migration creates it"
+                )
         family = row.get("family")
         if not _nonempty(family):
             gaps.append(f"master entity {entity!r} has no family")
@@ -204,7 +228,7 @@ def _validate(data: Any, catalogue_tables: set[str] | None) -> tuple[list[str], 
         entities[entity] = {
             "entity": entity,
             "family": family if isinstance(family, str) else "",
-            "table": table if isinstance(table, str) else "",
+            "table": tables[0] if tables else "",
             "canonical_key": row.get("canonical_key", ""),
             "natural_key": row.get("natural_key", ""),
             "system_of_record": system,
@@ -624,13 +648,10 @@ def main(argv: list[str] | None = None) -> int:
     if error:
         print(f"FAIL: {error}", file=sys.stderr)
         return 2
-    catalogue_tables: set[str] | None = None
-    catalogue_path = Path(args.catalogue)
-    if catalogue_path.exists():
-        catalogue_tables, error = _catalogue_tables(catalogue_path)
-        if error:
-            print(f"FAIL: {error}", file=sys.stderr)
-            return 2
+    catalogue_tables, error = _catalogue_tables(Path(args.catalogue))
+    if error:
+        print(f"FAIL: {error}", file=sys.stderr)
+        return 2
 
     gaps, read_model = _validate(data, catalogue_tables)
 

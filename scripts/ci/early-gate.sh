@@ -107,6 +107,9 @@ PY
     cat >"$tmp/.claude/hooks/tests/test-foreign-claim.py" <<'PY'
 print("ok")
 PY
+    cat >"$tmp/scripts/ci/tests/test_one_store.py" <<'PY'
+print("ok")
+PY
     cp "$repo_dir/scripts/ci/check-workflow-pins.py" "$tmp/scripts/ci/check-workflow-pins.py"
     cp "$repo_dir/scripts/ci/workflow-pins.json" "$tmp/scripts/ci/workflow-pins.json"
     pin_sha="$(python3 -I -c '
@@ -760,6 +763,15 @@ fixture_runs() {
         'scripts/ci/early-gate.sh' \
         'docs/evidence/architecture-buildout/source-decks-2026-12-26/*' \
         'docs/plans/architecture/preliminary/architecture-capability-practice.md' ;;
+    one_store)
+      any_changed \
+        'migrations/*' \
+        'docs/design/architecture/master-data.json' \
+        'docs/design/architecture/data-entities.json' \
+        'scripts/check-master-data.py' \
+        'scripts/check-data-architecture.py' \
+        'scripts/ci/tests/test_one_store.py' \
+        'scripts/ci/early-gate.sh' ;;
     *)
       return 0 ;;
   esac
@@ -799,6 +811,7 @@ run_job() {
     25) job_fixture branch_model_wiring scripts/ci/tests/branch_model_wiring.sh ;;
     26) job_fixture wp_card_backfill scripts/ci/tests/wp_card_backfill.sh ;;
     27) job_fixture architecture_capability_practice scripts/ci/tests/architecture_capability_practice.sh ;;
+    28) job_py_fixture one_store scripts/ci/tests/test_one_store.py ;;
   esac
 }
 
@@ -875,10 +888,11 @@ set_fixture_run 24 branch_model
 set_fixture_run 25 branch_model_wiring
 set_fixture_run 26 wp_card_backfill
 set_fixture_run 27 architecture_capability_practice
+set_fixture_run 28 one_store
 
 # Launch slowest first so the oldest-pid wait does not stall idle slots; output order is fixed
 # by the canonical index below, not by completion order.
-for idx in 8 14 4 11 15 16 17 18 19 20 21 22 23 24 25 26 27 7 9 10 5 6 12 13 0 1 2 3; do
+for idx in 8 14 4 11 15 16 17 18 19 20 21 22 23 24 25 26 27 28 7 9 10 5 6 12 13 0 1 2 3; do
   [ "${is_run[$idx]:-0}" = "1" ] || continue
   while [ "$active" -ge "$MAX_JOBS" ]; do
     wait_one
@@ -896,7 +910,7 @@ done
 # Print in canonical order: shell syntax, python syntax, workflow lint, workflow pin, fixtures.
 fail=0
 idx=0
-while [ "$idx" -le 27 ]; do
+while [ "$idx" -le 28 ]; do
   if [ -f "$TMP_WORK/rc.$idx" ]; then
     rc="$(cat "$TMP_WORK/rc.$idx")"
     if [ "$rc" != "0" ]; then
