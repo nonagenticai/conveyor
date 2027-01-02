@@ -56,8 +56,8 @@ COUNT_TIMEOUT_SECONDS = 20
 COUNT_UNKNOWN = "lane count unknown"
 # The audit log tag of that admission; an override line carries no tag.
 UNCOUNTED_TAG = "lane-count-unknown"
-# A work-package branch (ADR 0043): `wp/<project-key>-<wp8>-<slug>`, wp8 = first 8 hex of the
-# WBS work_package node UUID. Mirrors `scripts/ci/work_package_lineage.py:WP_BRANCH_RE`.
+# A work-package branch (ADR 0043): `wp/<project-key>-<wp8>-<slug>`, wp8 = last 8 hex of the
+# WBS work_package node UUID (`short_id` there). Mirrors `scripts/ci/work_package_lineage.py:WP_BRANCH_RE`.
 WP_BRANCH_RE = re.compile(
     r"^wp/(?P<project>[A-Za-z0-9][A-Za-z0-9._-]*)-(?P<wp8>[0-9a-f]{8})-(?P<slug>[a-z0-9][a-z0-9-]*)$"
 )

@@ -6,7 +6,8 @@ therefore runs in `docs/design/scripts/push-pack-data.sh`, before the push. The 
 run it again before they write.
 
 LOST  values that an earlier pack has and the bundle has not, counted per kind. A kind is a file
-      and the place of a field in it. A value that is gone, empty or replaced by a mark is lost. The
+      and the place of a field in it. A value that is gone, empty or replaced by a mark is lost, and
+      so is a page without visible text; a page that is much shorter is only reported. The
       bundle is compared with the last published pack and with the accepted reference, so that small
       losses cannot add up unseen. The limits are for a new bundle; the published one stays valid.
 NEW   text that the last published pack does not have is scanned for private data. When that pack
@@ -40,8 +41,10 @@ import argparse
 import collections
 import dataclasses
 import hashlib
+import html
 import importlib.util
 import inspect
+import itertools
 import json
 import os
 import re
@@ -95,9 +98,12 @@ NOT_PUBLISHED = {
     "standards.js",
     "standards.json",
 }
-# No value of these can be lost: they are made from the source or from the other files, and a report
-# in them may be shorter or "not calculated". Their text is scanned like every other text.
-DERIVED = NOT_PUBLISHED | {"conformance.json", "conformance.md", "manifest.json", "rework.json"}
+# The values of these are not counted: the build adds the conformance files, and the manifest lists
+# the other files. Their text is scanned like every other text.
+DERIVED = NOT_PUBLISHED | {"conformance.json", "conformance.md", "manifest.json"}
+
+# Their values are not counted, but a pack that has them does not go on without them.
+SCRIPTS = (DATA + "snapshot.js", DATA + "register.js", DOCS + "outputs.js")
 
 # What the build renews in an ADR row from its source (docs/design/scripts/publish-standards.sh).
 RENEWED = {"meta", "status", "title", "updated_at"}
@@ -324,6 +330,286 @@ def added_by_build(row: Any) -> bool:
     return bool(row.get("id") == str(made))
 
 
+# Elements whose content a reader never sees are left out of a page's text, and so is an element
+# marked `hidden`, `aria-hidden="true"` or with an inline style that hides it. A closed `details`
+# or `dialog` and an `iframe`'s or `noscript`'s fallback content are not shown either.
+INVISIBLE = {"script", "style", "head", "template", "noscript", "iframe"}
+# What the check cannot judge without a CSS cascade or layout.
+VISIBLE_LIMIT = (
+    "Visible text is judged from the page's HTML and inline styles only; text hidden by "
+    "stylesheet rules, opacity, off-screen position or zero size is counted as present."
+)
+VOID = {
+    "area", "base", "br", "col", "embed", "hr", "img", "input",
+    "link", "meta", "param", "source", "track", "wbr",
+}
+MARKUP = re.compile(
+    r"""(?s)<!--.*?-->|<!\[CDATA\[.*?\]\]>|<![^>]*>|<\?[^>]*>"""
+    r"""|<(?P<close>/?)(?P<tag>[a-zA-Z][a-zA-Z0-9:-]*)(?P<attrs>(?:"[^"]*"|'[^']*'|[^'">])*)>"""
+)
+ATTR = re.compile(r"""([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?""")
+CSS_COMMENT = re.compile(r"/\*.*?\*/", re.S)
+RAW_END = {
+    "script": re.compile(r"(?is)</script\s*>"),
+    "style": re.compile(r"(?is)</style\s*>"),
+    "iframe": re.compile(r"(?is)</iframe\s*>"),
+    "noscript": re.compile(r"(?is)</noscript\s*>"),
+}
+# The snapshot sections that the build copies into the script from their own file.
+BUILD_EMBEDDED = {"register", "rework"}
+META = ("generated_at", "schema")
+
+
+def attributes(attrs: str) -> Iterator[tuple[str, str | None]]:
+    attrs = attrs.rstrip()
+    if attrs.endswith("/"):
+        attrs = attrs[:-1]
+    for match in ATTR.finditer(attrs):
+        value = next((group for group in match.groups()[1:] if group is not None), None)
+        yield match.group(1).lower(), value
+
+
+def hiding_style(style: str) -> bool:
+    style = CSS_COMMENT.sub(" ", style).lower()
+    for declaration in style.split(";"):
+        name, colon, value = declaration.partition(":")
+        if not colon:
+            continue
+        name, value = name.strip(), value.split("!", 1)[0].strip()
+        if (name == "display" and value == "none") or (
+            name == "visibility" and value in ("hidden", "collapse")
+        ):
+            return True
+    return False
+
+
+def hides(tag: str, attrs: str) -> bool:
+    """Whether an element is not shown to a reader of the page."""
+    if tag in INVISIBLE:
+        return True
+    pairs = list(attributes(attrs))
+    if tag == "dialog" and not any(name == "open" for name, _ in pairs):
+        return True
+    for name, value in pairs:
+        if name == "hidden":
+            return True
+        if value is not None:
+            value = html.unescape(value)
+        if name == "aria-hidden" and (value or "").strip().lower() == "true":
+            return True
+        if name == "style" and value and hiding_style(value):
+            return True
+    return False
+
+
+def closed_details(tag: str, attrs: str) -> bool:
+    """Whether this is a details element whose body is closed."""
+    return tag == "details" and not any(name == "open" for name, _ in attributes(attrs))
+
+
+@dataclasses.dataclass
+class Frame:
+    tag: str
+    blocks: bool = False
+    closed: bool = False
+    summary_seen: bool = False
+    summary_live: bool = False
+    owner: Frame | None = None
+
+
+def visible_page(raw: bytes) -> str:
+    """The text a reader sees in the main part of a page, or in a page without that part."""
+    page = raw.decode("utf-8", "replace")
+    stack: list[Frame] = []
+    main_seen = False
+    main_at: int | None = None
+    everything: list[str] = []
+    body: list[str] = []
+
+    def showing() -> bool:
+        return not any(
+            frame.blocks or (frame.closed and not frame.summary_live) for frame in stack
+        )
+
+    def say(text: str) -> None:
+        everything.append(text)
+        if main_at is not None and main_at < len(stack):
+            body.append(text)
+
+    def pop(name: str) -> None:
+        nonlocal main_at
+        for index in range(len(stack) - 1, -1, -1):
+            if stack[index].tag == name:
+                while len(stack) > index:
+                    frame = stack.pop()
+                    if frame.owner is not None:
+                        frame.owner.summary_live = False
+                if main_at is not None and len(stack) <= main_at:
+                    main_at = None
+                return
+
+    at = 0
+    for match in MARKUP.finditer(page):
+        if match.start() < at:
+            continue  # inside raw text that was skipped whole
+        if match.start() > at and showing():
+            say(page[at : match.start()])
+        at = match.end()
+        tag = match.group("tag")
+        everything.append(" ")
+        body.append(" ")
+        if tag is None:  # a comment or a declaration
+            continue
+        tag = tag.lower()
+        if match.group("close") == "/":
+            if tag not in VOID:
+                pop(tag)
+            continue
+        attrs = match.group("attrs")
+        if tag in RAW_END and not attrs.rstrip().endswith("/"):
+            end = RAW_END[tag].search(page, at)
+            at = end.end() if end else len(page)
+            continue
+        blocks = hides(tag, attrs)
+        if tag in VOID or attrs.rstrip().endswith("/"):
+            continue
+        if tag == "body":
+            pop("head")  # an HTML page may leave its head open
+        new_main = tag == "main" and not main_seen and showing()
+        if new_main:
+            main_seen = True
+        frame = Frame(tag, blocks=blocks, closed=closed_details(tag, attrs) and not blocks)
+        if tag == "summary" and stack and stack[-1].closed and not stack[-1].summary_seen:
+            stack[-1].summary_seen = True
+            stack[-1].summary_live = True
+            frame.owner = stack[-1]
+        stack.append(frame)
+        if new_main:
+            main_at = len(stack) - 1
+    if at < len(page) and showing():
+        say(page[at:])
+    return "".join(body if main_seen else everything)
+
+
+def page_text(raw: bytes) -> str:
+    """The text that a reader sees in the main part of a page, or in a page without that part."""
+    text = public_text.decoded(public_text.TAG.sub(" ", visible_page(raw)))
+    return " ".join(text.split())
+
+
+def shorter_pages(before: dict[str, bytes], after: dict[str, bytes]) -> list[str]:
+    """The pages that have some text left, but less than half of it."""
+    return [
+        path
+        for path in sorted(before.keys() & after.keys())
+        if is_page(path)
+        and before[path] != after[path]
+        and 0 < 2 * len(page_text(after[path])) < len(page_text(before[path]))
+    ]
+
+
+def has_content(value: Any) -> bool:
+    return any(item is not None and item != "" for _, _, item in leaves(value))
+
+
+def without_meta(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: item for key, item in value.items() if key not in META}
+    return value
+
+
+def places(value: Any) -> set[str]:
+    """The places of the values a script carries; a stub in place of content loses them."""
+    return {place for place, _, _ in leaves(value)}
+
+
+def snapshot_keeps(before: Any, after: Any, files: dict[str, bytes]) -> bool:
+    """Whether the new snapshot carries the data sections of the bundle's JSON files."""
+    if not isinstance(before, dict) or not isinstance(after, dict):
+        return False
+    compared = False
+    for key in before:
+        if not isinstance(key, str):
+            continue
+        name = f"{key}.json"
+        raw = files.get(DATA + name)
+        if raw is None:
+            continue
+        source = parse(name, raw)
+        if source is None:
+            continue
+        compared = True
+        if key not in after:
+            if key in BUILD_EMBEDDED:
+                continue  # the build copies the section from its own file
+            return False
+        if without_meta(after[key]) != without_meta(source):
+            return False
+    if compared:
+        return True
+    return places(before) <= places(after)
+
+
+def register_keeps(before: Any, after: Any, files: dict[str, bytes]) -> bool:
+    """Whether the new register script is the bundle's register; without one, its places stay."""
+    raw = files.get(DATA + "register.json")
+    if raw is not None:
+        source = parse("register.json", raw)
+        if source is not None and has_content(source):
+            return after == source
+    return places(before) <= places(after)
+
+
+def outputs_keeps(before: Any, after: Any, files: dict[str, bytes]) -> bool:
+    """Whether the new output index lists the bundle's pages, or keeps its places."""
+    if (
+        isinstance(before, dict)
+        and isinstance(before.get("outputs"), list)
+        and isinstance(after, dict)
+    ):
+        entries = before["outputs"]
+        if entries and all(
+            isinstance(row, dict) and isinstance(row.get("path"), str) for row in entries
+        ):
+            listed = after.get("outputs")
+            if not isinstance(listed, list) or not all(
+                isinstance(row, dict) and isinstance(row.get("path"), str) for row in listed
+            ):
+                return False
+            pages = {path.rsplit("/", 1)[-1] for path in files if is_page(path)}
+            return {row["path"].rsplit("/", 1)[-1] for row in listed} == pages
+    return places(before) <= places(after)
+
+
+def script_keeps(path: str, before: Any, after: Any, files: dict[str, bytes]) -> bool:
+    if path == DATA + "snapshot.js":
+        return snapshot_keeps(before, after, files)
+    if path == DATA + "register.js":
+        return register_keeps(before, after, files)
+    if path == DOCS + "outputs.js":
+        return outputs_keeps(before, after, files)
+    return places(before) <= places(after)
+
+
+def scripts_gone(before: dict[str, bytes], after: dict[str, bytes]) -> list[tuple[str, str]]:
+    """The script files with content that are missing, empty or lost in the other pack."""
+    gone: list[tuple[str, str]] = []
+    for path in SCRIPTS:
+        old = parse(path, before.get(path, b""))
+        if not has_content(old):
+            continue
+        new = parse(path, after.get(path, b""))
+        if not has_content(new):
+            gone.append((path, "is missing or empty"))
+        elif not script_keeps(path, old, new, after):
+            gone.append((path, "lost its content"))
+    return gone
+
+
+def package_key(package: Any) -> str:
+    return str(package.get("key", "")) if isinstance(package, dict) else ""
+
+
 Values = Counter[tuple[str, str]]
 
 
@@ -339,11 +625,17 @@ def values(files: dict[str, bytes]) -> Values:
             assets = content.get("governed_assets")
             if isinstance(assets, list):
                 content["governed_assets"] = [row for row in assets if not added_by_build(row)]
-        for place, row, value in leaves(content):
+        found_in = [leaves(content)]
+        if name == "rework.json" and isinstance(content, dict):
+            packages = content.get("packages")
+            if isinstance(packages, list):  # a package has a `key` and no `id`
+                del content["packages"]
+                found_in += [leaves(row, ".packages[]", package_key(row)) for row in packages]
+        for place, row, value in itertools.chain.from_iterable(found_in):
             if is_value(value):
                 found[name + place, row] += 1
-    for path in files:
-        if is_page(path):
+    for path, raw in files.items():
+        if is_page(path) and page_text(raw):
             found["page", path[len(DOCS) :]] += 1
     return found
 
@@ -737,10 +1029,10 @@ def same_bundle(
 ) -> bool:
     """Whether `old` is the published form of `new`.
 
-    The build renews the ADR rows in `artefacts.json` and in its copy in `snapshot.js`, it can
-    derive the rework register again, which it puts in that copy, and it lists its own files in the
-    manifest. Nothing else of a bundle changes when it is published. The rest of the manifest names
-    the export. `not_compared` has the files of which this says nothing.
+    The build renews the ADR rows in `artefacts.json` and in its copy in `snapshot.js`, it copies
+    the rework register into `snapshot.js`, and it lists its own files in the manifest. Nothing else
+    of a bundle changes when it is published. The rest of the manifest names the export.
+    `not_compared` has the files of which this says nothing.
     """
 
     def content(name: str, files: dict[str, bytes]) -> Any:
@@ -758,7 +1050,9 @@ def same_bundle(
         return False
     half = content("artefacts.json", new)
     stamp = half.get("generated_at") if isinstance(half, dict) else None
-    changing = {"artefacts.json", "snapshot.js", "manifest.json", "rework.json"} | NOT_PUBLISHED
+    changing = {"artefacts.json", "snapshot.js", "manifest.json"} | NOT_PUBLISHED
+    if scripts_gone(old, new) or not owned(old).keys() <= owned(new).keys():
+        return False
     for path, raw in new.items():
         if old.get(path) != raw and path.removeprefix(DATA) not in changing:
             return False
@@ -772,7 +1066,8 @@ def same_bundle(
             starts = [files[DATA + name].decode("utf-8") for files in (old, new)]
             if len({text[: script_start(text)] for text in starts}) != 1:
                 return False
-            if "rework" in after and after["rework"] != content("rework.json", new):
+            register = content("rework.json", new)
+            if any(half.get("rework", register) != register for half in (before, after)):
                 return False
             halves = before.get("artefacts"), after.get("artefacts")
             if without(before, "artefacts", "rework") != without(after, "artefacts", "rework"):
@@ -788,13 +1083,10 @@ def same_bundle(
     return set(filter(is_page, old)) == set(filter(is_page, new))
 
 
-def not_compared(old: dict[str, bytes], new: dict[str, bytes]) -> tuple[set[str], set[str]]:
-    """Files of the published bundle that the published pack has in another form.
-
-    The first can reach the next pack, so its text is scanned. The others never reach a pack.
-    """
+def not_compared(old: dict[str, bytes], new: dict[str, bytes]) -> set[str]:
+    """Files of the published bundle that the pack has in another form; they never reach a pack."""
     other = {path.removeprefix(DATA) for path, raw in new.items() if old.get(path) != raw}
-    return other & {"rework.json"}, other & NOT_PUBLISHED
+    return other & NOT_PUBLISHED
 
 
 def outside(root: Path, path: str) -> Path:
@@ -837,7 +1129,7 @@ def run(args: argparse.Namespace, root: Path) -> int:
     unchanged = checked_with(old) == checked_with(new) and same_bundle(
         old, new, Decisions(root, lists).made
     )
-    register, unpublished = not_compared(old, new) if unchanged else (set(), set())
+    unpublished = not_compared(old, new) if unchanged else set()
     if args.record and unpublished:
         unchanged = False  # a push makes every file public, also one that no pack gets
     print(f"pack-publication: manifest_sha256 {manifest}")
@@ -849,6 +1141,9 @@ def run(args: argparse.Namespace, root: Path) -> int:
             print(f"pack-publication: {len(unpublished)} file(s) of it never reach a pack")
     elif not names_rule(new):
         stops.append("the manifest does not name the publication rule and its version")
+    for path, why in scripts_gone(old, new):
+        name = path.rsplit("/", 1)[1]
+        stops.append(f"a script file of the published pack {why}: {name}")
 
     after = values(new)
     tables = replaced_tables()
@@ -872,6 +1167,10 @@ def run(args: argparse.Namespace, root: Path) -> int:
         public = shown(root, lists, found, scanner)
         for kind, number in sorted(found.items(), key=lambda item: (-item[1], item[0])):
             print(f"  {number} {public[kind]}")
+        shorter = shorter_pages(files, new)
+        number = len(shorter)
+        print(f"pack-publication: against {name}: {number} page(s) with less than half of the text")
+        private += [f"shorter | {name} | {path}" for path in shorter]
         for kind, ids in (rows | gone_rows).items():
             private.append(f"checksum of the rows | {name} | {kind} | {ids_checksum(ids)}")
             private += [f"lost | {name} | {kind} | {row}" for row in sorted(ids)]
@@ -889,18 +1188,12 @@ def run(args: argparse.Namespace, root: Path) -> int:
 
     state = "not-checked" if names.problem else "checked"
     scanned = 0
-    if unchanged and not register:
+    if unchanged:
         print("pack-publication: there is nothing new to scan")
     else:
         known_text = names_rule(old) and used is not None and checked_with(old) == used
-        scope, part = "the whole pack", new
-        if unchanged:
-            scope = "the rework register"
-            part = {DATA + name: new[DATA + name] for name in register}
-        elif known_text:
-            scope = "the new text"
-        print(f"pack-publication: scan of {scope}")
-        scanned, hits, places = scan(part, old if known_text or unchanged else {}, scanner)
+        print(f"pack-publication: scan of {'the new text' if known_text else 'the whole pack'}")
+        scanned, hits, places = scan(new, old if known_text else {}, scanner)
         private += places
         print(f"pack-publication: {scanned} text(s) scanned; names {state}")
         for kind, number in sorted(hits.items()):
@@ -911,6 +1204,7 @@ def run(args: argparse.Namespace, root: Path) -> int:
         if names.problem:
             stops.append(f"names not checked, the list cannot be used: {names.problem}")
 
+    print(f"pack-publication: {VISIBLE_LIMIT}")
     print(
         "pack-publication: this covers one stored pack and no other part of the public projection"
     )

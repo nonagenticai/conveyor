@@ -34,6 +34,7 @@ import subprocess
 import sys
 import tempfile
 import uuid
+from collections import Counter
 from pathlib import Path
 
 ROOT, TMP, ONLY = Path(sys.argv[1]), Path(sys.argv[2]).resolve(), sys.argv[3]
@@ -634,11 +635,12 @@ def merge_run(box):
     bundle = pack(rule=None)  # like the packs of today
     bundle["data"]["work.json"]["cards"][1]["note"] = f"Written with {NAME}"
     bundle["data"]["snapshot.js"] = script_file(bundle)
+    bundle["data"]["rework.json"] = {"packages": [{"key": "v1-rule:1", "title": "A rework"}]}
     commit = box.commit(bundle)
     box.git("push", "-q", "-f", "origin", f"{commit}:{STAGED}")
     live = copy.deepcopy(bundle)
     renew(live)
-    live["data"]["snapshot.js"] = script_file(live, rework={"rows": []})
+    live["data"]["snapshot.js"] = script_file(live, rework=live["data"]["rework.json"])
     live["data"]["coverage.json"] = {"made": "from source"}
     box.publish(live)
     box.main({DECISION: THIRD})  # main has a newer text than the published pack
@@ -652,7 +654,7 @@ def merge_run(box):
             assert output.read_text() == f"commit={commit}\n"
     # Any other bundle: a changed value, a new row, a new file, a changed page, another export, a
     # changed asset. Each still has the name, also when it names the rule and the list.
-    for change in ("value", "row", "file", "page", "manifest", "asset", "asset text", "hand-made asset",
+    for change in ("value", "row", "file", "page", "register", "manifest", "asset", "asset text", "hand-made asset",
                    "asset time", "asset meta", "new asset"):
         new = copy.deepcopy(bundle)
         cards = new["data"]["work.json"]["cards"]
@@ -665,6 +667,8 @@ def merge_run(box):
             new["data"]["more.json"] = {"rows": []}
         elif change == "page":
             new["docs"]["output-one.html"] = "<p>Another page</p>\n"
+        elif change == "register":
+            new["data"]["rework.json"] = {"packages": []}
         elif change == "manifest":
             new["data"]["manifest.json"]["generated_at"] = "2026-01-02T00:00:00Z"
         elif change == "asset":
@@ -704,13 +708,22 @@ def script_file(content, **more):
 def nothing_new(box):
     bundle = pack(rule=None)
     bundle["data"]["snapshot.js"] = script_file(bundle)
+    bundle["data"]["rework.json"] = {"packages": [{"key": "v1-rule:1", "title": "A rework"}]}
     live = copy.deepcopy(bundle)
     live["data"]["coverage.json"] = {"made": "from source, with a new text"}
     renew(live)
-    live["data"]["snapshot.js"] = script_file(live, rework={"rows": []})
+    live["data"]["snapshot.js"] = script_file(live, rework=live["data"]["rework.json"])
     live["docs"]["standards.html"] = "<p>rendered from source</p>\n"
     box.publish(live)
     passed(box.check(bundle, names=False), "nothing new to scan")
+    for register in ({"packages": []}, None):  # a register with other content, and none
+        new = copy.deepcopy(bundle)
+        new["data"]["rework.json"] = register
+        if register is None:
+            del new["data"]["rework.json"]
+        result = box.check(new, names=False)
+        stopped(result, "names not checked")
+        assert "already published" not in result[1]
     for change in ("artefacts.json", "work.json"):
         new = copy.deepcopy(bundle)
         key = "documents" if change == "artefacts.json" else "cards"
@@ -729,6 +742,7 @@ def new_decisions_stay_green(box):
     box.publish(live)
     passed(box.check(bundle, names=False), "already published", "nothing new to scan")
     fresh = with_text("a new text")  # a new bundle did not lose the rows either
+    fresh["data"]["snapshot.js"] = script_file(fresh)
     passed(box.check(fresh), "against published: lost 0 value(s)")
     short = without(8, base=bundle)  # published after a verdict; the reference is an older pack
     short["data"]["snapshot.js"] = script_file(short)
@@ -794,27 +808,242 @@ def nothing_rides_along(box):
             stopped(box.check(commit, names=False), "names not checked")
 
 
-def register_only_reports(box):
-    """The rework register never stops a push, but its text is scanned."""
-    def register(new, value):
-        new["data"]["rework.json"] = value
-        new["data"]["snapshot.js"] = script_file(new, rework=value)
+def register_counts(box):
+    """The values of the rework register are counted like all the others, and its text is scanned."""
+    def package(n):
+        """A package with the fields of a real one: 76 values, and a `key` in place of an `id`."""
+        facts = ("acceptance_command", "apply_to", "artefact", "disposition", "feature", "kind", "owner_project",
+                 "rule", "scope", "severity", "spec", "standard", "subject_count", "title")
+        subjects = [f"subject {n}"]
+        return {"key": f"v1-rule:{n}", "status": "open", **{fact: f"{fact} {n}" for fact in facts},
+                "baseline": {"disposition": "open", "earliest_expires": "2026-06-01", "entries": 1, "owners": ["a"]},
+                "definition_of_done": [{"evidence": "a", "met": False, "scenario": f"{s}"} for s in range(2)],
+                "definition_of_ready": [{"criterion": f"{c}", "evidence": "a", "met": True} for c in range(6)],
+                "dod": [{"evidence": "a", "item": f"{i}", "met": False} for i in range(2)],
+                "evidence": [{"file": f"{n}.md", "rule": "a", "source": "b", "subjects": subjects}],
+                "scenarios": [{"given": ["a"], "key": f"{s}", "name": "b", "then": ["c"], "when": ["d", "e"]}
+                              for s in range(2)],
+                "story": {"action": "a", "benefit": "b", "persona": "c"},
+                "subjects": [{"detail": "a", "disposition": "b", "expires": "2026-06-01", "owner": "a",
+                              "reason": "b", "severity": "c", "subject": subjects[0]}]}
+
+    packages = [package(n) for n in range(298)]
+    title = "rework.json.packages[].title"
+    limit = "STOP the loss reaches"
+    # The source has the field names of a package, so the output may show them.
+    words = sorted({word for place in leaf_values(packages[0]) for word in re.findall(r"\w+", place)})
+    box.main({"crates/register.rs": f"// packages {' '.join(words)}\n"})
+    box.publish(stamped(box, with_register(pack(), packages)))
+    # Emptied or gone: with other changes, equal apart from this, and under the list of the last check.
+    for change in (with_text("a new text"), pack()):
+        stopped(box.check(with_register(change, [], reason="not calculated")), f"298 {title}", limit)
+    emptied = with_register(pack(), [])
+    stopped(box.check(stamped(box, emptied)), f"298 {title}", limit)
+    stopped(box.push(emptied), f"298 {title}", limit, "nothing was pushed")
+    gone = pack()
+    gone["data"]["snapshot.js"] = script_file(gone)
+    stopped(box.check(stamped(box, gone)), f"298 {title}", limit)
+    # As many packages, but other ones.
+    other = [package(n + 5) for n in range(298)]
+    stopped(box.check(with_register(pack(), other)), f"5 {title}", limit)
+    # A normal update: another order, a new package, and another title, status and piece of evidence.
+    update = [package(298), *reversed(copy.deepcopy(packages))]
+    update[1].update(title="A better title", status="ready")
+    update[2]["evidence"].append({"file": "more.md"})
+    updated = with_register(pack(), update)
+    passed(box.check(updated), "against published: lost 0 value(s)")
+    # One finished package that leaves has more values than the limit, so it needs the list on main.
+    values = sum(1 for _ in leaf_values(packages[0]))
+    shorter = with_register(pack(), packages[1:])
+    result = box.check(shorter)
+    stopped(result, f"against published: lost {values} value(s)", f"1 {title}", limit)
+    assert values == 76, values
+    assert "v1-rule" not in result[1], "the output shows a row"
+    row = ids_sum(packages[0]["key"])
+    assert f"lost | published | {title} | {packages[0]['key']}" in box.report.read_text()
+    counts = Counter(f"rework.json.packages[]{place}" for place in leaf_values(packages[0]))
+    box.main({EXPECTED: "".join(f"{row} | {kind} | {number} | retired\n" for kind, number in counts.items())})
+    passed(box.check(shorter), f"{values} more expected")
+    stopped(box.check(with_register(pack(), packages[:-1])), f"1 {title}", limit)  # another package
+    passed(box.push(updated), "push-pack-data: pushed")
+    for name in ("rework.json", "rework.js"):
+        bad = with_register(pack(), packages)
+        bad["data"][name] = {"packages": packages, "reason": NAME} if name == "rework.json" else f"window.R = '{NAME}';"
+        stopped(box.check(bad), "hit(s): private name")
+    # Another register is another bundle, so it needs the rule, the scan and the list of names.
+    result = box.check(stamped(box, updated), names=False)
+    stopped(result, "names not checked")
+    assert "already published" not in result[1]
+    stopped(box.check(with_register(pack(rule=None), update)), "the manifest does not name the publication rule")
+
+
+def emptied_pages(box):
+    """A page without visible text is lost; a page that is much shorter is only reported."""
+    def page(text):
+        return (f"<html><head><title>A page</title></head><body><header>The site</header><main>{text}</main>"
+                "<footer>The end</footer></body></html>\n")
+
+    def with_pages(number, text):
+        new = pack()
+        new["docs"] = {f"output-{n}.html": page(text if n < number else f"<p>{'word ' * 40}{n}</p>") for n in range(8)}
         return new
 
-    old = register(pack(), {"packages": [{"id": f"p{n}", "title": f"Title {n}", "why": "x"} for n in range(30)]})
-    box.publish(stamped(box, old))
-    short = register(with_text("a new text"), {"packages": [], "reason": "not calculated"})
-    passed(box.check(short), "against published: lost 0 value(s)")
-    passed(box.push(short), "push-pack-data: pushed")
-    for name in ("rework.json", "rework.js"):
-        bad = copy.deepcopy(short)
-        bad["data"][name] = {"reason": NAME} if name.endswith(".json") else f"window.R = {{'by': '{NAME}'}};"
-        stopped(box.check(bad), "hit(s): private name")
-    # The build derives the register again, so the published one can differ from the stored bundle's.
-    again = register(pack(), {"packages": [], "reason": "not calculated"})
-    passed(box.check(stamped(box, again)), "already published", "scan of the rework register")
-    stopped(box.check(stamped(box, register(pack(), {"reason": NAME}))), "hit(s): private name")
-    stopped(box.check(stamped(box, again), names=False), "names not checked")
+    box.publish(with_pages(0, ""))
+    for empty in ("", " \n", "<p>&nbsp;</p>", "<p>&#8203;</p>", "<!-- a text --><script>let a = 1;</script>",
+                  '<div hidden><p>a word</p></div>', '<div hidden="hidden"><p>a word</p></div>',
+                  '<div style="display:none"><p>a word</p></div>',
+                  '<div style="display: none !important; color: red"><p>a word</p></div>',
+                  '<span style="visibility:hidden">a word</span>',
+                  '<span aria-hidden="true">a word</span>',
+                  '<div hidden><div>a <b>word</b></div>tail</div>',
+                  "<details><p>a word</p></details>",
+                  "<details><summary hidden>s</summary><p>a word</p></details>",
+                  "<dialog><p>a word</p></dialog>",
+                  "<noscript><p>a word</p></noscript>",
+                  "<iframe><p>a word</p></iframe>",
+                  "<template><p>a word</p></template>",
+                  '<div style="display&#58;none"><p>a word</p></div>',
+                  '<div style="DISPLAY&#58;NONE; color:red"><p>a word</p></div>',
+                  '<div style="display&#58;none&#59; color:red"><p>a word</p></div>'):
+        stopped(box.check(with_pages(5, empty)), "lost 5 value(s) in 1 kind(s)", "5 page", "STOP the loss reaches")
+    passed(box.check(with_pages(4, '<span aria-hidden="false">a word</span>')),
+           "against published: lost 0 value(s)")  # an aria-hidden value that is not true stays visible
+    for open_form in ("<details open><summary>s</summary><p>a word</p></details>",
+                      "<dialog open><p>a word</p></dialog>"):
+        passed(box.check(with_pages(5, open_form)), "against published: lost 0 value(s)")
+    # A closed details keeps its first summary visible and hides the rest of its content.
+    passed(box.check(with_pages(5, "<details><summary>Summary label</summary><p>a hidden body</p></details>")),
+           "against published: lost 0 value(s)",
+           "against published: 5 page(s) with less than half of the text")
+    passed(box.check(with_pages(6, f"<details><summary>{'word ' * 10}</summary>"
+                                     f"<p>{'word ' * 30}</p></details>")),
+           "against published: lost 0 value(s)",
+           "against published: 6 page(s) with less than half of the text")
+    # A page that keeps only a summary is a page value, and its removal loses one.
+    summary_only = pack()
+    summary_only["docs"] = {
+        f"output-{n}.html": page("<details><summary>Summary label</summary><p>a hidden body</p></details>")
+        for n in range(2)}
+    live = box.publish(summary_only)
+    box.main({}, reference=live)
+    removed = copy.deepcopy(summary_only)
+    del removed["docs"]["output-0.html"]
+    passed(box.check(removed), "against published: lost 1 value(s) in 1 kind(s)",
+           "against reference: lost 1 value(s) in 1 kind(s)", " 1 page")
+    box.publish(with_pages(0, ""))
+    box.main({}, reference=box.published)
+    passed(box.check(with_pages(6, f'<div hidden><p>{"word " * 30}</p></div><p>{"word " * 10}</p>')),
+           "against published: lost 0 value(s)",
+           "against published: 6 page(s) with less than half of the text")
+    for form in ("<details><summary>s</summary><p>{}</p></details>", "<dialog><p>{}</p></dialog>",
+                 "<noscript><p>{}</p></noscript>", "<iframe><p>{}</p></iframe>",
+                 '<div style="display&#58;none"><p>{}</p></div>'):
+        text = form.format("word " * 30) + f'<p>{"word " * 10}</p>'
+        passed(box.check(with_pages(6, text)), "against published: lost 0 value(s)",
+               "against published: 6 page(s) with less than half of the text")
+    # What the check cannot see from the HTML itself is stated in its output and counted as present.
+    limit = ("Visible text is judged from the page's HTML and inline styles only; text hidden by "
+             "stylesheet rules, opacity, off-screen position or zero size is counted as present.")
+    css = f'<style>.h{{display:none}}</style><div class="h">{"word " * 40}</div>'
+    for seen in (css, f'<div style="opacity:0">{"word " * 40}</div>',
+                 f'<div style="position:absolute;left:-9999px">{"word " * 40}</div>',
+                 f'<div style="height:0;overflow:hidden">{"word " * 40}</div>'):
+        passed(box.check(with_pages(5, seen)), "against published: lost 0 value(s)",
+               "against published: 0 page(s) with less than half of the text", limit)
+    for raw in ("", "<p></p>\n"):  # a page without a main part
+        new = with_pages(0, "")
+        new["docs"].update({f"output-{n}.html": raw for n in range(5)})
+        stopped(box.check(new), "5 page", "STOP the loss reaches")
+    passed(box.check(with_pages(4, "")), "4 page")
+    passed(box.check(with_pages(6, f"<p>{'word ' * 10}</p>")), "against published: lost 0 value(s)",
+           "against published: 6 page(s) with less than half of the text")
+    passed(box.check(with_pages(6, f"<p>{'word ' * 30}</p>")), "against published: 0 page(s) with less than half")
+
+
+def scripts_stay(box):
+    """A script file that the published pack has is in the bundle too, and it has content."""
+    def scripts(new):
+        new["data"]["snapshot.js"] = script_file(new)
+        new["data"]["register.js"] = 'window.REGISTER = {"rows": [{"id": "r1", "text": "a"}]};\n'
+        new["docs"]["outputs.js"] = 'window.OUTPUTS = [{"id": "o1", "text": "a"}];\n'
+        return new
+
+    published = scripts(pack())
+    box.publish(stamped(box, published))
+    passed(box.check(stamped(box, published), names=False), "already published")
+    passed(box.check(scripts(with_text("a new text"))), "pack-publication: passed")
+    for half, name in (("data", "snapshot.js"), ("data", "register.js"), ("docs", "outputs.js")):
+        for raw in (None, "", " \n", "window.A = {};\n", "window.A = [];\n", "window.A = null;\n", 'window.A = {"rows": []};\n'):
+            for base in (published, scripts(with_text("a new text"))):  # equal apart from this, and not
+                new = copy.deepcopy(base)
+                new[half][name] = raw
+                if raw is None:
+                    del new[half][name]
+                result = box.check(stamped(box, new))
+                stopped(result, f"STOP a script file of the published pack is missing or empty: {name}")
+                assert "already published" not in result[1], name
+    for half, name, stub in (("data", "snapshot.js", 'window.PACK = {"x": 1};\n'),
+                             ("data", "register.js", 'window.REGISTER = {"x": 1};\n'),
+                             ("docs", "outputs.js", 'window.OUTPUTS = {"x": 1};\n')):
+        for base in (published, scripts(with_text("a new text"))):
+            new = copy.deepcopy(base)
+            new[half][name] = stub
+            result = box.check(stamped(box, new))
+            stopped(result, f"STOP a script file of the published pack lost its content: {name}")
+            assert "already published" not in result[1], name
+    del new["docs"]["outputs.js"]
+    stopped(box.push(new), "nothing was pushed")
+    box.publish(pack())  # a pack without them does not ask for them
+    passed(box.check(pack()), "pack-publication: passed")
+
+
+def scripts_gutted_under_verdict(box):
+    """A gutted script still stops the check when a verdict accepts the lost pages."""
+    pages = pack()
+    pages["data"]["snapshot.js"] = script_file(pages)
+    pages["data"]["register.js"] = 'window.REGISTER = {"rows": [{"id": "r1", "text": "a"}]};\n'
+    pages["docs"]["outputs.js"] = 'window.OUTPUTS = [{"id": "o1", "text": "a"}];\n'
+    pages["docs"] = {**pages["docs"], **{f"output-{n}.html": f"<p>{'word ' * 40}{n}</p>\n" for n in range(8)}}
+    published = box.publish(stamped(box, pages))
+    box.main({}, reference=published)
+    new = copy.deepcopy(pages)
+    for n in range(5):
+        new["docs"][f"output-{n}.html"] = "<p></p>\n"
+    new["data"]["snapshot.js"] = 'window.PACK = {"x": 1};\n'
+    path = box.home / "manifest.json"
+    path.write_text(json.dumps(new["data"]["manifest.json"], indent=1))
+    sh("python3", "-I", CHECK, "--stamp", str(path), "--names", str(box.names), cwd=box.dir)
+    manifest = path.read_text()
+    new["data"]["manifest.json"] = manifest
+    text = json.dumps({"verdicts": [{
+        "manifest_sha256": hashlib.sha256(manifest.encode()).hexdigest(),
+        "reader_role": "independent reader", "date": "2026-01-03",
+        "independence": "The reader did not make the bundle.",
+        "lost": {"published": {"page": 5}, "reference": {"page": 5}}}]})
+    box.main({VERDICTS: text})
+    result = box.check(box.commit(new))
+    stopped(result, "a verdict on main accepts this loss of this bundle",
+            "STOP a script file of the published pack lost its content: snapshot.js")
+
+
+def leaf_values(value, place=""):
+    """The place of every value."""
+    if isinstance(value, dict):
+        for name, item in value.items():
+            yield from leaf_values(item, f"{place}.{name}")
+    elif isinstance(value, list):
+        for item in value:
+            yield from leaf_values(item, place + "[]")
+    else:
+        yield place
+
+
+def with_register(new, packages, **more):
+    """The pack with this rework register, and its copy in the script as the build makes it."""
+    value = {"schema": "conveyor-rework/v1", "packages": packages, **more}
+    new["data"]["rework.json"] = value
+    new["data"]["snapshot.js"] = script_file(new, rework=value)
+    return new
 
 
 def other_writings(box):
@@ -1078,7 +1307,7 @@ def list_changed(box):
 
 
 SCENARIOS = {
-    1: (loss_limits, hidden_kinds, register_only_reports), 2: expected_withdrawals, 3: cannot_compare, 4: (hits_stop, old_page_text), 5: (spelling, other_writings),
+    1: (loss_limits, hidden_kinds, register_counts, emptied_pages, scripts_stay, scripts_gutted_under_verdict), 2: expected_withdrawals, 3: cannot_compare, 4: (hits_stop, old_page_text), 5: (spelling, other_writings),
     6: no_name_list, 7: harmless, 8: not_covered, 9: only_checked_content, 10: direct_push,
     12: every_mode, 13: second_look, 14: (nothing_new, new_decisions_stay_green, nothing_rides_along), 15: verdict_lifts, 16: verdict_limits,
     17: small_losses_add_up, 18: full_scan_once, 20: rule_required, 21: list_changed,
@@ -1097,8 +1326,8 @@ for number in chosen:
         except Exception as error:  # the other cases still run
             failed += 1
             print(f"FAIL: PACKGUARD.{number} {case.__name__}: {type(error).__name__}: {error}",
-                  file=sys.stderr, flush=True)
+                  flush=True)
     if failed == wrong:
-        print(f"pack_publication: PACKGUARD.{number} passed ({len(cases)} case(s))", flush=True)
+        print(f"ok: PACKGUARD.{number} passed ({len(cases)} case(s))", flush=True)
 sys.exit(1 if failed else 0)
 PY

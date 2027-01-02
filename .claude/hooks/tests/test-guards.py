@@ -327,11 +327,11 @@ def main() -> int:
     add("pr-missing-sections-deny", pr_guard, "gh pr create --head issue/39-x --body 'Closes #39'", SHARED_ROOT, False)
     # ---- ADR 0044 hierarchy targets (HBM.1..HBM.3) ----
     add(
-        "pr-wp-project-allow",
+        "pr-wp-project-deny",
         pr_guard,
         f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
         SHARED_ROOT,
-        True,
+        False,
     )
     add(
         "pr-wp-main-deny",
@@ -484,22 +484,22 @@ def main() -> int:
 
     # ---- work-package (ADR 0043) PR cases ------------------------------------------------
     # (WPC.3 is tagged in scripts/ci/tests/work_package_claim.sh, the one binding for the id.)
-    # A wp/ head closing its work-package anchor is allowed, a task-only or non-anchor body is
-    # refused, and the legacy issue/ rules still hold.
+    # A work package has no PR of its own (owner decision of 2026-12-31): every wp/ head is refused,
+    # whatever its body closes, and the legacy issue/ rules still hold.
     add(
-        "pr-wp-anchor-allow",
+        "pr-wp-anchor-deny",
         pr_guard,
         f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --base project/ARCH-BIZ --body '{WP_ANCHOR_BODY}'",
         SHARED_ROOT,
-        True,
+        False,
         {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
     )
     add(
-        "pr-wp-anchor-and-task-allow",
+        "pr-wp-anchor-and-task-deny",
         pr_guard,
         f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --base project/ARCH-BIZ --body '{WP_ANCHOR_TASK_BODY}'",
         SHARED_ROOT,
-        True,
+        False,
         {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
     )
     add(
@@ -551,15 +551,15 @@ def main() -> int:
         {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
     )
     add(
-        "pr-wp-unreadable-allow",
+        "pr-wp-unreadable-deny",
         pr_guard,
         f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --base project/ARCH-BIZ --body '{WP_ANCHOR_BODY}'",
         SHARED_ROOT,
-        True,
+        False,
         {"CONVEYOR_PR_ISSUES_JSON": "not-json"},
     )
 
-    # ---- owner direction 2026-12-28: one project = one PR ------------------------------
+    # ---- a project has one PR (ADR 0044) ------------------------------
     # The open-PR list is pinned via CONVEYOR_PR_OPEN_PRS_JSON (offline, no gh).
     add(
         "pr-project-duplicate-deny",
@@ -602,11 +602,11 @@ def main() -> int:
         {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 81, "head_ref": "project/T1"}])},
     )
     add(
-        "pr-wp-other-project-open-allow",
+        "pr-wp-other-project-open-deny",
         pr_guard,
         f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
         SHARED_ROOT,
-        True,
+        False,
         {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 82, "head_ref": "project/T0"}])},
     )
     add(
@@ -710,6 +710,35 @@ def main() -> int:
             ),
             "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 88, "head_ref": "issue/39-x"}]),
         },
+    )
+    # Work on the one-time list is not its project's one PR (PRROUTE.8); the hook skips it like CI.
+    listed_issues = {"4742": {"labels": ["unit", "ALPHA"], "state": "OPEN"},
+                     "33": {"labels": ["unit", "ALPHA"], "state": "OPEN"}}
+    listed_row = {"number": 89, "head_ref": "issue/4742-x", "base_ref": "main", "body": "Closes #4742"}
+    other_row = {"number": 90, "head_ref": "issue/33-x", "base_ref": "main", "body": "Closes #33"}
+    add(
+        "pr-project-beside-listed-pr-allow",
+        pr_guard,
+        "gh pr create --head project/ALPHA --base tranche/2-tranche-2 --body 'Rolls-up: project ALPHA'",
+        SHARED_ROOT,
+        True,
+        {"CONVEYOR_PR_ISSUES_JSON": json.dumps(listed_issues), "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([listed_row])},
+    )
+    add(
+        "pr-project-beside-unlisted-pr-deny",
+        pr_guard,
+        "gh pr create --head project/ALPHA --base tranche/2-tranche-2 --body 'Rolls-up: project ALPHA'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": json.dumps(listed_issues), "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([other_row])},
+    )
+    add(
+        "pr-project-beside-listed-and-ordinary-deny",
+        pr_guard,
+        "gh pr create --head project/ALPHA --base tranche/2-tranche-2 --body 'Rolls-up: project ALPHA'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": json.dumps(listed_issues), "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([listed_row, other_row])},
     )
 
     # ---- PR-flag guard (draft create, squash/delete-branch merge) -----------------------

@@ -6,7 +6,7 @@
 #
 # @verify=BM.1 a branch ref resolves to its level and an unknown or task branch is refused
 # @verify=BM.2 every PR targets its parent branch
-# @verify=BM.3 a project roll-up merges into its tranche only when every work package is accepted
+# @verify=BM.3 a project PR merges into its tranche only when it lists every work package with a scenario
 # @verify=BM.4 a tranche roll-up merges into main only when every project and tranche dependency is complete
 # @verify=BM.5 the needs graph fixes which work packages are ready and which wait
 # @verify=BM.6 project and tranche order refuse out-of-order work
@@ -96,10 +96,10 @@ import json, sys
 out, t1_state = sys.argv[1], sys.argv[2]
 record = {
     "tranches": [
-        {"id": "tr1", "number": 1, "state": t1_state, "depends_on_tranches": []},
-        {"id": "tr2", "number": 2, "state": "authorised", "depends_on_tranches": [1],
+        {"id": "tr1", "number": 1, "name": "Tranche 1", "state": t1_state, "depends_on_tranches": []},
+        {"id": "tr2", "number": 2, "name": "Tranche 2", "state": "authorised", "depends_on_tranches": [1],
          "projects": ["T1", "T2"]},
-        {"id": "tr3", "number": 3, "state": "planned", "depends_on_tranches": [2],
+        {"id": "tr3", "number": 3, "name": "Tranche 3", "state": "planned", "depends_on_tranches": [2],
          "projects": ["T3"]},
     ],
     "projects": [
@@ -187,24 +187,49 @@ s_bm2() {
   expect_refused "$tmp/o8" "task_branch_forbidden" "BM.2 task branch refused" || w=0
   run_cli "$tmp/o9" target --record "$tmp/record.json" --head "issue/4184-x" --base "main"
   expect_ready "$tmp/o9" "BM.2 legacy issue -> main" || w=0
+  run_cli "$tmp/o10" target --record "$tmp/record.json" --head "wp/T1-11111111-smoke" --base "project/T1" --created-at 2026-12-31T10:59:59Z
+  expect_ready "$tmp/o10" "BM.2 a package PR from before the change may finish" || w=0
+  for late in 2026-12-31T11:00:00Z ""; do
+    run_cli "$tmp/o11" target --record "$tmp/record.json" --head "wp/T1-11111111-smoke" --base "project/T1" --created-at "$late"
+    expect_refused "$tmp/o11" "package_pr_retired" "BM.2 a package PR of '$late' refused" || w=0
+  done
   [ "$w" -eq 1 ] && ok "BM.2 every PR targets its parent branch; wrong targets are named"
 }
 
 # ---------------------------------------------------------------- BM.3 project roll-up
+# One entry of the package list per id, each with its own scenario.
+package_body() { # marker id...
+  printf '%s\n\n## Parts and acceptance criteria\n' "$1"; shift
+  local id
+  for id in "$@"; do
+    printf '\n### `wp:%s` x\n\n@verify=S.%s\nScenario: x\n  Given a\n  When b\n  Then c\n' "$id" "${id%%-*}"
+  done
+}
+
 s_bm3() {
-  local w=1
-  printf 'Rolls-up: project T1\n' >"$tmp/body-ok.md"
-  printf 'Closes #4184\n' >"$tmp/body-nomarker.md"
-  run_cli "$tmp/o1" rollup --record "$tmp/record.json" --head "project/T1" --base "tranche/2-tranche-2" --accepted "$B" --body "$tmp/body-ok.md"
-  expect_refused "$tmp/o1" "project_incomplete" "BM.3 one open WP refused" || w=0
-  expect_field "$tmp/o1" "any('$A' in g['message'] for g in p['gaps'])" "BM.3 gap names the open WP" || w=0
-  run_cli "$tmp/o2" rollup --record "$tmp/record.json" --head "project/T1" --base "tranche/2-tranche-2" --accepted "$A,$B,$C" --body "$tmp/body-ok.md"
-  expect_ready "$tmp/o2" "BM.3 all accepted ready" || w=0
-  run_cli "$tmp/o3" rollup --record "$tmp/record.json" --head "project/T1" --base "tranche/2-tranche-2" --accepted "$A,$B,$C" --body "$tmp/body-nomarker.md"
+  local w=1 rollup="rollup --record $tmp/record.json --base tranche/2-tranche-2"
+  package_body 'Rolls-up: project T1' "$A" "$B" "$C" >"$tmp/body-ok.md"
+  package_body 'Rolls-up: project T1' "$B" >"$tmp/body-one.md"
+  package_body 'Closes #4184' "$A" "$B" "$C" >"$tmp/body-nomarker.md"
+  package_body 'Rolls-up: project T2' "$D" >"$tmp/body-t2.md"
+  package_body 'Rolls-up: project T2' "$D" "$H" >"$tmp/body-t2-wide.md"
+  printf 'Rolls-up: project T1\n' >"$tmp/body-bare.md"
+  run_cli "$tmp/o1" $rollup --head project/T1 --body "$tmp/body-one.md"
+  expect_refused "$tmp/o1" "package_missing" "BM.3 an unlisted package refused" || w=0
+  expect_field "$tmp/o1" "any('$A' in g['message'] for g in p['gaps']) and any('$C' in g['message'] for g in p['gaps'])" "BM.3 gaps name the unlisted packages" || w=0
+  run_cli "$tmp/o2" $rollup --head project/T1 --body "$tmp/body-ok.md"
+  expect_ready "$tmp/o2" "BM.3 all listed, none accepted yet: ready" || w=0
+  run_cli "$tmp/o3" $rollup --head project/T1 --body "$tmp/body-nomarker.md"
   expect_refused "$tmp/o3" "rollup_marker_missing" "BM.3 marker required" || w=0
-  run_cli "$tmp/o4" rollup --record "$tmp/record.json" --head "project/T2" --base "tranche/2-tranche-2" --accepted "$D" --body "$tmp/body-nomarker.md"
-  expect_field "$tmp/o4" "all(g['code']=='rollup_marker_missing' for g in p['gaps'])" "BM.3 scope baseline covers T2 (H out of scope ignored)" || w=0
-  [ "$w" -eq 1 ] && ok "BM.3 project roll-up waits for every scoped work package and carries the marker"
+  run_cli "$tmp/o4" $rollup --head project/T2 --body "$tmp/body-t2.md"
+  expect_ready "$tmp/o4" "BM.3 scope baseline covers T2 (H out of scope not asked for)" || w=0
+  run_cli "$tmp/o5" $rollup --head project/T2 --body "$tmp/body-t2-wide.md"
+  expect_refused "$tmp/o5" "package_unknown" "BM.3 a package outside the scope refused" || w=0
+  run_cli "$tmp/o6" $rollup --head project/T1 --accepted "$A,$B,$C" --body "$tmp/body-bare.md"
+  expect_refused "$tmp/o6" "package_list_empty" "BM.3 no list refused, also when all are accepted" || w=0
+  run_cli "$tmp/o7" $rollup --head project/T1 --accepted "$A,$B,$C"
+  expect_refused "$tmp/o7" "package_list_empty" "BM.3 no body refused" || w=0
+  [ "$w" -eq 1 ] && ok "BM.3 a project PR lists every scoped work package with a scenario and carries the marker"
 }
 
 # ---------------------------------------------------------------- BM.4 tranche roll-up
@@ -220,6 +245,42 @@ s_bm4() {
   expect_ready "$tmp/o3" "BM.4 all projects complete and dependency closed ready" || w=0
   run_cli "$tmp/o4" rollup --record "$tmp/record-open-dep.json" --head "tranche/2-tranche-2" --base "main" --accepted "$A,$B,$C,$D" --body "$tmp/body-ok.md"
   expect_refused "$tmp/o4" "tranche_dependency_open" "BM.4 open tranche dependency refused" || w=0
+  # Several tranches are open at once. Only a recorded dependency holds one back, never a lower number.
+  printf 'Rolls-up: tranche 3\n' >"$tmp/body-3.md"
+  python3 - "$tmp/record-open-dep.json" "$tmp/record-side.json" <<'PY'
+import json, sys
+rec = json.load(open(sys.argv[1], encoding="utf-8"))
+for row in rec["tranches"]:
+    row["state"] = "authorised"
+    row["depends_on_tranches"] = []
+json.dump(rec, open(sys.argv[2], "w", encoding="utf-8"))
+PY
+  run_cli "$tmp/o5" rollup --record "$tmp/record-side.json" --head "tranche/3-tranche-3" --base "main" --accepted "$F" --body "$tmp/body-3.md"
+  expect_ready "$tmp/o5" "BM.4 a tranche closes beside open tranches with a lower number" || w=0
+  run_cli "$tmp/o6" rollup --record "$tmp/record-side.json" --head "tranche/2-tranche-2" --base "main" --accepted "$A,$B,$C,$D" --body "$tmp/body-ok.md"
+  expect_ready "$tmp/o6" "BM.4 and so does another one at the same time" || w=0
+  # A project finds its tranche by its programme and its number.
+  python3 - "$tmp/record-side.json" "$tmp/record-two.json" <<'PY'
+import json, sys
+rec = json.load(open(sys.argv[1], encoding="utf-8"))
+for row in rec["tranches"] + rec["projects"]:
+    row["programme_id"] = "first"
+rec["tranches"].append({"id": "x2", "number": 2, "name": "Other", "state": "authorised", "programme_id": "second"})
+rec["projects"].append({"id": "x", "key": "X1", "status": "active", "tranche": 2, "programme_id": "second"})
+json.dump(rec, open(sys.argv[2], "w", encoding="utf-8"))
+PY
+  python3 - "$tmp/record-two.json" <<'PY' || { bad "BM.4 a project goes to the tranche of its own programme"; w=0; }
+import json, sys
+sys.path.insert(0, "scripts/ci")
+import branch_model
+rec = json.load(open(sys.argv[1], encoding="utf-8"))
+def codes(head, base):
+    return [gap.code for gap in branch_model.pr_target_gaps(head, base, rec)]
+assert codes("project/X1", "tranche/2-other") == [], codes("project/X1", "tranche/2-other")
+assert codes("project/X1", "tranche/2-tranche-2") == ["tranche_name_wrong"]
+assert codes("project/T2", "tranche/2-tranche-2") == []
+assert codes("project/T2", "tranche/2-other") == ["tranche_name_wrong"]
+PY
   [ "$w" -eq 1 ] && ok "BM.4 tranche roll-up waits for every project and tranche dependency"
 }
 

@@ -80,7 +80,6 @@ async fn create_capability(f: &arch::Fixture, code: &str) -> Value {
             "code": code,
             "label": "Capability modelling",
             "description": "Model the programme's business capabilities",
-            "status": "active",
         }),
         None,
     )

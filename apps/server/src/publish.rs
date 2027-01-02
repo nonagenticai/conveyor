@@ -732,6 +732,7 @@ mod tests {
             body: Some(format!(
                 "Automated publish from the conveyor console.\n\n- snapshot payload: `{sha}`\n"
             )),
+            labels: Vec::new(),
             head: PullHead {
                 ref_name: format!("publish/design-{number}"),
                 sha: format!("{number:040x}"),
