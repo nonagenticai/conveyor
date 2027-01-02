@@ -258,6 +258,8 @@ pub mod prune;
 pub mod public_rows;
 pub mod quality;
 pub mod rbac;
+// conveyor#4779: the last good issue list per tenant repository.
+pub mod issue_registry;
 pub mod repository;
 // R1 of the research capability (conveyor#3423): the tenant research profile, its immutable
 // versioned definitions and the project pin.

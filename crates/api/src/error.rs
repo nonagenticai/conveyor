@@ -124,6 +124,12 @@ impl ApiError {
         Self::new(StatusCode::INTERNAL_SERVER_ERROR, "internal_error", detail)
     }
 
+    /// Attach a `Retry-After` header (seconds) to a temporary refusal (429/503).
+    pub fn with_retry_after(mut self, retry_after_secs: u64) -> Self {
+        self.retry_after = Some(retry_after_secs.max(1));
+        self
+    }
+
     /// An invoked action's typed refusal, preserving its status and code.
     ///
     /// A REST route that reads through the same action code answers the same refusal the action

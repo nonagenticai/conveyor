@@ -32,6 +32,7 @@ pub fn refusal_text(error: &ApiError) -> String {
             status,
             detail,
             request_id,
+            ..
         } => match request_id {
             Some(id) => format!("{status}: {detail} · request {id}"),
             None => format!("{status}: {detail}"),
