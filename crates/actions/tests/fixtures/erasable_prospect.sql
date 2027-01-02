@@ -162,8 +162,9 @@ BEGIN
     INSERT INTO run_step_gate (id, tenant_id, run_id, position, verdict, reason)
         VALUES (sg, t, r, 1, 'deny', say);
     INSERT INTO gtm_run (id, tenant_id, plan_id, strategy_set_id, programme_id, project_id,
-                         procedure_id, procedure_key, run_id, status, error_message, created_by)
-        VALUES (gtm, t, other, other, other, proj, other, 'gtm.loop', r, 'failed', say, u);
+                         procedure_id, procedure_key, run_id, status, error_message, created_by,
+                         completed_at)
+        VALUES (gtm, t, other, other, other, proj, other, 'gtm.loop', r, 'failed', say, u, now());
     INSERT INTO run_context_manifest (id, tenant_id, run_id) VALUES (frame, t, r);
     INSERT INTO run_context_call (tenant_id, manifest_id, call_index, prompt_ref, prompt_version, prompt_sha256, entries)
         VALUES (t, frame, 1, 'qualify', '1', hash, bags);
