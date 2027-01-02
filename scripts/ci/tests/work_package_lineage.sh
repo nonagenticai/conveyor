@@ -35,8 +35,8 @@ cd "$root" || exit 2
 
 only="${1:-}"
 case "$only" in
-  ""|WPPR.1|WPPR.2|WPPR.3|WPPR.4|WPPR.5|WPPR.6|WPPR.7|WPPR.8|WPL.1|WPL.2|WPL.3|WPL.4|WPL.5|WPL.6|WPL.7|WPL.8|WPL.9) ;;
-  *) echo "work_package_lineage.sh: unknown scenario $only (want WPPR.1..WPPR.8 or WPL.1..WPL.9)" >&2; exit 2 ;;
+  ""|WPPR.1|WPPR.2|WPPR.3|WPPR.4|WPPR.5|WPPR.6|WPID.7|WPPR.7|WPPR.8|WPL.1|WPL.2|WPL.3|WPL.4|WPL.5|WPL.6|WPL.7|WPL.8|WPL.9) ;;
+  *) echo "work_package_lineage.sh: unknown scenario $only (want WPPR.1..WPPR.8, WPID.7 or WPL.1..WPL.9)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 
@@ -865,8 +865,9 @@ if wants WPPR.5; then
 fi
 
 # ---------------------------------------------------------------- WPPR.6
-if wants WPPR.6; then
+if wants WPPR.6 || wants WPID.7; then
   w6=1
+  wp7=1
   run_cli "$tmp/o6ok" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_merged.json" --receipts "$tmp/receipts.json" --json
   expect_ready "$tmp/o6ok" "WPPR.6 merged PR at merge SHA" || w6=0
@@ -925,29 +926,29 @@ if wants WPPR.6; then
   # @verify=WPID.7 the full id identifies the work package; the branch start is shared.
   run_cli "$tmp/o6same" --record "$tmp/record_same_start.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_same_start.json" --receipts "$tmp/receipts.json" --json
-  expect_refused "$tmp/o6same" acceptance_pr_wrong_wp "WPID.7 PR of a work package with the same start of its id" || w6=0
+  expect_refused "$tmp/o6same" acceptance_pr_wrong_wp "WPID.7 PR of a work package with the same start of its id" || wp7=0
   run_cli "$tmp/o6sameopen" --record "$tmp/record_same_start.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_same_start_open.json" --receipts "$tmp/receipts.json" --json
-  expect_ready "$tmp/o6sameopen" "WPID.7 its open PR does not block this work package" || w6=0
+  expect_ready "$tmp/o6sameopen" "WPID.7 its open PR does not block this work package" || wp7=0
   run_cli "$tmp/o6noid" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_no_id.json" --receipts "$tmp/receipts.json" --json
-  expect_refused "$tmp/o6noid" acceptance_pr_id_missing "WPID.7 PR without a full id" || w6=0
+  expect_refused "$tmp/o6noid" acceptance_pr_id_missing "WPID.7 PR without a full id" || wp7=0
   run_cli "$tmp/o6several" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_several.json" --receipts "$tmp/receipts.json" --json
-  expect_ready "$tmp/o6several" "WPID.7 a PR that names several work packages" || w6=0
+  expect_ready "$tmp/o6several" "WPID.7 a PR that names several work packages" || wp7=0
   # A mention, a quote or a label does not link a PR to a work package.
   run_cli "$tmp/o6mention" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_mention.json" --receipts "$tmp/receipts.json" --json
-  expect_refused "$tmp/o6mention" acceptance_pr_wrong_wp "WPID.7 a PR that only mentions the work package" || w6=0
+  expect_refused "$tmp/o6mention" acceptance_pr_wrong_wp "WPID.7 a PR that only mentions the work package" || wp7=0
   run_cli "$tmp/o6mentionopen" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_mention_open.json" --receipts "$tmp/receipts.json" --json
-  expect_ready "$tmp/o6mentionopen" "WPID.7 an open PR that only mentions the work package" || w6=0
+  expect_ready "$tmp/o6mentionopen" "WPID.7 an open PR that only mentions the work package" || wp7=0
   run_cli "$tmp/o6label" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_label_only.json" --receipts "$tmp/receipts.json" --json
-  expect_refused "$tmp/o6label" acceptance_pr_wrong_wp "WPID.7 a label the engine does not read" || w6=0
+  expect_refused "$tmp/o6label" acceptance_pr_wrong_wp "WPID.7 a label the engine does not read" || wp7=0
   run_cli "$tmp/o6project" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_other_project_open.json" --receipts "$tmp/receipts.json" --json
-  expect_refused "$tmp/o6project" acceptance_open_pr_id_missing "WPID.7 an open PR without an id, as the engine" || w6=0
+  expect_refused "$tmp/o6project" acceptance_open_pr_id_missing "WPID.7 an open PR without an id, as the engine" || wp7=0
   if ! python3 -I - <<'PY'
 import json
 import sys
@@ -964,35 +965,35 @@ wrong = [
 assert len(cases) > 10 and not wrong, wrong
 PY
   then
-    bad "WPID.7 the identity cases shared with the engine"; w6=0
+    bad "WPID.7 the identity cases shared with the engine"; wp7=0
   fi
   run_cli "$tmp/o6nofield" --record "$tmp/record_no_card_field.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_both.json" --receipts "$tmp/receipts_both.json" --json
-  expect_refused "$tmp/o6nofield" acceptance_card_unreadable "WPID.7 a record that does not say which card" || w6=0
+  expect_refused "$tmp/o6nofield" acceptance_card_unreadable "WPID.7 a record that does not say which card" || wp7=0
   run_cli "$tmp/o6table" --record "$tmp/record.json" --pr "$tmp/pr_table.json" --issues "$tmp/issues.json" --json
   expect_ready "$tmp/o6table" "WPID.9 a PR that names its work package in a table" || w6=0
   run_cli "$tmp/o6void" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_open_void.json" --receipts "$tmp/receipts.json" --json
-  expect_refused "$tmp/o6void" acceptance_open_pr_id_missing "WPID.7 an open PR that lists it unclearly" || w6=0
+  expect_refused "$tmp/o6void" acceptance_open_pr_id_missing "WPID.7 an open PR that lists it unclearly" || wp7=0
   run_cli "$tmp/o6mergedvoid" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_merged_void.json" --receipts "$tmp/receipts.json" --json
-  expect_refused "$tmp/o6mergedvoid" acceptance_pr_id_missing "WPID.7 a merged PR that lists it unclearly" || w6=0
+  expect_refused "$tmp/o6mergedvoid" acceptance_pr_id_missing "WPID.7 a merged PR that lists it unclearly" || wp7=0
   run_cli "$tmp/o6second" --record "$tmp/record.json" --pr "$tmp/pr_good.json" --issues "$tmp/issues.json" \
     --prs "$tmp/prs_only_void.json" --json
-  expect_refused "$tmp/o6second" work_package_pr_id_missing "WPID.7 a second PR that lists it unclearly" || w6=0
+  expect_refused "$tmp/o6second" work_package_pr_id_missing "WPID.7 a second PR that lists it unclearly" || wp7=0
   run_cli "$tmp/o6unknown" --record "$tmp/record.json" --pr "$tmp/pr_good.json" --issues "$tmp/issues.json" \
     --prs "$tmp/prs_open_unknown_id.json" --json
-  expect_refused "$tmp/o6unknown" work_package_pr_id_missing "WPID.7 an open PR with an id the record lacks" || w6=0
+  expect_refused "$tmp/o6unknown" work_package_pr_id_missing "WPID.7 an open PR with an id the record lacks" || wp7=0
   # The card decides which scenarios count; without scenarios on it, the PR does.
   while read -r card receipts want rule; do
     run_cli "$tmp/o6card" --record "$tmp/record_card_$card" --acceptance "$tmp/acceptance_good.json" \
       --prs "$tmp/prs_both.json" --receipts "$tmp/$receipts.json" --json
     if [ "$want" = ready ]; then
-      expect_ready "$tmp/o6card" "WPID.7 card $card, $receipts" || w6=0
+      expect_ready "$tmp/o6card" "WPID.7 card $card, $receipts" || wp7=0
     else
-      expect_refused "$tmp/o6card" "$want" "WPID.7 card $card, $receipts" || w6=0
+      expect_refused "$tmp/o6card" "$want" "WPID.7 card $card, $receipts" || wp7=0
     fi
-    expect_field "$tmp/o6card" "p['scenario_rule'] == '$rule'" "WPID.7 card $card names its rule" || w6=0
+    expect_field "$tmp/o6card" "p['scenario_rule'] == '$rule'" "WPID.7 card $card names its rule" || wp7=0
   done <<'EOF'
 one receipts ready card
 one receipts_both acceptance_scenario_not_own card
@@ -1008,6 +1009,7 @@ unknown receipts_both acceptance_card_unreadable unreadable
 unexported receipts_both acceptance_card_unreadable unreadable
 EOF
   [ "$w6" -eq 1 ] && ok "WPPR.6 work-package acceptance requires a merged PR at the merge SHA, bound scenario receipts, a non-accepted node and no open sibling PR (closed-unmerged allowed; branch-slug siblings caught)"
+  [ "$wp7" -eq 1 ] && ok "WPID.7 a PR belongs to the work package its full id names, never to one its branch start fits"
 fi
 
 # ---------------------------------------------------------------- WPPR.7
