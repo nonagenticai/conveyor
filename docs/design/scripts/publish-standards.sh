@@ -11,10 +11,12 @@
 # This is the committed-pack half of the publish. The live publish (`publish-data.sh`) additionally
 # refreshes the snapshot itself from the database and embeds the register in `snapshot.js`.
 #
-# The REWORK REGISTER is the live publish's object, not this script's: this pack only re-serialises
-# `docs/design/data/rework.json` into `rework.js`. Deriving it here from the snapshot would make the
-# pack disagree with the published register the moment the issue-driven seed moves (measured on the
-# automated refresh #665, 2026-11-24), which reds every refresh's design-pack until a live publish.
+# The REWORK REGISTER belongs to one snapshot. A register that is valid for the installed snapshot is
+# kept as published and only re-serialised into `rework.js`, so a branch cannot make the pack disagree
+# with it (measured on the automated refresh #665, 2026-11-24). When the installed snapshot has none
+# of its own, the builder's carry mode derives it (`scripts/derive_rework_register.py --ensure`).
+# The rules only report: when they fail, the carry mode ships a register that says "not calculated"
+# with the reason, and goes on. The hand-run modes derive nothing and refuse a broken register.
 #
 # Run:
 #   docs/design/scripts/publish-standards.sh          # write the pack
@@ -196,9 +198,21 @@ print(
 PY
 fi
 
-# 1. The installed pack's published gap register, when it carries one. The conformance audit
-#    that derived it from the snapshot was cut in conveyor#4369, so the published register
-#    stands in: fetch-design-pack.sh carries docs/evidence/conformance-gap-register.json from
+# 0b. The register of the installed snapshot: kept when it is valid and its inputs are unchanged,
+#     derived when it is missing, broken, another snapshot's or from other inputs. It runs after
+#     the ADR carry, which changes a rule's input, and before the gap report is read, because a
+#     derivation writes both.
+if [ "$mode" = "" ] && [ "${PACK_CARRY_REGISTER:-}" = "1" ]; then
+  stopped=""
+  python3 scripts/derive_rework_register.py --ensure || stopped="the producer stopped (exit $?)"
+  # Whatever the producer did, this build has a register it can ship.
+  python3 scripts/rework_register.py --snapshot "$snapshot" --settle --reason "$stopped" \
+    --gaps-at docs/evidence/conformance-gap-register.json
+  mkdir -p docs/evidence
+  cp "$snapshot/rework.json" docs/evidence/rework-register.json
+fi
+
+# 1. The installed pack's gap register, when it carries one: fetch-design-pack.sh carries docs/evidence/conformance-gap-register.json from
 #    the pack ref and its rule:subject keys are what generate-standards suppresses covered
 #    findings against. conformance.json is only a fixture fallback (it carries the live gap
 #    summary, not the per-subject register the artefact coverage needs).
@@ -215,14 +229,12 @@ python3 scripts/generate-standards.py \
   "${gaps_args[@]}" \
   --findings-out "$tmp/standards-findings.json" >/dev/null
 
-# 3. The register is the LIVE publish's object. `publish-data.sh` writes
-#    docs/design/data/rework.json only after its strict gate has audited the live rows; this
-#    committed-pack publish re-serialises exactly that object and never derives it again. A derived
-#    register would follow the issue-driven seed and disagree with the published one the moment a
-#    unit closes.
+# 3. The register must be this snapshot's, or say that it is not calculated. The generator's
+#    pass 2 refuses a missing, unreadable or empty one, and one that names another commit or time
+#    than the snapshot manifest; after 0b a build never has such a register.
 register="$pack/data/rework.json"
 test -f "$register" || {
-  echo "publish-standards: no published register at $register; run publish-data.sh" >&2
+  echo "publish-standards: no register at $register; run scripts/ci/build-design-pack.sh" >&2
   exit 1
 }
 

@@ -70,12 +70,22 @@ mod approvals;
 mod approvals_null_approver_email;
 #[path = "arch_adm_content.rs"]
 mod arch_adm_content;
+#[path = "arch_biz_packages.rs"]
+mod arch_biz_packages;
+#[path = "arch_data_packages.rs"]
+mod arch_data_packages;
 #[path = "arch_delivered_models.rs"]
 mod arch_delivered_models;
 #[path = "arch_model_artefacts.rs"]
 mod arch_model_artefacts;
+#[path = "arch_model_packages.rs"]
+mod arch_model_packages;
 #[path = "arch_package_content.rs"]
 mod arch_package_content;
+#[path = "arch_prelim_packages.rs"]
+mod arch_prelim_packages;
+#[path = "arch_principles_packages.rs"]
+mod arch_principles_packages;
 #[path = "arch_role_grants.rs"]
 mod arch_role_grants;
 #[path = "arch_strategy_session.rs"]

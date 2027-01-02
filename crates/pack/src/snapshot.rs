@@ -75,10 +75,11 @@ pub struct SnapshotArgs {
     pub outputs_dir: Option<PathBuf>,
     /// A fixed RFC 3339 timestamp, for a byte-identical re-run. Defaults to now.
     pub generated_at: Option<String>,
-    /// The optional issue registry input (`issues.json`); absence publishes an empty registry.
+    /// The optional issue registry input (`issues.json`). Without the file the snapshot carries the
+    /// tenant's stored copy of its repository's issue list, when there is one.
     pub issues: PathBuf,
-    /// The committed rework register (`schema: "conveyor-rework/v1"`). Absent means the pack
-    /// publishes no `rework` section and writes no `rework.json`.
+    /// The rework register (`schema: "conveyor-rework/v1"`). Absent, or another snapshot's, means
+    /// the pack publishes no `rework` section and writes no `rework.json`.
     pub conformance: Option<PathBuf>,
     /// Linked from every studio page.
     pub feedback_url: String,
@@ -175,6 +176,9 @@ pub enum SnapshotError {
         /// The path the snapshot read.
         path: String,
     },
+    /// The tenant's repository, whose stored issue list the snapshot carries, could not be told.
+    #[error("issue registry: {0}; link one repository as primary, or pass --issues")]
+    IssuesRepository(#[source] store::repository::RepositoryStoreError),
     /// The issue registry was fetched for another tenant than the snapshot's.
     #[error(
         "issue registry declares tenant {declared:?}, but this snapshot is for tenant {requested:?}"
@@ -232,6 +236,11 @@ pub async fn run_with_pool(
 
     let mut tx = store::begin_scoped_read_only(pool, tenant).await?;
     let mut data = store::snapshot::snapshot_tx(&mut tx, tenant).await?;
+    let stored_issues = if args.issues.exists() {
+        None
+    } else {
+        stored_issues_tx(&mut tx, tenant, &args.tenant).await?
+    };
     tx.rollback().await?;
 
     // One clock for both producers (v1-pack-2): the live view derives the same value from the
@@ -255,11 +264,19 @@ pub async fn run_with_pool(
         &generated_at,
     );
 
-    let (issues, issues_bytes) = read_issues(&args.issues, &args.tenant)?;
+    let (issues, issues_bytes) = match stored_issues {
+        Some(stored) => (issue_registry_hash(stored)?, None),
+        None => read_issues(&args.issues, &args.tenant)?,
+    };
     let feedback = feedback_issues(&issues);
     // The rework register is a file input like the issue registry, but the flag is explicit:
     // an unreadable register or a wrong schema is refused, never silently omitted.
-    let rework = args.conformance.as_deref().map(read_rework).transpose()?;
+    // A register of another snapshot is left out: its packages describe other rows.
+    let rework = rework_of_snapshot(
+        args.conformance.as_deref().map(read_rework).transpose()?,
+        &git_sha,
+        &generated_at,
+    );
 
     std::fs::create_dir_all(&args.out)?;
 
@@ -1102,8 +1119,9 @@ pub fn redact_text(text: &str) -> String {
 
 /// The bytes come back so the manifest can name the registry it published — its provenance.
 ///
-/// The registry is optional: an absent path publishes an empty registry with no bytes (the
-/// committed `issues.json` was retired in conveyor#4369; the app reads GitHub live).
+/// The registry is optional: an absent path, when no list is stored either (`stored_issues_tx`),
+/// publishes an empty registry with no bytes (the committed `issues.json` was retired in
+/// conveyor#4369).
 /// A registry that exists must name the tenant it was fetched for. The publisher runs in a
 /// multi-tenant estate: an image built for one tenant must never inject its registry into
 /// another tenant's programme, so a missing or foreign `provenance.tenant` is refused, never
@@ -1146,6 +1164,73 @@ fn read_issues(path: &Path, tenant: &str) -> Result<(Value, Option<Vec<u8>>), Sn
         });
     }
     Ok((issue_registry_hash(value)?, Some(bytes)))
+}
+
+/// The registry of the tenant's repository as the service last stored it (#4779), or `None` when the
+/// tenant has no repository or no list was stored yet.
+///
+/// `provenance.generated_at` is the moment the list was loaded from GitHub, so a reader can see its
+/// age. The rows have no `verdict` (`{ready, gaps}`), which the retired `issues.json` had: the
+/// service does not store it, and no reader of the pack uses it.
+async fn stored_issues_tx(
+    conn: &mut sqlx::PgConnection,
+    tenant: store::TenantId,
+    slug: &str,
+) -> Result<Option<Value>, SnapshotError> {
+    use store::repository::RepositoryStoreError;
+
+    let repository = match store::repository::resolve_repository_binding_tx(
+        &mut *conn, tenant, None, None,
+    )
+    .await
+    {
+        Ok(Some(binding)) => binding.repository,
+        Ok(None) => return Ok(None),
+        Err(RepositoryStoreError::Database(error)) => return Err(error.into()),
+        Err(error) => return Err(SnapshotError::IssuesRepository(error)),
+    };
+    let Some(row) = store::issue_registry::load_tx(&mut *conn, tenant, repository.id).await? else {
+        return Ok(None);
+    };
+    let mut issues: Vec<Value> = serde_json::from_str(&row.issues)?;
+    issues.iter_mut().for_each(with_registry_states);
+    let source = repository
+        .github_slug()
+        .map_or(repository.url, |name| format!("github:{name}"));
+    Ok(Some(json!({
+        "schema": "issue-registry/v1",
+        "provenance": {
+            "tenant": slug,
+            "source": source,
+            "generated_at": row.loaded_at.to_rfc3339(),
+        },
+        "issues": issues,
+    })))
+}
+
+/// Give one stored row the state names of the published registry.
+///
+/// The service stores GitHub's REST names (`open`, `closed`). Every reader of the pack compares with
+/// `OPEN`, `CLOSED` and, for a pull request, `MERGED`: with the stored names each project would
+/// publish zero open units.
+fn with_registry_states(issue: &mut Value) {
+    let upper = |row: &mut Value| {
+        if let Some(state) = row.get("state").and_then(Value::as_str) {
+            row["state"] = Value::String(state.to_uppercase());
+        }
+    };
+    upper(issue);
+    for pull in issue
+        .get_mut("prs")
+        .and_then(Value::as_array_mut)
+        .into_iter()
+        .flatten()
+    {
+        upper(pull);
+        if pull.get("merged").and_then(Value::as_bool) == Some(true) {
+            pull["state"] = Value::String("MERGED".to_owned());
+        }
+    }
 }
 
 /// The registry's `provenance`, with the SHA-256 of its serialized `issues` array added, so the
@@ -1203,6 +1288,33 @@ fn read_rework(path: &Path) -> Result<Value, SnapshotError> {
         });
     }
     Ok(value)
+}
+
+/// The register, when it belongs to the snapshot being written: same commit, same time.
+///
+/// The image ships the register of the pack it was built from, while its publishers read fresh
+/// rows. Attaching that register would publish another snapshot's packages as this one's, so it
+/// is left out and the pack build derives this snapshot's own
+/// (`scripts/derive_rework_register.py --ensure`). Every producer uses this one check.
+pub(crate) fn rework_of_snapshot(
+    rework: Option<Value>,
+    git_sha: &str,
+    generated_at: &str,
+) -> Option<Value> {
+    rework.filter(|register| {
+        let field = |name: &str| register.get(name).and_then(Value::as_str);
+        let same = field("git_sha") == Some(git_sha) && field("generated_at") == Some(generated_at);
+        if !same {
+            tracing::warn!(
+                register_git_sha = field("git_sha").unwrap_or("none"),
+                register_generated_at = field("generated_at").unwrap_or("none"),
+                snapshot_git_sha = git_sha,
+                snapshot_generated_at = generated_at,
+                "the rework register is another snapshot's; it is left out"
+            );
+        }
+        same
+    })
 }
 
 pub(crate) fn feedback_issues(issues: &Value) -> Vec<Value> {
@@ -1332,6 +1444,32 @@ mod private_ref_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// @verify=RWR.6 — only the snapshot's own register is attached.
+    #[test]
+    fn a_register_of_another_snapshot_is_left_out() {
+        let register = |sha: &str, time: &str| {
+            let mut own = json!({"schema": REWORK_SCHEMA, "packages": []});
+            own["git_sha"] = json!(sha);
+            own["generated_at"] = json!(time);
+            own
+        };
+        let (sha, time) = ("abc123", "2026-12-30T00:00:00+00:00");
+        let own = register(sha, time);
+        assert_eq!(
+            rework_of_snapshot(Some(own.clone()), sha, time),
+            Some(own),
+            "the snapshot's own register is kept unchanged"
+        );
+        for foreign in [
+            register("def456", time),
+            register(sha, "2026-12-29T00:00:00+00:00"),
+            json!({"schema": REWORK_SCHEMA, "packages": []}),
+        ] {
+            assert_eq!(rework_of_snapshot(Some(foreign), sha, time), None);
+        }
+        assert_eq!(rework_of_snapshot(None, sha, time), None);
+    }
 
     fn empty_data() -> store::snapshot::SnapshotData {
         let empty = serde_json::json!({});

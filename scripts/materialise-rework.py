@@ -37,6 +37,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rework_register import RegisterError, check_register, load as load_register  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_REGISTER = ROOT / "docs" / "design" / "data" / "rework.json"
 DEFAULT_DATA = ROOT / "docs" / "design" / "data"
@@ -911,9 +914,13 @@ def main(argv: list[str]) -> int:
         self_test()
         return 0
 
-    register = read_json(args.register)
-    if register.get("schema") != "conveyor-rework/v1":
-        print(f"materialise-rework: {args.register} is not a conveyor-rework/v1 register", file=sys.stderr)
+    # A package that the register does not list is reported on its card as cleared, so only a
+    # whole register of this pack may be read.
+    try:
+        register = load_register(args.register)
+        check_register(register, args.data, args.register)
+    except RegisterError as error:
+        print(f"materialise-rework: {error}", file=sys.stderr)
         return 2
     snapshot = Snapshot(args.data)
     receipt = load_receipt(args.receipt, args.tenant)

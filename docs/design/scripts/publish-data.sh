@@ -73,10 +73,8 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/data" "$tmp/docs" "$tmp/conformance"
 
-# 1. The standalone committed issue-registry input was retired in conveyor#4369 (the app reads
-#    GitHub live and the snapshot carries its embedded issue registry); the snapshot runs with no
-#    external registry argument.
-issues_args=()
+# 1. The committed issue registry was retired in conveyor#4369. Without `--issues` the snapshot
+#    carries the issue list the service last stored for the tenant's repository.
 
 # 2. The rows come from the live database, not from a fixture. The snapshot's git_sha names the
 #    commit the record is published from and must be on main (#1494 P2): a publish staged from a
@@ -90,7 +88,7 @@ if git -C "$root" rev-parse --verify --quiet refs/remotes/origin/main >/dev/null
 else
   echo "publish-data: warning: origin/main is not fetched; cannot prove HEAD $head is on main" >&2
 fi
-snapshot_args=(snapshot --tenant "$tenant" --out "$tmp/data" "${issues_args[@]}")
+snapshot_args=(snapshot --tenant "$tenant" --out "$tmp/data")
 # The platform output pages are the docs half. Both modes generate them: the full publish installs
 # them into the pack and the homepage mirror; `--data-only` stages them beside data/ in the bundle
 # the publisher installs, so the served pack's pages follow the same snapshot as its data.
@@ -126,6 +124,14 @@ if [ "$data_only" = 1 ]; then
   if [ -f "$data/actions.json" ]; then
     cp "$data/actions.json" "$tmp/data/actions.json"
   fi
+  # The register of exactly these rows travels with them, so no consumer has to read another
+  # snapshot's. The pack build embeds it in snapshot.js. Its rules only report: a failure ships
+  # "not calculated" with the reason and stops nothing.
+  stopped=""
+  python3 "$root/scripts/derive_rework_register.py" \
+    --snapshot "$tmp/data" --outputs-dir "$tmp/docs" --out "$tmp/data/rework.json" ||
+    stopped="the producer stopped (exit $?)"
+  python3 "$root/scripts/rework_register.py" --snapshot "$tmp/data" --settle --reason "$stopped"
   # Hash the bundle's final bytes: the snapshot wrote its manifest before the tracked inputs
   # were copied in.
   "$conveyor" snapshot --manifest-only --out "$tmp/data"
@@ -281,31 +287,34 @@ if [ -f "$data/actions.json" ]; then
   cp "$data/actions.json" "$tmp/data/actions.json"
 fi
 
-# 3. The installed pack's conformance gap register and rework register, when present. The
-#    conformance audit that derived them was cut in conveyor#4369.
-gaps_args=()
-if [ -f "$data/conformance.json" ]; then
-  cp "$data/conformance.json" "$tmp/conformance/conformance-gap-register.json"
-  gaps_args=(--gaps "$tmp/conformance/conformance-gap-register.json")
-fi
-
-# 3a. Pass 1 of the standards generator.
-python3 "$root/scripts/generate-standards.py" \
+# 3. The rework register and its gap report, derived from the snapshot just taken. The producer
+#    runs pass 1 of the standards generator itself, on the same rows.
+#    The rules only report: a failure publishes "not calculated" with the reason.
+stopped=""
+python3 "$root/scripts/derive_rework_register.py" \
   --snapshot "$tmp/data" --outputs-dir "$tmp/docs" \
-  "${gaps_args[@]}" \
-  --findings-out "$tmp/conformance/standards-findings.json" >/dev/null
-test -f "$tmp/conformance/standards-findings.json" || {
-  echo "publish-data: the standards generator produced no findings" >&2
-  exit 1
-}
+  --out "$tmp/conformance/rework.json" \
+  --gaps-out "$tmp/conformance/conformance-gap-register.json" ||
+  stopped="the producer stopped (exit $?)"
+python3 "$root/scripts/rework_register.py" --snapshot "$tmp/data" --settle --reason "$stopped" \
+  --at "$tmp/conformance/rework.json" \
+  --gaps-at "$tmp/conformance/conformance-gap-register.json"
+gaps_args=(--gaps "$tmp/conformance/conformance-gap-register.json")
 
-# 3b. The FINAL snapshot carries the optional rework register when the installed pack has one.
-conformance_args=()
-if [ -f "$data/rework.json" ]; then
-  cp "$data/rework.json" "$tmp/conformance/rework.json"
-  conformance_args=(--conformance "$tmp/conformance/rework.json")
+# 3b. The FINAL snapshot carries the register. It keeps the first snapshot's `generated_at`: the
+#     register names that time, and a reader refuses a register whose time is not the snapshot's.
+#     LIMIT: the two snapshots are two reads. A row written between them is in the final snapshot
+#     and not in this register, and the shared time does not show it. The register records a
+#     digest of the rows it was derived from, so the next pack build (`derive_rework_register.py
+#     --ensure` in publish-standards.sh) sees the difference and derives it from the final rows.
+if [ -z "${GENERATED_AT:-}" ]; then
+  snapshot_args+=(--generated-at "$(python3 -c \
+    'import json,sys; print(json.load(open(sys.argv[1]))["generated_at"])' "$tmp/data/manifest.json")")
 fi
-"$conveyor" "${snapshot_args[@]}" "${conformance_args[@]}"
+"$conveyor" "${snapshot_args[@]}" --conformance "$tmp/conformance/rework.json"
+# The snapshot leaves out a register that is not its own; the pack then still says so.
+python3 "$root/scripts/rework_register.py" --snapshot "$tmp/data" --settle \
+  --gaps-at "$tmp/conformance/conformance-gap-register.json"
 
 # 3b-2. The delivery record carries the unit corpus (#1579 P1.2).
 python3 "$root/scripts/proof/merge-delivery-corpus.py" \
@@ -318,14 +327,10 @@ check_pack
 # 3d. Pass 2 of the standards generator writes the published artefact record and one page per
 #     artefact. It runs only after the strict gate, so the register it names is the one the gate
 #     saw and a failed publish never writes a standards page.
-register_args=()
-if [ -f "$tmp/data/rework.json" ]; then
-  register_args=(--register "$tmp/data/rework.json")
-fi
 python3 "$root/scripts/generate-standards.py" \
   --snapshot "$tmp/data" --outputs-dir "$tmp/docs" \
   "${gaps_args[@]}" \
-  "${register_args[@]}" \
+  --register "$tmp/data/rework.json" \
   --data-out "$tmp/data" --html-out "$tmp/docs/standards" \
   --findings-out "$root/docs/evidence/standards-findings.json" >/dev/null
 test -f "$tmp/data/standards.json" || {
@@ -361,9 +366,8 @@ rsync -a --delete --exclude 'actions.json' --exclude 'output-standard.js' "$tmp/
 # SNAPSHOT embedded (`$tmp/data/rework.json`), not the pre-snapshot file: the snapshot masks
 # absolute home paths (`[redacted-path]`), and the committed ledger must be byte-identical to the
 # document the pack publishes or check-data refuses the pack.
-if [ -f "$tmp/data/rework.json" ]; then
-  cp "$tmp/data/rework.json" "$root/docs/evidence/rework-register.json"
-fi
+cp "$tmp/data/rework.json" "$root/docs/evidence/rework-register.json"
+cp "$tmp/conformance/conformance-gap-register.json" "$root/docs/evidence/"
 for _ in 1 2 3; do
   # The programme seed is frozen (#782 P4): build-programme-seed.py is retired, so the loop
   # re-derives only the measured coverage until it agrees with itself.

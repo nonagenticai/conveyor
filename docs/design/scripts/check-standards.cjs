@@ -9,7 +9,9 @@
  *   - the schema is design-standards/v1 and the summary matches the artefacts;
  *   - every artefact's status is exactly the status of its sections;
  *   - every mandatory artefact that is not evidenced names a package that the published register
- *     actually carries (`package_published`), so an absent artefact is never a dead end;
+ *     actually carries (`package_published`), so an absent artefact is never a dead end. When the
+ *     register is "not calculated", the check shows that and leaves this one rule out: the rules
+ *     behind the register only report, and may not stop a publication;
  *   - every source in every section is a recognised kind and a resolving pointer;
  *   - an evidenced section's cited document pages ship in the pack (`docs/output-<id>.html`);
  *   - a document-backed artefact has a page whose hash matches.
@@ -24,6 +26,9 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+
+// In the place of the register's keys, when its rules could not run.
+const NOT_CALCULATED = Symbol("not calculated");
 
 // The default is the published pack. The CI gate builds the record in a temp root instead, so
 // `--data` names that record's directory and `--documents` the root its `docs/standards/` pages
@@ -149,7 +154,11 @@ function validate(record, documentsRoot, registerKeys) {
     const notDue = artefact.due_state === "scheduled" || artefact.due_state === "excluded";
     if (artefact.mandatory && missingRequired && !notDue) {
       if (!artefact.package_key) errors.push(`${id}: ${artefact.status} and no package key`);
-      if (artefact.package_published !== true) {
+      if (registerKeys === NOT_CALCULATED) {
+        if (artefact.package_published !== null) {
+          errors.push(`${id}: the register is not calculated, but the record names a package state`);
+        }
+      } else if (artefact.package_published !== true) {
         errors.push(`${id}: ${artefact.status} but its package is not in the published register`);
       } else if (registerKeys && !registerKeys.has(artefact.package_key)) {
         errors.push(`${id}: package ${artefact.package_key} is not in data/rework.json`);
@@ -538,7 +547,10 @@ function main() {
       return 1;
     }
   }
-  if (register) {
+  if (register && register.state === "not_calculated" && !("packages" in register)) {
+    registerKeys = NOT_CALCULATED;
+    console.log(`check-standards: rework register NOT CALCULATED: ${register.reason}`);
+  } else if (register) {
     registerKeys = new Set((register.packages || []).map((pkg) => String(pkg.key)));
   }
   const errors = validate(record, root, registerKeys);
