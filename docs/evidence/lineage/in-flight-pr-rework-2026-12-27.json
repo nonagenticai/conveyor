@@ -6,7 +6,7 @@
  "effective_since": "2026-12-27T00:00:00Z",
  "plan": {
   "path": "docs/plans/architecture/a3-remediation-plan.json",
-  "sha256": "dfecb7d496b4f7e3cc3192ad372530f1ab73a691fa81e92cc519e8a99cadd141",
+  "sha256": "23b882935cbe54e6028348608de7f31b966285095f4392e174a1fa511ae5fc5a",
   "projects": 86,
   "work_packages": 321
  },
@@ -3267,7 +3267,7 @@
     "slug": "work-package-ci-budget",
     "raw": "issue/3832-work-package-ci-budget"
    },
-   "branch_convention_gap": "legacy_issue_branch: issue/3832-work-package-ci-budget is not wp/<project-key>-9c5ba6b7-<slug>",
+   "branch_convention_gap": "legacy_issue_branch: issue/3832-work-package-ci-budget is not wp/<project-key>-4bbb294d-<slug>",
    "title_convention_gap": null,
    "duplicate_of": [
     3841,
@@ -3347,7 +3347,7 @@
     "slug": "work-package-lineage-record",
     "raw": "issue/3835-work-package-lineage-record"
    },
-   "branch_convention_gap": "legacy_issue_branch: issue/3835-work-package-lineage-record is not wp/<project-key>-9c5ba6b7-<slug>",
+   "branch_convention_gap": "legacy_issue_branch: issue/3835-work-package-lineage-record is not wp/<project-key>-4bbb294d-<slug>",
    "title_convention_gap": null,
    "duplicate_of": [
     3837,
@@ -3432,7 +3432,7 @@
     "slug": "work-package-lineage",
     "raw": "issue/3834-work-package-lineage"
    },
-   "branch_convention_gap": "legacy_issue_branch: issue/3834-work-package-lineage is not wp/<project-key>-9c5ba6b7-<slug>",
+   "branch_convention_gap": "legacy_issue_branch: issue/3834-work-package-lineage is not wp/<project-key>-4bbb294d-<slug>",
    "title_convention_gap": null,
    "duplicate_of": [
     3837,
@@ -3508,7 +3508,7 @@
     "slug": "claude-code-setup-outline",
     "raw": "issue/4186-claude-code-setup-outline"
    },
-   "branch_convention_gap": "legacy_issue_branch: issue/4186-claude-code-setup-outline is not wp/<project-key>-9c5ba6b7-<slug>",
+   "branch_convention_gap": "legacy_issue_branch: issue/4186-claude-code-setup-outline is not wp/<project-key>-4bbb294d-<slug>",
    "title_convention_gap": null,
    "duplicate_of": [
     3837,
@@ -3578,7 +3578,7 @@
     "slug": "ready-qa-agents",
     "raw": "issue/4210-ready-qa-agents"
    },
-   "branch_convention_gap": "legacy_issue_branch: issue/4210-ready-qa-agents is not wp/<project-key>-9c5ba6b7-<slug>",
+   "branch_convention_gap": "legacy_issue_branch: issue/4210-ready-qa-agents is not wp/<project-key>-4bbb294d-<slug>",
    "title_convention_gap": null,
    "duplicate_of": [
     3837,
@@ -7531,11 +7531,11 @@
    4251
   ],
   "branch_convention_gaps": {
-   "3837": "legacy_issue_branch: issue/3832-work-package-ci-budget is not wp/<project-key>-9c5ba6b7-<slug>",
-   "3841": "legacy_issue_branch: issue/3835-work-package-lineage-record is not wp/<project-key>-9c5ba6b7-<slug>",
-   "3847": "legacy_issue_branch: issue/3834-work-package-lineage is not wp/<project-key>-9c5ba6b7-<slug>",
-   "4189": "legacy_issue_branch: issue/4186-claude-code-setup-outline is not wp/<project-key>-9c5ba6b7-<slug>",
-   "4219": "legacy_issue_branch: issue/4210-ready-qa-agents is not wp/<project-key>-9c5ba6b7-<slug>",
+   "3837": "legacy_issue_branch: issue/3832-work-package-ci-budget is not wp/<project-key>-4bbb294d-<slug>",
+   "3841": "legacy_issue_branch: issue/3835-work-package-lineage-record is not wp/<project-key>-4bbb294d-<slug>",
+   "3847": "legacy_issue_branch: issue/3834-work-package-lineage is not wp/<project-key>-4bbb294d-<slug>",
+   "4189": "legacy_issue_branch: issue/4186-claude-code-setup-outline is not wp/<project-key>-4bbb294d-<slug>",
+   "4219": "legacy_issue_branch: issue/4210-ready-qa-agents is not wp/<project-key>-4bbb294d-<slug>",
    "4220": "legacy_issue_branch: issue/4209-board-status-projection is not wp/<project-key>-<wp8>-<slug>",
    "4222": "legacy_issue_branch: issue/4149-wave2-fetch-issues-batch is not wp/<project-key>-<wp8>-<slug>",
    "4223": "legacy_issue_branch: issue/2379-verifykey-reaudit-batch is not wp/<project-key>-<wp8>-<slug>",

@@ -235,7 +235,9 @@ def listed(facts: dict) -> tuple[dict | None, str]:
 
     An entry names issues. The pull request closes exactly those, from a branch of this repository named after one
     of them, so the entry survives a push. It ends when its work lands: the merge closes the issues, and GitHub
-    marks an issue that is opened again. The body names the reviewed head and the reviewer, so a push needs a new
+    marks an issue that is opened again. The carrier entry (#4626) is the exception: it is the list's own amend
+    mechanism, so the landing of its issue does not spend it and a reviewed pull request may still correct or
+    extend the list until `until`. The body names the reviewed head and the reviewer, so a push needs a new
     review. That the review took place, and the other conditions, are not checked: they are printed.
     """
     pull = facts["pull_request"]
@@ -255,7 +257,10 @@ def listed(facts: dict) -> tuple[dict | None, str]:
         gap = "this pull request changes the list itself"
     elif set(closes) != set(entry["issues"]) or facts["closing_elsewhere"]:
         gap = "it must close exactly " + " and ".join(f"#{number}" for number in entry["issues"])
-    elif any(row.get("state") != "open" or row.get("state_reason") is not None for row in closes.values()):
+    # The carrier entry is the list's own amend mechanism: the landing of its issue does not spend it, so a
+    # reviewed pull request may still correct or extend the list until `until`. Every other entry ends there.
+    elif entry["issues"] != [LIST_ISSUE] and any(
+            row.get("state") != "open" or row.get("state_reason") is not None for row in closes.values()):
         gap = "its issue was closed before, so the entry is used up"
     elif REVIEWED_HEAD_RE.findall(body) != [sha] or not REVIEWED_BY_RE.search(body):
         gap = (f"the body does not say once `Reviewed-head: {sha}` (the current head; a push needs a new review) "

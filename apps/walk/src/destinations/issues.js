@@ -1,5 +1,6 @@
 // The Issue backlog destination (T18, #3179): the live issue registry read through
-// GET /api/issues, with the committed-file fallback named as stale rather than live.
+// GET /api/issues. A list that is not loaded yet is a neutral notice, never an error panel;
+// the stored copy is named as older data rather than live.
 
 import { el } from "../dom.js";
 
@@ -11,7 +12,14 @@ function rows(value) {
 /** @param {any} row @param {string} key */
 function text(row, key) {
   const value = row?.[key];
-  return typeof value === "string" && value !== "" ? value : "—";
+  if (typeof value === "string" && value !== "") return value;
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return "—";
+}
+
+/** @param {any} error @returns {string} */
+function problemCode(error) {
+  return String(error?.problem?.code ?? error?.code ?? "");
 }
 
 /**
@@ -33,6 +41,19 @@ export async function render(ctx) {
   try {
     registry = (await ctx.api.request("/api/issues")) || {};
   } catch (error) {
+    if (problemCode(error) === "issue-registry-not-loaded") {
+      // Not loaded yet is a neutral state, not a failure: the heading and a notice, no
+      // `.problem` panel and no claim that there are no issues.
+      section.append(
+        el("p", {
+          class: "field-hint stale-note",
+          role: "status",
+          "data-testid": "walk-issues-not-loaded",
+          text: "The issue list is not loaded yet. It will appear here once the first load has finished.",
+        }),
+      );
+      return { element: section, title: "Issue backlog" };
+    }
     section.append(
       el(
         "div",
@@ -51,22 +72,14 @@ export async function render(ctx) {
   const ageSuffix = age === null ? "" : ` (age ${age}s)`;
   // Older data served on purpose is a neutral notice, never a `.problem` error panel: the
   // walk scenario forbids `.problem` on a healthy destination.
-  const banner =
-    source === "file"
-      ? el("p", {
-          class: "field-hint stale-note",
-          role: "status",
-          "data-testid": "walk-issues-stale",
-          text: `Stale: the committed-file fallback is being served, not the live GitHub registry${ageSuffix}.`,
-        })
-      : stale
-        ? el("p", {
-            class: "field-hint stale-note",
-            role: "status",
-            "data-testid": "walk-issues-stale",
-            text: `Stale: the last live registry snapshot is older than its refresh window${ageSuffix}.`,
-          })
-        : el("p", { class: "field-hint", text: `Live registry (source: ${source}).` });
+  const banner = stale
+    ? el("p", {
+        class: "field-hint stale-note",
+        role: "status",
+        "data-testid": "walk-issues-stale",
+        text: `Stale: the last good registry copy is being served while a fresh list is loaded${ageSuffix}.`,
+      })
+    : el("p", { class: "field-hint", text: `Live registry (source: ${source}).` });
   section.append(banner);
   if (registry.partial === true) {
     const missing = rows(registry.missing).filter((item) => typeof item === "string");

@@ -17,6 +17,7 @@ use conveyor_store::copilot::{self, ConversationCursor, ConversationFilter, NewC
 
 use crate::error::ApiError;
 use crate::extract::{Caller, RequireLicence};
+use crate::memory::Bounded;
 use crate::state::AppState;
 
 use super::begin;
@@ -124,7 +125,7 @@ pub async fn create(
     State(state): State<AppState>,
     caller: Caller,
     _licence: RequireLicence,
-    Json(input): Json<NewConversationIn>,
+    Bounded(input): Bounded<NewConversationIn>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let mut tx = begin(&state, caller.tenant).await?;
     let row = copilot::insert_conversation_tx(

@@ -38,13 +38,14 @@ use conveyor_store as store;
 use conveyor_store::audit::{self, AuditEntry};
 use conveyor_store::idempotency::{self, Lookup};
 use rust_decimal::Decimal;
+use serde::Deserialize as _;
 use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::registry::Registry;
 use crate::spec::{
-    ActionKind, Effect, FieldError, HandlerRef, Tenancy, ceiling_permits, validate_input,
+    ActionKind, Effect, FieldError, HandlerRef, Tenancy, ceiling_permits, validate_request,
 };
 use crate::views::InvocationResponse;
 
@@ -1287,7 +1288,7 @@ fn licence_gated_auth(auth: Option<&str>) -> bool {
     )
 }
 
-/// Map a schema-level `validate_input` refusal onto the tenant-services contract codes:
+/// Map a schema-level `validate_request` refusal onto the tenant-services contract codes:
 /// `unknown_field` / `invalid_type` / `invalid_value` become `invalid_field`, schema `required`
 /// becomes `missing_required_field`, and the top-level `type` is the contract code.
 pub(crate) fn contract_schema_refusal(errors: Vec<FieldError>) -> ActionError {
@@ -1774,11 +1775,14 @@ pub struct Prechecked {
 /// invalid input or a forbidden caller therefore fails the SUBMIT with the status the
 /// synchronous call would have returned — the work is never queued and the caller never has to
 /// poll to learn that its request was bad.
+///
+/// The input is moved out of `request` into the result, because a large one is expensive to hold
+/// twice. `request.input` is `null` afterwards.
 pub async fn precheck(
     pool: &PgPool,
     registry: &Registry,
     tenant: TenantId,
-    request: &InvokeRequest,
+    request: &mut InvokeRequest,
 ) -> Result<Prechecked, ActionError> {
     let spec = resolve_action(pool, registry, tenant, &request.action).await?;
     if request.depth > MAX_DEPTH {
@@ -2056,7 +2060,7 @@ pub async fn precheck(
     // header, when present, has already been folded into `precondition` by the route. A
     // JSON number is a row version; a JSON string is an opaque ETag (a table with no
     // `version` column). Anything else is not a precondition at all.
-    let mut input = request.input.clone();
+    let mut input = request.input.take();
     let mut precondition = request.precondition.clone();
     if let Some(object) = input.as_object_mut()
         && let Some(raw) = object.remove("_version")
@@ -2076,7 +2080,7 @@ pub async fn precheck(
         precondition = precondition.or(from_body);
     }
 
-    let field_errors = validate_input(&spec.input, &input);
+    let field_errors = validate_request(tenant, &spec.input, &input)?;
     if !field_errors.is_empty() {
         if spec.name.starts_with("service_endpoint.") {
             return Err(contract_schema_refusal(field_errors));
@@ -2816,7 +2820,7 @@ pub async fn invoke_with_timeout(
     pool: &PgPool,
     registry: &Registry,
     tenant: TenantId,
-    request: InvokeRequest,
+    mut request: InvokeRequest,
     timeout_ms: Option<u64>,
     build: crate::build::BuildIdentity,
     sources: crate::sources::IntegrationSources,
@@ -2831,7 +2835,8 @@ pub async fn invoke_with_timeout(
         spec,
         input,
         precondition,
-    } = precheck(pool, registry, tenant, &request).await?;
+    } = precheck(pool, registry, tenant, &mut request).await?;
+    request.input = members_of(&input, &RECORDED_MEMBERS);
 
     // A caller's override may only LOWER the action's declared budget.
     let timeout_ms = effective_timeout_ms(spec.timeout_ms, timeout_ms);
@@ -2945,12 +2950,29 @@ pub async fn invoke_with_timeout(
     }
 }
 
+/// The input members the engine reads after the input went to its handler or destination: the
+/// audit row's resource ([`resource_id`]), the refused gate ([`record_failure`]), the requested
+/// model and the text a speech call is metered by ([`media_units`]).
+const RECORDED_MEMBERS: [&str; 6] = ["id", "user_id", "document_id", "gate", "model", "text"];
+
+/// The input members a recorded gate outage carries ([`PostRollback::GateOutage`]).
+const OUTAGE_MEMBERS: [&str; 5] = ["kind", "question", "project_id", "card_id", "meta"];
+
+/// An object with only the named members of `input`, so the whole input need not be copied to
+/// keep them.
+fn members_of(input: &Value, names: &[&str]) -> Value {
+    names
+        .iter()
+        .filter_map(|name| Some(((*name).to_owned(), input.get(name)?.clone())))
+        .collect()
+}
+
 /// Invoke an imported action: resolve it through the tenant's approved rows, run the same
 /// authorisation the compiled path runs, then the same external machinery.
 async fn invoke_imported(
     pool: &PgPool,
     tenant: TenantId,
-    request: InvokeRequest,
+    mut request: InvokeRequest,
 ) -> Result<InvokeOutcome, ActionError> {
     let action = crate::resolve::get(pool, tenant, &request.action).await?;
     // T13 (#3133): an imported row may never reopen a direct path to a coding destination; the
@@ -3050,7 +3072,8 @@ async fn invoke_imported(
     // D91 / S4.2: the imported (external) path bypasses `precheck` and carries the same autonomy
     // ceiling gate (the halt gate above is its twin).
     enforce_autonomy_ceiling(pool, tenant, &request, &action).await?;
-    let (input, _precondition) = crate::resolve::precheck(&action, &request)?;
+    let (input, _precondition) = crate::resolve::precheck(tenant, &action, &mut request)?;
+    request.input = members_of(&input, &RECORDED_MEMBERS);
     let crate::resolve::ResolvedHandler::External(external) = &action.handler else {
         return Err(ActionError::workflow(&action.name));
     };
@@ -3333,13 +3356,20 @@ async fn invoke_internal(
         }
     }
 
+    // The handler takes the input, so what a gate outage records is kept aside. Only the ladder
+    // reports one.
+    let outage_input = if spec.name == crate::ladder::EVALUATE {
+        members_of(&input, &OUTAGE_MEMBERS)
+    } else {
+        Value::Null
+    };
     let work = async {
         // #282: the destructive gate, once, before any handler runs. It sits inside `work` and
         // not before it because a refusal here is recorded by `record_failure` below — an
         // unapproved destructive call leaves an `action_invocation` and an `audit_event` saying
         // so, which a refusal thrown before the timeout wrapper would not.
         crate::control::approvals::enforce_destructive_gate(&mut tx, &ctx, spec, &input).await?;
-        let output = handler(&mut tx, ctx.clone(), input.clone()).await?;
+        let output = handler(&mut tx, ctx.clone(), input).await?;
         let elapsed = started.elapsed().as_millis().min(i32::MAX as u128) as i32;
         let response = InvocationResponse::new(
             output.value.clone(),
@@ -3396,23 +3426,28 @@ async fn invoke_internal(
             if let Some(effect) = error.post_rollback.as_deref() {
                 match effect {
                     PostRollback::GateOutage(outage) => {
-                        let kind = input
+                        debug_assert!(
+                            spec.name == crate::ladder::EVALUATE,
+                            "the input of {} was not kept for its gate outage",
+                            spec.name
+                        );
+                        let kind = outage_input
                             .get("kind")
                             .and_then(Value::as_str)
                             .map(str::trim)
                             .filter(|kind| !kind.is_empty())
                             .unwrap_or(&spec.name);
-                        let question = input
+                        let question = outage_input
                             .get("question")
                             .and_then(Value::as_str)
                             .unwrap_or(kind);
                         let uuid = |field: &str| {
-                            input
+                            outage_input
                                 .get(field)
                                 .and_then(Value::as_str)
                                 .and_then(|raw| Uuid::parse_str(raw).ok())
                         };
-                        let mut meta = match input.get("meta").cloned() {
+                        let mut meta = match outage_input.get("meta").cloned() {
                             Some(Value::Object(meta)) => Value::Object(meta),
                             // Preserve a non-object caller meta rather than dropping it; the
                             // payload keys need an object to carry them.
@@ -3729,20 +3764,54 @@ fn upstream_retry_after_secs(headers: &reqwest::header::HeaderMap) -> Option<u16
 /// error that stopped it.
 type ExternalResponse = Result<(reqwest::StatusCode, bytes::Bytes, Option<u16>), reqwest::Error>;
 
+/// How long a metered call may go on after its action has timed out. Its request stays in memory
+/// until then, and nothing else ends a call to a service that never answers.
+const DRAIN_LIMIT: Duration = Duration::from_secs(10 * 60);
+
+/// Run a metered call in a task of its own, and wait for it at most `timeout`. The task goes on
+/// for at most `drain` after that. `Err(())` is the timeout, or a task that died without answering.
+async fn detached(
+    work: impl Future<Output = ExternalResponse> + Send + 'static,
+    timeout: Duration,
+    drain: Duration,
+) -> Result<ExternalResponse, ()> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    tokio::spawn(async move {
+        let limit = timeout.saturating_add(drain);
+        match tokio::time::timeout(limit, work).await {
+            Ok(out) => {
+                let _ = tx.send(out);
+            }
+            Err(_) => {
+                metrics::counter!("conveyor_metered_calls_given_up_total").increment(1);
+                tracing::warn!(
+                    limit_secs = limit.as_secs(),
+                    "a metered call did not end after its action and is given up; its usage may \
+                     not be booked"
+                );
+            }
+        }
+    });
+    match tokio::time::timeout(timeout, rx).await {
+        // The receiver is dropped and the task drains; the action still reports its timeout.
+        Err(_) | Ok(Err(_)) => Err(()),
+        Ok(Ok(out)) => Ok(out),
+    }
+}
+
 /// Send a METERED request (inference, imagegen, audio) and read its body in a task of its own.
 ///
 /// The provider has already prefilled the prompt when the request is in flight, and the router
 /// books a zero cost event for an attempt whose client leaves. Keeping the send and the body read
 /// in a detached task means an elapsed action timeout or a dropped caller future (a cancelled
-/// run) drains the response to its terminal byte, so the usage is booked; the caller still gets
-/// its timeout. `Err(())` is that timeout (or a task that died without answering).
+/// run) drains the response to its terminal byte, within [`DRAIN_LIMIT`], so the usage is booked;
+/// the caller still gets its timeout ([`detached`]).
 async fn send_metered(
     builder: reqwest::RequestBuilder,
     timeout: Duration,
 ) -> Result<ExternalResponse, ()> {
-    let (tx, rx) = tokio::sync::oneshot::channel();
-    tokio::spawn(async move {
-        let out = match builder.send().await {
+    let work = async move {
+        match builder.send().await {
             Ok(response) => {
                 let status = response.status();
                 let retry_after_secs = upstream_retry_after_secs(response.headers());
@@ -3754,14 +3823,9 @@ async fn send_metered(
                     .map(|body| (status, body, retry_after_secs))
             }
             Err(error) => Err(error),
-        };
-        let _ = tx.send(out);
-    });
-    match tokio::time::timeout(timeout, rx).await {
-        // The receiver is dropped and the task drains; the action still reports its timeout.
-        Err(_) | Ok(Err(_)) => Err(()),
-        Ok(Ok(out)) => Ok(out),
-    }
+        }
+    };
+    detached(work, timeout, DRAIN_LIMIT).await
 }
 
 /// Send a METERED request whose body is an SSE stream, and fold the stream into the response
@@ -3775,16 +3839,12 @@ async fn send_metered_stream(
     timeout: Duration,
     progress: Option<crate::progress::ProgressKey>,
 ) -> Result<ExternalResponse, ()> {
-    let (tx, rx) = tokio::sync::oneshot::channel();
-    tokio::spawn(async move {
-        let out = read_stream(builder, timeout, progress).await;
-        let _ = tx.send(out);
-    });
-    match tokio::time::timeout(timeout, rx).await {
-        // The receiver is dropped and the task drains; the action still reports its timeout.
-        Err(_) | Ok(Err(_)) => Err(()),
-        Ok(Ok(out)) => Ok(out),
-    }
+    detached(
+        read_stream(builder, timeout, progress),
+        timeout,
+        DRAIN_LIMIT,
+    )
+    .await
 }
 
 /// Read an SSE body to its terminator — plus one short grace read for a usage chunk a provider
@@ -4059,19 +4119,22 @@ fn external_url(
 }
 
 /// The body an external call sends: the whole input unless the bindings name members.
-fn external_body(call: &ExternalCall<'_>, input: &Value) -> Option<Value> {
+fn external_body(call: &ExternalCall<'_>, mut input: Value) -> Option<Value> {
     match call.bindings.and_then(|bindings| bindings.body.as_ref()) {
         Some(members) if members.is_empty() => None,
         Some(members) => {
             let mut object = serde_json::Map::new();
             for member in members {
-                if let Some(value) = input.get(member) {
-                    object.insert(member.clone(), value.clone());
+                if let Some(value) = input
+                    .as_object_mut()
+                    .and_then(|members| members.remove(member))
+                {
+                    object.insert(member.clone(), value);
                 }
             }
             Some(Value::Object(object))
         }
-        None => Some(input.clone()),
+        None => Some(input),
     }
 }
 
@@ -4763,8 +4826,7 @@ async fn invoke_external(
             let mut body = if let Some(prepared) = &gateway_prepared {
                 Some(prepared.body.clone())
             } else if call.name == "produce.speech" {
-                match serde_json::from_value::<crate::integrations::audio::SpeechIn>(input.clone())
-                {
+                match crate::integrations::audio::SpeechIn::deserialize(&input) {
                     Ok(speech) => {
                         let settings = match registration_settings(endpoint_record.as_ref()) {
                             Some(settings) => Some(settings),
@@ -4775,12 +4837,10 @@ async fn invoke_external(
                             settings.as_ref(),
                         )?)
                     }
-                    Err(_) => external_body(call, &input),
+                    Err(_) => external_body(call, input),
                 }
             } else if call.name == "media.generate_image" {
-                match serde_json::from_value::<crate::integrations::imagegen::GenerateImageIn>(
-                    input.clone(),
-                ) {
+                match crate::integrations::imagegen::GenerateImageIn::deserialize(&input) {
                     Ok(image) => {
                         let settings = match registration_settings(endpoint_record.as_ref()) {
                             Some(settings) => Some(settings),
@@ -4791,7 +4851,7 @@ async fn invoke_external(
                             settings.as_ref(),
                         )?)
                     }
-                    Err(_) => external_body(call, &input),
+                    Err(_) => external_body(call, input),
                 }
             } else if call.name == "analyse.vision" || call.name == "analyse.ocr" {
                 let loaded = external_document(pool, ctx, &input, call.name).await?;
@@ -4821,7 +4881,7 @@ async fn invoke_external(
                     )?
                 })
             } else {
-                external_body(call, &input)
+                external_body(call, input)
             };
             if streams_completion {
                 // A model call asks for SSE: the public path's CDN answers 524 to an origin that
@@ -6425,6 +6485,28 @@ mod tests {
             !tail.dropped.load(Ordering::SeqCst),
             "the body must not be dropped"
         );
+    }
+
+    #[tokio::test]
+    async fn a_metered_call_that_never_ends_is_given_up() {
+        let metrics = conveyor_api::Metrics::install();
+        let counted = "conveyor_metered_calls_given_up_total 1";
+        assert!(!metrics.render().contains(counted));
+        let (held, released) = tokio::sync::oneshot::channel::<()>();
+        let work = async move {
+            let _held = held;
+            std::future::pending::<ExternalResponse>().await
+        };
+        let started = std::time::Instant::now();
+        let out = detached(work, Duration::from_millis(50), Duration::from_millis(300)).await;
+        assert!(out.is_err(), "the caller has its timeout");
+        let ended = tokio::time::timeout(Duration::from_secs(30), released).await;
+        assert!(matches!(ended, Ok(Err(_))), "the call is dropped");
+        assert!(
+            started.elapsed() >= Duration::from_millis(350),
+            "not before its limit"
+        );
+        assert!(metrics.render().contains(counted), "the call is counted");
     }
 
     /// #412 P1.3 — an unmetered call is abandoned when its caller leaves (no background spend).

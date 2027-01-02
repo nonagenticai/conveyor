@@ -1,0 +1,80 @@
+# Which rows of the public projection were replaced, and what stays of them (#4720).
+#
+# The exporter (crates/store/src/public_replaced.rs), the check of a pack
+# (scripts/ci/check-public-replaced.py) and the comparison of two packs
+# (scripts/ci/check-pack-publication.py) read this one file.
+#
+# replaced <table> <section> <list> <status>    a row with this status was replaced
+# current <table> <status>                      the status of the current version of the same key;
+#                                               its id becomes `superseded_by_id` of the old one
+# follows <table> <section> <list> <field> <table>   a row goes with the row its field names
+# page <table> <section> <list>                 the document list: a document that only replaced
+#                                               artefacts use has the field `replaced`
+# keep <table> <fields>                         the id, the status, the version and the links
+# text <table> <fields>                         what a replaced row loses: every other field
+# complete <table>                              an exported table whose old status means ended and
+#                                               not replaced; its rows stay complete
+#
+# crates/store/tests/snapshot_replaced.rs compares `keep` and `text` with the fields that are
+# exported and the tables with the schema, so a new field or a new table cannot be forgotten.
+
+replaced architecture_artifact architecture artifacts superseded
+keep architecture_artifact id status version artifact_version project_id artifact_type_id document_id contract_id supersedes_id superseded_by_id
+text architecture_artifact artifact_kind change_initiative created_at entries meta phase_code plateau purpose scope stakeholders title updated_at
+
+replaced architecture_contract architecture contracts superseded
+keep architecture_contract id status version project_id approval_id supersedes_id superseded_by_id
+text architecture_contract approved_at approved_by body created_at enacting_actions kind links meta phase_code requested_by terminal_reason title updated_at
+
+replaced governed_asset artefacts governed_assets superseded
+keep governed_asset id status version project_id supersedes_id superseded_by_id
+text governed_asset confidence created_at effort impact key kind links meta owner_user_id phase_code reach title updated_at
+
+replaced process config processes retired
+current process published
+keep process id status version superseded_by_id
+text process capability_id card_type_id created_at description key list_kind outputs owner_user_id project_type_id title updated_at
+
+replaced procedure config procedures retired
+current procedure published
+keep procedure id status version superseded_by_id
+text procedure acceptance_criteria created_at definition_of_done definition_of_ready description inspection key outputs title updated_at
+
+replaced prompt config prompts retired
+current prompt active
+keep prompt id status version superseded_by_id
+text prompt key title
+
+follows process_step config process_steps process_id process
+keep process_step id process_id position
+text process_step action actor capability_id child_process_key created_at gate_kind input_template kind max_attempts on_result procedure_id process_agent_id updated_at
+
+follows prompt_section config prompt_sections prompt_id prompt
+keep prompt_section id prompt_id position
+text prompt_section required source_kind template
+
+page document artefacts documents
+keep document id project_id card_id kind category unit publishable published_at created_at updated_at replaced superseded_by_id
+text document title
+
+complete adm_profile
+complete benefit_profile
+complete benefit_transition
+complete capability
+complete capability_agent
+complete card
+complete compliance_control
+complete compliance_obligation
+complete feature
+complete governance_body
+complete industry
+complete job_binding
+complete job_catalogue
+complete job_release
+complete nonfunctional_requirement
+complete programme_stream
+complete programme_tranche
+complete project
+complete revision
+complete strategic_theme
+complete tool

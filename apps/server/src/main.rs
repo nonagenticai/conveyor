@@ -869,6 +869,7 @@ async fn run(command: Command) -> Result<(), RunError> {
                 manifest_sha256 = %report.manifest_sha256,
                 "snapshot written"
             );
+            tracing::info!(left_out = %report.left_out, "the projection left out");
             Ok(())
         }
         Command::Admin { command } => admin(command).await,
@@ -926,6 +927,9 @@ async fn serve() -> Result<(), RunError> {
     andon_refresh::spawn(state.metrics.clone(), state.pool.clone());
     // The public design view takes a minute to build: start now, not at the first reader.
     state.design.start(&state);
+    // The public issue list loads in the background at start: the server is ready at once and
+    // a fresh process answers from the stored copy while a new list is loaded (#4779).
+    state.issues.start(&state);
     let listener = TcpListener::bind(bind_addr).await?;
     tracing::info!(addr = %listener.local_addr()?, dev_auth, "listening");
     axum::serve(listener, app(state))
