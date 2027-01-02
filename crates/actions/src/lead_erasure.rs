@@ -409,6 +409,7 @@ async fn lead_erase(
     })?;
 
     let first = scope_of(&mut *tx, &ctx, input.id, action).await?;
+    eprintln!("DEBUG handler: lock_work_tx");
     lock_work_tx(&mut *tx, &ctx, &first).await.map_err(failed)?;
     // Counted again under the locks: what was approved is what is erased.
     let scope = scope_of(&mut *tx, &ctx, input.id, action).await?;
@@ -460,6 +461,7 @@ async fn lead_erase(
     store::lead_erasure::apply_locked_tx(&mut *tx, erasure)
         .await
         .map_err(failed)?;
+    eprintln!("DEBUG handler: dismiss_for_erasure_tx");
     crate::lead_held::dismiss_for_erasure_tx(
         &mut *tx,
         ctx.tenant,
@@ -471,6 +473,7 @@ async fn lead_erase(
     store::lead_erasure::redact_shared_tx(&mut *tx, ctx.tenant, &scope)
         .await
         .map_err(failed)?;
+    eprintln!("DEBUG handler: apply_tx");
     store::lead_erasure::apply_tx(&mut *tx, ctx.tenant, &scope, &plan)
         .await
         .map_err(failed)?;
@@ -487,11 +490,13 @@ async fn lead_erase(
         let print = keys
             .current(ctx.tenant, address)
             .map_err(|_| ActionError::internal())?;
+        eprintln!("DEBUG handler: remember_tx");
         store::suppression::remember_tx(&mut *tx, ctx.tenant, erasure, &print)
             .await
             .map_err(failed)?;
     }
     followups.push(("receipt_copy".to_owned(), format!("erasure:{erasure}")));
+    eprintln!("DEBUG handler: add_followups_tx");
     store::lead_erasure::add_followups_tx(&mut *tx, ctx.tenant, erasure, &followups)
         .await
         .map_err(failed)?;
@@ -608,6 +613,7 @@ async fn stop_runs(
     // right before this transaction deletes the memory. The guard repeats the two legal
     // transitions the domain allows (`queued | waiting_approval -> cancelled`).
     if !waiting.is_empty() {
+        eprintln!("DEBUG stop_runs: update run");
         sqlx::query(
             "UPDATE run SET status = 'cancelled', error_class = 'lead_erased',
                 version = version + 1, updated_at = now(),
@@ -621,6 +627,7 @@ async fn stop_runs(
         .await
         .map_err(|error| erase_error(error, action))?;
     }
+    eprintln!("DEBUG stop_runs: update run_step");
     sqlx::query(
         "UPDATE run_step SET status = 'skipped', finished_at = now(), updated_at = now()
           WHERE tenant_id = $1 AND run_id = ANY($2) AND status = 'queued'",
@@ -630,6 +637,7 @@ async fn stop_runs(
     .execute(&mut *tx)
     .await
     .map_err(|error| erase_error(error, action))?;
+    eprintln!("DEBUG stop_runs: update approval");
     sqlx::query(
         "UPDATE approval SET status = 'voided', version = version + 1, updated_at = now()
           WHERE tenant_id = $1 AND status = 'pending' AND gate <> 'lead.erase'
