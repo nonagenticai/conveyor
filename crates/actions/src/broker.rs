@@ -39,7 +39,7 @@ use crate::invoke::{
     ActionError, Authority, HandlerCtx, InvokeOutcome, InvokeRequest, UsageContext, invoke,
 };
 use crate::registry::registry;
-use crate::spec::{ActionKind, Effect, FieldError, ceiling_permits, validate_input};
+use crate::spec::{ActionKind, Effect, FieldError, ceiling_permits, validate_request};
 use conveyor_domain::organisation::{ReleaseAnatomy, parse_release_anatomy};
 
 /// The largest destination body the broker passes through. A bigger answer is refused rather
@@ -546,7 +546,7 @@ async fn invoke_call(
         }
     }
 
-    let errors = validate_input(&tool.input_schema, &call.input);
+    let errors = validate_request(ctx.tenant, &tool.input_schema, &call.input)?;
     if !errors.is_empty() {
         let error = invalid_tool_input(
             format!(

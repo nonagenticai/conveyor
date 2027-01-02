@@ -59,6 +59,8 @@ pub use store::ladder::{
 
 /// The one event every ladder mutation emits.
 pub const DECISION_CHANGED: &str = "decision.changed";
+/// The one action that reports a gate outage ([`gate_unavailable`]).
+pub(crate) const EVALUATE: &str = "ladder.evaluate";
 
 /// The dedicated gate a refinement policy change passes (§7.2).
 ///

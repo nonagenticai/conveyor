@@ -108,6 +108,8 @@ mod run;
 // T7 (SPEC_V2 §5.8, D69): the work-package spec — the BDD story, the Gherkin acceptance
 // scenarios and their stable keys, the INVEST readiness gate and the derived acceptance DoD.
 pub mod work_package_spec;
+// ADR 0043: which work packages a pull-request body names, by their full ids.
+pub mod work_package_identity;
 // ADR 0007 §Decision 4: the runner/v1 contract between the conveyor and a stateless executor.
 pub mod runner;
 pub mod template;

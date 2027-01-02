@@ -60,6 +60,11 @@ def fmt(value: int | float) -> str:
     return f"{int(value):,}"
 
 
+def row_kind(row: dict, field: str) -> str:
+    """The kind of a row; a replaced row of the public projection has none (#4720)."""
+    return str(row.get(field) or ("replaced" if row.get("status") == "superseded" else ""))
+
+
 def counts_text(values, order=None) -> str:
     counter = Counter(values)
     keys = order or sorted(counter)
@@ -1370,11 +1375,11 @@ def main() -> int:
         + "."
     )
     add("")
-    artefact_kinds = Counter(str(a.get("artifact_kind") or "") for a in architecture.get("artifacts") or [])
+    artefact_kinds = Counter(row_kind(a, "artifact_kind") for a in architecture.get("artifacts") or [])
     links = architecture.get("links") or []
     link_kinds = Counter(str(l.get("kind") or "") for l in links if isinstance(l, dict))
     contracts = architecture.get("contracts") or []
-    contract_kinds = Counter(str(c.get("kind") or "") for c in contracts if isinstance(c, dict))
+    contract_kinds = Counter(row_kind(c, "kind") for c in contracts if isinstance(c, dict))
     top_families = ", ".join(f"{name} {count}" for name, count in family_counts.most_common(12))
     add(
         f"**Architecture record (`docs/design/data/architecture.json`).** {fmt(len(architecture.get('artifacts') or []))} "

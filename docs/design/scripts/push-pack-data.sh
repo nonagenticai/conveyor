@@ -6,9 +6,15 @@
 #   1. writes into the bundle's manifest which list of names and which search patterns are used;
 #   2. runs scripts/ci/check-pack-publication.py against the last published pack and the accepted
 #      reference, and stops when it stops;
-#   3. pushes that content as one commit on top of the branch, never with force, with the result of
-#      the check in the commit message (numbers only);
-#   4. prints the snapshot-refresh pin and the dispatch of the publisher.
+#   3. reads the same content back with check-public-cards.py, check-public-approval-meta.py and
+#      check-public-replaced.py (#4720), and stops when one of them fails;
+#   4. stops until somebody has read how many rows are newly replaced, per kind: a row that was set
+#      to replaced by mistake loses its text, and only these numbers show it. That person gives the
+#      printed line back as the second argument. The line names the bundle, so it is good for this
+#      bundle only;
+#   5. pushes that content as one commit on top of the branch, never with force, with the result of
+#      the check and that line in the commit message (numbers only);
+#   6. prints the snapshot-refresh pin and the dispatch of the publisher.
 #
 # The private names are in PUBLIC_PACK_NAMES_FILE, default
 # ~/.config/nonagentic/public-pack-private-names.txt. Row ids, pages and exact matches go to a
@@ -19,10 +25,13 @@
 # read it and it is no private data, listed in scripts/ci/pack-publication-harmless.txt. Both go
 # through a pull request.
 #
-# Usage: docs/design/scripts/push-pack-data.sh <bundle commit>
+# Usage: docs/design/scripts/push-pack-data.sh <bundle commit> ['Newly-Replaced: ...']
 set -euo pipefail
 
-[ "$#" -eq 1 ] || { echo "usage: push-pack-data.sh <bundle commit>" >&2; exit 2; }
+[ "$#" -eq 1 ] || [ "$#" -eq 2 ] || {
+  echo "usage: push-pack-data.sh <bundle commit> ['Newly-Replaced: ...']" >&2
+  exit 2
+}
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$root"
 check="$root/scripts/ci/check-pack-publication.py"
@@ -60,6 +69,27 @@ checked="$(git commit-tree "$tree" -m "design-pack-data: not checked")"
 if ! python3 -I "$check" --new "$checked" --names "$names" \
   --private-report "$report" --record "$tmp/work/record"; then
   echo "push-pack-data: nothing was pushed. Private report, not for sharing: $report" >&2
+  exit 1
+fi
+
+mkdir "$tmp/work/pack"
+git archive -o "$tmp/work/pack.tar" "$checked" docs/design/data docs/design/docs
+tar -xf "$tmp/work/pack.tar" -C "$tmp/work/pack"
+for part in cards approval-meta replaced; do
+  python3 -I "$root/scripts/ci/check-public-$part.py" --pack "$tmp/work/pack/docs/design/data" || {
+    echo "push-pack-data: nothing was pushed; the bundle does not follow the rule ($part)" >&2
+    exit 1
+  }
+done
+
+newly="$(grep '^Newly-Replaced: ' "$tmp/work/record")"
+if [ "${2:-}" != "$newly" ]; then
+  cat >&2 <<EOF
+push-pack-data: nothing was pushed. Read how many rows are newly replaced, per kind:
+  $newly
+Each of them loses its text in public. When the numbers are right, the person who read them runs:
+  docs/design/scripts/push-pack-data.sh $1 '$newly'
+EOF
   exit 1
 fi
 

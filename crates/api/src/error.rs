@@ -119,9 +119,26 @@ impl ApiError {
         )
     }
 
+    /// 503 — this process has no memory for the request now; the same request may be sent again.
+    pub fn overloaded() -> Self {
+        let mut error = Self::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "overloaded",
+            "the service is handling too many large requests; try again shortly",
+        );
+        error.retry_after = Some(5);
+        error
+    }
+
     /// 500 — an internal failure. The detail never includes a database message.
     pub fn internal(detail: impl Into<String>) -> Self {
         Self::new(StatusCode::INTERNAL_SERVER_ERROR, "internal_error", detail)
+    }
+
+    /// Attach a `Retry-After` header (seconds) to a temporary refusal (429/503).
+    pub fn with_retry_after(mut self, retry_after_secs: u64) -> Self {
+        self.retry_after = Some(retry_after_secs.max(1));
+        self
     }
 
     /// An invoked action's typed refusal, preserving its status and code.

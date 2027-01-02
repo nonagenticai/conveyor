@@ -329,6 +329,16 @@ jobs:
             E2E_PRESENCE_CLAIM=1 \
             npx playwright test
 
+      # conveyor#4776: the walk suite's Playwright JUnit is the proof route for the `test:web`
+      # scenarios its specs tag; scenario-attest reads only the artifact named with the head sha.
+      - name: the walk Playwright JUnit (the test:web proof route)
+        if: ${{ always() && steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: walk-junit-${{ github.event.pull_request.head.sha || github.sha }}
+          path: apps/walk/test-results/junit.xml
+          if-no-files-found: ignore
+
       - name: the previous published coverage is the parity-lie baseline
         if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         # The coverage file is a build output on the walk-live ref (#1195), never a branch

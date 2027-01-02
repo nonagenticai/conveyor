@@ -8,7 +8,8 @@ use conveyor_blog::ledger::{
 };
 use conveyor_blog::model::has_chapter;
 use conveyor_blog::{
-    claim_map::process_leak_reason, dossier_process_leak, is_repository_document_reference,
+    EditorVerdict, Verdict, VerdictError, claim_map::process_leak_reason, dossier_process_leak,
+    is_repository_document_reference, validate_verdict,
 };
 
 const WAYBACK_URL: &str = "https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/";
@@ -218,4 +219,59 @@ text = "How does a daily management system sustain a visible board when the team
         dossier_process_leak(clean).is_none(),
         "a clean content open question passes the filter"
     );
+}
+
+/// `@verify=B023ED.2` — a listed failure always counts, and always needs its quotation.
+#[test]
+fn a_pass_that_lists_a_failure_does_not_clear() {
+    let read = |value: serde_json::Value| -> EditorVerdict {
+        serde_json::from_value(value).expect("an editor verdict")
+    };
+    let contradictory = read(serde_json::json!({
+        "row": "transfer",
+        "verdict": "pass",
+        "quote": "The boundary is named.",
+        "reason": "named",
+        "failures": [{
+            "row": "status_fidelity",
+            "quote": "The design avoids drift.",
+            "reason": "asserted as built"
+        }]
+    }));
+    assert_eq!(validate_verdict(&contradictory), Ok(()));
+    assert_eq!(contradictory.outcome(), Verdict::Fail);
+    assert!(!contradictory.outcome().clears());
+    let quotes: Vec<String> = contradictory
+        .findings()
+        .into_iter()
+        .map(|finding| finding.quote)
+        .collect();
+    assert_eq!(quotes, ["The design avoids drift."]);
+
+    let unquoted = read(serde_json::json!({
+        "row": "status_fidelity",
+        "verdict": "fail",
+        "quote": "The design avoids drift.",
+        "reason": "asserted as built",
+        "failures": [{"row": "evidence", "quote": "  ", "reason": "no quotation"}]
+    }));
+    assert_eq!(validate_verdict(&unquoted), Err(VerdictError::MissingQuote));
+
+    // The first finding repeated in the list counts once; a verdict without the list still reads.
+    let repeated = read(serde_json::json!({
+        "row": "status_fidelity",
+        "verdict": "fail",
+        "quote": "One.",
+        "reason": "first",
+        "failures": [
+            {"row": "status_fidelity", "quote": "One.", "reason": "first"},
+            {"row": "evidence", "quote": "Two.", "reason": "second"}
+        ]
+    }));
+    assert_eq!(repeated.findings().len(), 2);
+    let single = read(serde_json::json!({
+        "row": "transfer", "verdict": "pass", "quote": "The boundary is named.", "reason": "named"
+    }));
+    assert!(single.outcome().clears());
+    assert_eq!(single.findings(), vec![single.clone()]);
 }

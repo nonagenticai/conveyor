@@ -375,6 +375,74 @@ FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor --gate >/dev/null 2>&1 || rc
 if [ "$rc" -eq 1 ]; then ok "ciflow.readiness.3 --gate exits 1 on a protection HTTP 500"
 else bad "ciflow.readiness.3 --gate exited $rc on a protection HTTP 500"; fi
 
+# @verify=prstate-dup.1
+# One head, two check runs of the same required context, disagreeing. Measured 2027-01-02 on
+# #4793 head 175f8a7e: id 164680024564 success and id 164675640467 failure. GitHub refused the
+# enqueue with `Required status check "checks" is failing` while the highest-id rule reported
+# PASS and `verdict: ready`. A disagreement is reported, not resolved.
+d="$tmp/duplicate-disagreeing"
+fixture "$d" "completed" '"success"' 1 'null' 'null'
+cat >"$d/check_runs.json" <<'EOF'
+{"total_count":4,"check_runs":[
+ {"id":1,"name":"lint","status":"completed","conclusion":"success","html_url":""},
+ {"id":2,"name":"dco","status":"completed","conclusion":"success","html_url":""},
+ {"id":164680024564,"name":"checks","status":"completed","conclusion":"success","html_url":"","started_at":"2027-01-01T18:19:58Z","check_suite":{"id":143821797849}},
+ {"id":164675640467,"name":"checks","status":"completed","conclusion":"failure","html_url":"","started_at":"2027-01-01T18:08:54Z","check_suite":{"id":143834803693}},
+ {"id":4,"name":"CodeQL","status":"completed","conclusion":"success","html_url":""}
+]}
+EOF
+check "prstate-dup.1 a passing and a failing run of one context report AMBIGUOUS and block" "$d" \
+  'any(c["context"] == "checks" and c["state"] == "AMBIGUOUS" for c in r["required_contexts"]) and r["verdict"] == "blocked" and any("AMBIGUOUS" in b and "164680024564" in b and "164675640467" in b for b in r["blockers"])'
+check "prstate-dup.1 the AMBIGUOUS row carries both runs with their ids and conclusions" "$d" \
+  'any(c["context"] == "checks" and len(c.get("runs", [])) == 2 and {x["id"] for x in c["runs"]} == {164680024564, 164675640467} and {x["conclusion"] for x in c["runs"]} == {"success", "failure"} and {x["check_suite_id"] for x in c["runs"]} == {143821797849, 143834803693} for c in r["required_contexts"])'
+human "prstate-dup.1 the human report prints AMBIGUOUS and names both check runs" "$d" "check-run 164675640467 suite 143834803693 failure"
+if FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor --gate >/dev/null 2>&1; then
+  bad "prstate-dup.1 --gate exits 0 on an AMBIGUOUS context"
+else
+  ok "prstate-dup.1 --gate exits 1 on an AMBIGUOUS context"
+fi
+
+# @verify=prstate-dup.2
+# The benign duplicate stays green. A passing run beside a skipped one is routine on this
+# repository's heads (measured across the merged heads on 2027-01-02) and must not block.
+d="$tmp/duplicate-benign"
+fixture "$d" "completed" '"success"' 1 'null' 'null'
+cat >"$d/check_runs.json" <<'EOF'
+{"total_count":4,"check_runs":[
+ {"id":1,"name":"lint","status":"completed","conclusion":"success","html_url":""},
+ {"id":2,"name":"dco","status":"completed","conclusion":"success","html_url":""},
+ {"id":164680024564,"name":"checks","status":"completed","conclusion":"success","html_url":"","started_at":"2027-01-01T18:19:58Z","check_suite":{"id":143821797849}},
+ {"id":164680024600,"name":"checks","status":"completed","conclusion":"skipped","html_url":"","started_at":"2027-01-01T17:33:22Z","check_suite":{"id":143834803693}},
+ {"id":4,"name":"CodeQL","status":"completed","conclusion":"success","html_url":""}
+]}
+EOF
+check "prstate-dup.2 two runs of one context that both pass report PASS and stay ready" "$d" \
+  'any(c["context"] == "checks" and c["state"] == "PASS" for c in r["required_contexts"]) and not any("AMBIGUOUS" in b for b in r["blockers"]) and r["verdict"] == "ready"'
+
+# @verify=prstate-dup.3
+# The disagreement is terminal for a bounded wait: pushing the head clears it, time does not.
+export PR_STATE_WAIT_INTERVAL=0
+d="$tmp/duplicate-wait"
+fixture "$d" "completed" '"success"' 1 'null' 'null'
+cat >"$d/check_runs.json" <<'EOF'
+{"total_count":4,"check_runs":[
+ {"id":1,"name":"lint","status":"completed","conclusion":"success","html_url":""},
+ {"id":2,"name":"dco","status":"completed","conclusion":"success","html_url":""},
+ {"id":164680024564,"name":"checks","status":"completed","conclusion":"success","html_url":"","started_at":"2027-01-01T18:19:58Z","check_suite":{"id":143821797849}},
+ {"id":164675640467,"name":"checks","status":"completed","conclusion":"failure","html_url":"","started_at":"2027-01-01T18:08:54Z","check_suite":{"id":143834803693}},
+ {"id":4,"name":"CodeQL","status":"completed","conclusion":"success","html_url":""}
+]}
+EOF
+rc=0
+out=$(FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor --wait 30 2>&1) || rc=$?
+reports=$(grep -c '^  verdict:' <<<"$out" || true)
+if [ "$rc" -eq 1 ] && [ "$reports" -eq 1 ] && grep -q 'AMBIGUOUS' <<<"$out"; then
+  ok "prstate-dup.3 a same-named disagreement exits 1 after one check, not at the deadline"
+else
+  bad "prstate-dup.3 expected exit 1 with one report (rc=$rc, reports=$reports)"
+fi
+unset PR_STATE_WAIT_INTERVAL
+
 if [ "$fail" -ne 0 ]; then echo "pr_state fixture matrix FAILED"; exit 1; fi
 echo "ok: CI-HK.1 classic protection is read, unioned with the ruleset, listed with states and blocks on failure"
 echo "pr_state fixture matrix passed"

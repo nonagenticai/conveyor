@@ -315,6 +315,28 @@ async fn upload(
     (status, body)
 }
 
+/// A text over the cap of its type is refused by its size, and leaves no source behind.
+///
+/// @verify=REQMEM.8
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_source_over_its_size_limit_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let intake = create_intake(&pg, &seeded, "We need a health assessment business").await;
+    let text = vec![b'a'; conveyor_actions::documents::MAX_UPLOAD_BYTES + 1];
+    let (status, body) = upload(&running, intake, "a.txt", "text/plain", text, None, None).await;
+    assert_eq!(status, 413, "{body}");
+    assert_eq!(body["type"], "payload_too_large", "{body}");
+    let sources: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM authoring_artifact WHERE intake_id = $1")
+            .bind(intake)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the sources");
+    assert_eq!(sources, 0);
+}
+
 async fn create_intake(pg: &support::Pg, seeded: &support::Seeded, brief: &str) -> Uuid {
     let outcome = call(pg, seeded, "authoring.intake", json!({"brief": brief}))
         .await
