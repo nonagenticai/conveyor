@@ -147,10 +147,7 @@ fn empty_queue() -> Value {
     json!({"data": {"repository": {"pullRequests": {"nodes": []}, "refs": {"nodes": []}}}})
 }
 
-fn header_str<'a>(
-    response: &'a reqwest::Response,
-    name: reqwest::header::HeaderName,
-) -> Option<&'a str> {
+fn header_str(response: &reqwest::Response, name: reqwest::header::HeaderName) -> Option<&str> {
     response
         .headers()
         .get(name)
