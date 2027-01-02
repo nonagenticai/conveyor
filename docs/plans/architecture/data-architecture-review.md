@@ -57,12 +57,12 @@ The record DB is one Postgres schema born-locked to the conveyor service (AP-21)
 
 | Context | Tables | What it owns |
 |---|---:|---|
-| `delivery` | 57 | portfolio, programme, tranche, project, WBS, baselines, registers, benefits links, development project/step/closure, proofs, record snapshot |
+| `delivery` | 58 | portfolio, programme, tranche, project, WBS, baselines, registers, benefits links, development project/step/closure, proofs, record snapshot |
 | `spine` | 47 | tenancy, identity, approval ladder, decisions, events, audit, schedules, channels, action registry |
-| `knowledge` | 50 | documents, authoring, procedures, retrieval, storyboards, music, narration, blog evidence |
-| `work` | 87 | boards, cards, runs, processes, conversations, tasks, review items |
+| `knowledge` | 99 | documents, authoring, procedures, retrieval, storyboards, music, narration, blog evidence |
+| `work` | 88 | boards, cards, runs, processes, conversations, tasks, review items |
 | `architecture` | 39 | ADM artefacts, contracts, compliance, waivers, models, governed assets, revisions, trace links, maturity |
-| `inference` | 28 | prompts, tools, toolkits, bindings, calls, runner, capabilities, endpoints |
+| `inference` | 29 | prompts, tools, toolkits, bindings, calls, runner, capabilities, endpoints |
 | `organisation` | 21 | industry, department, job catalogue/release/binding, positions, authority, RACI, meetings, collaboration |
 | `eval` | 12 | eval suites, cases, runs, results, grades, metrics, traces, climb, audit |
 | `kata` | 7 | improvement cycles, measurements, candidates, adoption, revert |
