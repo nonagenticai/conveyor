@@ -398,7 +398,7 @@ async fn closes_without_approval_tx(
     if project.programme_id.is_some() {
         return Ok(false);
     }
-    let since = crate::programme::reopened_at(&project);
+    let since = crate::programme::reopened_at(&project)?;
     Ok(
         crate::pm::latest_gate_tx(&mut *conn, tenant, project_id, "closure", since)
             .await?
