@@ -564,7 +564,7 @@ impl<'a> Session<'a> {
         Ok(bytes.len() as i64)
     }
 
-    /// Send one report request, again while conveyor answers 403 or 5xx or cannot be reached.
+    /// Send one report request, again while conveyor answers 403, 408 or 5xx or cannot be reached.
     ///
     /// Bounded by [`REPORT_RETRY`] and by the instruction's deadline; the last answer is returned
     /// as it is. Both report routes accept a repeat: an output with the same bytes is a no-op and
@@ -585,7 +585,7 @@ impl<'a> Session<'a> {
             let problem = match &outcome {
                 Ok(response)
                     if response.status() == StatusCode::FORBIDDEN
-                        || response.status().is_server_error() =>
+                        || is_transient(response.status()) =>
                 {
                     format!("HTTP {}", response.status().as_u16())
                 }
@@ -672,7 +672,7 @@ impl<'a> Session<'a> {
                         declared.name
                     ),
                 ),
-                status if status.is_server_error() => info(
+                status if is_transient(status) => info(
                     ErrorClass::Transient,
                     "output_upload_failed",
                     format!("conveyor answered {} for an output", status.as_u16()),
@@ -732,7 +732,7 @@ impl<'a> Session<'a> {
                 "conveyor refused the job token for the result",
             )),
             status => Err(info(
-                if status.is_server_error() {
+                if is_transient(status) {
                     ErrorClass::Transient
                 } else {
                     ErrorClass::Permanent
@@ -917,6 +917,12 @@ fn info(class: ErrorClass, code: &str, message: impl Into<String>) -> ErrorInfo 
         code: code.to_owned(),
         message: message.into(),
     }
+}
+
+/// Whether a report with this answer may succeed when it is sent again: conveyor failed, or the
+/// request arrived too slowly.
+fn is_transient(status: StatusCode) -> bool {
+    status == StatusCode::REQUEST_TIMEOUT || status.is_server_error()
 }
 
 /// A request that never reached an answer. A timeout here can only be the deadline: the client's
@@ -1826,15 +1832,17 @@ mod tests {
 
     /// @verify=WALK-BROWSER.2
     ///
-    /// A 403 while the worker's lease is expired and a 503 during a restart lose nothing.
+    /// A 403 while the worker's lease is expired, a 503 during a restart and a 408 on a slow
+    /// connection lose nothing.
     #[tokio::test]
     async fn a_refused_report_is_sent_again() {
         let stub = Arc::new(Stub::new(b"hello"));
-        // Popped from the end: the output meets 503 then 403, the result meets 403.
+        // Popped from the end: the output meets 408, 503 and 403, the result meets 408.
         *stub.refusals.lock().expect("refusals") = vec![
-            HttpStatus::FORBIDDEN,
+            HttpStatus::REQUEST_TIMEOUT,
             HttpStatus::FORBIDDEN,
             HttpStatus::SERVICE_UNAVAILABLE,
+            HttpStatus::REQUEST_TIMEOUT,
         ];
         let (base, server) = start_stub(stub.clone()).await;
         let instruction = instruction(&base, future_deadline(), hex(&Sha256::digest(b"hello")));

@@ -251,6 +251,34 @@ defaults and may be omitted. The exact chapter fields (`source`, `seconds`, `nar
 `workflow_runs.start` input is the run's project parent and is separate from any
 `gate.project_id` an OTP-bearing `produce.walkthrough` node uses.
 
+## Request limits
+
+A refusal is an RFC 9457 problem document, with two exceptions. An MCP message with too many values
+gets `400` with a JSON-RPC error. A channel update that cannot be read is acknowledged with `200`,
+so that its platform does not send it again.
+
+The web app sends nothing again by itself. The media runner does, for up to two minutes: it repeats
+the report of an output or a result after `403`, `408`, `5xx` or a lost connection.
+
+| Answer | When | What to do |
+|---|---|---|
+| `413` | The body is over the limit of its route, or a file is over the cap of its type; the text names the limit. A declared `Content-Length` over the limit is refused before the body is read | Send less |
+| `503` with `Retry-After` | There is no room for the request now (`overloaded`), or no place to check a large input for this tenant (`validation_busy`) | Send the same request again after that time |
+| `408` | The body stopped arriving, or arrives too slowly | Send the request again |
+| `422` | A JSON body holds too many values, is nested too deeply, or needs more memory than one request may take | Send less |
+
+A caller whose credential is checked gets the `503` before the body is read, when the declared length
+needs more than 1 MiB of memory and that is not free. Other requests get it while the body arrives.
+The rest of a body that gets `413`, or `503` or `422` for want of memory, is thrown away for up to
+10 seconds, or until the client is silent for 2 seconds, so that a client that is still sending gets
+the answer. One that sends for longer can find the connection closed, and so can one whose progress
+report of a job is too long.
+
+An ordinary JSON body may have 16 MiB and an MCP message 4 MiB. One `documents.create` call carries
+a new file of at most 10 MiB, or 120 MiB for a video or ZIP file; `CONVEYOR_DOCUMENT_CREATE_MAX_MIB`
+sets the second number. Documents that already exist stay readable and downloadable whatever their
+size.
+
 ## Runtime configuration
 
 Every runtime variable the service reads is listed here with its purpose, default and whether it
@@ -274,8 +302,9 @@ REPOSP3.1` fails when a code variable is missing here or a row is incomplete.
 | `CONVEYOR_APPROVER_OIDC_CLIENT_ID` | Optional machine approver client id accepted as azp | — | no |
 | `CONVEYOR_BUILD_TIME` | RFC 3339 image build time reported by /version | — | no |
 | `CONVEYOR_DEPLOYED_DIGEST` | Serving image digest injected by the deployment | — | no |
-| `CONVEYOR_DESIGN_PACK_ROOT` | Git-synced design-pack root the committed issue-registry fallback reads before the image site root | — (image root) | no |
+| `CONVEYOR_DESIGN_PACK_ROOT` | Git-synced design-pack root read before the image site root | — (image root) | no |
 | `CONVEYOR_DEV_AUTH` | Development bearer auth dev:<login>; refused outside development APP_ENV | false | no |
+| `CONVEYOR_DOCUMENT_CREATE_MAX_MIB` | Largest new file one documents.create call may carry, in whole MiB; a value that does not fit in the memory of one tenant is refused at startup | 120 | no |
 | `CONVEYOR_EXTERNAL_ASR_URL` | Transcription host base URL when the tenant has no service_endpoint row | — (transcription refuses 503) | no |
 | `CONVEYOR_EXTERNAL_CODING_URL` | Coding service base URL for coding_jobs calls | — (coding calls refuse 503) | no |
 | `CONVEYOR_EXTERNAL_TTS_URL` | Speech host base URL when the tenant has no service_endpoint row | — (speech refuses 503) | no |
@@ -284,12 +313,13 @@ REPOSP3.1` fails when a code variable is missing here or a row is incomplete.
 | `CONVEYOR_GAME_PUBLIC_URL` | Canonical game origin the /walk 308 redirect targets | derived from CONVEYOR_GAME_HOSTS | no |
 | `CONVEYOR_GITHUB_API_BASE` | GitHub API base URL for repository issue and CI reads | https://api.github.com | no |
 | `CONVEYOR_GIT_SHA` | Commit SHA the image was built from reported by /version | — | no |
+| `CONVEYOR_INTERNAL_INFERENCE_ROUTER_URL` | Operator-configured in-cluster inference-router base URL (plain http, validated at boot) | — | no |
 | `CONVEYOR_JOB_TOKEN_KEY` | 32-byte HMAC key for runner job tokens; unset is fail-closed | — (fail-closed) | no |
 | `CONVEYOR_OIDC_AUDIENCE` | Default OIDC audience and client id | conveyor | no |
 | `CONVEYOR_OIDC_CLIENT_ID` | OIDC client id accepted as azp | CONVEYOR_OIDC_AUDIENCE | no |
 | `CONVEYOR_OIDC_ISSUER` | OIDC issuer URL for identity verification | — | yes |
 | `CONVEYOR_OIDC_JWKS_URL` | OIDC JWKS endpoint overriding the issuer default | <issuer>/protocol/openid-connect/certs | no |
-| `CONVEYOR_PUBLIC_REPOSITORY` | Repository slug the public design site's live issue registry binds when the public tenant has several repositories | — (ambiguous binding falls back stale) | no |
+| `CONVEYOR_PUBLIC_REPOSITORY` | Repository slug the public design site's live issue registry binds when the public tenant has several repositories | — (ambiguous binding refuses 503) | no |
 | `CONVEYOR_PUBLIC_TENANT` | Tenant slug whose published rows the public design site serves | — (live window closed) | no |
 | `CONVEYOR_RUNNER_BASE_URL` | In-cluster base URL a dispatched runner pod calls back on | — (dispatch fail-closed) | no |
 | `CONVEYOR_RUNNER_IMAGES` | kind=image map for runner dispatch; absent kinds have no image | — (empty) | no |
@@ -310,6 +340,7 @@ REPOSP3.1` fails when a code variable is missing here or a row is incomplete.
 | `CONVEYOR_SIGNUP_TELEGRAM_BOT_TOKEN` | Telegram bot token for signup notifications | — | no |
 | `CONVEYOR_SIGNUP_TELEGRAM_CHAT_ID` | Telegram chat id for signup notifications | — | no |
 | `CONVEYOR_SIGNUP_TELEGRAM_THREAD_ID` | Telegram forum topic id for signup notifications | — | no |
+| `CONVEYOR_WALK_HOSTS` | Comma-separated cluster-reachable walk origin host(s) serving the walk SPA and /config.json | — (walk origin off) | no |
 | `CONVEYOR_WEB_ROOT` | Site root the committed design pack is read from | — (embedded pack) | no |
 | `DATABASE_LISTEN_URL` | Runtime direct Postgres URL for SSE LISTEN and doorbells | postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:5439/conveyor_dev | no |
 | `DATABASE_MIGRATE_URL` | Migration owner direct Postgres URL | postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:5439/conveyor_dev | no |

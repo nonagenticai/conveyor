@@ -1995,7 +1995,8 @@ def resolve_documents(
         # could not cite instead of claiming the document was never written (#1479 P1).
         "absent_pages": absent_pages,
         "require_heading": bool(require_heading),
-        "items": [{"id": str(doc.get("id")), "title": str(doc.get("title") or "")}
+        "items": [{"id": str(doc.get("id")),
+                   "title": str(doc.get("title") or (REPLACED_TITLE if doc.get("replaced") else ""))}
                   for doc in matched[:12]],
     }
     return source, bool(matched), bool(docs)
@@ -2348,11 +2349,19 @@ def reconciliation(
     }
 
 
+# A replaced row of the public projection has an id, a status, a version and links (#4720).
+REPLACED_TITLE = "Replaced version"
+
+
 def row_summary(row: dict[str, Any]) -> dict[str, Any]:
     title = (
         row.get("title") or row.get("name") or row.get("key") or row.get("description")
         or row.get("reference") or row.get("id") or row.get("kind") or ""
     )
+    if title == row.get("id") and "superseded_by_id" in row and (
+        str(row.get("status")) in {"superseded", "retired"}
+    ):
+        title = f"{REPLACED_TITLE} {title}"
     # A catalog entry carries its item name on `axis_b` (and a matrix cell its axes), and an
     # artefact link carries no title at all. Without these the artefact page would list UUIDs
     # where a reader needs the item and the relation.

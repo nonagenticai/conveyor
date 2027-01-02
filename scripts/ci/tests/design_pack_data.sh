@@ -529,6 +529,14 @@ cp "$root/docs/design/scripts/publish-data.sh" "$root/docs/design/scripts/push-p
   "$pub/docs/design/scripts/"
 cp "$root/scripts/ci/check-pack-publication.py" "$root/scripts/ci/public_text.py" \
   "$root/scripts/ci/public-text-patterns.json" "$pub/scripts/ci/"
+cp "$root/scripts/ci/check-public-cards.py" "$root/scripts/ci/check-public-approval-meta.py" \
+  "$root/scripts/ci/check-public-replaced.py" "$root/scripts/ci/public_pack.py" \
+  "$root/scripts/ci/public_replaced.py" "$pub/scripts/ci/"
+mkdir -p "$pub/crates/store/src"
+cp "$root/crates/store/src/public_card_types.txt" "$root/crates/store/src/public_reviewed_cards.txt" \
+  "$root/crates/store/src/public_approval_meta.txt" "$root/crates/store/src/public_replaced.txt" \
+  "$pub/crates/store/src/"
+printf '# none\n' >"$pub/crates/store/src/public_reviewed_cards.txt"
 printf 'tracked actions\n' >"$pub/docs/design/data/actions.json"
 commit_all "$pub" "publish fixture"
 git init -q --bare "$tmp/pub-origin.git"
@@ -557,10 +565,32 @@ done
 [ -n "$out" ] || { echo "stub conveyor: no --out" >&2; exit 1; }
 if [ "$manifest_only" = 0 ]; then
   printf '{"schema":"design-snapshot/v1","record":"fresh"}\n' >"$out/snapshot.json"
-  printf '{"msp":"fresh"}\n' >"$out/msp.json"
+  printf '{"card_text_rule":"card-text/v1","card_types":[],"cards":[],"runs":[],"run_steps":[],"approvals":[],"approval_decisions":[],"people":[]}\n' >"$out/work.json"
+  printf '{"incidents":[]}\n' >"$out/ops.json"
+  printf '{"wbs_nodes":[],"demo_credits":[],"tranche_reviews":[]}\n' >"$out/msp.json"
+  printf '{"projects":[]}\n' >"$out/programme.json"
+  printf '{"artifacts":[],"contracts":[],"board":[],"board_decisions":[]}\n' >"$out/architecture.json"
+  printf '{"processes":[],"process_steps":[],"procedures":[],"prompts":[],"prompt_sections":[]}\n' >"$out/config.json"
+  printf '{"documents":[],"governed_assets":[],"generated_at":"2026-12-11T00:00:00Z"}\n' >"$out/artefacts.json"
+  printf '{"projects":[],"unassigned":[]}\n' >"$out/register.json"
+  python3 -I - "$out" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+out = Path(sys.argv[1])
+sections = {
+    name: json.loads((out / f"{name}.json").read_text(encoding="utf-8"))
+    for name in ("work", "ops", "msp", "programme", "architecture", "config", "artefacts", "register")
+}
+(out / "snapshot.js").write_text(
+    "window.CONVEYOR_SNAPSHOT = " + json.dumps(sections) + ";\n", encoding="utf-8"
+)
+PY
   if [ -n "$outputs" ]; then
     mkdir -p "$outputs"
     printf '<html>fixture page</html>\n' >"$outputs/output-fixture.html"
+    printf 'window.CONVEYOR_OUTPUTS = {"outputs": []};\n' >"$outputs/outputs.js"
   fi
 fi
 exec python3 -I - "$out" "$outputs" "$manifest_only" <<'PY'
@@ -650,7 +680,13 @@ printf '%s\n' "$pub_out" | grep -qi 'no homepage' &&
 built_commit="$(printf '%s\n' "$pub_out" |
   sed -nE 's#^.*/docs/design/scripts/push-pack-data\.sh ([0-9a-f]{40})$#\1#p')"
 [ -n "$built_commit" ] || fail "SNAPDATA.4: the push step was not printed"
-push_out="$(cd "$pub" && bash docs/design/scripts/push-pack-data.sh "$built_commit" 2>&1)" ||
+push_out="$(cd "$pub" && bash docs/design/scripts/push-pack-data.sh "$built_commit" 2>&1)" && {
+  printf '%s\n' "$push_out" >&2
+  fail "SNAPDATA.4: the push step did not wait for a person to read the newly replaced rows"
+} || true
+newly="$(printf '%s\n' "$push_out" | sed -nE 's/^  (Newly-Replaced: .*)$/\1/p' | head -1)"
+[ -n "$newly" ] || { printf '%s\n' "$push_out" >&2; fail "SNAPDATA.4: no Newly-Replaced line was printed"; }
+push_out="$(cd "$pub" && bash docs/design/scripts/push-pack-data.sh "$built_commit" "$newly" 2>&1)" ||
   { printf '%s\n' "$push_out" >&2; fail "SNAPDATA.4: the push step refused the bundle"; }
 printf '%s\n' "$push_out" |
   grep -qF 'gh workflow run publish-pack.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data' ||

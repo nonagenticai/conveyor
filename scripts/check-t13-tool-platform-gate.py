@@ -475,7 +475,10 @@ def source_problems() -> list[str]:
     else:
         text = read_text(broker)
         for anchor, meaning in (
-            ("validate_input(", "schema validation before dispatch"),
+            (
+                "validate_request(ctx.tenant, &tool.input_schema, &call.input)?",
+                "schema validation before dispatch",
+            ),
             ("require_approval_tx", "destructive approval gate"),
             ("insert_call", "tool_call ledger write"),
         ):

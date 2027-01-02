@@ -90,7 +90,6 @@ REQUIRED_CONTEXTS = (
     "service-image",
     "walk-gate",
     "web-gate",
-    "design-pack",
     "checks-fast",
     "checks",
 )
@@ -1041,29 +1040,17 @@ def ci_plan(head_ref: str, event: str) -> dict[str, Any]:
         if kind == "wp":
             plan.update(
                 {
-                    "workflow": "ci-public.yml",
+                    "workflow": "pr-static.yml",
                     "base": f"project/{head['project_key']}",
-                    "suites": [
-                        "classify",
-                        "checks-early",
-                        "checks-fast",
-                        "checks-lint",
-                        "checks-shard",
-                        "checks-doc",
-                        "policy",
-                        "design-pack",
-                        "secret-scan",
-                        "no-private-refs",
-                        "pr-contract",
-                        "scenario-attest",
-                    ],
-                    "required_contexts": list(REQUIRED_CONTEXTS),
-                    "budget_runs": 1,
-                    "fix_runs": 1,
+                    "suites": ["pr-static"],
+                    "required_contexts": [],
+                    "budget_runs": 0,
+                    "fix_runs": 0,
                     "merge_group_runs": 0,
                     "merge_queue": False,
                     "merge_method": "squash",
                     "strict_up_to_date": True,
+                    "note": "ordinary PR to project/<KEY>: static-only pr-static.yml (no compile/test)",
                 }
             )
         elif kind == "project":
@@ -1115,16 +1102,17 @@ def ci_plan(head_ref: str, event: str) -> dict[str, Any]:
         elif kind == "legacy_issue":
             plan.update(
                 {
-                    "workflow": "ci-public.yml",
+                    "workflow": "pr-static.yml",
                     "base": "main",
+                    "suites": ["pr-static", "ci-public static jobs (policy, secret-scan, no-private-refs, pr-contract)"],
                     "required_contexts": list(REQUIRED_CONTEXTS),
-                    "budget_runs": 1,
-                    "fix_runs": 1,
+                    "budget_runs": 0,
+                    "fix_runs": 0,
                     "merge_group_runs": 1,
                     "merge_queue": True,
                     "merge_method": "squash",
                     "strict_up_to_date": False,
-                    "note": "legacy in-flight lane: unchanged protocol",
+                    "note": "ordinary PR to main: static path only; full compile/test stays on merge_group and push main",
                 }
             )
         else:

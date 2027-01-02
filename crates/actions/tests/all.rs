@@ -529,6 +529,8 @@ mod inference_live;
 mod inference_refusal;
 #[path = "ingest_diff.rs"]
 mod ingest_diff;
+#[path = "input_validation.rs"]
+mod input_validation;
 #[path = "internal_agent_runtime.rs"]
 mod internal_agent_runtime;
 #[path = "jeveration_text_to_image.rs"]
