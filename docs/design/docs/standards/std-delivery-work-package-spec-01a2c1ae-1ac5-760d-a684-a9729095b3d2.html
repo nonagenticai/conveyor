@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — REMED — Readable work-package and task titles · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — REMED — Readable work-package and task titles</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>REMED — Readable work-package and task titles</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c1ae-1ac5-760d-a684-a9729095b3d2:REMED</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As the REMED delivery team, I want REMED — Readable work-package and task titles, so that The programme-remediation and delivery-protocol work (ADR 0043 work-package PR lineage, ADR 0044 hierarchical branch/merge CI, the programme board and truth surface, readable work-package titles, the merge-queue ruleset, the studio programme plan, the owner-decision and A4 record, the Claude Code setup, the seed and issue registry, wave-2 acceptanc.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 11 row(s)</p>
+<ul>
+<li>@verify=REMED.1 · REMED.1 WP0 — a branch ref resolves to its level and an unknown or task branch is refused (branch_model.sh BM.1) · Given the REMED project record and work package 01a2c1ae-252f-7c22-b759-d17937c80271 · When the acceptance command runs: bash scripts/ci/tests/remed_acceptance_proof.sh REMED.1 · Then the check exits 0 and scenario REMED.1 passes</li>
+<li>@verify=REMED.2 · REMED.2 WP1 — one PR per work package; a second PR or a task-owned PR/branch is refused (work_package_lineage.sh WPPR.3) · Given the REMED project record and work package 01a2c1ae-252f-7c22-b759-d17937c80271 · When the acceptance command runs: bash scripts/ci/tests/remed_acceptance_proof.sh REMED.2 · Then the check exits 0 and scenario REMED.2 passes</li>
+<li>@verify=REMED.3 · REMED.3 WP2 — one conveyor project projects to one board with the required fields and lineage states (project_board.sh PB.1) · Given the REMED project record and work package 01a2c1ae-252f-7c22-b759-d17937c80271 · When the acceptance command runs: bash scripts/ci/tests/remed_acceptance_proof.sh REMED.3 · Then the check exits 0 and scenario REMED.3 passes</li>
+<li>@verify=REMED.4 · REMED.4 WP3 — the anchor title carries the tranche, project, work-package name and wp8 (wp_titles.sh WPT.1) · Given the REMED project record and work package 01a2c1ae-252f-7c22-b759-d17937c80271 · When the acceptance command runs: bash scripts/ci/tests/remed_acceptance_proof.sh REMED.4 · Then the check exits 0 and scenario REMED.4 passes</li>
+<li>@verify=REMED.5 · REMED.5 WP4 — the merge-queue ruleset gate requires HEADGREEN/build-1 and fails closed (test_queue_sweep.py ruleset gate test) · Given the REMED project record and work package 01a2c1ae-252f-7c22-b759-d17937c80271 · When the acceptance command runs: bash scripts/ci/tests/remed_acceptance_proof.sh REMED.5 · Then the check exits 0 and scenario REMED.5 passes</li>
+<li>@verify=REMED.6 · REMED.6 WP5 — a work package is Ready only when it has no unaccepted needs prerequisite (studio_programme_plan.sh STUDIOPLAN.1) · Given the REMED project record and work package 01a2c1ae-252f-7c22-b759-d17937c80271 · When the acceptance command runs: bash scripts/ci/tests/remed_acceptance_proof.sh REMED.6 · Then the check exits 0 and scenario REMED.6 passes</li>
+<li>@verify=REMED.7 · REMED.7 WP6 — REMED is a traced tranche 0 project under C-04 with 11 deterministic work packages (owner_decisions_record.sh ODREC.6) · Given the REMED project record and work package 01a2c1ae-252f-7c22-b759-d17937c80271 · When the acceptance command runs: bash scripts/ci/tests/remed_acceptance_proof.sh REMED.7 · Then the check exits 0 and scenario REMED.7 passes</li>
+<li>@verify=REMED.8 · REMED.8 WP7 — the owner-direction note records the direction, the proposed project CLAUDE-SETUP and the WBS skeleton (test_claude_code_setup_docs.py P1.1) · Given the REMED project record and work package 01a2c1ae-252f-7c22-b759-d17937c80271 · When the acceptance command runs: bash scripts/ci/tests/remed_acceptance_proof.sh REMED.8 · Then the check exits 0 and scenario REMED.8 passes</li>
+<li>@verify=REMED.9 · REMED.9 WP8 — seed/programme.json carries the 86 A3 projects at the A3 tranches and the typed needs edges (seed_rebaseline.sh A3SEED.1) · Given the REMED project record and work package 01a2c1ae-252f-7c22-b759-d17937c80271 · When the acceptance command runs: bash scripts/ci/tests/remed_acceptance_proof.sh REMED.9 · Then the check exits 0 and scenario REMED.9 passes</li>
+<li>@verify=REMED.10 · REMED.10 WP9 — verify-project resolves the evidence root past the design-pack pages and refuses a scenario-run receipt missing source_sha/scenario_files or with a changed scenario file (wave2_acceptance_truth.sh W2BEH.4) · Given the REMED project record and work package 01a2c1ae-252f-7c22-b759-d17937c80271 · When the acceptance command runs: bash scripts/ci/tests/remed_acceptance_proof.sh REMED.10 · Then the check exits 0 and scenario REMED.10 passes</li>
+<li>@verify=REMED.11 · REMED.11 WP10 — the CODET-8 re-audit keys are literal @verify tags on the keybind_gap_coding_toolkit tests (codet-8_reaudit_2410.sh R2410.P1) · Given the REMED project record and work package 01a2c1ae-252f-7c22-b759-d17937c80271 · When the acceptance command runs: bash scripts/ci/tests/remed_acceptance_proof.sh REMED.11 · Then the check exits 0 and scenario REMED.11 passes</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · the WBS node 01a2c1ae-252f-7c22-b759-d17937c80271 carries no blocked-by dependency in the snapshot wbs_dependencies graph (no open blocked-by: none)</li>
+<li>negotiable · met · the outcome is fixed by the WBS node 01a2c1ae-252f-7c22-b759-d17937c80271 and the REMED acceptance manifest; the implementation settles at delivery</li>
+<li>valuable · met · the story&#x27;s so-that names the benefit: The programme-remediation and delivery-protocol work (ADR 0043 work-package PR lineage, ADR 0044 hierarchical branch/merge CI, the programme board and truth surface, readable work-package titles, the merge-queue ruleset, the studio programme plan, the owner-decision and A4 record, the Claude Code setup, the seed and issue registry, wave-2 acceptanc</li>
+<li>estimable · met · baseline main@bded11bbf2; files: card 01a2c1ae-1ac5-760d-a684-a9729095b3d2, WBS node 01a2c1ae-252f-7c22-b759-d17937c80271, acceptance/programme/REMED.toml</li>
+<li>small · met · one work package, one card 01a2c1ae-1ac5-760d-a684-a9729095b3d2, one delivery PR</li>
+<li>testable · met · every scenario carries @verify; acceptance/programme/REMED.toml records 11 scenario command(s)</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 11 row(s)</p>
+<ul>
+<li>remed-1-wp0-a-branch-ref-resolves-to-its-level-and-an-unknown-or-task-branch-is-refused-branch-model-sh-bm-1 · open · no evidence</li>
+<li>remed-2-wp1-one-pr-per-work-package-a-second-pr-or-a-task-owned-pr-branch-is-refused-work-package-lineage-sh-wppr-3 · open · no evidence</li>
+<li>remed-3-wp2-one-conveyor-project-projects-to-one-board-with-the-required-fields-and-lineage-states-project-board-sh-pb-1 · open · no evidence</li>
+<li>remed-4-wp3-the-anchor-title-carries-the-tranche-project-work-package-name-and-wp8-wp-titles-sh-wpt-1 · open · no evidence</li>
+<li>remed-5-wp4-the-merge-queue-ruleset-gate-requires-headgreen-build-1-and-fails-closed-test-queue-sweep-py-ruleset-gate-test · open · no evidence</li>
+<li>remed-6-wp5-a-work-package-is-ready-only-when-it-has-no-unaccepted-needs-prerequisite-studio-programme-plan-sh-studioplan-1 · open · no evidence</li>
+<li>remed-7-wp6-remed-is-a-traced-tranche-0-project-under-c-04-with-11-deterministic-work-packages-owner-decisions-record-sh-odrec-6 · open · no evidence</li>
+<li>remed-8-wp7-the-owner-direction-note-records-the-direction-the-proposed-project-claude-setup-and-the-wbs-skeleton-test-claude-code-setup-docs-py-p1-1 · open · no evidence</li>
+<li>remed-9-wp8-seed-programme-json-carries-the-86-a3-projects-at-the-a3-tranches-and-the-typed-needs-edges-seed-rebaseline-sh-a3seed-1 · open · no evidence</li>
+<li>remed-10-wp9-verify-project-resolves-the-evidence-root-past-the-design-pack-pages-and-refuses-a-scenario-run-receipt-missing-source-sha-scenario-files-or-with-a-changed-scenario-file-wave2-acceptance-truth-sh-w2beh-4 · open · no evidence</li>
+<li>remed-11-wp10-the-codet-8-re-audit-keys-are-literal-verify-tags-on-the-keybind-gap-coding-toolkit-tests-codet-8-reaudit-2410-sh-r2410-p1 · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c1ae-1ac5-760d-a684-a9729095b3d2:REMED</code>).</p>
+    </main>
+  </body>
+</html>

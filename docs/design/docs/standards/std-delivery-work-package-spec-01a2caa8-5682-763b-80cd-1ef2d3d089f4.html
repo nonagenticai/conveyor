@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — REMED — Shared requirements of tranche 0 have one real test each · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — REMED — Shared requirements of tranche 0 have one real test each</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>REMED — Shared requirements of tranche 0 have one real test each</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2caa8-5682-763b-80cd-1ef2d3d089f4:REMED</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As programme quality manager, I want one real test for each requirement that several tranche-0 packages share, so that no package is accepted on a check that would still pass with the requirement broken.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 8 row(s)</p>
+<ul>
+<li>@verify=SHACC.1 · SHACC.1 the output standard cannot claim or drop an excluded concept · Given the committed output standard · When one of the three concepts is marked implemented on an existing table, or removed · Then check-output-standard.py exits non-zero and names the concept</li>
+<li>@verify=SHACC.2 · SHACC.2 the product contains no Large Solution table or action · Given the migrations and the live action registry · When a table or an action named for one of the three concepts is added · Then the test fails and names it</li>
+<li>@verify=SHACC.3 · SHACC.3 the specification and the concept map agree · Given SPEC_V2 sections 8.2 and 8.6 and decision D79 · When any one of the statements is removed or reversed · Then the check fails and names the place</li>
+<li>@verify=SHACC.4 · SHACC.4 a login that owns two databases is refused · Given a catalogue where one login owns two databases · When the audit rule reads it · Then it exits non-zero and names the login and both databases, unless a dated owner-approved exception names exactly them</li>
+<li>@verify=SHACC.5 · SHACC.5 a login that can reach a second database is refused · Given a catalogue where a login may connect to two databases · When the audit rule reads it · Then it exits non-zero and names the login and both databases, while a second login on one database passes</li>
+<li>@verify=SHACC.6 · SHACC.6 campaign.create without a programme or a project is refused · Given a campaign request that is otherwise valid · When programme_id or project_id is missing or null · Then the request is refused, the refusal names the field and no campaign row is written, and the same request with both ids is accepted</li>
+<li>@verify=SHACC.7 · SHACC.7 a model step without a ledger row, or a model run without a budget, is reported · Given a budgeted run whose model step went through the engine and has its ledger row · When a second successful model step has no ledger row, or the declared budget is removed · Then the reconciliation returns that run and names the violation, and it returns nothing before either change</li>
+<li>@verify=SHACC.8 · SHACC.8 metrics.usage returns only the caller&#x27;s tenant at every level · Given tenant A has a model call and a tool call attributed at every metering level · When tenant B calls metrics.usage at each level, with and without A&#x27;s own ids · Then B gets none of A&#x27;s data, A gets exactly its own, and the tenant predicate and row-level security each hold alone</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · No open blocked-by: the issue names none, and the branch exists.</li>
+<li>negotiable · met · The outcomes in the scenarios are fixed; names, messages and refusal codes that no scenario states are settled at delivery.</li>
+<li>valuable · met · The so-that names the benefit: no package is accepted on a check that would still pass with the requirement broken.</li>
+<li>estimable · met · Baseline: branches issue/4543-dod-evidence-shape at 2ac933a469 and issue/4590-shared-acceptance at 4947fd5452, compared with main on 2026-12-30. The main files are listed here; the full list is the branch&#x27;s difference from main.</li>
+<li>small · met · One subject, one branch, no migration, one pull request.</li>
+<li>testable · met · 8 scenarios, each with its own @verify id and a named test in #4590.</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 8 row(s)</p>
+<ul>
+<li>shacc-1-the-output-standard-cannot-claim-or-drop-an-excluded-concept · open · no evidence</li>
+<li>shacc-2-the-product-contains-no-large-solution-table-or-action · open · no evidence</li>
+<li>shacc-3-the-specification-and-the-concept-map-agree · open · no evidence</li>
+<li>shacc-4-a-login-that-owns-two-databases-is-refused · open · no evidence</li>
+<li>shacc-5-a-login-that-can-reach-a-second-database-is-refused · open · no evidence</li>
+<li>shacc-6-campaign-create-without-a-programme-or-a-project-is-refused · open · no evidence</li>
+<li>shacc-7-a-model-step-without-a-ledger-row-or-a-model-run-without-a-budget-is-reported · open · no evidence</li>
+<li>shacc-8-metrics-usage-returns-only-the-caller-s-tenant-at-every-level · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2caa8-5682-763b-80cd-1ef2d3d089f4:REMED</code>).</p>
+    </main>
+  </body>
+</html>

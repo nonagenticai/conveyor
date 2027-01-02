@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Candidate Solutions — T16 SOP, RDF/OWL and process-document ingestion (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="candidate-solutions" data-provenance-version="1" data-provenance-hash="566fd22e75cff3bde881a33890407e4cfda1839ab26d9fb027a194b3d25b0a23" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c2a0-b722-71a3-a190-f843cdca5e29" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>candidate-solutions</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>566fd22e75cff3bde881a33890407e4cfda1839ab26d9fb027a194b3d25b0a23</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c2a0-b722-71a3-a190-f843cdca5e29</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Candidate Solutions Catalog — T16 SOP, RDF/OWL and process-document ingestion (Phase E)</h1>
+<h2>Candidates</h2>
+<ul>
+<li><strong>OPT-01 Extend the existing aggregates (governed_asset, process, process_step).</strong> sop_source rows in governed_asset hold the untrusted bytes with provenance and sha256; process and process_step carry the PDDL draft with steps computed and naming a registry action; capability/organisation drafts land unpublished with allowed_actions empty. Capabilities: SOP, RDF/OWL and process-document ingestion, Procedure governance, Process execution. Work package: WBS work packages 1, 3, 4, 5, 6 (01a22212-4c04-7064-89df-263fb6a27bc9, 01a22212-4c0a-7dc2-9127-96aefa36d6d2, 01a22212-4c0e-7a1f-af13-c756cffb6e9b, 01a22212-4c19-7843-b599-4862cc4caa9f, 01a22212-4c1d-7ddb-8a2c-dc71d41556dc). Criteria: one platform: pass — no second platform; draft-only: pass — drafts unpublished with allowed_actions empty; gate: pass — named by sop_ingestion.rs. Sources: architecture-design 01a2757d-07ff-70d3-bef2-ab2503806ee9, inception 01a2757d-0833-766b-9a0e-df5c2abc3755.</li>
+<li><strong>OPT-02 Strata knowledge_pack_ref for RDF/OWL (no RDF store in conveyor).</strong> procedures.ingest_rdf names a strata job by knowledge_pack_ref; conveyor runs no RDF store, reasoner or parser (D53). Capabilities: Knowledge management, Assurance. Work package: WBS work package 2 (01a22212-4c07-7b17-955c-fb1ceb703e4b). Criteria: boundary: pass — no semantic engine in conveyor; reference: pass — an_owl_file_becomes_a_knowledge_pack. Sources: architecture-design 01a2757d-07ff-70d3-bef2-ab2503806ee9 (D1/D53), requirements_catalog 01a223ff-4021-71d1-8234-841e05b852e4 R2.</li>
+<li><strong>OPT-03 Review chain over the sop_source with the decider from policy or delegation.</strong> draft → in_review → approved over the sop_source asset; the supplier cannot review their own source; the decider follows SPEC §5.4/§5.6 (tenant approval_policy or published P0 decision), recorded on meta.review; processes.publish behind an approval gate. Capabilities: Procedure governance, Assurance. Work package: WBS work package 4 (01a22212-4c0e-7a1f-af13-c756cffb6e9b); commit 05450e279. Criteria: human-gate: pass — a_human_approval_publishes_the_procedure; no-self: pass — the_drafting_job_cannot_publish_its_own_procedure; decider: pass — SPEC §5.4/§5.6 resolution recorded on meta.review. Sources: requirements_catalog 01a223ff-4021-71d1-8234-841e05b852e4 R4, driver_goal_objective 01a223ff-228c-799d-a244-547c1ec1b8b8 D2/G2.</li>
+<li><strong>OPT-04 Versioned re-ingest and bound execution.</strong> A re-ingest creates the next draft version while the published row keeps its source and pack; procedures.validate re-reads tool bindings before a job binds; a requested tool opens a tool_request card. Capabilities: Version management, Process execution. Work package: WBS work packages 5, 6 (01a22212-4c19-7843-b599-4862cc4caa9f, 01a22212-4c1d-7ddb-8a2c-dc71d41556dc). Criteria: versioning: pass — a_reingest_creates_a_new_draft_version, the_published_procedure_keeps_its_source_and_pack; binding: pass — a_bound_job_runs_the_pddl_steps, an_unreviewed_source_cannot_bind. Sources: requirements_catalog 01a223ff-4021-71d1-8234-841e05b852e4 R5, R6, driver_goal_objective 01a223ff-228c-799d-a244-547c1ec1b8b8 D3/G3, D4/G4.</li>
+<li><strong>OPT-05 Bounded batch intake over the same single-source primitive.</strong> procedures.ingest_batch takes 1..=200 sources with one savepoint per item, per-item results and never publishes. Capabilities: SOP, RDF/OWL and process-document ingestion. Work package: crates/actions/src/procedure/ingest.rs; commit 05450e279. Criteria: bounded: pass — 1..=200, savepoint per item; never-publishes: pass — no publication path. Sources: architecture-design 01a2757d-07ff-70d3-bef2-ab2503806ee9 (D7), architecture-analysis 01a2758c-90d2-718d-8652-4688067348c9.</li>
+</ul>
+<h2>Criteria</h2>
+<ul>
+<li>a real SOP, an OWL file and a BPMN diagram each ingest end to end</li>
+<li>the procedure draft is published behind a human gate; the drafting job cannot publish its own procedure</li>
+<li>a re-ingest creates the next draft version while the published row keeps its source and pack</li>
+<li>a bound job runs the PDDL steps; an unreviewed source never binds</li>
+<li>steps are computed and name a registry action; action_text is data, never an instruction</li>
+<li>conveyor holds no RDF store, reasoner or parser; knowledge_pack_ref names the strata job (D53)</li>
+<li>one approval gate; the decider follows SPEC §5.4/§5.6 and the supplier cannot self-review</li>
+</ul>
+<h2>Options rejected</h2>
+<ul>
+<li><strong>OPT-REJ-01 An in-conveyor RDF store, parser and reasoner.</strong> Build an RDF store, parser and reasoner inside conveyor — rejected: D53 keeps the semantic engine out of conveyor and knowledge_pack_ref names the strata job. Source: architecture-design 01a2757d-07ff-70d3-bef2-ab2503806ee9 (D1/D53).</li>
+<li><strong>OPT-REJ-02 Execute imported text as instructions.</strong> Run the imported SOP text as instructions — rejected: a step is computed, must name a registry action, and action_text is data, never an instruction; binding is the only route to execution. Source: architecture-design 01a2757d-07ff-70d3-bef2-ab2503806ee9 (D2), architecture-analysis 01a2758c-90d2-718d-8652-4688067348c9.</li>
+<li><strong>OPT-REJ-03 Bind a requested tool automatically.</strong> Bind a tool a procedure requests with no published toolkit — rejected: where no toolkit is published a tool_request card opens (SPEC §11.6 item 3); nothing binds silently. Source: architecture-design 01a2757d-07ff-70d3-bef2-ab2503806ee9, inception 01a2757d-0833-766b-9a0e-df5c2abc3755.</li>
+<li><strong>OPT-REJ-04 Publish on ingest or review alone.</strong> Publish the procedure when it is ingested or reviewed — rejected: publication is processes.publish behind an approval gate; the drafting job cannot publish its own procedure. Source: architecture-design 01a2757d-07ff-70d3-bef2-ab2503806ee9 (D5), requirements_catalog 01a223ff-4021-71d1-8234-841e05b852e4 R4.</li>
+<li><strong>OPT-REJ-05 Review by any approver or the supplier.</strong> Let any approver, or the source supplier, decide the review — rejected: the decider is resolved from the tenant's approval_policy or a published P0 decision; the supplier cannot review their own source. Source: inception 01a2757d-0833-766b-9a0e-df5c2abc3755, architecture-design 01a2757d-07ff-70d3-bef2-ab2503806ee9 (D4).</li>
+<li><strong>OPT-REJ-06 A second approval mechanism or a batch-only/single-only intake.</strong> A new decision engine, or only a batch (or only a single-source) intake — rejected: review reuses the approval gate; procedures.ingest_batch wraps the same single-source primitive and never publishes. Source: inception 01a2757d-0833-766b-9a0e-df5c2abc3755, architecture-analysis 01a2758c-90d2-718d-8652-4688067348c9.</li>
+</ul>
+<p>Sources: requirements_catalog <code>01a223ff-4021-71d1-8234-841e05b852e4</code>; driver_goal_objective <code>01a223ff-228c-799d-a244-547c1ec1b8b8</code>; architecture-analysis <code>01a2758c-90d2-718d-8652-4688067348c9</code>; architecture-design <code>01a2757d-07ff-70d3-bef2-ab2503806ee9</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SOP, RDF/OWL and process-document ingestion · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — Website review and redesign · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="4844b9f4235ba6bdf481b3da0591461afc48dda75ead7d1cc55f8d10a58c010e" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c200-83bb-756e-b913-c7206e08f111" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>4844b9f4235ba6bdf481b3da0591461afc48dda75ead7d1cc55f8d10a58c010e</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c200-83bb-756e-b913-c7206e08f111</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Epic — M5C Website review and redesign</h1>
+<h2>Epic</h2>
+<p>Delivery project (plan: docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md). The declared gate: a review report and a redesign specification/mockup are produced as documents; nothing is deployed (D82).</p>
+<p>The live project row <code>01a27f47-32c3-7d99-ae9c-6cadb535e3b6</code> is <code>active</code> at version 3 (tranche 2, phase a, track merqi, measured_status proposed).</p>
+<h2>Features</h2>
+<table><thead><tr><th>Clause</th><th>Acceptance</th><th>Evidence</th></tr></thead><tbody>
+<tr><td><code>M5C-project</code></td><td>M5C's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green</td><td>project check in <code>acceptance/programme/M5C.toml</code></td></tr>
+<tr><td><code>M5C-brief</code></td><td>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md carries its Gherkin acceptance scenarios and Verify lines</td><td>command check in <code>acceptance/programme/M5C.toml</code></td></tr>
+<tr><td><code>M5C.1</code></td><td>a website review runs and stores its report: docs/plans/merqi/M5C/acceptance/review-report.md</td><td>command check in <code>acceptance/programme/M5C.toml</code></td></tr>
+<tr><td><code>M5C.2</code></td><td>a redesign specification is produced as a document: docs/plans/merqi/M5C/acceptance/redesign-spec.md</td><td>command check in <code>acceptance/programme/M5C.toml</code></td></tr>
+<tr><td><code>M5C.3</code></td><td>the CRO and SEO analyses carry their evidence: docs/plans/merqi/M5C/acceptance/cro-seo.md</td><td>command check in <code>acceptance/programme/M5C.toml</code></td></tr>
+<tr><td><code>M5C.4</code></td><td>the website procedures are database-resident and document-only: docs/plans/merqi/M5C/procedure-conversion.md</td><td>command check in <code>acceptance/programme/M5C.toml</code></td></tr>
+<tr><td><code>M5C-MVDOC2</code></td><td>merqi #3346: the M5A.3-.5, M5B and M5C verify documents exist, are grounded and mark live clauses live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2</td><td>command check in <code>acceptance/programme/M5C.toml</code></td></tr>
+<tr><td><code>M5C-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td><td>project_baseline check in <code>acceptance/programme/M5C.toml</code></td></tr>
+<tr><td><code>M5C-contract</code></td><td>a live board-approved delivery contract exists</td><td>contract check in <code>acceptance/programme/M5C.toml</code></td></tr>
+<tr><td><code>M5C-review</code></td><td>the Phase-G review cites a published standing delegation</td><td>review check in <code>acceptance/programme/M5C.toml</code></td></tr>
+<tr><td><code>M5C-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td><td>waivers check in <code>acceptance/programme/M5C.toml</code></td></tr>
+<tr><td><code>M5C-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td><td>pi_cadence check in <code>acceptance/programme/M5C.toml</code></td></tr>
+<tr><td><code>M5C-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td><td>wsjf check in <code>acceptance/programme/M5C.toml</code></td></tr>
+<tr><td><code>M5C-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td><td>demo_credits check in <code>acceptance/programme/M5C.toml</code></td></tr>
+<tr><td><code>M5C-product</code></td><td>no open P0 product finding remains for the project</td><td>product_findings check in <code>acceptance/programme/M5C.toml</code></td></tr>
+<tr><td><code>M5C-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td><td>artefact_standard check in <code>acceptance/programme/M5C.toml</code></td></tr>
+<tr><td><code>M5C-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td><td>rework_resolution check in <code>acceptance/programme/M5C.toml</code></td></tr>
+</tbody></table>
+<p>WBS work packages and deliverables recorded for the project:</p>
+<table><thead><tr><th>Node</th><th>Kind</th><th>Status</th><th>Acceptance</th></tr></thead><tbody>
+<tr><td><code>01a2c1ab-c531-75e7-a108-67ae7dfcd32c</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ab-a782-75d7-8eff-4cb397d3a098</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ab-b0df-7d65-9da8-955b6913044c</code></td><td>deliverable</td><td>open</td><td>not yet recorded</td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>Acceptance manifest: <code>acceptance/programme/M5C.toml</code> (17 checks, gate_checks: M5C-project, M5C-brief, M5C.1, M5C.2, M5C.3, M5C.4, M5C-baseline, M5C-contract, M5C-review, M5C-waivers, M5C-pi-cadence, M5C-wsjf, M5C-demo-credits, M5C-product, M5C-artefact-standard, M5C-rework).</li>
+<li>Baselines: scope <code>01a2c1cf-8029-706b-8d0d-dc424ba785a7</code> (approved by conveyor-approver at 2026-12-29T12:38:50.514703+00:00); schedule <code>01a2c1cf-9f5f-79fb-9d07-a6a4ddd34f8e</code> (approved by conveyor-approver at 2026-12-29T12:38:58.633849+00:00); cost <code>01a2c1cf-c0e1-7d46-bb47-bd342470f422</code> (approved by conveyor-approver at 2026-12-29T12:39:06.938297+00:00).</li>
+<li>Contracts: statement_of_architecture_work <code>01a2b65c-1410-73a8-a304-e1769deb0fd2</code> (draft); no Phase-G compliance review is recorded.</li>
+<li>Published record: 0 outputs across 0 categories.</li>
+<li>Plan: <code>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md</code>.</li>
+<li>Declared outputs: project-brief, inception-analysis, architecture-design, architecture-analysis, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>WBS node</th><th>Business value</th><th>Time criticality</th><th>Risk reduction</th><th>Job size</th><th>WSJF</th></tr></thead><tbody>
+<tr><td>M5C — architecture contract and scope baseline</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>M5C — Video/render deferred (CON-01)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>M5C — Website review and redesign: declared outputs and accepted evide</td><td>8</td><td>6</td><td>5</td><td>3</td><td>(8 + 6 + 5) / 3 = 6.3</td></tr>
+<tr><td>M5C — Architecture and contract (ADM a, psa)</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+<tr><td>M5C — Delivery and closure</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+</tbody></table>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Website review and redesign · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

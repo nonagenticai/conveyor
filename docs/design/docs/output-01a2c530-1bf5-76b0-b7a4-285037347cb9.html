@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>CODING-DRILL — project brief · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="2" data-provenance-hash="be5851513266c89d15e9eb50b4d781261b36e98c2b88f9ba157349207f02b02f" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c595-5aaa-71cf-b77a-34dfbde10edb" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>be5851513266c89d15e9eb50b4d781261b36e98c2b88f9ba157349207f02b02f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c595-5aaa-71cf-b77a-34dfbde10edb</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>CODING-DRILL project brief</h1>
+<h2>Outcome</h2>
+<p>Intended outcome, not yet reached: one coding agent receives a task, provisions a repository through the coding tool, lands a change and proves its test run green on the live system.</p>
+<h2>Boundary</h2>
+<p>A throwaway probe of the coding tool. It adds no product surface, database or service of its own.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li>The coding service and its job and workspace actions (<code>coding_jobs.create</code>, <code>coding_workspaces.apply</code>).</li>
+<li>The conveyor run and tool-call ledger, which records each drill step.</li>
+</ul>
+<h2>Inception units</h2>
+<ul>
+<li>An agent can provision a repository through the coding tool.</li>
+<li>A change can land on that repository, with a green test run.</li>
+</ul>
+<h2>Dependencies</h2>
+<ul>
+<li>Tranche 0 is authorised.</li>
+<li>Repo evidence for this project is carried by issue 4451 and its branch.</li>
+</ul>
+<h2>Acceptance</h2>
+<table><thead><tr><th>Scenario</th><th>What it tests</th><th>Verify</th></tr></thead><tbody>
+<tr><td>CODINGDRILL.1 to CODINGDRILL.5</td><td>coding job and workspace dispatch with the caller's tenant</td><td><code>bash scripts/ci/tests/coding_drill_acceptance_proof.sh</code></td></tr>
+<tr><td>WP.CODING-DRILL.1</td><td>an agent provisions a repository</td><td>live runs on card 01a266e6-beeb-7637-9622-c48fc2cf976f</td></tr>
+<tr><td>WP.CODING-DRILL.2</td><td>a change lands and its test run is green</td><td>not met</td></tr>
+</tbody></table>
+<p>The CODINGDRILL commands check that each Rust test exists and is not ignored; the tests themselves run in CI.</p>
+<h2>Capabilities</h2>
+<p>C-09, Software delivery.</p>
+<h2>Plan</h2>
+<p><code>docs/decisions/0035-coding-drill-decision-record.md</code> and the published epic 01a2759c-6fff-7356-974d-81057d2f107c. The A3 plan placed the project in tranche 0.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>coding-drill — the live ladder proof · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

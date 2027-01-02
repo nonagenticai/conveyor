@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Context Diagram — T6 Development project (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-context-diagram" data-provenance-version="1" data-provenance-hash="90cc1ac84dd7aa1cf7bf50292267b76156d7f54e53a63ddc21202b5a622475ef" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c291-8fec-7606-a1d6-9508aab86c8d" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-context-diagram</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>90cc1ac84dd7aa1cf7bf50292267b76156d7f54e53a63ddc21202b5a622475ef</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c291-8fec-7606-a1d6-9508aab86c8d</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Project Context Diagram — T6 Development project (Phase E)</h1>
+<h2>Context</h2>
+<p>T6 Development project (project <code>01a1d039-0d34-7973-8989-0b83246fc888</code>, key T6) is a V2 slice in tranche 11. Its boundary: T6 — Development project: the governed development chain (development_project row, development_projects.* actions, gate protection, deploy/live-verify/rollback), its acceptance manifest and closure record. The gate is docs/SPEC_V2.md §12 T6: a real feature lands: lane → PR → CI → review → merge → deploy → live verify; the project cannot change its own gates; rollback tested (Architecture Design — T6, <code>01a2757d-3a2d-726b-9460-c5f4fe19d779</code>; Inception Analysis — T6, <code>01a2757d-3362-71c7-b56b-2fa12c32c13a</code>). The live delivery contract <code>01a27ffa-a293-7b39-a0f1-717368dfd40d</code> governs the project; the Phase-G review <code>01a27ffb-876a-7ca2-8ec2-bf3ed8a5c7fc</code> records the relationship <code>compliant</code>.</p>
+<h2>Affected organisation</h2>
+<ul>
+<li><strong>The sponsoring group</strong> — authorises the tranche and the close (stakeholder_map 01a22ba2-d20e-7261-a261-b3ba0490ca81).</li>
+<li><strong>The SRO</strong> — accountable for the governed delivery chain (stakeholder_map 01a22ba2-d20e-7261-a261-b3ba0490ca81).</li>
+<li><strong>The programme architect</strong> — owns the contract and the Phase-G review (stakeholder_map 01a22ba2-d20e-7261-a261-b3ba0490ca81).</li>
+<li><strong>The release manager</strong> — proves the deployed digest and the live verification (stakeholder_map 01a22ba2-d20e-7261-a261-b3ba0490ca81).</li>
+<li><strong>The implementer</strong> — runs the lane and decides no gate that judges it (stakeholder_map 01a22ba2-d20e-7261-a261-b3ba0490ca81).</li>
+<li><strong>The independent reviewer</strong> — reviews the change and cannot be the implementer (solution_concept 01a23bbf-e8e8-7a23-bce1-f7c46d6bfd34).</li>
+</ul>
+<h2>Affected systems</h2>
+<ul>
+<li><strong>The governed development chain</strong> — is the (solution_concept 01a23bbf-e8e8-7a23-bce1-f7c46d6bfd34).</li>
+<li><strong>The development_project row and actions</strong> — records (data_entity_catalog 01a22ba3-cdd6-77b9-9344-bff3f9ab0939; migration 0068_development_project.sql).</li>
+<li><strong>The gate approval primitive</strong> — decides (solution_concept 01a23bbf-e8e8-7a23-bce1-f7c46d6bfd34).</li>
+<li><strong>The CI pipeline (preflight, ci-public)</strong> — verifies (solution_concept 01a23bbf-e8e8-7a23-bce1-f7c46d6bfd34).</li>
+<li><strong>The merge queue</strong> — merges (solution_concept 01a23bbf-e8e8-7a23-bce1-f7c46d6bfd34).</li>
+<li><strong>The deploy path (development_projects.deploy, .live_verify, .rollback)</strong> — deploys and restores (crates/actions/src/development.rs; closure review 01a2a760-4db5-72dd-98b4-7f382a1b2b94).</li>
+<li><strong>The live acceptance probe (/health)</strong> — observes (solution_concept 01a23bbf-e8e8-7a23-bce1-f7c46d6bfd34).</li>
+<li><strong>The rollback record (both digests and the schema generation)</strong> — records (data_entity_catalog 01a22ba3-cdd6-77b9-9344-bff3f9ab0939).</li>
+<li><strong>Postgres 18</strong> — stores (solution_concept 01a23bbf-e8e8-7a23-bce1-f7c46d6bfd34).</li>
+<li><strong>The repository host</strong> — hosts (solution_concept 01a23bbf-e8e8-7a23-bce1-f7c46d6bfd34).</li>
+<li><strong>The deploy namespace</strong> — serves (solution_concept 01a23bbf-e8e8-7a23-bce1-f7c46d6bfd34).</li>
+</ul>
+<p>Sources: stakeholder_map <code>01a22ba2-d20e-7261-a261-b3ba0490ca81</code>; solution_concept <code>01a23bbf-e8e8-7a23-bce1-f7c46d6bfd34</code>; data_entity_catalog <code>01a22ba3-cdd6-77b9-9344-bff3f9ab0939</code>; technology_standards <code>01a22ba4-010a-7487-afa8-c81a356026b7</code>; closure review <code>01a2a760-4db5-72dd-98b4-7f382a1b2b94</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Development project · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

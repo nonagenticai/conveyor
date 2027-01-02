@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PROMPT-PARTS — Architecture design · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="2" data-provenance-hash="8f9fc5aa2ba0d2e13bc7e86c6cdf2906b7b7fca15cb02b698ccfb78dd3bb7d92" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c582-9158-7a0d-8ca3-bbed5447e6c9" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>8f9fc5aa2ba0d2e13bc7e86c6cdf2906b7b7fca15cb02b698ccfb78dd3bb7d92</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c582-9158-7a0d-8ca3-bbed5447e6c9</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Architecture design — PROMPT-PARTS Prompt parts preparation and improvement loop</h1>
+<h2>Context and boundary</h2>
+<p>One preparation stage in the one compiler; <code>PromptPart</code> groups the seven existing section kinds
+(Knowledge ← knowledge; Procedure ← system + process; Context ← capability + role + project_card</p>
+<ul>
+<li>memory). No second compiler, no new section kind, no stored prompt text.</li>
+</ul>
+<h2>Aggregates, tables and actions</h2>
+<ul>
+<li><code>crates/domain</code>: <code>PromptPart</code>, <code>PreparePolicy</code> parse (mode deterministic|auto, compact, laya,
+max_compactions 0–4, per-part budget caps), <code>prepare_facts</code> deterministic validation and pruning.</li>
+<li><code>crates/store</code>: migration 0275 adds <code>prompt.prepare jsonb NOT NULL DEFAULT '{}'</code>; the seeded
+active <code>prompt_compact@1</code> recipe.</li>
+<li><code>crates/actions</code>: the compiler preparation stage (laya path <code>ladder.prepare</code> → <code>laya.classify</code>
+→ <code>ladder.evaluate</code>; agent compaction via <code>completions.create</code> with strict id-subset
+validation; context manifest <code>budget.parts</code> and <code>budget.preparation</code>), <code>prompt_recipes.update</code>,
+<code>prompt_findings.apply</code>, recipe audit inventory, eval prompt subject with <code>prompt_facts</code>,
+<code>prompt_climb</code> draft candidate, <code>prompt_recipes.activate</code> eval-evidence gate.</li>
+<li><code>apps/web</code>: recipe screen labels each section kind with its part, renders the preparation
+policy line, offers New draft and optional eval evidence inputs.</li>
+</ul>
+<h2>Decisions</h2>
+<ul>
+<li>ADR 0041 (Accepted 2026-12-22); one preparation stage; compaction prompt <code>prompt_compact@1</code>;
+setting <code>prompt_improvement.require_eval</code> defaults off.</li>
+</ul>
+<h2>Acceptance</h2>
+<p>Eight scenarios <code>@verify=PMP.1, PMP.2, PMP.3, PMP.4, PMP.5, PMP.6, PMP.7, PMP.8</code> in <code>acceptance/programme/PROMPT-PARTS.toml</code>. The manifest and the proof scripts are on the branch for issue #4240 and are not on main yet.</p>
+<h2>Architecture artefacts</h2>
+<p>Eight catalogues and matrices are approved. The four mandatory diagrams are not made. The architecture-artifact document lists them.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Prompt parts preparation and improvement loop · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition Of Done — Marketing capability · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="3825607e4b641fcc90942e2e354c5060320f6fda86d7caadd9366f55d74b482e" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c203-e860-7f79-9b5f-ead8b451bd5d" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>3825607e4b641fcc90942e2e354c5060320f6fda86d7caadd9366f55d74b482e</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c203-e860-7f79-9b5f-ead8b451bd5d</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Definition of done — M4 Marketing capability</h1>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Criterion</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>M4-project</code></td><td>M4's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green</td></tr>
+<tr><td><code>M4-brief</code></td><td>docs/plans/merqi/M0/briefs/M4-marketing-capability.md carries its Gherkin acceptance scenarios and Verify lines</td></tr>
+<tr><td><code>M4.1</code></td><td>a target is discovered, enriched and recorded as typed cards: docs/plans/merqi/M4/architecture-design.md</td></tr>
+<tr><td><code>M4.2</code></td><td>a campaign engages through governed runs: docs/plans/merqi/M4/acceptance/campaign-run.md</td></tr>
+<tr><td><code>M4.3</code></td><td>a qualified lead is handed to sales with evidence: crates/actions/tests/lead_qualification_handover.rs::handover_writes_one_record_and_card_evidence (and docs/plans/merqi/M4/acceptance/handover.md)</td></tr>
+<tr><td><code>M4.4</code></td><td>the marketing work is reachable on the existing destinations: docs/plans/merqi/M4/acceptance/destinations.md</td></tr>
+<tr><td><code>MVDOC.1</code></td><td>merqi #3346: the M4.1/M4.2/M4.4 verify documents exist and are grounded with live clauses marked live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.1</td></tr>
+<tr><td><code>WVD.1</code></td><td>merqi #3345 Wave D D1: one conveyor-owned page planned with site.plan/site.publish/site.verify and stored with documents.create, live-pending: bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.1</td></tr>
+<tr><td><code>WVD.2</code></td><td>merqi #3345 Wave D D3: one asset produced with produce.deck (over decks.render) and its truthful policy check, live-pending: bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.2</td></tr>
+<tr><td><code>WVD.3</code></td><td>merqi #3345 Wave D D5: one analyse.site diagnostics measurement tied to the campaign closing publish -&gt; proof, live-pending: bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.3</td></tr>
+<tr><td><code>WVD.4</code></td><td>merqi #3345 Wave D D6: every step leaves an action_invocation row visible in the console audit through audit.list, live-pending: bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.4</td></tr>
+<tr><td><code>WVD2.1</code></td><td>merqi #3345 Wave D D2: one article through the five blog pipeline stages grounded in real blog actions, workflows and sources, with the four closed blockers recorded: bash scripts/ci/tests/merqi_wave_</td></tr>
+<tr><td><code>WVD2.2</code></td><td>merqi #3345 Wave D D2: the D2 local definition is registered in campaigns.json, README and the V2-ROADMAP D2 row with live clauses live-pending and no invented merge SHA: bash scripts/ci/tests/merqi_w</td></tr>
+<tr><td><code>M4-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td></tr>
+<tr><td><code>M4-contract</code></td><td>a live board-approved delivery contract exists</td></tr>
+<tr><td><code>M4-review</code></td><td>the Phase-G review cites a published standing delegation</td></tr>
+<tr><td><code>M4-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td></tr>
+<tr><td><code>M4-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td></tr>
+<tr><td><code>M4-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td></tr>
+<tr><td><code>M4-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td></tr>
+<tr><td><code>M4-product</code></td><td>no open P0 product finding remains for the project</td></tr>
+<tr><td><code>M4-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td></tr>
+<tr><td><code>M4-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td></tr>
+<tr><td><code>WVE.1.1</code></td><td>an sdr_conversation_export migration with RLS ENABLE+FORCE and content-hash idempotent replay: bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.1</td></tr>
+<tr><td><code>WVE.1.2</code></td><td>the SDR action family (sdr.policy_set/get, sdr.qualify, sdr.handover) reuses lead_qualification and lead_handover: bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.2</td></tr>
+<tr><td><code>WVE.1.3</code></td><td>conversational-sdr.md keeps live_status live-pending and records no live writes: bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.3</td></tr>
+<tr><td><code>WVE.1.4</code></td><td>sdr.policy_set validates threshold, channels and required criteria and sdr.policy_get/qualify refuse a missing policy: bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.4</td></tr>
+<tr><td><code>WVE.1.5</code></td><td>sdr.qualify enforces policy channel, required criteria, suppression and rules before writing rows: bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.5</td></tr>
+<tr><td><code>WVE.1.6</code></td><td>sdr.handover runs every fail-closed check before the replay and writes no approval or outbound send: bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.6</td></tr>
+<tr><td><code>WVE.1.7</code></td><td>all four SDR tables carry ENABLE+FORCE RLS and tenant_isolation policies: bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.7</td></tr>
+<tr><td><code>WVE.7.1</code></td><td>one GTM loop runs as a governed procedure from an approved strategy set: bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.1</td></tr>
+<tr><td><code>WVE.7.2</code></td><td>every campaign created by the engine requires an approved strategy set and a qualifying plan: bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.2</td></tr>
+<tr><td><code>WVE.7.3</code></td><td>the engine stops at qualification and handover (ruling 26): one lead_handover row: bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.3</td></tr>
+<tr><td><code>WVE.7.4</code></td><td>tenant A (conveyor) runs first and client tenants reuse the one canonical engine: bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.4</td></tr>
+<tr><td><code>WVE.7.5</code></td><td>archived Python marketing/sales/growth are not ported; no runtime dependency (local build-out only): bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.5</td></tr>
+<tr><td><code>WVE.7.6</code></td><td>the engine fails closed on unanchored/unapproved anchors (plan_create and run_create): bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.6</td></tr>
+<tr><td><code>WVE.7.7</code></td><td>the cadence is validated by the existing cron parser and a loop step is scheduled: bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.7</td></tr>
+<tr><td><code>WVE.7.8</code></td><td>a measurement records an analyse.* action invocation's provenance (action and workflow step): bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.8</td></tr>
+<tr><td><code>SEQ.1</code></td><td>demand-sequence schema: tenant-scoped tables, ENABLE+FORCE RLS, tenant-composite FKs and cap/shape CHECKs: bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.1</td></tr>
+<tr><td><code>SEQ.2</code></td><td>sequence actions enforce consent and email suppression, named caps/delays and tenant isolation: bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.2</td></tr>
+<tr><td><code>SEQ.3</code></td><td>M4 campaign-run.md and demand-sequences.md record the local build with BDD scenarios and live-pending honesty: bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.3</td></tr>
+<tr><td><code>SEQ.4</code></td><td>negative fixtures of the demand-sequence harness are refused: bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.4</td></tr>
+<tr><td><code>C3UI.2</code></td><td>the marketing/GTM console screen calls the served actions with four states and no fixtures: bash scripts/ci/tests/merqi_console_screens.sh C3UI.2</td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<ul>
+<li>Project row <code>01a27f47-2a50-7a33-bd8a-6cf5b3e444a8</code>, status <code>active</code>, measured_status <code>proposed</code>.</li>
+<li>Published outputs: 1 documents across 1 categories.</li>
+<li>Baselines: scope <code>01a2c1ce-367c-7e7c-81fc-d40d33ce02f4</code> (approved by conveyor-approver at 2026-12-29T12:37:26.235503+00:00); schedule <code>01a2c1ce-6156-791f-9078-250396dbdfef</code> (approved by conveyor-approver at 2026-12-29T12:37:36.961844+00:00); cost <code>01a2c1ce-88a9-70b0-942b-b0ffdd92c26f</code> (approved by conveyor-approver at 2026-12-29T12:37:47.227417+00:00).</li>
+<li>Snapshot: <code>8098254717528539a201b79e0de1bae95d448602</code> generated 2026-12-29T11:45:22.347708+00:00.</li>
+<li>Acceptance manifest: <code>acceptance/programme/M4.toml</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/M4.json</code> (verdict red, 30 pass / 16 fail).</li>
+</ul>
+<h2>Repo gate</h2>
+<p><code>python3 scripts/verify-project.py --project M4</code> runs <code>acceptance/programme/M4.toml</code> (gate_checks: M4-project, M4-brief, M4.1, M4.2, M4.3, M4.4, M4-baseline, M4-contract, M4-review, M4-waivers, M4-pi-cadence, M4-wsjf, M4-demo-credits, M4-product, M4-artefact-standard, M4-rework).
+The recorded receipt verdict is <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>.</p>
+<h2>Merge and closure</h2>
+<p>One PR per work package; closure requires a published closure review, a distinct-approver closure gate and <code>projects.close</code>. The project row is <code>active</code> at version 3; closure has not been recorded.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Marketing capability · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
