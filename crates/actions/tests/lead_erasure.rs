@@ -1781,7 +1781,7 @@ async fn only_a_person_may_approve() {
     forge_decision(&world, forged, world.seeded.user_id, "human", Some(&web)).await;
     let (status, body) = world
         .running
-        .invoke_approved("lead.erase", support::REVIEWER, erase, None, forged)
+        .invoke_approved("lead.erase", support::REVIEWER, erase.clone(), None, forged)
         .await;
     assert_eq!(
         (status, code(&body)),
