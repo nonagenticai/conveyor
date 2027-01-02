@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # T0 (#4299) — the T0 acceptance manifest backfill (B2/P1.3) and the dropped meta scenarios
-# (P2.1): the manifest declares its 12 behavioural @verify scenarios with an executable command
-# bound to the named Rust test, the [[scope]] map of T0's requirements, declared outputs and
+# (P2.1): the manifest declares its 12 svc and 7 T0MODEL behavioural @verify scenarios with an
+# executable command bound to the named test, the [[scope]] map of T0's requirements, declared outputs and
 # benefit B5, and verify-project.py:check_scope_coverage passes for T0 on a fixture snapshot.
 #
-# @verify=T0M.1 — the T0 manifest declares evidence_class behavioural, T0-scope-coverage, the 12 svc scenarios with commands naming their Rust tests, the scope map, and no meta/audit id (the 13 dropped ids are recorded in the decision comment)
-# @verify=T0M.2 — each of the 12 manifest scenario commands runs at HEAD through the proof harness, exits 0 and prints ok: <scenario-id>; the harness refuses an unknown filter and a named test that is ignored or missing
+# @verify=T0M.1 — the T0 manifest declares evidence_class behavioural, T0-scope-coverage, the 12 svc and 7 T0MODEL scenarios with commands naming their tests, the scope map, and no meta/audit id (the 13 dropped ids are recorded in the decision comment)
+# @verify=T0M.2 — each manifest scenario command runs at HEAD and exits 0, and the proof harness prints ok: <scenario-id>; the harness refuses an unknown filter and a named test that is ignored or missing
 # @verify=T0M.3 — verify-project.py:check_scope_coverage passes for T0 on a fixture snapshot whose approved frozen scope baseline carries RQ-01, RQ-05, RQ-11, the deliverable output and B5, and fails naming the uncovered item or scenario when a scope row or a run is removed
 #
 # Offline: temp snapshots and receipts only; no network, no database, no compile.
@@ -26,6 +26,7 @@ import hashlib
 import importlib.util
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -46,6 +47,8 @@ SVC_IDS = [
     "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4",
     "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4",
 ]
+MODEL_IDS = [f"T0MODEL.{number}" for number in range(1, 8)]
+ONE_STORE = "scripts/ci/tests/test_one_store.py"
 META_IDS = [
     "T0.1", "T0.2", "T0.3", "T0-CLAIM.1", "T0-CLAIM.2",
     "T0-GATE.1", "T0-GATE.2", "T0-GATE.3", "T0-LIVE.1",
@@ -108,16 +111,19 @@ def scenario_t0m1() -> None:
 
     rows = manifest.get("scenario") or []
     ids = [str(row.get("id") or "") for row in rows]
-    if sorted(ids) != sorted(SVC_IDS):
-        fail(f"T0M.1 scenario ids are {sorted(ids)}, expected the 12 svc ids")
+    if sorted(ids) != sorted(SVC_IDS + MODEL_IDS):
+        fail(f"T0M.1 scenario ids are {sorted(ids)}, expected the 12 svc ids and T0MODEL.1-7")
     leaked = sorted(set(ids) & set(META_IDS))
     if leaked:
         fail(f"T0M.1 the manifest still declares meta/audit id(s): {leaked}")
     for row in rows:
         sid = str(row.get("id"))
         command = str(row.get("command") or "")
-        prefix = f"bash {PROOF} crates/actions/tests/"
-        if not command.startswith(prefix):
+        if sid == "T0MODEL.7":
+            if command != f"python3 -I {ONE_STORE}":
+                fail(f"T0M.1 {sid} command {command!r} does not run {ONE_STORE}")
+            continue
+        if not re.match(rf"bash {re.escape(PROOF)} (crates|apps)/\w+/tests/", command):
             fail(f"T0M.1 {sid} command {command!r} does not run the proof harness on a Rust test")
         ref = command.rsplit(" ", 1)[-1]
         if "::" not in ref:
@@ -158,7 +164,7 @@ def scenario_t0m1() -> None:
     ok(
         "T0M.1",
         "the T0 manifest declares evidence_class behavioural, T0-scope-coverage, the 12 svc "
-        "scenarios with commands naming their Rust tests, the scope map of RQ-01/RQ-05/RQ-11, "
+        "and 7 T0MODEL scenarios with commands naming their tests, the scope map of RQ-01/RQ-05/RQ-11, "
         "the declared outputs and B5, and records the 13 dropped meta/audit ids",
     )
 
@@ -174,12 +180,13 @@ def scenario_t0m2() -> None:
     for row in rows:
         sid = str(row.get("id"))
         argv = str(row.get("command") or "").split(" ")
-        if argv[:1] != ["bash"] or len(argv) != 3:
-            fail(f"T0M.2 {sid} command {row.get('command')!r} is not a bash harness command")
+        harness = argv[:1] == ["bash"]
+        if len(argv) != 3 or not (harness or argv[:2] == ["python3", "-I"]):
+            fail(f"T0M.2 {sid} command {row.get('command')!r} is no bash harness or python3 -I command")
         completed = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
         if completed.returncode != 0:
             fail(f"T0M.2 {sid} command exited {completed.returncode}: {completed.stdout}{completed.stderr}")
-        if f"ok: {sid}" not in completed.stdout:
+        if harness and f"ok: {sid}" not in completed.stdout:
             fail(f"T0M.2 {sid} command printed no `ok: {sid}` line: {completed.stdout!r}")
 
     unknown = subprocess.run(
@@ -220,7 +227,7 @@ def scenario_t0m2() -> None:
             fail(f"T0M.2 a missing named test was not refused: {missing.stdout}{missing.stderr}")
     ok(
         "T0M.2",
-        "each of the 12 manifest scenario commands exits 0 and prints its ok line at HEAD; the "
+        "each manifest scenario command exits 0 at HEAD and each harness prints its ok line; the "
         "harness refuses an unknown filter and a named test that is ignored or missing",
     )
 
@@ -251,6 +258,7 @@ def scenario_runs_receipt(manifest: dict, manifest_text: str, base: pathlib.Path
         "scripts/check-t0-ad-gate.py",
         "scripts/verify-project.py",
         PROOF,
+        ONE_STORE,
     ):
         scenario_files[relative] = sha256_file(base / relative)
     return {
@@ -329,6 +337,7 @@ def build_fixture(base: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path]:
         "scripts/check-t0-ad-gate.py",
         "scripts/verify-project.py",
         PROOF,
+        ONE_STORE,
     ):
         target = base / relative
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -354,8 +363,8 @@ def scenario_t0m3() -> None:
         passed, detail = run_scope_coverage(base, manifest, manifest_path, receipt)
         if not passed:
             fail(f"T0M.3 check_scope_coverage failed for T0 on the fixture: {detail}")
-        if "5 baseline item(s)" not in detail or "12 @verify scenario(s)" not in detail:
-            fail(f"T0M.3 the coverage detail is not the expected 5 items / 12 scenarios: {detail}")
+        if "5 baseline item(s)" not in detail or "19 @verify scenario(s)" not in detail:
+            fail(f"T0M.3 the coverage detail is not the expected 5 items / 19 scenarios: {detail}")
 
         dropped = dict(manifest)
         dropped["scope"] = [
@@ -374,8 +383,8 @@ def scenario_t0m3() -> None:
             fail(f"T0M.3 dropping the svc-12.4 run was not refused naming svc-12.4: {why}")
     ok(
         "T0M.3",
-        "check_scope_coverage passes for T0 on the fixture (5 baseline items mapped to 12 "
-        "scenarios, 12 passing keyed runs at the snapshot SHA) and fails naming benefit B5 or "
+        "check_scope_coverage passes for T0 on the fixture (5 baseline items mapped to 19 "
+        "scenarios, 19 passing keyed runs at the snapshot SHA) and fails naming benefit B5 or "
         "svc-12.4 when a scope row or a run is removed",
     )
 

@@ -123,12 +123,16 @@ command = "python3 -I scripts/check-t0-ad-gate.py --self-test"
 # Each [[scenario]] command is the offline proof harness for the named Rust test
 # (scripts/ci/tests/t0_model_contracts_proof.sh <file>::<test>): it asserts the test is
 # defined and not #[ignore]d; the Rust proof itself runs in preflight.yml / ci-public.
+# `test` names the test that proves the row and `wp` its live work package (README.md). The rows
+# svc-10.2, 11.2, 11.3, 11.4, 12.3 and 12.4 belong to no work package yet, so they carry neither.
 
 [[scenario]]
 id = "svc-10.1"
 surface = "code"
 description = "a card is created in a board (crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http)"
 command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http"
+test = "crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http"
+wp = "01a2c138-48bd-71cf-b0bb-ded06f9962f7"
 
 [[scenario]]
 id = "svc-10.2"
@@ -139,20 +143,26 @@ command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/test
 [[scenario]]
 id = "svc-10.3"
 surface = "code"
-description = "a spec missing the delivery-item shape is refused (crates/actions/tests/pr-arch-07.rs::spec_and_readiness)"
-command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/pr-arch-07.rs::spec_and_readiness"
+description = "a spec missing the delivery-item shape is refused (crates/actions/tests/card_done_gate.rs::a_spec_missing_the_delivery_item_shape_is_refused_by_type)"
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/card_done_gate.rs::a_spec_missing_the_delivery_item_shape_is_refused_by_type"
+test = "crates/actions/tests/card_done_gate.rs::a_spec_missing_the_delivery_item_shape_is_refused_by_type"
+wp = "01a2c138-21b4-72df-8aa2-52db1737cdc6"
 
 [[scenario]]
 id = "svc-10.4"
 surface = "code"
-description = "completion without evidence is refused (crates/actions/tests/card_done_gate.rs::done_without_evidence_is_refused_with_409_and_the_card_is_not_done)"
-command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/card_done_gate.rs::done_without_evidence_is_refused_with_409_and_the_card_is_not_done"
+description = "completion without evidence is refused (crates/actions/tests/card_done_gate.rs::a_work_package_without_evidence_is_refused_and_not_done)"
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/card_done_gate.rs::a_work_package_without_evidence_is_refused_and_not_done"
+test = "crates/actions/tests/card_done_gate.rs::a_work_package_without_evidence_is_refused_and_not_done"
+wp = "01a2c138-21b4-72df-8aa2-52db1737cdc6"
 
 [[scenario]]
 id = "svc-11.1"
 surface = "code"
 description = "a run records its executor and binding pin at creation (crates/actions/tests/runs.rs::the_run_carries_its_executor_and_binding_pin)"
 command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/runs.rs::the_run_carries_its_executor_and_binding_pin"
+test = "crates/actions/tests/runs.rs::the_run_carries_its_executor_and_binding_pin"
+wp = "01a2c138-48bd-71cf-b0bb-ded06f9962f7"
 
 [[scenario]]
 id = "svc-11.2"
@@ -177,12 +187,16 @@ id = "svc-12.1"
 surface = "code"
 description = "a standalone gate authorises exactly the call it names (crates/actions/tests/approval_standalone.rs::a_standalone_gate_authorises_the_call_it_names)"
 command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/approval_standalone.rs::a_standalone_gate_authorises_the_call_it_names"
+test = "crates/actions/tests/approval_standalone.rs::a_standalone_gate_authorises_the_call_it_names"
+wp = "01a2c138-34c9-75e7-b2d2-f13b77736a88"
 
 [[scenario]]
 id = "svc-12.2"
 surface = "code"
 description = "the requester cannot decide the gate that judges their own request (crates/actions/tests/approval_standalone.rs::a_second_principal_decides_a_gate_the_first_requested)"
 command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/approval_standalone.rs::a_second_principal_decides_a_gate_the_first_requested"
+test = "crates/actions/tests/approval_standalone.rs::a_second_principal_decides_a_gate_the_first_requested"
+wp = "01a2c138-34c9-75e7-b2d2-f13b77736a88"
 
 [[scenario]]
 id = "svc-12.3"
@@ -195,6 +209,64 @@ id = "svc-12.4"
 surface = "code"
 description = "approval policy is tenant data with a strict default and no stored self-approval allowance (crates/actions/tests/approval_policies.rs::the_default_policy_is_required)"
 command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/approval_policies.rs::the_default_policy_is_required"
+
+# ── a job is published once and a run keeps to that version ──────────────────────────────────
+
+[[scenario]]
+id = "T0MODEL.1"
+surface = "code"
+description = "a job exists once (crates/actions/tests/named_verbs.rs::a_job_is_created_once_as_a_draft)"
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/named_verbs.rs::a_job_is_created_once_as_a_draft"
+test = "crates/actions/tests/named_verbs.rs::a_job_is_created_once_as_a_draft"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
+
+[[scenario]]
+id = "T0MODEL.2"
+surface = "code"
+description = "only an active job can be published (crates/actions/tests/named_verbs.rs::only_an_active_job_is_published_as_a_fixed_version)"
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/named_verbs.rs::only_an_active_job_is_published_as_a_fixed_version"
+test = "crates/actions/tests/named_verbs.rs::only_an_active_job_is_published_as_a_fixed_version"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
+
+[[scenario]]
+id = "T0MODEL.3"
+surface = "code"
+description = "publishing unchanged content gives no second version (crates/store/tests/organisation.rs::release_hash_is_deterministic_and_publish_is_idempotent)"
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/store/tests/organisation.rs::release_hash_is_deterministic_and_publish_is_idempotent"
+test = "crates/store/tests/organisation.rs::release_hash_is_deterministic_and_publish_is_idempotent"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
+
+[[scenario]]
+id = "T0MODEL.4"
+surface = "code"
+description = "a run on a withdrawn agreement is refused (apps/server/tests/organisation_gate.rs::run_on_a_retired_binding_is_refused_409_before_the_insert)"
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh apps/server/tests/organisation_gate.rs::run_on_a_retired_binding_is_refused_409_before_the_insert"
+test = "apps/server/tests/organisation_gate.rs::run_on_a_retired_binding_is_refused_409_before_the_insert"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
+
+[[scenario]]
+id = "T0MODEL.5"
+surface = "code"
+description = "a waiting run stops when its agreement is withdrawn (crates/actions/tests/executor_runtime.rs::a_retired_binding_refuses_before_any_model_call)"
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/executor_runtime.rs::a_retired_binding_refuses_before_any_model_call"
+test = "crates/actions/tests/executor_runtime.rs::a_retired_binding_refuses_before_any_model_call"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
+
+[[scenario]]
+id = "T0MODEL.6"
+surface = "code"
+description = "a new kind of executor needs no change to the run itself (crates/store/tests/organisation.rs::third_executor_kind_registers_without_editing_the_run_path)"
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/store/tests/organisation.rs::third_executor_kind_registers_without_editing_the_run_path"
+test = "crates/store/tests/organisation.rs::third_executor_kind_registers_without_editing_the_run_path"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
+
+[[scenario]]
+id = "T0MODEL.7"
+surface = "code"
+description = "one fact is kept in one place (scripts/ci/tests/test_one_store.py)"
+command = "python3 -I scripts/ci/tests/test_one_store.py"
+test = "scripts/ci/tests/test_one_store.py::OneStore.test_a_second_table_for_a_concept_is_refused"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
 
 # ── the scope map: T0's requirements, declared outputs and benefit B5 ──────────────────────
 

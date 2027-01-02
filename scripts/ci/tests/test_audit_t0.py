@@ -472,8 +472,11 @@ class PlanAcceptanceTests(unittest.TestCase):
         }
         self.assertEqual(set(nodes), set(T0_WORK_PACKAGES))
         manifest = tomllib.loads(MANIFEST.read_text(encoding="utf-8"))
-        declared = tuple(str(row["id"]) for row in manifest.get("scenario") or [])
+        rows = tuple(str(row["id"]) for row in manifest.get("scenario") or [])
+        # The plan holds the svc scenarios; T0MODEL.1-7 came after it and belong to live packages.
+        declared = tuple(identifier for identifier in rows if not identifier.startswith("T0MODEL."))
         self.assertEqual(declared, T0_SCENARIOS)
+        self.assertEqual(set(rows) - set(declared), {f"T0MODEL.{number}" for number in range(1, 8)})
         receipt = json.loads(
             (ROOT / "docs" / "evidence" / "rework" / "T0" / "scenario-runs.json").read_text(
                 encoding="utf-8"
@@ -486,14 +489,15 @@ class PlanAcceptanceTests(unittest.TestCase):
             str((receipt.get("snapshot") or {}).get("git_sha") or ""), r"^[0-9a-f]{40}$"
         )
         runs = receipt.get("runs") or []
-        self.assertEqual(len(runs), len(declared))
         passed = set()
         for run in runs:
             self.assertEqual(run.get("status"), "passed", run.get("id"))
             self.assertEqual(run.get("exit"), 0, run.get("id"))
             passed.update(str(item) for item in run.get("scenario_keys") or [])
-        self.assertEqual(passed, set(declared))
-        self.assertFalse(set(declared) & set(T0_DROPPED_META), "a dropped id is declared again")
+        self.assertEqual(len(runs), len(passed))
+        self.assertLessEqual(set(declared), passed)
+        self.assertLessEqual(passed, set(rows))
+        self.assertFalse(set(rows) & set(T0_DROPPED_META), "a dropped id is declared again")
         expected_node_scenarios = set(declared)
         for wp_id, wp in T0_WORK_PACKAGES.items():
             node = nodes[wp_id]
