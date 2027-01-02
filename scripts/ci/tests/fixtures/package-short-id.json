@@ -1,0 +1,8 @@
+{
+  "purpose": "The short form of a package id in a branch name. Read by the Python and the Rust tests, so that both keep one definition.",
+  "short_ids": {
+    "01a1fdd8-cdf3-7108-aac5-0cec790e988d": "790e988d",
+    "01A1FDD8-CDF3-7108-AAC5-0CEC790E9999": "790e9999",
+    "00000000-0000-4000-8000-000012345678": "12345678"
+  }
+}

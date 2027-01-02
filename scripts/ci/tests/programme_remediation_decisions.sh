@@ -8,8 +8,8 @@
 #
 # REMED.1 is the static record check: every decision R1–R9 names its owner and date, the nine
 # done gates G1–G9 are enumerated, and the supersession of the 2026-12-22 D1 and D2 decisions is
-# stated. It also carries the WP0 (ADR 0044) acceptance: ADR 0044 is Accepted with the 2026-12-28
-# project = one PR model and its open owner decisions settled, and ADR 0043 is Superseded by
+# stated. It also carries the WP0 (ADR 0044) acceptance: ADR 0044 is Accepted with
+# one PR per project and its open owner decisions settled, and ADR 0043 is Superseded by
 # ADR 0044 with the history kept.
 #
 # REMED.2 checks that the record's pending operator acts name the two blocked governed paths:
@@ -94,8 +94,8 @@ PY
 
 if wants REMED.1; then
   python3 "$TMP/remed.py" REMED.1 "$RECORD" || exit 1
-  # WP0 acceptance (ADR 0044, owner direction 2026-12-29): ADR 0044 Accepted with the
-  # project = one PR model and its owner decisions settled; ADR 0043 Superseded by ADR 0044.
+  # WP0 acceptance (ADR 0044, owner direction 2026-12-29): ADR 0044 Accepted with
+  # one PR per project and its owner decisions settled; ADR 0043 Superseded by ADR 0044.
   python3 - docs/decisions/0044-hierarchical-branch-merge-ci.md \
     docs/decisions/0043-work-package-pr-lineage.md <<'PY' || exit 1
 import pathlib
@@ -106,8 +106,8 @@ adr43 = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")
 gaps = []
 if "**Status:** Accepted" not in adr44:
     gaps.append("ADR 0044 is not Accepted")
-if "project = one PR" not in adr44 and "project is one PR" not in adr44:
-    gaps.append("ADR 0044 does not record the project = one PR model")
+if "A project has one PR" not in adr44:
+    gaps.append("ADR 0044 does not record one PR per project")
 if "## Open owner decisions" in adr44:
     gaps.append("ADR 0044 still carries an open owner decisions section")
 if "## Adoption record (2026-12-29)" not in adr44:

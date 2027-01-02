@@ -356,7 +356,7 @@ pub async fn provision(
             .iter()
             .map(|pattern| (*pattern).to_owned())
             .collect();
-        capability::create_capability_tx(
+        capability::install_capability_tx(
             &mut tx,
             tenant,
             &NewCapability {

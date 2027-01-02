@@ -253,7 +253,7 @@ get_body = store[gstart:gend] if gstart != -1 and gend != -1 else ""
 hstart = gend if gend != -1 else -1
 ends = []
 if hstart != -1:
-    for marker in ("pub async fn update_document_tx", "pub async fn published_output_exists_tx"):
+    for marker in ("pub async fn update_document_tx", "pub async fn published_output_instant_tx"):
         at = store.find(marker, hstart)
         if at != -1:
             ends.append(at)

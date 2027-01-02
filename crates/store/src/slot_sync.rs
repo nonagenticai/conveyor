@@ -223,6 +223,37 @@ pub async fn enqueue_tx(
     .await
 }
 
+/// Enqueue every service whose latest outbox row was skipped with the reason code `code`
+/// (`<code>: ...`), and return those services.
+///
+/// Rows skipped before migration 0336 kept the reason in `last_error`. The skipped rows stay as
+/// history; [`enqueue_tx`] adds the pending row, which then is the latest, so a second call
+/// enqueues nothing.
+pub async fn requeue_skipped_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    code: &str,
+) -> Result<Vec<String>, sqlx::Error> {
+    let services: Vec<String> = sqlx::query_scalar(
+        "SELECT service
+           FROM (SELECT DISTINCT ON (service)
+                        service, status, COALESCE(skip_reason, last_error) AS reason
+                   FROM slot_sync_outbox
+                  WHERE tenant_id = $1
+                  ORDER BY service, created_at DESC, id DESC) latest
+          WHERE status = 'succeeded' AND starts_with(reason, $2 || ':')
+          ORDER BY service",
+    )
+    .bind(tenant.as_uuid())
+    .bind(code)
+    .fetch_all(&mut *conn)
+    .await?;
+    for service in &services {
+        enqueue_tx(&mut *conn, tenant, service).await?;
+    }
+    Ok(services)
+}
+
 /// The oldest pending outbox row for the tenant, if any.
 ///
 /// Claims the row with `FOR UPDATE SKIP LOCKED` for the rest of the caller's transaction, so two

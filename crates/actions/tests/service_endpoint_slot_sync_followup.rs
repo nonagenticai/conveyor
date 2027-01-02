@@ -1,7 +1,7 @@
 //! conveyor#3533 — tenant-services v1 followups (TSFU.1.1–TSFU.3.2).
 //!
-//! P1: slot sync skips platform-internal, internal, non-public and resolved-private
-//! destinations and non-OpenAI chat formats instead of calling strata or failing the outbox.
+//! P1: slot sync skips internal, non-public and resolved-private destinations, and the estate
+//! gateway in any form but https on the default port, and non-OpenAI chat formats instead of calling strata or failing the outbox.
 //! P2: a sealed `<service>.token` change enqueues slot sync, and matching local state is not
 //! proof that strata still holds the registration key.
 //! P3: a catalogued external `strata_ingest` action follows the uniform dependency rule and
@@ -299,10 +299,10 @@ async fn state_rows(pg: &support::Pg, tenant: TenantId, service: &str) -> i64 {
     .expect("count slot_sync_state")
 }
 
-/// @verify=TSFU.1.1 — a platform-internal destination (`api.nonagentic.ai`) is skipped with its
-/// reason recorded, never pushed, and never marked failed.
+/// `@verify=TSFU.1.1`, `@verify=TSPG.1.3` — the estate gateway host (`api.nonagentic.ai`) on another
+/// port is skipped with its reason recorded, never pushed, and never marked failed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn platform_internal_destination_is_skipped_not_pushed() {
+async fn gateway_host_on_another_port_is_skipped_not_pushed() {
     let _serial = SERIAL.lock().await;
     clear_envs();
     let pg = support::Pg::fresh().await;
@@ -322,7 +322,7 @@ async fn platform_internal_destination_is_skipped_not_pushed() {
         &pg,
         alice.tenant,
         "llm_medium",
-        "https://api.nonagentic.ai/inference-router",
+        "https://api.nonagentic.ai:8443/inference-router/v1",
         "openai_chat",
         "router-model",
     )
@@ -336,13 +336,13 @@ async fn platform_internal_destination_is_skipped_not_pushed() {
     let outcome = &batch.outcomes[0];
     assert!(
         outcome.skipped,
-        "must skip the platform-internal destination: {outcome:?}"
+        "must skip the gateway host on another port: {outcome:?}"
     );
     assert!(
         outcome
             .skip_reason
             .as_deref()
-            .is_some_and(|reason| reason.contains("platform_internal")),
+            .is_some_and(|reason| reason.contains("platform_gateway_url_not_https_default")),
         "{outcome:?}"
     );
     assert!(!outcome.api_key_sent, "{outcome:?}");
@@ -366,10 +366,163 @@ async fn platform_internal_destination_is_skipped_not_pushed() {
     assert!(
         skip_reason
             .as_deref()
-            .is_some_and(|reason| reason.contains("platform_internal")),
+            .is_some_and(|reason| reason.contains("platform_gateway_url_not_https_default")),
         "the outbox row records the skip reason: {skip_reason:?}"
     );
     assert_eq!(state_rows(&pg, alice.tenant, "llm_medium").await, 0);
+
+    task.abort();
+    clear_envs();
+}
+
+/// Seed a tenant whose strata_rag owner is the providers stub and whose gateway host resolves to a
+/// non-public address.
+async fn gateway_tenant(base: &str) -> (support::Pg, TenantId) {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::set_env(ALLOW_LOOPBACK, "1");
+    support::set_env(SLOT_DNS_ENV, "api.nonagentic.ai=10.0.0.9");
+    support::seal_tenant_secret(
+        &pg,
+        alice.tenant,
+        "strata_rag.token",
+        "strata-platform-token",
+    )
+    .await;
+    register_strata_owner(&pg, alice.tenant, "strata_rag", base).await;
+    (pg, alice.tenant)
+}
+
+/// @verify=TSPG.1.1 — the estate gateway over https on the default port is pushed with the
+/// registration's own token, although the host resolves to a non-public address.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn estate_gateway_is_pushed_with_its_own_token() {
+    let _serial = SERIAL.lock().await;
+    clear_envs();
+    let (base, stub, task) = providers_stub().await;
+    let (pg, tenant) = gateway_tenant(&base).await;
+    support::seal_tenant_secret(&pg, tenant, "embedding.token", "gateway-secret").await;
+    let url = "https://api.nonagentic.ai/embedding/v1";
+    register_endpoint_row(&pg, tenant, "embedding", url, "openai_embeddings", "bge-m3").await;
+
+    let batch = slot_sync::drain_pending(&pg.runtime, tenant, None)
+        .await
+        .expect("drain the slot outbox");
+    assert!(batch.failed.is_empty(), "{batch:?}");
+    assert_eq!(batch.outcomes.len(), 1, "{batch:?}");
+    assert!(!batch.outcomes[0].skipped, "{batch:?}");
+    let put = stub.last_put();
+    assert_eq!(put["embed"]["base_url"], url, "{put}");
+    assert_eq!(put["embed"]["api_key"], "gateway-secret", "{put}");
+
+    task.abort();
+    clear_envs();
+}
+
+/// @verify=TSPG.1.2 — a gateway registration whose token the deployment minted is skipped with its
+/// reason: the envelope is never pushed and the row never fails.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn minted_gateway_credential_is_skipped_not_failed() {
+    let _serial = SERIAL.lock().await;
+    clear_envs();
+    let (base, stub, task) = providers_stub().await;
+    let (pg, tenant) = gateway_tenant(&base).await;
+    support::seal_tenant_secret(
+        &pg,
+        tenant,
+        "llm_medium.token",
+        r#"{"source":"licences","token":"minted-bearer"}"#,
+    )
+    .await;
+    register_endpoint_row(
+        &pg,
+        tenant,
+        "llm_medium",
+        "https://api.nonagentic.ai/inference-router/v1",
+        "openai_chat",
+        "router-model",
+    )
+    .await;
+
+    let batch = slot_sync::drain_pending(&pg.runtime, tenant, None)
+        .await
+        .expect("drain the slot outbox");
+    assert!(batch.failed.is_empty(), "{batch:?}");
+    assert_eq!(stub.hits(), 0, "no strata call for a minted credential");
+    let (status, last_error, skip_reason) = latest_outbox_row(&pg, tenant, "llm_medium").await;
+    assert_eq!(status, "succeeded", "{last_error:?}");
+    assert!(
+        skip_reason
+            .as_deref()
+            .is_some_and(|reason| reason.starts_with("minted_credential:")),
+        "{skip_reason:?}"
+    );
+
+    task.abort();
+    clear_envs();
+}
+
+/// @verify=TSPG.2.1 — a registration skipped under the old gateway rule is re-enqueued once and
+/// pushed; a registration skipped for another reason is not.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn released_gateway_skips_are_requeued_once() {
+    let _serial = SERIAL.lock().await;
+    clear_envs();
+    let (base, stub, task) = providers_stub().await;
+    let (pg, tenant) = gateway_tenant(&base).await;
+    let url = "https://api.nonagentic.ai/embedding/v1";
+    let old = "platform_internal_destination: host api.nonagentic.ai is strata's own platform \
+               endpoint";
+    // `embedding` was skipped before migration 0336 (reason in last_error), `reranker` after it.
+    for (service, format, destination, skip_reason, last_error) in [
+        ("embedding", "openai_embeddings", url, None, Some(old)),
+        ("reranker", "cohere_rerank", url, Some(old), None),
+        (
+            "llm_medium",
+            "openai_chat",
+            "https://10.0.0.5/v1",
+            Some("non_public_destination: host 10.0.0.5 is not a public unicast address"),
+            None,
+        ),
+    ] {
+        let secret = format!("{service}.token");
+        support::seal_tenant_secret(&pg, tenant, &secret, "gateway-secret").await;
+        register_endpoint_row(&pg, tenant, service, destination, format, "m-1").await;
+        sqlx::query(
+            "UPDATE slot_sync_outbox
+                SET status = 'succeeded', attempts = 1, skip_reason = $3, last_error = $4
+              WHERE tenant_id = $1 AND service = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(service)
+        .bind(skip_reason)
+        .bind(last_error)
+        .execute(&pg.super_pool)
+        .await
+        .expect("record the old skip");
+    }
+
+    let requeued = slot_sync::requeue_released_skips(&pg.runtime, tenant)
+        .await
+        .expect("requeue the released skips");
+    assert_eq!(requeued, 2);
+    assert_eq!(
+        pending_services(&pg, tenant).await,
+        ["embedding", "reranker"]
+    );
+    let batch = slot_sync::drain_pending(&pg.runtime, tenant, None)
+        .await
+        .expect("drain the requeued rows");
+    assert!(batch.failed.is_empty(), "{batch:?}");
+    assert_eq!(stub.puts().len(), 2, "{batch:?}");
+    assert_eq!(stub.puts()[0]["embed"]["base_url"], url);
+    assert_eq!(stub.puts()[1]["rerank"]["base_url"], url);
+
+    let again = slot_sync::requeue_released_skips(&pg.runtime, tenant)
+        .await
+        .expect("requeue again");
+    assert_eq!(again, 0, "a pushed registration is not requeued");
+    assert!(pending_services(&pg, tenant).await.is_empty());
 
     task.abort();
     clear_envs();

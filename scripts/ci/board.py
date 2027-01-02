@@ -232,7 +232,7 @@ LANE_ADOPT_HOURS = 48
 # `issue/<n>` or `issue/<n>-<slug>`: the shapes `branch_for`/`pr_for` already accept as naming
 # an issue. A lane's evidence is that branch or an open PR on it -- never the label alone.
 LANE_REF_RE = re.compile(r"^issue/(\d+)(?:-|$)")
-# A work-package branch (ADR 0043): `wp/<project-key>-<wp8>-<slug>` where wp8 is the first 8
+# A work-package branch (ADR 0043): `wp/<project-key>-<wp8>-<slug>` where wp8 is the last 8
 # hex characters of the WBS work_package node UUID. It is a lane for the WIP cap and the board
 # report; the claim gate resolves it through `scripts/ci/work_package_claim.py`.
 WP_LANE_REF_RE = re.compile(
@@ -2286,7 +2286,7 @@ def readiness_verdict(
             )
         return 0, [], (
             f"#{number}: work-package anchor; ready to claim — the four delivery artefacts "
-            "live on the work-package PR."
+            "live on the project PR."
         )
     if UNIT not in labels:
         return 0, [], f"#{number}: not a `{UNIT}` issue; no Programme requirement."
@@ -2696,7 +2696,7 @@ def wp_branch_claim(repo: str, ref: str, sequencing: dict | None = None) -> int:
     The server-side half of the create-event check for a work-package branch. The local hook
     (`block-unready-claim.py`) runs the same instrument, `scripts/ci/work_package_claim.py`, so
     the two cannot disagree: the branch must resolve to an open work-package anchor issue
-    (`work-package` + `wp:<uuid>` whose UUID starts with wp8, project-key label matching) and,
+    (`work-package` + `wp:<uuid>` whose UUID ends with wp8, project-key label matching) and,
     when the sequencing gate is in force, belong to the authorised active tranche's accepted
     scope baseline with every `needs` prerequisite accepted. Exit 1 names the gaps; exit 2 is an
     unreadable anchor lookup (the workflow maps it to a failed run, as for a unit branch).
@@ -2708,7 +2708,7 @@ def wp_branch_claim(repo: str, ref: str, sequencing: dict | None = None) -> int:
         print(f"{ref}: not a work-package branch; nothing to check")
         return 0
     try:
-        anchors = wp_claim.load_anchors(repo, parsed["wp8"])
+        anchors = wp_claim.load_anchors(repo)
     except (OSError, RuntimeError, ValueError, json.JSONDecodeError) as error:
         # Offline or unreadable anchor lookup: fall back to the WBS record table resolution
         # (`sequencing_rules.branch_work_package`, ADR 0043) so a fixture or record-only

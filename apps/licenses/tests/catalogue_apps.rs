@@ -45,6 +45,10 @@ const LIC_DELETE_A: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_
 const LIC_DELETE_B: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_2505);
 const TOKEN_DELETE_A: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_2601);
 const TOKEN_DELETE_B: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_2602);
+const TENANT_C: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_2103);
+const SUBJECT_C: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_2203);
+const LIC_CROSS: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_2506);
+const TOKEN_CROSS: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_2603);
 
 const CREATED: &str = "2026-01-02T03:04:05+00:00";
 
@@ -166,6 +170,55 @@ async fn count(db: &common::TestDb, sql: &'static str, id: Uuid) -> i64 {
         .fetch_one(&db.pool)
         .await
         .expect("count")
+}
+
+/// App ZETA owns a licence whose `app_id` is ZETA but whose `plan_id` references APP_DELETE's
+/// plan — the cross-app reference production seeded for the `keycloak` app. Tenant C and its
+/// token make the widened radius observable.
+async fn seed_cross_app_licence(db: &common::TestDb) {
+    sqlx::query("INSERT INTO tenants (id, name, created_at, owner_key) VALUES ($1, $2, now(), $3)")
+        .bind(TENANT_C)
+        .bind("tenant-c")
+        .bind("owner-c")
+        .execute(&db.pool)
+        .await
+        .expect("tenant");
+    sqlx::query(
+        "INSERT INTO subject (id, keycloak_sub, keycloak_realm, created_at)
+         VALUES ($1, $2, 'portal', now())",
+    )
+    .bind(SUBJECT_C)
+    .bind("sub-c")
+    .execute(&db.pool)
+    .await
+    .expect("subject");
+    let instant = chrono::DateTime::parse_from_rfc3339(CREATED)
+        .expect("instant")
+        .with_timezone(&chrono::Utc);
+    sqlx::query(
+        "INSERT INTO license
+             (id, subject_id, app_id, plan_id, tenant_id, status, starts_at, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, 'active', $6, $6, $6)",
+    )
+    .bind(LIC_CROSS)
+    .bind(SUBJECT_C)
+    .bind(APP_ZETA)
+    .bind(PLAN_DELETE)
+    .bind(TENANT_C)
+    .bind(instant)
+    .execute(&db.pool)
+    .await
+    .expect("cross-app license");
+    sqlx::query(
+        "INSERT INTO token (id, license_id, token_hash, token_type, created_at)
+         VALUES ($1, $2, $3, 'api', now())",
+    )
+    .bind(TOKEN_CROSS)
+    .bind(LIC_CROSS)
+    .bind("hash-cross")
+    .execute(&db.pool)
+    .await
+    .expect("cross-app token");
 }
 
 async fn seeded() -> common::TestDb {
@@ -826,6 +879,89 @@ async fn delete_app_is_a_204_and_cascades_to_plans_licenses_and_tokens() {
     .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body, json!({"detail": "App not found"}));
+}
+
+#[tokio::test]
+// @verify=APPDEL.1
+async fn delete_app_radius_counts_cross_app_licences_referencing_its_plans() {
+    let db = seeded().await;
+    seed_cross_app_licence(&db).await;
+
+    let (status, body) = delete(route(&db, admin("owner-a")), &format!("/apps/{APP_DELETE}")).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(
+        body,
+        json!({"detail": {
+            "error": "cascade_requires_confirmation",
+            "app_id": APP_DELETE.to_string(),
+            "licenses": 3,
+            "tokens": 3,
+            "plans": 1,
+            "tenants": [
+                TENANT_A.to_string(),
+                TENANT_B.to_string(),
+                TENANT_C.to_string()
+            ],
+            "remedy": "re-issue with ?confirm_licenses=3 to destroy 3 licence(s) across 3 tenant(s)"
+        }})
+    );
+
+    // The pre-fix count (app A's own licences only) no longer matches the radius.
+    let (status, body) = delete(
+        route(&db, admin("owner-a")),
+        &format!("/apps/{APP_DELETE}?confirm_licenses=2"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(body["detail"]["error"], "cascade_count_mismatch");
+
+    for (sql, id) in [
+        ("SELECT count(*) FROM app WHERE id = $1", APP_DELETE),
+        ("SELECT count(*) FROM plan WHERE id = $1", PLAN_DELETE),
+        ("SELECT count(*) FROM license WHERE id = $1", LIC_DELETE_A),
+        ("SELECT count(*) FROM license WHERE id = $1", LIC_CROSS),
+        ("SELECT count(*) FROM token WHERE id = $1", TOKEN_CROSS),
+        ("SELECT count(*) FROM license WHERE id = $1", LIC_ZETA),
+    ] {
+        assert_eq!(count(&db, sql, id).await, 1, "{sql} {id}");
+    }
+}
+
+#[tokio::test]
+// @verify=APPDEL.2
+async fn delete_app_removes_licences_referencing_its_plans() {
+    let db = seeded().await;
+    seed_cross_app_licence(&db).await;
+
+    let (status, body) = delete(
+        route(&db, admin("owner-a")),
+        &format!("/apps/{APP_DELETE}?confirm_licenses=3"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(body, Value::Null);
+
+    for (sql, id) in [
+        ("SELECT count(*) FROM app WHERE id = $1", APP_DELETE),
+        ("SELECT count(*) FROM plan WHERE id = $1", PLAN_DELETE),
+        ("SELECT count(*) FROM license WHERE id = $1", LIC_DELETE_A),
+        ("SELECT count(*) FROM license WHERE id = $1", LIC_DELETE_B),
+        ("SELECT count(*) FROM license WHERE id = $1", LIC_CROSS),
+        ("SELECT count(*) FROM token WHERE id = $1", TOKEN_DELETE_A),
+        ("SELECT count(*) FROM token WHERE id = $1", TOKEN_DELETE_B),
+        ("SELECT count(*) FROM token WHERE id = $1", TOKEN_CROSS),
+    ] {
+        assert_eq!(count(&db, sql, id).await, 0, "{sql} {id}");
+    }
+
+    // App ZETA, its own plan and its own licence are untouched by app A's delete.
+    for (sql, id) in [
+        ("SELECT count(*) FROM app WHERE id = $1", APP_ZETA),
+        ("SELECT count(*) FROM plan WHERE id = $1", PLAN_ZETA),
+        ("SELECT count(*) FROM license WHERE id = $1", LIC_ZETA),
+    ] {
+        assert_eq!(count(&db, sql, id).await, 1, "{sql} {id}");
+    }
 }
 
 #[tokio::test]
