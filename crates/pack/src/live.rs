@@ -20,6 +20,7 @@ use conveyor_domain::{Project, TenantId};
 use conveyor_store as store;
 use conveyor_store::document::DocumentRecord;
 use conveyor_store::public_rows::PublicRows;
+use conveyor_store::published_capability::Unlisted;
 use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -66,6 +67,8 @@ pub struct SiteView {
     attachments: Vec<DocumentRecord>,
     /// Author display names, by user id.
     names: HashMap<Uuid, String>,
+    /// What the export's lists leave out; the outputs follow the same agreement.
+    unlisted: Unlisted,
     /// The commit recorded on the rendered index and pages.
     commit: Option<String>,
     /// The public tenant whose rows this view serves.
@@ -104,6 +107,7 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
         .await
         .map_err(PublishOutputsError::from)?;
     let names = crate::outputs::author_names(&mut tx, &records).await?;
+    let unlisted = Unlisted::read_tx(&mut tx, args.tenant).await?;
     let replaced = store::public_replaced::replaced_documents_tx(&mut tx, args.tenant).await?;
     tx.rollback().await?;
     tracing::info!(report = %data.report, "the live view was built");
@@ -191,6 +195,7 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
         &projects,
         &redacted_attachments,
         &names,
+        &unlisted,
         &generated_at,
         commit.as_deref(),
     )?;
@@ -206,6 +211,7 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
         projects,
         attachments: redacted_attachments,
         names,
+        unlisted,
         commit,
         tenant: args.tenant,
     })
@@ -284,6 +290,7 @@ pub async fn site_view_page(
             &view.projects,
             &view.attachments,
             &view.names,
+            &view.unlisted,
             &view.generated_at,
             view.commit.as_deref(),
         )?);
@@ -304,6 +311,7 @@ pub async fn site_view_page(
         &view.projects,
         &view.attachments,
         &view.names,
+        &view.unlisted,
         &view.generated_at,
         view.commit.as_deref(),
     )?)

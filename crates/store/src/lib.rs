@@ -252,7 +252,7 @@ pub mod project_request;
 // starter capabilities, licence entitlement, site slug).
 pub mod provisioning;
 // The public export lists published capabilities.
-mod published_capability;
+pub mod published_capability;
 // SPEC_V2 §5.3/§5.4 (#744): the delivery-proof certificate a gate resolves as typed evidence.
 pub mod proof;
 // SPEC D27: the prompt catalogue — the recipe read by pin, and the facts a compile draws from.
