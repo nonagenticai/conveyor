@@ -116,6 +116,68 @@ pub struct EditorVerdict {
     pub quote: String,
     /// The human reason.
     pub reason: String,
+    /// Every failing sentence this pass found, each with its own row and reason. A reader takes
+    /// them through [`EditorVerdict::outcome`] and [`EditorVerdict::findings`], so a listed failure
+    /// can never be dropped. Empty for a pass and for a verdict recorded before this field.
+    #[serde(default)]
+    pub failures: Vec<EditorFailure>,
+}
+
+/// One failing sentence an editor pass reports.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct EditorFailure {
+    /// The judgement row the sentence fails.
+    pub row: Row,
+    /// The exact failing sentence. Required.
+    pub quote: String,
+    /// Why it fails.
+    pub reason: String,
+}
+
+impl EditorVerdict {
+    /// The verdict the gates use: a `pass` that also lists a failing sentence is a `fail`.
+    pub fn outcome(&self) -> Verdict {
+        if self.verdict.clears() && !self.failures.is_empty() {
+            Verdict::Fail
+        } else {
+            self.verdict
+        }
+    }
+
+    /// The pass as single-sentence verdicts, in reported order.
+    ///
+    /// A failing pass yields its own sentence and every listed one, without a repeat of the same
+    /// row and quotation. A `pass` that lists failures yields only the listed sentences: its own
+    /// quotation is the sentence it accepted. Any other verdict yields itself.
+    pub fn findings(&self) -> Vec<EditorVerdict> {
+        let single = |row: Row, verdict: Verdict, quote: &str, reason: &str| EditorVerdict {
+            row,
+            verdict,
+            quote: quote.to_owned(),
+            reason: reason.to_owned(),
+            failures: Vec::new(),
+        };
+        let outcome = self.outcome();
+        let mut findings: Vec<EditorVerdict> = Vec::new();
+        if self.verdict == outcome {
+            findings.push(single(self.row, outcome, &self.quote, &self.reason));
+        }
+        if outcome == Verdict::Fail {
+            for failure in &self.failures {
+                if !findings.iter().any(|known| {
+                    known.row == failure.row && known.quote.trim() == failure.quote.trim()
+                }) {
+                    findings.push(single(
+                        failure.row,
+                        outcome,
+                        &failure.quote,
+                        &failure.reason,
+                    ));
+                }
+            }
+        }
+        findings
+    }
 }
 
 /// Why a verdict is unusable.
@@ -140,9 +202,14 @@ impl std::fmt::Display for VerdictError {
 
 impl std::error::Error for VerdictError {}
 
-/// A verdict is usable only when it quotes the evidence it judged.
+/// A verdict is usable only when it, and every failure it lists, quotes the evidence it judged.
 pub fn validate_verdict(verdict: &EditorVerdict) -> Result<(), VerdictError> {
-    if verdict.quote.trim().is_empty() {
+    if verdict.quote.trim().is_empty()
+        || verdict
+            .failures
+            .iter()
+            .any(|failure| failure.quote.trim().is_empty())
+    {
         return Err(VerdictError::MissingQuote);
     }
     Ok(())
