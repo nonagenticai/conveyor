@@ -3,7 +3,8 @@
 #   1. a red `checks-shard` job at the merge SHA makes the verdict red and names the shard + run;
 #   2. an aggregate `checks` that is green because the test job was skipped is not green;
 #   3. every shard `success` is green.
-# #2635: a push to main skips `checks-shard`; with `--push-main-skip` the verdict verifies the
+# #4845: a push that no merge-queue run proved runs the suite and is judged on it (MAINPUSH.4).
+# #2635: a proven push to main skips `checks-shard`; with `--push-main-skip` the verdict verifies the
 # `merge_group` `ci` run at the same head SHA — its eight shards (or the generated-only skip) and
 # its `checks-merge` aggregate — and is red when that queue verdict is missing or red.
 # The flattening and shard selection live in scripts/ci/gh_shards.py; its `--self-test` case table
@@ -656,6 +657,34 @@ if rc == 1 and "shard-plan" in out:
     ok("push-main skip rejects a merge-queue run with no plan marker")
 else:
     bad("push-main skip rejects a merge-queue run with no plan marker", f"rc={rc} {out[:300]}")
+# @verify=MAINPUSH.4 a push that ran the suite is judged on it: shards, build and doctests (#4845)
+def suite(build="success", doc="success"):
+    return ([{"name": "checks-build", "conclusion": build}] if build else []) + (
+        [{"name": "checks-doc", "conclusion": doc}] if doc else [])
+
+
+def push_case(name, payload, want_rc, *needles):
+    path = write("push-suite.json", payload)
+    for label, extra in (("no queue run", ()), ("a green queue run", ("--merge-group-run-json", str(mq_full)))):
+        got, text = run(path, "--push-main-skip", *extra)
+        title = f"MAINPUSH.4 {name}, with {label}"
+        if got == want_rc and all(needle in text for needle in needles):
+            ok(title)
+        else:
+            bad(title, f"rc={got} {text[:300]}")
+
+
+push_case("a push whose own suite passed is green", jobs("full", EIGHT, suite()), 0, "GREEN")
+for result in ("failure", "cancelled", "skipped"):
+    push_case(f"a {result} build is red", jobs("full", EIGHT, suite(build=result)), 1, "checks-build finished", result)
+    push_case(f"a {result} doctest job is red", jobs("full", EIGHT, suite(doc=result)), 1, "checks-doc finished", result)
+    push_case(f"a {result} shard is red", jobs("full", [result] + ["success"] * 7, suite()), 1, "checks-shard (1)", result)
+push_case("an absent build job is red", jobs("full", EIGHT, suite(build=None)), 1, "no checks-build job")
+push_case("an absent doctest job is red", jobs("full", EIGHT, suite(doc=None)), 1, "no checks-doc job")
+# The build fails, so every shard is skipped: a queue run at this commit must not hide the failure.
+for result in ("failure", "cancelled"):
+    push_case(f"a {result} build that skipped every shard is red",
+              jobs("full", ["skipped"] * 8, suite(build=result)), 1, "checks-build finished", result)
 push_subset = write("plan-push-subset.json", jobs("full", ["success"]))
 rc, out = run(push_subset, "--push-main-skip", "--merge-group-run-json", str(mq_full))
 if rc == 1 and "checks-shard (2)" in out:

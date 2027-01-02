@@ -3,7 +3,8 @@
 
 `scenario_attest.py` judges a pull request at its head. `main` merges by squash, so that head never
 reaches `main` and its record says nothing about the merged commit. This producer runs on the push
-to `main` and reads the results of the merge-queue run that tested the SAME commit.
+to `main` and reads the results of the run that tested the SAME commit: the merge-queue run, or,
+when the queue did not test it, the push run on `main`, which then runs the whole suite (#4845).
 
 Every `[[scenario]]` row of every `acceptance/programme/*.toml` gets one row in the record. The
 row's `test` field names the test that proves it:
@@ -80,6 +81,10 @@ PRODUCER = ".github/workflows/scenario-attest-main.yml"
 CI_WORKFLOW = ".github/workflows/ci-public.yml"
 WEB_WORKFLOW = ".github/workflows/web.yml"
 QUEUE_BRANCH = "gh-readonly-queue/main/"
+# The runs that test a commit of `main`, in the order they are looked for, and how a notice names them.
+TEST_EVENTS = {"merge_group": "merge-queue", "push": "push"}
+# A push run that skipped the suite, or a part of it, proves nothing: it must hold every shard.
+PUSH_SHARDS = {f"junit-{number}" for number in range(1, 9)}
 WEB_ROOT = "apps/web/e2e/"
 
 # executed: the bound test ran. Every other class is a refusal that says why.
@@ -96,7 +101,8 @@ CLASSES = frozenset(
 )
 MAX_ZIP = 32 * 1024 * 1024
 MAX_XML = 64 * 1024 * 1024
-# The job may take 25 minutes: 10 to wait for the queue's runs (`--wait`), 8 to run tests here, and
+# The job may take 110 minutes: 90 to wait for the test runs (`--wait`; a push run takes about 45 and
+# may first wait for its turn), 8 to run tests here, and
 # the rest for the checkout, this file's own tests and the downloads.
 EXEC_TIMEOUT = 120
 EXEC_BUDGET = 480
@@ -154,38 +160,45 @@ class GitHub:
         return self._call(path)
 
 
-def queue_run(api, workflow: str, commit: str, repo_id: int, wait: int = 0, sleep=time.sleep) -> dict:
-    """The successful merge-queue run of `workflow` for exactly this commit."""
+def tested_run(api, workflow: str, commit: str, repo_id: int, wait: int = 0, sleep=time.sleep) -> dict:
+    """The successful run of `workflow` that tested exactly this commit.
+
+    The merge queue's run when there is one, whatever its outcome; otherwise the push run on `main`.
+    """
     file = workflow.rsplit("/", 1)[-1]
     deadline = time.monotonic() + wait
     while True:
-        listed = api.json(
-            f"/actions/workflows/{file}/runs?event=merge_group&head_sha={commit}&per_page=100"
-        )
-        runs = listed.get("workflow_runs") or []
+        for event, kind in TEST_EVENTS.items():
+            listed = api.json(
+                f"/actions/workflows/{file}/runs?event={event}&head_sha={commit}&per_page=100"
+            )
+            runs = listed.get("workflow_runs") or []
+            if runs:
+                break
         if not runs:
-            raise NoRecord(f"{file} has no merge-queue run for {commit}")
+            raise NoRecord(f"{file} has no merge-queue run and no push run for {commit}")
         for run in runs:
             check_run(run, workflow, commit, repo_id)
         if all(run.get("status") == "completed" for run in runs):
             break
         if time.monotonic() >= deadline:
-            raise NoRecord(f"the merge-queue run of {file} for {commit} has not finished")
-        sleep(20)
+            raise NoRecord(f"the {kind} run of {file} for {commit} has not finished")
+        sleep(20 if event == "merge_group" else 60)
     bad = [run for run in runs if run.get("conclusion") != "success"]
     if bad:
         raise NoRecord(
-            f"merge-queue run {bad[0].get('id')} of {file} for {commit} concluded "
+            f"{kind} run {bad[0].get('id')} of {file} for {commit} concluded "
             f"{bad[0].get('conclusion')!r}, not success"
         )
     return max(runs, key=lambda run: run["id"])
 
 
 def check_run(run: dict, workflow: str, commit: str, repo_id: int) -> None:
-    """Refuse a run that is not this repository's own queue run of this workflow and commit."""
+    """Refuse a run that is not this repository's own queue or `main` push run of this workflow and commit."""
+    event = run.get("event")
     facts = {
         "workflow": (run.get("path"), workflow),
-        "event": (run.get("event"), "merge_group"),
+        "event": (event, event if event in TEST_EVENTS else "merge_group or push"),
         "commit": (run.get("head_sha"), commit),
         "repository": ((run.get("repository") or {}).get("id"), repo_id),
         "head repository": ((run.get("head_repository") or {}).get("id"), repo_id),
@@ -193,8 +206,11 @@ def check_run(run: dict, workflow: str, commit: str, repo_id: int) -> None:
     for name, (got, want) in facts.items():
         if got != want:
             raise Refused(f"run {run.get('id')}: its {name} is {got!r}, expected {want!r}")
-    if not str(run.get("head_branch") or "").startswith(QUEUE_BRANCH):
-        raise Refused(f"run {run.get('id')}: {run.get('head_branch')!r} is not a merge-queue branch")
+    branch = str(run.get("head_branch") or "")
+    if event == "merge_group" and not branch.startswith(QUEUE_BRANCH):
+        raise Refused(f"run {run.get('id')}: {branch!r} is not a merge-queue branch")
+    if event == "push" and branch != "main":
+        raise Refused(f"run {run.get('id')}: {branch!r} is not the main branch")
 
 
 def artifacts(api, run: dict, pattern: str) -> list[dict]:
@@ -261,11 +277,17 @@ def junit_of(api, artifact: dict) -> list[dict]:
 
 
 def collect(api, workflow: str, pattern: str, commit: str, repo_id: int, wait: int) -> tuple[dict, list]:
-    """(source facts, test cases) of one workflow's queue run for this commit."""
-    run = queue_run(api, workflow, commit, repo_id, wait)
+    """(source facts, test cases) of the run of one workflow that tested this commit."""
+    run = tested_run(api, workflow, commit, repo_id, wait)
     files = artifacts(api, run, pattern)
     if not files:
-        raise NoRecord(f"merge-queue run {run['id']} holds no test results (its tests were skipped)")
+        raise NoRecord(
+            f"{TEST_EVENTS[run['event']]} run {run['id']} holds no test results (its tests were skipped)"
+        )
+    if run["event"] == "push" and workflow == CI_WORKFLOW:
+        missing = sorted(PUSH_SHARDS - {item["name"] for item in files})
+        if missing:
+            raise NoRecord(f"push run {run['id']} did not run the full suite: no {', '.join(missing)}")
     cases = [case for artifact in files for case in junit_of(api, artifact)]
     # A rerun that started while the files were read may have replaced them.
     again = api.json(f"/actions/runs/{run['id']}")
@@ -1321,7 +1343,7 @@ def main() -> int:
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
     parser.add_argument("--commit", default=os.environ.get("GITHUB_SHA", ""))
     parser.add_argument("--root", default=str(Path(__file__).resolve().parents[2]))
-    parser.add_argument("--wait", type=int, default=0, help="seconds to wait for the queue run")
+    parser.add_argument("--wait", type=int, default=0, help="seconds to wait for the run that tests the commit")
     parser.add_argument("--out", help="where the record is written")
     parser.add_argument("--check-review", metavar="BASE", help="only check the review list and `wp` fields against BASE")
     parser.add_argument("--hash", metavar="TEST", help="print the sha256 of TEST's file and of every helper file it uses")

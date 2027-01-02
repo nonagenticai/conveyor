@@ -54,6 +54,9 @@ impl FixtureServer {
             let mut status_hits = 0u32;
             for stream in listener.incoming() {
                 let Ok(mut stream) = stream else { break };
+                // The hit counts need one connection at a time, so a spare connection on which the
+                // browser sends nothing may hold the others only this long.
+                let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(2)));
                 let mut request = [0u8; 2048];
                 let read = stream.read(&mut request).unwrap_or(0);
                 let request = String::from_utf8_lossy(&request[..read]);

@@ -177,9 +177,12 @@ class Stub:
     def json(self, path: str) -> dict:
         if path == "":
             return self.facts
-        found = re.match(r"/actions/workflows/([\w.-]+)/runs\?", path)
+        found = re.match(r"/actions/workflows/([\w.-]+)/runs\?event=(\w+)&", path)
         if found:
-            return {"workflow_runs": copy.deepcopy(self.runs[found.group(1)])}
+            # GitHub filters by event. A run of any other event is answered too, so a refusal is tested.
+            rows = [run for run in self.runs[found.group(1)]
+                    if run["event"] == found.group(2) or run["event"] not in main.TEST_EVENTS]
+            return {"workflow_runs": copy.deepcopy(rows)}
         found = re.match(r"/actions/runs/(\d+)/artifacts\?per_page=100&page=(\d+)", path)
         if found:
             page = int(found.group(2))
@@ -319,7 +322,7 @@ class ATMAIN_1(Case):
 
 
 class ATMAIN_2(Case):
-    """Only the successful merge-queue run of the same commit is read."""
+    """Only the successful queue run, or the full push run on main, of the same commit is read."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -359,12 +362,45 @@ class ATMAIN_2(Case):
         good = Stub.run(100, main.CI_WORKFLOW)
         main.check_run(good, main.CI_WORKFLOW, COMMIT, 7)
         for change, words in (
-            ({"head_sha": "b" * 40}, "its commit is"), ({"event": "push"}, "its event is"),
+            ({"head_sha": "b" * 40}, "its commit is"), ({"event": "workflow_dispatch"}, "its event is"),
             ({"path": main.WEB_WORKFLOW}, "its workflow is"), ({"repository": {"id": 8}}, "its repository is"),
             ({"head_repository": {"id": 8}}, "its head repository is"), ({"head_branch": "x"}, "merge-queue branch"),
         ):
             with self.subTest(words), self.assertRaisesRegex(main.Refused, words):
                 main.check_run({**good, **change}, main.CI_WORKFLOW, COMMIT, 7)
+
+    def push_api(self, shards=range(1, 9), **change) -> Stub:
+        """GitHub when the queue did not test the commit and the push run on main did."""
+        api = Stub(case("board::moves_a_card"))
+        api.runs["ci-public.yml"] = [
+            {**Stub.run(100, main.CI_WORKFLOW), "event": "push", "head_branch": "main", **change}]
+        api.files[100] = []
+        for shard in shards:
+            tests = case("board::moves_a_card") if shard == 1 else case(f"board::other_{shard}")
+            api.put(100, shard, f"junit-{shard}", zipped(f"<testsuites>{tests}</testsuites>"))
+        return api
+
+    def test_a_full_push_run_on_main_counts(self) -> None:
+        self.assertEqual(self.build(self.push_api()), self.build(self.api))
+
+    def test_a_push_run_that_is_not_the_full_suite_on_main_does_not_count(self) -> None:
+        for shards in ((), (1,), range(1, 8)):
+            with self.subTest(shards=shards), self.assertRaises(main.NoRecord):
+                self.build(self.push_api(shards))
+        for change in ({"conclusion": "failure"}, {"conclusion": "cancelled"},
+                       {"status": "in_progress", "conclusion": None}):
+            with self.subTest(change), self.assertRaises(main.NoRecord):
+                self.build(self.push_api(**change))
+        for change in ({"head_branch": "issue/1-x"}, {"head_branch": "gh-readonly-queue/main/pr-1-abc"},
+                       {"head_sha": "b" * 40}, {"head_repository": {"id": 8}}, {"repository": {"id": 8}}):
+            with self.subTest(change), self.assertRaises(main.Refused):
+                self.build(self.push_api(**change))
+
+    def test_a_push_run_never_replaces_a_failed_queue_run(self) -> None:
+        api = self.push_api()
+        api.runs["ci-public.yml"].append({**Stub.run(101, main.CI_WORKFLOW), "conclusion": "failure"})
+        with self.assertRaisesRegex(main.NoRecord, "merge-queue run 101"):
+            self.build(api)
 
     def test_another_repository_or_default_branch_is_refused(self) -> None:
         for change in ({"full_name": "acme/fork"}, {"default_branch": "develop"}):

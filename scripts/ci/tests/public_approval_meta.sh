@@ -6,6 +6,7 @@
 # @verify=APPMETA.6  a closure approval with a wrong or a withheld target is refused
 # @verify=APPMETA.7  a demo credit with placeholder evidence stays refused
 # @verify=APPMETA.8  a pack with approval evidence that breaks the rule is reported
+# @verify=MAINPUSH.6 the closure review of a decision is named without its hash, the member or the route
 # @verify=APPMETA.19 the push step refuses a pack that breaks the rule
 #
 # Every value here is made up. The push runs in the sandbox of pack_publication.sh, against a local
