@@ -179,6 +179,8 @@ pub mod master_data;
 // T6 (SPEC_V2 §5.4, §6.4, §9.1, §9.3; issue #80): the development charter, its immutable step
 // evidence and the closure record.
 pub mod development;
+// conveyor#4717: who may decide a development project's gates, and what proves its checks.
+pub mod development_gate;
 // T6 (conveyor#3177): the GitHub channel's tenant-scoped fact rows — issues, branches, pull
 // requests, check runs, merges and their append-only history.
 pub mod github_channel;

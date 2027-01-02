@@ -12,8 +12,9 @@ DENIED in this repo:
   * `gh pr merge ... --squash` (also `-s`) or `--delete-branch` (also `-d`);
   * `gh pr merge ...` when the session-level queue arming guard
     (`scripts/ci/queue_latency.py --guard-merge-command`, conveyor#3374) refuses the arming:
-    the PR head's newest preflight run is red or cannot be resolved. The guard fails closed on
-    a missing script, a timeout or a non-zero exit.
+    the PR head's newest preflight run is red or the lookup cannot be resolved. A head with no
+    preflight run is allowed (preflight.yml is manual workflow_dispatch only). The guard fails
+    closed on a missing script, a timeout or a non-zero exit.
 
 ADR 0044 (hierarchical branch/merge CI, 2026-12-27) makes `--squash` base-aware: a merge whose
 PR base is NOT `main` (a `project/<KEY>` or `tranche/<n>-<slug>` roll-up) squashes directly on a
@@ -321,7 +322,7 @@ def _queue_arming_guard(command: str, cwd: str, repo_root: str) -> tuple[bool, s
         return False, (
             "PR merge denied: queue arming refused.\n"
             f"{line}\n"
-            "Fix the head preflight run and push a new head before `gh pr merge <n> --auto`.\n"
+            "Fix the failing preflight run and re-dispatch it at the new head before `gh pr merge <n> --auto`.\n"
             "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
             "Full catalog: the `conveyor-refusals` skill."
         )

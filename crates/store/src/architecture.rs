@@ -1972,7 +1972,10 @@ pub async fn create_artifact_tx(
         .bind(new.scope.clone().unwrap_or_default())
         .bind(new.document_id)
         .bind(new.contract_id)
-        .bind(new.meta.clone().unwrap_or_else(|| json!({})))
+        .bind(new.meta.as_ref().map_or_else(
+            || json!({}),
+            |meta| crate::approval::with_recorded_approval(meta, None),
+        ))
         .bind(new.author_id)
         .fetch_one(&mut *conn)
         .await?;
@@ -2105,7 +2108,12 @@ pub async fn update_artifact_tx(
         .bind(&patch.scope)
         .bind(patch.document_id)
         .bind(patch.contract_id)
-        .bind(&patch.meta)
+        .bind(
+            patch
+                .meta
+                .as_ref()
+                .map(|meta| crate::approval::with_recorded_approval(meta, Some(&current.meta))),
+        )
         .bind(patch.artifact_type_id)
         .fetch_optional(&mut *conn)
         .await?;
@@ -2381,7 +2389,7 @@ pub async fn supersede_artifact_tx(
              meta, author_id, authored_at, artifact_version, supersedes_id)
          SELECT tenant_id, project_id, artifact_type_id, phase_code, plateau, artifact_kind,
                 title, change_initiative, purpose, stakeholders, scope, document_id, contract_id,
-                meta, $3, now(), artifact_version + 1, id
+                meta - 'approval', $3, now(), artifact_version + 1, id
            FROM architecture_artifact WHERE tenant_id = $1 AND id = $2
          RETURNING {ARTIFACT_COLUMNS}"
     );
@@ -5721,7 +5729,15 @@ pub async fn record_review_tx(
                     .bind(new.project_id)
                     .fetch_one(&mut *conn)
                     .await?;
-                    if !approved {
+                    // The deferral names any approval of the project, so its decisions are read.
+                    if !approved
+                        || !crate::approval::rests_on_admissible_decisions_tx(
+                            &mut *conn,
+                            tenant,
+                            approval_id,
+                        )
+                        .await?
+                    {
                         return Err(ArchitectureStoreError::Illegal(
                             ArchitectureRule::KataDeferralNotApproved(approval_id),
                         ));

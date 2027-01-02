@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { findButton, makeCtx, allText, click } from "./test-dom.js";
 import {
   DEFAULT_LONG_RUNNING_SECONDS,
+  coalesceRefresh,
   isLongRunning,
   longRunningSeconds,
   nudgeInitial,
@@ -141,4 +142,47 @@ test("a live run renders stop and nudge and opens their actions", async () => {
         kind === "open" && name === "runs.nudge" && options.initial.run_id === "run-1",
     ),
   );
+});
+
+test("a replayed burst of presence frames is coalesced into one read plus one follow-up", async () => {
+  /** @type {any} */
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const calls = [];
+  let wait = gate;
+  const refresh = coalesceRefresh(async (value) => {
+    calls.push(value);
+    await wait;
+    wait = Promise.resolve();
+  });
+  for (let i = 0; i < 1415; i += 1) refresh(`run-${i}`);
+  assert.equal(calls.length, 1, "only one read starts while the replayed burst arrives");
+  assert.equal(calls[0], "run-0");
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(calls.length, 2, "the burst becomes one follow-up read, never one per frame");
+  assert.equal(calls[1], "run-1414", "the follow-up reads the latest pointer");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(calls.length, 2);
+});
+
+test("a failed presence refresh does not wedge the coalescer", async () => {
+  const original = console.error;
+  console.error = () => {};
+  try {
+    let calls = 0;
+    const refresh = coalesceRefresh(async () => {
+      calls += 1;
+      if (calls === 1) throw new Error("presence refused");
+    });
+    refresh("a");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    refresh("b");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(calls, 2, "a later refresh still runs after a failed one");
+  } finally {
+    console.error = original;
+  }
 });

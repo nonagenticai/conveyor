@@ -21,13 +21,14 @@
 #       (claims, registry invariants, migration ledger);
 #   1d. the walk route/action population is grounded — offline census/grounding commands, only
 #       when the diff touches that surface;
-#   1.  the hosted clippy verdict: when the diff has a Rust surface, preflight.yml must have passed
-#       for exactly this HEAD (scripts/ci/preflight_verdict.py). Missing, running, red, cancelled,
-#       for another SHA or unreadable all refuse;
+#   1.  the affected-package closure for the diff. No hosted compile/lint verdict is required
+#       locally: preflight.yml is manual workflow_dispatch only (owner direction 2027-01-02) and
+#       the full compile/lint/test verdict belongs to ci-public at project/tranche integration,
+#       merge_group and main;
 #   1c, 2, 2b. what this gate does NOT prove, by name: the served-spec lock, the tests that still
 #       carry a changed constant's old value (#1079) and the affected packages' tests (#1678).
-#       Each needs a compiled binary and preflight runs none of them. The PR's required `checks`
-#       context is where they are proved, on the PR and again in the merge queue;
+#       Each needs a compiled binary; the full ci-public suite at project/tranche integration,
+#       merge_group and main proves them;
 #   6.  the tests of CI's `checks-fast` and `policy` jobs that this diff can turn red, selected by
 #       scripts/ci/affected_ci_tests.py (#4626). They need no compiler; a `cargo` that compiles is
 #       refused while they run.
@@ -181,7 +182,7 @@ spec_surface_of() {
 }
 
 # The packages whose own tests this diff can red: `affected.sh`'s closure over the diff — the
-# same set check 1 clippy-scopes. An empty diff (or a diff with no Rust package) prints nothing,
+# same set check 1 computes. An empty diff (or a diff with no Rust package) prints nothing,
 # and check 2b then runs no test target (#1678).
 affected_test_packages() {
   bash scripts/ci/affected.sh --base "$1" --head "$2"
@@ -1253,38 +1254,27 @@ refuse_now
 
 # ── 1c. the served-spec lock: named here, proved by CI ───────────────────────────────────────
 # The lock is regenerated from the built server binary, so it cannot be proved without a compile.
-# preflight.yml does not build it either; the PR's required `checks` context decides it.
+# ci-public's checks-lint proves it at integration, merge_group and main.
 SPEC_SURFACE="$(git diff --name-only --no-renames "$BASE...$HEAD" | spec_surface_of)"
 if [ -n "$SPEC_SURFACE" ]; then
-  echo "check 1c: NOT PROVED HERE — served-spec.lock.json for $(printf '%s' "$SPEC_SURFACE" | tr '\n' ' '); preflight does not build it. The PR's required \`checks\` context decides it"
+  echo "check 1c: NOT PROVED HERE — served-spec.lock.json for $(printf '%s' "$SPEC_SURFACE" | tr '\n' ' '); ci-public checks-lint proves it at integration/merge_group/main"
 else
   echo "check 1c: skipped — the diff changes no served-spec source"
 fi
 
-# ── 1. the compile and lint verdict is hosted: preflight.yml at exactly this HEAD ────────────
-# preflight.yml lints the whole workspace, so its verdict covers every package the diff affects.
-# A diff with no Rust surface needs no compile verdict (#2032).
+# ── 1. the affected-package closure (no local compile verdict is required) ───────────────────
+# preflight.yml is manual workflow_dispatch only; branch pushes and this local gate do not
+# require a hosted clippy run. The full compile/lint/test verdict belongs to ci-public at
+# project/tranche integration, merge_group and main. A closure failure still refuses because
+# checks 2/2b and packaging rely on it.
 if [ -n "$RUST_SURFACE" ]; then
   if ! PKGS="$(bash scripts/ci/affected.sh --base "$BASE" --head "$HEAD")"; then
     echo "REFUSED check 1: scripts/ci/affected.sh failed to compute the diff closure"
     failed=1; record_failure "check 1: affected closure"
   else
-    # The run lints with the branch's own preflight.yml, so a branch cannot vouch for a new one.
-    if grep -qx '.github/workflows/preflight.yml' <<<"$CHANGED"; then
-      echo "REFUSED check 1: this branch changes .github/workflows/preflight.yml, the workflow whose verdict its Rust diff needs; land that file in a PR with no Rust change first, then merge main here"
-      failed=1; record_failure "check 1: clippy verdict (the branch changes preflight.yml)"
-      refuse_now
-    fi
-    run_check "check 1: clippy verdict (preflight.yml at $HEAD_SHA)" \
-      python3 -I scripts/ci/preflight_verdict.py --sha "$HEAD_SHA"
-    if [ "$CHECK_RC" -ne 0 ] && [ "$CHECK_EXIT" -eq 2 ]; then
-      echo "check 1: the verdict could not be read, so a new push will not help; check \`gh auth status\` and \`gh api rate_limit\`, then re-run"
-    elif [ "$CHECK_RC" -ne 0 ]; then
-      echo "check 1: no Rust compile runs on this host; push the branch and let preflight.yml pass at this commit, then re-run"
-      echo "check 1: a push starts preflight.yml only on the branch names it lists; on any other (project/, tranche/, fix/) run: gh workflow run preflight.yml --ref $(git symbolic-ref --short -q HEAD || echo '<branch>')"
-      echo "check 1: from a fork no such run can exist here; open the PR, its own CI is the proof of the Rust change"
-    elif [ -n "$PKGS" ]; then
-      echo "check 1: the verdict covers the affected packages: $(printf '%s' "$PKGS" | tr '\n' ' ')"
+    echo "check 1: hosted compile/lint verdict not required locally — preflight.yml is manual dispatch only; ci-public proves it at project/tranche integration, merge_group and main"
+    if [ -n "$PKGS" ]; then
+      echo "check 1: the diff affects packages: $(printf '%s' "$PKGS" | tr '\n' ' ')"
     fi
   fi
 else
@@ -1319,7 +1309,7 @@ elif [ "$test_closure_failed" -ne 0 ]; then
   failed=1; record_failure "check 2b: affected closure"
 elif [ -n "$TEST_PKGS" ]; then
   echo "check 2b: NOT PROVED HERE — no test ran for the affected packages: $(printf '%s' "$TEST_PKGS" | tr '\n' ' ')"
-  echo "check 2b: the PR's required \`checks\` context decides them, on the PR and in the merge queue"
+  echo "check 2b: the full ci-public suite (project/tranche integration, merge_group and main) decides them"
 else
   echo "check 2b: no Rust package is affected"
 fi

@@ -34,9 +34,10 @@ the delta for `nonagenticai/conveyor`'s own scheduled harness.
 - The scheduled run can be red for days: five of the last eight runs before 2026-12-10 failed, on
   `the release is reachable` and `the study figures are fresh`. Each is an owned unit; an
   unowned red is a `kanban-coach` card.
-- `preflight.yml` is a different workflow: `cancel-in-progress` on `preflight-${{ github.ref }}`,
-  so a **cancelled** preflight run is supersession by a newer push, not a failure. `acceptance`
-  exposes `workflow_dispatch`, `schedule` — no `pull_request` trigger.
+- `preflight.yml` is a different workflow: manual `workflow_dispatch` only (no branch push
+  trigger), `cancel-in-progress` on `preflight-${{ github.ref }}`, so a **cancelled** manual
+  preflight run is supersession, not a failure. `acceptance` exposes `workflow_dispatch`,
+  `schedule` — no `pull_request` trigger.
 - Never re-run the scheduled job to make the board green; the red is the measurement.
 
 ## Never

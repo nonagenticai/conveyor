@@ -313,26 +313,29 @@ if [ "$want" = all ] || [ "$want" = cicut4.4 ]; then
   fi
 fi
 
-# ── cicut4.5 — preflight triggers on wp/** ───────────────────────────────────────────────────
+# ── cicut4.5 — preflight is manual workflow_dispatch only (no branch push trigger) ──────────
 if [ "$want" = all ] || [ "$want" = cicut4.5 ]; then
   f=0
-  branches="$(awk '
-    /^  push:/ {inpush=1; next}
-    inpush && /^    branches:/ {print; exit}
-    inpush && /^  [a-z]/ {exit}
+  on_block="$(awk '
+    /^on:/ {inside=1; next}
+    inside && /^[^[:space:]#]/ {inside=0}
+    inside {print}
   ' .github/workflows/preflight.yml)"
-  for pat in "'issue/**'" "'lane/**'" "'slice/**'" "'wp/**'"; do
-    if ! grep -qF -- "$pat" <<<"$branches"; then
-      echo "FAIL: preflight push branches lack $pat" >&2; f=1
+  if grep -qE '^  push:' <<<"$on_block"; then
+    echo "FAIL: preflight.yml still has a push trigger under on:" >&2; f=1
+  fi
+  for pat in 'issue/**' 'lane/**' 'slice/**' 'wp/**'; do
+    if grep -qF -- "$pat" <<<"$on_block"; then
+      echo "FAIL: preflight.yml still triggers on branch push pattern $pat" >&2; f=1
     fi
   done
-  if ! grep -qx '  workflow_dispatch:' .github/workflows/preflight.yml; then
+  if ! grep -qE '^  workflow_dispatch:' <<<"$on_block"; then
     echo "FAIL: preflight workflow_dispatch trigger is missing" >&2; f=1
   fi
   if [ "$f" -eq 0 ]; then
-    ok cicut4.5 "preflight.yml push branches include wp/**"
+    ok cicut4.5 "preflight.yml is manual workflow_dispatch only with no branch push trigger"
   else
-    bad cicut4.5 "preflight.yml does not trigger on wp/**"
+    bad cicut4.5 "preflight.yml still triggers on branch pushes"
   fi
 fi
 
