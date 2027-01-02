@@ -6,7 +6,7 @@
 use crate::support;
 
 use axum::extract::{Path, Query, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -171,7 +171,7 @@ struct ScopedStub {
 }
 
 impl ScopedStub {
-    fn record(&self, slug: &str, headers: &HeaderMap) {
+    fn record(&self, slug: &str) {
         *self
             .hits
             .lock()
@@ -188,10 +188,9 @@ impl ScopedStub {
 async fn scoped_issues(
     State(stub): State<ScopedStub>,
     Path((owner, repo)): Path<(String, String)>,
-    headers: HeaderMap,
 ) -> Json<Value> {
     let slug = format!("{owner}/{repo}");
-    stub.record(&slug, &headers);
+    stub.record(&slug);
     Json(
         stub.repos
             .get(&slug)
@@ -203,10 +202,9 @@ async fn scoped_issues(
 async fn scoped_pulls(
     State(stub): State<ScopedStub>,
     Path((owner, repo)): Path<(String, String)>,
-    headers: HeaderMap,
 ) -> Json<Value> {
     let slug = format!("{owner}/{repo}");
-    stub.record(&slug, &headers);
+    stub.record(&slug);
     Json(
         stub.repos
             .get(&slug)
@@ -215,8 +213,8 @@ async fn scoped_pulls(
     )
 }
 
-async fn scoped_graphql(State(stub): State<ScopedStub>, headers: HeaderMap) -> Json<Value> {
-    stub.record(SLUG, &headers);
+async fn scoped_graphql(State(stub): State<ScopedStub>) -> Json<Value> {
+    stub.record(SLUG);
     Json(empty_queue())
 }
 
