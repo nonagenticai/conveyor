@@ -2026,6 +2026,9 @@ def main() -> int:
                     want_counts = {c: C_CONTEXT_COUNTS.get(c) for c in ctxs}
                     if value.get("context_table_counts") != want_counts:
                         errors.append(f"phase_c conceptual_data {eid}: context_table_counts {value.get('context_table_counts')} != {want_counts}")
+                    want_total = sum(int(v) for v in (value.get("context_table_counts") or {}).values() if isinstance(v, int))
+                    if f"Measured tables: {want_total} across " not in str(value.get("description", "")):
+                        errors.append(f"phase_c conceptual_data {eid}: description lacks measured table total {want_total}")
                     if not isinstance(value.get("section"), str) or not value["section"].strip():
                         errors.append(f"phase_c conceptual_data {eid}: missing section")
             elif key == "logical_data":
@@ -2130,6 +2133,9 @@ def main() -> int:
             errors.append(f"phase_c data_entity_catalog {cid}: name must equal the context code")
         if value.get("table_count") != C_CONTEXT_COUNTS.get(cid):
             errors.append(f"phase_c data_entity_catalog {cid}: table_count {value.get('table_count')!r} != pinned {C_CONTEXT_COUNTS.get(cid)!r}")
+        want_desc = f"{C_CONTEXT_COUNTS.get(cid)} tables in the pinned"
+        if want_desc not in str(value.get("description", "")):
+            errors.append(f"phase_c data_entity_catalog {cid}: description lacks measured '{want_desc}'")
         if catalogue is not None:
             core_list = value.get("core_entities")
             if not isinstance(core_list, list):
@@ -2414,6 +2420,24 @@ def main() -> int:
                 errors.append(f"ADM-PHASES.md §9.5 has no bounded-context row for {ctx}")
             elif int(row.group(1)) != want:
                 errors.append(f"ADM-PHASES.md §9.5 row {ctx} count {row.group(1)} != pinned {want}")
+        ld06_match = re.search(r"(?m)^\| `LD-06` \|.*$", doc_text)
+        if not ld06_match:
+            errors.append("ADM-PHASES.md: missing the LD-06 row")
+        else:
+            for needle in (f"mutable {C_LIFECYCLE['mutable']}", f"append-only {C_LIFECYCLE['append_only']}",
+                           f"configuration {C_LIFECYCLE['configuration']}"):
+                if needle not in ld06_match.group(0):
+                    errors.append(f"ADM-PHASES.md LD-06 row lacks measured '{needle}'")
+        dd09_match = re.search(r"(?m)^\| `DD-09` \|.*$", doc_text)
+        if not dd09_match:
+            errors.append("ADM-PHASES.md: missing the DD-09 row")
+        else:
+            for needle in (f"internal {C_CLASSIFICATION['internal']}", f"confidential {C_CLASSIFICATION['confidential']}",
+                           f"restricted {C_CLASSIFICATION['restricted']}", f"tenant-lifetime {C_RETENTION['tenant_lifetime']}",
+                           f"permanent {C_RETENTION['permanent']}", f"operational {C_RETENTION['operational']}",
+                           f"snapshot-window {C_RETENTION['snapshot_window']}"):
+                if needle not in dd09_match.group(0):
+                    errors.append(f"ADM-PHASES.md DD-09 row lacks measured '{needle}'")
         doc_markers = set()
         doc_markers.update(i.get("id") for i in baseline if isinstance(i, dict) and i.get("id"))
         doc_markers.update(i.get("id") for i in target if isinstance(i, dict) and i.get("id"))

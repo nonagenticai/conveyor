@@ -1949,7 +1949,7 @@
                 "secret",
                 "host_registry"
               ],
-              "description": "The scoping root tenant, the global identity app_user, membership, platform_admin, onboarding (invite, tenant_role_scope), secret and host_registry. Measured tables: 46 across spine.",
+              "description": "The scoping root tenant, the global identity app_user, membership, platform_admin, onboarding (invite, tenant_role_scope), secret and host_registry. Measured tables: 47 across spine.",
               "source": "docs/design/architecture/data-architecture.md §3.1",
               "measured_source": "docs/design/architecture/data-entities.json"
             }
@@ -1987,7 +1987,7 @@
                 "project_stakeholder",
                 "lesson"
               ],
-              "description": "The delivery spine programme → programme_tranche → project → development_project, baselines, registers, WBS nodes, proofs, repositories, stakeholder_profile and lesson. Measured tables: 57 across delivery.",
+              "description": "The delivery spine programme → programme_tranche → project → development_project, baselines, registers, WBS nodes, proofs, repositories, stakeholder_profile and lesson. Measured tables: 58 across delivery.",
               "source": "docs/design/architecture/data-architecture.md §3.2",
               "measured_source": "docs/design/architecture/data-entities.json"
             }
@@ -2063,7 +2063,7 @@
                 "conversation",
                 "conversation_turn"
               ],
-              "description": "Boards, lists, cards of a card_type, the append-only card_ledger, run → run_step against process → process_step, workflow, task/task_list and conversation/conversation_turn. Measured tables: 86 across work.",
+              "description": "Boards, lists, cards of a card_type, the append-only card_ledger, run → run_step against process → process_step, workflow, task/task_list and conversation/conversation_turn. Measured tables: 88 across work.",
               "source": "docs/design/architecture/data-architecture.md §3.4",
               "measured_source": "docs/design/architecture/data-entities.json"
             }
@@ -2089,7 +2089,7 @@
                 "decision",
                 "gate_refusal"
               ],
-              "description": "approval as the gate, approval_decision as one person's decision, approval_policy, decision as the decision ladder's record and gate_refusal. Measured tables: 46 across spine.",
+              "description": "approval as the gate, approval_decision as one person's decision, approval_policy, decision as the decision ladder's record and gate_refusal. Measured tables: 47 across spine.",
               "source": "docs/design/architecture/data-architecture.md §3.5",
               "measured_source": "docs/design/architecture/data-entities.json"
             }
@@ -2116,7 +2116,7 @@
                 "procedure",
                 "process"
               ],
-              "description": "document as authored content, authoring_asset/authoring_intake, knowledge_retrieval, procedure as the SOP and process as the ordered work a card executes. Measured tables: 50 across knowledge.",
+              "description": "document as authored content, authoring_asset/authoring_intake, knowledge_retrieval, procedure as the SOP and process as the ordered work a card executes. Measured tables: 99 across knowledge.",
               "source": "docs/design/architecture/data-architecture.md §3.6",
               "measured_source": "docs/design/architecture/data-entities.json"
             }
@@ -2503,7 +2503,7 @@
         "phase_code": "c",
         "plateau": "hld",
         "purpose": "A Phase C logical data view over the record DB's logical model: keys/scope/versioning, enforced cardinalities, the core ERD, bounded-context ownership, tenancy and RLS boundary, lifecycle/retention, invariants, lineage and the generated physical catalogue at committed HEAD ab804c052d.",
-        "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD ab804c052d, committed migrations 0251–0330 included, with 0262 never committed",
+        "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD ab804c052d, committed migrations 0251–0339 and 0349 included (0340–0348 live reservations on other lanes), with 0262 never committed",
         "stakeholders": [
           "Architecture Board",
           "Programme governance seats",
@@ -2762,7 +2762,7 @@
                 "wbs_node"
               ],
               "measured_head": "ab804c052d",
-              "description": "delivery bounded context: Programme, tranche, project and unit delivery records; 57 tables in the pinned data-entities.json catalogue measurement at HEAD ab804c052d.",
+              "description": "delivery bounded context: Programme, tranche, project and unit delivery records; 58 tables in the pinned data-entities.json catalogue measurement at HEAD ab804c052d.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -2817,7 +2817,7 @@
                 "procedure"
               ],
               "measured_head": "ab804c052d",
-              "description": "knowledge bounded context: Documents, authoring, procedures (SOPs) and knowledge retrieval; 50 tables in the pinned data-entities.json catalogue measurement at HEAD ab804c052d.",
+              "description": "knowledge bounded context: Documents, authoring, procedures (SOPs) and knowledge retrieval; 99 tables in the pinned data-entities.json catalogue measurement at HEAD ab804c052d.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
