@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Context Diagram — T13 Tool platform (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-context-diagram" data-provenance-version="1" data-provenance-hash="3b18c377d51434fd979f63e110b333e87f25d9c4467657650b44e970a261dd90" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c296-0ee6-7f08-bb32-5aa15ade56d9" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-context-diagram</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>3b18c377d51434fd979f63e110b333e87f25d9c4467657650b44e970a261dd90</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c296-0ee6-7f08-bb32-5aa15ade56d9</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Project Context Diagram — T13 Tool platform (Phase E)</h1>
+<h2>Context</h2>
+<p>T13 Tool platform (project <code>01a1d039-0d37-730f-8f8a-2f50e5a0933d</code>, key T13) is a V2 slice in tranche 3. Its boundary: T13 — Tool platform: the four tool tables (tool, toolkit, tool_binding, tool_call), the tools.* action family and the seven broker steps, the effect ceiling, the closed input schema and the tenant-prefixed object storage adapter. The gate is docs/SPEC_V2.md §12 T13: a development job calls coding through the broker (not nonagenticai_mcp_server); a tool_call is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt (Architecture Design — T13, <code>01a2757c-ce99-72be-9e70-b4d67f99968c</code>; Inception Analysis — T13, <code>01a2757c-d0bd-70c7-a0eb-883f75d783b9</code>). The live delivery contract <code>01a27ffa-a293-702a-a99b-cd608e1fe6ed</code> governs the project; the Phase-G review <code>01a27ffb-911a-7198-bcc4-ad149b06de33</code> records the relationship <code>compliant</code>.</p>
+<h2>Affected organisation</h2>
+<ul>
+<li><strong>The development job family</strong> — calls tools through tools.call under a binding row's authority (stakeholder_map 01a22223-fb76-7b63-bfd1-c59310982920).</li>
+<li><strong>The programme owner</strong> — sponsors the slice and closes it on the tranche-3 exit criteria (stakeholder_map 01a22223-fb76-7b63-bfd1-c59310982920).</li>
+<li><strong>The Architecture Board</strong> — reviews the seven A–D artefacts and approves both contracts under the standing delegation (stakeholder_map 01a22223-fb76-7b63-bfd1-c59310982920).</li>
+<li><strong>The programme architect</strong> — authors the retrospective lifecycle record under the #526 rework (stakeholder_map 01a22223-fb76-7b63-bfd1-c59310982920).</li>
+<li><strong>The coding fleet owner</strong> — registers and reviews the coding destination alias; no caller-supplied URL is admitted at call time (stakeholder_map 01a22223-fb76-7b63-bfd1-c59310982920).</li>
+<li><strong>Tenant admins</strong> — configure destructive-call approvals and approve BYO toolkit publication (stakeholder_map 01a22223-fb76-7b63-bfd1-c59310982920).</li>
+<li><strong>The platform operator</strong> — publishes immutable versions, probes toolkits and retires zero-call tools (stakeholder_map 01a22223-fb76-7b63-bfd1-c59310982920).</li>
+<li><strong>The agent platform gateway nonagenticai_mcp_server</strong> — stays outside the conveyor's call path (D44, D59) (stakeholder_map 01a22223-fb76-7b63-bfd1-c59310982920).</li>
+</ul>
+<h2>Affected systems</h2>
+<ul>
+<li><strong>The broker tools.call</strong> — is the only path (solution_concept 01a23b7d-e9e0-7d20-b544-a5655001ed38).</li>
+<li><strong>The destination alias registry</strong> — resolves (solution_concept 01a23b7d-e9e0-7d20-b544-a5655001ed38).</li>
+<li><strong>The tool_binding table</strong> — pins (data_entity_catalog 01a22224-c169-7fae-b4e1-375813bc8c74).</li>
+<li><strong>The tool table</strong> — declares (data_entity_catalog 01a22224-c169-7fae-b4e1-375813bc8c74).</li>
+<li><strong>The toolkit table</strong> — versions (data_entity_catalog 01a22224-c169-7fae-b4e1-375813bc8c74).</li>
+<li><strong>The tool_call table</strong> — ledgers (data_entity_catalog 01a22224-c169-7fae-b4e1-375813bc8c74).</li>
+<li><strong>Verify then judge</strong> — validates (solution_concept 01a23b7d-e9e0-7d20-b544-a5655001ed38).</li>
+<li><strong>Credential profiles</strong> — seal (solution_concept 01a23b7d-e9e0-7d20-b544-a5655001ed38).</li>
+<li><strong>The storage adapter</strong> — stores (solution_concept 01a23b7d-e9e0-7d20-b544-a5655001ed38).</li>
+<li><strong>PostgreSQL</strong> — stores (solution_concept 01a23b7d-e9e0-7d20-b544-a5655001ed38).</li>
+<li><strong>The shared MinIO instance</strong> — stores objects (solution_concept 01a23b7d-e9e0-7d20-b544-a5655001ed38).</li>
+<li><strong>The reused secret table</strong> — seals credentials (solution_concept 01a23b7d-e9e0-7d20-b544-a5655001ed38).</li>
+</ul>
+<p>Sources: stakeholder_map <code>01a22223-fb76-7b63-bfd1-c59310982920</code>; solution_concept <code>01a23b7d-e9e0-7d20-b544-a5655001ed38</code>; data_entity_catalog <code>01a22224-c169-7fae-b4e1-375813bc8c74</code>; technology_standards <code>01a22224-edde-790a-9c1f-7953d60b33fc</code>; closure review <code>01a2a760-aae5-701a-9547-f572e7c90438</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool platform · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

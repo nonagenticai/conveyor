@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PROMPT-PARTS — Project brief · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="2" data-provenance-hash="f5543ec65dfef6f1c4ac54993f5a0f4033216eaf7941dad3e012b3f2a6b8cacc" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c581-4a93-7e13-8108-63417a75886c" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>f5543ec65dfef6f1c4ac54993f5a0f4033216eaf7941dad3e012b3f2a6b8cacc</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c581-4a93-7e13-8108-63417a75886c</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Project brief — PROMPT-PARTS Prompt parts preparation and improvement loop</h1>
+<h2>Outcome</h2>
+<p>Every compiled prompt for any agent has its <strong>knowledge</strong>, <strong>procedure</strong> and <strong>context</strong> parts
+validated, pruned and, when over budget, compacted before rendering through the one compiler, and the
+prompt-improvement loop is closed: recipe draft versions, findings applied to any section kind,
+the prompt audit inventory covering every section, fact-bearing draft eval candidates, the
+activation eval-evidence gate and the studio recipe screen. Delivered by PR #3471 (merged
+2026-12-24T20:14:35Z, merge commit <code>3bb488be6e45b0d3a29df97c765167a94df27a4e</code>), closing #3392.</p>
+<h2>Boundary</h2>
+<p>The project owns the prompt preparation stage, the prompt-improvement loop and the recipe
+screen; it does not fork the compiler (there is no second compiler), does not add a section kind
+(<code>PromptPart</code> is a taxonomy of <code>PromptSource</code>), and does not store compiled or compacted prompt
+text. Out of scope: the separate S16 inference ledger and S21 message-construction slices.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li><code>crates/domain</code> prompt facts and <code>prepare_facts</code> (deterministic validation and pruning).</li>
+<li><code>crates/store</code> recipe record, <code>prompt.prepare</code> policy column (migration 0275) and the seeded
+<code>prompt_compact@1</code> recipe.</li>
+<li><code>crates/actions</code> compiler, prompt audit, findings apply, eval subject and prompt climb.</li>
+<li><code>apps/web</code> studio recipe screen (<code>apps/web/src/screens/recipes.rs</code>, <code>e2e/recipes.spec.ts</code>).</li>
+</ul>
+<h2>Inception units</h2>
+<ul>
+<li>ADR 0041 <code>docs/decisions/0041-prompt-parts-preparation-and-improvement-loop.md</code> (Accepted 2026-12-22) — PROMPT-PARTS-PREPARE.</li>
+<li>PR #3471 (#3392) — prompt knowledge parts, preparation (laya + agent compaction) and the closed
+improvement loop.</li>
+</ul>
+<h2>Dependencies</h2>
+<ul>
+<li>Related: #3392 (closed by PR #3471); #3381, #3388 (same lane); #2997 (residual claim owner for
+<code>prompt_recipes.update</code>). No blocking dependency: PROMPT-PARTS has no <code>needs</code> edge in the A3
+plan and sits in tranche 0 by owner ruling D14 (2026-12-30).</li>
+</ul>
+<h2>Acceptance</h2>
+<p>Manifest <code>acceptance/programme/PROMPT-PARTS.toml</code>, evidence class behavioural, eight scenarios
+<code>@verify=PMP.1, PMP.2, PMP.3, PMP.4, PMP.5, PMP.6, PMP.7, PMP.8</code>. Each scenario is judged by
+<code>scripts/ci/prompt_parts_scenarios.py</code> from the <code>ci</code> or <code>web</code> run at the verified commit. The manifest and the proof scripts are on the branch for issue #4240 and are not on main yet.</p>
+<h2>Capabilities</h2>
+<p>C-04 Work-package completion.</p>
+<h2>Plan</h2>
+<p><code>docs/decisions/0041-prompt-parts-preparation-and-improvement-loop.md</code> (ADR 0041); WBS from <code>docs/plans/architecture/a3-remediation-plan.json</code> (4 work packages,
+1 deliverable), placed in tranche 0 by the owner's D14 ruling (2026-12-30, overriding OD-38
+tranche 9).</p>
+<h2>Risks</h2>
+<ul>
+<li>RQ-01 and RQ-11 have no scenario.</li>
+<li>PMP.8 needs a dispatched <code>web</code> run at the closure-lane merge SHA.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>ADR 0041, PR #3471, issues #4239 to #4242.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Prompt parts preparation and improvement loop · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

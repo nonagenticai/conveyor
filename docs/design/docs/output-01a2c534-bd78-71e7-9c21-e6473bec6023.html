@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>2013-THE-RESEARCHER-TOOL-SCHEMAS — Architecture analysis · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="e6a2ea436ac81c5f1e34b906df805bca9b2299c4ac0173c073a16ed25d004fd3" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c534-d473-76f7-ac53-a4838ec3f13e" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e6a2ea436ac81c5f1e34b906df805bca9b2299c4ac0173c073a16ed25d004fd3</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c534-d473-76f7-ac53-a4838ec3f13e</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Architecture analysis — 2013-THE-RESEARCHER-TOOL-SCHEMAS</h1>
+<h2>Current state</h2>
+<p>The workflow crate could not see the action schemas: <code>conveyor-actions</code> depends on <code>conveyor-workflow</code>, so the reverse edge would be a cycle.</p>
+<h2>Options considered</h2>
+<ol>
+<li>Share the input structs through <code>conveyor-domain</code> (chosen).</li>
+<li>Copy the schemas into the workflow crate (rejected: two sources that can drift).</li>
+<li>Make the workflow crate depend on the actions crate (rejected: a cycle).</li>
+</ol>
+<h2>Risks</h2>
+<p>The published workflow seed carries the same tools array and must move with it.</p>
+<h2>Dependency map</h2>
+<p><code>conveyor-domain</code> structs feed both <code>conveyor-workflow</code> tool parameters and <code>conveyor-actions</code> inputs.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>#2013 the researcher tool schemas are the actions closed schemas · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

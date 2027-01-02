@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — T11 — A licence plan sets the budget in billing · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — T11 — A licence plan sets the budget in billing</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>T11 — A licence plan sets the budget in billing</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c694-96d9-700c-afe8-bebbf1137b0c:T11</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As platform operator, I want the budget in billing to follow the plan of a licence, however that licence was created or changed, so that internal tenants are never refused inference by a limit that their licence does not have.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 10 row(s)</p>
+<ul>
+<li>@verify=UNLIM.1 · UNLIM.1 a new licence on an unlimited plan · Given a plan with no token budget and no request quota · When a licence on it is provisioned · Then billing receives an active budget at the unlimited cap and a quota without a limit</li>
+<li>@verify=UNLIM.2 · UNLIM.2 a tenant-pooled licence is not unlimited · Given a tenant-pooled plan with no token budget and a request quota · When a licence on it is provisioned · Then billing receives the quota and no per-licence budget</li>
+<li>@verify=UNLIM.3 · UNLIM.3 an override is cleared on an unlimited plan · Given a licence with a token budget override on a plan with no token budget · When the override is cleared · Then billing receives the unlimited cap and the budget is not torn down</li>
+<li>@verify=UNLIM.4 · UNLIM.4 a stale finite cap and quota are left in billing · Given a live licence on an unlimited plan; billing holds a finite budget and a quota for it · When the sweep runs · Then the budget is the unlimited cap and the quota limit is cleared</li>
+<li>@verify=UNLIM.5 · UNLIM.5 a dry run measures and writes nothing · Given the same licence · When the sweep runs dry · Then both differences are reported and billing receives no write</li>
+<li>@verify=UNLIM.6 · UNLIM.6 the migration runs on existing plans · Given a standard plan at 50M, a standard plan with another cap and a plan with another code at 50M · When migration 0008 runs twice · Then only the first is raised to 1B; each app with a standard plan has one unlimited plan with no limits and no entitlements; no licence has changed plan</li>
+<li>@verify=UNLIM.7 · UNLIM.7 a plan is created without a token budget · Given a create-plan request that omits the token budget · When it is accepted · Then the plan&#x27;s monthly token budget is 1,000,000,000</li>
+<li>@verify=UNLIM.8 · UNLIM.8 the standard row is rewritten · Given an app with several plans · When its standard plan is updated · Then standard is still listed first</li>
+<li>@verify=UNLIM.9 · UNLIM.9 an app creates a licence on the unlimited plan · Given a caller that may issue the app · When it creates a licence on an uncapped plan · Then the answer is 403 plan_grant_only and no licence exists</li>
+<li>@verify=UNLIM.10 · UNLIM.10 a bundle ensure names the unlimited plan · Given a bundle whose apps have an uncapped plan · When the caller asks for that plan first · Then the next named plan is used, or the app is refused no_plan</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · No open blocked-by: the issue lists only a related issue, and the branch exists.</li>
+<li>negotiable · met · The outcomes in the scenarios are fixed; names, messages and refusal codes that no scenario states are settled at delivery.</li>
+<li>valuable · met · The so-that names the benefit: internal tenants are never refused inference by a limit that their licence does not have.</li>
+<li>estimable · met · Baseline: branch issue/4603-unlimited-licence at 912a03cf4c, compared with main on 2026-12-30. The main files are listed here; the full list is the branch&#x27;s difference from main.</li>
+<li>small · met · One outcome, one service, one migration, one branch, one pull request.</li>
+<li>testable · met · 10 scenarios, each with its own @verify id and a named test in #4603.</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 10 row(s)</p>
+<ul>
+<li>unlim-1-a-new-licence-on-an-unlimited-plan · open · no evidence</li>
+<li>unlim-2-a-tenant-pooled-licence-is-not-unlimited · open · no evidence</li>
+<li>unlim-3-an-override-is-cleared-on-an-unlimited-plan · open · no evidence</li>
+<li>unlim-4-a-stale-finite-cap-and-quota-are-left-in-billing · open · no evidence</li>
+<li>unlim-5-a-dry-run-measures-and-writes-nothing · open · no evidence</li>
+<li>unlim-6-the-migration-runs-on-existing-plans · open · no evidence</li>
+<li>unlim-7-a-plan-is-created-without-a-token-budget · open · no evidence</li>
+<li>unlim-8-the-standard-row-is-rewritten · open · no evidence</li>
+<li>unlim-9-an-app-creates-a-licence-on-the-unlimited-plan · open · no evidence</li>
+<li>unlim-10-a-bundle-ensure-names-the-unlimited-plan · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c694-96d9-700c-afe8-bebbf1137b0c:T11</code>).</p>
+    </main>
+  </body>
+</html>

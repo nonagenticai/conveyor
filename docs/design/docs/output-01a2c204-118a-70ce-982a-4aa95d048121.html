@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition Of Done — Strategy capability — the strategy and brand set · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="475038a934a7b7f4727fadb8581eb07bc738683593e85c9e4d045799863b457d" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c204-2520-7097-a03a-8f7197fae6a0" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>475038a934a7b7f4727fadb8581eb07bc738683593e85c9e4d045799863b457d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c204-2520-7097-a03a-8f7197fae6a0</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Definition of done — M8 Strategy capability — the strategy and brand set</h1>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Criterion</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>M8-project</code></td><td>M8's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green</td></tr>
+<tr><td><code>M8-plan</code></td><td>docs/plans/merqi/M8/strategy-capability.md carries the five M8 acceptance scenarios and their named tests</td></tr>
+<tr><td><code>M8-SET</code></td><td>a strategy set carries positioning, ICP, personas, claims, messaging and brand identity as governed versioned documents: crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements</td></tr>
+<tr><td><code>M8-CLAIM-EVIDENCE</code></td><td>a claim without a cited source is refused and a claim citing an approved source resolves it: crates/actions/tests/strategy_capability.rs::claim_requires_cited_source</td></tr>
+<tr><td><code>M8-CLAIM-APPROVAL</code></td><td>an unapproved claim and identity are refused at publish or use and an agent cannot self-approve: crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use</td></tr>
+<tr><td><code>M8-BRAND-IDENTITY</code></td><td>the brand identity is grounded in brand facts or recorded provenance and person-approved: crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved</td></tr>
+<tr><td><code>M8-TENANT</code></td><td>tenant A (conveyor) and tenant C (commonpractice) are isolated by RLS and the same actions author both: crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation</td></tr>
+<tr><td><code>MA.1</code></td><td>merqi #3337 M-A: the conveyor tenant-A strategy + brand content package covers positioning, ICP, personas, evidence-backed claims, messaging and brand identity with grounded claims: bash scripts/ci/te</td></tr>
+<tr><td><code>MA.2</code></td><td>merqi #3337 M-A: live tenant-A authoring and person approval of every claim and the brand identity remain live-pending with no approval or self-approval claimed: bash scripts/ci/tests/merqi_tenant_a_c</td></tr>
+<tr><td><code>RPUB.1</code></td><td>merqi #3341: documents.request_publish calls the publishability gate after load and before the request/event, refusing claim_unapproved and brand_identity_unapproved: bash scripts/ci/tests/merqi_reque</td></tr>
+<tr><td><code>RPUB.2</code></td><td>merqi #3341: documents.request_publish records the request once every claim and the brand identity are approved: bash scripts/ci/tests/merqi_request_publish_gate.sh RPUB.2</td></tr>
+<tr><td><code>M8-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td></tr>
+<tr><td><code>M8-contract</code></td><td>a live board-approved delivery contract exists</td></tr>
+<tr><td><code>M8-review</code></td><td>the Phase-G review cites a published standing delegation</td></tr>
+<tr><td><code>M8-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td></tr>
+<tr><td><code>M8-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td></tr>
+<tr><td><code>M8-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td></tr>
+<tr><td><code>M8-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td></tr>
+<tr><td><code>M8-product</code></td><td>no open P0 product finding remains for the project</td></tr>
+<tr><td><code>M8-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td></tr>
+<tr><td><code>M8-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td></tr>
+<tr><td><code>WVE.4.1</code></td><td>tenant B (raisemytickets) and tenant C (commonpractice) packages cover positioning, ICP, personas, messaging and brand identity: bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.1</td></tr>
+<tr><td><code>WVE.4.2</code></td><td>one tenant cannot read another tenant's campaign, lead or conversation rows (RLS ENABLE+FORCE tenant_isolation): bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.2</td></tr>
+<tr><td><code>WVE.4.3</code></td><td>commonpractice (tenant C) is the second strategy subject through the same strategy.* actions: bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.3</td></tr>
+<tr><td><code>WVE.4.4</code></td><td>no client-tenant campaign is claimed live before the tenant A proof; authoring and approval are live-pending: bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.4</td></tr>
+<tr><td><code>C3UI.3</code></td><td>the strategy-room console routes (BMC, operating model, go-to-market) call the served reads with four states: bash scripts/ci/tests/merqi_console_screens.sh C3UI.3</td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<ul>
+<li>Project row <code>01a27f47-395f-77ae-96d6-4c2acfed80ca</code>, status <code>active</code>, measured_status <code>built</code>.</li>
+<li>Published outputs: 0 documents across 0 categories.</li>
+<li>Baselines: no project baseline row is recorded for this project in the snapshot.</li>
+<li>Snapshot: <code>8098254717528539a201b79e0de1bae95d448602</code> generated 2026-12-29T11:45:22.347708+00:00.</li>
+<li>Acceptance manifest: <code>acceptance/programme/M8.toml</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/M8.json</code> (verdict red, 12 pass / 17 fail).</li>
+</ul>
+<h2>Repo gate</h2>
+<p><code>python3 scripts/verify-project.py --project M8</code> runs <code>acceptance/programme/M8.toml</code> (gate_checks: M8-project, M8-plan, M8-SET, M8-CLAIM-EVIDENCE, M8-CLAIM-APPROVAL, M8-BRAND-IDENTITY, M8-TENANT, M8-baseline, M8-contract, M8-review, M8-waivers, M8-pi-cadence, M8-wsjf, M8-demo-credits, M8-product, M8-artefact-standard, M8-rework).
+The recorded receipt verdict is <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>.</p>
+<h2>Merge and closure</h2>
+<p>One PR per work package; closure requires a published closure review, a distinct-approver closure gate and <code>projects.close</code>. The project row is <code>active</code> at version 4; closure has not been recorded.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Strategy capability — the strategy and brand set · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

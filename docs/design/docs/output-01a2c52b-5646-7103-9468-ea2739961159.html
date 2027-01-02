@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING — Inception Analysis · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="3" data-provenance-hash="ee4510e057a695bb988908da45bc9b4c6ae7b9283e95a76e2087cdeb5a9cf60e" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c584-e14d-7666-8c65-d295373c2150" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>3</dd></div><div><dt>SHA-256</dt><dd>ee4510e057a695bb988908da45bc9b4c6ae7b9283e95a76e2087cdeb5a9cf60e</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c584-e14d-7666-8c65-d295373c2150</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Blog article: visual-management-visible-without-asking — Inception analysis</h1>
+<p><strong>The article is not published.</strong> Measured 2026-12-30: https://nonagentic.ai/blog/visual-management-visible-without-asking/ returns HTTP 404, and no review run has passed on the current draft.</p>
+<h2>Current state</h2>
+<table><thead><tr><th>Subject</th><th>Measured 2026-12-30</th></tr></thead><tbody>
+<tr><td>Project</td><td>active, tranche 0, programme linked</td></tr>
+<tr><td>Charter, scope, schedule and cost baselines</td><td>approved 2026-12-29; the three baselines were approved by an AI agent through the conveyor-approver account</td></tr>
+<tr><td>Delivery contract <code>01a2c215-e720-7732-a355-f5d010a0fa0e</code></td><td>live</td></tr>
+<tr><td>Phase-G review <code>01a2c216-1a6a-768d-be01-8be396c39136</code></td><td>recorded 2026-12-29 by an AI agent through the conveyor-approver account, level compliant</td></tr>
+<tr><td>WBS</td><td>2 phases, 1 deliverable, 2 work packages, all open</td></tr>
+<tr><td>Article review run <code>01a2bb27-b451-7b24-b6eb-40edb002c8eb</code> (2026-12-28)</td><td>failed: 5 sentences failed fact verification after 3 attempts</td></tr>
+<tr><td>Article review run <code>01a2c244-8fed-7b13-9928-3c9017072bd9</code> (2026-12-29)</td><td>failed: the workflow job died part-way</td></tr>
+</tbody></table>
+<p>Run <code>01a2c244-8fed-7b13-9928-3c9017072bd9</code> died in its verify loop at sentence 13 of 39. The cause is an engine fault: the loop
+wrote sentence 13 over sentence 1's step row. Pull request #4556, merged on
+2026-12-30, fixes it and names this run. No article run has started since 2026-12-29. Of the
+12 verdicts still on record, 4 are failures: two present design material as built
+(<code>unbuilt_as_built</code>) and two make external statements without a citation (<code>uncited_external</code>). The
+draft therefore needs correction as well as a repeat run.</p>
+<h2>Reuse sources</h2>
+<p>The blog workflow, its review checklist (<code>docs/plans/blog/B06-review-and-validation.md</code>), its
+publication path (<code>docs/plans/blog/B07-publish-and-retrieval.md</code>) and the <code>b023_*</code> regression tests.</p>
+<h2>Build vs reuse</h2>
+<p>Reuse only. The project adds no action, table, workflow or interface.</p>
+<h2>Risks</h2>
+<ul>
+<li>A repeat review can fail again; no run has shown the current draft passing.</li>
+<li>The only declared scenario proves registration, so a green scenario can be misread as delivery.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Blog article — visual-management-visible-without-asking · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

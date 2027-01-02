@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Benefits Diagram — T15 Tool authoring and BYO (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="benefits-diagram" data-provenance-version="1" data-provenance-hash="50f6f203ed2bc6e090e61a040be8faa35a5799fe54e352a572fb9391f4539d93" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c29d-55b6-7b5a-87c8-35ad5e4d3853" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>benefits-diagram</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>50f6f203ed2bc6e090e61a040be8faa35a5799fe54e352a572fb9391f4539d93</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c29d-55b6-7b5a-87c8-35ad5e4d3853</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Benefits Diagram — T15 Tool authoring and BYO (Phase E)</h1>
+<h2>Goals and outcomes</h2>
+<p>The T15 goals are the driver_goal_objective rows <code>01a22c6c-4289-7581-bcad-20931aa2c55e</code>: G1 self-service authoring under platform governance — O1 import a spec into a draft in one action; G1 self-service authoring under platform governance — one tool_call per allowed call, alias only; G1 self-service authoring under platform governance — no approval_policy row requires a person; a tenant row waives with an audit; G1 self-service authoring under platform governance — no field raises the ceiling. No benefit_profile row is bound to T15 in the live record at authoring (benefit_profile for project 01a1d039-0d37-7f20-9959-979c31daeb5e returns 0 rows). The measures below are the driver_goal_objective measures and the T15 gate evidence; no benefit is invented.</p>
+<h2>Measures</h2>
+<ul>
+<li><strong>Gate evidence:</strong> The gate is SPEC_V2 §12 T15, carried by <code>acceptance/programme/T15.toml</code> and <code>scripts/check-t15-tool-gate.py --self-test</code> (exit 0; 4 capability clauses / 12 tests, 2 #3139 contract clauses / 5 tests, 3 reconciled open-item clauses / 4 tests). <code>docs/evidence/rework/T15.json</code> is green (17 checks, 0 failures; snapshot <code>72c77c5a27489948b2b6206ed51f05f20bb28f02</code>). Delivery: PR #666 (merge <code>a2ef9194eb2c</code>), issue #3139 (merge <code>6b56c67aa7</code>, PR #3266). The closure review <code>01a2a33f-123f-7147-a70c-e6eea8b1eba4</code> records no open items.</li>
+<li><strong>Benefit profile:</strong> none bound to this project in the live record at authoring (see the note above); no benefit is invented.</li>
+</ul>
+<h2>Benefits and sub-benefits</h2>
+<ul>
+<li><strong>G1 self-service authoring under platform governance</strong> — sub-benefit <strong>O1 import a spec into a draft in one action</strong>: A tool generated from a spec is published and called by a job; no second control plane. (measure one authoring front door and no second control plane; status <code>realized</code>; no benefit_profile bound).</li>
+<li><strong>G1 self-service authoring under platform governance</strong> — sub-benefit <strong>one tool_call per allowed call, alias only</strong>: A BYO MCP server is bound, narrowed and audited; each allowed call writes one tool_call. (measure O2 bind a remote MCP subset with no credential exposure; status <code>realized</code>; no benefit_profile bound).</li>
+<li><strong>G1 self-service authoring under platform governance</strong> — sub-benefit <strong>no approval_policy row requires a person; a tenant row waives with an audit</strong>: Publication approval defaults to a human and is tenant-configurable. (measure O3 human-default, tenant-configurable publication approval; status <code>realized</code>; no benefit_profile bound).</li>
+<li><strong>G1 self-service authoring under platform governance</strong> — sub-benefit <strong>no field raises the ceiling</strong>: A tenant cannot exceed its effect ceiling; the publishing job cannot widen its own. (measure effect ceiling: the minimum of job, tenant and operation; status <code>realized</code>; no benefit_profile bound).</li>
+</ul>
+<p>Sources: driver_goal_objective <code>01a22c6c-4289-7581-bcad-20931aa2c55e</code>; business_capability_map <code>01a23b8d-32ce-7540-89e6-3d8bbdd04d3c</code>; closure review <code>01a2a33f-123f-7147-a70c-e6eea8b1eba4</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool authoring and BYO · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
