@@ -65,6 +65,7 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
     let review_id = arch::id_of(&review);
 
     let owner = f.owner;
+    let waiver_until = "2020-01-01T00:00:00Z".to_string();
     let waiver = arch::created_as(
         &f.running,
         arch::OWNER,
@@ -75,13 +76,24 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
             "reason": "accepted for this delivery",
             "cost_impact": "one sprint",
             "risk_impact": "low",
-            "reassessment_at": "2027-01-31T00:00:00Z",
+            "reassessment_at": &waiver_until,
         }),
         None,
     )
     .await;
     let waiver_id = arch::id_of(&waiver);
     assert_eq!(waiver["status"], "active", "{waiver}");
+    assert_eq!(waiver["reassessment_at"], waiver_until, "{waiver}");
+    let recorded_until = chrono::DateTime::parse_from_rfc3339(
+        waiver["reassessment_at"]
+            .as_str()
+            .expect("the waiver records its reassessment date"),
+    )
+    .expect("the recorded reassessment date parses");
+    assert!(
+        recorded_until.with_timezone(&chrono::Utc) > chrono::Utc::now(),
+        "the recorded reassessment date is later than now: {waiver}"
+    );
 
     // The waiver grant schedules the review calendar at PDCA stage `plan` and advances it to
     // `do` when the accepted waiver is recorded (the row version records both transitions).
@@ -101,7 +113,7 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
     );
     assert_eq!(
         entry.next_review_at.date_naive().to_string(),
-        "2027-01-31",
+        waiver_until[..10],
         "{entry:?}"
     );
     let calendar_id = entry.id.to_string();
@@ -158,7 +170,7 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
     );
 
     // The owner renews with a new future reassessment date.
-    let renewed_until = "2020-01-01T00:00:00Z".to_string();
+    let renewed_until = arch::in_days(365);
     let (status, renewed) = arch::call_as(
         &f.running,
         arch::OWNER,

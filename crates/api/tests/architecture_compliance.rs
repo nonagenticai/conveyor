@@ -72,6 +72,7 @@ async fn one_level_and_a_dated_waiver() {
     );
 
     let owner = f.owner;
+    let reassessment_at = "2020-01-01T00:00:00Z".to_string();
     let waiver = arch::created_as(
         &f.running,
         arch::OWNER,
@@ -82,13 +83,23 @@ async fn one_level_and_a_dated_waiver() {
             "reason": "accepted for this delivery",
             "cost_impact": "none",
             "risk_impact": "low",
-            "reassessment_at": "2027-01-31T00:00:00Z",
+            "reassessment_at": &reassessment_at,
         }),
         None,
     )
     .await;
     assert_eq!(waiver["owner_user_id"], owner.to_string(), "{waiver}");
     assert_eq!(waiver["status"], "active", "{waiver}");
+    let recorded_until = chrono::DateTime::parse_from_rfc3339(
+        waiver["reassessment_at"]
+            .as_str()
+            .expect("the waiver records its reassessment date"),
+    )
+    .expect("the recorded reassessment date parses");
+    assert!(
+        recorded_until.with_timezone(&chrono::Utc) > chrono::Utc::now(),
+        "the recorded reassessment date is later than now: {waiver}"
+    );
 }
 
 // @verify=ART.11 — a contract request from project B cannot retire project A's live contract

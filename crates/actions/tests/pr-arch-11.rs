@@ -294,13 +294,14 @@ async fn waiver_owner_and_dates() {
     .await;
     assert_eq!(text(&capa, "finding_id"), finding_id.to_string());
 
+    let reassessment_at = "2020-01-01T00:00:00Z".to_string();
     let high_risk = json!({
         "review_id": review_id,
         "owner_user_id": f.owner,
         "reason": "accepted with a high risk exposure",
         "cost_impact": "two sprints",
         "risk_impact": "high",
-        "reassessment_at": "2027-01-31T00:00:00Z",
+        "reassessment_at": &reassessment_at,
     });
     let (status, refused) = arch::call_as(
         &f.running,
@@ -352,6 +353,16 @@ async fn waiver_owner_and_dates() {
     assert!(
         waiver["reassessment_at"].is_string(),
         "the waiver names a future reassessment date: {waiver}"
+    );
+    let recorded_until = chrono::DateTime::parse_from_rfc3339(
+        waiver["reassessment_at"]
+            .as_str()
+            .expect("the waiver records its reassessment date"),
+    )
+    .expect("the recorded reassessment date parses");
+    assert!(
+        recorded_until.with_timezone(&chrono::Utc) > chrono::Utc::now(),
+        "the recorded reassessment date is later than now: {waiver}"
     );
     assert_ne!(
         text(&waiver, "owner_user_id"),
@@ -427,7 +438,7 @@ async fn phase_g_gate_checks() {
             "reason": "accepted for this delivery",
             "cost_impact": "none",
             "risk_impact": "low",
-            "reassessment_at": "2020-01-01T00:00:00Z",
+            "reassessment_at": arch::in_days(90),
         }),
         None,
     )
