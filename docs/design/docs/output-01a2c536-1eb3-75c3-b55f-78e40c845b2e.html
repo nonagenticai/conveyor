@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>REMED — Project registers · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-registers" data-provenance-version="1" data-provenance-hash="f9068f551a28f05819b5170b2ae2663f6f59bb887cfe9838df9e0fc524c90f9b" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c536-3d69-7f8a-a06a-7922618c797a" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-registers</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>f9068f551a28f05819b5170b2ae2663f6f59bb887cfe9838df9e0fc524c90f9b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c536-3d69-7f8a-a06a-7922618c797a</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Project registers — REMED Programme remediation</h1>
+<p>Read from the live record on 2026-12-30.</p>
+<h2>Risks</h2>
+<p><strong>REMED-R1, open, high.</strong> REMED could be accepted on evidence that does not test each work package. All 11 work-package card specs carry the same 11 scenarios instead of the one scenario the A3 plan gives each package. The succeeded card runs of 2026-12-29 cite an earlier receipt (source 7a893ccf) and finish in seconds; they record scenario keys and are not executions. REMED.7 checks that REMED is a traced project, not the A4 recorder; REMED.8 checks a planning note, not the Claude Code setup; REMED.11 only looks for a tag in a Rust file. Response: keep every work package open until its own scenario is bound to its card, run at the merge SHA and reviewed.</p>
+<h2>Issues</h2>
+<p><strong>REMED-I1, open.</strong> REMED work is still open: the hierarchy tooling, one-PR enforcement, the board docs and the A4 recorder. Measured 2026-12-30. (1) WP0: the branch-hierarchy tooling of PR #4287 is merged to project/REMED only, not main, and the branch-model context is not required by the project and tranche rulesets. (2) WP1: PR #4465 (one project, one PR) is open. (3) WP2: issue #4168 is open. (4) WP6: the A4 recorder rewrite is on branch wp/REMED-f4bf0a0d, not on main. (5) WP10: four CODET.8 live drills on 2026-12-29 ended failed or cancelled. (6) The tranche-0 closeout package (change 01a2c52f-d3f6-78df-a228-75e13951bd1a, issue #4451) is requested, not approved.</p>
+<h2>Assumptions</h2>
+<p><strong>REMED-A1, open.</strong> The scope baseline <code>01a2c1c9-bc5f-766f-b633-a971e49975aa</code> and the schedule and cost baselines approved on 2026-12-29 are the plan of record.</p>
+<h2>Dependencies</h2>
+<p><strong>REMED-D1, open.</strong> REMED acceptance depends on PR #4465, the #4451 closeout, the owner ruleset step and card_done approvals. The acceptance manifest, scope map, benefit check and CI pin for REMED are changed by issue/4451-t0-closeout. Work-package acceptance needs merged PRs whose bodies name the work-package nodes, and card_done gates that only the owner can release. The project then waits on the tranche 0 exit gate.</p>
+<h2>Benefits</h2>
+<p><strong>B-REMED</strong> (<code>01a2c1a6-c22e-7720-a98f-f56f2d78b76c</code>), active. It counts plan work packages accepted in the live record. Baseline 0, target 11, reading on 2026-12-30: 0. No benefit is realised.</p>
+<h2>Changes</h2>
+<ul>
+<li><code>01a2c234-c0e6-788b-9a63-f3e1ad25f321</code>, approved: prioritisation inputs on the existing WBS nodes.</li>
+<li><code>01a2c52f-d3f6-78df-a228-75e13951bd1a</code>, requested: the tranche-0 closeout package for #4451.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme remediation · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

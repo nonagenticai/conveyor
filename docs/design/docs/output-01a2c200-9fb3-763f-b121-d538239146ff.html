@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — Video editing studio — the multi-track NLE · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="5bdd8bbedb2e5c7dc22f6ea341558b0d7e19179c5c7380bce8432e0a35999cd3" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c200-b333-791f-9b73-840aad6536f4" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5bdd8bbedb2e5c7dc22f6ea341558b0d7e19179c5c7380bce8432e0a35999cd3</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c200-b333-791f-9b73-840aad6536f4</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Epic — M5V Video editing studio — the multi-track NLE</h1>
+<h2>Epic</h2>
+<p>Delivery project (plan: docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md). The declared gate: M5V is accepted when a video project opens with a timeline and a media bin, a multi-track edit persists with exact undo/redo, the preview composes at a requested time, narration/music/captions mix to the loudness contract, an AI proposal is an ordinary human-accepted revision, a one-clip change re-renders only the affected segments, a stale save is refused and rebased, generated media uses the tenant's service and sealed token, a named version restores exactly, and a 60-second multi-track deliverable is produced. The checks below are exactly the brief's ten Verify lines (docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md, Acceptance).</p>
+<p>The live project row <code>01a27f47-22d3-7b9d-a733-ef2cc91a9149</code> is <code>active</code> at version 3 (tranche 1, phase g, track merqi, measured_status proposed).</p>
+<h2>Features</h2>
+<table><thead><tr><th>Clause</th><th>Acceptance</th><th>Evidence</th></tr></thead><tbody>
+<tr><td><code>M5V.1</code></td><td>a video project opens with one timeline document and a media bin, and a second tenant reads neither: crates/actions/tests/studio_media.rs</td><td>command check in <code>acceptance/programme/M5V.toml</code></td></tr>
+<tr><td><code>M5V.2</code></td><td>a multi-track edit is persisted with its operation record and undo/redo restore the exact bodies: crates/actions/tests/studio_timeline.rs</td><td>command check in <code>acceptance/programme/M5V.toml</code></td></tr>
+<tr><td><code>M5V.3</code></td><td>the preview composes two clips and an overlay at a requested time: apps/media/tests/render_frame.rs and apps/web/e2e/studio.spec.ts</td><td>command check in <code>acceptance/programme/M5V.toml</code></td></tr>
+<tr><td><code>M5V.4</code></td><td>narration, music and word-timed captions mix under the loudness contract with ducking and an SRT export: apps/media/tests/render_timeline.rs</td><td>command check in <code>acceptance/programme/M5V.toml</code></td></tr>
+<tr><td><code>M5V.5</code></td><td>an accepted AI proposal writes a normal human-attributed revision and a rejected one writes nothing: crates/actions/tests/studio_proposals.rs</td><td>command check in <code>acceptance/programme/M5V.toml</code></td></tr>
+<tr><td><code>M5V.6</code></td><td>editing one clip reuses the unchanged segment artefacts and re-renders only the affected segment: apps/media/tests/render_timeline.rs</td><td>command check in <code>acceptance/programme/M5V.toml</code></td></tr>
+<tr><td><code>M5V.7</code></td><td>a stale save is refused with a conflict and a diff, then rebased, and presence and comments are visible: crates/actions/tests/studio_collab.rs</td><td>command check in <code>acceptance/programme/M5V.toml</code></td></tr>
+<tr><td><code>M5V.8</code></td><td>generated narration, stills and clips use the tenant's destination and sealed credential, with no credential in a response, event or log: crates/actions/tests/studio_generate.rs</td><td>command check in <code>acceptance/programme/M5V.toml</code></td></tr>
+<tr><td><code>M5V.9</code></td><td>a named version restores exactly after later edits and the restore is recorded as a new revision: crates/actions/tests/studio_timeline.rs</td><td>command check in <code>acceptance/programme/M5V.toml</code></td></tr>
+<tr><td><code>M5V.10</code></td><td>a 60-second multi-track deliverable is produced from brief to export with every phase resolved to a registered action: apps/web/e2e/studio-end-to-end.spec.ts</td><td>command check in <code>acceptance/programme/M5V.toml</code></td></tr>
+<tr><td><code>MVDOC.4</code></td><td>merqi #3346: docs/evidence/rework/M5V.json records all ten M5V gate checks at the receipt snapshot with no fabricated pass or pin: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.4</td><td>command check in <code>acceptance/programme/M5V.toml</code></td></tr>
+</tbody></table>
+<p>WBS work packages and deliverables recorded for the project:</p>
+<table><thead><tr><th>Node</th><th>Kind</th><th>Status</th><th>Acceptance</th></tr></thead><tbody>
+<tr><td><code>01a2c1ac-0bd0-7c68-9a8f-730675ff1ee1</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ab-ddc2-72e4-9a27-a72ed4e6d9f0</code></td><td>deliverable</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ab-f41e-783a-9f97-9542cf2f57a1</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ac-20c9-7a96-9e0b-04f49a14d5ab</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>Acceptance manifest: <code>acceptance/programme/M5V.toml</code> (11 checks, gate_checks: M5V.1, M5V.2, M5V.3, M5V.4, M5V.5, M5V.6, M5V.7, M5V.8, M5V.9, M5V.10).</li>
+<li>Baselines: scope <code>01a2c1cc-3407-76a9-a737-ef4af0745b7f</code> (approved by conveyor-approver at 2026-12-29T12:35:14.511451+00:00); schedule <code>01a2c1cc-5338-7354-bc76-695b61b0944f</code> (approved by conveyor-approver at 2026-12-29T12:35:22.528391+00:00); cost <code>01a2c1cc-7200-747d-b402-c428fcf0f68c</code> (approved by conveyor-approver at 2026-12-29T12:35:30.397964+00:00).</li>
+<li>Contracts: statement_of_intent <code>01a2b65c-3fa3-7cdd-9f6a-266b1249fa45</code> (draft); no Phase-G compliance review is recorded.</li>
+<li>Published record: 0 outputs across 0 categories.</li>
+<li>Plan: <code>docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md</code>.</li>
+<li>Declared outputs: project-brief, inception-analysis, architecture-design, architecture-analysis, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>WBS node</th><th>Business value</th><th>Time criticality</th><th>Risk reduction</th><th>Job size</th><th>WSJF</th></tr></thead><tbody>
+<tr><td>M5V — architecture contract and scope baseline</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>M5V — Video editing studio — the multi-track NLE: declared outputs and</td><td>8</td><td>6</td><td>5</td><td>3</td><td>(8 + 6 + 5) / 3 = 6.3</td></tr>
+<tr><td>M5V — Video/render deferred (CON-01)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>M5V — Every model call ledgered and budgeted (RQ-08)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>M5V — Architecture and contract (ADM g, hld)</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+<tr><td>M5V — Delivery and closure</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+</tbody></table>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Video editing studio — the multi-track NLE · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

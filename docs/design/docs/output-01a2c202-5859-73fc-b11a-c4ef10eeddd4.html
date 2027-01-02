@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — Asset-authoring register · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="80bddba1ab875f1b1dabd26a3ef6d1b45c98d84df8ee0537fa13d264ab5e4684" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-6ebd-7227-8801-35dabcf2e507" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>80bddba1ab875f1b1dabd26a3ef6d1b45c98d84df8ee0537fa13d264ab5e4684</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-6ebd-7227-8801-35dabcf2e507</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Acceptance criteria — ASSET Asset-authoring register</h1>
+<h2>Scenarios</h2>
+<p>The declared gate: every register row resolves to governed outputs and no asset publishes itself</p>
+<ul>
+<li><code>ASSET-project</code> (P0): ASSET's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green.</li>
+<li><code>ASSET-plan</code> (P0): docs/plans/asset-authoring-synthesis.md records the measured current state, options, risks, decisions and artefacts.</li>
+<li><code>ASSET-source</code> (P0): every register row resolves to governed outputs and no asset publishes itself: the ASSET typed architecture source passes model-artefacts.py --check.</li>
+<li><code>ASSET-baseline</code> (P0): the scope baseline is approved; the close gate reads the approved row.</li>
+<li><code>ASSET-contract</code> (P0): a live board-approved delivery contract exists.</li>
+<li><code>ASSET-review</code> (P0): the Phase-G review cites a published standing delegation.</li>
+<li><code>ASSET-waivers</code> (P0): no active waiver is expired or owned by its reviewer.</li>
+<li><code>ASSET-pi-cadence</code> (P0): the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><code>ASSET-wsjf</code> (P0): every WBS deliverable of the project carries the four typed WSJF inputs.</li>
+<li><code>ASSET-demo-credits</code> (P0): every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><code>ASSET-product</code> (P0): no open P0 product finding remains for the project.</li>
+<li><code>ASSET-artefact-standard</code> (P1): every mandatory standard artefact this project owns is evidenced.</li>
+<li><code>ASSET-rework</code> (P0): no unresolved P0/P1 rework package remains for the project.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project ASSET</code> (manifest <code>acceptance/programme/ASSET.toml</code>, gate_checks: ASSET-project, ASSET-plan, ASSET-source, ASSET-baseline, ASSET-contract, ASSET-review, ASSET-waivers, ASSET-pi-cadence, ASSET-wsjf, ASSET-demo-credits, ASSET-product, ASSET-artefact-standard, ASSET-rework).</li>
+<li><code>ASSET-plan</code>: docs/plans/asset-authoring-synthesis.md records the measured current state, options, risks, decisions and artefacts</li>
+<li><code>ASSET-source</code>: every register row resolves to governed outputs and no asset publishes itself: the ASSET typed architecture source passes model-artefacts.py --check</li>
+</ul>
+<h2>Results</h2>
+<ul>
+<li>Receipt <code>docs/evidence/rework/ASSET.json</code>: verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:47:59.814107+00:00): 3 pass, 14 fail.</li>
+<li>fail: ASSET-source (P0): exit 1: FAIL: no source at docs/architecture/asset/ (to create)</li>
+<li>fail: ASSET-baseline (P0): no project baseline</li>
+<li>fail: ASSET-contract (P0): no live board-approved delivery contract</li>
+<li>fail: ASSET-review (P0): no Phase-G compliance review for the project's live contract</li>
+<li>fail: ASSET-wsjf (P0): WBS nodes without WSJF inputs: 01a2b631-6e60-7cf2-bbf8-bd3f198f1582: every value input is zero, 01a2b631-6e79-7cbc-85e9-98514947c3ba: every value input is zero, 01a2b631-6e92-782e-af6a-7f47b70bcdd8: every value input is zero, 01a2b631-6eab-791a-aa2f-a4f9ac83f8d2: every value input is zero, 01a2b631-6ec4-79a9-b694-23a2ec600ff9: every value input is zero, 01a2b631-6edd-7a34-8394-f2d65b6afe4a: every value input is zero, 01a2b631-6ef7-7074-8055-4aa5b0661945: every value input is zero, 01a2b631-6f12-7c50-8a21-71611c3bebd1: every value input is zero, 01a2b631-6f42-739b-8b8b-d26abf0b4759: every value input is zero</li>
+<li>fail: ASSET-demo-credits (P0): no accepted deliverable to demo</li>
+<li>fail: ASSET-product (P0): 2 open P0 package(s): std-pmp-change-control-asset:ASSET, std-pmp-project-baseline-asset:ASSET</li>
+<li>fail: ASSET-artefact-standard (P1): 21 mandatory artefact package(s) open: std-pmp-change-control-asset:ASSET, std-pmp-project-baseline-asset:ASSET, project_in_unauthorised_tranche:ASSET, unpublished_declared_output:ASSET, std-pmp-closure-review-asset:ASSET, std-pmp-project-registers-asset:ASSET, std-safe-epic-asset:ASSET, mandatory_artefacts:ASSET, +13 more (2 not yet due: tranche planned)</li>
+<li>fail: ASSET-rework (P0): 12 unresolved P0/P1 package(s): std-pmp-change-control-asset:ASSET (P0), std-pmp-project-baseline-asset:ASSET (P0), project_in_unauthorised_tranche:ASSET (P1), unpublished_declared_output:ASSET (P1), std-pmp-closure-review-asset:ASSET (P1), std-pmp-project-registers-asset:ASSET (P1), std-safe-epic-asset:ASSET (P1), mandatory_artefacts:ASSET (P1), +4 more (2 not yet due: tranche planned)</li>
+<li>fail: paperwork (P0): gate check(s) ASSET-plan are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = "document" for a document-only deliverable or replace them with behavioural evidence</li>
+<li>fail: ASSET-plan (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>fail: not-behavioural (P0): the gate is discharged by no behavioural check (a scenario run keyed by @verify id, a live-probe receipt for a live surface, CI evidence pinned to the merge SHA, or a content-bound test gate); declare evidence_class = "document" for a document-only deliverable</li>
+<li>... and 2 further failure(s).</li>
+</ul>
+<h2>Status</h2>
+<p>not met — the recorded receipt verdict is <code>red</code> (14 failing check(s)).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Asset-authoring register · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

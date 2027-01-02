@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — Web presence · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="d019a770e4846dc93c8697dc82a6503f5991ea8d9587ac3ba4362b2a34ae9a42" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-6bb2-7d35-985a-4d958855bcaa" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>d019a770e4846dc93c8697dc82a6503f5991ea8d9587ac3ba4362b2a34ae9a42</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-6bb2-7d35-985a-4d958855bcaa</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>User stories — W1 Web presence</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The programme manager</strong> — reads the project's gate and acceptance manifest and tracks the record against the snapshot.</li>
+<li><strong>The delivery team</strong> — delivers the project's WBS work packages and deliverables.</li>
+<li><strong>The project owner</strong> — decides the project's gate and closure.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the programme manager, I want the project record <code>W1</code> (Web presence) to carry its declared gate, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+<li>As the delivery team, I want a page spec records its tenant, domain and sections: crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+<li>As the delivery team, I want the inventory names every product application and its domain: crates/actions/tests/w1.rs::w1_inventory_names_every_product_site, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+<li>As the delivery team, I want a brief and its assets draft a page spec: crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+<li>As the delivery team, I want an unreviewed page spec cannot publish: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+<li>As the delivery team, I want the author cannot approve its own page spec: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+<li>As the delivery team, I want a change is a new version: crates/actions/tests/w1.rs::w1_page_spec_survives_unrelated_update, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+<li>As the delivery team, I want a reviewed page spec publishes: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+<li>As the delivery team, I want republishing needs no harness change: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+<li>As the delivery team, I want site.plan accepts the eight merqi.nl locales ar, de, en, es, fr, he, nl and pl: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.1, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+<li>As the delivery team, I want migration 0257 defines i18n_locale, i18n_catalogue and i18n_catalogue_entry with key-complete gating: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.2, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+<li>As the delivery team, I want site.publish emits html lang plus dir=rtl for the rtl locales: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.3, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+<li>As the delivery team, I want site.plan and i18n.catalog_set refuse unknown and upper-case locales naming the supported set: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.4, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+<li>As the delivery team, I want U7 retirement is refused until all eight locales are re-authored: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.1, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+<li>As the delivery team, I want replacement-path live verify markers and a release receipt are required before retirement: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.2, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+<li>As the delivery team, I want archived merqi helpers stay archived and old apps stay untouched: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.3, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+<li>As the delivery team, I want no live retirement act is performed; the definition and parity stay live-pending: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.4, so that a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li><code>W1-project</code>: W1's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green.</li>
+<li><code>W1-plan</code>: docs/plans/web-presence.md carries the eight W1 acceptance scenarios and the shared-harness gate.</li>
+<li><code>W1.1</code>: a page spec records its tenant, domain and sections: crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec.</li>
+<li><code>W1.2</code>: the inventory names every product application and its domain: crates/actions/tests/w1.rs::w1_inventory_names_every_product_site.</li>
+<li><code>W1.3</code>: a brief and its assets draft a page spec: crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec.</li>
+<li><code>W1.4</code>: an unreviewed page spec cannot publish: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned.</li>
+<li><code>W1.5</code>: the author cannot approve its own page spec: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned.</li>
+<li><code>W1.6</code>: a change is a new version: crates/actions/tests/w1.rs::w1_page_spec_survives_unrelated_update.</li>
+<li><code>W1.7</code>: a reviewed page spec publishes: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned.</li>
+<li><code>W1.8</code>: republishing needs no harness change: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned.</li>
+<li><code>W1-baseline</code>: the scope baseline is approved; the close gate reads the approved row.</li>
+<li><code>W1-contract</code>: a live board-approved delivery contract exists.</li>
+<li><code>W1-review</code>: the Phase-G review cites a published standing delegation.</li>
+<li><code>W1-waivers</code>: no active waiver is expired or owned by its reviewer.</li>
+<li><code>W1-pi-cadence</code>: the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><code>W1-wsjf</code>: every WBS deliverable of the project carries the four typed WSJF inputs.</li>
+<li><code>W1-demo-credits</code>: every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><code>W1-product</code>: no open P0 product finding remains for the project.</li>
+<li><code>W1-artefact-standard</code>: every mandatory standard artefact this project owns is evidenced.</li>
+<li><code>W1-rework</code>: no unresolved P0/P1 rework package remains for the project.</li>
+<li><code>WVE.5.1</code>: site.plan accepts the eight merqi.nl locales ar, de, en, es, fr, he, nl and pl: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.1.</li>
+<li><code>WVE.5.2</code>: migration 0257 defines i18n_locale, i18n_catalogue and i18n_catalogue_entry with key-complete gating: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.2.</li>
+<li><code>WVE.5.3</code>: site.publish emits html lang plus dir=rtl for the rtl locales: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.3.</li>
+<li><code>WVE.5.4</code>: site.plan and i18n.catalog_set refuse unknown and upper-case locales naming the supported set: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.4.</li>
+<li><code>WVE.6.1</code>: U7 retirement is refused until all eight locales are re-authored: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.1.</li>
+<li><code>WVE.6.2</code>: replacement-path live verify markers and a release receipt are required before retirement: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.2.</li>
+<li><code>WVE.6.3</code>: archived merqi helpers stay archived and old apps stay untouched: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.3.</li>
+<li><code>WVE.6.4</code>: no live retirement act is performed; the definition and parity stay live-pending: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.4.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project W1</code> runs <code>acceptance/programme/W1.toml</code> (28 checks: W1-project, W1-plan, W1.1, W1.2, W1.3, W1.4, W1.5, W1.6, W1.7, W1.8, W1-baseline, W1-contract, W1-review, W1-waivers, W1-pi-cadence, W1-wsjf, W1-demo-credits, W1-product, W1-artefact-standard, W1-rework, WVE.5.1, WVE.5.2, WVE.5.3, WVE.5.4, WVE.6.1, WVE.6.2, WVE.6.3, WVE.6.4).</li>
+<li><code>W1-plan</code>: docs/plans/web-presence.md carries the eight W1 acceptance scenarios and the shared-harness gate</li>
+<li><code>W1.1</code>: a page spec records its tenant, domain and sections: crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec</li>
+<li><code>W1.2</code>: the inventory names every product application and its domain: crates/actions/tests/w1.rs::w1_inventory_names_every_product_site</li>
+<li><code>W1.3</code>: a brief and its assets draft a page spec: crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec</li>
+<li><code>W1.4</code>: an unreviewed page spec cannot publish: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned</li>
+<li><code>W1.5</code>: the author cannot approve its own page spec: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned</li>
+<li><code>W1.6</code>: a change is a new version: crates/actions/tests/w1.rs::w1_page_spec_survives_unrelated_update</li>
+<li><code>W1.7</code>: a reviewed page spec publishes: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned</li>
+<li><code>W1.8</code>: republishing needs no harness change: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned</li>
+<li><code>WVE.5.1</code>: site.plan accepts the eight merqi.nl locales ar, de, en, es, fr, he, nl and pl: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.1</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Web presence · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>DESIGN-PUBLISH — Closure Review · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="3" data-provenance-hash="329c8db675e4efdd48de8b09ab87c7e65b015b2969a703de8d248170a5569986" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c14a-8eaa-7016-85f6-5e796c8318c2" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>3</dd></div><div><dt>SHA-256</dt><dd>329c8db675e4efdd48de8b09ab87c7e65b015b2969a703de8d248170a5569986</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c14a-8eaa-7016-85f6-5e796c8318c2</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>DESIGN-PUBLISH — Closure review</h1>
+<p>Closure review of the live project <code>01a1d039-0d39-7414-b43c-450de170ffe1</code> (key <code>DESIGN-PUBLISH</code>,
+"Publish the SPEC_V2 studio design pack, live") at the T0 delivery PR #4423 (merged at <code>3407a5cecb46c41dc4dd5ccb7fa6ea174c2a50e3</code>).</p>
+<h2>Outcome vs acceptance</h2>
+<p>DESIGN-PUBLISH delivers capability <strong>C-02 Enterprise architecture design (ADM)</strong> at ADM phase
+<strong>preliminary</strong>, plateau <strong>psa</strong>, requirement RQ-02 ("Typed ADM artefacts and phase gates
+(D63)"), benefit B4 (<code>docs/plans/architecture/a3-remediation-plan.json</code>, project key
+<code>DESIGN-PUBLISH</code>). The declared gate is: the closure review exists and every declared closure
+output is published; the project re-closes through the one gate.</p>
+<p><code>acceptance/programme/DESIGN-PUBLISH.toml</code> binds three behavioural scenarios, and each passes
+through <code>bash scripts/ci/tests/design_publish_proof.sh &lt;id&gt;</code>:</p>
+<table><thead><tr><th>Scenario</th><th>Behaviour</th><th>Result</th></tr></thead><tbody>
+<tr><td>DESIGN-PUBLISH.1</td><td>the declared gate is discharged by an executable capability check</td><td>passed, exit 0</td></tr>
+<tr><td>DESIGN-PUBLISH.2</td><td>every closure output names its real gate and commit</td><td>passed, exit 0</td></tr>
+<tr><td>DESIGN-PUBLISH.3</td><td>the live status is corrected to the measured state</td><td>passed, exit 0</td></tr>
+</tbody></table>
+<p>The 18 declared outputs of the A3 plan: project-brief, evidence, inception-analysis,
+architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work,
+delivery-contract, compliance-review, project-wbs, project-baseline, project-registers,
+change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done,
+closure-review.</p>
+<h2>Evidence</h2>
+<p>Live record at the T0 delivery PR #4423 (merged at <code>3407a5cecb46c41dc4dd5ccb7fa6ea174c2a50e3</code>):</p>
+<ul>
+<li>Project row <code>01a1d039-0d39-7414-b43c-450de170ffe1</code>, key <code>DESIGN-PUBLISH</code>, status active,
+version 16, track programme, tranche 0, <code>meta.adm_phase</code> preliminary, <code>measured_status</code> built.</li>
+<li>Charter asset <code>01a1ff3c-3774-7209-b1b0-effd34d1a368</code>, gate
+<code>01a1ff3c-3804-71e8-bb10-4618621cb4c6</code>; approved scope, schedule and cost baselines
+<code>01a1ff3e-51c4-75b1-9db1-a2f729dd10b8</code>, <code>01a22792-825d-7c15-8c67-7bdc3337cd42</code>,
+<code>01a22792-8f51-7bbd-866f-642e60b435b3</code>.</li>
+<li>Delivery contract <code>01a28000-7164-7445-8fb6-4b981f2125eb</code> approved by board decision
+<code>01a28000-9bc4-7204-ae37-2d66a37a99e2</code>; Phase-G review
+<code>01a28001-4b59-7eee-b35b-0b2ffc2361ac</code>, level compliant, under the published standing
+delegation <code>01a2757d-b30b-7256-990c-b6bed029befa</code>.</li>
+<li>Typed artefacts: the approved rows on the record — <code>business_capability_map</code>
+<code>01a2377c-1f46-7c37-9257-3194e49d285f</code>, <code>solution_concept</code>
+<code>01a23779-40ab-7866-a409-f785bf1a9a14</code>, <code>project_context_diagram</code>
+<code>01a23784-6593-7fc1-9ccc-cc4adfd6e68b</code>, <code>benefits_diagram</code>
+<code>01a23784-0fcd-75e5-a8a7-27ebbe5bee08</code>, and the retrospective set (<code>stakeholder_map</code>,
+<code>driver_goal_objective</code>, <code>requirements_catalog</code>, <code>data_entity_catalog</code>, <code>technology_standards</code>,
+<code>candidate_solutions</code>, <code>gap_analysis</code>, <code>compliance_review</code>, <code>implementation_migration_plan</code>,
+<code>architecture_change_request</code>, <code>architecture_requirement</code>).</li>
+<li>2026-12-29 closure acts evidence (<code>/tmp/t0-acts/DESIGN-PUBLISH/</code>):
+<ul>
+<li>Work packages: the two A3 work packages created under the approved change
+<code>01a2220c-e221-75a7-afc0-45ae72069f12</code> (approval <code>01a2220c-e230-7a74-97c5-b0479741b9c1</code>)
+citing the scope baseline <code>01a1ff3e-51c4-75b1-9db1-a2f729dd10b8</code> —
+<code>01a2c136-9811-79c7-8bbe-e33cac272b92</code> (output DESIGN-PUBLISH:architecture-design) and
+<code>01a2c136-aa5e-768e-b93e-76c57a58aefb</code> (output DESIGN-PUBLISH:project-brief) — accepted
+with <code>work_package_acceptance/v1</code> evidence at the PR #4423 merge commit after the merge.</li>
+<li>Deliverable: <code>01a1ff3e-50d7-74e4-bf2c-5e866b75cc86</code> ("Publish the studio design pack and
+its retrospective closure record") accepted (v2, WSJF 7.0).</li>
+<li>Demo credit: <code>01a2977e-5c50-7db7-ab9a-aebbcac44c02</code> on cadence
+<code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code> at 2026-12-21T07:26:08Z for the accepted deliverable.</li>
+<li>Change: <code>01a2220c-e221-75a7-afc0-45ae72069f12</code> ("Record the B4 benefit baseline", approval
+<code>01a2220c-e230-7a74-97c5-b0479741b9c1</code>) citing the scope baseline
+<code>01a1ff3e-51c4-75b1-9db1-a2f729dd10b8</code>.</li>
+<li>WSJF: the four typed inputs set on the WBS nodes under that change.</li>
+<li>Documents: the four mandatory closure documents are published on the record —
+project-brief <code>01a2757d-e2a8-756f-bc81-3f5014b2a8ac</code>, project-wbs
+<code>01a275b2-0b1c-77fb-912a-23a21bcc472f</code>, project-registers
+<code>01a275ad-5c6c-7074-8a43-df1c607e968a</code> (2026-12-14) and the closure-review
+<code>01a2c14a-7496-74a3-ac22-5d87133405ae</code> composed and published 2026-12-29.</li>
+<li>Open cards archived under the <code>cards.archive</code> gate (B14): 2 cards.</li>
+<li>Tranche: tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> authorised 2026-12-29T06:45:07Z
+(state <code>authorised</code>, version 6) under the approved <code>tranche.reopen</code> gate
+<code>01a2be9d-0570-7037-8742-6b108f65d81e</code>.</li>
+</ul>
+</li>
+<li>Scenario receipt <code>docs/evidence/rework/DESIGN-PUBLISH/scenario-runs.json</code>
+(<code>scenario-runs/v1</code>): DESIGN-PUBLISH.1–3 passed, exit 0, recorded 2026-12-29T06:48:54Z,
+source sha <code>58c3504e49bac0a2c2c319685af42099c5f0515c</code>, snapshot
+<code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>, bound to
+<code>acceptance/programme/DESIGN-PUBLISH.toml</code> and <code>scripts/ci/tests/design_publish_proof.sh</code> by
+their sha256 digests.</li>
+<li>Acceptance receipt <code>docs/evidence/rework/DESIGN-PUBLISH.json</code> (<code>project-acceptance/v1</code>,
+generated 2026-12-29T07:49:32Z) is honestly red at snapshot
+<code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>: <code>DESIGN-PUBLISH-wsjf</code> (the nine phase WBS nodes
+carry zero value inputs), <code>DESIGN-PUBLISH-artefact-standard</code> and <code>DESIGN-PUBLISH-rework</code>
+(<code>project_in_unauthorised_tranche:DESIGN-PUBLISH</code>, P1) and the aggregate gate. The closure acts
+resolve the record side: the four typed WSJF inputs are recorded on the WBS nodes under the
+approved change <code>01a2220c-e221-75a7-afc0-45ae72069f12</code>, and tranche 0 is authorised (state
+<code>authorised</code>, version 6, approval <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>), resolving
+<code>project_in_unauthorised_tranche</code>; the re-probe follows publication.</li>
+</ul>
+<h2>Open items</h2>
+<p>None.</p>
+<h2>Decision</h2>
+<p><strong>Close.</strong> The declared outcome is delivered and the acceptance evidence is recorded: scenarios
+DESIGN-PUBLISH.1, DESIGN-PUBLISH.2 and DESIGN-PUBLISH.3 pass through
+<code>acceptance/programme/DESIGN-PUBLISH.toml</code> at source sha
+<code>58c3504e49bac0a2c2c319685af42099c5f0515c</code> (snapshot
+<code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>), the live record carries the approved charter and
+baselines, the board-approved delivery contract <code>01a28000-7164-7445-8fb6-4b981f2125eb</code> with its
+Phase-G review <code>01a28001-4b59-7eee-b35b-0b2ffc2361ac</code> (level compliant), the accepted deliverable
+<code>01a1ff3e-50d7-74e4-bf2c-5e866b75cc86</code>, the demo credit, the approved change
+<code>01a2220c-e221-75a7-afc0-45ae72069f12</code>, the two A3 work packages recorded under it, and the
+published closure documents. Tranche 0 is authorised (state <code>authorised</code>, version 6, approval
+<code>01a2be9d-0570-7037-8742-6b108f65d81e</code>). The T0 delivery is PR #4423 (merged at <code>3407a5cecb46c41dc4dd5ccb7fa6ea174c2a50e3</code>); the
+work-package acceptance at the merge commit, the closure gate approval and <code>projects.close</code>
+follow this publication. The closure recommendation is to close the project through the closure
+gate (<code>projects.close_request</code>, decided by a human approver distinct from the requester).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Publish the SPEC_V2 studio design pack, live · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

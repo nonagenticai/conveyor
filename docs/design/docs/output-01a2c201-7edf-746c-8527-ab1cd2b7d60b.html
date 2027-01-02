@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure Review — Content creation · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="e21dac97c27619898d66d818f587dc70084d7cf64bdacdc97cfa9603104f652c" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c201-959f-71fa-83ed-03282938e238" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e21dac97c27619898d66d818f587dc70084d7cf64bdacdc97cfa9603104f652c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c201-959f-71fa-83ed-03282938e238</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Closure review — M5A Content creation</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The declared gate: text, stills and audio content is authored through governed produce actions with review gates</p>
+<p>Live project row <code>01a27f47-2d6d-7559-8c0e-9a1de884cc11</code>: status <code>active</code>, measured_status <code>proposed</code>, tranche 2, phase a.</p>
+<p><code>acceptance/programme/M5A.toml</code> binds gate_checks M5A-project, M5A-brief, M5A.1, M5A.2, M5A.3, M5A.4, M5A.5, M5A-baseline, M5A-contract, M5A-review, M5A-waivers, M5A-pi-cadence, M5A-wsjf, M5A-demo-credits, M5A-product, M5A-artefact-standard, M5A-rework (18 checks):</p>
+<table><thead><tr><th>Check</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>M5A-project</code></td><td>M5A's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green</td></tr>
+<tr><td><code>M5A-brief</code></td><td>docs/plans/merqi/M0/briefs/M5A-content-creation.md carries its Gherkin acceptance scenarios and Verify lines</td></tr>
+<tr><td><code>M5A.1</code></td><td>the still-image action is registered: crates/actions/tests/registry.rs (produce.still in the registry with a schema and declared effect)</td></tr>
+<tr><td><code>M5A.2</code></td><td>a text/document production procedure runs end to end: crates/produce/tests/ (every phase resolves to a registered action and the run stores its documents)</td></tr>
+<tr><td><code>M5A.3</code></td><td>the audio path produces its asset: docs/plans/merqi/M5A/acceptance/audio.md</td></tr>
+<tr><td><code>M5A.4</code></td><td>the orchestrator's production procedures are database-resident: docs/plans/merqi/M5A/procedure-conversion.md</td></tr>
+<tr><td><code>M5A.5</code></td><td>paid generation respects the programme budget: docs/plans/merqi/M5A/acceptance/budget.md</td></tr>
+<tr><td><code>M5A-MVDOC2</code></td><td>merqi #3346: the M5A.3-.5, M5B and M5C verify documents exist, are grounded and mark live clauses live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2</td></tr>
+<tr><td><code>M5A-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td></tr>
+<tr><td><code>M5A-contract</code></td><td>a live board-approved delivery contract exists</td></tr>
+<tr><td><code>M5A-review</code></td><td>the Phase-G review cites a published standing delegation</td></tr>
+<tr><td><code>M5A-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td></tr>
+<tr><td><code>M5A-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td></tr>
+<tr><td><code>M5A-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td></tr>
+<tr><td><code>M5A-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td></tr>
+<tr><td><code>M5A-product</code></td><td>no open P0 product finding remains for the project</td></tr>
+<tr><td><code>M5A-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td></tr>
+<tr><td><code>M5A-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td></tr>
+</tbody></table>
+<p>The receipt <code>docs/evidence/rework/M5A.json</code> records verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:49:51.069154+00:00): 4 pass, 17 fail.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Project row <code>01a27f47-2d6d-7559-8c0e-9a1de884cc11</code> (key <code>M5A</code>), status <code>active</code>, version 3.</li>
+<li>Baselines: scope <code>01a2c1ce-ae84-7840-83b9-59116ad990a1</code> (approved by conveyor-approver at 2026-12-29T12:37:56.947145+00:00); schedule <code>01a2c1ce-d1af-7d8c-ab41-11aaad67ac99</code> (approved by conveyor-approver at 2026-12-29T12:38:05.884287+00:00); cost <code>01a2c1ce-f2ee-7c91-a271-536cab6faffd</code> (approved by conveyor-approver at 2026-12-29T12:38:14.427176+00:00).</li>
+<li>Contracts: statement_of_architecture_work <code>01a2b65b-e7a0-7ff9-a894-1f157d4989bb</code> (draft).</li>
+<li>Phase-G reviews: no Phase-G compliance review is recorded.</li>
+<li>WBS: 1 deliverable, 2 milestone, 11 phase, 3 work_package.</li>
+<li>Published outputs: 0 documents across 0 categories.</li>
+<li>Snapshot: <code>8098254717528539a201b79e0de1bae95d448602</code> generated 2026-12-29T11:45:22.347708+00:00.</li>
+<li>Acceptance manifest: <code>acceptance/programme/M5A.toml</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/M5A.json</code> (verdict red).</li>
+</ul>
+<h2>Open items</h2>
+<ul>
+<li>audit gap <code>mandatory_artefacts</code> (P1): missing approved artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map</li>
+<li>audit gap <code>project_in_unauthorised_tranche</code> (P1): project is active in tranche 2 whose state is 'planned'</li>
+<li>audit gap <code>project_started_before_prerequisite_done</code> (P1): project is active: needs prerequisite M1 is not FULLY DONE (status 'active'); needs prerequisite M2 is not FULLY DONE (status 'paused')</li>
+<li>audit gap <code>unpublished_declared_output</code> (P1): declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-w</li>
+<li>audit gap <code>project_decision_record</code> (P2): no approved decision row names this project and no decision_record determination is recorded</li>
+<li>standards finding <code>std-pmp-change-control-m5a</code> (P0, category change-control): missing Change requests, Impact, Decisions</li>
+<li>standards finding <code>std-delivery-work-package-spec-01a2c1ab-919e-706e-9f0b-bc8fdfa3e254</code> (P1, category work-package-spec): missing User story, Acceptance criteria, Definition of ready, Definition of done</li>
+<li>standards finding <code>std-delivery-work-package-spec-01a2c1ab-a687-7930-935d-c20bcc87e174</code> (P1, category work-package-spec): missing User story, Acceptance criteria, Definition of ready, Definition of done</li>
+<li>standards finding <code>std-delivery-work-package-spec-01a2c1ab-bb17-74a9-95e4-76a277ebd96b</code> (P1, category work-package-spec): missing User story, Acceptance criteria, Definition of ready, Definition of done</li>
+<li>standards finding <code>std-pmp-closure-review-m5a</code> (P1, category closure-review): missing Outcome vs acceptance, Evidence, Open items, Decision</li>
+<li>standards finding <code>std-safe-epic-m5a</code> (P1, category epic): missing Epic, Features, Enablers, WSJF</li>
+<li>standards finding <code>std-togaf-delivery-contract-m5a</code> (P1, category delivery-contract): missing Commitments, Compliance method, Approval</li>
+<li>standards finding <code>std-delivery-acceptance-criteria-m5a</code> (P2, category acceptance-criteria): missing Scenarios, Verify commands, Results, Status</li>
+<li>standards finding <code>std-delivery-definition-of-done-m5a</code> (P2, category definition-of-done): missing Acceptance criteria, Evidence at completion, Repo gate, Merge and closure</li>
+<li>standards finding <code>std-delivery-definition-of-ready-m5a</code> (P2, category definition-of-ready): missing Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies</li>
+<li>standards finding <code>std-delivery-user-stories-m5a</code> (P2, category user-stories): missing Personas, Stories, Scenarios, Verify</li>
+<li>standards finding <code>std-pmp-project-registers-m5a</code> (P2, category project-registers): missing Risks, Issues, Assumptions, Dependencies, Changes</li>
+<li>standards finding <code>std-togaf-architecture-artifact-m5a</code> (P2, category architecture-artifact): missing Metadata, Entries, Document</li>
+<li>standards finding <code>std-togaf-compliance-review-m5a</code> (P2, category compliance-review): missing Relationship, Findings, Decision</li>
+<li>standards finding <code>std-togaf-phase-b-m5a-b</code> (P2, category phase-b): missing Contract and gate</li>
+<li>standards finding <code>std-togaf-phase-c-m5a-c</code> (P2, category phase-c): missing Contract and gate</li>
+<li>standards finding <code>std-togaf-phase-d-m5a-d</code> (P2, category phase-d): missing Contract and gate</li>
+<li>WBS work_package <code>01a2c1ab-b114-740b-ac7f-8ac07f533592</code> (open): M5A — architecture contract and scope baseline</li>
+<li>WBS deliverable <code>01a2c1ab-8765-7246-a119-7205ff2b9ad1</code> (open): M5A — Content creation: declared outputs and accepted evidence</li>
+<li>WBS work_package <code>01a2c1ab-9bf7-78fc-88f3-9dfc27045778</code> (open): M5A — Video/render deferred (CON-01)</li>
+<li>... and 1 further open item(s) in the gap register.</li>
+</ul>
+<h2>Decision</h2>
+<p>hold — the project row is <code>active</code> and the snapshot records 5 audit gap(s) (P1 4, P2 1) and 17 standards finding(s) (P0 1, P1 6, P2 10). The closure gate has not been approved and the project has not closed; the review recommends the project stays <code>active</code> until the open items are discharged.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Content creation · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

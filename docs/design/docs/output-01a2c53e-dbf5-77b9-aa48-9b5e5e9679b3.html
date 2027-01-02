@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PROMPT-PARTS — Architecture analysis · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="204bd98482af01061a5a30f73c6ad1e2a28ada6ddefc4ce89b29bd702acb93d7" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c582-0c1e-74bc-ab09-fdecf30d0336" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>204bd98482af01061a5a30f73c6ad1e2a28ada6ddefc4ce89b29bd702acb93d7</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c582-0c1e-74bc-ab09-fdecf30d0336</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Architecture analysis — PROMPT-PARTS Prompt parts preparation and improvement loop</h1>
+<h2>Current state</h2>
+<p>The compiled prompt was assembled from recipe sections with no grouping, no preparation and no
+closed improvement loop (measured 2026-12-22 in ADR 0041).</p>
+<h2>Options considered</h2>
+<ol>
+<li>A new section kind per knowledge part — rejected: the part is a taxonomy of <code>PromptSource</code>,
+not a storage change.</li>
+<li>A second preparation compiler — rejected: one compiler only; store-only seam runs the
+deterministic half.</li>
+<li>One preparation stage in the one compiler with a recipe policy, a laya decision case, an agent
+compaction recipe, and a closed improvement loop — chosen (ADR 0041).</li>
+</ol>
+<h2>Risks</h2>
+<ul>
+<li>Budget caps interact with the whole-prompt ceiling: derived shares are pruning targets only;
+explicit ceilings still refuse with the measured size.</li>
+<li>Laya availability: skipped decisions are recorded, never silently passed.</li>
+</ul>
+<h2>Dependency map</h2>
+<ul>
+<li>Domain <code>prepare_facts</code> ← Store recipe/policy → Actions compiler / audit / eval → Web recipe
+screen. Delivery PR #3471; capability C-04.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Prompt parts preparation and improvement loop · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

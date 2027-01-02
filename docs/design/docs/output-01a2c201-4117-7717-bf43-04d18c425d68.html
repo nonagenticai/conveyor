@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure Review — Full capability design — content workspace and fabric orchestration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="b791f5e2181a75b40105b02f7ad1822397d8c09ef51e67ac9daeed72dbbf4568" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c201-5dce-7791-a8ba-1f0c12ffdda0" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b791f5e2181a75b40105b02f7ad1822397d8c09ef51e67ac9daeed72dbbf4568</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c201-5dce-7791-a8ba-1f0c12ffdda0</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Closure review — M2 Full capability design — content workspace and fabric orchestration</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The declared gate: M2 is accepted when one live architecture contract and its typed artefacts exist for the whole merqi capability; every capability screen reuses an existing destination; the four input repositories stay read-only; a fresh agent has validated the design before the owner's implementation decision</p>
+<p>Live project row <code>01a260f9-567f-7bf9-a803-d62df315f434</code>: status <code>paused</code>, measured_status <code>built</code>, tranche 1, phase a.</p>
+<p><code>acceptance/programme/M2.toml</code> binds gate_checks M2.1, M2.2, M2.3, M2.4, M2.5, M2-design-gate (6 checks):</p>
+<table><thead><tr><th>Check</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>M2-design-gate</code></td><td>the declared M2 gate is discharged by the brief's five Verify checks, the M1 coverage check, and the snapshot's live delivery contract and approved typed artefacts published as M2 outputs</td></tr>
+<tr><td><code>M2.1</code></td><td>docs/plans/merqi/M2/architecture-design.md is non-empty and carries the contract version and approval and the flows, aggregates/modules, tools, and licence/budget sections the brief names</td></tr>
+<tr><td><code>M2.2</code></td><td>the modelling-skills gate passes for the M2 plan with its typed model: python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2/architecture-design.md --require-model</td></tr>
+<tr><td><code>M2.3</code></td><td>docs/plans/merqi/M2/client-surface-map.md maps every capability screen to an existing apps/web or walk destination and proposes no new walk room</td></tr>
+<tr><td><code>M2.4</code></td><td>docs/plans/merqi/M2/dependency-decisions.md confirms the input-only posture for sales, marketing, growth and Twenty and records the reopen condition</td></tr>
+<tr><td><code>M2.5</code></td><td>docs/plans/merqi/M2/design-validation.md records the independent verifier's verdict and evidence and names the owner's implementation decision</td></tr>
+</tbody></table>
+<p>The receipt <code>docs/evidence/rework/M2.json</code> records verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:49:35.842879+00:00): 1 pass, 8 fail.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Project row <code>01a260f9-567f-7bf9-a803-d62df315f434</code> (key <code>M2</code>), status <code>paused</code>, version 9.</li>
+<li>Baselines: scope <code>01a2c1cb-5b64-7a1b-aada-56ac30855595</code> (approved by conveyor-approver at 2026-12-29T12:34:19.054412+00:00); schedule <code>01a2c1cb-7c81-7bdb-8392-0e4ed342072c</code> (approved by conveyor-approver at 2026-12-29T12:34:27.493664+00:00); cost <code>01a2c1cb-9e86-7979-8b82-f717a7846773</code> (approved by conveyor-approver at 2026-12-29T12:34:36.249637+00:00).</li>
+<li>Contracts: statement_of_architecture_work <code>01a2b65b-a585-73f5-a704-b8c9f515e0c5</code> (draft); delivery_contract <code>01a26100-44bd-70f7-bd43-3d1701600ed8</code> (live).</li>
+<li>Phase-G reviews: review <code>01a2c1cb-8cbe-7880-bc06-7a7a6025ac60</code> (level non_conformant, contract <code>01a26100-44bd-70f7-bd43-3d1701600ed8</code>).</li>
+<li>WBS: 1 deliverable, 11 phase, 2 work_package.</li>
+<li>Published outputs: 19 documents across 17 categories.</li>
+<li>Snapshot: <code>8098254717528539a201b79e0de1bae95d448602</code> generated 2026-12-29T11:45:22.347708+00:00.</li>
+<li>Acceptance manifest: <code>acceptance/programme/M2.toml</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/M2.json</code> (verdict red).</li>
+</ul>
+<h2>Open items</h2>
+<ul>
+<li>audit gap <code>project_started_before_prerequisite_done</code> (P1): project is paused: needs prerequisite M0 is not FULLY DONE (status 'active')</li>
+<li>audit gap <code>unpublished_declared_output</code> (P2): declared outputs are not published: evidence</li>
+<li>standards finding <code>std-pmp-change-control-m2</code> (P0, category change-control): missing Change requests, Impact, Decisions</li>
+<li>standards finding <code>std-delivery-work-package-spec-01a2c1ab-3c75-76ee-b1a6-4e7ba2860c77</code> (P1, category work-package-spec): missing User story, Acceptance criteria, Definition of ready, Definition of done</li>
+<li>standards finding <code>std-delivery-work-package-spec-01a2c1ab-5141-7370-a416-f61c027e2852</code> (P1, category work-package-spec): missing User story, Acceptance criteria, Definition of ready, Definition of done</li>
+<li>standards finding <code>std-pmp-closure-review-m2</code> (P1, category closure-review): missing Outcome vs acceptance, Evidence, Open items, Decision</li>
+<li>standards finding <code>std-pmp-project-registers-m2</code> (P1, category project-registers): missing Risks, Issues, Assumptions, Dependencies, Benefits, Changes</li>
+<li>WBS work_package <code>01a2c1ab-5d19-7a35-91a2-8c891e1b7f68</code> (open): M2 — architecture contract and scope baseline</li>
+<li>WBS deliverable <code>01a2c1ab-32c3-7452-9b8f-115d540badfb</code> (open): M2 — Full capability design — content workspace and fabric orchestration: declared outputs and accepted evidence</li>
+<li>WBS work_package <code>01a2c1ab-4664-739b-ab5b-37f0d0f9e3af</code> (open): M2 — Typed ADM artefacts and phase gates (D63) (RQ-02)</li>
+</ul>
+<h2>Decision</h2>
+<p>hold — the project row is <code>paused</code> and the snapshot records 2 audit gap(s) (P1 1, P2 1) and 5 standards finding(s) (P0 1, P1 4). The closure gate has not been approved and the project has not closed; the review recommends the project stays <code>paused</code> until the open items are discharged.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Full capability design — content workspace and fabric orchestration · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

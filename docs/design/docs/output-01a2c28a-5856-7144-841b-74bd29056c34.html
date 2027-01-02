@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Brief — M7 w2v cutover and decommission · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="e09431f821c05b1673ffba1e3bc3481a7aa3fc351f16b66fd5734e66653e33b2" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c28a-6cb3-745d-ad54-57210469f6ac" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e09431f821c05b1673ffba1e3bc3481a7aa3fc351f16b66fd5734e66653e33b2</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c28a-6cb3-745d-ad54-57210469f6ac</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Project brief — M7 w2v cutover and decommission</h1>
+<h2>Outcome</h2>
+<p>w2v cutover and decommission — narrowed to non-render scope by owner decision DEC-M7 (2026-12-27): video/render retirement is deferred until M5V proves parity; delivers Software delivery (C-09); gate: the non-render old applications are retired and the drop register is signed with live probes passing</p>
+<h2>Boundary</h2>
+<p>capability-level delivery of C-09 (Software delivery), non-render scope only (video/render deferred until M5V proves parity); owns no application-service, component, interface or data subject</p>
+<p>The live project row: status <code>draft</code>, tranche 3, ADM phase g, measured_status proposed, track merqi.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li>contract <code>01a2b65c-6846-76d9-ad83-3a16a124a640</code> (statement_of_intent, draft): 'Architecture contract — M7 w2v cutover and decommission'</li>
+<li>artefact <code>01a2c254-4cd0-700a-b1a6-b362f618f0b9</code>: 'M7 — driver goal objective' (catalog, approved)</li>
+<li>artefact <code>01a2c254-5db4-7192-bfa4-d2d6d6c40fe4</code>: 'M7 — requirements catalog' (catalog, approved)</li>
+<li>artefact <code>01a2c254-6fb6-722b-9bc2-7a4c18ce4887</code>: 'M7 — solution concept' (diagram, approved)</li>
+<li>artefact <code>01a2c254-7ec6-7b39-be2a-8ba64a7f0950</code>: 'M7 — stakeholder map' (matrix, approved)</li>
+<li>artefact <code>01a2c254-251a-7295-93fb-edfe8d9cf814</code>: 'M7 — business capability map' (diagram, approved)</li>
+<li>artefact <code>01a2c254-3610-7406-80c9-5d6024f23f71</code>: 'M7 — data entity catalog' (catalog, approved)</li>
+<li>artefact <code>01a2c254-8ff0-704e-aeaf-be18ec60413e</code>: 'M7 — technology standards' (catalog, approved)</li>
+</ul>
+<h2>Inception units</h2>
+<ul>
+<li>WBS carries 11 phase(s), 3 work package(s) and 1 deliverable(s).</li>
+<li>deliverable <code>01a2c242-31bb-77ed-83ce-a1720e3c8b76</code>: M7 — w2v cutover and decommission: declared outputs and accepted evidence</li>
+</ul>
+<h2>Dependencies</h2>
+<ul>
+<li>meta.depends_on: needs M3, needs M4, needs M5A, needs M5B, needs M5C</li>
+<li>edge: M3 blocks M7 (status open)</li>
+<li>edge: M4 blocks M7 (status open)</li>
+<li>edge: M5A blocks M7 (status open)</li>
+<li>edge: M5B blocks M7 (status open)</li>
+<li>edge: M5C blocks M7 (status open)</li>
+</ul>
+<h2>Acceptance</h2>
+<p>The declared gate: the old applications are retired and the drop register is signed with live probes passing. Acceptance manifest <code>acceptance/programme/M7.toml</code> binds 15 check(s): <code>M7-project</code>, <code>M7-brief</code>, <code>M7.1</code>, <code>M7.2</code>, <code>M7.3</code>, <code>M7-baseline</code>, <code>M7-contract</code>, <code>M7-review</code>, <code>M7-waivers</code>, <code>M7-pi-cadence</code>, <code>M7-wsjf</code>, <code>M7-demo-credits</code>, <code>M7-product</code>, <code>M7-artefact-standard</code>, <code>M7-rework</code>. The committed receipt <code>docs/evidence/rework/M7.json</code> records verdict <code>red</code> (3 pass, 15 fail) at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>.</p>
+<h2>Capabilities</h2>
+<ul>
+<li>Capability <code>C-09</code> — Software delivery</li>
+<li>Declared outputs: project-brief, inception-analysis, architecture-design, architecture-analysis, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done</li>
+</ul>
+<h2>Plan</h2>
+<ul>
+<li>Plan: <code>docs/plans/merqi/M0/briefs/M7-cutover-decommission.md</code> (plan_status <code>planned</code>).</li>
+<li>Tranche 3; ADM phase g; status <code>draft</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>w2v cutover and decommission · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — Growth and Twenty · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="594a2f13f96aa3e88e1f417a7b6bee942b812fdab34353616294ba2a921affef" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-3760-71e4-8c84-7ed5e58c5d67" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>594a2f13f96aa3e88e1f417a7b6bee942b812fdab34353616294ba2a921affef</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-3760-71e4-8c84-7ed5e58c5d67</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>User stories — M6 Growth and Twenty</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The programme manager</strong> — reads the project's gate and acceptance manifest and tracks the record against the snapshot.</li>
+<li><strong>The delivery team</strong> — delivers the project's WBS work packages and deliverables.</li>
+<li><strong>The project owner</strong> — decides the project's gate and closure.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the programme manager, I want the project record <code>M6</code> (Growth and Twenty) to carry its declared gate, so that reopened only on a measured M1 case; no default port of Twenty or growth (D4).</li>
+<li>As the delivery team, I want the reopen is decided on measured evidence: docs/plans/merqi/M6/reopen-decision.md, so that reopened only on a measured M1 case; no default port of Twenty or growth (D4).</li>
+<li>As the delivery team, I want a confirmed gap closes on an existing conveyor primitive: docs/plans/merqi/M6/gap-closure.md, so that reopened only on a measured M1 case; no default port of Twenty or growth (D4).</li>
+<li>As the delivery team, I want the native card model carries the CRM facts actually used: docs/plans/merqi/M1/disposition-register.md and the M3/M4 acceptance evidence, so that reopened only on a measured M1 case; no default port of Twenty or growth (D4).</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li><code>M6-project</code>: M6's live project row is recorded with the measured snapshot status (paused); it closes only when the measured acceptance is green.</li>
+<li><code>M6-brief</code>: docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md carries its Gherkin acceptance scenarios and Verify lines.</li>
+<li><code>M6.1</code>: the reopen is decided on measured evidence: docs/plans/merqi/M6/reopen-decision.md.</li>
+<li><code>M6.2</code>: a confirmed gap closes on an existing conveyor primitive: docs/plans/merqi/M6/gap-closure.md.</li>
+<li><code>M6.3</code>: the native card model carries the CRM facts actually used: docs/plans/merqi/M1/disposition-register.md and the M3/M4 acceptance evidence.</li>
+<li><code>M6-baseline</code>: the scope baseline is approved; the close gate reads the approved row.</li>
+<li><code>M6-contract</code>: a live board-approved delivery contract exists.</li>
+<li><code>M6-review</code>: the Phase-G review cites a published standing delegation.</li>
+<li><code>M6-waivers</code>: no active waiver is expired or owned by its reviewer.</li>
+<li><code>M6-pi-cadence</code>: the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><code>M6-wsjf</code>: every WBS deliverable of the project carries the four typed WSJF inputs.</li>
+<li><code>M6-demo-credits</code>: every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><code>M6-product</code>: no open P0 product finding remains for the project.</li>
+<li><code>M6-artefact-standard</code>: every mandatory standard artefact this project owns is evidenced.</li>
+<li><code>M6-rework</code>: no unresolved P0/P1 rework package remains for the project.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project M6</code> runs <code>acceptance/programme/M6.toml</code> (15 checks: M6-project, M6-brief, M6.1, M6.2, M6.3, M6-baseline, M6-contract, M6-review, M6-waivers, M6-pi-cadence, M6-wsjf, M6-demo-credits, M6-product, M6-artefact-standard, M6-rework).</li>
+<li><code>M6-brief</code>: docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md carries its Gherkin acceptance scenarios and Verify lines</li>
+<li><code>M6.1</code>: the reopen is decided on measured evidence: docs/plans/merqi/M6/reopen-decision.md</li>
+<li><code>M6.2</code>: a confirmed gap closes on an existing conveyor primitive: docs/plans/merqi/M6/gap-closure.md</li>
+<li><code>M6.3</code>: the native card model carries the CRM facts actually used: docs/plans/merqi/M1/disposition-register.md and the M3/M4 acceptance evidence</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Growth and Twenty · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
