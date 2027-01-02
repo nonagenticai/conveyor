@@ -19,7 +19,8 @@ permissions:
   contents: read
 
 # One job at a time waits for the tests, so a row of merges does not take the runners that the tests
-# need. A newer push replaces a waiting one: the newest commit gets a record, an older one may not.
+# need. A newer push replaces a waiting one, and a replaced commit has no record until this job is
+# run again for it.
 concurrency:
   group: scenario-attest-main
   cancel-in-progress: false

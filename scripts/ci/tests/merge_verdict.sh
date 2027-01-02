@@ -657,7 +657,7 @@ if rc == 1 and "shard-plan" in out:
     ok("push-main skip rejects a merge-queue run with no plan marker")
 else:
     bad("push-main skip rejects a merge-queue run with no plan marker", f"rc={rc} {out[:300]}")
-# #4845 @verify=MAINPUSH.4: a push that ran the suite is judged on it: shards, build and doctests.
+# @verify=MAINPUSH.4 a push that ran the suite is judged on it: shards, build and doctests (#4845)
 def suite(build="success", doc="success"):
     return ([{"name": "checks-build", "conclusion": build}] if build else []) + (
         [{"name": "checks-doc", "conclusion": doc}] if doc else [])

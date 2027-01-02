@@ -25,8 +25,9 @@ A `[[scenario]]` row names its proof in `test`. Keep `command`: `scripts/ci/scen
 | Python | `scripts/ci/tests/test_<x>.py::<Class>` or `::<Class>.<method>`, a `unittest` class |
 | Script | `scripts/ci/tests/<x>.sh::<id>`, which exits 0 and prints `ok: <id>` |
 
-On every push to `main`, `scenario-attest-main.yml` records which of these ran and passed for that
-commit. A row passes only when its evidence class is `executed`. An id may be declared once across
+On a push to `main`, `scenario-attest-main.yml` records which of these ran and passed for that
+commit, when its full test run passed. Pushes take turns, so a commit that a newer push replaced has
+no record until the job is run again for it. A row passes only when its evidence class is `executed`. An id may be declared once across
 all manifests. A test that was skipped, or that passed only on a retry, does not pass.
 
 A test that returns early is reported as passed. It is refused when its output says `skipped`,
