@@ -1,6 +1,6 @@
 // The Memory destination (#888): the app's read is `memory.recall` (the card's hot rows and its
-// semantic digest, apps/web/src/screens/memory.rs); the lesson family is propose → review →
-// promote with no list read. A recall with no hot and no cold row is the empty state; a failed
+// semantic digest, apps/web/src/screens/memory.rs); the writes are remember, end a validity and
+// rebuild the digest; the lesson family is propose → review → promote with no list read. A recall with no hot and no cold row is the empty state; a failed
 // read is the server's problem panel.
 
 import { el, clear } from "../dom.js";
@@ -81,14 +81,54 @@ export async function render(ctx) {
   );
   queryInput.id = "memory-query";
 
-  /** @param {string} name @param {string} label */
-  function button(name, label) {
+  /**
+   * `options` is read at the click, so the form starts with the work package named at that moment.
+   * @param {string} name
+   * @param {string} label
+   * @param {() => {initial?: Record<string, unknown>, onDone?: (result?: any) => void|Promise<void>}} [options]
+   */
+  function button(name, label, options = () => ({})) {
     return el("button", {
       class: "button",
       type: "button",
       text: label,
-      onClick: () => ctx.shell.openAction(name, { title: label }),
+      onClick: () => ctx.shell.openAction(name, { title: label, ...options() }),
     });
+  }
+
+  /** The named work package, or nothing: an empty id would be refused as a malformed one. */
+  function namedCard() {
+    const cardId = cardInput.value.trim();
+    return cardId === "" ? {} : { card_id: cardId };
+  }
+
+  /** Read the memories again after a write; without a named work package there is no list. */
+  async function reread() {
+    if (cardInput.value.trim() !== "") await recall();
+  }
+
+  /**
+   * The toast only says that the action succeeded; a preview must also say what it found.
+   * @param {any} output
+   * @returns {string}
+   */
+  function rebuildOutcome(output) {
+    if (output?.written) return "The digest was rebuilt and written.";
+    const found = output?.changed ? "the digest would change" : "the digest is up to date";
+    return `${output?.dry_run ? "Preview: " : ""}${found}. Nothing was written.`;
+  }
+
+  /**
+   * A digest is rebuilt, never expired, so its row carries no control.
+   * @param {any} row
+   * @returns {Node|string}
+   */
+  function expireControl(row) {
+    if (typeof row?.id !== "string" || row.kind === "digest") return "";
+    return button("memory.record_expire", "End validity", () => ({
+      initial: { record_id: row.id },
+      onDone: reread,
+    }));
   }
 
   async function recall() {
@@ -112,11 +152,17 @@ export async function render(ctx) {
         return;
       }
       if (hot.length > 0) {
+        const canExpire = ctx.hasAction("memory.record_expire");
         results.append(
           table(
             "Hot rows",
-            ["Kind", "Source", "Body"],
-            hot.map((row) => [text(row, "kind"), text(row, "source"), text(row, "body")]),
+            ["Kind", "Source", "Body", ...(canExpire ? ["Action"] : [])],
+            hot.map((row) => [
+              text(row, "kind"),
+              text(row, "source"),
+              text(row, "body"),
+              ...(canExpire ? [expireControl(row)] : []),
+            ]),
             "memory-hot",
           ),
         );
@@ -149,6 +195,22 @@ export async function render(ctx) {
     }
   }
 
+  if (ctx.hasAction("memory.remember")) {
+    actions.append(
+      button("memory.remember", "Write a memory", () => ({ initial: namedCard(), onDone: reread })),
+    );
+  }
+  if (ctx.hasAction("memory.digest_rebuild")) {
+    actions.append(
+      // The form sends an unticked box as false, so the preview must start ticked.
+      button("memory.digest_rebuild", "Rebuild the digest", () => ({
+        initial: { ...namedCard(), dry_run: true },
+        onDone: (result) => {
+          status.textContent = rebuildOutcome(result?.output);
+        },
+      })),
+    );
+  }
   for (const [name, label] of [
     ["lessons.propose", "Propose a lesson"],
     ["lessons.review", "Review a lesson"],

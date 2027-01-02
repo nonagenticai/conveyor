@@ -170,7 +170,8 @@ WP_ANCHOR_ISSUES = json.dumps(
         },
     }
 )
-WP_ANCHOR_BODY = body_closing(4000)
+WP_FULL_ID = "b9e20b7d-9223-5649-b4a8-8c8900d7ae4c"
+WP_ANCHOR_BODY = body_closing(4000) + f"\n## Programme\n\n| Work package | wp:{WP_FULL_ID} |\n"
 WP_ANCHOR_TASK_BODY = WP_ANCHOR_BODY + "Closes #4001\n"
 WP_TASK_BODY = body_closing(4001)
 lane_guard = load("block_over_cap_lane", "block-over-cap-lane.py")
@@ -2541,6 +2542,34 @@ def main() -> int:
     if dor_unexpected_calls:
         failures += 1
         print(f"FAIL {'wp-matrix-no-real-claim':34} calls={len(dor_unexpected_calls)}")
+    # A `WP_ID=<uuid>` prefix reaches the claim instrument; without one nothing is passed.
+    for name, prefix, record, expect_arg in (
+        ("wp-full-id-passed-allow", f"WP_ID={WP_FULL_ID} ", wp_ready, True),
+        ("wp-full-id-refused-deny", f"WP_ID={WP_FULL_ID} ", wp_not_ready, True),
+        ("wp-full-id-absent-deny", "", wp_not_ready, False),
+    ):
+        wp_calls = []
+        answer = _FakeCP(0 if record["ready"] else 1)
+        answer.stdout = json.dumps(record)
+        os.environ.pop("WP_CLAIM_JSON", None)
+        unready_guard.subprocess = _FakeSubprocess(
+            lambda *a, **k: (wp_calls.append(a[0]), answer)[1]
+        )
+        try:
+            ok, _ = unready_guard.decide(
+                f"{prefix}git switch -c wp/ARCH-BIZ-b9e20b7d-example", ROOT
+            )
+        finally:
+            unready_guard.subprocess = saved_wp_subprocess
+        passed = (
+            ok == record["ready"]
+            and len(wp_calls) == 1
+            and (f"--wp={WP_FULL_ID}" in wp_calls[0]) == expect_arg
+        )
+        wp_total += 1
+        print(f"{'PASS' if passed else 'FAIL':4} {name:34} allow={ok}")
+        if not passed:
+            failures += 1
     # An unreadable work-package verdict (no pin; the instrument exits 2) fails open visibly.
     wp_unreadable_calls = []
     os.environ.pop("WP_CLAIM_JSON", None)

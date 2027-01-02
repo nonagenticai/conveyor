@@ -47,6 +47,7 @@ use conveyor_store::outbox;
 
 use crate::error::ApiError;
 use crate::extract::{Caller, RequireLicence};
+use crate::memory::Bounded;
 use crate::state::AppState;
 
 use super::begin;
@@ -345,7 +346,7 @@ pub async fn ask(
     caller: Caller,
     _licence: RequireLicence,
     Path(conversation_id): Path<Uuid>,
-    Json(input): Json<AskIn>,
+    Bounded(input): Bounded<AskIn>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let trimmed = input.body.trim();
     if trimmed.is_empty() {

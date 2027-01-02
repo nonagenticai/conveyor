@@ -105,6 +105,11 @@
       "class": "non-pr-event",
       "reason": "Main push paths, daily schedule and workflow_dispatch to publish refs/heads/design-pack-live, which the production pods sync; no PR trigger and no required context.",
       "required_contexts": []
+    },
+    "pr-static.yml": {
+      "class": "pr-path-non-required",
+      "reason": "Runs the cheap static-only inspection on pull_request for every head and base (including project/** and main); produces no required status context.",
+      "required_contexts": []
     }
   }
 }

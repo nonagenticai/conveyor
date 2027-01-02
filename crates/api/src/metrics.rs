@@ -70,6 +70,10 @@ impl Metrics {
                 "conveyor_action_invocation_duration_seconds",
                 "Action invocation latency by action name"
             );
+            describe_counter!(
+                "conveyor_metered_calls_given_up_total",
+                "Metered calls that did not end after their action timed out and were given up"
+            );
             PrometheusBuilder::new()
                 .install_recorder()
                 .expect("installing the Prometheus recorder once per process")

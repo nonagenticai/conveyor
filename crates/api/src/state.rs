@@ -41,6 +41,8 @@ pub struct AppState {
     /// Per-binding token buckets for `POST /api/channels/{binding_id}/inbound`.
     pub channel_rate: Arc<crate::routes::channels::InboundRateLimiter>,
     pub metrics: Metrics,
+    /// The memory that request bodies have claimed in this process.
+    pub memory: Arc<crate::memory::RequestMemory>,
 }
 
 impl AppState {
@@ -90,6 +92,7 @@ impl AppState {
             readiness,
             channel_rate: Arc::new(crate::routes::channels::InboundRateLimiter::new()),
             metrics: Metrics::install(),
+            memory: Arc::default(),
         })
     }
 }

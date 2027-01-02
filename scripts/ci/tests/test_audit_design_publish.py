@@ -561,6 +561,7 @@ class StatusTruthTests(unittest.TestCase):
         for node in open_record.get("wbs_nodes") or []:
             if isinstance(node, dict) and node.get("kind") == "work_package":
                 node["status"] = "open"
+                node["card_id"] = None
         merge_sha = "a" * 40
         scenarios = "\n".join(
             f"  @verify={sid}\n  Scenario: s{sid}\n    Given a\n    When b\n    Then c"
@@ -569,6 +570,8 @@ class StatusTruthTests(unittest.TestCase):
         for wp_id, expected in DESIGN_PUBLISH_WORK_PACKAGES.items():
             anchor = expected["anchor"]
             pr_body = (
+                "## Programme\n\n| Field | Value |\n|---|---|\n"
+                f"| Work package | `wp:{wp_id}` |\n\n"
                 f"Closes #{anchor}\n\n## Acceptance criteria\n\n```gherkin\nFeature: f\n"
                 + scenarios
                 + "\n```\n"

@@ -320,7 +320,7 @@ s_bm7() {
   run_cli "$tmp/o1" ci --head "wp/T1-11111111-smoke" --event push
   expect_field "$tmp/o1" "p['workflow']=='preflight.yml' and p['budget_counted'] is False and p['required_contexts']==[]" "BM.7 wp push runs only free preflight" || w=0
   run_cli "$tmp/o2" ci --head "wp/T1-11111111-smoke" --event pull_request
-  expect_field "$tmp/o2" "p['workflow']=='ci-public.yml' and p['base']=='project/T1' and p['merge_queue'] is False and p['merge_method']=='squash' and p['budget_runs']==1 and p['fix_runs']==1 and p['merge_group_runs']==0 and len(p['required_contexts'])==9" "BM.7 wp PR plan against the project branch" || w=0
+  expect_field "$tmp/o2" "p['workflow']=='pr-static.yml' and p['base']=='project/T1' and p['merge_queue'] is False and p['merge_method']=='squash' and p['required_contexts']==[] and p['merge_group_runs']==0" "BM.7 wp PR plan against the project branch" || w=0
   run_cli "$tmp/o3" ci --head "project/T1" --event pull_request
   expect_field "$tmp/o3" "p['base']=='tranche/<n>-<slug>' and p['merge_queue'] is False and 'branch-model' in p['required_contexts'] and p['budget_runs']==1" "BM.7 project roll-up plan" || w=0
   run_cli "$tmp/o4" ci --head "tranche/2-tranche-2" --event pull_request

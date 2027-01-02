@@ -369,19 +369,23 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
     // U1 (#998): the issue registry is GitHub behind the shared 30 s cache. It needs neither
     // the tenant lookup nor a database read; an unconfigured public binding names itself so.
     if matches!(live, LivePath::Issues) {
-        let (body, stale, _age) = crate::issues::registry(state).await;
-        let bytes = serde_json::to_vec(&body).unwrap_or_else(|_| b"{\"issues\":[]}".to_vec());
-        let etag = etag_for(&body);
-        if let Some(response) = not_modified(headers, &etag, OPEN_CACHE) {
-            return response;
-        }
-        return hit(
-            bytes.into(),
-            "application/json; charset=utf-8",
-            (&etag, OPEN_CACHE),
-            head,
-            stale,
-        );
+        return match crate::issues::registry(state).await {
+            Ok((body, stale, _age)) => {
+                let bytes = serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec());
+                let etag = etag_for(&body);
+                if let Some(response) = not_modified(headers, &etag, OPEN_CACHE) {
+                    return response;
+                }
+                hit(
+                    bytes.into(),
+                    "application/json; charset=utf-8",
+                    (&etag, OPEN_CACHE),
+                    head,
+                    stale,
+                )
+            }
+            Err(error) => issues_problem(error),
+        };
     }
 
     // #1212: the standards record is the snapshot table's newest row behind the shared cache;
@@ -704,8 +708,8 @@ fn refreshing_page(head: bool) -> Response {
 
 /// The embedded issue registry for `/design/data/snapshot.js`.
 ///
-/// The committed issue registry was retired in conveyor#4369; the live registry is served those
-/// routes from GitHub (`crate::issues::registry`) and is never read from a committed file.
+/// The live registry is served those routes from GitHub (`crate::issues::registry`) or from its
+/// stored copy; no committed file is read.
 fn issues_registry() -> Value {
     json!({"issues": []})
 }
@@ -921,6 +925,54 @@ fn hit(
     }
     if !head {
         *response.body_mut() = Body::from(bytes);
+    }
+    response
+}
+
+/// The public issue list's named temporary refusals (#4779): no usable repository (no
+/// `Retry-After`), not loaded yet (with `Retry-After`), or a database fault (`Retry-After`;
+/// never "no repository is set up"). The body is an RFC 9457 problem document, never an empty
+/// issue list.
+fn issues_problem(error: crate::issues::PublicRegistryError) -> Response {
+    use crate::issues::PublicRegistryError as E;
+    let (code, detail, retry_after) = match error {
+        E::Unconfigured => (
+            "issue-registry-unconfigured",
+            "no usable repository is set up",
+            None,
+        ),
+        E::NotLoaded => (
+            "issue-registry-not-loaded",
+            "the issue list is not loaded yet; retry shortly",
+            Some("5"),
+        ),
+        E::Database => (
+            "issue-registry-unavailable",
+            "the issue list is temporarily unavailable; retry shortly",
+            Some("5"),
+        ),
+    };
+    let mut response = (
+        StatusCode::SERVICE_UNAVAILABLE,
+        [(header::CACHE_CONTROL, MISS_CACHE.to_owned())],
+        axum::Json(json!({
+            "type": code,
+            "title": StatusCode::SERVICE_UNAVAILABLE
+                .canonical_reason()
+                .unwrap_or("Service Unavailable"),
+            "status": StatusCode::SERVICE_UNAVAILABLE.as_u16(),
+            "detail": detail,
+        })),
+    )
+        .into_response();
+    response.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/problem+json"),
+    );
+    if let Some(retry_after) = retry_after
+        && let Ok(value) = HeaderValue::from_str(retry_after)
+    {
+        response.headers_mut().insert(header::RETRY_AFTER, value);
     }
     response
 }

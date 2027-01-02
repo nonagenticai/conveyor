@@ -2,8 +2,8 @@
 //! tenant's projects and development units (SPEC_V2 §10.5; T18 #3179).
 //!
 //! The screen reads the live registry endpoint only; the committed pack is never presented as
-//! live data. When the endpoint answers with the committed-file fallback (`source: "file"`,
-//! `stale: true`), the banner says so explicitly.
+//! live data. When the endpoint answers `issue-registry-not-loaded` the screen shows a neutral
+//! notice, never an error or a zero count; an older stored copy is named stale.
 
 use leptos::prelude::*;
 use leptos_router::components::A;
@@ -32,7 +32,20 @@ pub fn IssuesScreen() -> impl IntoView {
         let _ = refresh.get();
         let client = ctx.client();
         async move {
-            let registry = client.get("/api/issues").await?;
+            let registry = match client.get("/api/issues").await {
+                Ok(value) => (value, false),
+                Err(error) if error.is_issue_registry_not_loaded() => (Value::Null, true),
+                Err(error) => return Err(error),
+            };
+            let (registry, not_loaded) = registry;
+            if not_loaded {
+                return Ok::<(Value, Vec<ProjectOut>, Vec<Value>, bool), ApiError>((
+                    Value::Null,
+                    Vec::new(),
+                    Vec::new(),
+                    true,
+                ));
+            }
             let projects: Vec<ProjectOut> = serde_json::from_value::<Page<ProjectOut>>(
                 client.get("/api/projects?limit=200").await?,
             )
@@ -50,7 +63,9 @@ pub fn IssuesScreen() -> impl IntoView {
             } else {
                 Vec::new()
             };
-            Ok::<(Value, Vec<ProjectOut>, Vec<Value>), ApiError>((registry, projects, units))
+            Ok::<(Value, Vec<ProjectOut>, Vec<Value>, bool), ApiError>((
+                registry, projects, units, false,
+            ))
         }
     });
 
@@ -98,17 +113,19 @@ pub fn IssuesScreen() -> impl IntoView {
                 Some(Err(error)) => view! {
                     <ErrorPanel error=error on_retry=retry/>
                 }.into_any(),
-                Some(Ok((registry, projects, units))) => {
+                Some(Ok((registry, projects, units, not_loaded))) => {
+                    if not_loaded {
+                        return view! {
+                            <p class="notice" role="status" data-testid="issues-not-loaded">
+                                "The issue list is not loaded yet. It will appear here once the first load has finished."
+                            </p>
+                        }.into_any();
+                    }
                     let issues: Vec<Value> = registry
                         .get("issues")
                         .and_then(Value::as_array)
                         .cloned()
                         .unwrap_or_default();
-                    let source = registry
-                        .get("source")
-                        .and_then(Value::as_str)
-                        .unwrap_or("unknown")
-                        .to_owned();
                     let stale = registry
                         .get("stale")
                         .and_then(Value::as_bool)
@@ -158,19 +175,11 @@ pub fn IssuesScreen() -> impl IntoView {
                             </p>
                         }
                     });
-                    let provenance = if source == "file" {
+                    let provenance = if stale {
                         view! {
-                            <p class="notice" role="alert" data-testid="issues-provenance">
+                            <p class="notice" role="status" data-testid="issues-provenance">
                                 {format!(
-                                    "Stale: the committed-file fallback is being served, not the live GitHub registry (source: file, age {age_seconds}s)."
-                                )}
-                            </p>
-                        }.into_any()
-                    } else if stale {
-                        view! {
-                            <p class="notice" role="alert" data-testid="issues-provenance">
-                                {format!(
-                                    "Stale: the last live registry snapshot ({provenance_source}) is older than its refresh window (age {age_seconds}s)."
+                                    "Stale: the last good registry copy ({provenance_source}) is being served while a fresh list is loaded (age {age_seconds}s)."
                                 )}
                             </p>
                         }.into_any()

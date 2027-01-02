@@ -6,6 +6,7 @@
 # instrument's own --check and --gate=P6 runs):
 #   @verify=walk-parity.4 — every app-only action carries a disposition
 #   @verify=walk-parity.5 — the committed exemptions and census carry the new affordances
+#   @verify=WMEM.2.1 — the walk covers the three memory writes itself, without an exemption
 #   @verify=count-derived.1 — the census is compared to a fresh --freeze, not a pinned count
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -212,6 +213,39 @@ else
     *"missing executed-evidence record at"*) ok "the guard refuses a missing executed-evidence file by name" ;;
     *) bad "the guard refused a missing evidence file without naming it: $out" ;;
   esac
+fi
+
+# WMEM.2.1 (#4776): the walk covers the three memory writes itself. None has an exemption, each is
+# granted once to the scenario that opens the Memory screen, and both checks pass that way.
+if out=$(python3 -I - 2>&1 <<'PY'
+import json
+
+names = {"memory.remember", "memory.record_expire", "memory.digest_rebuild"}
+screen = "apps/walk/features/knowledge.feature::/knowledge/memory mounts its destination"
+with open("docs/evidence/walk-exemptions.json", encoding="utf-8") as record:
+    exempt = names & {row["surface"] for row in json.load(record)["exemptions"]}
+if exempt:
+    raise SystemExit(f"still exempt: {sorted(exempt)}")
+with open("docs/evidence/walk-action-map.json", encoding="utf-8") as record:
+    grants = json.load(record)["grants"]
+granted = sorted((name, row["scenario"]) for row in grants for name in row["actions"] if name in names)
+if granted != sorted((name, screen) for name in names):
+    raise SystemExit(f"grants: {granted}")
+PY
+); then
+  ok "WMEM.2.1 the three memory writes have no exemption and one grant each"
+else
+  bad "the three memory writes: $out"
+fi
+if out=$($B --check 2>&1); then
+  ok "the coverage check passes without the three memory exemptions"
+else
+  bad "the coverage check without the three memory exemptions: $out"
+fi
+if out=$(python3 -I scripts/ci/walk-grounding-check.py --actions --served served-spec.lock.json 2>&1); then
+  ok "the action grounding check passes without the three memory exemptions"
+else
+  bad "the action grounding check without the three memory exemptions: $out"
 fi
 
 exit "$fail"

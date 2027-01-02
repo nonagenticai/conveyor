@@ -2,8 +2,9 @@ import { expect, test, type Page } from "./fixture";
 import { getJson, invoke } from "./helpers";
 
 // #3179 (T18) — the issue backlog screen reads the live registry through GET /api/issues and
-// joins each issue to the tenant's project and development unit. A committed-file fallback
-// (`source: "file"`, `stale: true`) is named as stale and never presented as live data.
+// joins each issue to the tenant's project and development unit. An older stored copy
+// (`stale: true`) is named stale and never presented as live data; a list that is not loaded
+// yet is a neutral notice, never an error or an empty list.
 
 let sequence = 0;
 function unique(prefix: string): string {
@@ -110,8 +111,8 @@ test("@verify=DEVUIP3.1 [four-state][happy] the backlog lists live issues for th
   await stubIssues(
     page,
     registryBody([
-      { number: firstNumber, title: firstTitle, state: "OPEN" },
-      { number: secondNumber, title: secondTitle, state: "CLOSED" },
+      { number: firstNumber, title: firstTitle, state: "open" },
+      { number: secondNumber, title: secondTitle, state: "closed" },
     ]),
   );
   await page.goto("/issues");
@@ -121,12 +122,12 @@ test("@verify=DEVUIP3.1 [four-state][happy] the backlog lists live issues for th
   const first = page.locator(`[data-testid="issues-row"][data-number="${firstNumber}"]`);
   const second = page.locator(`[data-testid="issues-row"][data-number="${secondNumber}"]`);
   await expect(first).toContainText(firstTitle);
-  await expect(first).toContainText("OPEN");
+  await expect(first).toContainText("open");
   await expect(second).toContainText(secondTitle);
-  await expect(second).toContainText("CLOSED");
+  await expect(second).toContainText("closed");
 });
 
-test("@verify=DEVUIP3.2 [four-state][refusal] selecting an issue opens its linked unit and a committed-file fallback is not shown as live", async ({
+test("@verify=DEVUIP3.2 [four-state][refusal] selecting an issue opens its linked unit and an older stored copy is not shown as live", async ({
   page,
   request,
 }) => {
@@ -178,19 +179,46 @@ test("@verify=DEVUIP3.2 [four-state][refusal] selecting an issue opens its linke
     `/development?unit=${unit.id}`,
   );
 
-  // A committed-file fallback is refused as live data: the banner names it stale.
+  // An older stored copy is never shown as live data: the banner names it stale.
   await page.unroute("**/api/issues");
   await stubIssues(
     page,
-    registryBody([{ number, title, state: "OPEN" }], {
-      source: "file",
+    registryBody([{ number, title, state: "open" }], {
       stale: true,
-      provenance: { source: "committed-file", generated_at: new Date().toISOString() },
+      age_seconds: 120,
+      provenance: {
+        tenant: "nonagentic",
+        source: "github:nonagenticai/conveyor",
+        generated_at: new Date().toISOString(),
+      },
     }),
   );
   await page.reload();
   const provenance = page.getByTestId("issues-provenance");
-  await expect(provenance).toContainText("committed-file fallback", { timeout: 30_000 });
+  await expect(provenance).toContainText("last good registry copy", { timeout: 30_000 });
   await expect(provenance).not.toContainText("Live registry");
-  await expect(provenance).toHaveAttribute("role", "alert");
+  await expect(provenance).toHaveAttribute("role", "status");
+});
+
+test("@verify=ISSCOLD.10 [four-state][refusal] a not-loaded issue list shows a neutral notice, no error and no zero", async ({
+  page,
+}) => {
+  await stubIssues(
+    page,
+    {
+      type: "issue-registry-not-loaded",
+      title: "Service Unavailable",
+      status: 503,
+      detail: "the issue list is not loaded yet; retry shortly",
+    },
+    503,
+  );
+  await page.goto("/issues");
+  await expect(page.getByRole("heading", { name: "Issue backlog", level: 1 })).toBeVisible();
+  const notice = page.getByTestId("issues-not-loaded");
+  await expect(notice).toContainText("The issue list is not loaded yet", { timeout: 30_000 });
+  await expect(notice).toHaveAttribute("role", "status");
+  await expect(page.locator(".problem")).toHaveCount(0);
+  await expect(page.getByText("No issue is reported by the live registry.")).toHaveCount(0);
+  await expect(page.getByTestId("issues-empty")).toHaveCount(0);
 });

@@ -277,7 +277,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-422 tables in 13 bounded contexts; 5300 columns; 28 core entities.
+423 tables in 13 bounded contexts; 5306 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -348,6 +348,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `github_issue_fact` | delivery | force | mutable | 9 | `0236_github_channel.sql` |
 | `github_merge_fact` | delivery | force | mutable | 9 | `0236_github_channel.sql` |
 | `github_pull_request_fact` | delivery | force | mutable | 16 | `0236_github_channel.sql` |
+| `issue_registry_snapshot` | delivery | force | mutable | 6 | `0340_issue_registry_snapshot.sql` |
 | `lesson` | delivery | force | mutable | 22 | `0056_cadence_tranche.sql` |
 | `nonfunctional_requirement` | delivery | force | mutable | 16 | `0148_safe_runway.sql` |
 | `pi_confidence_vote` | delivery | force | mutable | 9 | `0146_safe_cadence.sql` |

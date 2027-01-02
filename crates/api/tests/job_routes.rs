@@ -790,6 +790,23 @@ async fn an_output_upload_checks_its_token_before_the_body() {
     }
 }
 
+/// Callers whose credential is not known share a small part of the memory for requests.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_output_is_stored_while_unknown_callers_hold_all_they_may() {
+    use conveyor_api::memory::{Holder, Pool};
+    let harness = harness().await;
+    let memory = &harness.running.state.memory;
+    let _held = [(Pool::General, 32), (Pool::Spare, 4)].map(|(pool, mib)| {
+        memory
+            .hold(pool, Holder::Unknown, mib * 1024 * 1024)
+            .expect("there is room")
+    });
+    assert!(memory.hold(Pool::General, Holder::Unknown, 1).is_none());
+    let token = token_for(&harness, harness.tenant, ChronoDuration::minutes(5));
+    let (status, answer) = upload(&harness, Some(&token), None, "a report".into()).await;
+    assert_eq!(status, 201, "{answer}");
+}
+
 /// @verify=JOBOUT.2
 #[tokio::test(flavor = "multi_thread")]
 async fn an_output_upload_without_a_length_is_stored_whole() {
@@ -1182,6 +1199,12 @@ async fn a_result_that_is_not_runner_v1_is_refused() {
         status, 422,
         "a JSON object is not a runner/v1 result: {body}"
     );
+
+    // Too many values is refused before any of them is built.
+    let many = format!("[{}]", vec![r#"{"":0}"#; 40_000].join(","));
+    let (status, body) = post_bytes(&harness, &path, &token, many.into_bytes()).await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["detail"], "the body holds too many values", "{body}");
 }
 
 /// The human read path is authenticated by a session, not the pod's job token: `dev:alice` is

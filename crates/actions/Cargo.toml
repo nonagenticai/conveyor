@@ -80,6 +80,8 @@ sha2 = { workspace = true }
 sha1 = { workspace = true }
 # GitHub App JWT signing (RS256) for installation tokens, same crate the workspace already pins.
 jsonwebtoken = { workspace = true }
+# The counter of metered calls that were given up; the serving process exports it.
+metrics = { workspace = true }
 # T16's BPMN 2.0 reader: a pull parser that never resolves an external entity (the same pin
 # crates/render uses for XMI).
 quick-xml = { workspace = true }

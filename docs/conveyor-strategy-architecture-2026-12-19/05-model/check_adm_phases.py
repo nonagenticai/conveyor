@@ -179,17 +179,17 @@ MODEL_COUNT_PROSE_RE = re.compile(
     r"(\d+)\s+elements\s*[/,]\s*(\d+)\s+relationships\s*[/,]\s*(\d+)\s+views"
 )
 C_MEASURED = {
-    "tables": 422, "contexts": 13, "columns": 5300, "core_entities": 28, "glossary_terms": 2019,
-    "tenancy_allowlist": 13, "force_rls_tables": 409, "fk_relationships": 1130,
-    "entities_with_fk": 384, "external_stores": 7, "committed_migration_files": 333,
+    "tables": 423, "contexts": 13, "columns": 5306, "core_entities": 28, "glossary_terms": 2024,
+    "tenancy_allowlist": 13, "force_rls_tables": 410, "fk_relationships": 1132,
+    "entities_with_fk": 385, "external_stores": 7, "committed_migration_files": 333,
     "highest_version": 338, "migrate_rs_pin": 338,
 }
-C_CONTEXT_COUNTS = {"delivery": 58, "spine": 46, "work": 88, "knowledge": 99, "architecture": 39,
+C_CONTEXT_COUNTS = {"delivery": 59, "spine": 46, "work": 88, "knowledge": 99, "architecture": 39,
                     "inference": 29, "organisation": 21, "eval": 12, "operations": 10, "kata": 7,
                     "benefits": 6, "benchmark": 4, "licensing": 3}
-C_LIFECYCLE = {"mutable": 262, "append_only": 149, "configuration": 11}
-C_CLASSIFICATION = {"internal": 296, "confidential": 113, "restricted": 12, "public": 1}
-C_RETENTION = {"tenant_lifetime": 309, "permanent": 100, "operational": 11, "snapshot_window": 2}
+C_LIFECYCLE = {"mutable": 263, "append_only": 149, "configuration": 11}
+C_CLASSIFICATION = {"internal": 297, "confidential": 113, "restricted": 12, "public": 1}
+C_RETENTION = {"tenant_lifetime": 309, "permanent": 100, "operational": 11, "snapshot_window": 3}
 C_EXTERNAL_STORE_NAMES = ["apps/research", "apps/licenses", "apps/inference-router",
                           "apps/scientific", "strata", "minio", "served-record"]
 C_REVIEW_REL = "docs/plans/architecture/data-architecture-review.md"
@@ -1969,10 +1969,10 @@ def main() -> int:
         review_text = read_text(ROOT / C_REVIEW_REL, errors, C_REVIEW_REL)
         review_norm = " ".join(review_text.split())
         for needle in (
-            "422 tables in 13 bounded contexts", "5300 columns and 28 core entities",
-            "2019 glossary terms", "1130 foreign-key relationships on 384 entities",
-            "262 mutable / 149 append-only / 11 configuration lifecycle classes",
-            "13 `tenancy_allowlist` tables (409 force-RLS, 13 none)",
+            "423 tables in 13 bounded contexts", "5306 columns and 28 core entities",
+            "2024 glossary terms", "1132 foreign-key relationships on 385 entities",
+            "263 mutable / 149 append-only / 11 configuration lifecycle classes",
+            "13 `tenancy_allowlist` tables (410 force-RLS, 13 none)",
             "333 migration files", "0338_run_started_by.sql",
         ):
             if needle not in review_norm:
@@ -2373,8 +2373,8 @@ def main() -> int:
             "`conceptual_data`",
             "`logical_data`",
             "`data_dissemination`",
-            "422 tables",
-            "5300 columns",
+            "423 tables",
+            "5306 columns",
             "ADM-P-GAP-01",
             "ADM-C-GAP-01",
             "Phase B — Business Architecture",
@@ -2487,7 +2487,7 @@ def main() -> int:
         "architecture capability project plan 5 projects / 11 milestones / 28 work packages, and 3 mandatory "
         "artefacts principles_catalog/principle_derivation/principle_realization (33 entries each, 7 gaps); "
         "Phase C conceptual_data 10 + logical_data 12 + data_dissemination 10 entries plus data_entity_catalog "
-        "13 entries (422 tables measured, 7 gaps); Phase B business_capability_map 24 entries + 3 optional views "
+        "13 entries (423 tables measured, 7 gaps); Phase B business_capability_map 24 entries + 3 optional views "
         "+ 2 notation keys (4 gaps); 53 gap rows (43 closed, 10 live-pending); all 18 mandatory seeded keys covered; "
         "model 143/270/4; prepared/live-pending, no approval claimed"
     )
