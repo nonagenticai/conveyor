@@ -417,7 +417,7 @@ async fn an_unexpired_waiver_suppresses_an_open_p0_finding() {
     approve(&running, &gate).await;
 
     let (status, body) = close(&pg, &running, &seeded, &project).await;
-    let reassessment = chrono::NaiveDate::from_ymd_opt(2027, 2, 18).expect("the waiver's date");
+    let reassessment = chrono::NaiveDate::from_ymd_opt(2020, 2, 18).expect("the waiver's date");
     if chrono::Utc::now().date_naive() < reassessment {
         assert_eq!(status, 200, "{body}");
         assert_eq!(output(&body)["project"]["status"], "closed");

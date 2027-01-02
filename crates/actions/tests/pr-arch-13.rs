@@ -388,7 +388,7 @@ async fn phase_g_and_h_conditions() {
             "reason": "accepted for this delivery",
             "cost_impact": "none",
             "risk_impact": "low",
-            "reassessment_at": arch::in_days(90),
+            "reassessment_at": "2020-01-01T00:00:00Z",
         }),
         None,
     )

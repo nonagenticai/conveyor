@@ -158,7 +158,7 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
     );
 
     // The owner renews with a new future reassessment date.
-    let renewed_until = arch::in_days(365);
+    let renewed_until = "2020-01-01T00:00:00Z".to_string();
     let (status, renewed) = arch::call_as(
         &f.running,
         arch::OWNER,
