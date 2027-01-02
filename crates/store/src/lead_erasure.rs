@@ -312,6 +312,9 @@ pub const PLACES: &[Place] = &[
         &["UPDATE sales_transition SET evidence = '{}'::jsonb
             WHERE tenant_id = $1 AND id = ANY($2)"],
     ),
+    // `sales_proposal_sent_shape` forces `sent_to` NULL while `sent_at` is NULL, so a non-null
+    // `sent_to` only ever exists on a sent row, which is kept whole (row 32). The CASE keeps the
+    // invariant true if that constraint is ever relaxed.
     planned(
         "sales_proposal",
         "SELECT p.id, p.sent_at IS NOT NULL OR EXISTS (

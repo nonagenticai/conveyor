@@ -1,4 +1,4 @@
--- One row in every store that `lead.erase` covers, for one prospect's card (#4773).
+-- One row in every store that `lead.erase` touches (erased or kept), for one prospect's card (#4773).
 --
 -- The word {mark} stands in every free text, and {mark}@example.test is the address. Foreign keys
 -- and triggers are off while this runs, so a row needs no campaign, tool or policy around it; the
@@ -27,6 +27,9 @@ DECLARE
     sales  uuid := gen_random_uuid();
     deal_c uuid := gen_random_uuid();
     prop   uuid := gen_random_uuid();
+    sprop  uuid := gen_random_uuid();
+    scon   uuid := gen_random_uuid();
+    sdoc   uuid := gen_random_uuid();
     doc    uuid := gen_random_uuid();
     todo   uuid := gen_random_uuid();
     proj   uuid := gen_random_uuid();
@@ -123,10 +126,19 @@ BEGIN
         VALUES (t, say, bag, 'tenant/' || t || '/' || doc || '/file', mark, c);
     INSERT INTO revision (tenant_id, entity_type, entity_id, seq, content, content_hash)
         VALUES (t, 'document', doc, 1, bag, hash);
-    INSERT INTO sales_proposal (id, tenant_id, title, document_id, opportunity_id, sent_to)
-        VALUES (prop, t, say, doc, sales, mail);
-    INSERT INTO sales_contract (tenant_id, title, document_id, opportunity_id, sent_to)
-        VALUES (t, say, doc, sales, mail);
+    -- The unsent draft: the schema forces its sent_to to NULL (sent_proposal_sent_shape).
+    INSERT INTO sales_proposal (id, tenant_id, title, document_id, opportunity_id)
+        VALUES (prop, t, say, doc, sales);
+    INSERT INTO sales_contract (tenant_id, title, document_id, opportunity_id)
+        VALUES (t, say, doc, sales);
+    -- A sent proposal and contract, with a non-null sent_to: kept whole and listed (row 32).
+    INSERT INTO document (id, tenant_id, title, body, meta, card_id)
+        VALUES (sdoc, t, 'Sent ' || say, 'Sent ' || say, bag, c);
+    INSERT INTO sales_proposal (id, tenant_id, title, document_id, opportunity_id, sent_at, sent_to)
+        VALUES (sprop, t, 'Sent ' || say, sdoc, sales, now(), mail);
+    INSERT INTO sales_contract (id, tenant_id, title, document_id, proposal_id, opportunity_id,
+                                sent_at, sent_to)
+        VALUES (scon, t, 'Sent ' || say, sdoc, sprop, sales, now(), mail);
 
     -- Process runs: one on the card, and one of somebody else that listed the person.
     -- The project row exists so the run's foreign key is valid: an erasure updates the run in

@@ -1167,6 +1167,12 @@ async fn commercial_records_stay_and_are_listed() {
         "erp_invoice",
         "document",
     ];
+    let expected_kept = |table: &str| -> usize {
+        match table {
+            "sales_proposal" | "sales_contract" | "document" => 2,
+            _ => 1,
+        }
+    };
     let plan = world.preview(card).await;
     let stored = async || {
         let mut rows: BTreeMap<String, Vec<String>> = BTreeMap::new();
@@ -1177,7 +1183,7 @@ async fn commercial_records_stay_and_are_listed() {
                 .iter()
                 .map(uuid)
                 .collect();
-            assert_eq!(ids.len(), 1, "{table}: {plan}");
+            assert_eq!(ids.len(), expected_kept(table), "{table}: {plan}");
             let found: Vec<String> = sqlx::query_scalar(AssertSqlSafe(format!(
                 "SELECT kept::text FROM {table} AS kept WHERE id = ANY($1)"
             )))
@@ -1185,7 +1191,7 @@ async fn commercial_records_stay_and_are_listed() {
             .fetch_all(&world.pg.super_pool)
             .await
             .expect("read the kept rows");
-            assert_eq!(found.len(), 1, "{table}");
+            assert_eq!(found.len(), expected_kept(table), "{table}");
             rows.insert(table.to_owned(), found);
         }
         rows
