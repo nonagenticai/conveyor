@@ -100,19 +100,19 @@ def gate(doc: dict, gate_id: str) -> dict:
     return ((doc.get("projects") or {}).get(KEY) or {}).get("gates", {}).get(gate_id, {})
 
 
-def g6_closure_turn_cases(tmp: pathlib.Path) -> None:
-    """#4677: G6 composes the engine's closure turn, not the old authorised/closed state."""
+def g6_project_tranche_cases(tmp: pathlib.Path) -> None:
+    """#4597: G6 composes the engine rule: a live tranche closes, whatever lower tranches do."""
     cases = []
     for name, state, verdict, needle in (
         ("paused", "paused", "FAIL", "paused"),
         ("planned", "planned", "PASS", ""),
-        ("out-of-turn", "planned", "FAIL", "closure turn 0"),
+        ("lower-tranche-open", "planned", "PASS", ""),
         ("retired", "retired", "FAIL", "retired"),
     ):
         fixture = build(tmp / name, "green")
         msp_path = fixture["data"] / "msp.json"
         msp = json.loads(msp_path.read_text(encoding="utf-8"))
-        if name == "out-of-turn":
+        if name == "lower-tranche-open":
             programme_path = fixture["data"] / "programme.json"
             programme = json.loads(programme_path.read_text(encoding="utf-8"))
             for project in programme.get("projects") or []:
@@ -141,12 +141,12 @@ def g6_closure_turn_cases(tmp: pathlib.Path) -> None:
         row = gate(doc, "G6")
         if row.get("verdict") != verdict:
             fail(
-                f"NINEGATE.1 G6 closure-turn {name}: verdict {row.get('verdict')}, expected {verdict}: "
+                f"NINEGATE.1 G6 project tranche {name}: verdict {row.get('verdict')}, expected {verdict}: "
                 f"{row.get('detail')!r}"
             )
         elif needle and needle not in str(row.get("detail")):
             fail(
-                f"NINEGATE.1 G6 closure-turn {name}: detail does not name {needle!r}: "
+                f"NINEGATE.1 G6 project tranche {name}: detail does not name {needle!r}: "
                 f"{row.get('detail')!r}"
             )
 
@@ -194,7 +194,7 @@ def scenario_1() -> None:
         for gate_id in GATES:
             if f"  {gate_id} " not in text_proc.stdout:
                 fail(f"NINEGATE.1 the printed report has no {gate_id} row")
-        g6_closure_turn_cases(pathlib.Path(tmp))
+        g6_project_tranche_cases(pathlib.Path(tmp))
         if FAILURES:
             return
         ok("NINEGATE.1", "G1..G9 printed for FIXTURE with PASS/FAIL/UNKNOWN, checker and evidence (exit, receipt, sha); summary matches")

@@ -16,7 +16,8 @@ The evaluator COMPOSES the existing checkers and never duplicates their rules:
                                              row citing a run in which a registered scenario
                                              executor ran the scenario
                                              (`wbs_accepted_without_verified_dod`, gated on
-                                             sequencing)
+                                             sequencing); a project without a work package or
+                                             without an approved scope baseline fails
   G4  claims PROVEN                         docs/evidence/claims.json row `project:<KEY>`
                                              (+ verify-claims.py --check when the ledger is the repo one)
   G5  conformance clean                     retained snapshot conformance: P0/P1 gaps for the
@@ -606,6 +607,41 @@ def _accepted_wp_problems(
     return failures, unknowns
 
 
+def _package_scope_problems(
+    msp: dict[str, Any], project: dict[str, Any]
+) -> tuple[list[str], list[str]]:
+    """`(failures, unknowns)`: why the project's packages were not measured against a scope.
+
+    Without a work package, or without a scope baseline that somebody other than its taker
+    approved, "no accepted package lacks its proof" says nothing about the project.
+    """
+    key, project_id = project.get("key"), str(project.get("id"))
+    nodes, baselines = _projection(msp, "wbs_nodes"), _projection(msp, "project_baselines")
+    failures: list[str] = []
+    unknowns: list[str] = []
+    # A snapshot without wbs_nodes is reported by `_accepted_wp_problems`.
+    if nodes is not None and not any(
+        str(node.get("project_id")) == project_id
+        and _lowered(node.get("kind")) == "work_package"
+        and _lowered(node.get("status")) != "cancelled"
+        for node in nodes
+    ):
+        failures.append(f"project {key} has no work package, so nothing was measured")
+    if baselines is None:
+        unknowns.append("the snapshot carries no project_baselines projection")
+    elif not any(
+        str(row.get("project_id")) == project_id
+        and str(row.get("kind")) == "scope"
+        and row.get("approved_by")
+        and row.get("approved_by") != row.get("taken_by")
+        for row in baselines
+    ):
+        failures.append(
+            f"project {key} has no scope baseline approved by somebody other than its taker"
+        )
+    return failures, unknowns
+
+
 def _load_outputs(outputs_dir: Path) -> tuple[set[str], str | None]:
     """Published `(project_key, category)` pairs from the snapshot's outputs.js."""
     path = outputs_dir / "outputs.js"
@@ -1079,8 +1115,8 @@ def _closure_engine_composition(
     * the latest closure gate is approved by a distinct approver, carries the approval of a
       person (the account's kind, not only the decision's label), names an approved closure asset whose owner is not the approver, and (programme
       project) cites a published standing delegation;
-    * the project's tranche is the closure turn — the lowest-numbered non-retired tranche
-      that is not closed (a retired or absent tranche is refused);
+    * the project's tranche is live: a paused, stopped, retired or absent tranche is refused,
+      and the state of other tranches does not matter;
     * the charter gate is approved; the scope, schedule and cost baselines are approved and each
       freezes a work package and a deliverable; the project has an output class; a deliverable is
       accepted and no work package or deliverable is open; the scope change since the baseline is
@@ -1240,40 +1276,29 @@ def _closure_engine_composition(
                     f"the closure gate's delegation_ref {delegation} is not a published output"
                 )
 
-    # 4. the project's tranche is the closure turn: the lowest-numbered non-retired tranche
-    #    that is not closed (the engine's assert_project_tranche_can_close_tx).
+    # 4. the project's tranche is live (the engine's assert_project_tranche_can_close_tx). Tranches
+    #    run and close side by side, so a lower-numbered open tranche does not matter (#4597).
     if row.get("programme_id"):
         programme_id = str(row.get("programme_id") or "")
-        number = meta.get("tranche")
-        programme_tranches = [
-            t
-            for t in (msp.get("tranches") or [])
-            if isinstance(t, dict)
-            and (not t.get("programme_id") or str(t.get("programme_id")) == programme_id)
-        ]
-        by_number = {t.get("number"): t for t in programme_tranches}
-        project_tranche = by_number.get(number)
+        number, tranche_id = meta.get("tranche"), row.get("tranche_id")
+        # As in `project_tranche_state_tx`: the project's own tranche_id wins over its meta.
+        project_tranche = next(
+            (
+                t
+                for t in (msp.get("tranches") or [])
+                if isinstance(t, dict)
+                and (not t.get("programme_id") or str(t.get("programme_id")) == programme_id)
+                and (str(t.get("id")) == str(tranche_id) if tranche_id else t.get("number") == number)
+            ),
+            None,
+        )
         state = str((project_tranche or {}).get("state") or "")
         if project_tranche is None or state in {"retired", "paused", "stopped"}:
+            named = (project_tranche or {}).get("number", number)
             problems.append(
-                f"the project's tranche {number} is {state or 'absent'}; a paused, stopped, "
-                "retired or undeclared tranche cannot close"
+                f"the project's tranche {named} is {state or 'absent'}; a project in a paused, "
+                "stopped, retired or undeclared tranche cannot close"
             )
-        else:
-            live_numbers: list[int] = []
-            for tranche in programme_tranches:
-                tranche_state = str(tranche.get("state") or "")
-                tranche_number = tranche.get("number")
-                if tranche_state in ("closed", "retired"):
-                    continue
-                if isinstance(tranche_number, int):
-                    live_numbers.append(tranche_number)
-            turn = min(live_numbers) if live_numbers else None
-            if turn is not None and number != turn:
-                problems.append(
-                    f"the project's tranche {number} is not the closure turn {turn}; only "
-                    "the lowest-numbered non-retired unclosed tranche can close"
-                )
 
     # 5. charter gate approved
     charter = [
@@ -1447,6 +1472,10 @@ def _run_verify_project(key: str, args: argparse.Namespace, receipts_dir: Path):
     manifest_path = Path(args.manifest_dir) / f"{key}.toml"
     if manifest_path.is_file():
         argv += ["--manifest", str(manifest_path.resolve())]
+    if args.attestation:
+        argv += ["--attestation", str(Path(args.attestation).resolve())]
+        if args.merge_sha:
+            argv += ["--merge-sha", str(args.merge_sha)]
     result = _run(argv)
     receipt_path = receipts_dir / f"{key}.json"
     receipt, problem = _load_json(receipt_path) if receipt_path.is_file() else (None, "no receipt written")
@@ -1689,6 +1718,8 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             wp_problems, wp_unknowns = _accepted_wp_problems(
                 sequencing_table, msp, programme, work_doc, Path(args.repo_root), key
             )
+            scope_problems, scope_unknowns = _package_scope_problems(msp, project)
+            wp_problems, wp_unknowns = scope_problems + wp_problems, scope_unknowns + wp_unknowns
             components = [
                 _comp(
                     "snapshot wbs_nodes + work.json",
@@ -1978,6 +2009,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="the tree the --ci-evidence-pin CLI resolves docs/evidence/rework/<KEY>/ci-evidence.json in")
     parser.add_argument("--merge-sha", default=None,
                         help="the merge SHA the CI-evidence pin must match; default the snapshot manifest git_sha")
+    parser.add_argument("--attestation", default=None,
+                        help="the test record of the checked commit, passed on to verify-project.py")
     parser.add_argument("--closure-seed", default=str(ROOT / "docs" / "evidence" / "closure-open-items.json"))
     parser.add_argument("--closure-outputs", default=str(ROOT / "docs" / "design" / "docs"))
     parser.add_argument("--closure-registry", default=str(ROOT / "docs" / "design" / "data" / "programme.json"),

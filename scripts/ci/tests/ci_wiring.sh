@@ -143,6 +143,13 @@ python3 -I scripts/ci/tests/test_audit_blog_b023.py || fail=1
 # BLOG-PROGRAMME/CONTENT PlanAcceptanceTests live in test_audit_blog_programme.py, which needs
 # the design pack and is run whole-file by the gate-evidence truth fixture (PINREFRESH.1).
 python3 -I scripts/ci/tests/test_audit_t0.py || fail=1
+# REMED: the project check measures the packages, stories, phase documents, model calls, tests and
+# links that it judges, and G6 follows the engine rule for closing a project.
+python3 -I scripts/ci/tests/test_pkg_measured.py || fail=1
+python3 -I scripts/ci/tests/test_project_requirements.py || fail=1
+python3 -I scripts/ci/tests/test_coverage_attest.py || fail=1
+python3 -I scripts/ci/tests/test_nine_gate_project_closing.py || fail=1
+python3 -I scripts/ci/tests/test_dependency_reasons.py || fail=1
 # conveyor#4421 / #4443 (batch with #4414): the service-image publish cache harness and the
 # one-dependency-bot harness — both scenarios (@verify svcimgcache.1/.2, depbot.1) run here so
 # the PR's CI actually executes them.
