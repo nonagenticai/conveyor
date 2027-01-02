@@ -10,6 +10,8 @@
 # @verify=WPPR.4 sequencing applies to the work-package PR
 # @verify=WPPR.5 the branch convention identifies the work package
 # @verify=WPPR.6 accepting a work package requires its merged PR and scenarios at the merge SHA
+# @verify=WPID.7 a PR belongs to the work package its full id names, never to one its branch start fits
+# @verify=WPID.9 the PR contract and the claim read take the full id, never the branch start, when both exist
 # @verify=WPPR.7 one conveyor project projects to one GitHub Project board
 # @verify=WPPR.8 in-flight legacy work is grandfathered and new work must carry the identity
 # @verify=WPL.1 ADR 0043 is superseded by ADR 0044 (history kept) and the design section 6 implemented/deferred list is current
@@ -33,8 +35,8 @@ cd "$root" || exit 2
 
 only="${1:-}"
 case "$only" in
-  ""|WPPR.1|WPPR.2|WPPR.3|WPPR.4|WPPR.5|WPPR.6|WPPR.7|WPPR.8|WPL.1|WPL.2|WPL.3|WPL.4|WPL.5|WPL.6|WPL.7|WPL.8|WPL.9) ;;
-  *) echo "work_package_lineage.sh: unknown scenario $only (want WPPR.1..WPPR.8 or WPL.1..WPL.9)" >&2; exit 2 ;;
+  ""|WPPR.1|WPPR.2|WPPR.3|WPPR.4|WPPR.5|WPPR.6|WPID.7|WPPR.7|WPPR.8|WPL.1|WPL.2|WPL.3|WPL.4|WPL.5|WPL.6|WPL.7|WPL.8|WPL.9) ;;
+  *) echo "work_package_lineage.sh: unknown scenario $only (want WPPR.1..WPPR.8, WPID.7 or WPL.1..WPL.9)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 
@@ -146,6 +148,7 @@ def node(key, project_id, status, title, meta=None):
         "kind": "work_package",
         "title": title,
         "status": status,
+        "card_id": None,
     }
     if meta:
         row["meta"] = meta
@@ -541,6 +544,67 @@ write("prs_closed_sibling.json", [pr_merged, pr_closed_sibling])
 write("prs_branch_sibling.json", [pr_merged, pr_branch_sibling])
 write("prs_reordered_sibling.json", [pr_merged, pr_reordered_sibling])
 write("prs_wrong_wp.json", [pr_wrong_wp])
+# Another work package whose id has the same first eight characters: the branch fits both.
+same_start = json.loads(json.dumps(pr_merged).replace(WPS["ok"], WPS["ok"][:8] + WPS["other"][8:]))
+write("prs_same_start.json", [same_start])
+write("record_same_start.json", dict(record, wbs_nodes=record["wbs_nodes"] + [
+    dict(next(n for n in record["wbs_nodes"] if n["id"] == WPS["ok"]),
+         id=WPS["ok"][:8] + WPS["other"][8:])]))
+write("prs_same_start_open.json", [pr_merged, dict(same_start, number=4031, state="OPEN",
+                                                   merged=False, merged_at=None)])
+several = dict(pr_merged, labels=["T1", "wp:" + WPS["ok"], "wp:" + WPS["other"]])
+write("prs_several.json", [several])
+no_id = dict(pr_merged, labels=["T1"], body=good_body("ok", include_wp=False))
+mention = f"\nThis builds on `wp:{WPS['ok']}`.\n\n> | Work package | `wp:{WPS['ok']}` |\n"
+elsewhere = dict(pr_merged, head_ref="issue/77-other", labels=["T1"])
+write("prs_mention.json", [dict(elsewhere, body=good_body("other") + mention)])
+write("prs_mention_open.json", [pr_merged, dict(elsewhere, number=4032, state="OPEN", merged=False,
+                                                merged_at=None, body=good_body("other") + mention)])
+write("prs_label_only.json", [dict(elsewhere, labels=pr_merged["labels"],
+                                   body=good_body("ok", include_wp=False))])
+write("prs_other_project_open.json", [pr_merged, dict(
+    no_id, number=4033, state="OPEN", merged=False, merged_at=None,
+    head_ref=f"wp/T0-{WPS['ok'][:8]}-elsewhere")])
+# Work packages with and without scenarios on their card, in one PR.
+both = good_body("ok").replace("@verify=LINEAGE.1", "@verify=LINEAGE.1 @verify=LINEAGE.2").replace(
+    f"| Work package | `wp:{WPS['ok']}` |",
+    f"| Work package | `wp:{WPS['ok']}` |\n| Work package | `wp:{WPS['other']}` |")
+both = both.replace("  Then the verdict is ready\n", "  Then the verdict is ready\n\n@verify=LINEAGE.2\n"
+                    "Scenario: the second work package\n  Given one\n  When it runs\n  Then it holds\n", 1)
+both = both.replace(" @verify=LINEAGE.2", "")
+write("prs_both.json", [dict(pr_merged, labels=["T1"], body=both)])
+# The record as the service publishes it: the work package names its card in msp.json, and the
+# card carries its scenarios in work.json.
+def spec(*ids):
+    return {"spec": {"feature": "Feature: f", "scenarios": [{"key": i, "verify": i} for i in ids]}}
+
+
+for label, cards in (("one", [spec("LINEAGE.1")]), ("two", [spec("LINEAGE.1", "LINEAGE.2")]),
+                     ("none", [{}]), ("empty", [spec()]), ("absent", [spec("LINEAGE.9")]),
+                     ("unreadable", [{"spec_unreadable": True}]), ("untagged", [spec("")]),
+                     ("unknown", []), ("unexported", None)):
+    os.makedirs(os.path.join(out, f"record_card_{label}"))
+    write(f"record_card_{label}/msp.json", dict(record, wbs_nodes=[
+        dict(n, card_id="c1") if n["id"] == WPS["ok"] else n for n in record["wbs_nodes"]]))
+    if cards is not None:
+        write(f"record_card_{label}/work.json", {"cards": [dict(card, id="c1") for card in cards]})
+write("record_no_card_field.json", dict(record, wbs_nodes=[
+    {k: v for k, v in n.items() if k != "card_id"} for n in record["wbs_nodes"]]))
+pr_table = dict(pr_good, body=pr_good["body"].replace(f"| Work package | `wp:{WPS['ok']}` |\n", "")
+                + f"\n## Work packages\n\n| Needs | Node |\n|---|---|\n| `{WPS['pre']}` | `{WPS['ok']}` |\n",
+                labels=["T1"])
+write("pr_table.json", pr_table)
+# An open PR on a branch that fits nothing, which lists the work package below some text.
+void = pr_table["body"].replace("## Work packages\n\n", "## Work packages\n\nThis delivers:\n\n")
+open_void = dict(pr_good, number=4035, labels=["T1"], head_ref="project/T1", body=void)
+write("prs_open_void.json", [pr_merged, open_void])
+write("prs_only_void.json", [open_void])
+write("prs_merged_void.json", [dict(pr_merged, body=void)])
+write("prs_open_unknown_id.json", [dict(
+    pr_good, number=4034, labels=["T1"],
+    body=good_body("ok").replace(WPS["ok"], WPS["ok"][:-4] + "ffff"))])
+write("receipts_both.json", {f"LINEAGE.{n}": {"result": "pass", "sha": "abc1234"} for n in (1, 2)})
+write("prs_no_id.json", [no_id])
 write("prs_board.json", [pr_merged, pr_other])
 write("prs_project_duplicate.json", [pr_project, pr_project_second])
 write("prs_project_vs_wp.json", [pr_project])
@@ -801,8 +865,9 @@ if wants WPPR.5; then
 fi
 
 # ---------------------------------------------------------------- WPPR.6
-if wants WPPR.6; then
+if wants WPPR.6 || wants WPID.7; then
   w6=1
+  wp7=1
   run_cli "$tmp/o6ok" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_merged.json" --receipts "$tmp/receipts.json" --json
   expect_ready "$tmp/o6ok" "WPPR.6 merged PR at merge SHA" || w6=0
@@ -848,17 +913,103 @@ if wants WPPR.6; then
     --prs "$tmp/prs_open_sibling.json" --receipts "$tmp/receipts.json" --json
   expect_refused "$tmp/o6open" acceptance_open_work_package_pr "WPPR.6 open sibling PR refused" || w6=0
   # A closed-unmerged sibling is abandoned, not open; a sibling identified only by its branch
-  # slug or with the target wp: label not first must still be caught.
+  # slug, with or without a wp: label, must still be caught.
   run_cli "$tmp/o6closed" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_closed_sibling.json" --receipts "$tmp/receipts.json" --json
   expect_ready "$tmp/o6closed" "WPPR.6 closed-unmerged sibling does not block acceptance" || w6=0
   run_cli "$tmp/o6branchsib" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_branch_sibling.json" --receipts "$tmp/receipts.json" --json
-  expect_refused "$tmp/o6branchsib" acceptance_open_work_package_pr "WPPR.6 branch-slug open sibling refused" || w6=0
+  expect_refused "$tmp/o6branchsib" acceptance_open_pr_id_missing "WPPR.6 branch-slug open sibling refused" || w6=0
   run_cli "$tmp/o6reorder" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_reordered_sibling.json" --receipts "$tmp/receipts.json" --json
-  expect_refused "$tmp/o6reorder" acceptance_open_work_package_pr "WPPR.6 non-first wp: label open sibling refused" || w6=0
-  [ "$w6" -eq 1 ] && ok "WPPR.6 work-package acceptance requires a merged PR at the merge SHA, bound scenario receipts, a non-accepted node and no open sibling PR (closed-unmerged allowed; branch-slug and non-first wp: label siblings caught)"
+  expect_refused "$tmp/o6reorder" acceptance_open_pr_id_missing "WPPR.6 open sibling with only a wp: label refused" || w6=0
+  # @verify=WPID.7 the full id identifies the work package; the branch start is shared.
+  run_cli "$tmp/o6same" --record "$tmp/record_same_start.json" --acceptance "$tmp/acceptance_good.json" \
+    --prs "$tmp/prs_same_start.json" --receipts "$tmp/receipts.json" --json
+  expect_refused "$tmp/o6same" acceptance_pr_wrong_wp "WPID.7 PR of a work package with the same start of its id" || wp7=0
+  run_cli "$tmp/o6sameopen" --record "$tmp/record_same_start.json" --acceptance "$tmp/acceptance_good.json" \
+    --prs "$tmp/prs_same_start_open.json" --receipts "$tmp/receipts.json" --json
+  expect_ready "$tmp/o6sameopen" "WPID.7 its open PR does not block this work package" || wp7=0
+  run_cli "$tmp/o6noid" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
+    --prs "$tmp/prs_no_id.json" --receipts "$tmp/receipts.json" --json
+  expect_refused "$tmp/o6noid" acceptance_pr_id_missing "WPID.7 PR without a full id" || wp7=0
+  run_cli "$tmp/o6several" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
+    --prs "$tmp/prs_several.json" --receipts "$tmp/receipts.json" --json
+  expect_ready "$tmp/o6several" "WPID.7 a PR that names several work packages" || wp7=0
+  # A mention, a quote or a label does not link a PR to a work package.
+  run_cli "$tmp/o6mention" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
+    --prs "$tmp/prs_mention.json" --receipts "$tmp/receipts.json" --json
+  expect_refused "$tmp/o6mention" acceptance_pr_wrong_wp "WPID.7 a PR that only mentions the work package" || wp7=0
+  run_cli "$tmp/o6mentionopen" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
+    --prs "$tmp/prs_mention_open.json" --receipts "$tmp/receipts.json" --json
+  expect_ready "$tmp/o6mentionopen" "WPID.7 an open PR that only mentions the work package" || wp7=0
+  run_cli "$tmp/o6label" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
+    --prs "$tmp/prs_label_only.json" --receipts "$tmp/receipts.json" --json
+  expect_refused "$tmp/o6label" acceptance_pr_wrong_wp "WPID.7 a label the engine does not read" || wp7=0
+  run_cli "$tmp/o6project" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
+    --prs "$tmp/prs_other_project_open.json" --receipts "$tmp/receipts.json" --json
+  expect_refused "$tmp/o6project" acceptance_open_pr_id_missing "WPID.7 an open PR without an id, as the engine" || wp7=0
+  if ! python3 -I - <<'PY'
+import json
+import sys
+
+sys.path.insert(0, "scripts/ci")
+import work_package_lineage as lineage
+
+cases = json.load(open("scripts/ci/tests/fixtures/work_package_identity.json", encoding="utf-8"))
+wrong = [
+    (case["case"], got)
+    for case in cases
+    if (got := lineage.read_work_packages(case["body"])) != (case["names"], case.get("unclear", []))
+]
+assert len(cases) > 10 and not wrong, wrong
+PY
+  then
+    bad "WPID.7 the identity cases shared with the engine"; wp7=0
+  fi
+  run_cli "$tmp/o6nofield" --record "$tmp/record_no_card_field.json" --acceptance "$tmp/acceptance_good.json" \
+    --prs "$tmp/prs_both.json" --receipts "$tmp/receipts_both.json" --json
+  expect_refused "$tmp/o6nofield" acceptance_card_unreadable "WPID.7 a record that does not say which card" || wp7=0
+  run_cli "$tmp/o6table" --record "$tmp/record.json" --pr "$tmp/pr_table.json" --issues "$tmp/issues.json" --json
+  expect_ready "$tmp/o6table" "WPID.9 a PR that names its work package in a table" || w6=0
+  run_cli "$tmp/o6void" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
+    --prs "$tmp/prs_open_void.json" --receipts "$tmp/receipts.json" --json
+  expect_refused "$tmp/o6void" acceptance_open_pr_id_missing "WPID.7 an open PR that lists it unclearly" || wp7=0
+  run_cli "$tmp/o6mergedvoid" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
+    --prs "$tmp/prs_merged_void.json" --receipts "$tmp/receipts.json" --json
+  expect_refused "$tmp/o6mergedvoid" acceptance_pr_id_missing "WPID.7 a merged PR that lists it unclearly" || wp7=0
+  run_cli "$tmp/o6second" --record "$tmp/record.json" --pr "$tmp/pr_good.json" --issues "$tmp/issues.json" \
+    --prs "$tmp/prs_only_void.json" --json
+  expect_refused "$tmp/o6second" work_package_pr_id_missing "WPID.7 a second PR that lists it unclearly" || wp7=0
+  run_cli "$tmp/o6unknown" --record "$tmp/record.json" --pr "$tmp/pr_good.json" --issues "$tmp/issues.json" \
+    --prs "$tmp/prs_open_unknown_id.json" --json
+  expect_refused "$tmp/o6unknown" work_package_pr_id_missing "WPID.7 an open PR with an id the record lacks" || wp7=0
+  # The card decides which scenarios count; without scenarios on it, the PR does.
+  while read -r card receipts want rule; do
+    run_cli "$tmp/o6card" --record "$tmp/record_card_$card" --acceptance "$tmp/acceptance_good.json" \
+      --prs "$tmp/prs_both.json" --receipts "$tmp/$receipts.json" --json
+    if [ "$want" = ready ]; then
+      expect_ready "$tmp/o6card" "WPID.7 card $card, $receipts" || wp7=0
+    else
+      expect_refused "$tmp/o6card" "$want" "WPID.7 card $card, $receipts" || wp7=0
+    fi
+    expect_field "$tmp/o6card" "p['scenario_rule'] == '$rule'" "WPID.7 card $card names its rule" || wp7=0
+  done <<'EOF'
+one receipts ready card
+one receipts_both acceptance_scenario_not_own card
+two receipts scenario_receipt_missing card
+two receipts_both ready card
+absent receipts acceptance_scenario_not_in_pr card
+none receipts scenario_receipt_missing pull_request
+none receipts_both ready pull_request
+empty receipts_both ready pull_request
+unreadable receipts_both acceptance_card_unreadable unreadable
+untagged receipts_both acceptance_card_unreadable unreadable
+unknown receipts_both acceptance_card_unreadable unreadable
+unexported receipts_both acceptance_card_unreadable unreadable
+EOF
+  [ "$w6" -eq 1 ] && ok "WPPR.6 work-package acceptance requires a merged PR at the merge SHA, bound scenario receipts, a non-accepted node and no open sibling PR (closed-unmerged allowed; branch-slug siblings caught)"
+  [ "$wp7" -eq 1 ] && ok "WPID.7 a PR belongs to the work package its full id names, never to one its branch start fits"
 fi
 
 # ---------------------------------------------------------------- WPPR.7
@@ -1519,10 +1670,27 @@ assert lineage.project_keys_of_labels(["unit", "T0", "REMED"], record) == ["REME
 assert lineage.project_keys_of_labels(["work-package", "T0", "wp:x"], record) == ["T0"]
 assert lineage.project_keys_of_labels(["unit", "T0"], record) == []
 assert lineage.project_keys_of_labels(["project:T0"], record) == ["T0"]
+
+# #4833: sibling issue/ task PRs sharing a wp: label are not duplicate work-package PRs;
+# an explicit work-package anchor still owns its wp delivery PR.
+wp = "11111111-2222-4333-8444-555500000001"
+cur = {"number": 1, "head_ref": "issue/4810-task-slice", "state": "OPEN",
+       "labels": [f"wp:{wp}"], "body": "Closes #4810"}
+other = {"number": 2, "head_ref": "issue/4777-other-slice", "state": "OPEN",
+         "labels": [f"wp:{wp}"], "body": "Closes #4777"}
+plain_issues = [{"number": 4810, "labels": ["unit", f"wp:{wp}"]},
+                {"number": 4777, "labels": ["unit", f"wp:{wp}"]}]
+gaps = lineage.multiplicity_gaps({"wp_id": wp}, cur, plain_issues, [other], None, None)
+assert not [g for g in gaps if g.code == "duplicate_work_package_pr"], gaps
+anchor_issues = [{"number": 4810, "labels": ["work-package", f"wp:{wp}"]}]
+wp_other = {"number": 3, "head_ref": "wp/T1-11111111-deliver", "state": "OPEN",
+            "labels": [f"wp:{wp}"], "body": ""}
+gaps = lineage.multiplicity_gaps({"wp_id": wp}, cur, anchor_issues, [wp_other], None, None)
+assert [g for g in gaps if g.code == "duplicate_work_package_pr"], gaps
 PY
   then
     wpl5=0
-    bad "WPL.5 a tranche label T<n> on a unit issue keyed a project"
+    bad "WPL.5 a tranche label T<n> on a unit issue keyed a project or sibling issue PRs collided on a shared wp label"
   fi
   [ "$wpl5" -eq 1 ] && ok "WPL.5 a second open PR for the same work package or the same project is refused duplicate_work_package_pr; a lone project PR, another project's PR and two transitional anchor lanes are accepted; a tranche label T<n> is not keyed as a project"
 fi
@@ -1680,6 +1848,54 @@ PY
   then
     wpl7=0
     bad "WPL.7 the branch slug and anchor labels did not resolve the same work package in readiness"
+  fi
+  # @verify=WPID.9 the branch short form is not an identity.
+  if ! python3 -I - "$tmp/wpl-record.json" "$WPL_UUID" <<'PY'
+import json
+import sys
+
+sys.path.insert(0, "scripts/ci")
+import pr_contract
+import sequencing
+
+path, first = sys.argv[1:3]
+record = json.load(open(path, encoding="utf-8"))
+second = "22222222-2222-4222-8222-" + "1111" + first[-8:]
+branch = f"wp/T1-{first[-8:]}-lineage"
+others = [{"number": 2, "head_ref": "issue/2-x", "state": "OPEN", "labels": [f"wp:{first}"], "body": ""}]
+
+
+def gaps(labels, table, body=""):
+    pr = {"number": 1, "head_ref": branch, "state": "OPEN", "labels": [], "body": body}
+    return pr_contract.lineage_pr_gaps(labels, 1, pr, table, others)
+
+
+# The record does not hold the second work package yet: the branch start fits the first only.
+labels = ["work-package", "T1", f"wp:{second}"]
+assert sequencing.wp_ids_from_labels_and_branch(labels, branch, record) == [second]
+assert not any(f"work package {first}" in gap for gap in gaps(labels, record)), gaps(labels, record)
+# The body names it, as acceptance requires; a label on the anchor issue alone is not enough.
+assert any("work_package_id_missing" in gap for gap in gaps(labels, record)), gaps(labels, record)
+row = f"| Work package | `wp:{second}` |"
+named = gaps(labels, record, f"## Programme\n\n| Field | Value |\n|---|---|\n{row}")
+assert not any("work_package_id_missing" in gap for gap in named), named
+# A mention does not name it.
+mentioned = gaps(labels, record, f"This builds on `wp:{second}`.\n\n> {row}")
+assert any("work_package_id_missing" in gap for gap in mentioned), mentioned
+# No full id at all: refused, never linked to the one that fits.
+unnamed = gaps(["work-package", "T1"], record)
+assert any("work_package_id_missing" in gap and first in gap for gap in unnamed), unnamed
+# Two fit: both are named, neither is chosen.
+record["wbs_nodes"].append(dict(record["wbs_nodes"][0], id=second))
+assert sequencing.branch_work_package(branch, record)["wp_id"] is None
+unnamed = gaps(["work-package", "T1"], record)
+assert any(first in gap and second in gap for gap in unnamed), unnamed
+# A project the record does not hold has no candidates.
+assert sequencing.branch_work_package(f"wp/NONE-{first[-8:]}-x", record)["candidates"] == []
+PY
+  then
+    wpl7=0
+    bad "WPID.9 the branch start stood in for a full id"
   fi
   [ "$wpl7" -eq 1 ] && ok "WPL.7 the wp/<project-key>-<wp8>-<slug> branch slug and anchor labels resolve the same WBS work package; an in-baseline wp branch is accepted and an unknown wp8 refused"
 fi

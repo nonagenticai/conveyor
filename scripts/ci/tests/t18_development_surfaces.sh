@@ -13,8 +13,8 @@
 #   designated approver's decision is recorded against the gate.
 # Scenario DEVUIP3.1 — the backlog lists issues from the live `/api/issues` response and an empty
 #   registry renders an honest empty state.
-# Scenario DEVUIP3.2 — selecting a live issue opens its linked development unit's state and the
-#   committed-file fallback is never presented as live data.
+# Scenario DEVUIP3.2 — selecting a live issue opens its linked development unit's state and an
+#   older stored copy is never presented as live data.
 #
 # This harness is offline and non-compiling: the behavioural half of each UI scenario is the
 # Playwright test carrying the @verify id in apps/web/e2e/{repositories,development,issues}.spec.ts,
@@ -185,14 +185,16 @@ scenario_devuip3_2() {
   need DEVUIP3.2 "$ISSUES" 'data-testid="issue-linked-unit-state"' "the linked unit state from the record"
   need DEVUIP3.2 "$ISSUES" 'unit_issue_number' "the issue-to-unit join key"
   need DEVUIP3.2 "$ISSUES" '/development?unit=' "the link to the development screen"
-  need DEVUIP3.2 "$ISSUES" 'committed-file fallback' "the stale fallback banner"
+  need DEVUIP3.2 "$ISSUES" 'last good registry copy' "the stale stored-copy banner"
+  absent DEVUIP3.2 "$ISSUES" 'committed-file fallback' "the removed file fallback wording is gone"
   absent DEVUIP3.2 "$ISSUES" 'issues.json' "the committed pack is not read or presented"
   absent DEVUIP3.2 "$ISSUES" '/design/data/issues' "the committed pack path is not read"
   need DEVUIP3.2 "$ISSUE_SPEC" "$(tag_for DEVUIP3.2)" "the scenario tag in the Playwright spec"
-  need DEVUIP3.2 "$ISSUE_SPEC" 'selecting an issue opens its linked unit and a committed-file fallback is not shown as live' "the exercising test title"
-  need DEVUIP3.2 "$ISSUE_SPEC" 'committed-file fallback' "the spec asserts the stale banner"
+  need DEVUIP3.2 "$ISSUE_SPEC" 'selecting an issue opens its linked unit and an older stored copy is not shown as live' "the exercising test title"
+  need DEVUIP3.2 "$ISSUE_SPEC" 'last good registry copy' "the spec asserts the stale banner"
+  absent DEVUIP3.2 "$ISSUE_SPEC" 'committed-file fallback' "the spec drops the removed file fallback wording"
   need DEVUIP3.2 "$ISSUE_SPEC" '/development?unit=' "the spec asserts the unit link"
-  if [ "$fail" -eq "$before" ]; then echo "ok: DEVUIP3.2 issue joins its unit; committed fallback not live"; fi
+  if [ "$fail" -eq "$before" ]; then echo "ok: DEVUIP3.2 issue joins its unit; stored copy not live"; fi
 }
 
 if runs DEVUIP1.1; then scenario_devuip1_1; fi

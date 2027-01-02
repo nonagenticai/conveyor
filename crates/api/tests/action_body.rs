@@ -79,3 +79,89 @@ async fn an_approval_id_that_is_not_a_uuid_is_refused() {
     assert_eq!(body["errors"][0]["field"], "approval_id", "{body}");
     assert_eq!(body["errors"][0]["code"], "invalid_type", "{body}");
 }
+
+/// A list of small objects: a few bytes each on the wire, and far more once parsed.
+fn many_small_objects() -> String {
+    format!(
+        r#"{{"input": {{"name": [{}]}}}}"#,
+        vec![r#"{"":0}"#; 400_000].join(",")
+    )
+}
+
+/// @verify=REQMEM.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_body_of_too_many_values_is_refused_as_invalid_input() {
+    let fixture = fixture().await;
+    let (status, body) = post_raw(&fixture, &many_small_objects()).await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "action-invalid-input", "{body}");
+    assert_eq!(body["errors"][0]["field"], "body", "{body}");
+    assert_eq!(body["errors"][0]["code"], "invalid_value", "{body}");
+    assert_eq!(
+        body["errors"][0]["detail"], "the body holds too many values",
+        "{body}"
+    );
+}
+
+/// @verify=REQMEM.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_body_nested_too_deeply_is_refused_as_invalid_input() {
+    let fixture = fixture().await;
+    let nested = format!(
+        r#"{{"input": {{"name": {}{}}}}}"#,
+        "[".repeat(80),
+        "]".repeat(80)
+    );
+    let (status, body) = post_raw(&fixture, &nested).await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "action-invalid-input", "{body}");
+    assert_eq!(
+        body["errors"][0]["detail"], "the body is nested too deeply",
+        "{body}"
+    );
+}
+
+/// The caller is identified before the body is looked at, on both surfaces. A regression guard:
+/// this held before bodies were measured as well.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_caller_without_a_credential_is_refused_before_the_body() {
+    let fixture = fixture().await;
+    for path in ["/api/actions/departments.create/invocations", "/mcp"] {
+        let response = reqwest::Client::new()
+            .post(format!("{}{path}", fixture.running.base()))
+            .header("accept", "application/json, text/event-stream")
+            .header("content-type", "application/json")
+            .body(many_small_objects())
+            .send()
+            .await
+            .expect("the route answers");
+        assert_eq!(response.status().as_u16(), 401, "{path}");
+    }
+}
+
+/// @verify=REQMEM.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_mcp_message_of_too_many_values_is_an_invalid_request() {
+    let fixture = fixture().await;
+    let message = format!(
+        r#"{{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{{"arguments":{}}}}}"#,
+        many_small_objects()
+    );
+    let response = reqwest::Client::new()
+        .post(format!("{}/mcp", fixture.running.base()))
+        .header("authorization", "Bearer dev:alice")
+        .header("x-active-tenant", fixture.seeded.tenant_id.to_string())
+        .header("accept", "application/json, text/event-stream")
+        .header("content-type", "application/json")
+        .body(message)
+        .send()
+        .await
+        .expect("the route answers");
+    assert_eq!(response.status().as_u16(), 400);
+    let body = response.json::<Value>().await.expect("a JSON-RPC error");
+    assert_eq!(body["error"]["code"], -32600, "{body}");
+    assert_eq!(
+        body["error"]["message"], "Invalid request: the body holds too many values",
+        "{body}"
+    );
+}

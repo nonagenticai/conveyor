@@ -99,6 +99,25 @@ def refuse_if_held(view: dict) -> None:
         raise Held("the `hold` label was added just before the enqueue; not queued")
 
 
+class EnqueueRefused(FlowError):
+    """GitHub refused the enqueue (failing required statuses, conflict): a blocked PR, exit 0."""
+
+
+# GraphQL refusal text that means the PR is not ready, not that the instrument failed.
+ENQUEUE_REFUSAL_MARKERS = (
+    "required status",
+    "status check",
+    "is failing",
+    "not mergeable",
+    "merge conflict",
+    "cannot be merged",
+    "pull request is not",
+    "not in a mergeable state",
+    "does not have the required permissions",
+    "protected branch",
+)
+
+
 def run(cmd: list[str], *, cwd: str | None = None, timeout: int = 120,
         stdin_text: str | None = None) -> subprocess.CompletedProcess:
     try:
@@ -388,6 +407,9 @@ def enqueue_pr(repo: str, n: int) -> tuple[bool, str]:
         gh_json(["api", "graphql", "-f", f"query={ENQUEUE_Q}", "-F", f"id={node}"])
     except FlowError as exc:
         if ALREADY_QUEUED_MARKER not in str(exc).lower():
+            text = str(exc).lower()
+            if any(marker in text for marker in ENQUEUE_REFUSAL_MARKERS):
+                raise EnqueueRefused(str(exc)) from exc
             raise
         entry = queue_entry(repo, n)
         if not entry:
@@ -468,7 +490,10 @@ def sweep_one(pr: dict, repo: str, base: str, base_ref: str, cwd: str,
             if not apply:
                 return "would-enqueue", f"fallback readiness: {detail} (dry-run)"
             was_queued = bool((state.get("merge_queue") or {}).get("queued"))
-            ok, queued = enqueue_pr(repo, n)
+            try:
+                ok, queued = enqueue_pr(repo, n)
+            except EnqueueRefused as exc:
+                return "blocked", f"enqueue refused: {exc}"
             if not ok:
                 raise FlowError(f"PR #{n}: enqueue not verified: {queued}")
             decision = "queued" if was_queued else "enqueued"
@@ -480,7 +505,10 @@ def sweep_one(pr: dict, repo: str, base: str, base_ref: str, cwd: str,
     if verdict == "ready" and mergeable == "MERGEABLE":
         if not apply:
             return "would-enqueue", "required contexts PASS; verdict ready (dry-run)"
-        ok, detail = enqueue_pr(repo, n)
+        try:
+            ok, detail = enqueue_pr(repo, n)
+        except EnqueueRefused as exc:
+            return "blocked", f"enqueue refused: {exc}"
         if not ok:
             raise FlowError(f"PR #{n}: enqueue not verified: {detail}")
         return "enqueued", f"required contexts PASS; merge-queue {detail}"

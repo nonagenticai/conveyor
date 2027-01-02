@@ -948,10 +948,10 @@ PY
   sed 's/| pass | abc1234 |/| to fill | abc1234 |/' "$body" >"$tmp/ex-pr-placeholder.md"
   ex_pr 4630 "$tmp/ex-pr-placeholder.md" "$lane" main "$tmp/ex-labels.json" "$tmp/ex-prs-none.json"
   ex_refused "a placeholder result in the definition of done" "SEQPR.1"
-  printf '[{"number": 9901, "head_ref": "issue/4661-second", "state": "OPEN", "labels": ["wp:%s"], "body": ""}]\n' \
+  printf '[{"number": 9901, "head_ref": "wp/LATER-33333333-second", "state": "OPEN", "labels": ["wp:%s"], "body": ""}]\n' \
     "$later_wp" >"$tmp/ex-prs-package.json"
   ex_pr 4630 "$body" "$lane" main "$tmp/ex-labels.json" "$tmp/ex-prs-package.json"
-  ex_refused "a second open PR for the package" "duplicate_work_package_pr"
+  ex_refused "a second open work-package PR for the package" "duplicate_work_package_pr"
   echo '[{"number": 9902, "head_ref": "project/LATER", "state": "OPEN", "labels": [], "body": ""}]' \
     >"$tmp/ex-prs-project.json"
   ex_pr 4630 "$body" "$lane" main "$tmp/ex-labels.json" "$tmp/ex-prs-project.json"

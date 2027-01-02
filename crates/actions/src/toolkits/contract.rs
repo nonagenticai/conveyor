@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
 
 use crate::invoke::{ActionError, HandlerCtx};
-use crate::spec::{FieldError, validate_input};
+use crate::spec::{FieldError, validate_request};
 
 /// The success threshold a contract kata records. The measurement is the refusal itself: a drift
 /// is detected and refused with this action's typed error, and the contract test is green when the
@@ -97,7 +97,7 @@ async fn tools_contract_check(
         ));
     };
 
-    let errors = validate_input(schema, &input.observed);
+    let errors = validate_request(ctx.tenant, schema, &input.observed)?;
     if errors.is_empty() {
         return Ok(ContractCheckOut {
             tool: name.to_owned(),

@@ -397,7 +397,7 @@ class DeclaredGateTests(unittest.TestCase):
             module.ROOT = root
             try:
                 problems = module.source_problems()
-                self.assertTrue(any("validate_input" in problem for problem in problems), problems)
+                self.assertTrue(any("validate_request" in problem for problem in problems), problems)
             finally:
                 module.ROOT = original_root
 

@@ -248,8 +248,12 @@ mod seed_programme;
 mod seed_programme_definition;
 #[path = "seed_runnability.rs"]
 mod seed_runnability;
+#[path = "snapshot_approval_meta.rs"]
+mod snapshot_approval_meta;
 #[path = "snapshot_capabilities.rs"]
 mod snapshot_capabilities;
+#[path = "snapshot_card_text.rs"]
+mod snapshot_card_text;
 #[path = "snapshot_compliance.rs"]
 mod snapshot_compliance;
 #[path = "snapshot_conformance.rs"]
@@ -260,6 +264,8 @@ mod snapshot_delivery;
 mod snapshot_measure;
 #[path = "snapshot_progress.rs"]
 mod snapshot_progress;
+#[path = "snapshot_replaced.rs"]
+mod snapshot_replaced;
 #[path = "snapshot_scope.rs"]
 mod snapshot_scope;
 #[path = "storyboard.rs"]
