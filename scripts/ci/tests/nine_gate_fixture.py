@@ -4,7 +4,7 @@
 passes G1..G9; "red" and "unknown" are its unfinished counterparts. `run_eval` runs the real
 evaluator over it, offline: `gh` is a stub that serves the published live proof.
 
-Used by `nine_gate_evaluator.sh` and `dod_evidence_shape.sh`.
+Used by the nine-gate, DoD-evidence and REMED acceptance harnesses.
 """
 
 from __future__ import annotations

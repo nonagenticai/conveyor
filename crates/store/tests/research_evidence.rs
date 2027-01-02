@@ -1454,7 +1454,9 @@ async fn field_provenance_records_typed_absence_and_refuses_malformed_input() {
 
 /// R20.14 — the bitemporal intervals round-trip on an observation and a claim, a reversed
 /// interval is refused, and the `as_of` / `valid_at` list reads honour half-open windows
-/// (`from <= t < to`) while a retroactive correction keeps its past `valid_from`.
+/// (`from <= t < to`) while a retroactive correction keeps its past `valid_from`. The record's own
+/// stamp is the database clock, never the caller's time.
+/// @verify=REMED-REAUDIT.1
 #[tokio::test]
 async fn bitemporal_intervals_round_trip_and_as_of_views_are_half_open() {
     use chrono::{DateTime, Utc};

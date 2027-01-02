@@ -10,7 +10,7 @@ subject is the specification's own text, so it compares statements and mutates c
   @verify=SHACC.4  a role that owns two databases is refused
   @verify=SHACC.5  a login that can reach a second database is refused
 
-Run one scenario with `bash scripts/ci/tests/shared_acceptance_rules.sh SHACC.4`.
+Run one scenario by its class name, for example `LoginOwnsOneDatabase`.
 """
 
 from __future__ import annotations
