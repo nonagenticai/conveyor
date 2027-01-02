@@ -196,7 +196,7 @@
           "crates/actions/src/coach.rs": "sha256:026dad5e5bfa758893ed528e538972bb47a5e9e59abec8d287b13337d2851bf8",
           "crates/actions/src/coach/answer.rs": "sha256:7ba80d80cb0fe93b6cd3286c77d1348ea6363b1e2e95b5e465c5cef857a4ecbd",
           "crates/actions/src/coach/reads.rs": "sha256:94d77349a5c54fe27a00572c6384ca44f0fc548fbba0406b5c18124e7147cfaf",
-          "crates/actions/src/invoke.rs": "sha256:5df6db55ff6834c9bafdd083727b9d9fbe3d183fd4dc49014866255cb0286b5c",
+          "crates/actions/src/invoke.rs": "sha256:b340036605d6e70a2e4a3cc8105f480e09596fd74364390befff2356a8c4b226",
           "crates/actions/src/kata.rs": "sha256:9711ec76e377f2113728bdcba02693e79adb1cd15841d2343112f91833459b54",
           "crates/actions/src/process/step.rs": "sha256:ab65112e5a8854bf98bd16b5941d4f8e3e2b265ec5c6f744c965386eff409246",
           "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
@@ -218,7 +218,7 @@
           "crates/actions/tests/coach.rs::a_systemic_class_without_a_pinned_instrument_escalates",
           "crates/actions/tests/coach.rs::a_transient_class_opens_no_kata"
         ],
-        "output_digest": "sha256:afdea8fbe2baeaf31060ba025371789f26410691172230e4aea2e81053f5d54a",
+        "output_digest": "sha256:a74ec297c59f4a4ac4707f98c70b97e442d9041e89b5169f2eae30e1a20db4ad",
         "snapshot": {
           "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
           "generated_at": "2026-12-27T08:55:44.640130+00:00"
@@ -232,7 +232,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t4-coach-gate: evidence at e15e4e5d9ded5023c32bd33fa32d18ef93606e44 covers all 12 named tests\n"
+      "stdout": "t4-coach-gate: evidence at 013bb43013f640cea995aa1552b642ee364d754a covers all 12 named tests\n"
     },
     {
       "check": null,

@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T2",
   "gate": "decision-ladder",
-  "commit": "e15e4e5d9ded5023c32bd33fa32d18ef93606e44",
+  "commit": "013bb43013f640cea995aa1552b642ee364d754a",
   "commands": [
     [
       "cargo",
@@ -151,20 +151,20 @@
     "crates/actions/src/decision_case.rs": "sha256:e220e018cef60a99e93ae5f0a66632a65abad2f1bdd32da885d709582cd8a211",
     "crates/actions/src/documents/actions.rs": "sha256:4ffa1f02a6e369b38ca67bbe09a4bb68e01701eb91d204c2b467a737c733772d",
     "crates/actions/src/documents/mod.rs": "sha256:5ae76872a343509243e9ecf529099e70327ab567e62d6a205d730bb7d2c313b0",
-    "crates/actions/src/control/approvals.rs": "sha256:2e3f83499d1a2036c4bbba924ec84d0e25a626608e0204502dbaa2da244721de",
+    "crates/actions/src/control/approvals.rs": "sha256:0010957f8767a902c08c025856e2b94ad9d7cd21608a164d0f19b73e238224b5",
     "crates/actions/src/control/run_create.rs": "sha256:0e352a413570256e99d5759e1e4230568b5b82aabc37b256259427b163ce9176",
-    "crates/actions/src/board/projects.rs": "sha256:ea853abd053df6daead2def313909d4927d864fab06472273f03ed230ef962ee",
+    "crates/actions/src/board/projects.rs": "sha256:5a439107f8688abe4fe330c2c4b330ffe4ff01f59a91ef006e33a40f09cdc0fd",
     "crates/actions/src/coach.rs": "sha256:026dad5e5bfa758893ed528e538972bb47a5e9e59abec8d287b13337d2851bf8",
     "crates/actions/src/coach/reads.rs": "sha256:94d77349a5c54fe27a00572c6384ca44f0fc548fbba0406b5c18124e7147cfaf",
     "crates/actions/src/ops/incidents.rs": "sha256:0c92f0b33b5d7d1524ee82a54721dc1c58c9438fe20dc16063ea5448e5a59d25",
     "crates/actions/src/governance/requests.rs": "sha256:f8c66653570b74ce99e353d5eb5cafda961806d774ca4a08d34a246b4089aeef",
     "crates/actions/src/kata.rs": "sha256:9711ec76e377f2113728bdcba02693e79adb1cd15841d2343112f91833459b54",
     "crates/actions/src/executor/internal_agent.rs": "sha256:ef80a13644a6bbc394c995c2dd5d4f997ef91ed9d3ec1e310a7a2592bb253aca",
-    "crates/actions/src/invoke.rs": "sha256:5df6db55ff6834c9bafdd083727b9d9fbe3d183fd4dc49014866255cb0286b5c",
+    "crates/actions/src/invoke.rs": "sha256:b340036605d6e70a2e4a3cc8105f480e09596fd74364390befff2356a8c4b226",
     "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
     "crates/store/src/ladder.rs": "sha256:c4b69f81d3c76faa5e316af24c41561a6a8a1c5e98ad5d8f2c7616c2406e54c8",
     "crates/store/src/seed_ladder.rs": "sha256:5bffc845032b73f60c87dc7c59f7a5bf3e2d2d1209366dbfb3e1efb97f2e9fc0"
   },
-  "output_digest": "sha256:a523f6b33593ed1ea9a566841bce4efda2f3ec4fb6f87206a5e4fab9850fda4d",
-  "ran_at": "2027-01-02T17:43:46.725457+00:00"
+  "output_digest": "sha256:3596d999d31cca1bc1c7465b13d3701ecea04e9972ebc6cfc34a27a287d3696d",
+  "ran_at": "2027-01-02T18:18:23.143941+00:00"
 }
