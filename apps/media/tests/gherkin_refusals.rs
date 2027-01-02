@@ -2,6 +2,15 @@
 //! never imitates or quietly skips it (SPEC_V2 §5.8; conveyor#1589 bdd-exec-unsupported-step).
 //!
 //! @verify=bdd-exec-unsupported-step
+//!
+//! conveyor#4790 — the live walk scenarios in `apps/walk/features/portfolio.feature`:
+//!
+//! * @verify=MEETINGS-CEILING.1 the live `/meetings` scenario: a produced outcome deferred to
+//!   `acceptance-blocked-by #4394`; no offline test proves it
+//! * @verify=MEETINGS-CEILING.2 the live `/meetings/:id` scenario: a produced outcome deferred to
+//!   `acceptance-blocked-by #4394`; no offline test proves it
+//!
+//! The offline scenario `@verify=MEETINGS-CEILING.3` is `a_slow_wait_reports_its_own_bound` below.
 
 use conveyor_media::browser::gherkin;
 use conveyor_media::common::config::Config;
