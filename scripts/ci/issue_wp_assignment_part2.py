@@ -435,7 +435,13 @@ def gh_json(args: list[str]) -> Any:
 def build_index(plan: dict[str, Any]) -> dict[str, Any]:
     projects = {p["key"]: p for p in plan["projects"]}
     wps = {n["id"]: n for n in plan["wbs_nodes"] if n.get("kind") == "work_package"}
-    by8 = {wid[:8]: wid for wid in wps}
+    decided = {short for _, chosen, candidates, *_ in D.values() for short in (chosen, *candidates)}
+    by8: dict[str, str] = {}
+    for wid in wps:
+        # The decisions above name a work package by wp8; one that two share decides nothing.
+        if wid[:8] in decided and wid[:8] in by8:
+            raise SystemExit(f"{wid[:8]} is the start of both {by8[wid[:8]]} and {wid}")
+        by8[wid[:8]] = wid
     return {"projects": projects, "wps": wps, "by8": by8}
 
 

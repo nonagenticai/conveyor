@@ -73,7 +73,7 @@ async fn project_tree(
     .await
     .expect("insert the lane");
     let card_type: Uuid = sqlx::query_scalar(
-        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'feature', 'Feature')
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'development_chore', 'Chore')
          ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label RETURNING id",
     )
     .bind(tenant.as_uuid())

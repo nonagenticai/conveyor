@@ -301,7 +301,7 @@ pub use research::research_deny_guard;
 pub use spec::{
     ActionKind, ActionSpec, AgentHints, AgentTier, ApprovalTarget, Confirm, Effect, FieldError,
     HandlerFn, HandlerFuture, HandlerOutput, HandlerRef, Schema, SchemaRef, Scope, Tenancy,
-    validate_input,
+    validate_input, validate_request,
 };
 pub use views::{
     ActionManifest, ActionManifestEntry, ActionSpecView, InvocationBody, InvocationResponse, Page,

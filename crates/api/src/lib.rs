@@ -15,6 +15,7 @@
 pub mod actions;
 pub mod authoring_sources;
 pub mod board;
+mod body_budget;
 pub mod book_download;
 pub mod config;
 pub mod copilot;
@@ -28,6 +29,7 @@ pub mod issues;
 pub mod job_routes;
 pub mod jobs_artefacts;
 pub mod meetings;
+pub mod memory;
 pub mod metrics;
 pub mod models;
 pub mod provisioning;
@@ -39,17 +41,19 @@ pub mod state;
 pub mod unit_readiness;
 mod web;
 
-use axum::Router;
-use axum::extract::DefaultBodyLimit;
-use axum::extract::{Request, State};
+use axum::body::{Body, Bytes};
+use axum::extract::{FromRequest, Request, State};
 use axum::http::{Method, StatusCode, Uri, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
+use axum::{Json, Router};
 use tower_http::trace::TraceLayer;
 use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
+
+use crate::memory::{BodyLimit, limit_body};
 
 pub use config::{Config, ConfigError};
 pub use error::{ApiError, FieldError, ProblemDetail};
@@ -95,30 +99,46 @@ fn api_router() -> OpenApiRouter<AppState> {
     // `max_bytes` stays the actual per-output cap.
     let job_output = OpenApiRouter::new()
         .routes(routes!(job_routes::job_output))
-        .layer(DefaultBodyLimit::max(job_routes::MAX_JOB_OUTPUT_BYTES));
+        .layer(middleware::from_fn_with_state(
+            BodyLimit::raw(job_routes::MAX_JOB_OUTPUT_BYTES),
+            limit_body,
+        ));
     // #3353 P1: an authoring source upload may carry a video/package container up to the
     // document cap; the route-level envelope admits the multipart body (the document writer
     // still enforces the per-type byte cap).
     let authoring_sources = OpenApiRouter::new()
         .routes(routes!(authoring_sources::upload_source))
         .routes(routes!(authoring_sources::list_sources))
-        .routes(routes!(authoring_sources::promote_source))
-        .layer(DefaultBodyLimit::max(
-            conveyor_actions::documents::MAX_VIDEO_UPLOAD_BYTES + 1024 * 1024,
+        .layer(middleware::from_fn_with_state(
+            BodyLimit::raw(conveyor_actions::documents::MAX_VIDEO_UPLOAD_BYTES + 1024 * 1024),
+            limit_body,
         ));
     let channel_inbound = OpenApiRouter::new()
         .routes(routes!(routes::channels::channel_inbound))
-        .layer(DefaultBodyLimit::max(
-            routes::channels::MAX_INBOUND_BODY_BYTES,
+        .layer(middleware::from_fn_with_state(
+            BodyLimit::json(routes::channels::MAX_INBOUND_BODY_BYTES).coded("update_too_large"),
+            limit_body,
         ));
-    // The two signup doors take small JSON bodies, so each has a limit of its own size.
+    // The signup routes take small JSON bodies, so they have limits of their own size.
     let signup_intake = OpenApiRouter::new()
         .routes(routes!(routes::signup::intake))
-        .layer(DefaultBodyLimit::max(routes::signup::MAX_INTAKE_BODY_BYTES));
+        .layer(middleware::from_fn_with_state(
+            BodyLimit::json(routes::signup::MAX_INTAKE_BODY_BYTES),
+            limit_body,
+        ));
     let signup_decision = OpenApiRouter::new()
         .routes(routes!(routes::signup::telegram_decision))
-        .layer(DefaultBodyLimit::max(
-            routes::signup::MAX_DECISION_BODY_BYTES,
+        .layer(middleware::from_fn_with_state(
+            BodyLimit::json(routes::signup::MAX_DECISION_BODY_BYTES),
+            limit_body,
+        ));
+    let signup_operator = OpenApiRouter::new()
+        .routes(routes!(routes::signup::approve))
+        .routes(routes!(routes::signup::removal))
+        .routes(routes!(routes::signup::resolve))
+        .layer(middleware::from_fn_with_state(
+            BodyLimit::json(routes::signup::MAX_OPERATOR_BODY_BYTES),
+            limit_body,
         ));
     OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(routes::health::health))
@@ -147,6 +167,7 @@ fn api_router() -> OpenApiRouter<AppState> {
         // router panics at startup.
         .routes(routes!(documents::document_content))
         .merge(authoring_sources)
+        .routes(routes!(authoring_sources::promote_source))
         // #144 — the runner's pod-side routes. They carry a job token, never a session: a pod has
         // no Caller and no licence, and the fence is the job row itself (ADR 0007 §Decision 4).
         .routes(routes!(job_routes::job_input))
@@ -193,14 +214,12 @@ fn api_router() -> OpenApiRouter<AppState> {
         // super-admin queue.
         .merge(signup_intake)
         .merge(signup_decision)
+        .merge(signup_operator)
         .routes(routes!(routes::signup::list))
         .routes(routes!(routes::signup::detail))
-        .routes(routes!(routes::signup::approve))
         .routes(routes!(routes::signup::reject))
         .routes(routes!(routes::signup::retry))
-        .routes(routes!(routes::signup::removal))
         .routes(routes!(routes::signup::removal_retry))
-        .routes(routes!(routes::signup::resolve))
         // Portal-admin tenant services (the `tenant_service_endpoint` registry).
         .routes(routes!(routes::tenant_services::catalog))
         .routes(routes!(routes::tenant_services::list_services))
@@ -252,10 +271,19 @@ pub fn app(state: AppState) -> Router {
         let mut route = post(actions::invoke_http);
         // `documents.create` can carry a real HD video (video/mp4 or application/zip) as a base64
         // JSON envelope; only this route gets the document-create envelope. The action's own
-        // byte cap (10 MiB ordinary, 256 MiB video/package) stays the rule.
+        // byte cap (10 MiB ordinary, the configured limit for video/package) stays the rule.
         if spec.name.as_ref() == "documents.create" {
-            route = route.layer(DefaultBodyLimit::max(
-                conveyor_actions::documents::MAX_DOCUMENT_CREATE_BODY_BYTES,
+            let limit = state.config.document_create_limit;
+            route = route.layer(middleware::from_fn_with_state(
+                BodyLimit::create(limit),
+                limit_body,
+            ));
+        }
+        // The andon cord has a small pool of its own, and needs no more than a reason.
+        if memory::is_control(spec.name.as_ref()) {
+            route = route.layer(middleware::from_fn_with_state(
+                BodyLimit::json(MAX_CONTROL_BODY_BYTES),
+                limit_body,
             ));
         }
         router = router.route(&spec.route_path(), route);
@@ -269,7 +297,11 @@ pub fn app(state: AppState) -> Router {
                 app_key: state.config.app_key.clone(),
             }),
         )
-        .route_layer(middleware::from_fn_with_state(state.clone(), mcp_auth));
+        .route_layer(middleware::from_fn_with_state(state.clone(), mcp_auth))
+        .layer(middleware::from_fn_with_state(
+            BodyLimit::json(conveyor_actions::mcp::MAX_BODY_BYTES),
+            limit_body,
+        ));
     router = router.merge(mcp);
 
     router
@@ -288,7 +320,15 @@ pub fn app(state: AppState) -> Router {
         // ever saw it: the 10 MiB cap travels as base64 in JSON, i.e. ~14 MB of body. The limit here is the
         // transport envelope, not a rule — `documents.create` still enforces the 10 MiB byte cap, and this
         // only makes sure the request reaches it.
-        .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
+        .layer(middleware::from_fn_with_state(
+            BodyLimit::json(memory::ORDINARY_BODY_BYTES),
+            limit_body,
+        ))
+        // Every body claims memory while it is read, whichever route reads it.
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            memory::claim_bodies,
+        ))
         // Inner of the request-id layer, so the problem body it builds is completed with
         // `instance` and `request_id` on the way out.
         .layer(middleware::from_fn(framework_problems))
@@ -358,12 +398,49 @@ async fn framework_problems(request: Request, next: Next) -> Response {
 /// The `/mcp` credential gate. It runs BEFORE the rmcp service, so an unresolvable tenant
 /// is an HTTP `401` and never reaches `tools/list`; the resolved `Session` is left in the
 /// request extensions for the handler.
+///
+/// A body whose parsed values would take too much memory is refused here as well, because rmcp
+/// parses the whole message itself. The body is read up to rmcp's own limit.
 async fn mcp_auth(State(state): State<AppState>, request: Request, next: Next) -> Response {
     let (mut parts, body) = request.into_parts();
     if let Err(error) = ready(&mut parts, state).await {
         return error.into_response();
     }
-    next.run(Request::from_parts(parts, body)).await
+    if parts.method != Method::POST {
+        return next.run(Request::from_parts(parts, body)).await;
+    }
+    let body = match Bytes::from_request(Request::from_parts(parts.clone(), body), &()).await {
+        Ok(body) => body,
+        Err(rejection) => return rejection.into_response(),
+    };
+    match memory::admit(&parts.extensions, &body, MAX_MCP_PARSED_BYTES, MCP_COPIES) {
+        Ok(()) => {}
+        Err(memory::Unparsed::Values(detail)) => return mcp_refusal(detail),
+        Err(memory::Unparsed::NoRoom) => return ApiError::overloaded().into_response(),
+    }
+    // The claim travels in the extensions: rmcp hands them to the call, which may outlive this
+    // request.
+    next.run(Request::from_parts(parts, Body::from(body))).await
+}
+
+/// How many copies of a message's values rmcp holds while it reads one: it buffers them to tell the
+/// kinds of message apart before it builds the values themselves.
+const MCP_COPIES: usize = 3;
+
+/// The most memory the parsed values of one MCP message may take, each copy.
+const MAX_MCP_PARSED_BYTES: usize = 160 * 1024 * 1024;
+
+/// The transport limit of the andon cord's own actions.
+const MAX_CONTROL_BODY_BYTES: usize = 16 * 1024;
+
+/// The answer rmcp gives to a message it cannot read: `400` with a JSON-RPC "invalid request".
+fn mcp_refusal(detail: &str) -> Response {
+    let error = serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {"code": -32600, "message": format!("Invalid request: {detail}")},
+    });
+    (StatusCode::BAD_REQUEST, Json(error)).into_response()
 }
 
 async fn ready(parts: &mut axum::http::request::Parts, state: AppState) -> Result<(), ApiError> {
@@ -376,7 +453,7 @@ async fn ready(parts: &mut axum::http::request::Parts, state: AppState) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
-    use axum::body::{Body, to_bytes};
+    use axum::body::to_bytes;
     use axum::extract::Query;
     use axum::http::Request;
     use tower::ServiceExt;

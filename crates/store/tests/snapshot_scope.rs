@@ -66,8 +66,21 @@ async fn project_tree(
     )
     .await
     .expect("insert the lane");
+    // The person who writes the tree's cards: a member, so the cards have a known origin.
+    let author: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (display_name) VALUES ('Scope planner') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the author");
+    sqlx::query("INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'member')")
+        .bind(tenant.as_uuid())
+        .bind(author)
+        .execute(&db.super_pool)
+        .await
+        .expect("insert the author's membership");
     let card_type: Uuid = sqlx::query_scalar(
-        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'feature', 'Feature')
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'development_chore', 'Chore')
          ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -87,7 +100,7 @@ async fn project_tree(
             due_at: None,
             start_at: None,
             assignee_id: None,
-            created_by: None,
+            created_by: Some(author),
             job_binding_id: None,
             feature_id: None,
             meta: serde_json::json!({}),
@@ -162,7 +175,7 @@ async fn project_tree(
             due_at: None,
             start_at: None,
             assignee_id: None,
-            created_by: None,
+            created_by: Some(author),
             job_binding_id: None,
             feature_id: None,
             meta: serde_json::json!({
@@ -781,7 +794,28 @@ async fn the_public_snapshot_carries_a_work_packages_spec_and_never_anothers() {
             card_row(other).get("spec").is_none(),
             "a card without a spec carries none"
         );
+        assert!(card_row(other).get("spec_unreadable").is_none());
     }
+}
+
+/// A stored spec that cannot be read leaves a mark, so the card does not look like one without.
+#[tokio::test]
+async fn the_public_snapshot_marks_a_card_whose_spec_cannot_be_read() {
+    let (db, f) = fixture().await;
+    sqlx::query("UPDATE work_package_spec SET feature = 'not Gherkin' WHERE card_id = $1")
+        .bind(f.initiative_card)
+        .execute(&db.super_pool)
+        .await
+        .expect("break the stored spec");
+    let data = snapshot(&db, f.tenant).await;
+    let card = data.work["cards"]
+        .as_array()
+        .expect("cards")
+        .iter()
+        .find(|row| row["id"] == serde_json::json!(f.initiative_card))
+        .expect("the card is public");
+    assert!(card.get("spec").is_none(), "{card}");
+    assert_eq!(card["spec_unreadable"], serde_json::json!(true), "{card}");
 }
 
 /// @verify=bdd-served-executed — the served snapshot's DoD row states how its evidence was
