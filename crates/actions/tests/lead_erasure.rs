@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::support;
 
+use axum::response::IntoResponse;
 use conveyor_actions::{ActionError, Authority, InvokeOutcome, InvokeRequest, UsageContext};
 use conveyor_actions::{invoke, registry};
 use conveyor_auth::{ChannelAuthority, Role};
@@ -419,6 +420,7 @@ async fn only_an_administrator_of_the_tenant_may_erase() {
     let erase = json!({"id": card, "plan_code": plan});
     let before = world.snapshot().await;
 
+    // A member and a viewer are refused by name, whichever entry point they try.
     for role in [Role::Member, Role::Viewer] {
         for (action, input) in [("lead.erasure_preview", &preview), ("lead.erase", &erase)] {
             let refused = world
@@ -427,12 +429,16 @@ async fn only_an_administrator_of_the_tenant_may_erase() {
                     request.approval_id = Some(approval);
                 })
                 .await;
-            let (status, code) = refusal(refused, action);
-            assert_eq!(status, 403, "{role:?} {action}: {code}");
+            assert_eq!(
+                refusal(refused, action),
+                (403, "administrator_required".to_owned()),
+                "{role:?} {action}"
+            );
         }
     }
 
-    // A machine may not run it, whoever's rights it uses.
+    // A machine may not run it, whoever's rights it uses; a service account and an unattended
+    // run are refused by name too.
     let machine = world
         .engine("lead.erase", erase.clone(), |request| {
             request.actor_kind = "agent".to_owned();
@@ -444,7 +450,10 @@ async fn only_an_administrator_of_the_tenant_may_erase() {
             ));
         })
         .await;
-    assert_eq!(refusal(machine, "a machine channel").0, 403);
+    assert_eq!(
+        refusal(machine, "a machine channel"),
+        (403, "action-forbidden".to_owned())
+    );
     let agent = world
         .engine("lead.erase", erase.clone(), |request| {
             request.actor_kind = "agent".to_owned();
@@ -453,6 +462,16 @@ async fn only_an_administrator_of_the_tenant_may_erase() {
         .await;
     assert_eq!(
         refusal(agent, "an agent"),
+        (403, "action-forbidden".to_owned())
+    );
+    let service = world
+        .engine("lead.erase", erase.clone(), |request| {
+            request.actor_kind = "service".to_owned();
+            request.approval_id = Some(approval);
+        })
+        .await;
+    assert_eq!(
+        refusal(service, "a service account"),
         (403, "action-forbidden".to_owned())
     );
     let unattended = world
@@ -464,6 +483,42 @@ async fn only_an_administrator_of_the_tenant_may_erase() {
     assert_eq!(
         refusal(unattended, "an unattended run"),
         (403, "person_required".to_owned())
+    );
+
+    // An agent that holds administrator rights and a channel grant may run the preview, which
+    // changes nothing and names no personal data.
+    for role in [Role::Admin, Role::KataExecutor] {
+        let refused = world
+            .engine("lead.erasure_preview", preview.clone(), |request| {
+                request.actor_kind = "agent".to_owned();
+                request.role = role;
+                request.authority = Authority::Channel(ChannelAuthority::new(
+                    "mcp",
+                    None,
+                    BTreeMap::from([("lead.erasure_preview".to_owned(), true)]),
+                ));
+            })
+            .await;
+        let outcome = refused
+            .unwrap_or_else(|error| panic!("an agent administrator preview ({role:?}): {error:?}"));
+        assert_eq!(outcome.status, 200, "{}", outcome.body);
+        assert_eq!(outcome.body["output"]["plan_code"], json!(plan));
+    }
+    // An agent without administrator rights is refused by name on the preview.
+    let agent_member = world
+        .engine("lead.erasure_preview", preview.clone(), |request| {
+            request.actor_kind = "agent".to_owned();
+            request.role = Role::Member;
+            request.authority = Authority::Channel(ChannelAuthority::new(
+                "mcp",
+                None,
+                BTreeMap::from([("lead.erasure_preview".to_owned(), true)]),
+            ));
+        })
+        .await;
+    assert_eq!(
+        refusal(agent_member, "an agent member"),
+        (403, "administrator_required".to_owned())
     );
 
     // Another tenant's administrator finds neither the card nor the approval.
@@ -478,7 +533,7 @@ async fn only_an_administrator_of_the_tenant_may_erase() {
 }
 
 /// The stores that keep the person after an erasure, because the preview lists their rows.
-const KEPT: [&str; 11] = [
+const KEPT: [&str; 12] = [
     "approval",
     "audit_event",
     "document",
@@ -488,6 +543,7 @@ const KEPT: [&str; 11] = [
     "sales_contract_acceptance",
     "sales_proposal",
     "sales_proposal_acceptance",
+    "sales_proposal_line",
     "sales_quote",
     "sales_quote_line",
 ];
@@ -521,10 +577,10 @@ async fn an_erased_prospect_is_found_in_no_store() {
     let left: Vec<&str> = after.keys().map(String::as_str).collect();
     assert_eq!(left, KEPT, "{after:#?}");
     // A kept store keeps only the rows that the receipt lists.
-    for table in KEPT.iter().filter(|table| **table != "sales_quote_line") {
+    for table in KEPT {
         assert_eq!(
-            json!(after[*table].len()),
-            receipt["kept"][*table]["count"],
+            json!(after[table].len()),
+            receipt["kept"][table]["count"],
             "{table}: {receipt}"
         );
     }
@@ -849,32 +905,86 @@ async fn queued_work_stops() {
     );
 }
 
+/// A Graph stub that holds `email.send` in its provider call until the test releases it.
+struct SlowGraph {
+    base: String,
+    arrived: std::sync::Arc<tokio::sync::Notify>,
+    release: std::sync::Arc<tokio::sync::Notify>,
+}
+
+async fn slow_graph_handler(
+    axum::extract::State((arrived, release)): axum::extract::State<(
+        std::sync::Arc<tokio::sync::Notify>,
+        std::sync::Arc<tokio::sync::Notify>,
+    )>,
+    request: axum::extract::Request,
+) -> axum::response::Response {
+    let _ = axum::body::to_bytes(request.into_body(), usize::MAX).await;
+    arrived.notify_one();
+    release.notified().await;
+    axum::http::StatusCode::ACCEPTED.into_response()
+}
+
+async fn slow_graph() -> SlowGraph {
+    let arrived = std::sync::Arc::new(tokio::sync::Notify::new());
+    let release = std::sync::Arc::new(tokio::sync::Notify::new());
+    let app = axum::Router::new()
+        .fallback(slow_graph_handler)
+        .with_state((arrived.clone(), release.clone()));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the Graph stub");
+    let addr = listener.local_addr().expect("stub address");
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    SlowGraph {
+        base: format!("http://{addr}"),
+        arrived,
+        release,
+    }
+}
+
+async fn busy_refusal(world: &World, card: Uuid, plan: &str, approval: Uuid, what: &str) {
+    let before = world.snapshot().await;
+    let (status, body) = world.erase(card, plan, approval).await;
+    assert_eq!(
+        (status, code(&body)),
+        (409, "erasure_busy"),
+        "{what}: {body}"
+    );
+    world.unchanged(&before, what).await;
+}
+
 /// @verify=LEADERASE.12
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn work_in_progress_refuses_the_erasure() {
     let world = World::new().await;
     let card = world.full_prospect(MARK).await;
-    let (plan, approval) = world.approved(card).await;
-    let busy = async |what: &str| {
-        let before = world.snapshot().await;
-        let (status, body) = world.erase(card, &plan, approval).await;
-        assert_eq!(
-            (status, code(&body)),
-            (409, "erasure_busy"),
-            "{what}: {body}"
-        );
-        world.unchanged(&before, what).await;
-    };
+    let (mut plan, mut approval) = world.approved(card).await;
 
-    // A sender asked whether it may write to the address and has not finished.
-    let mut sending = store::begin_scoped(&world.pg.runtime, world.seeded.tenant)
-        .await
-        .expect("a sender");
-    store::suppression::reason_tx(&mut sending, world.seeded.tenant, &address(MARK))
-        .await
-        .expect("the sender asks");
-    busy("a mail being sent").await;
-    sending.rollback().await.expect("the sender ends");
+    // A real send path: email.send holds its shared lock on the address while the provider call
+    // is under way.
+    let graph = slow_graph().await;
+    crate::email_send::seed_sender(
+        &world.pg,
+        &world.seeded,
+        &graph.base,
+        "sender@example.org",
+        "example.org",
+    )
+    .await;
+    let mail = json!({"to": address(MARK), "subject": "Hello", "body": "Again"});
+    let (sent, refused) = tokio::join!(world.call("email.send", OWNER, mail), async {
+        graph.arrived.notified().await;
+        busy_refusal(&world, card, &plan, approval, "a mail being sent").await;
+        graph.release.notify_one();
+    });
+    let (status, body) = sent;
+    assert_eq!(status, 201, "the mail was sent: {body}");
+    drop(refused);
+    // The send wrote an email_send row, so the plan is previewed and approved again.
+    (plan, approval) = world.approved(card).await;
 
     for (what, start, stop) in [
         (
@@ -887,9 +997,16 @@ async fn work_in_progress_refuses_the_erasure() {
                 .to_owned(),
         ),
         (
+            // The run itself is not running: only its step is, so the run_step clause is proved.
             "a run step being executed",
-            format!("UPDATE run SET status = 'running' WHERE card_id = '{card}'"),
-            format!("UPDATE run SET status = 'failed' WHERE card_id = '{card}'"),
+            format!(
+                "UPDATE run_step SET status = 'running'
+                  WHERE run_id = (SELECT id FROM run WHERE card_id = '{card}')"
+            ),
+            format!(
+                "UPDATE run_step SET status = 'failed'
+                  WHERE run_id = (SELECT id FROM run WHERE card_id = '{card}')"
+            ),
         ),
         (
             "an asynchronous call",
@@ -900,7 +1017,7 @@ async fn work_in_progress_refuses_the_erasure() {
         ),
     ] {
         world.sql(start).await;
-        busy(what).await;
+        busy_refusal(&world, card, &plan, approval, what).await;
         world.sql(stop).await;
     }
     let (status, body) = world.erase(card, &plan, approval).await;
@@ -954,6 +1071,57 @@ async fn an_erased_address_stays_suppressed() {
     let handover = json!({"card_id": again, "owner_id": world.seeded.user_id});
     let (status, body) = world.call("lead.handover", OWNER, handover).await;
     assert!((400..500).contains(&status), "{status}: {body}");
+
+    // The same address cannot be enrolled into a sequence or messaged for the lead either.
+    let sequence = uuid(
+        &world
+            .done("sequence.create", json!({"name": "Nurture"}), 201)
+            .await,
+    );
+    world
+        .done(
+            "sequence.status",
+            json!({"sequence_id": sequence, "status": "active"}),
+            200,
+        )
+        .await;
+    let before = world.snapshot().await;
+    let (status, body) = world
+        .call(
+            "sequence.enroll",
+            OWNER,
+            json!({"sequence_id": sequence, "card_id": again}),
+        )
+        .await;
+    assert_eq!(
+        (status, code(&body)),
+        (422, "recipient_suppressed"),
+        "{body}"
+    );
+    let message = json!({
+        "recipients": [world.seeded.user_id],
+        "channel_kind": "web",
+        "body": "Call this lead",
+        "lead_card_id": again,
+    });
+    let (status, body) = world.call("messages.send", OWNER, message).await;
+    assert_eq!(
+        (status, code(&body)),
+        (422, "recipient_suppressed"),
+        "{body}"
+    );
+    world
+        .unchanged(&before, "a suppressed enroll or message")
+        .await;
+    assert_eq!(
+        world
+            .count(format!(
+                "SELECT count(*) FROM demand_sequence_enrollment WHERE card_id = '{again}'"
+            ))
+            .await,
+        0,
+        "no enrollment row names the erased address"
+    );
 }
 
 /// @verify=LEADERASE.14
@@ -989,8 +1157,10 @@ async fn commercial_records_stay_and_are_listed() {
     world.fill(COMMERCIAL, card, MARK).await;
     let tables = [
         "sales_proposal",
+        "sales_proposal_line",
         "sales_contract",
         "sales_quote",
+        "sales_quote_line",
         "sales_proposal_acceptance",
         "sales_contract_acceptance",
         "erp_party",
@@ -1322,6 +1492,39 @@ async fn only_a_person_may_approve() {
     let reviewer = support::reviewer_id(&world.pg).await;
     let agent = world.account("agent").await;
     let service = world.account("service").await;
+    // The accounts #4616/#4717 registers as operated by agents or tests: kind `human`, admin
+    // membership, never a person.
+    let registered = [
+        (
+            Uuid::parse_str("01a1e8a7-8b23-76a9-9114-aafb95f7a545").expect("an id"),
+            "conveyor-approver",
+        ),
+        (
+            Uuid::parse_str("01a1e607-17d9-77d3-98d3-a43a87c4633d").expect("an id"),
+            "conveyor-e2e",
+        ),
+        (
+            Uuid::parse_str("01a1cf1e-09dd-7580-99cc-de395f3e86cc").expect("an id"),
+            "FR Test",
+        ),
+    ];
+    for (id, name) in registered {
+        world
+            .sql(format!(
+                "INSERT INTO app_user (id, oidc_subject, email, display_name, kind)
+                 VALUES ('{id}', 'agent:{id}', '{id}@dev.invalid', '{name}', 'human');
+                 INSERT INTO membership (tenant_id, user_id, role)
+                 VALUES ('{}', '{id}', 'admin')",
+                world.seeded.tenant_id
+            ))
+            .await;
+    }
+    let inactive = world.account("human").await;
+    world
+        .sql(format!(
+            "UPDATE app_user SET status = 'suspended' WHERE id = '{inactive}'"
+        ))
+        .await;
     let (delegation, project, run) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
     // A published standing delegation, and a run in a project with the highest autonomy.
     world
@@ -1438,6 +1641,28 @@ async fn only_a_person_may_approve() {
         assert_eq!((status, code(&body)), (403, "approval_required"), "{body}");
     }
     world.sql("DELETE FROM approval_policy").await;
+
+    // A registered account is never a person, whatever app_user.kind says; nor is a suspended
+    // account or one that does not exist. Deciding in the application is refused by name.
+    let not_people = registered.iter().map(|(id, name)| (*name, *id)).chain([
+        ("a suspended account", inactive),
+        ("an account that does not exist", Uuid::now_v7()),
+    ]);
+    for (what, account) in not_people {
+        let input = json!({"approval_id": approval, "decision": "approve"});
+        let result = world
+            .engine("approvals.decide", input, |request| {
+                request.actor_id = account;
+                request.actor_kind = "user".to_owned();
+            })
+            .await;
+        assert_eq!(
+            refusal(result, what),
+            (403, "human_only_gate".to_owned()),
+            "{what}"
+        );
+    }
+
     // The highest autonomy replaces no approval either.
     let automatic = world
         .engine("lead.erase", erase.clone(), |request| {
@@ -1499,6 +1724,25 @@ async fn only_a_person_may_approve() {
         ),
         ("an agent account", agent, "human", Some(web.clone())),
         ("a service account", service, "human", Some(web.clone())),
+        (
+            "conveyor-approver (registered agent-operated)",
+            registered[0].0,
+            "human",
+            Some(web.clone()),
+        ),
+        (
+            "conveyor-e2e (registered agent-operated)",
+            registered[1].0,
+            "human",
+            Some(web.clone()),
+        ),
+        (
+            "FR Test (registered agent-operated)",
+            registered[2].0,
+            "human",
+            Some(web.clone()),
+        ),
+        ("a suspended account", inactive, "human", Some(web.clone())),
     ];
     let items = [("card", card, "erase")];
     let items_code = store::lead_erasure::plan_code(&items);
@@ -1520,6 +1764,19 @@ async fn only_a_person_may_approve() {
             }
         }
     }
+    // The database function refuses a registered account as executor, also when a person
+    // approved the exact plan.
+    let executor_gate = world.request(OWNER, card, &items_code).await;
+    let (status, body) = world.decide(support::REVIEWER, executor_gate).await;
+    assert_eq!(status, 200, "{body}");
+    let refused = apply_forged(&world, executor_gate, &items_code, &items, registered[0].0).await;
+    assert!(
+        refused
+            .as_ref()
+            .is_err_and(|error| error.contains("executor is an agent-operated")),
+        "{refused:?}"
+    );
+
     // The requester's own approval, run by somebody else.
     let forged = world.request(OWNER, card, &plan).await;
     forge_decision(&world, forged, world.seeded.user_id, "human", Some(&web)).await;
@@ -1532,6 +1789,25 @@ async fn only_a_person_may_approve() {
         (403, "second_person_required"),
         "{body}"
     );
+
+    // A registered account cannot run the erasure either, even with an approved plan and
+    // administrator rights; it is refused by name and nothing changes.
+    let run_gate = world.request(OWNER, card, &plan).await;
+    let (status, body) = world.decide(support::REVIEWER, run_gate).await;
+    assert_eq!(status, 200, "{body}");
+    let before_run = world.snapshot().await;
+    let refused = world
+        .engine("lead.erase", erase.clone(), |request| {
+            request.actor_id = registered[0].0;
+            request.actor_kind = "user".to_owned();
+            request.approval_id = Some(run_gate);
+        })
+        .await;
+    assert_eq!(
+        refusal(refused, "a registered account executing"),
+        (403, "person_required".to_owned())
+    );
+    world.unchanged(&before_run, "a registered executor").await;
 
     // A second person, in the application: now it works.
     let (status, body) = world.decide(support::REVIEWER, approval).await;

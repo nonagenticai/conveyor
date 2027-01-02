@@ -113,13 +113,32 @@ async fn messages_send(
         let contact = store::lead_handover::lead_contact_tx(&mut *tx, ctx.tenant, lead_card_id)
             .await
             .map_err(|error| store_error(error, action))?;
-        if lead.is_none() || !contact.is_some_and(|contact| contact.consent) {
+        if lead.is_none() || !contact.as_ref().is_some_and(|contact| contact.consent) {
             return Err(ActionError::new(
                 409,
                 "lead_not_consented",
                 "the lead has not consented to contact; the outbound step is refused and no \
                  message is sent",
             ));
+        }
+        // A suppressed or erased address is refused like any other sender (#4773).
+        if let Some(address) = contact
+            .as_ref()
+            .and_then(|contact| contact.address.as_deref())
+        {
+            let normalised = store::suppression::normalised(address);
+            if store::suppression::reason_tx(&mut *tx, ctx.tenant, &normalised)
+                .await
+                .map_err(|error| store_error(error, action))?
+                .is_some()
+            {
+                return Err(ActionError::new(
+                    422,
+                    "recipient_suppressed",
+                    "the lead may not be contacted (suppression list); message refused and \
+                     nothing sent",
+                ));
+            }
         }
     }
 

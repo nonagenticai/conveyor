@@ -34,6 +34,11 @@ DECLARE
     note   uuid := gen_random_uuid();
     frame  uuid := gen_random_uuid();
     field  uuid := gen_random_uuid();
+    gtm    uuid := gen_random_uuid();
+    review uuid := gen_random_uuid();
+    sg     uuid := gen_random_uuid();
+    job_   uuid := gen_random_uuid();
+    rrun   uuid := gen_random_uuid();
 BEGIN
     SET LOCAL session_replication_role = replica;
 
@@ -117,9 +122,10 @@ BEGIN
         VALUES (t, say, bag, 'tenant/' || t || '/' || doc || '/file', mark, c);
     INSERT INTO revision (tenant_id, entity_type, entity_id, seq, content, content_hash)
         VALUES (t, 'document', doc, 1, bag, hash);
-    INSERT INTO sales_proposal (id, tenant_id, title, document_id, opportunity_id)
-        VALUES (prop, t, say, doc, sales);
-    INSERT INTO sales_contract (tenant_id, title, document_id, opportunity_id) VALUES (t, say, doc, sales);
+    INSERT INTO sales_proposal (id, tenant_id, title, document_id, opportunity_id, sent_to)
+        VALUES (prop, t, say, doc, sales, mail);
+    INSERT INTO sales_contract (tenant_id, title, document_id, opportunity_id, sent_to)
+        VALUES (t, say, doc, sales, mail);
 
     -- Process runs: one on the card, and one of somebody else that listed the person.
     -- The project row exists so the run's foreign key is valid: an erasure updates the run in
@@ -137,6 +143,14 @@ BEGIN
         VALUES (t, r, 1, 'lead.qualify', 'failed', bag, bag, say);
     INSERT INTO run_annotation (tenant_id, run_id, body, author_id) VALUES (t, r, say, u);
     INSERT INTO run_nudge (tenant_id, run_id, message, requested_by) VALUES (t, r, say, u);
+    INSERT INTO review_item (id, tenant_id, run_id, requested_by, state, dismiss_reason,
+                             dismissed_by, dismissed_at)
+        VALUES (review, t, r, 'tester', 'dismissed', say, 'tester', now());
+    INSERT INTO run_step_gate (id, tenant_id, run_id, position, verdict, reason)
+        VALUES (sg, t, r, 1, 'deny', say);
+    INSERT INTO gtm_run (id, tenant_id, plan_id, strategy_set_id, programme_id, project_id,
+                         procedure_id, procedure_key, run_id, status, error_message, created_by)
+        VALUES (gtm, t, other, other, other, proj, other, 'gtm.loop', r, 'failed', say, u);
     INSERT INTO run_context_manifest (id, tenant_id, run_id) VALUES (frame, t, r);
     INSERT INTO run_context_call (tenant_id, manifest_id, call_index, prompt_ref, prompt_version, prompt_sha256, entries)
         VALUES (t, frame, 1, 'qualify', '1', hash, bags);
@@ -147,9 +161,15 @@ BEGIN
         VALUES (t, 'note', c, say, say, bag, 'human', 'user');
 
     -- Queues, replies, messages and events.
-    INSERT INTO job (tenant_id, kind, dedupe_key, status, payload, last_error)
-        VALUES (t, 'webhook.deliver', 'deliver:' || c, 'failed',
+    INSERT INTO job (id, tenant_id, kind, dedupe_key, status, payload, last_error)
+        VALUES (job_, t, 'webhook.deliver', 'deliver:' || c, 'failed',
                 jsonb_build_object('body', jsonb_build_object('data', jsonb_build_object('id', c, 'name', mark))), say);
+    INSERT INTO runner_run (id, tenant_id, job_id, attempt, image, namespace, job_name,
+                            instruction, status, progress, result)
+        VALUES (rrun, t, job_, 1, 'image-' || mark, 'ns', 'job-' || mark, bag, 'failed',
+                jsonb_build_object('note', say), jsonb_build_object('out', say));
+    INSERT INTO runner_artefact (tenant_id, run_id, name, sha256, bytes, content_type, object_key)
+        VALUES (t, rrun, mark, hash, 12, 'text/plain', 'tenant/' || t || '/runner/' || mark);
     INSERT INTO message (id, tenant_id, channel_kind, body, meta)
         VALUES (note, t, 'in_app', say, jsonb_build_object('card_id', c, 'name', mark));
     INSERT INTO delivery (tenant_id, message_id, channel_kind, recipient_ref, last_error)

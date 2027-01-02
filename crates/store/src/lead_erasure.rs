@@ -12,6 +12,7 @@
 //! list nor named as outside.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::OnceLock;
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
@@ -319,7 +320,10 @@ pub const PLACES: &[Place] = &[
            FROM sales_proposal p
           WHERE p.tenant_id = $1
             AND (p.opportunity_id = ANY($4) OR lower(btrim(p.sent_to)) = ANY($2))",
-        &["UPDATE sales_proposal SET title = 'Erased', version = version + 1, updated_at = now()
+        &["UPDATE sales_proposal
+              SET title = 'Erased',
+                  sent_to = CASE WHEN sent_at IS NULL THEN NULL ELSE sent_to END,
+                  version = version + 1, updated_at = now()
             WHERE tenant_id = $1 AND id = ANY($2)"],
     ),
     planned(
@@ -332,7 +336,10 @@ pub const PLACES: &[Place] = &[
             AND (c.opportunity_id = ANY($4) OR lower(btrim(c.sent_to)) = ANY($2)
                  OR c.proposal_id IN (SELECT id FROM sales_proposal
                                        WHERE tenant_id = $1 AND opportunity_id = ANY($4)))",
-        &["UPDATE sales_contract SET title = 'Erased', version = version + 1, updated_at = now()
+        &["UPDATE sales_contract
+              SET title = 'Erased',
+                  sent_to = CASE WHEN sent_at IS NULL THEN NULL ELSE sent_to END,
+                  version = version + 1, updated_at = now()
             WHERE tenant_id = $1 AND id = ANY($2)"],
     ),
     // ── documents; the file itself is a later job ───────────────────────────
@@ -421,6 +428,13 @@ pub const PLACES: &[Place] = &[
             AND lower(concat_ws(' ', payload::text, last_error, dedupe_key)) LIKE ANY($8)",
         // One that started a moment ago stays and makes the erasure busy.
         &["DELETE FROM job WHERE tenant_id = $1 AND id = ANY($2) AND status <> 'running'"],
+    ),
+    counted(
+        "delivery",
+        "SELECT id, false FROM delivery
+          WHERE tenant_id = $1
+            AND lower(concat_ws(' ', recipient_ref, channel_kind, state, last_error)) LIKE ANY($8)",
+        &["DELETE FROM delivery WHERE tenant_id = $1 AND id = ANY($2)"],
     ),
     counted(
         "message",
@@ -521,6 +535,27 @@ pub const PLACES: &[Place] = &[
                                      WHERE tenant_id = $1 AND opportunity_id = ANY($4))
                  OR contract_id IN (SELECT id FROM sales_contract
                                      WHERE tenant_id = $1 AND opportunity_id = ANY($4)))",
+        &[],
+    ),
+    planned(
+        "sales_quote_line",
+        "SELECT l.id, true FROM sales_quote_line l
+           JOIN sales_quote q ON q.tenant_id = l.tenant_id AND q.id = l.quote_id
+          WHERE l.tenant_id = $1
+            AND (q.opportunity_id = ANY($4)
+                 OR q.proposal_id IN (SELECT id FROM sales_proposal
+                                       WHERE tenant_id = $1 AND opportunity_id = ANY($4))
+                 OR q.contract_id IN (SELECT id FROM sales_contract
+                                       WHERE tenant_id = $1 AND opportunity_id = ANY($4)))",
+        &[],
+    ),
+    planned(
+        "sales_proposal_line",
+        "SELECT l.id, true FROM sales_proposal_line l
+           JOIN sales_proposal p ON p.tenant_id = l.tenant_id AND p.id = l.proposal_id
+          WHERE l.tenant_id = $1
+            AND (p.opportunity_id = ANY($4)
+                 OR lower(btrim(p.sent_to)) = ANY($2))",
         &[],
     ),
     planned(
@@ -1389,18 +1424,106 @@ pub struct Erasure {
     pub applied_at: Option<DateTime<Utc>>,
 }
 
+/// The checked-in registration of accounts operated by AI agents or automated tests (#4616/#4717).
+///
+/// It is embedded at compile time: a missing file fails the build. A malformed file fails closed
+/// (every caller gets an error, never a person). #4717's `approval::account_is_person_tx` reads
+/// the same `seed/agent_operated_accounts.json`; when it lands this check delegates to it without
+/// loosening: the registration list is the same file and this check stays at least as strict.
+const AGENT_OPERATED_ACCOUNTS_JSON: &str =
+    include_str!("../../../seed/agent_operated_accounts.json");
+
+/// One row of `seed/agent_operated_accounts.json`.
+#[derive(serde::Deserialize)]
+struct AgentOperatedAccountRow {
+    id: String,
+    display_name: String,
+    why: String,
+}
+
+/// The registration file the parser reads.
+#[derive(serde::Deserialize)]
+struct AgentOperatedAccountsFile {
+    schema: String,
+    accounts: Vec<AgentOperatedAccountRow>,
+}
+
+/// Parse the agent-operated accounts registration, refusing a malformed file and a file that
+/// names no account.
+pub fn parse_agent_operated_accounts(json: &str) -> Result<BTreeSet<Uuid>, String> {
+    let file: AgentOperatedAccountsFile = serde_json::from_str(json)
+        .map_err(|error| format!("agent-operated accounts registration is malformed: {error}"))?;
+    if file.schema != "agent-operated-accounts/v1" {
+        return Err(format!(
+            "agent-operated accounts registration has schema {:?}, expected \"agent-operated-accounts/v1\"",
+            file.schema
+        ));
+    }
+    if file.accounts.is_empty() {
+        return Err("agent-operated accounts registration names no account".to_owned());
+    }
+    let mut ids = BTreeSet::new();
+    for row in file.accounts {
+        let id = Uuid::parse_str(row.id.trim()).map_err(|error| {
+            format!(
+                "agent-operated accounts registration id {:?} is not a uuid: {error}",
+                row.id
+            )
+        })?;
+        if row.display_name.trim().is_empty() {
+            return Err(format!(
+                "agent-operated accounts registration account {id} has no display_name"
+            ));
+        }
+        if row.why.trim().is_empty() {
+            return Err(format!(
+                "agent-operated accounts registration account {id} has no why"
+            ));
+        }
+        if !ids.insert(id) {
+            return Err(format!(
+                "agent-operated accounts registration lists account {id} twice"
+            ));
+        }
+    }
+    Ok(ids)
+}
+
+/// The registered agent-operated account ids, parsed once from the embedded file.
+fn agent_operated_accounts() -> Result<&'static BTreeSet<Uuid>, String> {
+    static ACCOUNTS: OnceLock<Result<BTreeSet<Uuid>, String>> = OnceLock::new();
+    ACCOUNTS
+        .get_or_init(|| parse_agent_operated_accounts(AGENT_OPERATED_ACCOUNTS_JSON))
+        .as_ref()
+        .map_err(|error| error.clone())
+}
+
+/// The ids registered as operated by AI agents or automated tests. A malformed file fails closed.
+pub fn agent_operated_account_ids() -> Result<Vec<Uuid>, String> {
+    Ok(agent_operated_accounts()?.iter().copied().collect())
+}
+
 /// Whether an account belongs to a person who uses it themselves.
 ///
-/// The one place that answers this for an erasure. It knows the kind the account is registered
-/// with. It does not know a `human` account that an agent or a test signs in with: #4616 adds
-/// that list and `approval::account_is_person_tx`, which replaces the body of this function.
+/// The one place that answers this for an erasure, and it fails closed: an account on the
+/// checked-in agent-operated registration is never a person, whatever `app_user.kind` says
+/// (#4616/#4717); the account must exist, be active and be registered as `human`; a missing or
+/// malformed registration is an error, never a person. #4717's `approval::account_is_person_tx`
+/// reads the same `seed/agent_operated_accounts.json`; once it lands this function delegates to
+/// it without loosening. The remaining gap until then is an account registered `human` that is
+/// operated by an agent or a test and is not on the registration list: it still passes, and the
+/// list in `seed/agent_operated_accounts.json` is what closes it.
 pub async fn approver_is_person_tx(
     conn: &mut PgConnection,
     user: Uuid,
 ) -> Result<bool, sqlx::Error> {
+    let registered = agent_operated_accounts().map_err(sqlx::Error::Protocol)?;
+    if registered.contains(&user) {
+        return Ok(false);
+    }
     Ok(crate::approval::app_user_principal_tx(conn, user)
         .await?
-        .is_some_and(|account| account.kind == "human"))
+        .is_some_and(|account| account.kind == "human" && account.active))
 }
 
 /// Whether a person took this decision themselves, signed in to the application.
@@ -1820,5 +1943,32 @@ mod tests {
     fn place_names_are_unique() {
         let names: BTreeSet<&str> = PLACES.iter().map(|place| place.name).collect();
         assert_eq!(names.len(), PLACES.len());
+    }
+
+    #[test]
+    fn the_agent_operated_registration_fails_closed_and_names_the_known_accounts() {
+        for bad in [
+            "not json",
+            "{}",
+            r#"{"schema":"other","accounts":[]}"#,
+            r#"{"schema":"agent-operated-accounts/v1","accounts":[]}"#,
+            r#"{"schema":"agent-operated-accounts/v1","accounts":[{"id":"not-a-uuid","display_name":"x","why":"y"}]}"#,
+            r#"{"schema":"agent-operated-accounts/v1","accounts":[{"id":"01a1e8a7-8b23-76a9-9114-aafb95f7a545","display_name":"","why":"y"}]}"#,
+            r#"{"schema":"agent-operated-accounts/v1","accounts":[{"id":"01a1e8a7-8b23-76a9-9114-aafb95f7a545","display_name":"x","why":"y"},{"id":"01a1e8a7-8b23-76a9-9114-aafb95f7a545","display_name":"x","why":"y"}]}"#,
+        ] {
+            assert!(parse_agent_operated_accounts(bad).is_err(), "{bad}");
+        }
+        let ids = parse_agent_operated_accounts(AGENT_OPERATED_ACCOUNTS_JSON)
+            .expect("the embedded registration");
+        for raw in [
+            "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+            "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+            "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        ] {
+            assert!(
+                ids.contains(&Uuid::parse_str(raw).expect("a uuid")),
+                "{raw}"
+            );
+        }
     }
 }

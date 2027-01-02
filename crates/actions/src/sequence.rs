@@ -1064,6 +1064,18 @@ async fn sequence_enroll(
             "the lead email address is not a valid email address",
         )
     })?;
+    // A suppressed or erased address is refused before any row is written: a re-enquiry with
+    // consent cannot put the erased address back into an enrollment (#4773).
+    if store::lead_handover::is_suppressed_tx(&mut *tx, ctx.tenant, &email)
+        .await
+        .map_err(|error| store_error(error, action))?
+    {
+        return Err(ActionError::new(
+            422,
+            "recipient_suppressed",
+            "the lead may not be contacted (suppression list); enrollment refused and no row written",
+        ));
+    }
     if store::sequence::get_enrollment_by_card_tx(&mut *tx, ctx.tenant, sequence.id, card_id)
         .await
         .map_err(|error| store_error(error, action))?

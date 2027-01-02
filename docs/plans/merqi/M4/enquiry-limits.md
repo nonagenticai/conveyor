@@ -153,20 +153,38 @@ after the dump is lost: that enquiry waits for a decision again.
 
 **Erasing a person on request (#4773).**
 
-1. An administrator runs `lead.erasure_preview` with the id of the card or held enquiry. It shows
-   what is erased, what stays and what cannot be reached, and a plan code. Open the listed cards:
-   addresses are not verified, so they may belong to somebody else.
+1. An administrator, or an agent that holds administrator rights (`admin` or the synthetic
+   `kata_executor` role) and a channel grant for the action, runs `lead.erasure_preview` with the id
+   of the card or held enquiry. It shows what is erased, what stays and what cannot be reached, and
+   a plan code. Open the listed cards: addresses are not verified, so they may belong to somebody
+   else. A member, a viewer, an agent without administrator rights, a service account and an
+   unattended run are refused; the action is also refused to a machine channel unless the tenant
+   grants it.
 2. Ask for an approval (`approvals.request` with gate and action `lead.erase` and its input). An agent
-   may do steps 1 and 2.
-3. Another person approves it, signed in to the application. Nothing else counts: not an agent, a
+   that holds administrator rights may do steps 1 and 2; the approval request itself is not erased
+   data and needs no person.
+3. A second person approves it, signed in to the application. Nothing else counts: not an agent, a
    service account, a delegation, a rule, a meeting, the chat assistant, a chat channel or a policy.
+   Nor does an account operated by an agent or a test count. Until #4616/#4717 land, the accounts
+   known to be operated by agents or tests are the ones in `seed/agent_operated_accounts.json`
+   (`conveyor-approver`, `conveyor-e2e`, `FR Test`); an account that cannot be shown to be a person
+   (missing, inactive, or not registered `human`) is refused. The remaining gap is an account
+   registered `human` that is operated by an agent or a test and is not yet on that list.
 4. The administrator runs `lead.erase` with the plan code and the approval. All of it happens or
-   nothing. `erasure_plan_changed` means that something was added since: start again.
+   nothing. `erasure_plan_changed` means that something was added since: start again. A registered
+   or inactive account cannot run it either, even with an approved plan.
 5. Read the receipt again later with `lead.erasure_preview`. It lists files and copies that are still
    open, and what a person must do elsewhere.
 
 - **Kept:** sent proposals and contracts, quotes, acceptances, contracts and invoices, records of
-  decisions, and the audit trail.
+  decisions, and the audit trail. An unsent draft proposal or contract has its `title` and
+  `sent_to` erased. The receipt and its plan (`lead_erasure`, `lead_erasure_item`), the follow-up
+  work state (`lead_erasure_followup`) and the keyed fingerprints
+  (`erased_address_fingerprint`) hold ids, counts and times only and are kept: nothing prunes them,
+  so a restored backup can be compared and the person stays suppressed; they leave only with the
+  tenant. The stream cleanup matches entries naming an erased record id or a deleted event id; a
+  dead-letter entry whose only personal data is an address, with no erased record id, is not
+  matched.
 - **Not contacted again:** the address is replaced by a fingerprint made with
   `CONVEYOR_ERASURE_FINGERPRINT_KEY`. Without that key nobody can be erased, and no mail is sent for a
   tenant that has fingerprints. To replace the key, put the new one first and keep the old one after

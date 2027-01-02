@@ -172,11 +172,29 @@ BEGIN
         RAISE EXCEPTION 'the rows of this erasure are not its plan' USING ERRCODE = '42501';
     END IF;
 
+    -- An account operated by an agent or a test is never a person, whatever app_user.kind says
+    -- (#4616/#4717, seed/agent_operated_accounts.json). The action layer reads the embedded
+    -- registration; the three ids below are the same rows. When that registration grows, a
+    -- follow-up migration mirrors it here, and the executor is held to the same rule.
+    IF v_erasure.executed_by IN (
+        '01a1e8a7-8b23-76a9-9114-aafb95f7a545',
+        '01a1e607-17d9-77d3-98d3-a43a87c4633d',
+        '01a1cf1e-09dd-7580-99cc-de395f3e86cc'
+    ) THEN
+        RAISE EXCEPTION 'the executor is an agent-operated account' USING ERRCODE = '42501';
+    END IF;
+
     IF NOT EXISTS (
         SELECT 1
           FROM public.approval a
           JOIN public.approval_decision d ON d.tenant_id = a.tenant_id AND d.approval_id = a.id
-          JOIN public.app_user u ON u.id = d.approver_id AND u.kind = 'human'
+          JOIN public.app_user u ON u.id = d.approver_id
+              AND u.kind = 'human' AND u.status = 'active'
+              AND u.id NOT IN (
+                  '01a1e8a7-8b23-76a9-9114-aafb95f7a545',
+                  '01a1e607-17d9-77d3-98d3-a43a87c4633d',
+                  '01a1cf1e-09dd-7580-99cc-de395f3e86cc'
+              )
          WHERE a.tenant_id = v_tenant
            AND a.id = v_erasure.approval_id
            AND a.status = 'approved'

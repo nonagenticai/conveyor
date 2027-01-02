@@ -34,6 +34,10 @@ BEGIN
     INSERT INTO sales_quote_line (tenant_id, quote_id, position, description, quantity, unit_amount_cents,
                                   line_total_cents)
         VALUES (t, quote, 1, say, 1, 1000, 1000);
+    INSERT INTO sales_proposal_line (tenant_id, proposal_id, position, pricing_basis_id, basis_document_id,
+                                     basis_document_version, description, quantity, unit_amount_cents,
+                                     line_total_cents)
+        VALUES (t, prop, 1, other, doc, 1, say, 1, 1000, 1000);
     INSERT INTO sales_proposal_acceptance (tenant_id, proposal_id, proposal_version, document_id, document_version,
                                            approval_id, decision_id, accepted_by, accepted_by_role,
                                            terms_snapshot, content_hash, note)

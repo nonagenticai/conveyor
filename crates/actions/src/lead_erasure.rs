@@ -150,13 +150,24 @@ fn target_erase(input: &EraseIn) -> Result<String, String> {
     }
 }
 
-/// Only a person runs an erasure; neither an agent or connector nor an unattended run.
-fn require_person(ctx: &HandlerCtx) -> Result<(), ActionError> {
+/// Only a person runs an erasure; neither an agent or connector, an unattended run, nor an
+/// account registered as operated by an agent or a test (#4616/#4717).
+async fn require_person(tx: &mut PgConnection, ctx: &HandlerCtx) -> Result<(), ActionError> {
     if ctx.actor_kind != "user" || ctx.channel.is_some() || ctx.engine {
         return Err(ActionError::new(
             403,
             "person_required",
             "a prospect's data is erased by a person",
+        ));
+    }
+    if !store::lead_erasure::approver_is_person_tx(&mut *tx, ctx.actor_id)
+        .await
+        .map_err(|error| store_error(error, "lead.erase"))?
+    {
+        return Err(ActionError::new(
+            403,
+            "person_required",
+            "a prospect's data is erased by a person, not an account operated by an agent or a test",
         ));
     }
     Ok(())
@@ -368,7 +379,7 @@ async fn lead_erase(
     input: EraseIn,
 ) -> Result<HandlerOutput<ErasureOut>, ActionError> {
     let action = "lead.erase";
-    require_person(&ctx)?;
+    require_person(&mut *tx, &ctx).await?;
     require_administrator(&ctx)?;
     let target =
         target_erase(&input).map_err(|detail| invalid("plan_code", "invalid_value", detail))?;
