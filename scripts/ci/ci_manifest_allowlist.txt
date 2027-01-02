@@ -38,6 +38,7 @@ scripts/ci/tests/test_p_series_live_acts.sh  # #3301-#3315 P-series compliance-r
 # manifest check); each is run directly from its issue's Verify command, not wired in a list.
 scripts/ci/tests/acceptance_manifest_1163.sh  # conveyor#1163 acceptance-manifest re-audit contract (R1163.1-P4)
 scripts/ci/tests/branch_model_batch.sh  # #4218 branch-model batch conformance fixture (BMB.1-3)
+scripts/ci/tests/ci_static_pr.sh  # #4833 static-only PR path acceptance harness (CISTATIC.1-7), run from the issue Verify commands
 scripts/ci/tests/ci_hygiene_audit.sh  # conveyor#4347 CI/tooling/data-hygiene fixture (cihyg.1-3)
 scripts/ci/tests/open_pr_board_map.sh  # issue #4212 open-PR board map harness
 scripts/ci/tests/project_deliveries_gate.sh  # conveyor#4295 development-project deliveries checker fixture (B6B.4-5)

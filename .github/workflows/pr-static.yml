@@ -1,0 +1,209 @@
+# pr-static — the cheap, static-only verdict for EVERY conveyor pull request.
+#
+# Objective (owner direction 2027-01-02): a PR opened against a project branch merges within
+# about two minutes. Ordinary PRs (base project/** or main, head wp/**, issue/**, etc.) must not
+# pay for the full compile/test suite: that stays on project integration PRs (base tranche/**),
+# the merge queue (merge_group) and pushes to main in ci-public.yml.
+#
+# This workflow triggers on pull_request with NO branches or paths filter: every head and every
+# base, including base project/** and main, gets the static inspection. It runs one lean job on
+# ubuntu-latest: shell/Python syntax, JSON/TOML/YAML validity, pinned actionlint, commit signoff,
+# the PR body contract, admission, branch route, and the workflow inventory/manifest checks.
+# No cargo compile, no docker build, no browser, no full test suite.
+name: pr-static
+
+on:
+  pull_request:
+
+concurrency:
+  group: pr-static-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pr-static:
+    name: pr-static
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The signoff check reads BASE..HEAD commits and pr_contract resolves the base-pinned
+          # programme snapshot; full history is one fetch and keeps both deterministic.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Materialise the programme snapshot
+        # Same source as ci-public pr-contract: the base-pinned snapshot, never the shared
+        # staging branch. Small immutable bundle; no compile and no browser.
+        env:
+          PACK_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/fetch-design-pack.sh
+          bash scripts/ci/install-design-pack-pin.sh
+
+      - name: "static: shell syntax"
+        run: |
+          set -euo pipefail
+          git ls-files -- '*.sh' '.githooks/*' | while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            bash -n "$f"
+          done
+          echo "ok: shell syntax"
+
+      - name: "static: python syntax"
+        run: |
+          set -euo pipefail
+          git ls-files -- '*.py' | python3 -I -c '
+          import ast, sys
+          bad = []
+          for line in sys.stdin:
+              f = line.strip()
+              if not f:
+                  continue
+              try:
+                  with open(f, encoding="utf-8") as fh:
+                      ast.parse(fh.read(), f)
+              except (OSError, SyntaxError, UnicodeDecodeError) as exc:
+                  bad.append(f"{f}: {exc}")
+          if bad:
+              print("\n".join(bad))
+              raise SystemExit(1)
+          print("ok: python syntax")
+          '
+
+      - name: "static: JSON, TOML and YAML validity"
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git diff --name-only "$PR_BASE...$PR_HEAD" > "$RUNNER_TEMP/changed.txt"
+          python3 - "$RUNNER_TEMP/changed.txt" <<'PY'
+          import json, shutil, subprocess, sys, tomllib
+          from pathlib import Path
+          try:
+              import yaml
+          except ImportError:
+              yaml = None
+          ruby = shutil.which("ruby")
+          changed = [p.strip() for p in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if p.strip()]
+          bad = []
+          for name in sorted(changed):
+              path = Path(name)
+              if not path.is_file():
+                  continue
+              try:
+                  if path.suffix == ".json":
+                      json.loads(path.read_text(encoding="utf-8"))
+                  elif path.suffix == ".toml":
+                      tomllib.loads(path.read_text(encoding="utf-8"))
+                  elif path.suffix in (".yml", ".yaml"):
+                      if yaml is not None:
+                          list(yaml.safe_load_all(path.read_text(encoding="utf-8")))
+                      elif ruby:
+                          done = subprocess.run(
+                              [ruby, "-ryaml", "-e", "YAML.load_stream(File.read(ARGV[0]))", str(path)],
+                              capture_output=True, text=True, timeout=30,
+                          )
+                          if done.returncode != 0:
+                              raise ValueError(done.stderr.strip() or "invalid YAML")
+                      else:
+                          raise RuntimeError("no YAML parser (PyYAML or ruby) available")
+              except Exception as exc:  # noqa: BLE001 — report the file and reason
+                  bad.append(f"{name}: {exc}")
+          if bad:
+              print("\n".join(bad))
+              raise SystemExit(1)
+          print(f"ok: json/toml/yaml validity ({len(changed)} changed files)")
+          PY
+
+      - name: "static: actionlint (pinned release tarball, checksum verified)"
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          url="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 60 "$url" -o "$tmp/actionlint.tar.gz"
+          echo "${ACTIONLINT_SHA256}  $tmp/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf "$tmp/actionlint.tar.gz" -C "$tmp" actionlint
+          "$tmp/actionlint" -color
+
+      - name: "static: workflow gates, job names, manifest and pins"
+        run: |
+          set -euo pipefail
+          python3 -I scripts/ci/check-workflow-gates.py --check
+          python3 -I scripts/ci/check-workflow-job-names.py
+          python3 -I scripts/ci/check_ci_manifest.py --check
+          python3 -I scripts/ci/check-workflow-pins.py
+
+      - name: "static: every commit is signed off"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          missing=""
+          count=0
+          while IFS= read -r commit; do
+            [ -n "$commit" ] || continue
+            count=$((count + 1))
+            body="$(git log -1 --format=%B "$commit")"
+            if ! grep -qE '^Signed-off-by: .+ <[^<>@ ]+@[^<> ]+>$' <<< "$body"; then
+              missing="$missing $commit"
+            fi
+          done < <(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA")
+          if [ -n "$missing" ]; then
+            echo "::error::DCO: these commits have no Signed-off-by trailer:$missing"
+            echo "Fix with: git rebase --signoff origin/main (or git commit -s and re-push)"
+            exit 1
+          fi
+          echo "DCO: $count commit(s) signed off"
+
+      - name: "contract: PR admission (draft, issue reference, commit subjects)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${REPO}/pulls/${PR_NUMBER}" > "$RUNNER_TEMP/pr.json"
+          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" --jq '.[]' \
+            | jq -s . > "$RUNNER_TEMP/pr-commits.json"
+          python3 scripts/ci/pr_admission.py --pr "$RUNNER_TEMP/pr.json" --commits "$RUNNER_TEMP/pr-commits.json"
+
+      - name: "contract: the PR carries the issue's story, scenarios, INVEST and per-scenario evidence"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/pr_facts.py --repo "$REPO" --pr "$PR_NUMBER" --out "$RUNNER_TEMP/pr-facts.json"
+          case "$HEAD_REF" in
+            project/*|tranche/*) python3 scripts/ci/live_record.py --repo "$REPO" --out docs/design/data ;;
+          esac
+          python3 scripts/ci/pr_contract.py \
+            --facts "$RUNNER_TEMP/pr-facts.json" \
+            --tree "$GITHUB_WORKSPACE" \
+            --record docs/design/data
+
+      - name: "contract: the PR's branch may target its base"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/pr_route.py --facts "$RUNNER_TEMP/pr-facts.json" \
+            | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"

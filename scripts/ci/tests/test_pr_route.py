@@ -541,8 +541,8 @@ def scenario_8():
     # The list waives nothing else: no workflow reads it, and the route check is only run, never used as a condition.
     flows = {file.name: file.read_text() for file in (ROOT / ".github/workflows").glob("*.yml")}
     check("no workflow reads the list", not any("route_once" in text for text in flows.values()), "")
-    runs = [line.strip() for text in flows.values() for line in text.splitlines() if "pr_route.py" in line]
-    check("the route check runs as its own test, in the pull request and in the queue, and nowhere else",
+    runs = [line.strip() for text in flows.values() for line in text.splitlines() if "scripts/ci/pr_route.py" in line]
+    check("the route check runs as its own test, in pr-static, the pull request and the queue, and nowhere else",
           len(runs) == 3 and all(line.startswith("python3 ") for line in runs), runs)
     check("and it hands no result to another step", "GITHUB_OUTPUT" not in (ROOT / "scripts/ci/pr_route.py").read_text(), "")
 
