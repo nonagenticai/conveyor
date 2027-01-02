@@ -474,6 +474,9 @@ pub async fn fail(
 /// on every poll tick and the pod's idempotency key (`(job_id, attempt)`, ADR 0007 §Decision 4)
 /// would change under it.
 ///
+/// A stopping worker uses the same write, with no delay, for a job it could not finish: the next
+/// worker claims it at once, on the same attempt, also when that was the last one.
+///
 /// The exhaustion rule stays the database's: a continuation that never returns is bounded by the
 /// job's own deadline and by the reaper, not by `max_attempts`.
 pub async fn defer(
