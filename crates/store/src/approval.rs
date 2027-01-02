@@ -3135,14 +3135,23 @@ async fn recorded_maker_tx(
         .into_iter()
         .filter_map(|(maker, project)| Some((maker?, project)))
         .collect();
-    let of_the_subject = subject_makers_tx(
-        &mut *conn,
-        tenant,
-        &judged.gate,
-        judged.project_id,
-        &judged.meta,
-    )
-    .await?;
+    let of_the_subject = if judged.gate == crate::coach::ASK_GATE {
+        Some(
+            of_the_card
+                .iter()
+                .map(|(maker, _)| *maker)
+                .collect::<Vec<Uuid>>(),
+        )
+    } else {
+        subject_makers_tx(
+            &mut *conn,
+            tenant,
+            &judged.gate,
+            judged.project_id,
+            &judged.meta,
+        )
+        .await?
+    };
     if of_the_card.iter().any(|(maker, _)| *maker == account)
         || of_the_subject
             .as_ref()

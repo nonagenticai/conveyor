@@ -1441,6 +1441,7 @@ async fn allow_agent_answers(running: &support::Running, gate: &str) -> (u16, Va
                 "approval": "required",
                 "self_approval": "forbidden",
                 "approver_kind": "agent",
+                "conditions": {"agent_role": "quality"},
                 "required_decisions": 1,
             }),
             None,

@@ -1286,7 +1286,7 @@ const DELETIONS_WITHOUT_A_GATE: [&str; 4] = [
 ];
 
 /// The gates a person can give to an agent role: all of them, and no other.
-const CAN_BE_GIVEN: [&str; 14] = [
+const CAN_BE_GIVEN: [&str; 15] = [
     "charter",
     "baseline",
     "closure",
@@ -1299,6 +1299,7 @@ const CAN_BE_GIVEN: [&str; 14] = [
     "tools.publish",
     "cards.archive",
     "evals.retire",
+    "coach.ask",
     "development_projects.review",
     "development_projects.merge_gate",
 ];
@@ -3929,11 +3930,10 @@ async fn a_person_waives_a_rule_of_a_boards_gate() {
 /// Gates that a reader knows by name and that are not governed names, because the name alone
 /// authorises nothing there: the reader takes the approval of its own subject or its own request,
 /// asks for a person's decision, or only reports.
-const READ_FOR_THEIR_OWN_SUBJECT: [&str; 19] = [
+const READ_FOR_THEIR_OWN_SUBJECT: [&str; 18] = [
     "authoring.question",
     "benefit_profile",
     "campaign.budget",
-    "coach.ask",
     "coach.escalation",
     "coach.kata",
     "contract.approve",

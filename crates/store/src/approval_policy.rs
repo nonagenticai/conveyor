@@ -281,7 +281,7 @@ pub fn always_person(gate: &str) -> bool {
 /// engine can keep the maker from deciding. `approval_policies.set` and the engine both read this
 /// list through [`agent_role_refusal`]. A question, a gate of a project's own and every kind added
 /// later stay with a person until they are named here.
-pub const AGENT_ROLE_GATES: [&str; 14] = [
+pub const AGENT_ROLE_GATES: [&str; 15] = [
     "charter",
     "baseline",
     "closure",
@@ -294,6 +294,7 @@ pub const AGENT_ROLE_GATES: [&str; 14] = [
     "tools.publish",
     "cards.archive",
     "evals.retire",
+    "coach.ask",
     REVIEW_GATE,
     MERGE_GATE,
 ];
