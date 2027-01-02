@@ -233,7 +233,7 @@ if granted != sorted((name, screen) for name in names):
     raise SystemExit(f"grants: {granted}")
 PY
 ); then
-  ok "the three memory writes have no exemption and one grant each"
+  ok "WMEM.2.1 the three memory writes have no exemption and one grant each"
 else
   bad "the three memory writes: $out"
 fi
