@@ -1276,6 +1276,13 @@ async fn g8_prerequisite_must_be_fully_done_in_the_engine() {
     let (status, body) = execute(&running, &archived_dependent).await;
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], "blocked_by", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("not FULLY DONE"),
+        "the refusal names the FULLY DONE rule: {body}"
+    );
 
     // 3. A closed prerequisite with a clean published closure review is FULLY DONE.
     let done = make_project(&running, "done").await;
