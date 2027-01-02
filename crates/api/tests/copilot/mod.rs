@@ -446,7 +446,9 @@ impl Sse {
             let remaining = deadline.checked_duration_since(std::time::Instant::now())?;
             let chunk = match tokio::time::timeout(remaining, self.response.chunk()).await {
                 Ok(Ok(Some(bytes))) => bytes,
-                _ => return None,
+                Ok(Ok(None)) => panic!("the event stream ended"),
+                Ok(Err(error)) => panic!("the event stream broke off: {error}"),
+                Err(_) => return None,
             };
             self.buffer.push_str(&String::from_utf8_lossy(&chunk));
         }

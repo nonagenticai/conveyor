@@ -89,8 +89,8 @@ async fn compose(running: &support::Running, project: &str, category: &str) -> (
         support::close::CLEAN_CLOSURE_REVIEW.to_owned()
     } else {
         conveyor_domain::output_standard::template(category)
-            .map(|template| template.skeleton)
-            .unwrap_or_else(|| format!("# {category}\n\nwritten by the closure gate test"))
+            .unwrap_or_else(|| panic!("the output standard has no {category} template"))
+            .skeleton
     };
     let (status, body) = running
         .invoke(
@@ -254,8 +254,7 @@ fn p0_class() -> (Vec<String>, Vec<String>) {
             .as_array()
             .expect("a category array")
             .iter()
-            .filter_map(Value::as_str)
-            .map(str::to_owned)
+            .map(|category| category.as_str().expect("a category name").to_owned())
             .collect()
     };
     (strings("now"), strings("closure"))

@@ -61,8 +61,8 @@ argv = sys.argv[1:]
 raw = sys.stdin.read()
 try:
     payload = json.loads(raw) if raw.strip() else {}
-except ValueError:
-    payload = {}
+except ValueError as error:
+    sys.exit(f"the stub got input that is not JSON: {error}")
 name = argv[argv.index("--name") + 1] if "--name" in argv else None
 approval_id = argv[argv.index("--approval-id") + 1] if "--approval-id" in argv else None
 actor_id = argv[argv.index("--actor-id") + 1] if "--actor-id" in argv else None
@@ -188,6 +188,8 @@ if name == "architecture.contracts_request":
     item = {"id": str(uuid.uuid4()), "project_id": payload.get("project_id"), "kind": payload.get("kind"), "phase_code": payload.get("phase_code"), "title": payload.get("title"), "status": "draft", "version": 1}
     state.setdefault("contracts", []).append(item)
     save(); emit(item)
+if name == "architecture.contracts_get":
+    emit(row("contracts", "id", payload.get("id")))
 if name == "projects.baseline":
     bid = str(uuid.uuid4())
     state.setdefault("baselines", []).append({"id": bid, "project_id": payload.get("project_id"), "kind": payload.get("baseline_kind") or "scope", "approved_by": None, "taken_at": "2026-12-26T00:00:00Z", "version": 1})
@@ -330,7 +332,7 @@ if name == "tranches.reopen":
     r["state"] = payload.get("to_state")
     r["version"] = int(r.get("version", 1)) + 1
     save(); emit(r)
-emit({"ok": True, "action": name})
+sys.exit(f"the stub does not know the action {name}")
 '''
 
 
@@ -1014,7 +1016,7 @@ WRITE_ACTIONS = {
     "tranches.reopen", "approvals.decide", "architecture.contracts_approve",
     "programmes.baseline", "programmes.baseline_approve", "tranches.review",
     "documents.publish", "projects.charter", "cards.create", "wbs.create",
-    "wbs.update", "wbs.dependencies_set", "changes.request",
+    "wbs.update", "wbs.dependencies_set", "changes.request", "projects.archive",
 }
 FORBIDDEN = {
     "architecture.contracts_approve", "programmes.baseline_approve",

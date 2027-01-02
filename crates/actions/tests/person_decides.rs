@@ -1065,7 +1065,7 @@ async fn record_closure(pg: &support::Pg, project: &str, gate: Uuid, case: &Clos
         let closure_document = json!({
             "id": document.id.to_string(),
             "revision": document.version,
-            "content_hash": document.content_hash.unwrap_or_default(),
+            "content_hash": document.content_hash,
             "published_at": document.published_at.to_rfc3339(),
             "updated_at": document.updated_at.to_rfc3339(),
         });
@@ -1343,7 +1343,7 @@ async fn an_artefact_approval_records_its_decider() {
     let id: Uuid = arch::id_of(&created).parse().expect("the artefact id");
     register(&f.pg, support::REVIEWER, "agent").await;
     grant_agents(&f.pg, &f.seeded, &["architecture.artifacts_approve"]).await;
-    let version = created["version"].as_i64().unwrap_or(1);
+    let version = created["version"].as_i64().expect("a version");
     let (status, body) = arch::call_as(
         &f.running,
         support::REVIEWER,
