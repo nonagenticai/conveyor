@@ -58,6 +58,7 @@ deliverable declares `evidence_class = "document"` explicitly and is exempt.
     [[check]]
     id = "X-scope"
     check = "scope_coverage"              # also scenario_runs / live_probe
+    # evidence = "attestation"            # count only what ran and passed on the checked commit
 
 Receipts are tree-relative JSON recorded against the snapshot's data pin (`snapshot.git_sha`);
 an older receipt is stale, not green. A scenario-run receipt also records the source tree
@@ -443,6 +444,8 @@ def check_project_baseline(
     if not baselines:
         return False, "no project baseline"
     approved = [baseline for baseline in baselines if baseline.get("approved_by")]
+    if not approved:
+        return False, f"nobody approved any of the {len(baselines)} project baseline(s)"
     if not params.get("require_approved", False):
         return True, f"{len(baselines)} project baseline(s); {len(approved)} approved"
     for baseline in approved:
@@ -1100,13 +1103,11 @@ def check_product_findings(
     `resolved_by`; a waiver or suppression is not a disposition (ADR 0012), so a
     suppressed package counts as open. A project cannot close over an open P0 package.
     """
-    register, error = rework_register(snapshot)
-    if error:
-        return False, error
     # A register without packages is a derivation failure, not a clean bill; reading the
     # missing key as "no P0" is the false green this guard closes.
-    if not isinstance(register, dict) or "packages" not in register:
-        return False, "the register carries no packages"
+    register, error = _register(snapshot)
+    if error:
+        return False, error
     row = snapshot.project(key)
     owners = {key, str(row["id"])}
     unowned: list[str] = []
@@ -1141,7 +1142,7 @@ def _register(snapshot: Snapshot) -> tuple[dict[str, Any] | None, str | None]:
     if error:
         return None, error
     if not isinstance(register, dict) or not isinstance(register.get("packages"), list):
-        return None, "the register carries no packages"
+        return None, "the list of open repairs is missing: the register carries no packages"
     return register, None
 
 
@@ -1400,6 +1401,222 @@ def check_published_proof(
     return True, (
         f"{len(outputs)} indexed outputs; {len(categories)} closure output(s) published with their file"
     )
+
+
+# ── what every project needs: own stories, approved phase documents, counted model calls ────
+
+
+def _own_rows(document: Any, name: str, project_id: str) -> list[dict[str, Any]] | None:
+    """The project's rows of one snapshot list, or None when the snapshot does not carry it."""
+    rows = document.get(name) if isinstance(document, dict) else None
+    if not isinstance(rows, list):
+        return None
+    return [
+        row for row in rows if isinstance(row, dict) and str(row.get("project_id")) == project_id
+    ]
+
+
+def check_package_stories(
+    snapshot: Snapshot, key: str, params: dict[str, Any]
+) -> tuple[bool, str]:
+    """Each work package of the project has its own story and its own scenarios.
+
+    The story and the scenarios stand in the spec of the card that the package names. A package
+    whose card or spec the record does not carry is a failure, not a package without problems. A
+    cancelled package is not work of the project any more.
+    """
+    nodes = _own_rows(snapshot.msp, "wbs_nodes", str(snapshot.project(key)["id"]))
+    if nodes is None:
+        return False, "the work packages could not be read: the snapshot carries no wbs_nodes"
+    packages = [
+        node
+        for node in nodes
+        if node.get("kind") == "work_package" and node.get("status") != "cancelled"
+    ]
+    if not packages:
+        return False, f"project {key} has no work package to read"
+    cards = snapshot.work.get("cards")
+    if not isinstance(cards, list):
+        return False, "the cards of the work packages could not be read: the snapshot carries none"
+    by_id = {str(card.get("id")): card for card in cards if isinstance(card, dict)}
+    problems: list[str] = []
+    owners: dict[str, list[str]] = {}
+    for package in packages:
+        name = f"{package.get('title') or 'untitled'} ({package.get('id')})"
+        card = by_id.get(str(package.get("card_id")))
+        if card is None:
+            problems.append(f"{name}: its card {package.get('card_id')} could not be read")
+            continue
+        spec = card.get("spec")
+        if not isinstance(spec, dict):
+            problems.append(f"{name}: its card {card.get('id')} carries no spec that could be read")
+            continue
+        story = spec.get("story") if isinstance(spec.get("story"), dict) else {}
+        if not all(str(story.get(part) or "").strip() for part in ("persona", "action", "benefit")):
+            problems.append(f"{name}: has no story")
+        scenarios = {
+            str(row.get("verify") or row.get("key") or "").strip()
+            for row in spec.get("scenarios") or []
+            if isinstance(row, dict)
+        } - {""}
+        if not scenarios:
+            problems.append(f"{name}: has no scenario")
+        for scenario in scenarios:
+            owners.setdefault(scenario, []).append(name)
+    problems += [
+        f"scenario {scenario} is shared by {' and '.join(names)}"
+        for scenario, names in sorted(owners.items())
+        if len(names) > 1
+    ]
+    if problems:
+        return False, "; ".join(problems)
+    return True, (
+        f"{len(packages)} work package(s), each with its own story and scenarios "
+        f"({len(owners)} scenario(s))"
+    )
+
+
+def _phase_document_sets(architecture: dict[str, Any], phase: str) -> list[list[str]]:
+    """The alternative sets of mandatory documents of a phase, as the engine's phase gate reads
+    them (`gate_mandatory_sets`): the newest adopted profile's, else the standard's per plateau,
+    each completed with the standard's own mandatory rows."""
+    standard = [
+        row
+        for row in architecture.get("standard") or []
+        if row.get("mandatory") and row.get("phase_code") == phase
+    ]
+    adopted = [row for row in architecture.get("profiles") or [] if row.get("status") == "adopted"]
+    requirement = None
+    if adopted:
+        newest = max(
+            adopted,
+            key=lambda row: (
+                str(row.get("adopted_at") or ""), int(row.get("version") or 0), str(row.get("id"))
+            ),
+        )
+        requirement = (newest.get("artifact_requirements") or {}).get(phase)
+    if isinstance(requirement, list):
+        sets = [list(requirement)]
+    elif isinstance(requirement, dict):
+        sets = [list(keys or []) for keys in requirement.values()]
+    else:
+        by_plateau: dict[str, list[str]] = {}
+        for row in standard:
+            by_plateau.setdefault(str(row.get("plateau")), []).append(str(row.get("key")))
+        sets = list(by_plateau.values())
+    return [
+        list(dict.fromkeys([*map(str, keys), *(str(row.get("key")) for row in standard)]))
+        for keys in sets
+    ]
+
+
+def check_phase_documents(
+    snapshot: Snapshot, key: str, params: dict[str, Any]
+) -> tuple[bool, str]:
+    """Each closed (accepted) architecture phase has its mandatory documents approved."""
+    architecture = snapshot.architecture
+    project_id = str(snapshot.project(key)["id"])
+    nodes = _own_rows(architecture, "phase_nodes", project_id)
+    documents = _own_rows(architecture, "artifacts", project_id)
+    if nodes is None or documents is None:
+        absent = "phase_nodes" if nodes is None else "artifacts"
+        return False, f"the phases could not be judged: the snapshot carries no {absent}"
+    closed: set[str] = set()
+    for node in nodes:
+        title = str(node.get("title") or "").strip().lower()
+        phase = str(node.get("phase_code") or "").strip().lower()
+        # As in the snapshot's own `phase_progress`: an older row names its phase in the title.
+        phase = phase or (title.removeprefix("phase ") if title.startswith("phase ") else "")
+        if phase and node.get("status") == "accepted":
+            closed.add(phase)
+    if not closed:
+        return True, f"no closed phase ({len(nodes)} phase row(s) read)"
+    keys = {row.get("id"): str(row.get("key")) for row in architecture.get("standard") or []}
+    problems: list[str] = []
+    for phase in sorted(closed):
+        statuses: dict[str, set[str]] = {}
+        for row in documents:
+            if row.get("phase_code") == phase:
+                name = keys.get(row.get("artifact_type_id"), "")
+                statuses.setdefault(name, set()).add(str(row.get("status")))
+        sets = _phase_document_sets(architecture, phase)
+        gaps = [
+            [name for name in names if "approved" not in statuses.get(name, set())]
+            for names in sets
+        ]
+        if not any(sets):
+            problems.append(f"phase {phase} is closed but names no mandatory document")
+        elif all(gaps):
+            problems.append(
+                f"phase {phase} is closed without an approved "
+                + ", ".join(
+                    f"{name} ({'/'.join(sorted(statuses.get(name, {'absent'})))})"
+                    for name in min(gaps, key=len)
+                )
+            )
+    if problems:
+        return False, "; ".join(problems)
+    return True, f"closed phase(s) {', '.join(sorted(closed))} have their mandatory documents approved"
+
+
+def check_model_calls(
+    snapshot: Snapshot, key: str, params: dict[str, Any]
+) -> tuple[bool, str]:
+    """Each run of the project that called a model has a record of it and a budget.
+
+    Reads `work.json` runs and run_steps, and `measure.json` `inference.by_run`: one row per run
+    with `run_id`, `calls` and `budget_usd`. The published snapshot does not carry `by_run` yet
+    (only `by_project` and `by_card`, and no budget), so a project with runs is red until it does:
+    calls that nobody counted are not zero calls.
+    """
+    project_id = str(snapshot.project(key)["id"])
+    runs = _own_rows(snapshot.work, "runs", project_id)
+    if runs is None:
+        return False, "the runs could not be read: the snapshot carries no runs"
+    if not runs:
+        return True, "0 runs counted, so 0 model calls"
+    steps = snapshot.work.get("run_steps")
+    if not isinstance(steps, list):
+        return False, "the steps of the runs could not be read: the snapshot carries no run_steps"
+    path = snapshot.path / "measure.json"
+    measure = read_json(path) if path.is_file() else {}
+    inference = measure.get("inference") if isinstance(measure, dict) else None
+    rows = inference.get("by_run") if isinstance(inference, dict) else None
+    # A step that did not succeed may have ended before its first call.
+    called = {
+        str(step.get("run_id"))
+        for step in steps
+        if step.get("action") == "agent.run" and step.get("status") == "succeeded"
+    }
+    own = {str(run.get("id")) for run in runs}
+    if not isinstance(rows, list):
+        named = sorted(own & called)
+        return False, (
+            f"the model calls of {len(own)} run(s) were not counted: the snapshot carries no "
+            "inference.by_run"
+            + (f"; these runs called a model: {', '.join(named[:5])}" if named else "")
+            + (f", +{len(named) - 5} more" if len(named) > 5 else "")
+        )
+    ledger = {str(row.get("run_id")): row for row in rows if isinstance(row, dict)}
+    problems: list[str] = []
+    calls = 0
+    for run in sorted(own):
+        row = ledger.get(run, {})
+        recorded = int(row.get("calls") or 0)
+        calls += recorded
+        if run in called and not recorded:
+            problems.append(f"run {run} called a model without a record")
+        budget = row.get("budget_usd")
+        # A snapshot writes money as a decimal string.
+        try:
+            funded = not isinstance(budget, bool) and float(budget) > 0
+        except (TypeError, ValueError):
+            funded = False
+        if (run in called or recorded) and not funded:
+            problems.append(f"run {run} called a model without a budget")
+    if problems:
+        return False, "; ".join(problems)
+    return True, f"{len(own)} run(s) counted with {calls} model call(s), each recorded and budgeted"
 
 
 # ── behavioural evidence: scope coverage, scenario runs, live probes (U3.1) ────────────────
@@ -2027,6 +2244,54 @@ def evaluate_live_probe(
     return problems
 
 
+def _load_attestation_rules():
+    """The producer of the test record (`scripts/ci/scenario_attest_main.py`), for its own rules."""
+    path = ROOT / "scripts" / "ci" / "scenario_attest_main.py"
+    spec = importlib.util.spec_from_file_location("scenario_attest_main_verify_project", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _attested_result(snapshot: Snapshot, key: str, required: set[str]) -> tuple[bool, str]:
+    """Every required scenario ran and passed on the checked commit, by that commit's test record.
+
+    The record is the `scenario-attestation/v1` document that `scenario-attest-main.yml` uploads
+    for a push to main (`--attestation`). The checked commit is `--merge-sha`, else the snapshot's.
+    """
+    commit = str(getattr(snapshot, "checked_commit", "") or _snapshot_sha(snapshot))
+    path = getattr(snapshot, "attestation_path", None)
+    if path is None or not Path(path).is_file():
+        where = f"{path} does not exist" if path is not None else "--attestation names none"
+        return False, f"the test record of commit {commit or '(none named)'} is missing: {where}"
+    try:
+        record = json.loads(Path(path).read_text(encoding="utf-8"))
+        if not isinstance(record, dict):
+            raise ValueError("it is not a JSON object")
+        invalid = _load_attestation_rules().problems(record)
+    except (OSError, ValueError, AttributeError, TypeError) as error:
+        return False, f"the test record {path} cannot be read: {error}"
+    if invalid:
+        return False, f"the test record {path} is not valid: " + "; ".join(invalid)
+    if record["commit"] != commit:
+        return False, (
+            f"the test record is of commit {record['commit']}, not of the checked commit "
+            f"{commit or '(none named)'}"
+        )
+    rows = {row["id"]: row for row in record["scenarios"] if row.get("project") == key}
+    uncovered = [
+        f"{identifier} ({rows[identifier].get('detail') if identifier in rows else 'not in the record'})"
+        for identifier in sorted(required)
+        if not rows.get(identifier, {}).get("passed")
+    ]
+    if uncovered:
+        return False, f"not run and passed on commit {commit}: " + ", ".join(uncovered)
+    return True, (
+        f"{len(required)} scenario(s) ran and passed on commit {commit}: "
+        + ", ".join(sorted(required))
+    )
+
+
 def _scenario_runs_result(
     snapshot: Snapshot,
     key: str,
@@ -2035,6 +2300,11 @@ def _scenario_runs_result(
     required: set[str],
     declared_ids: set[str],
 ) -> tuple[bool, str]:
+    evidence = str(params.get("evidence") or "receipt")
+    if evidence not in ("receipt", "attestation"):
+        return False, f"evidence is {evidence!r}; expected receipt or attestation"
+    if evidence == "attestation" or getattr(snapshot, "attestation_path", None) is not None:
+        return _attested_result(snapshot, key, required)
     relative = str(
         params.get("receipt")
         or f"docs/evidence/rework/{key}/scenario-runs.json"
@@ -2286,6 +2556,9 @@ CHECKS: dict[str, Callable[[Snapshot, str, dict[str, Any]], tuple[bool, str]]] =
     "rework_resolution": check_rework_resolution,
     "delegation_provenance": check_delegation_provenance,
     "published_proof": check_published_proof,
+    "package_stories": check_package_stories,
+    "phase_documents": check_phase_documents,
+    "model_calls": check_model_calls,
     "scope_coverage": check_scope_coverage,
     "scenario_runs": check_scenario_runs,
     "live_probe": check_live_probe,
@@ -3006,8 +3279,11 @@ def run_project(
     quiet: bool = False,
     exclude: set[str] | None = None,
     merge_sha: str = "",
+    attestation: Path | None = None,
 ) -> dict[str, Any]:
     snapshot = Snapshot(snapshot_dir)
+    snapshot.attestation_path = attestation
+    snapshot.checked_commit = merge_sha
     row = snapshot.project(key)
     manifest = load_manifest(manifest_path)
     snapshot.acceptance_manifest = manifest
@@ -4948,6 +5224,12 @@ def main(argv: list[str] | None = None) -> int:
         default="",
         help="merge/snapshot SHA the CI evidence pin must name (default: the snapshot manifest's git_sha when VERIFY_SNAPSHOT is set)",
     )
+    parser.add_argument(
+        "--attestation",
+        type=Path,
+        help="the test record of the checked commit (scenario-attestation/v1); every scenario must "
+        "have run and passed in it. A check with evidence = \"attestation\" fails without it",
+    )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
     if args.ci_evidence_pin is not None:
@@ -4993,6 +5275,7 @@ def main(argv: list[str] | None = None) -> int:
             kind_filter=args.kind,
             exclude=excluded,
             merge_sha=args.merge_sha,
+            attestation=args.attestation,
         )
         print(
             f"{key}: {evidence['verdict']} — "

@@ -1,8 +1,8 @@
 """Read the one rework register for the verifier.
 
 The conformance audit that derived the register was cut in conveyor#4369. The verifier reads
-the published register (`rework.json` beside the snapshot, else docs/evidence/rework-register.json)
-and returns an empty package list when none is published.
+the published register (`rework.json` beside the snapshot, else docs/evidence/rework-register.json).
+A missing register is an error: an empty list would say that no repair is open.
 
 Usage:
     python3 scripts/rework_register.py --snapshot /tmp/snap/data --out /tmp/rework.json
@@ -67,7 +67,11 @@ def build(snapshot_dir: Path, outputs_dir: Path | None = None) -> dict[str, Any]
                 raise RegisterError(f"{candidate}: {error}") from error
             if isinstance(document, dict):
                 return document
-    return {"schema": "conveyor-rework/v1", "packages": [], "summary": {"packages": 0, "open": 0}}
+            raise RegisterError(f"{candidate}: the list of open repairs is not a JSON object")
+    raise RegisterError(
+        "the list of open repairs is missing: the record publishes no rework.json and "
+        "docs/evidence/rework-register.json does not exist"
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
