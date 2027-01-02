@@ -16,8 +16,8 @@ here and a step there differ, this card wins for commits and pushes.
   commit on the same branch, never a separate PR.
 - **Subject:** `#N <verb>: <claim>` — the issue number (the anchor, task or legacy unit issue),
   a verb (`add`, `fix`, `test`, `docs`, `reword`), then one clause that states what the commit
-  claims. On a project PR branch (owner direction 2026-12-28: one project = one PR) work packages
-  and tasks are commits on that one branch; a legacy in-flight lane keeps `#N` of its unit
+  claims. Work packages and tasks are commits on `project/<KEY>`, or on a `wp/...` branch
+  that is merged into it without a PR (one project = one PR, ADR 0044); a legacy in-flight lane keeps `#N` of its unit
   issue.
 - **`Signed-off-by:` is mandatory.** Write every commit through the wrapper:
   `~/.claude/scripts/commit-with-retry.sh "<subject>"`. Never `--no-verify`; never `SKIP=` — both

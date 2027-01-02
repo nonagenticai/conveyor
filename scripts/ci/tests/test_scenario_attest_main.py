@@ -1577,7 +1577,7 @@ class ATMAIN_18(AllIssues):
             env={
                 "PATH": f"{work / 'bin'}:{os.environ['PATH']}", "HOME": str(work), "FAKE": str(work / "fake"),
                 "WORK": str(work), "JUNIT_DIR": str(work / "junit"), "REPO": REPO, "PR": "1",
-                "HEAD_SHA": "abc1234", "PYTHONDONTWRITEBYTECODE": "1",
+                "HEAD_SHA": "abc1234", "HEAD_REF": "issue/1-x", "BASE_REF": "main", "PYTHONDONTWRITEBYTECODE": "1",
             },
         )
 

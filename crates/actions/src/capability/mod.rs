@@ -192,11 +192,16 @@ pub(crate) fn store_error(error: CapabilityStoreError, action: &str, what: &str)
             "publication_required",
             "a capability becomes active through capabilities.publish",
         ),
+        CapabilityStoreError::NotPublished => ActionError::new(
+            409,
+            "capability.not_published",
+            "a capability is retired only after it was published; publish the draft first",
+        ),
         CapabilityStoreError::ApprovedField(field) => invalid(
             field,
             "publication_required",
-            "an active capability keeps its approved text and coverage; return it to draft with \
-             this edit, then publish it with a new approval",
+            "an active or retired capability keeps its approved text and coverage; return it to \
+             draft with this edit, then publish it with a new approval",
         ),
         CapabilityStoreError::UnfinishedRuns(count) => ActionError::new(
             409,

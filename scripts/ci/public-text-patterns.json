@@ -1,0 +1,62 @@
+{
+  "schema": "public-text-patterns/v1",
+  "about": "Shapes of private data in public text (#4737). Rust and Python read this file, so a regex uses only what both know: no look-around and no back-reference. A match counts when the character before it is not `not_before`, the text after it does not begin with `not_after`, and the match as a whole is not `except`; after a match that does not count the search goes on one character further. When the regex has a group, the match is that group. `needs` are characters of which the text has at least one; it only saves time. Examples with the expected result are in scripts/fixtures/public-text.json.",
+  "patterns": [
+    {
+      "kind": "e-mail address",
+      "needs": "@",
+      "regex": "[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\\.[A-Za-z0-9-]{1,63}){0,7}\\.[A-Za-z][A-Za-z0-9-]{1,62}",
+      "except": "(?i).*[@.](?:example(?:\\.(?:com|net|org))?|test|invalid|localhost)"
+    },
+    {
+      "kind": "token",
+      "regex": "gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----"
+    },
+    {
+      "kind": "token",
+      "needs": "-.",
+      "not_before": "[A-Za-z0-9_]",
+      "regex": "sk-[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}"
+    },
+    {
+      "kind": "connection address",
+      "needs": ":",
+      "regex": "(?i:postgres(?:ql)?|rediss?|amqps?|mongodb(?:\\+srv)?|mysql)://[^\\s\"'<>]{1,300}|[A-Za-z]{2,12}://[^/\\s:@\"'<>]{1,100}:[^/\\s@\"'<>]{1,200}@[^\\s\"'<>]{1,200}"
+    },
+    {
+      "kind": "connection address",
+      "needs": ".",
+      "not_before": "[0-9.]",
+      "regex": "(?:10\\.[0-9]{1,3}|192\\.168|172\\.(?:1[6-9]|2[0-9]|3[01])|100\\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))\\.[0-9]{1,3}\\.[0-9]{1,3}",
+      "not_after": "\\.?[0-9]"
+    },
+    {
+      "kind": "telephone number",
+      "needs": "+0",
+      "not_before": "[\\w./:+-]",
+      "regex": "(?:\\+|00)[1-9](?:[ .()/-]{0,3}[0-9]){8,14}",
+      "not_after": "[\\w-]"
+    },
+    {
+      "kind": "telephone number",
+      "needs": "0",
+      "not_before": "[\\w./:+-]",
+      "regex": "0[1-9][0-9]{1,3}[ -][0-9]{6,7}|0[1-9][ -][0-9]{8}|0[1-9](?:[ -][0-9]{2}){4}|0[1-9][0-9]{1,2}[ -][0-9]{3}[ -][0-9]{2}[ -][0-9]{2}|\\(0[1-9][0-9]{0,3}\\)[ -]?[0-9]{6,8}",
+      "not_after": "[\\w-]"
+    },
+    {
+      "kind": "telephone number",
+      "needs": " .-",
+      "not_before": "[\\w./:+-]",
+      "regex": "[2-9][0-9]{2}[ .-][0-9]{3}[ .-][0-9]{4}|\\([2-9][0-9]{2}\\) ?[0-9]{3}[ .-][0-9]{4}",
+      "not_after": "[\\w-]"
+    },
+    {
+      "kind": "telephone number",
+      "needs": "+0",
+      "not_before": "\\w",
+      "regex": "(?i:tel|telephone|telefoon|phone|mobile|mobiel|gsm|fax)(?i: number| nummer)?[ .:]{1,3}([+0][0-9](?:[ .()/-]{0,2}[0-9]){6,13})",
+      "not_after": "[\\w-]"
+    }
+  ]
+}

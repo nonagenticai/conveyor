@@ -327,6 +327,49 @@ pub fn checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
     }
 }
 
+/// The checker's verdict on an `agent.run` step (#4594).
+///
+/// The step's output document always carries `turns` and `tool_calls`, so `non_empty` on the
+/// document can never reject. Both rules read the agent's answer instead and reject a blank one.
+/// `tools_accepted` also rejects an answer given after the last tool call was refused or failed;
+/// an earlier error the agent recovered from does not count.
+///
+/// What the step wrote does not matter: a reject reruns the whole step, and the rerun can make its
+/// writes again under a new idempotency key. For a step without an answer this is the owner's
+/// decision of 2027-01-01.
+pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
+    let verdict = checker_verdict(rule, output);
+    if rule == CheckerRule::Always || !verdict.accepted {
+        return verdict;
+    }
+    let blank = output
+        .get("output")
+        .and_then(Value::as_str)
+        .is_none_or(|answer| answer.trim().is_empty());
+    let stopped_on = output
+        .get("tool_calls")
+        .and_then(Value::as_array)
+        .and_then(|calls| calls.last())
+        .filter(|call| {
+            rule == CheckerRule::ToolsAccepted
+                && call.get("is_error").and_then(Value::as_bool) == Some(true)
+        });
+    let reason = match stopped_on {
+        _ if blank => "the agent gave no answer".to_owned(),
+        Some(call) => format!(
+            "the agent stopped after its call to `{}` was refused or failed",
+            call.get("name").and_then(Value::as_str).unwrap_or("a tool")
+        ),
+        None => return verdict,
+    };
+    Verdict {
+        accepted: false,
+        score: Some(0.0),
+        raw: json!({"rule": rule.as_str(), "accepted": false, "detail": reason}),
+        reason,
+    }
+}
+
 /// The verdict an action-backed judge's answer document carries (§B08.8).
 ///
 /// The action answers `{"accepted": bool, "detail": …}`. A document without a readable `accepted`
