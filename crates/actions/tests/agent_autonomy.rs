@@ -657,6 +657,11 @@ async fn stored_policy(
 /// @verify=AUTONOMY.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_person_decides_by_default() {
+    // Named here, because the loop follows the product's own list.
+    assert_eq!(
+        store::approval::CLOSURE_GATES,
+        ["closure", "projects.close", "pm.close", "tranches.review"]
+    );
     let (pg, running, seeded) = fixture().await;
     let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
     for gate in store::approval::CLOSURE_GATES {
