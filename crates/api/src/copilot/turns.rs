@@ -1825,7 +1825,11 @@ async fn run(
                 )
             ) && spec.effect.rank() > Effect::Read.rank()
                 && !conveyor_actions::invoke::autonomy_exempt_action(spec.name.as_ref());
-            if proposal::required(spec) || ceiling_requires_proposal {
+            // A person's own decision never becomes a proposal: somebody else would confirm it. The
+            // call goes to the invoke gate, whose refusal tells the model where the person decides.
+            let person_decides =
+                conveyor_actions::person_decision::is_person_decision(spec.name.as_ref(), &input);
+            if !person_decides && (proposal::required(spec) || ceiling_requires_proposal) {
                 let summary = if answer.content.trim().is_empty() {
                     format!("Run {}", spec.name)
                 } else {
