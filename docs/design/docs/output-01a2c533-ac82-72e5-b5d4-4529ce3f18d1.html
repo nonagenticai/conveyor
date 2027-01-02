@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>2013-THE-RESEARCHER-TOOL-SCHEMAS — Project brief · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="26caf2e40d23182b6298e5434354843d603325956d052b6cc56eb75cbcc75d62" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c533-c720-7737-8ce8-8cd896a70aef" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>26caf2e40d23182b6298e5434354843d603325956d052b6cc56eb75cbcc75d62</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c533-c720-7737-8ce8-8cd896a70aef</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Project brief — 2013-THE-RESEARCHER-TOOL-SCHEMAS</h1>
+<h2>Outcome</h2>
+<p>A malformed argument to a <code>blog.research</code> researcher tool is refused at the tool boundary, from the tool's own schema. Delivered by PR #2288, merged 2026-12-11T17:49:29Z at <code>777a9f065f4467e3349810b55d01db95adcb129a</code>, closing #2013.</p>
+<h2>Boundary</h2>
+<p>In scope: the researcher tools' parameter schemas, their shared input structs, and the charter-replay fix that lets this project hold a board (#4583). Out of scope: tool names, prompts, providers and handler behaviour.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li><code>crates/domain/src/research_evidence.rs</code>: the shared input structs.</li>
+<li><code>crates/workflow/src/blog_research.rs</code>: <code>RESEARCH_TOOLS</code> and <code>tool_parameters</code>.</li>
+<li><code>crates/actions/src/integrations/research_evidence.rs</code>: the actions that take those structs.</li>
+</ul>
+<h2>Inception units</h2>
+<p>Issue #2013 (delivered) and issue #4583 (closure lane).</p>
+<h2>Dependencies</h2>
+<p>The board, cards and work packages depend on #4583 merging and being deployed.</p>
+<h2>Acceptance</h2>
+<p><code>acceptance/programme/2013-THE-RESEARCHER-TOOL-SCHEMAS.toml</code>: TOOLSCHEMA.1 to TOOLSCHEMA.4 and BOARDREPAIR.1.</p>
+<h2>Capabilities</h2>
+<p>The blog research workflow's tool boundary.</p>
+<h2>Plan</h2>
+<p>No A3 plan exists for this project. Owner ruling D14 placed it in tranche 0; the live WBS was authored on 2026-12-30.</p>
+<h2>Risks</h2>
+<p>Register 2013-R1: a work package can be accepted only against a merged pull request that names its live node id.</p>
+<h2>Links</h2>
+<p>Issues #2013 and #4583; PR #2288.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>#2013 the researcher tool schemas are the actions closed schemas · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

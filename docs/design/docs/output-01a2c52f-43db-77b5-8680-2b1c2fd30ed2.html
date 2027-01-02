@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>WEBSITE-PROSPECTS — inception analysis · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="2" data-provenance-hash="8d7882f350b1c4ddf006b11379eb7a3736234d23d7dc4adb740a4e399862a485" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c593-d66b-7bf3-863e-5a90509ccd84" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>8d7882f350b1c4ddf006b11379eb7a3736234d23d7dc4adb740a4e399862a485</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c593-d66b-7bf3-863e-5a90509ccd84</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Inception analysis — WEBSITE-PROSPECTS</h1>
+<h2>Current state</h2>
+<p>The live project is active, type <code>crm</code>, tranche 0. Its board holds intake and delivery cards. Their number and content are not published. The write path exists in <code>crates/actions</code> and is covered by <code>crates/actions/tests/crm_write_path.rs</code>, <code>board_satellites.rs</code> and <code>crm_typed_links.rs</code>.</p>
+<h2>Reuse sources</h2>
+<p>Inside the repository: card, custom-field, trace-link and channel-policy actions, and the <code>crm_lead</code> process type. In the wider estate: the MCP capture connector (#2125).</p>
+<h2>Build vs reuse</h2>
+<p>Reuse. A CRM record is a card with typed fields and links; the project adds no second store. The connector is a channel caller limited by its grant, not a user.</p>
+<h2>Risks</h2>
+<ul>
+<li>A connector grant wider than capture would let a machine change other records. Scenario 3 tests the refusal.</li>
+<li>A lead link that crosses tenants would leak a prospect. Scenario 8 tests the refusal.</li>
+<li>Closing the project must not archive or strand open intake cards.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Website prospects · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

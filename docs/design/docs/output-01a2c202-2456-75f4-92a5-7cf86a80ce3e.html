@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — Video editing studio — the multi-track NLE · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="9e2830773d114cb2255b53604bb76c469cebe0d8894df27a39d9dc0a43457d47" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-3811-7a84-a26a-f2660a89495d" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>9e2830773d114cb2255b53604bb76c469cebe0d8894df27a39d9dc0a43457d47</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-3811-7a84-a26a-f2660a89495d</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>User stories — M5V Video editing studio — the multi-track NLE</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The programme manager</strong> — reads the project's gate and acceptance manifest and tracks the record against the snapshot.</li>
+<li><strong>The delivery team</strong> — delivers the project's WBS work packages and deliverables.</li>
+<li><strong>The project owner</strong> — decides the project's gate and closure.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the delivery team, I want M5V — architecture contract and scope baseline, so that M5V is accepted when a video project opens with a timeline and a media bin, a multi-track edit persists with exact undo/redo, the preview composes at a requested time, narration/music/captions mix to the loudness contract, an AI proposal is an ordinary human-accepted revision, a one-clip change re-renders only the affected segments, a stale save is refused and rebased, generated media uses the tenant's service and sealed token, a named version restores exactly, and a 60-second multi-track deliverable is produced. The checks below are exactly the brief's ten Verify lines (docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md, Acceptance).</li>
+<li>As the delivery team, I want M5V — Video editing studio — the multi-track NLE: declared outputs and accepted evidence, so that M5V is accepted when a video project opens with a timeline and a media bin, a multi-track edit persists with exact undo/redo, the preview composes at a requested time, narration/music/captions mix to the loudness contract, an AI proposal is an ordinary human-accepted revision, a one-clip change re-renders only the affected segments, a stale save is refused and rebased, generated media uses the tenant's service and sealed token, a named version restores exactly, and a 60-second multi-track deliverable is produced. The checks below are exactly the brief's ten Verify lines (docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md, Acceptance).</li>
+<li>As the delivery team, I want M5V — Video/render deferred (CON-01), so that M5V is accepted when a video project opens with a timeline and a media bin, a multi-track edit persists with exact undo/redo, the preview composes at a requested time, narration/music/captions mix to the loudness contract, an AI proposal is an ordinary human-accepted revision, a one-clip change re-renders only the affected segments, a stale save is refused and rebased, generated media uses the tenant's service and sealed token, a named version restores exactly, and a 60-second multi-track deliverable is produced. The checks below are exactly the brief's ten Verify lines (docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md, Acceptance).</li>
+<li>As the delivery team, I want M5V — Every model call ledgered and budgeted (RQ-08), so that M5V is accepted when a video project opens with a timeline and a media bin, a multi-track edit persists with exact undo/redo, the preview composes at a requested time, narration/music/captions mix to the loudness contract, an AI proposal is an ordinary human-accepted revision, a one-clip change re-renders only the affected segments, a stale save is refused and rebased, generated media uses the tenant's service and sealed token, a named version restores exactly, and a 60-second multi-track deliverable is produced. The checks below are exactly the brief's ten Verify lines (docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md, Acceptance).</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li><code>M5V.1</code>: a video project opens with one timeline document and a media bin, and a second tenant reads neither: crates/actions/tests/studio_media.rs.</li>
+<li><code>M5V.2</code>: a multi-track edit is persisted with its operation record and undo/redo restore the exact bodies: crates/actions/tests/studio_timeline.rs.</li>
+<li><code>M5V.3</code>: the preview composes two clips and an overlay at a requested time: apps/media/tests/render_frame.rs and apps/web/e2e/studio.spec.ts.</li>
+<li><code>M5V.4</code>: narration, music and word-timed captions mix under the loudness contract with ducking and an SRT export: apps/media/tests/render_timeline.rs.</li>
+<li><code>M5V.5</code>: an accepted AI proposal writes a normal human-attributed revision and a rejected one writes nothing: crates/actions/tests/studio_proposals.rs.</li>
+<li><code>M5V.6</code>: editing one clip reuses the unchanged segment artefacts and re-renders only the affected segment: apps/media/tests/render_timeline.rs.</li>
+<li><code>M5V.7</code>: a stale save is refused with a conflict and a diff, then rebased, and presence and comments are visible: crates/actions/tests/studio_collab.rs.</li>
+<li><code>M5V.8</code>: generated narration, stills and clips use the tenant's destination and sealed credential, with no credential in a response, event or log: crates/actions/tests/studio_generate.rs.</li>
+<li><code>M5V.9</code>: a named version restores exactly after later edits and the restore is recorded as a new revision: crates/actions/tests/studio_timeline.rs.</li>
+<li><code>M5V.10</code>: a 60-second multi-track deliverable is produced from brief to export with every phase resolved to a registered action: apps/web/e2e/studio-end-to-end.spec.ts.</li>
+<li><code>MVDOC.4</code>: merqi #3346: docs/evidence/rework/M5V.json records all ten M5V gate checks at the receipt snapshot with no fabricated pass or pin: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.4.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project M5V</code> runs <code>acceptance/programme/M5V.toml</code> (11 checks: M5V.1, M5V.2, M5V.3, M5V.4, M5V.5, M5V.6, M5V.7, M5V.8, M5V.9, M5V.10, MVDOC.4).</li>
+<li><code>M5V.1</code>: a video project opens with one timeline document and a media bin, and a second tenant reads neither: crates/actions/tests/studio_media.rs</li>
+<li><code>M5V.2</code>: a multi-track edit is persisted with its operation record and undo/redo restore the exact bodies: crates/actions/tests/studio_timeline.rs</li>
+<li><code>M5V.3</code>: the preview composes two clips and an overlay at a requested time: apps/media/tests/render_frame.rs and apps/web/e2e/studio.spec.ts</li>
+<li><code>M5V.4</code>: narration, music and word-timed captions mix under the loudness contract with ducking and an SRT export: apps/media/tests/render_timeline.rs</li>
+<li><code>M5V.5</code>: an accepted AI proposal writes a normal human-attributed revision and a rejected one writes nothing: crates/actions/tests/studio_proposals.rs</li>
+<li><code>M5V.6</code>: editing one clip reuses the unchanged segment artefacts and re-renders only the affected segment: apps/media/tests/render_timeline.rs</li>
+<li><code>M5V.7</code>: a stale save is refused with a conflict and a diff, then rebased, and presence and comments are visible: crates/actions/tests/studio_collab.rs</li>
+<li><code>M5V.8</code>: generated narration, stills and clips use the tenant's destination and sealed credential, with no credential in a response, event or log: crates/actions/tests/studio_generate.rs</li>
+<li><code>M5V.9</code>: a named version restores exactly after later edits and the restore is recorded as a new revision: crates/actions/tests/studio_timeline.rs</li>
+<li><code>M5V.10</code>: a 60-second multi-track deliverable is produced from brief to export with every phase resolved to a registered action: apps/web/e2e/studio-end-to-end.spec.ts</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Video editing studio — the multi-track NLE · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

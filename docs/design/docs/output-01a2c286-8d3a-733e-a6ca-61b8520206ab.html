@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Design — CONTENT Content production · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="5ec50af3349ae9101331c490da5433daf8b4197bc43b1b7dd7e1e12d9be87f49" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c286-a166-7a80-9d7f-ad28231e9845" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5ec50af3349ae9101331c490da5433daf8b4197bc43b1b7dd7e1e12d9be87f49</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c286-a166-7a80-9d7f-ad28231e9845</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Architecture design — CONTENT Content production</h1>
+<h2>Context and boundary</h2>
+<ul>
+<li>Boundary: capability-level delivery of C-12 (Content production); owns no application-service, component, interface or data subject</li>
+<li>Tranche 0, ADM phase a, plateau not recorded.</li>
+<li>Description: Delivery project (plan: docs/plans/content-production.md).</li>
+</ul>
+<h2>Aggregates, tables and actions</h2>
+<ul>
+<li>artefact <code>01a2c251-8c5a-795c-8b3c-02ea6008964d</code> 'CONTENT — driver goal objective' (catalog): 6 entry/entries</li>
+<li>artefact <code>01a2c251-9c38-7675-a3f7-27632dea9971</code> 'CONTENT — requirements catalog' (catalog): 25 entry/entries</li>
+<li>artefact <code>01a2c251-b35e-7ba4-aeab-c1f8f7ec4697</code> 'CONTENT — solution concept' (diagram): 7 entry/entries</li>
+<li>artefact <code>01a2c251-c32e-702e-a27c-1a8454bdac3b</code> 'CONTENT — stakeholder map' (matrix): 5 entry/entries</li>
+</ul>
+<h2>Decisions</h2>
+<p>the record names no recorded competing option for this project; the decision is the delivered scope and its gates</p>
+<h2>Acceptance</h2>
+<p>The declared gate: a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter. <code>acceptance/programme/CONTENT.toml</code> binds 28 check(s): <code>CONTENT-project</code>, <code>CONTENT-plan</code>, <code>CONTENT.1</code>, <code>CONTENT.2</code>, <code>CONTENT.3</code>, <code>CONTENT.4</code>, <code>CONTENT.5</code>, <code>CONTENT.6</code>, <code>CONTENT.7</code>, <code>CONTENT.8</code>, <code>CONTENT.9</code>, <code>CONTENT.10</code>, <code>CONTENT.11</code>, <code>CONTENT.12</code>, <code>CONTENT.13</code>, <code>PIN.1</code>, <code>PIN.2</code>, <code>CONTENT-baseline</code>, <code>CONTENT-contract</code>, <code>CONTENT-review</code>, <code>CONTENT-waivers</code>, <code>CONTENT-pi-cadence</code>, <code>CONTENT-wsjf</code>, <code>CONTENT-demo-credits</code>, <code>CONTENT-product</code>, <code>CONTENT-artefact-standard</code>, <code>CONTENT-rework</code>, <code>CONTENT-scope-coverage</code>. Committed receipt <code>docs/evidence/rework/CONTENT.json</code>: verdict <code>red</code> (16 pass, 13 fail).</p>
+<h2>Architecture artefacts</h2>
+<ul>
+<li><code>01a2c251-8c5a-795c-8b3c-02ea6008964d</code> 'CONTENT — driver goal objective' (kind catalog, phase a, plateau psa, status approved)</li>
+<li><code>01a2c251-9c38-7675-a3f7-27632dea9971</code> 'CONTENT — requirements catalog' (kind catalog, phase a, plateau psa, status approved)</li>
+<li><code>01a2c251-b35e-7ba4-aeab-c1f8f7ec4697</code> 'CONTENT — solution concept' (kind diagram, phase a, plateau psa, status approved)</li>
+<li><code>01a2c251-c32e-702e-a27c-1a8454bdac3b</code> 'CONTENT — stakeholder map' (kind matrix, phase a, plateau psa, status approved)</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Content production · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

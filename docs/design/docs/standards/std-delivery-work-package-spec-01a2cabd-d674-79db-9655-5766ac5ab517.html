@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — T13 — Paid-tier calls spend the licence&#x27;s paid-only add-on while local models keep working · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — T13 — Paid-tier calls spend the licence&#x27;s paid-only add-on while local models keep working</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>T13 — Paid-tier calls spend the licence&#x27;s paid-only add-on while local models keep working</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2cabd-d674-79db-9655-5766ac5ab517:T13</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As platform operator running Claude Code sessions through the inference router, I want paid-model spend to draw from its own capped paid-only add-on on the licence, so that exhausting the paid cap refuses paid calls while local models keep working and are not counted toward or rate limited by it.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>@verify=ADDON.5 · ADDON.5 a paid-tier request reserves against the paid add-on scope · Given a caller whose verified licence carries the large entitlement and an active paid add-on with cap 1,000,000,000 and remaining 900,000,000 · When the caller asks for large, or a vendor name that resolves to it · Then the budget reservation is made against the paid-only add-on scope with that cap and remaining; the paid provider is dialled only when that reservation is allowed</li>
+<li>@verify=ADDON.6 · ADDON.6 an exhausted paid add-on refuses paid calls with the existing budget-refusal semantics · Given the paid add-on answers over_budget with remaining 0 for the licence&#x27;s paid scope · When the caller asks for large or extra-large, or a vendor name that resolves to either · Then the router answers 429 with X-IR-Error-Classification budget_exceeded and the captured over_budget body; no paid provider is dialled</li>
+<li>@verify=ADDON.7 · ADDON.7 local models keep working and do not spend the paid add-on · Given the licence&#x27;s paid add-on is exhausted · When the caller asks for small or medium · Then the local provider serves the request; no reservation is made against the paid-only add-on scope</li>
+<li>@verify=ADDON.8 · ADDON.8 local use is not rate limited by the paid add-on · Given a claude-code licence whose plan and paid add-on declare paid-side request limits · When the caller sends more local small or medium requests than the old 600 requests-per-minute plan limit · Then every local request is served; the paid add-on&#x27;s limits are never applied to local requests</li>
+<li>@verify=ADDON.9 · ADDON.9 a paid call with no active paid add-on is refused, never served · Given a licence carrying the large entitlement whose introspection returns an empty or inactive addons array · When the caller asks for large · Then the router refuses with the existing budget-refusal semantics: 429 budget_exceeded with reason no_active_budget or over_budget; no paid provider is dialled; a local request from the same licence is served</li>
+<li>@verify=ADDON.10 · ADDON.10 one licence&#x27;s exhausted paid add-on does not exhaust another licence&#x27;s · Given two licences on the same tenant, each with its own paid add-on, the first exhausted and the second not · When each licence asks for large · Then the first licence is refused as over budget and the second is served; local models for both licences keep working</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · No open blocked-by: the issue lists no blocked-by and no Blocker line. The related issues #4603 and #4604 are closed and merged on main (4b673ec2f1 and 6633eaf456); #4621 changes other router files and #3023 is another feature. No branch exists yet; the issue carries no claim. This package is the router half of #4651; the licences/billing half is in the T11 change.</li>
+<li>negotiable · met · The outcomes in the scenarios are fixed; names, messages and refusal codes that no scenario states are settled at delivery.</li>
+<li>valuable · met · The so-that names the benefit: exhausting the paid cap refuses paid calls while local models keep working and are not counted toward or rate limited by it.</li>
+<li>estimable · met · Baseline: main at 5d0dd5ff49, the baseline that the issue names, measured 2026-12-31. The main files are listed here; #4651 names the files in its References and Parts tables.</li>
+<li>small · met · One service (the inference router), four source files and one new test module registered in the merged test binary, no migration, one branch, one pull request.</li>
+<li>testable · met · 6 scenarios, each with its own @verify id and a named test in #4651.</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>addon-5-a-paid-tier-request-reserves-against-the-paid-add-on-scope · open · no evidence</li>
+<li>addon-6-an-exhausted-paid-add-on-refuses-paid-calls-with-the-existing-budget-refusal-semantics · open · no evidence</li>
+<li>addon-7-local-models-keep-working-and-do-not-spend-the-paid-add-on · open · no evidence</li>
+<li>addon-8-local-use-is-not-rate-limited-by-the-paid-add-on · open · no evidence</li>
+<li>addon-9-a-paid-call-with-no-active-paid-add-on-is-refused-never-served · open · no evidence</li>
+<li>addon-10-one-licence-s-exhausted-paid-add-on-does-not-exhaust-another-licence-s · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2cabd-d674-79db-9655-5766ac5ab517:T13</code>).</p>
+    </main>
+  </body>
+</html>

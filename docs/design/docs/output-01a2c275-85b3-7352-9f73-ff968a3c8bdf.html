@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Gap Analysis — T0 Model and contracts (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="gap-analysis" data-provenance-version="1" data-provenance-hash="f1e9a94406de7b902495dbe2cdcea5048a66f41877558295129f1a34df734819" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c275-a8de-7f93-a8d3-8d13e2e8a952" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>gap-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>f1e9a94406de7b902495dbe2cdcea5048a66f41877558295129f1a34df734819</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c275-a8de-7f93-a8d3-8d13e2e8a952</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Gap Analysis — T0 Model and contracts (Phase E)</h1>
+<h2>Baseline</h2>
+<p>Before T0, V1 is the live application with no industry, department, job_catalogue, job_release or job_binding row, no decision-ladder types, no internal Executor contract and no ownership matrix (Inception Analysis — T0; <code>01a27599-f74e-7348-b4b8-06d58ffa02b7</code>). V1's <code>job</code> work queue and a catalogue position are two distinct concepts and are never merged (docs/SPEC_V2.md §10.1).</p>
+<h2>Target</h2>
+<p>The target at plateau <code>hld</code> (Phase E) is the model and contracts T0 fixes for every later slice: the organisation spine owned by the conveyor, the immutable release pinned by a tenant-scoped binding, one internal Executor contract with two live kinds and an open <code>executor_kind</code>, the decision-ladder types, and the served action contracts pinned operation by operation (requirements_catalog <code>01a2b157-2b7f-7a0c-9854-8e48bff3e94d</code>; the T0 gate in <code>acceptance/programme/T0.toml</code>).</p>
+<h2>Gaps and work packages</h2>
+<ul>
+<li><strong>GAP-01 organisation spine and one record per fact.</strong> Baseline: no organisation rows exist in the conveyor. Target: <code>industry</code>, ordered <code>department</code>, <code>job_catalogue</code>, immutable <code>job_release</code> and tenant-scoped <code>job_binding</code> in <code>migrations/0040_organisation.sql</code> (requirements R1 and R4; drivers/goals D1/G1 and D3/G3). Closed by work package <code>T0 — architecture contract and scope baseline</code> (a3_wp_id <code>1d8b9fcb-babc-533b-b370-ffabcb19f89f</code>; WBS <code>01a2c138-0f51-7c38-88b0-54434917efd8</code>; output T0:architecture-design; PR #4338 and PR #4423).</li>
+<li><strong>GAP-02 immutable release and pinned binding.</strong> Baseline: a live job could change under a running card (D2). Target: a release carries a content hash and frozen <code>release_snapshot</code>, the binding pins the hash, and a retired or mismatched binding refuses <code>409 job_binding_stale</code> before any model call (R2, R3; scenario svc-11.1). Closed by work package <code>1d8b9fcb-babc-533b-b370-ffabcb19f89f</code> (WBS <code>01a2c138-0f51-7c38-88b0-54434917efd8</code>; PR #4338 and PR #4423).</li>
+<li><strong>GAP-03 internal Executor contract.</strong> Baseline: no Executor trait exists and a new executor kind would branch through the run path (D4). Target: one <code>Executor</code> contract with <code>procedure</code> and <code>internal_agent</code> live kinds and an open <code>executor_kind</code>; a test-only third kind registers without editing the run path (R5; D61). Closed by work package <code>1d8b9fcb-babc-533b-b370-ffabcb19f89f</code> (WBS <code>01a2c138-0f51-7c38-88b0-54434917efd8</code>).</li>
+<li><strong>GAP-04 decision-ladder types.</strong> Baseline: no decision-ladder types exist before T0. Target: the decision-ladder types are defined in T0 and T2 builds the decision tables and the laya client (architecture-design). Closed by work package <code>T0 — Decision ladder enforcement (RQ-05)</code> (a3_wp_id <code>a0d47bc5-79da-55a7-a946-82b2b3162c85</code>; WBS <code>01a2c138-34c9-75e7-b2d2-f13b77736a88</code>; output T0:evidence; scenarios svc-12.1..svc-12.4; PR #4423).</li>
+<li><strong>GAP-05 delivery-item shape.</strong> Baseline: a spec missing the delivery-item shape is admitted and completion without evidence is accepted (svc-10.3, svc-10.4). Target: the delivery-item standard (D69) — user story, Gherkin <code>@verify</code> scenarios, INVEST Definition of Ready and per-scenario Definition of Done. Closed by work package <code>T0 — Delivery-item standard (D69) (RQ-01)</code> (a3_wp_id <code>9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d</code>; WBS <code>01a2c138-21b4-72df-8aa2-52db1737cdc6</code>; output T0:project-brief; PR #4423).</li>
+<li><strong>GAP-06 three interaction surfaces only.</strong> Baseline: the interaction surface is not limited (RQ-11). Target: three interaction surfaces only, with two live executor kinds behind one contract (scenarios svc-10.1, svc-10.2, svc-11.1..svc-11.4). Closed by work package <code>T0 — Three interaction surfaces only (RQ-11)</code> (a3_wp_id <code>5f68c2a1-c4d5-5cd7-ae99-e24b259947c5</code>; WBS <code>01a2c138-48bd-71cf-b0bb-ded06f9962f7</code>; output T0:inception-analysis; PR #4423).</li>
+<li><strong>GAP-07 pinned contracts, fail-closed refusals and tenant configuration.</strong> Baseline: an unpinned action surface drifts silently (D5) and policy can sit in code. Target: <code>served-spec.lock.json</code> version 1 pins 650 operations; refusals name the class (<code>409 job_binding_stale</code>, <code>409 job_not_live</code>, <code>409 release_not_ready</code>); every policy is a versioned tenant-scoped row (R6, R7, R8; S2, S6, S7). Closed by work package <code>1d8b9fcb-babc-533b-b370-ffabcb19f89f</code> (WBS <code>01a2c138-0f51-7c38-88b0-54434917efd8</code>).</li>
+</ul>
+<p>Every gap above is accepted on the one T0 delivery: PR #4338 (merge <code>5271e6eaa0</code>) and PR #4423 (merge <code>3407a5ce</code>), with 12/12 behavioural scenarios svc-10.1..svc-12.4 passing in <code>scripts/ci/tests/t0_model_contracts_proof.sh</code> and the closure review <code>01a2c241-df4e-7765-ba85-eed285cfaa57</code> reporting no open items. The adopted ADM profile is <code>01a2b171-d8af-7965-a4a1-f84aa26de4c2</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Model and contracts · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

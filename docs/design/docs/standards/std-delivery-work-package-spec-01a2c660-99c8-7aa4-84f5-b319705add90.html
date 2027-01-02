@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — REMED — A person&#x27;s decision is taken by that person · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — REMED — A person&#x27;s decision is taken by that person</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>REMED — A person&#x27;s decision is taken by that person</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c660-99c8-7aa4-84f5-b319705add90:REMED</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As programme owner, I want every closure decided by a person, every delegation backed by a publication that a person approved, and every approval to show who took it, so that the decision record can be relied on as evidence of who decided.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 28 row(s)</p>
+<ul>
+<li>@verify=PERSON.1 · PERSON.1 The registered kind of the account is used · Given an account registered as an agent · When it decides an approval that asks for a person · Then the decision is refused and nothing is stored; the approval stays pending for a person</li>
+<li>@verify=PERSON.2 · PERSON.2 A closure is decided by a person · Given a pending project or tranche closure · When an account that is not a person decides it · Then the decision is refused and the closure stays pending; a person can decide it</li>
+<li>@verify=PERSON.3 · PERSON.3 Closing relies on a person&#x27;s decision · Given a project whose closure approvals were decided by a person · When the project is closed · Then it closes; it does not close when an approval it relies on was not a person&#x27;s</li>
+<li>@verify=PERSON.4 · PERSON.4 The record is left as it is · Given projects that are already closed and decisions that are already stored · When this unit is installed · Then those projects stay closed and those decisions are unchanged</li>
+<li>@verify=PERSON.5 · PERSON.5 A governed asset&#x27;s approval is recorded · Given a submitted governed asset · When it is approved · Then the record shows who approved it, when, and as which kind of account</li>
+<li>@verify=PERSON.6 · PERSON.6 An architecture artefact&#x27;s approval is recorded · Given a submitted architecture artefact · When it is approved · Then the record shows who approved it, when, and as which kind of account</li>
+<li>@verify=PERSON.7 · PERSON.7 The closure gate reports the decider&#x27;s kind · Given a snapshot with a closure decision and the accounts of the tenant · When the nine-gate evaluator runs · Then the closure gate passes for a person&#x27;s decision; it fails for a decision that is not a person&#x27;s</li>
+<li>@verify=DELEG.1 · DELEG.1 The decision category of a published document is fixed · Given a published document · When its category is changed to or from decision · Then the change is refused and the document is unchanged; the document does not count as a delegation</li>
+<li>@verify=DELEG.2 · DELEG.2 Publishing does not change the decision category · Given a draft whose publication was approved under another category · When one write publishes it and changes its category to decision · Then the write is refused and the document stays a draft</li>
+<li>@verify=DELEG.3 · DELEG.3 A new approval covers the new category · Given a draft whose category was changed to decision · When a person approves its publication after that change and it is published · Then it counts as a delegation</li>
+<li>@verify=DELEG.4 · DELEG.4 A publication approved under a delegation does not count · Given a decision document whose publication was approved under another delegation · When it is cited for an ordinary gate and for a closure · Then both are refused and nothing is stored</li>
+<li>@verify=DELEG.5 · DELEG.5 A publication that no person approved does not count · Given a decision document whose publication an agent or a service approved · When it is cited for an ordinary gate and for a closure · Then both are refused and nothing is stored</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · No open blocked-by: none of the three issues names one. Order: it lands after the package &quot;A closing decision counts for the current scope and round&quot;, whose first commits are already in its branch.</li>
+<li>negotiable · met · The outcomes in the scenarios are fixed; names, messages and refusal codes that no scenario states are settled at delivery.</li>
+<li>valuable · met · The so-that names the benefit: the decision record can be relied on as evidence of who decided.</li>
+<li>estimable · met · Baseline main@4e18afdec9; the main files are listed here and the full list is in issues #4616, #4625, #4629.</li>
+<li>small · met · One rule (who decides, and through which place), three units built on one branch, one migration that adds a row, one pull request.</li>
+<li>testable · met · 28 scenarios, each with its own @verify id and one named test in issues #4616, #4625, #4629.</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 28 row(s)</p>
+<ul>
+<li>person-1-the-registered-kind-of-the-account-is-used · open · no evidence</li>
+<li>person-2-a-closure-is-decided-by-a-person · open · no evidence</li>
+<li>person-3-closing-relies-on-a-person-s-decision · open · no evidence</li>
+<li>person-4-the-record-is-left-as-it-is · open · no evidence</li>
+<li>person-5-a-governed-asset-s-approval-is-recorded · open · no evidence</li>
+<li>person-6-an-architecture-artefact-s-approval-is-recorded · open · no evidence</li>
+<li>person-7-the-closure-gate-reports-the-decider-s-kind · open · no evidence</li>
+<li>deleg-1-the-decision-category-of-a-published-document-is-fixed · open · no evidence</li>
+<li>deleg-2-publishing-does-not-change-the-decision-category · open · no evidence</li>
+<li>deleg-3-a-new-approval-covers-the-new-category · open · no evidence</li>
+<li>deleg-4-a-publication-approved-under-a-delegation-does-not-count · open · no evidence</li>
+<li>deleg-5-a-publication-that-no-person-approved-does-not-count · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c660-99c8-7aa4-84f5-b319705add90:REMED</code>).</p>
+    </main>
+  </body>
+</html>

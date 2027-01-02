@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition Of Done — As-is audit of the merqi applications · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="73c7df66ec9b083fafcb4f1fb9a64b9146ffa10635fb9135c30961aa772210bc" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c203-e139-7663-a234-01751457601e" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>73c7df66ec9b083fafcb4f1fb9a64b9146ffa10635fb9135c30961aa772210bc</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c203-e139-7663-a234-01751457601e</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Definition of done — M1 As-is audit of the merqi applications</h1>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Criterion</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>M1-project</code></td><td>M1's live project row records the measured snapshot status (active; reopened by the 2026-12-27 record reset)</td></tr>
+<tr><td><code>M1-review</code></td><td>the Phase-G review cites a published standing delegation</td></tr>
+<tr><td><code>M1-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td></tr>
+<tr><td><code>M1-inventory</code></td><td>docs/plans/merqi/M1/capability-inventory.md and its disposition, drop, duplication, procedure and baseline registers are published with rows</td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<ul>
+<li>Project row <code>01a27f47-2602-7981-b486-7645cf21b7e0</code>, status <code>active</code>, measured_status <code>built</code>.</li>
+<li>Published outputs: 0 documents across 0 categories.</li>
+<li>Baselines: scope <code>01a2c1ca-efcb-76a4-8b1b-4815765c7efa</code> (approved by conveyor-approver at 2026-12-29T12:33:51.523047+00:00); schedule <code>01a2c1cb-11c3-700c-b289-5213277cc3c3</code> (approved by conveyor-approver at 2026-12-29T12:34:00.222636+00:00); cost <code>01a2c1cb-352a-72cd-a8ac-2e5f341e23f3</code> (approved by conveyor-approver at 2026-12-29T12:34:09.180173+00:00).</li>
+<li>Snapshot: <code>8098254717528539a201b79e0de1bae95d448602</code> generated 2026-12-29T11:45:22.347708+00:00.</li>
+<li>Acceptance manifest: <code>acceptance/programme/M1.toml</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/M1.json</code> (verdict red, 2 pass / 6 fail).</li>
+</ul>
+<h2>Repo gate</h2>
+<p><code>python3 scripts/verify-project.py --project M1</code> runs <code>acceptance/programme/M1.toml</code> (gate_checks: M1-project, M1-review, M1-waivers, M1-inventory).
+The recorded receipt verdict is <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>.</p>
+<h2>Merge and closure</h2>
+<p>One PR per work package; closure requires a published closure review, a distinct-approver closure gate and <code>projects.close</code>. The project row is <code>active</code> at version 5; closure has not been recorded.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>As-is audit of the merqi applications · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

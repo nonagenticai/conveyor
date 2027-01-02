@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Owner decisions 2026-12-27 — 27 decisions answered · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="decision" data-provenance-version="1" data-provenance-hash="725921db524f89579385e0d80c16d24df4f68fcdc55c3e3ddf77c3eed02a8cb1" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2b6b5-d9ca-73c8-a8a2-81375696a33d" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>decision</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>725921db524f89579385e0d80c16d24df4f68fcdc55c3e3ddf77c3eed02a8cb1</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2b6b5-d9ca-73c8-a8a2-81375696a33d</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Decision record — Owner decisions 2026-12-27: the 27 pending decisions answered</h1>
+<ul>
+<li>Owner: owner (conveyor programme owner)</li>
+<li>Recorded: 2026-12-27</li>
+<li>Programme: conveyor buildout</li>
+</ul>
+<h2>Context</h2>
+<p>The A4 re-baseline decision (document <code>01a2b624-a0d3-70da-9ec6-4f81a72ea9bc</code>, change control
+CR-A4-01, published 2026-12-27T06:18:36Z) accepted the 2026-12-26 re-baseline and left the 27
+owner decisions that the A3 plan recorded <code>pending-owner</code> undecided: OD-01, OD-14, OD-22, OD-27,
+OD-33, OD-34, OD-35, OD-36, OD-37, OD-38, OD-39, OD-40, OD-41, OD-42, OD-43, OD-44,
+DEC-M3-DEFERRAL, DEC-M7, DEC-W1, DEC-ASSET, DEC-ORPHAN-WBS, DEC-PROBES, ADR-0043-1,
+ADR-0043-2, ADR-0043-3, ADR-0043-4, ADR-0043-5.</p>
+<p>On 2026-12-27 the programme owner answered all 27 (interview record). The answers and their
+structural consequences are recorded in-tree in
+<code>docs/plans/architecture/owner-decisions-2026-12-27.md</code> (PR #4163, branch
+<code>issue/4157-owner-decisions-record</code>, issue #4157).</p>
+<h2>Decision</h2>
+<p>The owner answered the 27 pending programme decisions on 2026-12-27, verbatim:</p>
+<table><thead><tr><th>Decision</th><th>Owner answer (2026-12-27)</th></tr></thead><tbody>
+<tr><td><code>OD-01</code></td><td>Keep GEMBA-WALK in scope, tranche 0</td></tr>
+<tr><td><code>OD-14</code></td><td>Confirm M2 in tranche 1 (C-02)</td></tr>
+<tr><td><code>OD-22</code></td><td>Resume M6 in tranche 3</td></tr>
+<tr><td><code>OD-27</code></td><td>Confirm the five ARCH-* projects in tranche 0</td></tr>
+<tr><td><code>OD-33</code></td><td>Keep SAFe 6.0 conformance under T10, tranche 4</td></tr>
+<tr><td><code>OD-34</code></td><td>New capability C-23 (research)</td></tr>
+<tr><td><code>OD-35</code></td><td>Fold Strategy contract into M8 / C-18</td></tr>
+<tr><td><code>OD-36</code></td><td>New capability C-24 (HR staffing)</td></tr>
+<tr><td><code>OD-37</code></td><td>Fold conversation surface / principal presence into GEMBA-WALK</td></tr>
+<tr><td><code>OD-38</code></td><td>Own project under C-04 (prompt-parts loop)</td></tr>
+<tr><td><code>OD-39</code></td><td>Fold marketing/GTM core into M4 / C-10</td></tr>
+<tr><td><code>OD-40</code></td><td>Register all architecture companion items</td></tr>
+<tr><td><code>OD-41</code></td><td>Record conveyor-replaces-fr/n8n/kanban/w2v as an in-tree scope decision</td></tr>
+<tr><td><code>OD-42</code></td><td>No retirement — MinIO stays in scope (REVERSES the A3-recorded retire disposition; the record must carry the reversal)</td></tr>
+<tr><td><code>OD-43</code></td><td>Record tenant-only licences, map to T11 / C-07</td></tr>
+<tr><td><code>OD-44</code></td><td>Confirm broad MCP grant surface (narrowing declined)</td></tr>
+<tr><td><code>DEC-M3-DEFERRAL</code></td><td>Open M3 now — needs its own design/requirements session (precondition); prior sales implementation re-architected</td></tr>
+<tr><td><code>DEC-M7</code></td><td>Narrow M7 to non-render (video/render deferred until M5V proves parity)</td></tr>
+<tr><td><code>DEC-W1</code></td><td>Build W1 in tranche 6</td></tr>
+<tr><td><code>DEC-ASSET</code></td><td>Build ASSET in tranche 6</td></tr>
+<tr><td><code>DEC-ORPHAN-WBS</code></td><td>Re-home the 9 orphan phases to owning project M5V (owner-confirmed 2026-12-27)</td></tr>
+<tr><td><code>DEC-PROBES</code></td><td>Register the 3 untranched snapshot rows as projects (need tranche, WBS and owner — derive from A3 and flag for confirmation)</td></tr>
+<tr><td><code>ADR-0043-1</code></td><td>One Projects v2 board per project</td></tr>
+<tr><td><code>ADR-0043-2</code></td><td>Required work-package anchor issue</td></tr>
+<tr><td><code>ADR-0043-3</code></td><td>wp/&lt;project-key&gt;-&lt;wp8&gt;-&lt;slug&gt; branch convention</td></tr>
+<tr><td><code>ADR-0043-4</code></td><td>GitHub App org Projects permission</td></tr>
+<tr><td><code>ADR-0043-5</code></td><td>Merge queue HEADGREEN/build-1 + Claude architect agent signs ADR adoption</td></tr>
+</tbody></table>
+<p>This decision supersedes, for the 27 decisions themselves, the <code>pending-owner</code> statement in the
+A4 decision document <code>01a2b624-a0d3-70da-9ec6-4f81a72ea9bc</code>; the A4 acceptance of the 2026-12-26
+re-baseline under CR-A4-01 stands unchanged.</p>
+<h2>Consequences</h2>
+<ul>
+<li>The 27 decisions are decided as above; the structural consequences are applied in-tree in
+PR #4163 (open): capabilities C-23 Research and C-24 HR staffing; C-11 Sales active with M3
+opened; MinIO kept in scope with the A3 retire disposition reversed; the 3 untranched snapshot
+rows registered as projects; the 9 orphan WBS phases re-homed to M5V; M7 narrowed to
+non-render; the folded T10 / M8 / GEMBA-WALK / M4 / T11 placements; and the ADR-0043
+positions.</li>
+<li><code>OD-41</code> records the 2026-11-17 owner ruling in-tree: conveyor replaces fr, n8n, kanban and
+w2v; the legacy applications do not return.</li>
+<li>Pending follow-up: the A4 apply used main's 294-work-package plan. PR #4163 (85 projects, 310
+work packages) is not merged yet; after it merges the live record needs a re-run of
+<code>python3 -I scripts/programme-rebaseline-record.py --apply</code> to record the structural
+consequences of these decisions (not run here).</li>
+<li>No <code>owner</code>, <code>approved_by</code> or <code>SRO</code> row is written by this recording; the acceptance signature
+in the A4 owner decision request remains unsigned.</li>
+</ul>
+<h2>Evidence</h2>
+<ul>
+<li><code>docs/plans/architecture/owner-decisions-2026-12-27.md</code> — the 27 verbatim answers and their
+structural consequences (PR #4163, branch <code>issue/4157-owner-decisions-record</code>, issue #4157).</li>
+<li><code>docs/plans/architecture/a4-acceptance-dossier.md</code>,
+<code>docs/plans/architecture/a4-owner-decision-request-2026-12-26.md</code> — the A4 acceptance record
+and the 27-decision request.</li>
+<li><code>docs/plans/architecture/a3-remediation-plan.json</code>,
+<code>docs/plans/architecture/a2-trace-matrix.json</code>,
+<code>docs/plans/architecture/capability-model.md</code> — the plan, trace matrix and capability model
+carrying the applied consequences (PR #4163).</li>
+<li><code>docs/evidence/architecture/a4-apply-evidence.md</code> — the 2026-12-27 live apply evidence.</li>
+<li>Decision document <code>01a2b624-a0d3-70da-9ec6-4f81a72ea9bc</code> — Programme re-baseline decision
+(CR-A4-01).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

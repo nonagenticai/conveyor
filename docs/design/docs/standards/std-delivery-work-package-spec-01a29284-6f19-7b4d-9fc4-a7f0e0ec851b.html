@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — P3.M1.3 — C-U0 capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point (#3150) · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — P3.M1.3 — C-U0 capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point (#3150)</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>P3.M1.3 — C-U0 capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point (#3150)</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a29284-6f19-7b4d-9fc4-a7f0e0ec851b:ARCH-DATA</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As the ARCH-DATA delivery team, I want P3.M1.3 — C-U0 capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point (#3150), so that One capability definition (the 0187 `capability` aggregate) with two usages and one authoritative catalogue (22 defined, 21 active seeded, `C-11` DEFERRED) are recorded in SPEC §8.2/D79, `capability-model.md` and `programme-architecture.md`, and the framework map and its tests/scripts are re-pointed from `business_capability` to `capability`..</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 5 row(s)</p>
+<ul>
+<li>@verify=CU0.1 · one-capability-definition-the-0187-capabilit-1 · Given the ARCH-DATA project record and the work package 01a29285-d715-7adf-8335-b14811d6fd6d · When the work package is delivered · Then One capability definition (the 0187 `capability` aggregate) with two usages and one authoritative catalogue (22 defined, 21 active seeded, `C-11` DEFERRED) are recorded in SPEC §8.2/D79, `capability-model.md` and `programme-architecture.md`, and the framework map and its tests/scripts are re-pointed from `business_capability` to `capability`.</li>
+<li>@verify=CU0.2 · issue-3150-is-delivered-as-one-pr-that-close-2 · Given the ARCH-DATA project record and the work package 01a29285-d715-7adf-8335-b14811d6fd6d · When the work package is delivered · Then Issue #3150 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU0.1, CU0.2, CU0.3, CU0.4, CU0.5) and its per-scenario Definition of Done table evidenced</li>
+<li>@verify=CU0.3 · cu0-3-bash-scripts-ci-tests-arch-capabil-i3 · Given the ARCH-DATA project record and the work package 01a29285-d715-7adf-8335-b14811d6fd6d · When the work package is delivered · Then the check CU0.3 passes (bash scripts/ci/tests/arch_capability_reconcile.sh CU0.3)</li>
+<li>@verify=CU0.4 · cu0-4-bash-scripts-ci-tests-arch-capabil-i4 · Given the ARCH-DATA project record and the work package 01a29285-d715-7adf-8335-b14811d6fd6d · When the work package is delivered · Then the check CU0.4 passes (bash scripts/ci/tests/arch_capability_reconcile.sh CU0.4)</li>
+<li>@verify=CU0.5 · cu0-5-bash-scripts-ci-tests-arch-capabil-i5 · Given the ARCH-DATA project record and the work package 01a29285-d715-7adf-8335-b14811d6fd6d · When the work package is delivered · Then the check CU0.5 passes (bash scripts/ci/tests/arch_capability_reconcile.sh CU0.5)</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · the WBS node 01a29285-d715-7adf-8335-b14811d6fd6d carries no blocked-by dependency in the snapshot (0 open blocked-by: none)</li>
+<li>negotiable · met · the outcome is fixed by the WBS node 01a29285-d715-7adf-8335-b14811d6fd6d; the implementation settles at delivery</li>
+<li>valuable · met · the story&#x27;s so-that names the benefit: One capability definition (the 0187 `capability` aggregate) with two usages and one authoritative catalogue (22 defined, 21 active seeded, `C-11` DEFERRED) are recorded in SPEC §8.2/D79, `capability-model.md` and `programme-architecture.md`</li>
+<li>estimable · met · baseline main@8098254717; files: the work package card 01a29284-6f19-7b4d-9fc4-a7f0e0ec851b and WBS node 01a29285-d715-7adf-8335-b14811d6fd6d in the repository record</li>
+<li>small · met · one work package, one card 01a29284-6f19-7b4d-9fc4-a7f0e0ec851b, one delivery PR</li>
+<li>testable · met · every scenario carries @verify (5 scenario(s) from the WBS acceptance / issue readiness)</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 5 row(s)</p>
+<ul>
+<li>one-capability-definition-the-0187-capabilit-1 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-f5bc-70f8-9a4c-7bcef494de85&#x27;, &#x27;scenario&#x27;: &#x27;one-capability-definition-the-0187-capabilit-1&#x27;}</li>
+<li>issue-3150-is-delivered-as-one-pr-that-close-2 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-f5bc-70f8-9a4c-7bcef494de85&#x27;, &#x27;scenario&#x27;: &#x27;issue-3150-is-delivered-as-one-pr-that-close-2&#x27;}</li>
+<li>cu0-3-bash-scripts-ci-tests-arch-capabil-i3 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-f5bc-70f8-9a4c-7bcef494de85&#x27;, &#x27;scenario&#x27;: &#x27;cu0-3-bash-scripts-ci-tests-arch-capabil-i3&#x27;}</li>
+<li>cu0-4-bash-scripts-ci-tests-arch-capabil-i4 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-f5bc-70f8-9a4c-7bcef494de85&#x27;, &#x27;scenario&#x27;: &#x27;cu0-4-bash-scripts-ci-tests-arch-capabil-i4&#x27;}</li>
+<li>cu0-5-bash-scripts-ci-tests-arch-capabil-i5 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-f5bc-70f8-9a4c-7bcef494de85&#x27;, &#x27;scenario&#x27;: &#x27;cu0-5-bash-scripts-ci-tests-arch-capabil-i5&#x27;}</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a29284-6f19-7b4d-9fc4-a7f0e0ec851b:ARCH-DATA</code>).</p>
+    </main>
+  </body>
+</html>
