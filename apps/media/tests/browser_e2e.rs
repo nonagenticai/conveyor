@@ -86,26 +86,30 @@ fn gated_page(title: &str) -> String {
 
 /// A two-page loopback server. The browser is a child process, so it reaches the listener the
 /// test thread serves.
+/// Each connection has a thread of its own: a browser may open a spare connection and send nothing on
+/// it, and a server that reads one connection at a time then never answers the request on the other.
 fn spawn_server() -> u16 {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind a loopback port");
     let port = listener.local_addr().expect("the loopback port").port();
     std::thread::spawn(move || {
         for stream in listener.incoming() {
             let Ok(mut stream) = stream else { break };
-            let mut request = [0u8; 2048];
-            let read = stream.read(&mut request).unwrap_or(0);
-            let request = String::from_utf8_lossy(&request[..read]);
-            let path = request.split_whitespace().nth(1).unwrap_or("/");
-            let page = if path.starts_with("/two") {
-                gated_page("two")
-            } else {
-                gated_page("one")
-            };
-            let response = format!(
-                "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{page}",
-                page.len()
-            );
-            let _ = stream.write_all(response.as_bytes());
+            std::thread::spawn(move || {
+                let mut request = [0u8; 2048];
+                let read = stream.read(&mut request).unwrap_or(0);
+                let request = String::from_utf8_lossy(&request[..read]);
+                let path = request.split_whitespace().nth(1).unwrap_or("/");
+                let page = if path.starts_with("/two") {
+                    gated_page("two")
+                } else {
+                    gated_page("one")
+                };
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{page}",
+                    page.len()
+                );
+                let _ = stream.write_all(response.as_bytes());
+            });
         }
     });
     port
