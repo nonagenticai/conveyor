@@ -2360,6 +2360,12 @@ async fn a_push_run_that_skipped_a_test_shard_is_refused() {
         })
         .await;
     world
+        .refuses(code, "one shard failed", |ci| {
+            ci.pushed();
+            ci.test_jobs[7]["conclusion"] = json!("failure");
+        })
+        .await;
+    world
         .refuses(code, "one shard absent", |ci| {
             ci.pushed();
             ci.test_jobs.pop();

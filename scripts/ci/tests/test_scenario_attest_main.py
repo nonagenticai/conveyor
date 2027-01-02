@@ -383,6 +383,14 @@ class ATMAIN_2(Case):
     def test_a_full_push_run_on_main_counts(self) -> None:
         self.assertEqual(self.build(self.push_api()), self.build(self.api))
 
+    def test_the_server_and_the_ci_verdict_expect_the_same_shards(self) -> None:
+        from conveyor_ci import verdict
+
+        rust = (main.Path(main.__file__).parents[2] / "crates/actions/src/ci_evidence.rs").read_text(encoding="utf-8")
+        (server,) = re.findall(r"pub const SHARDS: u64 = (\d+);", rust)
+        self.assertEqual(main.PUSH_SHARDS, {f"junit-{n}" for n in range(1, int(server) + 1)})
+        self.assertEqual(verdict.FULL_SHARDS, frozenset(range(1, int(server) + 1)))
+
     def test_a_push_run_that_is_not_the_full_suite_on_main_does_not_count(self) -> None:
         for shards in ((), (1,), range(1, 8)):
             with self.subTest(shards=shards), self.assertRaises(main.NoRecord):

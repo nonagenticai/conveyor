@@ -1421,10 +1421,13 @@ async fn a_run_that_executed_nothing_is_not_evidence() {
     assert_eq!(card_done_gates(&pg, &seeded, &card).await, 0);
 
     let spec = get_spec(&pg, &seeded, &card).await.expect("read the spec");
-    assert!(
-        dod_verified(&spec.body).values().all(|verified| !verified),
-        "every scenario stays unproven: {}",
-        spec.body
+    assert_eq!(
+        dod_verified(&spec.body),
+        std::collections::BTreeMap::from([
+            ("the-first-part".to_owned(), false),
+            ("the-second-part".to_owned(), false),
+        ]),
+        "every scenario stays unproven"
     );
     let blocked = move_to_done(&pg, &seeded, &card, version, &done)
         .await

@@ -338,7 +338,7 @@ async fn architecture_project(
     let project = programme_project(pg, running, seeded).await;
     set_programme_meta(running, &project, json!({"track": "architecture"})).await;
     charter(running, &project).await;
-    baseline(running, &project).await;
+    baseline(pg, running, seeded, &project).await;
     let contract = contract(pg, running, seeded, &project, &delegation).await;
     review(running, &project, &contract, &delegation).await;
     satisfy_mandatory_set(pg, running, seeded, &project, skip).await;
