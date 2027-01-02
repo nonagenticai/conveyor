@@ -149,7 +149,9 @@ pub async fn create_card_of_type(
     .expect("create the card");
     assert_eq!(created.status, 201, "{}", created.body);
     let card = text(output(&created.body), "id");
-    let version = output(&created.body)["version"].as_i64().unwrap_or(1);
+    let version = output(&created.body)["version"]
+        .as_i64()
+        .unwrap_or_else(|| panic!("the card has no version: {}", created.body));
     (card, version)
 }
 
@@ -353,7 +355,7 @@ pub async fn card_done_digest(pg: &Pg, seeded: &Seeded, gate: &str) -> Option<St
 
 /// Record one digest-bound laya decision for `gate` through the ladder's own writer, with the
 /// provenance the database requires (`action_invocation` for `laya.classify`, a laya config and
-/// stable hashes).
+/// stable hashes). Panics for a gate whose card has no stored spec: there is nothing to decide on.
 pub async fn seed_laya_decision(pg: &Pg, seeded: &Seeded, gate: &str, outcome: &str) {
     let approval_id = Uuid::parse_str(gate).expect("approval id");
     let outcome = match outcome {
@@ -365,14 +367,11 @@ pub async fn seed_laya_decision(pg: &Pg, seeded: &Seeded, gate: &str, outcome: &
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("scope the laya fixture");
-    let Some(basis) =
+    let basis =
         conveyor_store::approval::card_done_laya_basis_tx(&mut tx, seeded.tenant, approval_id)
             .await
             .expect("read the card_done basis")
-    else {
-        tx.commit().await.expect("commit the empty laya fixture");
-        return;
-    };
+            .unwrap_or_else(|| panic!("gate {gate} is no card_done gate of a card with a spec"));
     let invocation: Uuid = sqlx::query_scalar(
         "INSERT INTO action_invocation
              (tenant_id, actor_id, action, input_hash, outcome, duration_ms)
@@ -507,7 +506,10 @@ pub async fn approve(pg: &Pg, seeded: &Seeded, gate: &str) {
     if let Some(card_id) = card_id {
         let card = card_id.to_string();
         if is_work_package(pg, seeded, &card).await {
-            seed_laya_decision(pg, seeded, gate, "accepted").await;
+            // A card without a stored spec has no basis to decide on.
+            if card_done_digest(pg, seeded, gate).await.is_some() {
+                seed_laya_decision(pg, seeded, gate, "accepted").await;
+            }
             approve_as_reviewer_agent(pg, seeded, gate).await;
         }
     }

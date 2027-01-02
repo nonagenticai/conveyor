@@ -53,22 +53,23 @@ impl Prover {
             move |axum::Json(body): axum::Json<Value>| {
                 let plan = plan.clone();
                 async move {
-                    let source = body
-                        .get("source")
-                        .and_then(Value::as_str)
-                        .unwrap_or_default()
-                        .to_owned();
+                    let Some(source) = body.get("source").and_then(Value::as_str) else {
+                        return Err((
+                            axum::http::StatusCode::UNPROCESSABLE_ENTITY,
+                            format!("the request names no source: {body}"),
+                        ));
+                    };
                     let valid = plan
                         .lock()
                         .expect("the stub plan")
-                        .get(&source)
+                        .get(source)
                         .copied()
                         .unwrap_or(true);
-                    axum::Json(json!({
+                    Ok(axum::Json(json!({
                         "valid": valid,
                         "diagnostics": [],
                         "computation_time_ms": 7.5,
-                    }))
+                    })))
                 }
             }
         };

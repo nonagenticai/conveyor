@@ -631,7 +631,7 @@ pub async fn satisfy_mandatory_set(
 /// registers (risk, issue, assumption, dependency).
 pub async fn satisfy_closure_completeness(pg: &super::Pg, seeded: &super::Seeded, project: &str) {
     let project_id: Uuid = project.parse().expect("the project uuid");
-    sqlx::query(
+    let accepted = sqlx::query(
         "UPDATE wbs_node
             SET status = 'accepted',
                 evidence = '[{\"kind\": \"document\", \"id\": \"acceptance\"}]'::jsonb,
@@ -643,6 +643,10 @@ pub async fn satisfy_closure_completeness(pg: &super::Pg, seeded: &super::Seeded
     .execute(&pg.super_pool)
     .await
     .expect("accept the deliverable");
+    assert!(
+        accepted.rows_affected() > 0,
+        "project {project} has no work package or deliverable to accept"
+    );
     for (index, kind) in ["risk", "issue", "assumption", "dependency"]
         .into_iter()
         .enumerate()
@@ -751,7 +755,8 @@ pub async fn approve_closure_gate(pg: &super::Pg, seeded: &super::Seeded, projec
             "closure_document": {
                 "id": row.id.to_string(),
                 "revision": row.version,
-                "content_hash": row.content_hash.unwrap_or_default(),
+                // As the product records it: a document without a hash has none, not "".
+                "content_hash": row.content_hash,
                 "published_at": row.published_at.to_rfc3339(),
                 "updated_at": row.updated_at.to_rfc3339(),
             },
