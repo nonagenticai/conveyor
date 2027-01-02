@@ -21,7 +21,7 @@ use conveyor_store::capability::{
     NewAgent, NewCapability, create_agent_tx, create_capability_tx, publish_capability_tx,
 };
 use serde_json::{Value, json};
-use sqlx::{AssertSqlSafe, PgPool};
+use sqlx::PgPool;
 use uuid::Uuid;
 
 const GENERATED_AT: &str = "2027-01-02T00:00:00Z";
@@ -314,7 +314,7 @@ fn index_value(js: &str) -> Value {
     serde_json::from_str(body).expect("the index is JSON")
 }
 
-fn row<'a>(index: &'a Value, id: Uuid) -> &'a Value {
+fn row(index: &Value, id: Uuid) -> &Value {
     index["outputs"]
         .as_array()
         .expect("an outputs array")
