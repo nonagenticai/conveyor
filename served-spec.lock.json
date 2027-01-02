@@ -305,7 +305,7 @@
     "POST /api/actions/capabilities.portfolio/invocations": "68541ffcb42a9963b307a7bbfa209c2f9dc6b8f7a5a01b14967fa7442ae11130",
     "POST /api/actions/capabilities.publish/invocations": "5d7d918764c1ffa4a38464c9bce3d82e0f31af72fc282d24ff624d9212cbd92a",
     "POST /api/actions/capabilities.retire/invocations": "183794528b3cf486c8a5dce17431aa8dea76c66f3f7e4d7dd61501cfa7f065e4",
-    "POST /api/actions/capabilities.update/invocations": "4a873f2d2f92f59257033e14a3acdddcb6dc3207c42b7080581eb97667c4d12f",
+    "POST /api/actions/capabilities.update/invocations": "46a9b27762866fc4d39e361e8e77c26cd14cb3db81353473ba52323b9662445e",
     "POST /api/actions/capability_agents.create/invocations": "f79152d02e2c4d8974364f5fea288737fdeeeed115092486dfe7a1d185eb8b80",
     "POST /api/actions/capability_agents.get/invocations": "6e75e40dbfc09f37a4e9dacf1cba7f2d2cd13b78ef01225043f4de41e037867b",
     "POST /api/actions/capability_agents.list/invocations": "79d8f176f30cfca8e791b30f8d44be48851ec2573126eb77227af6077e1a4ae8",
