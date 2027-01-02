@@ -577,7 +577,11 @@ jobs:
           python3 -I scripts/ci/tests/test_tranche_commits.py
 
       - name: programme structure rules
-        run: bash scripts/ci/tests/programme_structure_rules.sh
+        run: |
+          bash scripts/ci/tests/programme_structure_rules.sh
+          python3 scripts/ci/tests/test_project_key_label.py
+          python3 scripts/ci/tests/test_duplicate_project_pr.py
+          python3 scripts/ci/tests/test_package_names_an_anchor.py
 
       - name: programme governance decisions (static record)
         run: bash scripts/ci/tests/programme_governance_decisions.sh GOVDEC.1
@@ -835,6 +839,7 @@ jobs:
           set -euo pipefail
           python3 scripts/ci/tests/test_queue_alarm.py
           python3 scripts/ci/tests/queue-heal.py
+          python3 scripts/ci/tests/test_merge_flow_hold.py
           bash scripts/ci/tests/queue_batch.sh
 
       - name: BPMN process census fixtures

@@ -1410,7 +1410,15 @@ def multiplicity_gaps(
         value = _string(key).strip()
         if value and value not in keys:
             keys.append(value)
-    if keys:
+    # Keys read from the linked issue only: they count against the project's own open pull request
+    # (`project/<KEY>`), not against a sibling lane or a pull request that is already merged.
+    # A T<n> beside another key is the tranche label, and a tranche roll-up is no project's lane.
+    named = {_string(key).strip() for key in resolved.get("project_keys") or []} - {""}
+    if any(not _is_tranche_label(key) for key in named):
+        named = {key for key in named if not _is_tranche_label(key)}
+    head = parse_branch(_string(pr.get("head_ref") or pr.get("head"))) or {}
+    issue_keys = set() if head.get("kind") == "tranche" else named - set(keys)
+    if keys or issue_keys:
         issue_index = _issue_wp_index(issues)
         current_anchor_lane = is_transitional_anchor_lane(pr, issues)
         for other in pull_requests or []:
@@ -1431,6 +1439,9 @@ def multiplicity_gaps(
                 continue
             other_keys = pr_project_keys(other, record, issues, issue_index)
             shared = [key for key in keys if key in other_keys]
+            other_branch = parse_branch(_string(other.get("head_ref") or other.get("head"))) or {}
+            if not merged and other_branch.get("kind") == "project":
+                shared += [key for key in (other_branch["project_key"],) if key in issue_keys]
             if not shared:
                 continue
             if number is not None:

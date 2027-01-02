@@ -48,6 +48,9 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from merge_flow import Held, is_held, refuse_if_held  # noqa: E402  (one `hold` rule)
+
 MARKER = "<!-- queue-alarm {head} -->"
 # The ref is `gh-readonly-queue/<base>/pr-<n>-<base_sha>`: `<n>` is the LAST entry of the group
 # and `<sha>` is the base commit the queue built the group on (measured live 2026-12-15 on PR
@@ -654,11 +657,15 @@ def enqueue(repo: str, n: int) -> dict:
     return gh_json(["api", "graphql", "-f", f"query={ENQUEUE_Q}", "-F", f"id={node}"])
 
 
+HOLD_GUARD = "the `hold` label is set"
+
+
 def enqueue_guards(state: dict, pr: int, enqueued: str, current: str) -> list[str]:
     """Why the same head may NOT be enqueued after a green infra re-run (empty list = allowed).
 
     An enqueue is a write to the merge queue, so it carries the same shape guards a push does:
-    the PR must be open, same-repo, on its `issue/<n>-*` head, and still at the head that passed.
+    the PR must be open, same-repo, on its `issue/<n>-*` head, still at the head that passed, and
+    without the `hold` label.
     """
     reasons: list[str] = []
     if (state.get("state") or "").upper() != "OPEN":
@@ -670,6 +677,11 @@ def enqueue_guards(state: dict, pr: int, enqueued: str, current: str) -> list[st
         reasons.append(f"the head {ref!r} is not an issue/<n>-* branch")
     if enqueued and current and enqueued.lower() != current.lower():
         reasons.append(f"the head moved ({enqueued} -> {current})")
+    try:
+        if is_held(state):
+            reasons.append(HOLD_GUARD)
+    except RuntimeError as exc:
+        reasons.append(str(exc))
     return reasons
 
 
@@ -770,11 +782,16 @@ def infra_green(args, run: dict, pr: int, state: dict, enqueued: str, current: s
     drop_label(args.repo, pr, INFRA_LABEL)
     if guards:
         msg = ("Infra re-run is green, but this head was not re-enqueued: "
-               + "; ".join(guards) + ". The next push's run will queue it.")
+               + "; ".join(guards) + ".")
+        if HOLD_GUARD not in guards:
+            msg += " The next push's run will queue it."
     else:
         try:
+            refuse_if_held(gh_json(["pr", "view", str(pr), "-R", args.repo, "--json", "labels"]))
             enqueue(args.repo, pr)
             msg = "Infra re-run is green; the same head was re-enqueued once."
+        except Held as exc:
+            msg = f"Infra re-run is green, but this head was not re-enqueued: {exc}."
         except RuntimeError as exc:
             msg = (f"Infra re-run is green, but the enqueue failed: {exc}. "
                    "Re-enqueue by hand (the token may lack contents:write).")

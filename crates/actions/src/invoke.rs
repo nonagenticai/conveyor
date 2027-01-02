@@ -5741,12 +5741,45 @@ impl Drop for ClaimRelease {
         let pool = self.pool.clone();
         let tenant = self.tenant;
         let scope = self.scope.clone();
+        let under_way = ReleaseUnderWay::begin();
         handle.spawn(async move {
+            let _under_way = under_way;
             if let Err(error) = release_claim(&pool, tenant, &scope, &key).await {
                 tracing::warn!(%error, action = scope, "release an abandoned idempotency claim");
             }
         });
     }
+}
+
+/// How many abandoned claims this process is still releasing.
+static CLAIMS_BEING_RELEASED: LazyLock<tokio::sync::watch::Sender<usize>> =
+    LazyLock::new(|| tokio::sync::watch::Sender::new(0));
+
+/// One release under way, counted from the drop of its [`ClaimRelease`] until the row is gone (or
+/// the attempt has failed and was logged).
+struct ReleaseUnderWay;
+
+impl ReleaseUnderWay {
+    fn begin() -> Self {
+        CLAIMS_BEING_RELEASED.send_modify(|count| *count += 1);
+        Self
+    }
+}
+
+impl Drop for ReleaseUnderWay {
+    fn drop(&mut self) {
+        CLAIMS_BEING_RELEASED.send_modify(|count| *count -= 1);
+    }
+}
+
+/// Resolve when no abandoned idempotency claim is still being released by this process.
+///
+/// A worker that cuts a handler off and hands its job back waits for this first. The next worker
+/// calls the action under the same key at once, and a claim that is still there would answer it
+/// `409 … still running`, which a process step records as a failure.
+pub async fn abandoned_claims_released() {
+    let mut count = CLAIMS_BEING_RELEASED.subscribe();
+    let _ = count.wait_for(|count| *count == 0).await;
 }
 
 /// Delete one in-flight claim, in its own scoped transaction. Best effort by design.
