@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Gap Analysis — T15 Tool authoring and BYO (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="gap-analysis" data-provenance-version="1" data-provenance-hash="b30ad8ae99bd5aa59a5bac2de0e2366e2dee8e737cdc5e62af8d370fe6236b6c" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c298-e88e-7837-9bd7-bde456c74ede" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>gap-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b30ad8ae99bd5aa59a5bac2de0e2366e2dee8e737cdc5e62af8d370fe6236b6c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c298-e88e-7837-9bd7-bde456c74ede</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Gap Analysis Matrix — T15 Tool authoring and BYO (Phase E)</h1>
+<h2>Baseline</h2>
+<ul>
+<li>The tool-estate aggregates are absent: <code>tool</code>, <code>toolkit</code>, <code>tool_binding</code> and <code>tool_call</code> have no migration and no <code>tools.*</code> action resolves; T13 (#76) owns them (Inception Analysis — T15, <code>01a2757d-3fb4-7594-96f8-c7a171de16b8</code>).</li>
+<li>The action-level effect ceiling exists (<code>crates/actions/src/spec.rs:Effect</code>, read &lt; write &lt; spend &lt; destructive; <code>invoke.rs:binding_ceiling</code> narrows only) and guards action bindings, not tool bindings.</li>
+<li>Tenant approval policy (<code>approval_policy</code>) and sealed credentials (<code>secret</code>) exist; <code>approvals.*</code> and <code>approval_policies.*</code> resolve; no action reveals a secret.</li>
+<li>OpenAPI ingestion exists for action import (<code>crates/actions/src/ingest.rs</code>), not toolkit import; MCP exists as a server projection only (<code>/mcp</code>) with no client or remote binding; the service scaffold and promotion are prose only.</li>
+</ul>
+<h2>Target</h2>
+<ul>
+<li>A draft lifecycle: <code>toolkits.import_openapi</code> and <code>toolkits.import_mcp</code> produce drafts as <code>governed_asset(kind='tool_draft')</code>; <code>tool_authoring.draft|validate|test|review</code> validates schema, effect, egress, credential scope and recorded replay; <code>tools.publish</code> publishes an immutable <code>toolkit@version</code> behind <code>approval_policy</code>.</li>
+<li>A tenant binding (<code>tool_bindings.create</code>, scope job|tenant) narrows by job, tenant and operation ceilings; no field raises the ceiling; a spend call with no budget is refused before the backend.</li>
+<li>A BYO MCP server is discovered binding-scoped (only the bound subset persisted, pinned by <code>source_hash</code>); an unbound call is refused before the network; every allowed call writes one <code>tool_call</code> with the alias only.</li>
+<li>Promotion opens a kata/development request and stamps the platform version on the reviewed path; it is never an admin toggle.</li>
+</ul>
+<h2>Gaps and work packages</h2>
+<ul>
+<li><strong>GAP-01 a tool generated from a spec is published and called by a job.</strong> Baseline: no tool-estate aggregates or tools.* family; no toolkit importer or authoring front door. Target: toolkits.import_openapi and tool_authoring.draft|validate|test|review produce a draft as governed_asset(kind='tool_draft'); tools.publish creates immutable toolkit@version; a bound job calls a read through tools.call with one tool_call row. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba; issue #86 closed by PR #666 (merge a2ef9194eb2c). Requirements: R-T15-1, R-T15-2. Evidence: crates/actions/tests/tool_authoring.rs::a_tool_generated_from_a_spec_is_published_and_called, ::a_scaffolded_service_registers_its_own_openapi. Disposition: closed.</li>
+<li><strong>GAP-02 publication approval defaults to a human and is tenant-configurable.</strong> Baseline: no tools.publish policy key or publication gate; approval_policy keys registered actions. Target: tools.publish reads approval_policy: an absent row requires a person, a tenant row waives the gate with an audit, and self-approval is forbidden; an unbounded draft is refused and an undeclared class defaults to read. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba; merge a2ef9194eb2c. Requirements: R-T15-5. Evidence: crates/actions/tests/tool_authoring.rs::publication_waits_for_a_human_by_default, ::a_tenant_policy_changes_the_publication_gate_without_a_code_change, ::the_tools_publish_policy_row_is_the_gate_the_action_reads, ::publication_refuses_an_unbounded_draft_and_defaults_the_class_to_read. Disposition: closed.</li>
+<li><strong>GAP-03 a BYO MCP server is bound, narrowed and audited.</strong> Baseline: MCP exists as a server projection only (/mcp); no client, discovery or remote binding; no bound-subset audit. Target: toolkits.import_mcp discovers a streamable-HTTP endpoint and persists only the bound subset pinned by source_hash; an unbound call is refused before the network; a call-time URL is refused 422; each allowed call writes one tool_call (alias only, no secret). Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba; merge a2ef9194eb2c and 6b56c67aa7 (PR #3266). Requirements: R-T15-3, R-T15-7. Evidence: crates/actions/tests/byo_tools.rs::only_the_bound_subset_is_callable_and_each_call_is_audited, ::a_call_time_url_is_refused_and_a_byo_toolkit_is_tenant_scoped; tool_byo_publication.rs::a_byo_toolkit_publishes_or_is_waived (@verify=TOOL.11); jeveration_text_to_image.rs::tools_probe_reads_the_tenant_jeveration_endpoint, ::tools_probe_does_not_fall_back_to_env_for_byo. Disposition: closed.</li>
+<li><strong>GAP-04 a tenant cannot exceed its effect ceiling.</strong> Baseline: the effect ceiling guards action bindings only; tool bindings have no ceiling. Target: the binding ceiling is the minimum of job, tenant and operation effect; no field raises it (403); a spend call with no budget is refused before the backend; a binding cannot widen the publishing job's own ceiling. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba; merge a2ef9194eb2c and 6b56c67aa7 (PR #3266). Requirements: R-T15-4. Evidence: crates/actions/tests/tool_authoring.rs::the_publishing_job_cannot_widen_its_own_effect_ceiling; tool_bindings.rs::the_ceiling_narrows_and_the_version_conflicts; tool_budget.rs::an_over_budget_tool_is_refused_before_the_backend; tool_spend_budget.rs::a_spend_call_with_no_budget_is_refused_tool_budget_exceeded. Disposition: closed.</li>
+<li><strong>GAP-05 publication requires a passing recorded-replay contract test and the authoring binding cannot be skipped.</strong> Baseline: no publication contract test requirement; an authoring job could publish without a binding. Target: tools.publish refuses a draft with no passing recorded replay (every operation) and refuses publication without a binding, writing no version or gate; a promotion stamps the platform_version on the reviewed path. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba; issue #3139 delivered in merge 6b56c67aa7 (PR #3266). Requirements: R-T15-5, R-T15-6. Evidence: crates/actions/tests/tool_authoring.rs::publication_refuses_a_draft_with_no_passing_recorded_replay, ::a_failing_replay_is_recorded_and_a_passing_replay_admits_publication, ::publication_requires_a_passing_replay_for_every_operation, ::publishing_without_a_binding_is_refused_without_a_version_or_gate; tool_promotion.rs::a_promotion_stamps_the_platform_version (@verify=TOOL.9). Disposition: closed.</li>
+<li><strong>GAP-06 an OpenAPI 3.1 document parses or is refused with a typed error.</strong> Baseline: the pinned parser openapiv3 2.2.0 may not parse every 3.1 document; silent partial import would be a risk. Target: a 3.1 document either imports with closed schemas or refuses with a typed error (422 openapi_typed_ref); a 3.0 document is the fallback; never a silent partial import. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba; commit 2214ac3d40. Requirements: R-T15-1. Evidence: crates/actions/tests/openapi31.rs::an_openapi31_typed_ref_is_refused (@verify=TOOL.10); 3.1 samples in tool_authoring.rs. Disposition: closed.</li>
+<li><strong>GAP-07 the residual risk T15-R1 register row remains open.</strong> Baseline: the risk row T15-R1 (01a22c6f-61a1-7535-ad4a-193aa70ce875) still reads open in the last recorded live snapshot (2026-12-04). Target: closing the register row is a separate live record act, not a proof gap; the closure review records the row as still open and the fixture as present at HEAD; not waived. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba; closure review 01a2a33f-123f-7147-a70c-e6eea8b1eba4. Requirements: R-T15-1. Evidence: crates/actions/tests/openapi31.rs::an_openapi31_typed_ref_is_refused; risk row T15-R1 01a22c6f-61a1-7535-ad4a-193aa70ce875. Disposition: residual-open (live register row; not waived).</li>
+</ul>
+<p>Sources: docs/SPEC_V2.md §12 T15; architecture-design <code>01a2757d-4154-7159-8f6f-230b5a506bd1</code>; inception <code>01a2757d-3fb4-7594-96f8-c7a171de16b8</code>; requirements_catalog <code>01a22c6c-7501-78e5-9da6-73bf01468071</code>; closure review <code>01a2a33f-123f-7147-a70c-e6eea8b1eba4</code>. The adopted ADM profile is <code>01a2b171-d8af-7965-a4a1-f84aa26de4c2</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool authoring and BYO · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

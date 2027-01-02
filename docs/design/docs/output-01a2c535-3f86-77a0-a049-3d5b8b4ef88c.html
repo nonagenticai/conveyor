@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>REMED — Project brief · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="2" data-provenance-hash="33ee32f448f01b2d84af1c52f13f8ad69efeac23556d13e589f5434cd5ffae77" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c535-5f1a-7c66-93f9-dcfbd60db894" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>33ee32f448f01b2d84af1c52f13f8ad69efeac23556d13e589f5434cd5ffae77</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c535-5f1a-7c66-93f9-dcfbd60db894</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Project brief — REMED Programme remediation</h1>
+<p>Status as of 2026-12-30. Project <code>01a2c19e-af9e-71b5-bb15-a661ebb76b4c</code> is active in tranche 0. No work package is accepted.</p>
+<h2>Outcome</h2>
+<p>Every programme-remediation change has a work package in one traced project, so the programme board shows where the delivery-protocol work stands.</p>
+<h2>Boundary</h2>
+<p>REMED owns the delivery-protocol and remediation work that no other project covers. It owns no product capability, benefit or declared output of another project.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li><code>scripts/ci/branch_model.py</code>, <code>scripts/ci/work_package_lineage.py</code> and <code>scripts/ci/project_board.py</code></li>
+<li><code>scripts/programme-record.py</code> and <code>scripts/programme-rebaseline-record.py</code></li>
+<li><code>docs/plans/architecture/a3-remediation-plan.json</code></li>
+</ul>
+<h2>Inception units</h2>
+<ul>
+<li>Owner decision OD-49, document <code>01a2b7c8-8ec5-748a-a8a5-4d0b3e1b2adf</code></li>
+<li>ADR 0043 and ADR 0044</li>
+<li>Work-package anchors #4260 to #4270</li>
+</ul>
+<h2>Dependencies</h2>
+<ul>
+<li>Acceptance is blocked by PR #4465, the tranche-0 closeout in #4451, and the <code>card_done</code> approvals, which an AI agent (Claude) decides on the owner's delegation of 2026-12-30.</li>
+<li>Requiring the <code>branch-model</code> check on the project and tranche rulesets is an owner step.</li>
+<li>The plan records no prerequisite from another project.</li>
+</ul>
+<h2>Acceptance</h2>
+<p>Scenarios REMED.1 to REMED.11 in <code>acceptance/programme/REMED.toml</code>, one per work package. Verify: <code>bash scripts/ci/tests/remed_acceptance_proof.sh</code>.</p>
+<p>All 11 scenarios passed when run on 2026-12-30 at main commit <code>ccadabac0b9fcf760b311d175358786bdd0d6c0a</code>. That is a check of main, not the merge-commit receipt that acceptance needs.</p>
+<h2>Capabilities</h2>
+<p>C-04 Work-package completion.</p>
+<h2>Plan</h2>
+<p><code>docs/plans/architecture/a3-remediation-plan.json</code>, project REMED: 11 work packages and one deliverable. A twelfth package, the tranche-0 closeout, was added on 2026-12-30 by an approved change. Requirements RQ-01, RQ-05 and RQ-11.</p>
+<h2>Risks</h2>
+<p>Every card specification carries all 11 scenarios instead of its own, and the card runs of 2026-12-29 cite an older receipt rather than executing anything. They are not acceptance evidence.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme remediation · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

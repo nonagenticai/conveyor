@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Benefits Diagram — T0 Model and contracts (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="benefits-diagram" data-provenance-version="1" data-provenance-hash="1253a07940275764f5d1bae8590c32a7168fca1aa04762e5deb86a0e5e6a359d" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c278-b954-7412-b4ed-460dc5176cde" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>benefits-diagram</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>1253a07940275764f5d1bae8590c32a7168fca1aa04762e5deb86a0e5e6a359d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c278-b954-7412-b4ed-460dc5176cde</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Benefits Diagram — T0 Model and contracts (Phase E)</h1>
+<h2>Goals and outcomes</h2>
+<p>The T0 model and contracts serve the drivers and goals in <code>driver_goal_objective</code> <code>01a2bc57-38c0-7a9c-826e-43124e45ba79</code>: G1 the conveyor owns its organisation spine, G2 every run is pinned to an immutable release, G3 every fact has one system of record, G4 <code>executor_kind</code> is an extensible kind behind one internal contract, and G5 the served action contracts are pinned. The T0 gate is the measurable outcome: a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses <code>409 job_binding_stale</code>; no concept has two stores; a test-only third executor kind registers without editing the run path (<code>acceptance/programme/T0.toml</code>; closure review <code>01a2c241-df4e-7765-ba85-eed285cfaa57</code>).</p>
+<h2>Measures</h2>
+<p>The recorded benefit is <strong>B5 "One model"</strong> (benefit_profile <code>01a1e9df-1e42-7199-87e1-23c577c62f8e</code>, category architecture, status <code>realized</code>):</p>
+<ul>
+<li><strong>Measure:</strong> <code>model stores</code>; <strong>target:</strong> 1.0; <strong>unit:</strong> model stores.</li>
+<li><strong>Instrument:</strong> "the ownership matrix's one home"; the measurement method is "The T0 gate test and the absorption inventory; a second store is a defect."</li>
+<li><strong>Baseline (2026-11-22):</strong> 1.0 — "one ownership matrix home at 2026-11-22" (benefit_measurement <code>01a2220c-5b28-78bf-ad4b-29e6bda2f182</code>).</li>
+<li><strong>Post measurement (2026-12-04):</strong> 1.0 — model stores, T0 manifest gate (benefit_measurement <code>01a23fcb-ff39-71cf-af46-6de21e723048</code>).</li>
+</ul>
+<p>Each goal's outcome is read by the 12 behavioural scenarios svc-10.1..svc-12.4 in <code>scripts/ci/tests/t0_model_contracts_proof.sh</code>.</p>
+<h2>Benefits and sub-benefits</h2>
+<ul>
+<li><strong>B5 One model</strong> decomposes into the five outcomes of the T0 model:
+<ul>
+<li><strong>one ownership matrix home</strong> — a concept has one table and one action registry; no concept has two stores (observable outcome; benefit_profile <code>01a1e9df-1e42-7199-87e1-23c577c62f8e</code>).</li>
+<li><strong>an immutable release pinned by its binding</strong> — a release carries a content hash and a frozen snapshot; a retired or mismatched binding refuses <code>409 job_binding_stale</code> before any model call (requirements_catalog <code>01a2b157-2b7f-7a0c-9854-8e48bff3e94d</code> R2, R3; scenario svc-11.1).</li>
+<li><strong>an extensible executor kind behind one internal contract</strong> — <code>procedure</code> and <code>internal_agent</code> share one Executor trait and a test-only third kind registers without editing the run path (R5; D61).</li>
+<li><strong>pinned served action contracts</strong> — <code>served-spec.lock.json</code> version 1 pins 650 operations by resolved sha256 (R6; technology_standards <code>01a2bc57-76f1-753d-90a5-712675d120a2</code> S2).</li>
+<li><strong>fail-closed, tenant-configured refusals</strong> — <code>409 job_binding_stale</code>, <code>409 job_not_live</code> and <code>409 release_not_ready</code> name the missing knowledge, and policy is tenant data (R7, R8; S6, S7; scenarios svc-12.1..svc-12.4).</li>
+</ul>
+</li>
+</ul>
+<p>The benefit is realised on the T0 delivery: PR #4338 and PR #4423, accepted on the A3 plan (work packages <code>1d8b9fcb</code>, <code>9c5ba6b7</code>, <code>a0d47bc5</code>, <code>5f68c2a1</code>; deliverable <code>01a1ff47-4f70-70cd-add0-59feb9b25955</code>).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Model and contracts · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

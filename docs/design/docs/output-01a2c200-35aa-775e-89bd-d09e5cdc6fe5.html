@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — Data governance and management (the data maturity roadmap) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="9223336a33f60d77db157aa15a9883bc6f295cba310a8e948b177c38f15176a9" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c200-4981-7aee-9d1e-ba0b7ca61b40" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>9223336a33f60d77db157aa15a9883bc6f295cba310a8e948b177c38f15176a9</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c200-4981-7aee-9d1e-ba0b7ca61b40</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Epic — C2 Data governance and management (the data maturity roadmap)</h1>
+<h2>Epic</h2>
+<p>Standing project (plan: docs/plans/maturity/C2-data-governance-and-management.md). The declared gate: every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios.</p>
+<p>The live project row <code>01a289d0-adb4-79d1-b732-27a2ff7476d1</code> is <code>active</code> at version 3 (tranche 5, phase g, track maturity, measured_status proposed).</p>
+<h2>Features</h2>
+<table><thead><tr><th>Clause</th><th>Acceptance</th><th>Evidence</th></tr></thead><tbody>
+<tr><td><code>C2-project</code></td><td>C2's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green</td><td>project check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>C2-plan</code></td><td>docs/plans/maturity/C2-data-governance-and-management.md carries the five data-management deliverables and the acceptance section</td><td>command check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>C2-governance</code></td><td>every catalogued table resolves to an owner, a classification and a retention class in the data governance gate</td><td>command check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>C2-architecture</code></td><td>every column has a definition and the catalogue, contexts and lifecycle checks are clean</td><td>command check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>C2-artefacts</code></td><td>the C2 typed architecture record and its data-managment determination pass model-artefacts.py --check</td><td>command check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>C2-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td><td>project_baseline check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>C2-contract</code></td><td>a live board-approved delivery contract exists</td><td>contract check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>C2-review</code></td><td>the Phase-G review cites a published standing delegation</td><td>review check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>C2-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td><td>waivers check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>C2-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td><td>pi_cadence check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>C2-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td><td>wsjf check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>C2-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td><td>demo_credits check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>C2-product</code></td><td>no open P0 product finding remains for the project</td><td>product_findings check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>C2-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td><td>artefact_standard check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>C2-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td><td>rework_resolution check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>DATA-MAT</code></td><td>data_maturity.sh DATA-MAT.1–3: the read-time data maturity model, the C1 improvement-baseline link and the external-store inventory: bash scripts/ci/tests/data_maturity.sh</td><td>command check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>DATA-LIN.1</code></td><td>queries answer ancestors/descendants for a document, output page, card/run and strata pack: bash scripts/ci/tests/data_lineage.sh DATA-LIN.1</td><td>command check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>DATA-LIN.2</code></td><td>an edge with no recorded target is refused as speculation: the gap is named and proven is false: bash scripts/ci/tests/data_lineage.sh DATA-LIN.2</td><td>command check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>DATA-LIN.3</code></td><td>a record page resolves to its snapshot version, path, sha256 and cited documents: bash scripts/ci/tests/data_lineage.sh DATA-LIN.3</td><td>command check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>DATA-LIN.4</code></td><td>the gap register closes or names each known gap: bash scripts/ci/tests/data_lineage.sh DATA-LIN.4</td><td>command check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>DATA-LIN.5</code></td><td>the lineage query is a served data.* operation in the registry, OpenAPI lock and app surface: bash scripts/ci/tests/data_lineage.sh DATA-LIN.5</td><td>command check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>DATA-LIN.6</code></td><td>fetched leaf ids are persisted per retrieval pack and exposed as knowledge evidence edges: bash scripts/ci/tests/data_lineage.sh DATA-LIN.6</td><td>command check in <code>acceptance/programme/C2.toml</code></td></tr>
+<tr><td><code>DATA-LIN.7</code></td><td>loose ledger references are closed honestly by typed FKs, shape checks and the typed reference registry: bash scripts/ci/tests/data_lineage.sh DATA-LIN.7</td><td>command check in <code>acceptance/programme/C2.toml</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>Acceptance manifest: <code>acceptance/programme/C2.toml</code> (23 checks, gate_checks: C2-project, C2-plan, C2-governance, C2-architecture, C2-artefacts, C2-baseline, C2-contract, C2-review, C2-waivers, C2-pi-cadence, C2-wsjf, C2-demo-credits, C2-product, C2-artefact-standard, C2-rework).</li>
+<li>Baselines: no project baseline row is recorded for this project in the snapshot.</li>
+<li>Contracts: statement_of_intent <code>01a2b65b-1c13-7e17-985a-547d49f54419</code> (draft); no Phase-G compliance review is recorded.</li>
+<li>Published record: 0 outputs across 0 categories.</li>
+<li>Plan: <code>docs/plans/maturity/C2-data-governance-and-management.md</code>.</li>
+<li>Declared outputs: project-brief, inception-analysis, architecture-design, architecture-analysis, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done.</li>
+</ul>
+<h2>WSJF</h2>
+<p>No WBS node of C2 carries a non-zero WSJF input in the snapshot of 2026-12-29T11:45:22.347708+00:00 (9 node(s) recorded, all with business_value 0, time_criticality 0, risk_reduction 0). The WSJF inputs are not yet recorded.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Data governance and management (the data maturity roadmap) · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
