@@ -15,9 +15,18 @@ fn large_input() -> (Value, Value) {
     (json!({"items": {"type": "string"}}), Value::Array(items))
 }
 
-/// Every place `tenant` can still get.
+/// Every place `tenant` can still get, in bounded time so a fault cannot hang the test.
 fn share_of(validations: &LargeValidations, tenant: TenantId) -> Vec<Place<'_>> {
-    std::iter::from_fn(|| validations.hold_place(tenant)).collect()
+    let started = Instant::now();
+    let mut places = Vec::new();
+    while let Some(place) = validations.hold_place(tenant) {
+        places.push(place);
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "a tenant got more places than the process has"
+        );
+    }
+    places
 }
 
 fn assert_busy(answer: Result<Vec<FieldError>, ActionError>) {
@@ -44,12 +53,17 @@ fn a_large_request_without_a_place_is_refused_for_a_retry() {
     let (schema, large) = large_input();
     let validations = LargeValidations::idle();
     let mut places = Vec::new();
+    let started = Instant::now();
     loop {
         let share = share_of(&validations, TenantId::new());
         if share.is_empty() {
             break;
         }
         places.extend(share);
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "the process ran out of places in time"
+        );
     }
 
     let tenant = TenantId::new();
@@ -81,6 +95,28 @@ fn a_tenant_with_its_share_of_places_leaves_room_for_another() {
     share.pop();
     let again = validations.validate_request(first, &schema, &large);
     assert_eq!(again.unwrap().len(), 1);
+}
+
+/// The process has a fixed number of places, and no tenant holds more than its share of them.
+#[test]
+fn the_places_of_the_process_are_fixed() {
+    let validations = LargeValidations::idle();
+    let mut places = Vec::new();
+    let mut tenants = 0;
+    loop {
+        let share = share_of(&validations, TenantId::new());
+        if share.is_empty() {
+            break;
+        }
+        assert!(share.len() <= 2, "one tenant gets at most two places");
+        places.extend(share);
+        tenants += 1;
+        assert!(tenants <= 5, "the process ran out of places");
+    }
+    assert_eq!(validations.places_taken(), 5, "the process has five places");
+    assert_eq!(tenants, 3, "three tenants fill the five places");
+    drop(places);
+    assert_eq!(validations.places_taken(), 0, "every place is free again");
 }
 
 #[test]
