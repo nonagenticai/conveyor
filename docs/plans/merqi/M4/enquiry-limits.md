@@ -173,7 +173,7 @@ after the dump is lost: that enquiry waits for a decision again.
   a comma; the address is gone, so an old fingerprint cannot be made again.
 - **After restoring a backup** the data of people erased since is back, and so is the right to
   contact them. Before the service opens again, compare the receipt copies in object storage
-  (`lead-erasures/<tenant>/<receipt>.json`, ids and times only) with the table `lead_erasure`, and erase
+  (`tenant/<tenant>/lead-erasures/<receipt>.json`, ids and times only) with the table `lead_erasure`, and erase
   every `subject_id` that is missing there, each with a new approval.
 
 **Rollback of #4618.** Its migration widens one constraint and adds one nullable column, so the

@@ -26,7 +26,13 @@ use crate::worker::JobFailure;
 /// Where the receipt copy is stored: ids, counts and times, so that the erasures made after a
 /// backup can be repeated when that backup is restored.
 pub fn receipt_key(tenant: TenantId, erasure: Uuid) -> String {
-    format!("lead-erasures/{}/{erasure}.json", tenant.as_uuid())
+    // Under the object store's one key scheme (`tenant/<tenant>/...`); a key outside it is refused
+    // before it reaches the store, so the copy was never written (#4773).
+    format!(
+        "{}/{}/lead-erasures/{erasure}.json",
+        conveyor_actions::storage::TENANT_PREFIX,
+        tenant.as_uuid()
+    )
 }
 
 /// Do the open follow-up work of one erasure.

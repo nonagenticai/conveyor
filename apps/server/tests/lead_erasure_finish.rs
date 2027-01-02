@@ -180,6 +180,10 @@ async fn the_later_job_closes_what_it_has_done() {
     );
     let receipt = receipt_key(tenant, erasure);
     assert!(
+        receipt.starts_with(&format!("tenant/{tenant_id}/")),
+        "the receipt key is inside the object store's tenant prefix: {receipt}"
+    );
+    assert!(
         objects.head(&receipt).await.expect("head"),
         "a receipt copy"
     );
