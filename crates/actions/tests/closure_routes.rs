@@ -403,8 +403,9 @@ async fn an_agent_prepares_requests_and_carries_out_a_closure() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(project_status(&running, &project).await, "closed");
 
-    // The other closure approvals are requested through `approvals.request` as before.
-    for name in ["pm.close", "tranches.review"] {
+    // The other closure approvals are requested through `approvals.request`. One of a tranche review
+    // names its action and input, so that the person deciding reads the outcome and the commit.
+    for (name, expected) in [("pm.close", 200), ("tranches.review", 422)] {
         let (status, body) = call(
             &running,
             "approvals.request",
@@ -417,8 +418,16 @@ async fn an_agent_prepares_requests_and_carries_out_a_closure() {
             }),
         )
         .await;
-        assert_eq!(status, 200, "{name}: {body}");
-        assert_eq!(output(&body)["status"], "pending", "{name}: {body}");
+        assert_eq!(status, expected, "{name}: {body}");
+        if expected == 200 {
+            assert_eq!(output(&body)["status"], "pending", "{name}: {body}");
+        } else {
+            assert!(
+                body.to_string()
+                    .contains("names the outcome and the commit"),
+                "{name}: {body}"
+            );
+        }
     }
 }
 
