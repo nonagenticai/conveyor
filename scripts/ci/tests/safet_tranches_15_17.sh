@@ -390,6 +390,10 @@ def load_programme() -> dict:
 def load_rework() -> dict:
     data = load_json("docs/design/data/rework.json")
     require(isinstance(data, dict), "docs/design/data/rework.json is not an object")
+    require(
+        isinstance(data.get("packages"), list),
+        f"docs/design/data/rework.json is not calculated: {data.get('reason') or 'it has no package list'}",
+    )
     return data
 
 

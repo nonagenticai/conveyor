@@ -210,6 +210,7 @@ def main() -> int:
         print(generated.stderr, file=sys.stderr)
         print(f"publish-record: the generator exited {generated.returncode}", file=sys.stderr)
         return 2
+    print(generated.stderr, end="", file=sys.stderr)  # its warnings, such as "NOT CALCULATED"
     path = out / "standards.json"
     try:
         document = json.loads(path.read_text(encoding="utf-8"))

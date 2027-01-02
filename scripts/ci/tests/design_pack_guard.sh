@@ -81,6 +81,24 @@ cp "$repo/docs/evidence/v1-conformance-findings.json" "$tmp/docs/evidence/"
 for d in 3 4 5; do
   cp "$repo/docs/evidence/record-w$d/deep-review-findings.json" "$tmp/docs/evidence/record-w$d/"
 done
+# A carried ADR changes the register's inputs, so the builder derives the register again. The rest
+# of what it reads comes from the producer's own list; docs/decisions stays the fixture's own.
+python3 - "$repo" "$tmp" <<'PY'
+import shutil
+import sys
+from pathlib import Path
+
+repo, tmp = Path(sys.argv[1]), Path(sys.argv[2])
+sys.path.insert(0, str(repo / "scripts"))
+from derive_rework_register import REPOSITORY_INPUTS
+
+for pattern in REPOSITORY_INPUTS:
+    for source in repo.glob(pattern):
+        target = tmp / source.relative_to(repo)
+        if source.is_file() and not target.exists() and source.parent.name != "decisions":
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+PY
 
 # @verify=adrcarry.1 — #3463: a branch adding an ADR source derives its governed_asset row in the
 # pinned snapshot under the carry flag; the row carries the file's content hash, the ADR parser's
