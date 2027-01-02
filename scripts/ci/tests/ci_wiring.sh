@@ -160,7 +160,8 @@ bash scripts/ci/tests/walk_auth_session.sh || fail=1
 # conveyor#4330 (close plan B5): the evidence checkers run against the real tree — the
 # remediation plan checker and its fixture harness, and the development-project deliveries
 # checker fixture. The DATA-list wiring fixture was archived with the 525-command list (#4578).
-bash scripts/ci/tests/promote_latest.sh || fail=1  # conveyor#4620 (@verify LATEST.1-5)
+bash scripts/ci/tests/promote_latest.sh || fail=1  # conveyor#4620/#4743 (@verify LATEST.1-5, PROMOLATEST.1-3, LATESTFWD.1-4)
+bash scripts/ci/tests/docker_push_retry.sh || fail=1  # conveyor#4743 (@verify PUSHRETRY.1-4)
 bash scripts/ci/tests/remediation_plan.sh all || fail=1
 bash scripts/ci/tests/project_deliveries_gate.sh || fail=1
 
@@ -1657,7 +1658,8 @@ def image_push_gaps(text: str) -> list[str]:
         ('\n          python3 -I scripts/ci/promote_latest.py --image "$ref" --built "$GITHUB_SHA"\n',
          "image push does not promote latest through promote_latest.py"),
         ('for tag in "$sha" "$run"; do', "image push no longer pushes immutable sha/run tags unconditionally"),
-        ('docker login ghcr.io -u "$GH_ACTOR" --password-stdin', "image push lost the ghcr login"),
+        ('bash scripts/ci/docker_push_retry.sh login ghcr.io "$GH_ACTOR"', "image push lost the ghcr login"),
+        ('bash scripts/ci/docker_push_retry.sh "$ref:$tag"', "image push does not upload through docker_push_retry.sh"),
         ('sha="sha-${GITHUB_SHA::7}"', "image push changed the sha tag shape"),
         ('run="$(printf \'main-%06d\' "${{ github.run_number }}")"', "image push changed the main-* tag shape"),
     ):
