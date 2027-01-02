@@ -165,6 +165,8 @@ async fn codec_name(path: &Path) -> String {
     String::from_utf8_lossy(&finished.stdout).trim().to_string()
 }
 
+/// Each connection has a thread of its own: a browser may open a spare connection and send nothing on
+/// it, and a server that reads one connection at a time then never answers the request on the other.
 fn spawn_page_server(page: &'static str) -> u16 {
     use std::io::{Read, Write};
     let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind a loopback port");
@@ -172,13 +174,15 @@ fn spawn_page_server(page: &'static str) -> u16 {
     std::thread::spawn(move || {
         for stream in listener.incoming() {
             let Ok(mut stream) = stream else { break };
-            let mut request = [0u8; 2048];
-            let _ = stream.read(&mut request);
-            let response = format!(
-                "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{page}",
-                page.len()
-            );
-            let _ = stream.write_all(response.as_bytes());
+            std::thread::spawn(move || {
+                let mut request = [0u8; 2048];
+                let _ = stream.read(&mut request);
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{page}",
+                    page.len()
+                );
+                let _ = stream.write_all(response.as_bytes());
+            });
         }
     });
     port
@@ -541,20 +545,22 @@ fn spawn_origin_server(bootstrap: &'static str, main: &'static str) -> u16 {
     std::thread::spawn(move || {
         for stream in listener.incoming() {
             let Ok(mut stream) = stream else { break };
-            let mut request = [0u8; 2048];
-            let read = stream.read(&mut request).unwrap_or(0);
-            let request = String::from_utf8_lossy(&request[..read]);
-            let path = request.split_whitespace().nth(1).unwrap_or("/");
-            let (page, csp) = if path.starts_with("/app") {
-                (main, "content-security-policy: script-src 'none'\r\n")
-            } else {
-                (bootstrap, "")
-            };
-            let response = format!(
-                "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\n{csp}content-length: {}\r\nconnection: close\r\n\r\n{page}",
-                page.len()
-            );
-            let _ = stream.write_all(response.as_bytes());
+            std::thread::spawn(move || {
+                let mut request = [0u8; 2048];
+                let read = stream.read(&mut request).unwrap_or(0);
+                let request = String::from_utf8_lossy(&request[..read]);
+                let path = request.split_whitespace().nth(1).unwrap_or("/");
+                let (page, csp) = if path.starts_with("/app") {
+                    (main, "content-security-policy: script-src 'none'\r\n")
+                } else {
+                    (bootstrap, "")
+                };
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\n{csp}content-length: {}\r\nconnection: close\r\n\r\n{page}",
+                    page.len()
+                );
+                let _ = stream.write_all(response.as_bytes());
+            });
         }
     });
     port

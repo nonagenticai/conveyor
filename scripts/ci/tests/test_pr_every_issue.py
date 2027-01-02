@@ -8,6 +8,7 @@
 @verify=PRALL.3 a fact that is unreadable or cut short refuses the pull request
 @verify=PRALL.4 a task passes only beside its anchor
 @verify=PRALL.5 a roll-up is held to its marker, and each anchor it closes is judged
+@verify=MAINPUSH.5 the one-PR rule binds work-package lanes, not an ordinary issue lane
 @verify=PRALL.6 the CI job judges the live facts on every run, body edits included
 """
 
@@ -156,14 +157,19 @@ def scenario_1():
     check("a PR GitHub opened before the start is told, not refused, about its later issues",
           code == 0 and "NOTICE issue #2" in out, out)
     # Another open PR closes #3 and, second, #4 of the same work package as this PR's own issue.
-    mine, api = issue(1, ("unit", f"wp:{WP}")), f"repos/{REPO}"
+    # Both are work-package anchor lanes: an ordinary issue lane is not held to the rule (#4833).
+    mine, api = issue(1, ("unit", "work-package", f"wp:{WP}")), f"repos/{REPO}"
     programme = "\n## Programme\n\n| Field | Value |\n|---|---|\n| Project | ALPHA |\n| Tranche | 0 |\n"
     mine["body"] += programme + f"| Work package | wp:{WP} |\n"
-    other = {**pull("Closes #3\nCloses #4", head="issue/3-y"), "number": 60}
+    other = {**pull("Closes #3\nCloses #4", head="issue/3-y"), "number": 60,
+             "labels": [{"name": "work-package"}]}
     known = {f"{api}/pulls": [other], f"{api}/issues/3": issue(3), f"{api}/issues/4": issue(4, ("unit", f"wp:{WP}"))}
     code, out = judge("Closes #1\n\n" + single, [mine], known=known)
     check("a later issue of another open PR counts for the one-PR rule",
           code == 1 and "duplicate_work_package_pr" in out and "PR #60 (issue/3-y)" in out and "combine the two" in out, out)
+    lane = {**known, f"{api}/pulls": [{**other, "labels": []}]}
+    code, out = judge("Closes #1\n\n" + single, [mine], known=lane)
+    check("but an ordinary issue lane beside it does not (#4833)", code == 0, out)
     code, out = judge("Closes #1\n\n" + single, [mine], known=known, **early)
     check("but not against a PR from before the start (measured: PR #4516)", code == 0, out)
     code, out = judge(both.replace("| FIX.1 |", "| OTHER |"), [issue(1), issue(2)], **early)

@@ -195,17 +195,17 @@ grep -qx '      group: publish-${{ github.ref }}-${{ github.sha }}-${{ matrix.im
   || { echo "FAIL: the publish group does not name github.sha and a unique row field"; fail=1; }
 grep -qx '      cancel-in-progress: false' <<<"$publish_block" \
   || { echo "FAIL: the publish group does not disable cancelling"; fail=1; }
-# #2964: exactly ONE job carries job-level concurrency: `publish-service-images` (the per-row
-# publish). `image` must NOT carry one (a shared main lock cancels pending pushes or serialises
-# image builds behind an older push); any other job-level block is a regression.
-[ "$(grep -cE '^    concurrency:$' .github/workflows/ci-public.yml)" -eq 1 ] \
-  || { echo "FAIL: more than one job declares a concurrency block (only publish-service-images may)"; fail=1; }
+# #2964: of the jobs that publish, only `publish-service-images` carries job-level concurrency (per
+# row). `image` must NOT carry one (a shared main lock cancels pending pushes or serialises image
+# builds behind an older push). #4845: `checks-build` and `checks-doc` publish nothing; there pushes to
+# main take turns, so that test runs do not pile up (MAINPUSH.3 in ci_shard_contract.sh). Any other
+# job-level block is a regression.
 conc_jobs="$(awk '
   /^  [A-Za-z0-9_-]+:$/ { job=$1; sub(/:$/, "", job) }
   /^    concurrency:$/ { printf "%s%s", sep, job; sep="," }
 ' .github/workflows/ci-public.yml)"
-[ "$conc_jobs" = "publish-service-images" ] \
-  || { echo "FAIL: job-level concurrency is carried by [$conc_jobs], want only publish-service-images"; fail=1; }
+[ "$conc_jobs" = "checks-build,checks-doc,publish-service-images" ] \
+  || { echo "FAIL: job-level concurrency is carried by [$conc_jobs], want only checks-build, checks-doc and publish-service-images"; fail=1; }
 [ "$fail" -eq 0 ] || exit 1
 
 if command -v actionlint >/dev/null 2>&1; then

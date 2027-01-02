@@ -874,6 +874,11 @@ async fn a_failed_step_is_typed() {
 
 // ── media.mux_video: the narration mux as its own action ──────────────────────────────────
 
+/// The one-time code of the fixture. It is no run of hex digits: a payload holds random row ids, and
+/// `123456` stood inside one of them (measured 2027-01-02: document `…-94123456dc64`), so the check
+/// that no payload carries the code failed without a leak.
+const OTP_CODE: &str = "493-KQX";
+
 /// Store one document through the ordinary document writer, so the bytes and hash are real.
 /// The OTP worker: it announces the pause the executor would report, answers the gate as the
 /// fixture's reviewer, consumes the sealed answer exactly as the pod's byte route does, and then
@@ -966,7 +971,7 @@ fn spawn_otp_worker(
                     let decision = conveyor_domain::Decision {
                         approver_id: reviewer,
                         kind: conveyor_domain::DecisionKind::Approve,
-                        note: "123456".to_owned(),
+                        note: OTP_CODE.to_owned(),
                         decided_by_kind: conveyor_domain::DeciderKind::Human,
                         via: None,
                         item_decisions: None,
@@ -995,7 +1000,7 @@ fn spawn_otp_worker(
                         Ok(bytes) => {
                             let document: Value =
                                 serde_json::from_slice(&bytes).expect("the answer document");
-                            assert_eq!(document["code"], json!("123456"));
+                            assert_eq!(document["code"], json!(OTP_CODE));
                             tx.commit().await.expect("consume the answer");
                         }
                         Err(conveyor_store::secret::SecretError::NotFound) => {
@@ -1146,7 +1151,7 @@ async fn an_otp_login_pauses_and_the_answer_is_sealed_once() {
     .expect("the recorded decisions");
     assert_eq!(decisions.len(), 1, "{decisions:?}");
     assert_eq!(decisions[0].0, "approve");
-    assert_eq!(decisions[0].1, "123456");
+    assert_eq!(decisions[0].1, OTP_CODE);
 
     // The pod consumed the sealed answer; the one-shot row is gone.
     let remaining: i64 =
@@ -1167,7 +1172,7 @@ async fn an_otp_login_pauses_and_the_answer_is_sealed_once() {
     assert!(!payloads.is_empty());
     for payload in payloads {
         let rendered = payload.to_string();
-        for secret in ["123456", "SECRET-LOGIN-PASSWORD"] {
+        for secret in [OTP_CODE, "SECRET-LOGIN-PASSWORD"] {
             assert!(
                 !rendered.contains(secret),
                 "a job payload carries {secret:?}: {rendered}"
@@ -1175,7 +1180,7 @@ async fn an_otp_login_pauses_and_the_answer_is_sealed_once() {
         }
     }
     let rendered_outcome = outcome.body.to_string();
-    assert!(!rendered_outcome.contains("123456"), "{rendered_outcome}");
+    assert!(!rendered_outcome.contains(OTP_CODE), "{rendered_outcome}");
     assert!(
         !rendered_outcome.contains("SECRET-LOGIN-PASSWORD"),
         "{rendered_outcome}"

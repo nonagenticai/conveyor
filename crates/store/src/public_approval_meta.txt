@@ -228,6 +228,25 @@ via .agent_setting.set_by_person kind yes no unknown
 via .agent_setting.set_at date
 via .agent_setting.expires kind never on_date unknown
 via .agent_setting.expires_at date
+# The closure review a decision was given on (#4616): which document, which revision of it, and its
+# times, so a reader can tell whether the review changed after the decision. The server writes them
+# from the document row. The content hash stays in the record: it lets a guess at the text be tested.
+via .closure_document.id text
+via .closure_document.revision count
+via .closure_document.published_at date
+via .closure_document.updated_at date
+via .closure_document.content_hash never
+via .review_document.id text
+via .review_document.revision count
+via .review_document.published_at date
+via .review_document.updated_at date
+via .review_document.content_hash never
+# Whether the admin command decided for a member, so the decision is not read as the member's own
+# click. The server writes only `true`. The route is a sentence that names the member, and the other
+# field is the member's id.
+via .admin_command text
+via .route never
+via .on_behalf_of never
 # The policy under which a rule decided. The path scope is free text and no check reads it.
 via .action kind development_projects.merge_gate tools.publish
 via .approver_kind kind auto

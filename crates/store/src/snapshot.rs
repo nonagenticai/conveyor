@@ -294,8 +294,9 @@ pub async fn snapshot_tx(
                          ELSE shown.via END AS via,
                     d.created_at
                FROM approval_decision d
-               -- The review a decision was given on is published without its content hash, and
-               -- the admin command as the route, without the member it acted for.
+               -- The review a decision was given on is published without its content hash, and a
+               -- decision through the admin command without the member and the route that names them.
+               -- `public_approval_meta.txt` decides which of the other fields are public.
               CROSS JOIN LATERAL (
                     SELECT CASE WHEN jsonb_typeof(d.via -> 'closure_document') = 'object'
                                 THEN d.via #- '{closure_document,content_hash}'
@@ -306,10 +307,7 @@ pub async fn snapshot_tx(
                                 ELSE closing.via END AS via) judged
               CROSS JOIN LATERAL (
                     SELECT CASE WHEN jsonb_typeof(judged.via) = 'object'
-                                     AND (judged.via ? 'admin_command'
-                                          OR judged.via ? 'on_behalf_of')
-                                THEN (judged.via - 'on_behalf_of')
-                                     || jsonb_build_object('route', 'through the admin command')
+                                THEN judged.via - 'on_behalf_of' - 'route'
                                 ELSE judged.via END AS via) shown
                LEFT JOIN app_user u ON u.id = d.approver_id
               WHERE d.tenant_id = $1

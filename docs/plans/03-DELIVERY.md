@@ -1189,7 +1189,12 @@ gh pr create --base main --head issue/N-<slug> \
   `checks-fast`, `checks-lint`, `policy`, `secret-scan` and `no-private-refs`
   on that push, and skips the heavy `web` and `walk` suites too (their `web-gate` and
   `walk-gate` gates pass on the same-SHA merge-group proof); `merge-verdict` remains the
-  independent second opinion and `checks` names it. An unproven or direct push runs every gate;
+  independent second opinion and `checks` names it. An unproven or direct push runs every gate and
+  the whole suite: the shard plan, `checks-build`, the eight shards and `checks-doc`, also for
+  generated-only data (#4845). `checks` and `merge-verdict` then judge those results, because
+  ordinary pull requests are static-only and nothing else tested the commit. Pushes to `main` take
+  turns: a newer push replaces one whose tests still wait, a running job is never cancelled, and
+  the replaced commit stays red because it was not tested;
   `lean-model` is never skipped by `merge_proven`. `checks-fast` also runs on `merge_group`, so
   the queue proves the static gate once.
 - **The live required set is eight contexts.** Classic branch protection on `main` requires
