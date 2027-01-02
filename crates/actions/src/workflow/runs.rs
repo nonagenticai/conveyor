@@ -203,6 +203,8 @@ pub async fn start_published_tx(
     {
         crate::control::run_create::assert_work_package_ready_tx(&mut *tx, ctx.tenant, card.id)
             .await?;
+        // #4593: a card the coach holds starts no workflow either.
+        crate::process::runs::ensure_coach_admits_start_tx(&mut *tx, ctx, card.id, action).await?;
         // Issue #2601: a card carrying a WBS node runs only under the project that owns the
         // node; `project_id` was checked equal to the card's board project above, so it is the
         // run's project. Refused before any run row, trace step or tick.
@@ -351,6 +353,7 @@ pub async fn start_published_tx(
             run
         }
     };
+    crate::control::record_starter_tx(&mut *tx, ctx, run.id, action).await?;
     set_workflow_id_tx(&mut *tx, ctx.tenant, run.id, workflow.id)
         .await
         .map_err(|error| crate::control::store_error(error, action))?;

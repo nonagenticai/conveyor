@@ -15,4 +15,6 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 BASE="${1:-origin/main}"
 HEAD="${2:-HEAD}"
-git diff --name-only --no-renames "$BASE...$HEAD" | grep -qE '^(\.claude/(skills|agents)/|CLAUDE\.md$)'
+# Not a pipe into grep -q: under pipefail that reads a match in a long list as no match.
+changed="$(git diff --name-only --no-renames "$BASE...$HEAD")"
+grep -qE '^(\.claude/(skills|agents)/|CLAUDE\.md$)' <<<"$changed"

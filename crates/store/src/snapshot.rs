@@ -73,6 +73,8 @@ pub struct SnapshotData {
     pub programme_health: Value,
     /// Secret **metadata** — never a value, never a key id.
     pub secrets: Value,
+    /// What this build left out, in numbers. It is for the log and is never published.
+    pub report: crate::public_report::PublicReport,
 }
 
 /// Build a JSON object from owned section values by moving them in.
@@ -145,7 +147,11 @@ pub async fn snapshot_tx(
              SELECT c.id, c.board_id, c.list_id, c.card_type_id, c.feature_id, c.parent_card_id,
                     c.name,
                     c.position, c.due_at, c.archived_at, c.assignee_id,
-                    u.display_name AS assignee_name, c.list_changed_at, c.created_by,
+                    -- `people` publishes the members; an assignee who is not one stays unnamed.
+                    (SELECT u.display_name FROM app_user u
+                       JOIN membership m ON m.user_id = u.id AND m.tenant_id = c.tenant_id
+                      WHERE u.id = c.assignee_id LIMIT 1) AS assignee_name,
+                    c.list_changed_at, c.created_by,
                     c.version, c.created_at, c.updated_at,
                     -- The plan seed's named keys only. `card.meta` is free-form JSONB and may
                     -- hold a person's text; the public payload never selects the whole object.
@@ -158,7 +164,7 @@ pub async fn snapshot_tx(
                     c.meta -> 'issue' AS issue,
                     c.meta ->> 'process_key' AS process_key,
                     c.meta ->> 'plan' AS plan
-               FROM card c LEFT JOIN app_user u ON u.id = c.assignee_id
+               FROM card c
               WHERE c.tenant_id = $1
          ) t",
         tenant_id,
@@ -167,7 +173,26 @@ pub async fn snapshot_tx(
     // #1191 (SPEC_V2 §5.8, D69): each work package's spec travels with its card — the story,
     // its parsed Gherkin scenarios, the INVEST DoR and the derived DoD — so the public pack
     // carries exactly what `cards.spec_get` returns instead of a second projection.
-    attach_work_package_specs(&mut *conn, tenant, &mut cards).await?;
+    // The text of a card is published by a reviewed list and a known origin, not by default; the
+    // evidence of an approval follows its card. One function decides for both (#4720).
+    let mut report = crate::public_report::PublicReport::default();
+    let described_cards = crate::public_card_text::described_cards_tx(&mut *conn, tenant).await?;
+    let origins =
+        crate::public_approval_meta::origins_tx(&mut *conn, tenant, &described_cards).await?;
+    report.unclassified_tables =
+        crate::public_card_text::unclassified_tables_tx(&mut *conn, tenant)
+            .await?
+            .into_iter()
+            .collect();
+    attach_work_package_specs(
+        &mut *conn,
+        tenant,
+        &mut cards,
+        &described_cards,
+        &origins,
+        &mut report,
+    )
+    .await?;
     let card_types = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.code), '[]'::jsonb) FROM (
@@ -250,8 +275,43 @@ pub async fn snapshot_tx(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.created_at, t.id), '[]'::jsonb) FROM (
              SELECT d.id, d.approval_id, d.approver_id, u.display_name AS approver_name,
-                    d.decision, d.decided_by_kind, d.via, d.created_at
-               FROM approval_decision d LEFT JOIN app_user u ON u.id = d.approver_id
+                    d.decision, d.decided_by_kind,
+                    -- The setting an agent decided under is published by named fields, and who
+                    -- made it only as: a person, yes or unknown.
+                    CASE WHEN jsonb_typeof(shown.via) = 'object'
+                              AND (shown.via ? 'agent_role' OR shown.via ? 'agent_setting')
+                         THEN shown.via || jsonb_build_object('agent_setting',
+                                  jsonb_strip_nulls(jsonb_build_object(
+                                      'gate', COALESCE(shown.via #>> '{agent_setting,gate}', 'unknown'),
+                                      'role', COALESCE(shown.via #>> '{agent_setting,role}', 'unknown'),
+                                      'set_by_person',
+                                          COALESCE(shown.via #>> '{agent_setting,set_by_person}', 'unknown'),
+                                      'set_at',
+                                          COALESCE(shown.via #>> '{agent_setting,set_at}', 'unknown'),
+                                      'expires',
+                                          COALESCE(shown.via #>> '{agent_setting,expires}', 'unknown'),
+                                      'expires_at', shown.via #>> '{agent_setting,expires_at}')))
+                         ELSE shown.via END AS via,
+                    d.created_at
+               FROM approval_decision d
+               -- The review a decision was given on is published without its content hash, and
+               -- the admin command as the route, without the member it acted for.
+              CROSS JOIN LATERAL (
+                    SELECT CASE WHEN jsonb_typeof(d.via -> 'closure_document') = 'object'
+                                THEN d.via #- '{closure_document,content_hash}'
+                                ELSE d.via END AS via) closing
+              CROSS JOIN LATERAL (
+                    SELECT CASE WHEN jsonb_typeof(closing.via -> 'review_document') = 'object'
+                                THEN closing.via #- '{review_document,content_hash}'
+                                ELSE closing.via END AS via) judged
+              CROSS JOIN LATERAL (
+                    SELECT CASE WHEN jsonb_typeof(judged.via) = 'object'
+                                     AND (judged.via ? 'admin_command'
+                                          OR judged.via ? 'on_behalf_of')
+                                THEN (judged.via - 'on_behalf_of')
+                                     || jsonb_build_object('route', 'through the admin command')
+                                ELSE judged.via END AS via) shown
+               LEFT JOIN app_user u ON u.id = d.approver_id
               WHERE d.tenant_id = $1
          ) t",
         tenant_id,
@@ -275,8 +335,6 @@ pub async fn snapshot_tx(
                FROM app_user u
               WHERE EXISTS (SELECT 1 FROM membership m
                              WHERE m.user_id = u.id AND m.tenant_id = $1)
-                 OR EXISTS (SELECT 1 FROM card c
-                             WHERE c.assignee_id = u.id AND c.tenant_id = $1)
          ) t",
         tenant_id,
     )
@@ -291,8 +349,9 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    // Published capabilities, and the retired ones that stay on record. The rows that name a
-    // capability follow these lists in `published_capability::agree_tx`, once all are assembled.
+    // Published capabilities, and the retired ones that stay on record. Agents and processes
+    // follow their own release in the same way, and a step follows its process. The rows that name
+    // one of them follow these lists in `published_capability::agree_tx`, once all are assembled.
     let capabilities = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.code), '[]'::jsonb) FROM (
@@ -309,7 +368,7 @@ pub async fn snapshot_tx(
              SELECT id, capability_id, key, status, role, model_ref, prompt_ref, params,
                     allowed_actions, max_iterations, timeout_secs, version
                FROM capability_agent
-              WHERE tenant_id = $1
+              WHERE tenant_id = $1 AND status IN ('active', 'retired')
                 AND capability_id IN (SELECT c.id FROM capability c
                                        WHERE c.tenant_id = $1
                                          AND c.status IN ('active', 'retired'))
@@ -322,7 +381,8 @@ pub async fn snapshot_tx(
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.key, t.version), '[]'::jsonb) FROM (
              SELECT id, key, title, description, status, version, card_type_id, owner_user_id,
                     capability_id, list_kind, project_type_id, outputs, created_at, updated_at
-               FROM process WHERE tenant_id = $1
+               FROM process
+              WHERE tenant_id = $1 AND status IN ('published', 'retired')
          ) t",
         tenant_id,
     )
@@ -333,7 +393,11 @@ pub async fn snapshot_tx(
              SELECT id, process_id, position, action, input_template, gate_kind, on_result,
                     max_attempts, kind, actor, capability_id, process_agent_id, procedure_id,
                     child_process_key, created_at, updated_at
-               FROM process_step WHERE tenant_id = $1
+               FROM process_step
+              WHERE tenant_id = $1
+                AND process_id IN (SELECT p.id FROM process p
+                                    WHERE p.tenant_id = $1
+                                      AND p.status IN ('published', 'retired'))
          ) t",
         tenant_id,
     )
@@ -383,7 +447,11 @@ pub async fn snapshot_tx(
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.kind, t.key), '[]'::jsonb) FROM (
              SELECT id, kind, key, title, status, version, supersedes_id,
                     superseded_by_id, project_id, owner_user_id, phase_code, effort, reach,
-                    impact, confidence, links, meta, created_at, updated_at
+                    impact, confidence, links,
+                    -- Who approved it stays in the record; its kind and time are published.
+                    CASE WHEN jsonb_typeof(meta -> 'approval') = 'object'
+                         THEN meta #- '{approval,approver_id}' ELSE meta END AS meta,
+                    created_at, updated_at
                FROM governed_asset WHERE tenant_id = $1
          ) t",
         tenant_id,
@@ -914,7 +982,10 @@ pub async fn snapshot_tx(
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.phase_code, t.plateau, t.title, t.id), '[]'::jsonb) FROM (
              SELECT a.id, a.project_id, a.artifact_type_id, a.phase_code, a.plateau,
                     a.artifact_kind, a.title, a.status, a.artifact_version, a.change_initiative,
-                    a.purpose, a.stakeholders, a.scope, a.document_id, a.contract_id, a.meta,
+                    a.purpose, a.stakeholders, a.scope, a.document_id, a.contract_id,
+                    -- As for a governed asset: the kind and the time, not the account.
+                    CASE WHEN jsonb_typeof(a.meta -> 'approval') = 'object'
+                         THEN a.meta #- '{approval,approver_id}' ELSE a.meta END AS meta,
                     a.version, a.created_at, a.updated_at, a.supersedes_id, a.superseded_by_id,
                     COALESCE((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.position, e.axis_a, e.axis_b)
                                 FROM architecture_artifact_entry e
@@ -1050,8 +1121,8 @@ pub async fn snapshot_tx(
     )
     .await?;
 
-    // `approval_decision` rows that record them. Explicit columns only; the gate metadata and
-    // the decision note pass the snapshot's redaction pass like every other public string.
+    // `approval_decision` rows that record them. Explicit columns only. The gate metadata and
+    // the note follow the same rule as `work.approvals` (#4720).
     let board_decisions = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.created_at DESC, t.id DESC), '[]'::jsonb) FROM (
@@ -1060,8 +1131,8 @@ pub async fn snapshot_tx(
                     COALESCE((SELECT jsonb_agg(jsonb_build_object(
                          'id', d.id, 'approver_id', d.approver_id,
                          'approver_name', u.display_name, 'decision', d.decision,
-                         'note', d.note, 'decided_by_kind', d.decided_by_kind,
-                         'created_at', d.created_at)
+                         'decided_by_kind', d.decided_by_kind,
+                         'note', d.note, 'created_at', d.created_at)
                        ORDER BY d.created_at, d.id)
                        FROM approval_decision d LEFT JOIN app_user u ON u.id = d.approver_id
                       WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id),
@@ -1259,6 +1330,10 @@ pub async fn snapshot_tx(
     // never enter the public pack. A card with no checklist carries an empty list, never an
     // invented task.
     attach_card_tasks(&mut *conn, tenant, &mut cards).await?;
+    // The rows stay, so every count, the derived progress and the open-card checks read what they
+    // read before.
+    withhold_cards(&mut cards, &card_types, &described_cards, &mut report);
+    withhold_incidents(&mut incidents, &described_cards);
     retain_ids(&mut runs, "project_id", &bound_projects);
     let bound_runs = ids_where(&runs, "id", |_| true);
     retain_ids(&mut run_steps, "run_id", &bound_runs);
@@ -1757,6 +1832,7 @@ pub async fn snapshot_tx(
             "schedules": schedules,
         },
         work: section! {
+            "card_text_rule": Value::String(CARD_TEXT_RULE.to_owned()),
             "progress": progress,
             "boards": boards,
             "lists": lists,
@@ -1875,8 +1951,13 @@ pub async fn snapshot_tx(
         secrets: section! {
             "secrets": secrets,
         },
+        report: crate::public_report::PublicReport::default(),
     };
     crate::published_capability::agree_tx(&mut *conn, tenant, &mut data).await?;
+    // The last steps, so every rule above has read the whole row.
+    origins.publish(&mut data, &mut report);
+    crate::public_replaced::withhold_tx(&mut *conn, tenant, &mut data, &mut report).await?;
+    data.report = report;
     Ok(data)
 }
 
@@ -3238,6 +3319,87 @@ fn retain_ids(value: &mut Value, key: &str, ids: &HashSet<String>) {
     }
 }
 
+/// The name of the rule the `work.cards` rows were made with. A pack that does not
+/// have it was made before the rule: `scripts/ci/check-public-cards.py` tells the two apart.
+const CARD_TEXT_RULE: &str = "card-text/v1";
+
+/// Whether a row's `id` is one of the described cards.
+fn is_described(row: &Value, described: &HashSet<uuid::Uuid>) -> bool {
+    row.get("id")
+        .and_then(Value::as_str)
+        .and_then(|id| uuid::Uuid::parse_str(id).ok())
+        .is_some_and(|id| described.contains(&id))
+}
+
+/// Replace every card the pack may not describe with a structural row.
+/// [`crate::public_card_text::described_cards_tx`] decides.
+///
+/// A withheld row carries ids and `archived_at` only. It stays in the section because the card
+/// counts, the derived progress and the open-card close check read the rows, not the names. Its
+/// `card_type_id` stays only when the type is reviewed: the close check excludes start cards and
+/// the progress reads delivery cards by it. A type nobody reviewed is not named. A card with a
+/// spec also keeps the number of its scenarios.
+fn withhold_cards(
+    cards: &mut Value,
+    card_types: &Value,
+    described: &HashSet<uuid::Uuid>,
+    report: &mut crate::public_report::PublicReport,
+) {
+    let public_types: HashSet<String> = ids_where(card_types, "code", |code| {
+        code.as_str().is_some_and(|code| {
+            crate::public_card_text::listed(crate::public_card_text::PUBLIC_CARD_TYPES, code)
+        })
+    });
+    for row in cards.as_array_mut().into_iter().flatten() {
+        if is_described(row, described) {
+            continue;
+        }
+        *report.without_text.entry("card").or_default() += 1;
+        let kept = |key: &str| row.get(key).cloned().unwrap_or(Value::Null);
+        let card_type = row
+            .get("card_type_id")
+            .and_then(Value::as_str)
+            .filter(|id| public_types.contains(*id));
+        let structural = json!({
+            "id": kept("id"),
+            "board_id": kept("board_id"),
+            "list_id": kept("list_id"),
+            "card_type_id": card_type,
+            "parent_card_id": kept("parent_card_id"),
+            "archived_at": kept("archived_at"),
+            "name": Value::Null,
+            "task_lists": Vec::<Value>::new(),
+            "withheld": true,
+        });
+        // A check that needs every scenario proven must see that some are not shown.
+        let scenarios = row["spec"]["scenarios"].as_array().map(Vec::len);
+        *row = structural;
+        if let Some(count) = scenarios {
+            row["scenarios_withheld"] = json!(count);
+        }
+    }
+}
+
+/// An incident is a card: `ops.incidents` repeats its title and its `meta`, so it follows the same
+/// decision. A withheld row keeps its ids and instants of record and every key, without a value.
+/// Without its resolution instant it reads as open, never as resolved.
+fn withhold_incidents(incidents: &mut Value, described: &HashSet<uuid::Uuid>) {
+    for row in incidents.as_array_mut().into_iter().flatten() {
+        if is_described(row, described) {
+            continue;
+        }
+        for (key, value) in row.as_object_mut().into_iter().flatten() {
+            if !matches!(
+                key.as_str(),
+                "id" | "board_id" | "created_at" | "updated_at"
+            ) {
+                *value = Value::Null;
+            }
+        }
+        row["withheld"] = Value::Bool(true);
+    }
+}
+
 /// Attach each card's work-package spec to the public `work.cards` payload (#1191).
 ///
 /// The shape mirrors `cards.spec_get`: the story clauses, the authored `feature`, the INVEST
@@ -3246,11 +3408,15 @@ fn retain_ids(value: &mut Value, key: &str, ids: &HashSet<String>) {
 /// uses — `conveyor_domain::work_package_spec::validate` and this crate's `verified_dod_tx`
 /// over the approved `card_done` evidence — never a second parser. A stored spec the domain
 /// validator refuses is omitted, not republished raw: the write path already refuses it, so an
-/// invalid row is a defect to fix rather than a payload to guess at.
+/// invalid row is a defect to fix rather than a payload to guess at. Its card carries
+/// `spec_unreadable`, so a reader does not take it for a card without a spec.
 async fn attach_work_package_specs(
     conn: &mut PgConnection,
     tenant: TenantId,
     cards: &mut Value,
+    described: &HashSet<uuid::Uuid>,
+    origins: &crate::public_approval_meta::Origins,
+    report: &mut crate::public_report::PublicReport,
 ) -> Result<(), sqlx::Error> {
     let Some(card_rows) = cards.as_array_mut() else {
         return Ok(());
@@ -3271,6 +3437,7 @@ async fn attach_work_package_specs(
         return Ok(());
     }
     let mut by_card: HashMap<uuid::Uuid, Value> = HashMap::new();
+    let mut unreadable: HashSet<uuid::Uuid> = HashSet::new();
     for spec in specs {
         let Some(card_id) = spec
             .get("card_id")
@@ -3294,6 +3461,10 @@ async fn attach_work_package_specs(
                     %error,
                     "the public snapshot omits a stored work-package spec the validator refuses"
                 );
+                // A blank feature carries no scenarios; only one with text is unreadable.
+                if !input.feature.trim().is_empty() {
+                    unreadable.insert(card_id);
+                }
                 continue;
             }
         };
@@ -3327,6 +3498,11 @@ async fn attach_work_package_specs(
                 }
             }
         }
+        let shown = described.contains(&card_id)
+            && !meta
+                .as_ref()
+                .is_some_and(|meta| origins.names_withheld(meta));
+        crate::public_approval_meta::publish_dod(&mut dod, card_id, shown, report);
         let published = json!({
             "story": {
                 "persona": input.story_persona,
@@ -3351,6 +3527,8 @@ async fn attach_work_package_specs(
         };
         if let Some(spec) = by_card.remove(&card_id) {
             card["spec"] = spec;
+        } else if unreadable.contains(&card_id) {
+            card["spec_unreadable"] = Value::Bool(true);
         }
     }
     Ok(())

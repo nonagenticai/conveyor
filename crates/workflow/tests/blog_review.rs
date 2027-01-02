@@ -686,6 +686,7 @@ date = "2026-12-06"
         verdict: Verdict::Fail,
         quote: "the transfer sentence".to_string(),
         reason: "only maps".to_string(),
+        failures: Vec::new(),
     };
     assert!(conveyor_blog::validate_verdict(&editor).is_ok());
     let _ = Definition::encode(&definition).expect("the definition encodes");
@@ -1620,7 +1621,7 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
         assert_eq!(system_of(id), EDITOR_SYSTEM, "{id} carries EDITOR_SYSTEM");
         let user = user_of(id);
         let expected_prefix = format!(
-            "Article: {body}. First 40 words: {first40}. Manifest sources: {{{{run.inputs.contract.sources}}}}. Evidence level: {{{{run.inputs.contract.evidence}}}}. RQ stances: {{{{run.inputs.contract.rqs}}}}. Published: {{{{run.inputs.contract.published}}}}. Dossier (capture metadata in [[artefact]] note): {{{{run.inputs.dossier_toml}}}}. Sentences confirmed as attributed dossier claims (status_fidelity passes on these; 'none' when empty): {{{{nodes.{claim_map}.output.verbatim_claims}}}}. Apply rows 3, 6, 12, status_fidelity and process_leak; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences. Declared manifest `sources:` ids: {{{{run.inputs.contract.sources}}}}. Verify every declared source id listed there appears as a citation marker \\{{{{cite:<source-id>, ...}}}} (or rendered <span class=\"cite\">(<source-id>, ...)</span>) in the article; if one is missing, return row `evidence`, verdict fail, quoting where the citation belongs; if all declared ids are cited, do not fail on this rule."
+            "Article: {body}. First 40 words: {first40}. Manifest sources: {{{{run.inputs.contract.sources}}}}. Evidence level: {{{{run.inputs.contract.evidence}}}}. RQ stances: {{{{run.inputs.contract.rqs}}}}. Published: {{{{run.inputs.contract.published}}}}. Dossier (capture metadata in [[artefact]] note): {{{{run.inputs.dossier_toml}}}}. Sentences confirmed as attributed dossier claims (status_fidelity passes on these; 'none' when empty): {{{{nodes.{claim_map}.output.verbatim_claims}}}}. Apply rows 3, 6, 12, status_fidelity and process_leak; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason, failures), with every failing sentence in `failures`, with no prose and no code fences. Declared manifest `sources:` ids: {{{{run.inputs.contract.sources}}}}. Verify every declared source id listed there appears as a citation marker \\{{{{cite:<source-id>, ...}}}} (or rendered <span class=\"cite\">(<source-id>, ...)</span>) in the article; if one is missing, return row `evidence`, verdict fail, quoting where the citation belongs; if all declared ids are cited, do not fail on this rule."
         );
         assert_eq!(user, expected_prefix, "{id} user prompt matches v11");
     }

@@ -67,6 +67,12 @@ pub mod annotations;
 pub mod app_review;
 pub mod approval;
 pub mod async_invocation;
+// #4720: approval evidence in a public pack follows the origin of its card.
+pub(crate) mod public_approval_meta;
+// #4720: a replaced row keeps its links and no text.
+pub mod public_replaced;
+// #4720: what the public projection left out, in numbers.
+pub mod public_report;
 // T9 (SPEC_V2 §8.1, §10.3, D63): the TOGAF ADM store — the artefact repository, the tailored
 // profile, the board, the four contract kinds, the phase gate, compliance and assessments.
 pub mod architecture;
@@ -173,6 +179,8 @@ pub mod master_data;
 // T6 (SPEC_V2 §5.4, §6.4, §9.1, §9.3; issue #80): the development charter, its immutable step
 // evidence and the closure record.
 pub mod development;
+// conveyor#4717: who may decide a development project's gates, and what proves its checks.
+pub mod development_gate;
 // T6 (conveyor#3177): the GitHub channel's tenant-scoped fact rows — issues, branches, pull
 // requests, check runs, merges and their append-only history.
 pub mod github_channel;
@@ -232,6 +240,7 @@ pub mod process;
 pub mod spine;
 // The judge/park writes the step executor needs (0033's run_step.judge and the run tree).
 pub mod process_judge;
+pub mod public_card_text;
 // SPEC D29: the default process catalogue — `seed/processes/**`, parsed and applied.
 pub mod process_seed;
 // SPEC D28 / CONTRACT §21: the procedure (SOP) version family.
@@ -245,7 +254,7 @@ pub mod project_request;
 // starter capabilities, licence entitlement, site slug).
 pub mod provisioning;
 // The public export lists published capabilities.
-mod published_capability;
+pub mod published_capability;
 // SPEC_V2 §5.3/§5.4 (#744): the delivery-proof certificate a gate resolves as typed evidence.
 pub mod proof;
 // SPEC D27: the prompt catalogue — the recipe read by pin, and the facts a compile draws from.
@@ -258,6 +267,8 @@ pub mod prune;
 pub mod public_rows;
 pub mod quality;
 pub mod rbac;
+// conveyor#4779: the last good issue list per tenant repository.
+pub mod issue_registry;
 pub mod repository;
 // R1 of the research capability (conveyor#3423): the tenant research profile, its immutable
 // versioned definitions and the project pin.

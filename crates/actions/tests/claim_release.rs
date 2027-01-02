@@ -180,18 +180,17 @@ async fn a_cancelled_call_releases_its_claim() {
         "the caller gave up before the host answered"
     );
 
-    // The guard's release runs on a spawned task, so the assertion polls rather than sleeps once.
-    // The 6 s bound tolerates the shard's scheduler load; a genuine leak still fails it.
-    let mut remaining = rows_for(&pg, key).await;
-    for _ in 0..120 {
-        if remaining == 0 {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-        remaining = rows_for(&pg, key).await;
-    }
+    // The guard's release runs on a spawned task. A stopping worker waits for exactly this before
+    // it hands the job back, so the row must be gone the moment the wait resolves.
+    tokio::time::timeout(
+        Duration::from_secs(10),
+        conveyor_actions::invoke::abandoned_claims_released(),
+    )
+    .await
+    .expect("the release ends");
     assert_eq!(
-        remaining, 0,
+        rows_for(&pg, key).await,
+        0,
         "a dropped invocation must release its claim, or every retry answers 409 until the TTL"
     );
 }

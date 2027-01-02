@@ -9,6 +9,7 @@
 //!
 //! `cargo test -p conveyor-actions --test pi_plan_approval`.
 
+use crate::person_decides::{agent_operated_approver, register};
 use crate::support;
 
 use conveyor_actions::{Authority, InvokeOutcome, InvokeRequest, invoke, registry};
@@ -666,5 +667,50 @@ async fn a_service_decision_cannot_approve_a_plan() {
     let materialised = materialise(&pg, &f)
         .await
         .expect("the person's approval materialises the plan");
+    assert_eq!(materialised.cards.len(), 2);
+}
+
+/// An account that signs in as a user and is agent-operated, or is registered as an agent, approves
+/// no plan as a person: nothing is stored and the plan waits. A person then approves it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_plan_is_approved_through_a_persons_account() {
+    let (pg, seeded, f) = tenant_fixture().await;
+    let approval = request_approval(&pg, &seeded, &f).await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let (operated, _) = agent_operated_approver(&pg, &seeded).await;
+    register(&pg, support::REVIEWER, "agent").await;
+
+    for (what, account) in [
+        ("an agent-operated account", operated),
+        ("an account registered as an agent", reviewer),
+    ] {
+        for decision in ["approve", "reject"] {
+            let refused = decide_plan(&pg, &f, account, "user", Authority::Role, decision)
+                .await
+                .expect_err(what);
+            assert_eq!(refused.status, 403, "{what}: {}", refused.detail);
+            assert_eq!(refused.code, "human_only", "{what}: {}", refused.detail);
+            assert_eq!(approval_status(&pg, approval).await, "pending", "{what}");
+        }
+        let refused = materialise(&pg, &f).await;
+        assert!(
+            matches!(&refused, Err(PlanStoreError::PiPlanNotApproved)),
+            "{what}: {refused:?}"
+        );
+    }
+    let decisions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM approval_decision WHERE approval_id = $1")
+            .bind(approval)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count decisions");
+    assert_eq!(decisions, 0, "the refusals stored no decision");
+
+    register(&pg, support::REVIEWER, "human").await;
+    decide_plan(&pg, &f, reviewer, "user", Authority::Role, "approve")
+        .await
+        .expect("a person approves the plan");
+    assert_eq!(approval_status(&pg, approval).await, "approved");
+    let materialised = materialise(&pg, &f).await.expect("an approved plan");
     assert_eq!(materialised.cards.len(), 2);
 }

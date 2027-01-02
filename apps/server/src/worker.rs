@@ -42,6 +42,13 @@
 //! An unknown kind is a permanent failure: a job of a kind no build handles would otherwise
 //! retry forever.
 //!
+//! **Stopping.** SIGTERM is heard at any moment ([`Stop`]). From then on nothing new is claimed.
+//! Running handlers get [`DRAIN_LIMIT`]; one that is still busy then is dropped and its job goes
+//! back to the queue on the same attempt, in that order and in the job's own task, so a job is
+//! either finished or handed back, never both. Everything together is bounded below the usual 30 s
+//! grace period, whether the database answers or not. What this does not promise: an outside call
+//! that was under way when its handler was dropped may be made again by the next worker.
+//!
 //! **`delivery.send` sends outside its transaction** (§5.6): it locks the row, stamps the
 //! attempt and commits, then speaks to the channel, then re-locks to write the outcome. The
 //! retry path re-uses the SAME job row — `fail` puts it back to `pending` with the delivery's
@@ -60,7 +67,7 @@ use conveyor_bus::{
     Batch, Bus, Envelope, GROUP_PROCESS, MAX_DELIVERIES, Poison, TOPIC_WORK_REQUESTED, stream_for,
 };
 use conveyor_domain::quality::{self, QualityScore, RubricInput};
-use conveyor_domain::{Delivery, ListKind, RunStatus, TenantId};
+use conveyor_domain::{Delivery, RunStatus, TenantId};
 use conveyor_store as store;
 use conveyor_store::Job;
 use conveyor_store::governance::GovernanceStoreError;
@@ -71,7 +78,7 @@ use sqlx::PgPool;
 use std::collections::BTreeMap;
 use uuid::Uuid;
 
-use crate::shutdown;
+use crate::shutdown::Stop;
 
 /// How often the worker polls.
 pub const TICK: Duration = Duration::from_secs(1);
@@ -125,6 +132,26 @@ pub const MAX_IN_FLIGHT_JOBS: usize = 8;
 /// on a later attempt, and the attempts cap dead-letters it. A blocked poll cannot be preempted,
 /// so this bounds the damage, not the task.
 pub const MAX_JOB_RUNTIME: Duration = Duration::from_secs(1800);
+
+/// How long running handlers may still work after the stop signal.
+///
+/// This limit, [`HAND_BACK_LIMIT`], [`POOL_CLOSE_LIMIT`] and [`RUNTIME_STOP_LIMIT`] follow each
+/// other and add up to 26 s: below the 30 s Kubernetes gives a pod by default, after which it is
+/// killed. A deployment with a shorter grace period needs a shorter limit here.
+pub const DRAIN_LIMIT: Duration = Duration::from_secs(20);
+
+/// How long the last database writes may take after [`DRAIN_LIMIT`]: the finish of a handler that
+/// was just in time, and the hand-back of one that was not.
+pub const HAND_BACK_LIMIT: Duration = Duration::from_secs(4);
+
+/// How long a hand-back waits for the idempotency claims of the dropped handler to be released.
+const CLAIMS_RELEASED_LIMIT: Duration = Duration::from_secs(2);
+
+/// How long the pool may take to close its connections.
+pub const POOL_CLOSE_LIMIT: Duration = Duration::from_secs(1);
+
+/// How long the runtime may wait for blocking calls when the process ends.
+pub const RUNTIME_STOP_LIMIT: Duration = Duration::from_secs(1);
 
 /// The `message.kind` one closed approval's hand-off message carries.
 ///
@@ -223,6 +250,8 @@ pub struct Worker {
     /// blocked and every queued step starved (#421). Each claimed job now runs in its own task,
     /// bounded here, so a hung job costs one permit rather than the queue.
     in_flight: Arc<tokio::sync::Semaphore>,
+    /// The stop request [`Worker::run`] was given. A worker that is driven tick by tick has none.
+    stop: Stop,
 }
 
 impl Worker {
@@ -253,21 +282,17 @@ impl Worker {
             config,
             licence,
             in_flight: Arc::new(tokio::sync::Semaphore::new(MAX_IN_FLIGHT_JOBS)),
+            stop: Stop::never(),
         })
     }
 
-    /// The runtime pool, so the bus consumer shares it instead of opening a second one.
-    pub fn pool(&self) -> &PgPool {
-        &self.pool
-    }
-
-    /// `APP_KEY` — the licence and the executor's action context.
-    pub fn app_key(&self) -> &str {
-        &self.config.app_key
-    }
-
-    /// Poll until SIGTERM/Ctrl-C.
-    pub async fn run(self) -> Result<(), WorkerError> {
+    /// Poll until `stop`, then let the running work finish within the limits and return.
+    ///
+    /// The bus consumer runs beside the poll loop. It is the fast path for a `process.step`; the
+    /// job arm is the fallback that a Redis loss cannot stop (CONTRACT §7: the bus is a nudge,
+    /// never the record). Both limbs call the same idempotent `execute_step` on the same pool.
+    pub async fn run(mut self, stop: Stop) -> Result<(), WorkerError> {
+        self.stop = stop.clone();
         tracing::info!(
             lease_secs = self.config.job_lease_secs,
             concurrency = MAX_IN_FLIGHT_JOBS,
@@ -279,18 +304,43 @@ impl Worker {
              benchmark.run.poll, benchmark.reap)"
         );
         let this = Arc::new(self);
-        let mut ticker = tokio::time::interval(TICK);
-        ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-        loop {
-            tokio::select! {
-                _ = ticker.tick() => {},
-                () = shutdown::signal() => break,
+        let consumer =
+            spawn_bus_consumer(this.pool.clone(), this.config.app_key.clone(), stop.clone());
+        let work = async {
+            let mut ticker = tokio::time::interval(TICK);
+            ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            loop {
+                tokio::select! {
+                    biased;
+                    () = stop.wait() => break,
+                    _ = ticker.tick() => {},
+                }
+                // Not raced against the stop: a claim that is dropped after its commit would leave
+                // jobs leased that nobody runs. The tick looks at the stop itself between its steps.
+                if let Err(error) = this.tick().await {
+                    tracing::warn!(%error, "worker tick failed; retrying next tick");
+                }
             }
-            if let Err(error) = this.tick().await {
-                tracing::warn!(%error, "worker tick failed; retrying next tick");
+            // Every running job holds one permit until it is finished or handed back.
+            let _idle = this.in_flight.acquire_many(MAX_IN_FLIGHT_JOBS as u32).await;
+            if let Some(consumer) = consumer {
+                let _ = consumer.await;
             }
+        };
+        tokio::select! {
+            biased;
+            () = work => {},
+            () = stop.past(DRAIN_LIMIT + HAND_BACK_LIMIT) => tracing::warn!(
+                running = MAX_IN_FLIGHT_JOBS - this.in_flight.available_permits(),
+                "not everything ended in time; a job that is still leased waits for its lease"
+            ),
         }
-        this.pool.close().await;
+        if tokio::time::timeout(POOL_CLOSE_LIMIT, this.pool.close())
+            .await
+            .is_err()
+        {
+            tracing::warn!("the database pool did not close in time");
+        }
         tracing::info!("worker stopped");
         Ok(())
     }
@@ -308,6 +358,8 @@ impl Worker {
     /// A claimed job is spawned, not awaited: the loop must keep polling so one handler that
     /// never returns cannot stop the queue (#421). The semaphore is acquired BEFORE the claim,
     /// so the worker never claims a job it has no permit to run.
+    ///
+    /// After a stop request the tick ends at its next step and claims nothing more.
     async fn tick(self: &Arc<Self>) -> Result<(), sqlx::Error> {
         // The liveness heartbeat (#2607): written every tick, before any work, so readiness sees
         // a live worker even while the queue is empty or a handler is busy.
@@ -326,6 +378,9 @@ impl Worker {
         let tenants = store::tenants::active_ids(&self.pool).await?;
         let lease_secs = self.config.job_lease_secs as i64;
         for tenant in tenants {
+            if self.stop.requested() {
+                return Ok(());
+            }
             // The cadence tick (T10): a planned PI cadence drafts its backlog inside the active
             // lane's WIP slots. It writes rows, never runs a job, so it is safe while the cord
             // is engaged — and it must run every pass, or a cadence created after startup would
@@ -342,6 +397,10 @@ impl Worker {
             // Read the cord before claiming, every tick: the state is a row, so a release
             // takes effect on the next pass without restarting any process.
             let engaged = andon_engaged(&self.pool, tenant).await;
+            // Again right before the claim: the steps above can take long on a slow database.
+            if self.stop.requested() {
+                return Ok(());
+            }
             // One claim per tenant-tick: the transaction, the tenant GUC and the expired-lease
             // reap are paid once per batch instead of once per job. The batch is still capped by
             // the free in-flight slots, and no permit means no claim.
@@ -436,6 +495,11 @@ impl Worker {
             tracing::error!(job = %job.id, "claimed a job without a lease token");
             return;
         };
+        if self.stop.requested() {
+            // The stop came while the claim was under way: do not start the handler any more.
+            self.hand_back(tenant, job, token).await;
+            return;
+        }
 
         tracing::info!(
             job = %job.id,
@@ -456,12 +520,21 @@ impl Worker {
         // A configured image decides it; a known runner kind with no image is routed here too, so
         // the dispatcher's permanent "no image is configured" refusal fires by name instead of the
         // job falling through to the ordinary handler (conveyor#1693).
-        let outcome = if crate::runner_dispatch::routes_to_runner(&self.config, &job.kind) {
-            crate::runner_dispatch::step(&self.pool, &self.config, tenant, job).await
-        } else {
-            run_job(&self.pool, &self.config, self.licence.as_ref(), tenant, job).await
+        let handler = boxed_handler(self, tenant, job);
+        // Finishing and handing back cannot race: this one task does either the one or the other.
+        // A handler that has returned always wins, and a handler that blocks its thread keeps the
+        // lease, because this `select!` cannot run then.
+        let outcome = tokio::select! {
+            biased;
+            outcome = handler => Some(outcome),
+            () = self.stop.past(DRAIN_LIMIT) => None,
         };
         renewal.abort();
+        // `None`: the drain limit has passed, and `select!` has dropped the handler.
+        let Some(outcome) = outcome else {
+            self.hand_back(tenant, job, token).await;
+            return;
+        };
 
         match outcome {
             Ok(()) => {
@@ -519,6 +592,67 @@ impl Worker {
             }
         }
     }
+
+    /// Give a job this worker will not finish back to the queue, on the attempt it is on.
+    ///
+    /// Called only when the job's handler never started or has been dropped, so no handler of this
+    /// process works on it any more. The write is fenced like every finish: when the lease was lost
+    /// in the meantime it changes nothing. When it cannot be done, the lease simply runs out.
+    async fn hand_back(&self, tenant: TenantId, job: &Job, token: Uuid) {
+        if tokio::time::timeout(
+            CLAIMS_RELEASED_LIMIT,
+            conveyor_actions::invoke::abandoned_claims_released(),
+        )
+        .await
+        .is_err()
+        {
+            tracing::warn!(
+                job = %job.id,
+                kind = job.kind,
+                "an idempotency claim is still held; the job waits for its lease instead"
+            );
+            return;
+        }
+        match store::jobs::defer(&self.pool, tenant, job.id, token, Duration::ZERO).await {
+            Ok(true) => tracing::info!(
+                job = %job.id,
+                kind = job.kind,
+                "the worker stops; the job is handed back on the same attempt"
+            ),
+            Ok(false) => tracing::warn!(
+                job = %job.id,
+                kind = job.kind,
+                "the lease was lost before the hand-back; nothing written"
+            ),
+            Err(error) => tracing::warn!(%error, job = %job.id, "hand-back failed"),
+        }
+    }
+}
+
+/// The handler of one claimed job, boxed in a stack frame of its own.
+///
+/// `run_job` holds it in a `select!`, which moves its operands; a debug build would copy the whole
+/// dispatch future through the poll frame (see [`boxed_memory_consolidate`]).
+#[inline(never)]
+fn boxed_handler<'a>(
+    worker: &'a Worker,
+    tenant: TenantId,
+    job: &'a Job,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), JobFailure>> + Send + 'a>> {
+    Box::pin(async move {
+        if crate::runner_dispatch::routes_to_runner(&worker.config, &job.kind) {
+            crate::runner_dispatch::step(&worker.pool, &worker.config, tenant, job).await
+        } else {
+            run_job(
+                &worker.pool,
+                &worker.config,
+                worker.licence.as_ref(),
+                tenant,
+                job,
+            )
+            .await
+        }
+    })
 }
 
 /// The worker's success arm: finish the claimed row under its lease token, then run the runner
@@ -1886,8 +2020,8 @@ async fn workflow_start(
 
 /// `wip.pull` — the old R346 WIP pull, as a platform job.
 ///
-/// The payload names the board; the selection and every move live in
-/// [`conveyor_actions::board::pull::wip_pull`], because a move must go through the action (the
+/// The payload names the board, and one card when only that card may be pulled; the selection and
+/// every move live in [`conveyor_actions::board::pull`], because a move must go through the action (the
 /// matrix, the position and the event), not through a second writer.
 async fn wip_pull(
     pool: &PgPool,
@@ -1895,16 +2029,24 @@ async fn wip_pull(
     tenant: TenantId,
     payload: &Value,
 ) -> Result<(), JobFailure> {
+    use conveyor_actions::board::pull;
+
     let board_id = want_uuid(payload, "board_id", "wip.pull")?;
-    let outcome = conveyor_actions::board::pull::wip_pull(pool, &config.app_key, tenant, board_id)
-        .await
-        .map_err(|error| {
-            if error.status >= 500 {
-                JobFailure::retryable(error.to_string())
-            } else {
-                JobFailure::permanent(error.to_string())
-            }
-        })?;
+    let app_key = &config.app_key;
+    // A yes to the coach's question names its one card (#4593).
+    let pulled = if payload.get("card_id").is_some() {
+        let card_id = want_uuid(payload, "card_id", "wip.pull")?;
+        pull::wip_pull_card(pool, app_key, tenant, board_id, card_id).await
+    } else {
+        pull::wip_pull(pool, app_key, tenant, board_id).await
+    };
+    let outcome = pulled.map_err(|error| {
+        if error.status >= 500 {
+            JobFailure::retryable(error.to_string())
+        } else {
+            JobFailure::permanent(error.to_string())
+        }
+    })?;
     tracing::info!(
         %board_id,
         busy = outcome.busy,
@@ -2115,6 +2257,9 @@ async fn card_claim(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<
 /// are written in the same transaction as the writes.
 async fn approval_expire(pool: &PgPool, tenant: TenantId, app_key: &str) -> Result<(), JobFailure> {
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
+    store::coach::lock_cards_of_due_asks_tx(&mut tx, tenant)
+        .await
+        .map_err(retryable)?;
     let expired = store::approval::expire_due_ids_tx(&mut tx, tenant)
         .await
         .map_err(retryable)?;
@@ -2122,7 +2267,17 @@ async fn approval_expire(pool: &PgPool, tenant: TenantId, app_key: &str) -> Resu
     // shares this transaction. A project-scoped gate carries no card to coach.
     let mut timed_out: Vec<(Uuid, Uuid)> = Vec::new();
     for (approval_id, run_id, card_id) in expired {
-        if let Some(card_id) = card_id {
+        // #4593: an unanswered coach ask goes to the owner instead of raising a new interruption
+        // about the coach's own question.
+        let handed_over =
+            conveyor_actions::coach::hand_expired_ask_to_owner_tx(&mut tx, tenant, approval_id)
+                .await
+                .map_err(|error| {
+                    JobFailure::retryable(format!("{}: {}", error.code, error.detail))
+                })?;
+        if let Some(card_id) = card_id
+            && !handed_over
+        {
             timed_out.push((approval_id, card_id));
         }
         emit_event(
@@ -3485,21 +3640,34 @@ pub fn bus_consumer_name() -> String {
 ///
 /// Unset is the Postgres-only deployment: no task starts, and the `process.step` job arm in
 /// [`Worker::run`] is the only driver. Set, both limbs run and the job remains the fallback.
-pub fn spawn_bus_consumer(pool: PgPool, app_key: String) {
+///
+/// After a stop request the consumer takes no new entry and finishes the one it is on, for at most
+/// [`DRAIN_LIMIT`]. The entries it leaves stay pending for the next consumer. The handle resolves
+/// when it has ended.
+fn spawn_bus_consumer(
+    pool: PgPool,
+    app_key: String,
+    stop: Stop,
+) -> Option<tokio::task::JoinHandle<()>> {
     let Some(url) = crate::bus_relay::redis_url() else {
         tracing::info!(
             kind = store::process::PROCESS_STEP_KIND,
             "REDIS_URL is not set: the bus consumer does not start; the job arm is the only driver"
         );
-        return;
+        return None;
     };
     let consumer = bus_consumer_name();
-    tokio::spawn(async move {
+    Some(tokio::spawn(async move {
         tokio::select! {
-            () = consume_forever(pool, app_key, url, consumer) => {},
-            () = shutdown::signal() => tracing::info!("bus consumer stopped"),
+            biased;
+            () = consume_until_stopped(pool, app_key, url, consumer, &stop) => {
+                tracing::info!("bus consumer stopped");
+            }
+            () = stop.past(DRAIN_LIMIT) => tracing::warn!(
+                "the bus consumer was cut off; its entry stays pending for the next consumer"
+            ),
         }
-    });
+    }))
 }
 
 /// Why one consumer pass stopped.
@@ -3513,18 +3681,31 @@ enum BusConsumerError {
     Bus(#[from] conveyor_bus::BusError),
 }
 
-/// Connect, consume, reconnect — forever. The `select!` in [`spawn_bus_consumer`] ends it.
-async fn consume_forever(pool: PgPool, app_key: String, url: String, consumer: String) {
+/// Connect, consume, reconnect — until `stop`.
+async fn consume_until_stopped(
+    pool: PgPool,
+    app_key: String,
+    url: String,
+    consumer: String,
+    stop: &Stop,
+) {
     // Groups are ensured once per tenant per process; a tenant created later is picked up by the
     // next `active_ids` read and its group created then.
     let mut grouped: HashSet<Uuid> = HashSet::new();
     let mut last_claim = std::time::Instant::now();
     loop {
-        let bus = match Bus::connect(&url).await {
+        let connected = tokio::select! {
+            biased;
+            () = stop.wait() => return,
+            connected = Bus::connect(&url) => connected,
+        };
+        let bus = match connected {
             Ok(bus) => bus,
             Err(error) => {
                 tracing::warn!(%error, "the bus consumer cannot reach Redis; retrying");
-                tokio::time::sleep(crate::bus_relay::RELAY_RECONNECT).await;
+                if stop.within(crate::bus_relay::RELAY_RECONNECT).await {
+                    return;
+                }
                 continue;
             }
         };
@@ -3537,18 +3718,21 @@ async fn consume_forever(pool: PgPool, app_key: String, url: String, consumer: S
                 &consumer,
                 &mut grouped,
                 &mut last_claim,
+                stop,
             )
             .await;
             match pass {
-                Ok(()) => tokio::time::sleep(BUS_TICK).await,
+                Ok(()) => {}
                 Err(BusConsumerError::Database(error)) => {
                     tracing::warn!(%error, "the bus consumer could not read; retrying");
-                    tokio::time::sleep(BUS_TICK).await;
                 }
                 Err(BusConsumerError::Bus(error)) => {
                     tracing::warn!(%error, "the bus consumer lost Redis; reconnecting");
                     break;
                 }
+            }
+            if stop.within(BUS_TICK).await {
+                return;
             }
         }
     }
@@ -3563,10 +3747,14 @@ async fn consume_once(
     consumer: &str,
     grouped: &mut HashSet<Uuid>,
     last_claim: &mut std::time::Instant,
+    stop: &Stop,
 ) -> Result<(), BusConsumerError> {
     let tenants = store::tenants::active_ids(pool).await?;
     let claim = last_claim.elapsed() >= BUS_AUTOCLAIM;
     for tenant in tenants {
+        if stop.requested() {
+            return Ok(());
+        }
         let stream = stream_for(tenant.as_uuid(), GROUP_PROCESS);
         // Marked known only AFTER the group exists: an ensure that failed must be retried on the
         // next pass, or every later read answers NOGROUP and the consumer can never recover.
@@ -3575,10 +3763,10 @@ async fn consume_once(
             grouped.insert(tenant.as_uuid());
         }
         let batch = read_group(bus, &stream, consumer).await?;
-        handle_batch(pool, app_key, bus, &stream, batch, tenant).await?;
-        if claim {
+        handle_batch(pool, app_key, bus, &stream, batch, tenant, stop).await?;
+        if claim && !stop.requested() {
             let batch = autoclaim(bus, &stream, consumer).await?;
-            handle_batch(pool, app_key, bus, &stream, batch, tenant).await?;
+            handle_batch(pool, app_key, bus, &stream, batch, tenant, stop).await?;
         }
     }
     if claim {
@@ -3632,6 +3820,7 @@ async fn handle_batch(
     stream: &str,
     batch: Batch,
     tenant: TenantId,
+    stop: &Stop,
 ) -> Result<(), BusConsumerError> {
     discard_undecodable(bus, stream, &batch.poison).await?;
     if batch.entries.is_empty() {
@@ -3646,6 +3835,10 @@ async fn handle_batch(
     let mut ack: Vec<String> = Vec::with_capacity(batch.entries.len());
     let mut dead: Vec<(String, Envelope, String)> = Vec::new();
     for (entry, envelope) in batch.entries {
+        // An entry that is not started stays out of the ack, so it is delivered again.
+        if stop.requested() {
+            break;
+        }
         let counted = deliveries.get(&entry).copied().unwrap_or(0);
         match deliver(pool, app_key, stream, &entry, &envelope, tenant, counted).await? {
             Disposition::Ack => ack.push(entry),
@@ -3841,7 +4034,7 @@ async fn follow_card_move(
         );
         return Ok(Disposition::Ack);
     };
-    if lane.list.kind != ListKind::Active {
+    if !conveyor_actions::board::pull::lane_entry_pulls(lane.list.kind) {
         return Ok(Disposition::Ack);
     }
 

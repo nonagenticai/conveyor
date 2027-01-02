@@ -1,15 +1,15 @@
-# The GitHub-hosted compile gate (rbuild retired 2026-11-20).
+# The GitHub-hosted compile gate (rbuild retired 2026-11-20) — MANUAL DISPATCH ONLY.
 #
-# WHY: a session learns "does it compile, is it formatted, is it lint clean?" from a push, on a
-# free GitHub-hosted runner, per branch, in parallel — instead of shipping the tree to a build
-# host. The reusable workflow below runs the repository's fmt and lint checks, the two steps a
-# Rust PR fails on first.
+# Owner direction 2027-01-02: branch pushes must not burn runners on heavy Rust compile/clippy.
+# Ordinary PRs use the static-only `pr-static.yml` (and ci-public's static path, #4833). Full
+# compile/lint/test verdicts belong to project/tranche integration PRs, `merge_group` and pushes
+# to `main` in `ci-public.yml`. This workflow stays available by explicit dispatch when a session
+# or operator wants the fmt + clippy answer before a PR:
 #
-# NOT a second CI and NOT the "never push to see what CI says" rule: this fires on the branch a
-# session must push anyway, writes no required status, and is not the required PR suite.
-# ADR 0043: work-package branches wp/<project-key>-<wp8>-<slug> run the same free compile/lint
-# loop as issue/**, lane/** and slice/**; task commits on a work-package branch pay only this.
-# `ci-public.yml` remains the verdict, and the merge queue never waits on this.
+#     gh workflow run preflight.yml --ref <branch>
+#
+# It writes no required status and the merge queue never waits on it. No `push` trigger exists:
+# a push to `issue/**`, `lane/**`, `slice/**`, `wp/**` or any other branch starts NOTHING here.
 #
 # The reusable workflow is the PUBLIC archetype, pinned by SHA. `cache_shared_key: checks` is
 # conveyor's PR-CI shared key, so the dependency cache the last `main` run saved is restored; a
@@ -17,7 +17,7 @@
 # #3332: preflight is LINT/COMPILE ONLY. The #3281 test-after-lint phase ran conveyor's
 # diff-scoped affected tests (scripts/ci/preflight-affected-tests.sh) after every push, which
 # duplicated the ci-public shards (measured 2026-12-23: 32.9 h/day / ~9,900 min/wk). The test
-# verdict belongs to ci-public; the local gate owns the diff-scoped test run
+# verdict belongs to ci-public; the local gate runs the static checks only
 # (scripts/ci/gate-affected.sh). scripts/ci/preflight-affected-tests.sh is a standalone harness
 # this workflow and gate-affected.sh do not invoke. The reusable workflow's `test_after_lint`
 # defaults to false and no test command or service images are passed here, so the job pays only
@@ -26,8 +26,6 @@ name: preflight
 
 on:
   workflow_dispatch:
-  push:
-    branches: ['issue/**', 'lane/**', 'slice/**', 'wp/**']
 
 concurrency:
   group: 'preflight-${{ github.ref }}'

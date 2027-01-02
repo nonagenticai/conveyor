@@ -91,7 +91,7 @@ async fn board_and_lane(running: &support::Running) -> (String, String) {
 /// One active `internal_agent` binding on a fresh job/release, as the product creates it.
 ///
 /// Returns `(binding_id, release_hash)`.
-async fn seed_binding(
+pub(crate) async fn seed_binding(
     pg: &support::Pg,
     tenant: TenantId,
     key: &str,

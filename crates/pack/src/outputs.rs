@@ -23,6 +23,8 @@ use conveyor_domain::TenantId;
 pub use conveyor_render::markdown::render_markdown;
 use conveyor_store as store;
 use conveyor_store::document::DocumentRecord;
+use conveyor_store::public_replaced::Replacement;
+use conveyor_store::published_capability::Unlisted;
 use serde::Serialize;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -199,6 +201,7 @@ pub async fn write_outputs(
         &inputs.projects,
         &inputs.attachments,
         &inputs.names,
+        &inputs.unlisted,
         generated_at,
         rendered_commit().as_deref(),
     )?;
@@ -218,6 +221,8 @@ pub struct OutputsInputs {
     pub attachments: Vec<store::document::DocumentRecord>,
     /// Author display names, by user id.
     pub names: HashMap<Uuid, String>,
+    /// What the export's lists leave out; the outputs follow the same agreement.
+    pub unlisted: Unlisted,
 }
 
 /// Read the published-output rows and their lookups in one read-only transaction.
@@ -233,13 +238,62 @@ pub async fn read_outputs_inputs(
     let projects = store::project::list_projects_tx(&mut tx, tenant, None, 1000).await?;
     let attachments = store::document::list_published_attachments_tx(&mut tx, tenant).await?;
     let names = author_names(&mut tx, &records).await?;
+    let unlisted = Unlisted::read_tx(&mut tx, tenant).await?;
+    let replaced = store::public_replaced::replaced_documents_tx(&mut tx, tenant).await?;
     tx.rollback().await?;
+    let mut attachments = attachments;
+    withhold_replaced(&mut records, &mut attachments, &replaced);
     Ok(OutputsInputs {
         records,
         projects,
         attachments,
         names,
+        unlisted,
     })
+}
+
+/// The title of a page whose document only replaced artefacts use.
+const REPLACED_TITLE: &str = "Replaced version";
+
+/// Take the title, the text and the attachments from a document that only replaced artefacts use
+/// (#4720). Its page keeps its address and refers to the current version.
+pub(crate) fn withhold_replaced(
+    records: &mut [DocumentRecord],
+    attachments: &mut Vec<DocumentRecord>,
+    replaced: &HashMap<Uuid, Replacement>,
+) {
+    let pages: HashSet<Uuid> = records.iter().map(|record| record.id).collect();
+    for record in records {
+        let Some(to) = replaced.get(&record.id) else {
+            continue;
+        };
+        let current = match (to.document.filter(|id| pages.contains(id)), to.artefact) {
+            (Some(page), _) => format!("[Open the current version](output-{page}.html)."),
+            (None, Some(artefact)) => {
+                format!("The current version is architecture artefact `{artefact}`.")
+            }
+            (None, None) => "There is no current version.".to_owned(),
+        };
+        record.title = REPLACED_TITLE.to_owned();
+        record.body = Some(format!(
+            "# {REPLACED_TITLE}\n\nThis version was replaced, so its text is not shown. {current}\n"
+        ));
+        record.object_key = None;
+        // The page shows the gate that decided on the document, by its id.
+        let gate = record.meta.get("gate").filter(|gate| {
+            gate.as_str()
+                .is_some_and(|gate| Uuid::try_parse(gate).is_ok())
+        });
+        record.meta = gate.map_or_else(
+            || serde_json::json!({}),
+            |gate| serde_json::json!({ "gate": gate }),
+        );
+    }
+    attachments.retain(|attachment| {
+        attachment
+            .parent_document_id
+            .is_none_or(|parent| !replaced.contains_key(&parent))
+    });
 }
 
 /// One file [`write_rendered`] wrote: its name inside the outputs directory and the exact bytes.
@@ -295,10 +349,11 @@ pub fn render_outputs(
     projects: &[Project],
     attachments: &[DocumentRecord],
     names: &HashMap<Uuid, String>,
+    unlisted: &Unlisted,
     generated_at: &str,
     commit: Option<&str>,
 ) -> Result<(String, HashMap<Uuid, String>), PublishOutputsError> {
-    let context = RenderContext::new(projects, attachments, names);
+    let context = RenderContext::new(projects, attachments, names, unlisted);
     let mut entries = Vec::with_capacity(records.len());
     let mut pages = HashMap::with_capacity(records.len());
     for record in records {
@@ -322,10 +377,11 @@ pub fn render_output_index(
     projects: &[Project],
     attachments: &[DocumentRecord],
     names: &HashMap<Uuid, String>,
+    unlisted: &Unlisted,
     generated_at: &str,
     commit: Option<&str>,
 ) -> Result<String, PublishOutputsError> {
-    let context = RenderContext::new(projects, attachments, names);
+    let context = RenderContext::new(projects, attachments, names, unlisted);
     let mut entries = Vec::with_capacity(records.len());
     for record in records {
         if let Some(entry) = entry_of(record, &context, commit) {
@@ -346,10 +402,11 @@ pub fn render_output_page(
     projects: &[Project],
     attachments: &[DocumentRecord],
     names: &HashMap<Uuid, String>,
+    unlisted: &Unlisted,
     generated_at: &str,
     commit: Option<&str>,
 ) -> Result<Option<String>, PublishOutputsError> {
-    let context = RenderContext::new(projects, attachments, names);
+    let context = RenderContext::new(projects, attachments, names, unlisted);
     let Some(entry) = entry_of(record, &context, commit) else {
         return Ok(None);
     };
@@ -362,6 +419,7 @@ struct RenderContext<'a> {
     projects: HashMap<Uuid, (String, String)>,
     by_parent: HashMap<Uuid, Vec<&'a DocumentRecord>>,
     names: &'a HashMap<Uuid, String>,
+    unlisted: &'a Unlisted,
 }
 
 impl<'a> RenderContext<'a> {
@@ -369,6 +427,7 @@ impl<'a> RenderContext<'a> {
         projects: &[Project],
         attachments: &'a [DocumentRecord],
         names: &'a HashMap<Uuid, String>,
+        unlisted: &'a Unlisted,
     ) -> Self {
         // The programme boundary, by the same predicate `live::site_view` publishes: a record or
         // attachment whose project is outside the programme is a session fixture and is not public
@@ -402,6 +461,7 @@ impl<'a> RenderContext<'a> {
             projects,
             by_parent,
             names,
+            unlisted,
         }
     }
 }
@@ -424,10 +484,12 @@ fn entry_of(
         .and_then(|id| context.projects.get(&id).cloned())
         .map_or((None, None), |(key, name)| (Some(key), Some(name)));
     // The author display name is free text (an email is a common choice) and leaves the tenant
-    // with the page, so it is redacted exactly like the title and the body.
+    // with the page, so it is redacted exactly like the title and the body. A name an unlisted
+    // agent acts under is emptied, by the same whole-value rule the export uses.
     let author = record
         .created_by
         .and_then(|id| context.names.get(&id))
+        .filter(|name| !context.unlisted.has_name(name))
         .map(|name| redact_text(name));
     let attachment_entries: Vec<AttachmentEntry> = {
         let mut rows: Vec<AttachmentEntry> = context
@@ -478,7 +540,16 @@ fn entry_of(
         }
         rows
     };
-    let provenance = Provenance::of(record, author.as_deref(), commit);
+    let mut provenance = Provenance::of(record, author.as_deref(), commit);
+    // A gate naming an approval the export leaves out is emptied, as the export empties a
+    // reference to any id its lists do not carry.
+    if provenance
+        .gate
+        .as_deref()
+        .is_some_and(|gate| context.unlisted.has_id_text(gate))
+    {
+        provenance.gate = None;
+    }
     let title = redact_text(&record.title);
     Some(OutputEntry {
         id: record.id.to_string(),
@@ -707,6 +778,114 @@ fn escape_html(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// @verify=REPLACED.7
+    #[test]
+    fn a_replaced_page_refers_to_the_current_one() {
+        let text = "a made-up old text";
+        let [old, chained, lost, current, parent] = [1, 2, 3, 4, 5].map(Uuid::from_u128);
+        let document = |id: Uuid, parent: Option<Uuid>| -> DocumentRecord {
+            let at = chrono::DateTime::<chrono::Utc>::UNIX_EPOCH;
+            DocumentRecord {
+                id,
+                project_id: None,
+                card_id: None,
+                parent_document_id: parent,
+                kind: "document".to_owned(),
+                title: text.to_owned(),
+                status: "active".to_owned(),
+                object_key: None,
+                content_hash: None,
+                body: Some(text.to_owned()),
+                external_ref: None,
+                meta: serde_json::json!({}),
+                publishable: true,
+                category: Some("evidence".to_owned()),
+                unit: None,
+                created_by: None,
+                updated_by: None,
+                published_at: Some(at),
+                published_by: None,
+                publish_requested_at: None,
+                version: conveyor_domain::Version::new(1).expect("version"),
+                created_at: at,
+                updated_at: at,
+            }
+        };
+        let to = |artefact: u128, document: Option<Uuid>| Replacement {
+            artefact: Some(Uuid::from_u128(artefact)),
+            document,
+        };
+        let replaced = HashMap::from([
+            (old, to(40, Some(current))),
+            (chained, to(41, None)),
+            (lost, Replacement::default()),
+        ]);
+        let mut records: Vec<_> = [old, chained, lost, current]
+            .map(|id| document(id, None))
+            .into();
+        let mut attachments = vec![
+            document(parent, Some(old)),
+            document(Uuid::from_u128(6), Some(current)),
+        ];
+        let gate = Uuid::from_u128(7).to_string();
+        records[0].meta = serde_json::json!({"gate": gate, "note": text});
+        records[1].meta = serde_json::json!({"gate": text});
+        withhold_replaced(&mut records, &mut attachments, &replaced);
+        assert_eq!(records[0].meta, serde_json::json!({"gate": gate}));
+        assert_eq!(records[1].meta, serde_json::json!({}));
+        assert_eq!(attachments.len(), 1, "the old attachment is not listed");
+
+        let page = |id: Uuid| {
+            let record = records
+                .iter()
+                .find(|record| record.id == id)
+                .expect("a page");
+            render_output_page(
+                record,
+                &[],
+                &attachments,
+                &HashMap::new(),
+                &Unlisted::default(),
+                "2026-12-01",
+                None,
+            )
+            .expect("the page")
+            .expect("a public page")
+        };
+        for (id, leads_to) in [
+            (old, format!("href=\"output-{current}.html\"")),
+            (chained, Uuid::from_u128(41).to_string()),
+            (lost, "There is no current version.".to_owned()),
+        ] {
+            let html = page(id);
+            assert!(html.contains(&leads_to), "{html}");
+            assert!(html.contains(REPLACED_TITLE), "{html}");
+            assert!(!html.contains(text), "{html}");
+        }
+        assert!(
+            page(current).contains(text),
+            "the current page is published in full"
+        );
+        let index = render_output_index(
+            &records,
+            &[],
+            &attachments,
+            &HashMap::new(),
+            &Unlisted::default(),
+            "2026-12-01",
+            None,
+        )
+        .expect("the index");
+        for id in [old, chained, lost, current] {
+            assert!(
+                index.contains(&format!("output-{id}")),
+                "the address stays: {index}"
+            );
+        }
+        // The title of the current page and its attachment.
+        assert_eq!(index.matches(text).count(), 2, "{index}");
+    }
 
     #[test]
     fn image_attachments_are_embedded_and_other_types_are_links() {
@@ -1068,6 +1247,7 @@ mod tests {
             &projects,
             &attachments,
             &names,
+            &Unlisted::default(),
             generated_at,
             commit,
         )
@@ -1085,6 +1265,7 @@ mod tests {
             &projects,
             &attachments,
             &names,
+            &Unlisted::default(),
             generated_at,
             commit,
         )
@@ -1107,6 +1288,7 @@ mod tests {
                 &projects,
                 &attachments,
                 &names,
+                &Unlisted::default(),
                 generated_at,
                 commit,
             )

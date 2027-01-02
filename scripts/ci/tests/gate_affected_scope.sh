@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# End-to-end fixture for gate-affected.sh: the diff's Rust surface needs the hosted compile/lint
-# verdict for exactly this HEAD, every other verdict state refuses, no case compiles Rust, and a
-# docs-only diff needs no verdict. The reusable ids are gate-hosted-verdict.1 (a green verdict at
-# this HEAD passes), .2 (every other verdict state refuses), .3 (affected packages are named as not
-# proved locally), .4 (no compiling cargo or cargo-guard call in any case), .5 (the commit status
-# is self-reported and buys nothing), .6 (no workflow runs the gate), .7 (an empty diff gets no
-# stamp) and .8 (tracked files that differ from HEAD refuse).
+# End-to-end fixture for gate-affected.sh: the local gate requires NO hosted preflight verdict
+# (preflight.yml is manual workflow_dispatch only; ci-public proves compile/lint at integration,
+# merge_group and main), no case compiles Rust, and a docs-only diff needs no verdict. The
+# reusable ids are gate-hosted-verdict.1 (a Rust diff passes with no preflight run),
+# .2 (no preflight state blocks the gate: missing/red/running/off-head all pass),
+# .3 (affected packages are named as not proved locally), .4 (no compiling cargo or cargo-guard
+# call in any case), .5 (the commit status is self-reported and buys nothing), .6 (no workflow
+# runs the gate), .7 (an empty diff gets no stamp) and .8 (tracked files that differ from HEAD
+# refuse).
 #
 # The real gate script and the real scripts/ci/preflight_verdict.py run end-to-end in a throwaway
 # git repository with the environment they cannot have here (a cargo workspace, GitHub, a full
@@ -192,16 +194,13 @@ run_gate() { # $1 = the affected closure the stub returns
 }
 
 if [ "$MODE" = all ]; then
-# 1. a Rust diff passes on the green verdict for exactly this HEAD, with no test Postgres.
+# 1. a Rust diff passes with no preflight run at all, with no test Postgres.
 # @verify=affected-package-tests
 # @verify=gate-hosted-verdict.1
-if run_gate "demo-pkg"; then ok "a Rust diff passes on a green hosted verdict"; else
-  bad "a Rust diff with a green hosted verdict must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+if run_gate "demo-pkg"; then ok "a Rust diff passes with no hosted preflight run"; else
+  bad "a Rust diff must pass without a hosted preflight run (see $SB/out.log)"; cat "$SB/out.log"; fi
 head_sha="$(git -C "$REPO" rev-parse HEAD)"
-grep -q "preflight-verdict: PASS for $head_sha" "$SB/out.log" \
-  && [ "$(sort -u "$SB/verdict-shas")" = "$head_sha" ] \
-  && ok "check 1 asked for, and accepted, the verdict of exactly this HEAD" \
-  || bad "check 1 must ask for the verdict of exactly $head_sha"
+grep -q 'check 1: hosted compile/lint verdict not required locally' "$SB/out.log"   && [ ! -s "$SB/verdict-shas" ]   && ok "check 1 reports the closure and never asks gh for a preflight verdict"   || { bad "check 1 must not consult preflight"; tail -8 "$SB/out.log"; }
 grep -q 'check 2: no changed numeric constant' "$SB/out.log" \
   && ok "the shape removes no const, so check 2 selects nothing (the measured miss)" \
   || bad "the shape must not trip check 2's constant selection"
@@ -209,55 +208,32 @@ grep -q 'check 2: no changed numeric constant' "$SB/out.log" \
 # @verify=GATEAFFECTED.2
 # @verify=gate-hosted-verdict.3
 grep -Eq "^check 2b: NOT PROVED HERE — no test ran for the affected packages: demo-pkg ?$" "$SB/out.log" \
-  && grep -qF "check 2b: the PR's required \`checks\` context decides them" "$SB/out.log" \
-  && ok "check 2b names the affected package as not proved locally and names the required context" \
-  || bad "check 2b must name demo-pkg as not proved locally and the required context"
+  && grep -qF "check 2b: the full ci-public suite (project/tranche integration, merge_group and main) decides them" "$SB/out.log" \
+  && ok "check 2b names the affected package as not proved locally and names the full CI route" \
+  || bad "check 2b must name demo-pkg as not proved locally and the full CI route"
 
-# 2. every other verdict state fails closed, names check 1 and writes no stamp.
+# 2. no preflight state blocks the gate: absent, red, running, off-head, unreadable and a
+# skipped clippy step are all irrelevant now that preflight is manual dispatch only.
 # @verify=affected-regression-1596
 # @verify=GATE2B-REFUSE
 # @verify=gate-hosted-verdict.2
 stamp="$(git -C "$REPO" rev-parse --absolute-git-dir)/conveyor-gate-ok"
-refuses() { # <state> <text the refusal must carry>
-  local state="$1" want="$2"
+for state in missing wrong-sha red red-after-green running green-then-running green-then-cancelled \
+             foreign-event skipped cancelled no-clippy red-job unreadable not-json null-run no-jobs; do
   echo "$state" > "$SB/preflight-state"
   rm -f "$stamp"
-  if run_gate "demo-pkg"; then bad "verdict '$state' must refuse the gate"; else ok "verdict '$state' refuses the gate"; fi
-  grep -q 'gate-affected: REFUSED — failing: check 1: clippy verdict' "$SB/out.log" \
-    && grep -qF -- "$want" "$SB/out.log" \
-    && ok "verdict '$state' names check 1 and the reason" \
-    || { bad "verdict '$state' must name check 1 and '$want'"; tail -8 "$SB/out.log"; }
-  [ ! -e "$stamp" ] && ok "verdict '$state' writes no gate stamp" || bad "verdict '$state' wrote a gate stamp"
+  if run_gate "demo-pkg" && [ -s "$stamp" ]; then
+    grep -q 'check 1: hosted compile/lint verdict not required locally' "$SB/out.log" \
+      && [ ! -s "$SB/verdict-shas" ] \
+      && ok "preflight state '$state' does not block a Rust diff (no gh preflight lookup)" \
+      || { bad "preflight state '$state' must not trigger a preflight lookup"; tail -8 "$SB/out.log"; }
+  else
+    bad "preflight state '$state' must not refuse the gate"; tail -8 "$SB/out.log"
+  fi
   echo green > "$SB/preflight-state"
-}
-refuses missing 'no preflight.yml run for this commit'
-grep -qF 'gh workflow run preflight.yml --ref issue' "$SB/out.log" && grep -qF 'from a fork' "$SB/out.log" \
-  && ok "the refusal names the dispatch command for this branch and the route from a fork" \
-  || bad "the refusal must name the dispatch command and the fork route"
-refuses wrong-sha 'runs exist only for 000000000000'
-refuses red 'concluded failure'
-refuses red-after-green 'run 8'
-refuses running 'is still in_progress'
-refuses green-then-running 'run 8'
-refuses green-then-cancelled 'run 8'
-refuses foreign-event 'was started by pull_request'
-refuses skipped 'concluded skipped'
-refuses cancelled 'was cancelled'
-refuses no-clippy 'did not pass'
-refuses red-job 'did not pass'
-grep -q 'let preflight.yml pass at this commit' "$SB/out.log" && ok "a verdict that is not green names the route" \
-  || bad "a verdict that is not green must name the route"
-unread() { # <state> <text>: refused, and the advice is about gh, not about another push
-  refuses "$1" "$2"
-  grep -q 'a new push will not help; check `gh auth status`' "$SB/out.log" && ! grep -q 'push the branch and let' "$SB/out.log" \
-    && ok "verdict '$1' sends the reader to gh" || bad "verdict '$1' must send the reader to gh, not to a push"
-}
-unread unreadable 'UNREADABLE'
-unread not-json 'gh returned no JSON'
-unread null-run 'gh did not return a list of runs'
-unread no-jobs 'gh did not return a list of jobs'
-# The gate treats every non-zero exit alike, so the two states a stub `gh` cannot show are read
-# from the verdict script: `gh` not installed, and `gh` hanging past its time limit.
+done
+# The standalone preflight_verdict helper still fails closed for its own callers: `gh` not
+# installed, and `gh` hanging past its time limit, are unreadable (exit 2), never a pass.
 mkdir -p "$SB/no-gh"
 rc=0
 PATH="$SB/no-gh" "$(command -v python3)" -I "$REPO/scripts/ci/preflight_verdict.py" --sha "$head_sha" \
@@ -276,7 +252,7 @@ sys.exit(runpy.run_path(sys.argv[1])["main"](["--sha", sys.argv[2]]))
 PY
 [ "$rc" -eq 2 ] && grep -q 'UNREADABLE.*timed out' "$SB/slow-gh.log" \
   && ok "a gh that hangs is unreadable, not a pass" || { bad "a hanging gh must exit 2 (got $rc)"; cat "$SB/slow-gh.log"; }
-# Control: the stamp the refusals must not write is written on a pass.
+# Control: a pass writes the stamp.
 run_gate "demo-pkg" && [ -s "$stamp" ] \
   && ok "control: a pass writes the gate stamp" || bad "control: a pass must write the gate stamp"
 grep -Eq "^$head_sha [0-9]+ rust-tests=not-run-locally proven-by=checks$" "$stamp" \
@@ -284,10 +260,10 @@ grep -Eq "^$head_sha [0-9]+ rust-tests=not-run-locally proven-by=checks$" "$stam
   || bad "the stamp must say that no Rust test ran here (got: $(cat "$stamp"))"
 
 # A refusal takes back the stamp an earlier run left for the same HEAD.
-echo red > "$SB/preflight-state"
+touch "$SB/design-pack-fail"
 if ! run_gate "demo-pkg" && [ ! -e "$stamp" ]; then ok "a refusal removes the earlier stamp"; else
   bad "a refusal must remove the earlier stamp"; fi
-echo green > "$SB/preflight-state"
+rm -f "$SB/design-pack-fail"
 run_gate "demo-pkg" || bad "control: the gate must pass again"
 
 # 2-status. The commit status repeats the stamp on request, for the stamped commit only. It is
@@ -364,24 +340,55 @@ if run_gate "demo-pkg" && [ -s "$stamp" ] && grep -qx '    scratch-note.txt' "$S
   bad "an untracked file must be named and must not refuse"; tail -5 "$SB/out.log"; fi
 rm -f "$REPO/scratch-note.txt"
 
-# A branch that changes preflight.yml cannot use its own run as the verdict of its Rust diff.
+# A branch that changes preflight.yml is no longer special: the local gate does not consult
+# preflight's verdict (it is manual dispatch only), so the Rust diff passes any preflight change.
 git -C "$REPO" checkout -q -b own-preflight issue
 mkdir -p "$REPO/.github/workflows"
 printf 'name: preflight\n' > "$REPO/.github/workflows/preflight.yml"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m own-preflight
-if run_gate "demo-pkg"; then bad "a Rust diff that changes preflight.yml must refuse"; else
-  ok "a Rust diff that changes preflight.yml is refused"; fi
-grep -q 'REFUSED check 1: this branch changes .github/workflows/preflight.yml' "$SB/out.log" \
-  && ok "the refusal names the file and the route" || bad "the refusal must name preflight.yml"
-# The same when a later commit of the branch no longer touches the file.
+if run_gate "demo-pkg"; then ok "a Rust diff that changes preflight.yml passes the static gate"; else
+  bad "a Rust diff that changes preflight.yml must pass (see $SB/out.log)"; tail -8 "$SB/out.log"; fi
+grep -q 'check 1: hosted compile/lint verdict not required locally' "$SB/out.log" \
+  && [ ! -s "$SB/verdict-shas" ] \
+  && ok "changing preflight.yml no longer triggers a verdict lookup" \
+  || { bad "changing preflight.yml must not trigger a verdict lookup"; tail -8 "$SB/out.log"; }
 printf 'assert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
 git -C "$REPO" commit -qam "a later Rust commit"
 rm -f "$stamp"
-if ! run_gate "demo-pkg" && [ ! -e "$stamp" ] \
-  && grep -q 'REFUSED check 1: this branch changes .github/workflows/preflight.yml' "$SB/out.log"; then
-  ok "preflight.yml changed in an earlier commit is refused too"; else
-  bad "preflight.yml changed in an earlier commit must refuse"; tail -5 "$SB/out.log"; fi
+if run_gate "demo-pkg" && [ -s "$stamp" ]; then
+  ok "preflight.yml changed in an earlier commit passes too"; else
+  bad "preflight.yml changed in an earlier commit must pass"; tail -8 "$SB/out.log"; fi
+
+# The same in a diff of 4,000 files, and the claim and reauthor checks still see their sources.
+# Each stub prints its own name, so the case proves that the check ran.
+# @verify=LONGLIST.1
+# @verify=LONGLIST.2
+# @verify=LONGLIST.3
+mkdir -p "$REPO/docs/evidence" "$REPO/scripts/claims" "$REPO/zz-long/generated/path/that/fills/the/pipe"
+for f in verify-claims.py reauthor-outputs.py claims/action-residuals.py ci/check-claims-feed.py \
+  ci/tests/test_verify_claims.py ci/tests/test_claims_feed.py ci/tests/test_action_residuals.py \
+  ci/tests/test_reauthor_outputs.py ci/tests/test_decide_gates.py ci/tests/test_publish_reauth.py; do
+  printf 'print("ran %s")\n' "$f" > "$REPO/scripts/$f"
+done
+(cd "$REPO/zz-long/generated/path/that/fills/the/pipe" && for i in $(seq 1 4000); do echo "$i" > "generated_file_$i.txt"; done)
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m "a long diff"
+rm -f "$stamp"
+if run_gate "demo-pkg" && [ -s "$stamp" ] \
+  && grep -q 'check 1: hosted compile/lint verdict not required locally' "$SB/out.log"; then
+  ok "LONGLIST.1 preflight.yml in a diff of 4,000 files passes without a self-verdict check"; else
+  bad "LONGLIST.1 preflight.yml in a diff of 4,000 files must pass"; tail -5 "$SB/out.log"; fi
+long_ran() { # id, what, script... — the gate ran every named script
+  local id="$1" what="$2" missing="" f; shift 2
+  for f in "$@"; do grep -qx "ran $f" "$SB/out.log" || missing="$missing $f"; done
+  if [ -z "$missing" ]; then ok "$id a long diff runs the $what checks"; else
+    bad "$id a long diff must run the $what checks; not run:$missing"; fi
+}
+long_ran LONGLIST.2 claims verify-claims.py ci/tests/test_verify_claims.py ci/check-claims-feed.py \
+  ci/tests/test_claims_feed.py claims/action-residuals.py ci/tests/test_action_residuals.py
+long_ran LONGLIST.3 reauthor ci/tests/test_reauthor_outputs.py ci/tests/test_decide_gates.py \
+  ci/tests/test_publish_reauth.py
 
 # A Rust file moved under docs/ is a Rust change: both paths of the move count.
 git -C "$REPO" checkout -q -b moved-source main
@@ -390,10 +397,11 @@ git -C "$REPO" commit -q -m "move a Rust file"
 [ "$(git -C "$REPO" diff --name-status main...HEAD | cut -c1-4)" = R100 ] || bad "the case must be a pure rename"
 echo missing > "$SB/preflight-state"
 rm -f "$stamp"
-if ! run_gate "demo-pkg" && [ ! -e "$stamp" ] \
-  && grep -q 'failing: check 1: clippy verdict' "$SB/out.log"; then
-  ok "a Rust file moved under docs/ needs the hosted verdict"; else
-  bad "a Rust file moved under docs/ must need the hosted verdict"; tail -5 "$SB/out.log"; fi
+if run_gate "demo-pkg" && [ -s "$stamp" ] \
+  && grep -q 'check 1: hosted compile/lint verdict not required locally' "$SB/out.log" \
+  && grep -Eq "^check 2b: NOT PROVED HERE — no test ran for the affected packages: demo-pkg ?$" "$SB/out.log"; then
+  ok "a Rust file moved under docs/ is a Rust surface and passes without a hosted verdict"; else
+  bad "a Rust file moved under docs/ must be a Rust surface (see $SB/out.log)"; tail -8 "$SB/out.log"; fi
 echo green > "$SB/preflight-state"
 
 # A document that Rust compiles in needs the verdict; the docs-only case below needs none.
@@ -408,11 +416,12 @@ git -C "$REPO" checkout -q -b note-change
 printf 'two\n' > "$REPO/docs/note.md"
 git -C "$REPO" commit -qam note-change
 echo missing > "$SB/preflight-state"
-if run_gate "demo-pkg"; then bad "a compiled-in document must need the verdict"; else
-  ok "a compiled-in document needs the hosted verdict"; fi
-grep -q 'failing: check 1: clippy verdict' "$SB/out.log" \
-  && ok "the compiled-in document is refused at check 1" \
-  || { bad "the compiled-in document must be refused at check 1"; tail -5 "$SB/out.log"; }
+if run_gate "demo-pkg" \
+  && grep -q 'check 1: hosted compile/lint verdict not required locally' "$SB/out.log" \
+  && grep -Eq "^check 2b: NOT PROVED HERE — no test ran for the affected packages: demo-pkg ?$" "$SB/out.log"; then
+  ok "a compiled-in document is treated as Rust surface and passes without a hosted verdict"
+else
+  bad "a compiled-in document must be treated as Rust surface (see $SB/out.log)"; tail -8 "$SB/out.log"; fi
 # No answer from rust_inputs.py counts as a Rust input, never as "no Rust here".
 git -C "$REPO" checkout -q -b opaque-base note-base
 printf 'pub const OPAQUE: &str = include_str!(WHERE);\n' >> "$REPO/crates/demo/src/lib.rs"
@@ -422,11 +431,13 @@ git -C "$REPO" checkout -q -b opaque-change
 printf '# unrelated\n' > "$REPO/docs/unrelated.md"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m opaque-change
-if run_gate "demo-pkg"; then bad "an unresolved Rust input must need the verdict"; else
-  ok "an unresolved Rust input needs the hosted verdict"; fi
-grep -q 'rust-inputs: UNRESOLVED' "$SB/out.log" && grep -q 'failing: check 1: clippy verdict' "$SB/out.log" \
-  && ok "the unresolved input is reported and refused at check 1" \
-  || { bad "the unresolved input must be reported and refused at check 1"; tail -5 "$SB/out.log"; }
+if run_gate "demo-pkg" \
+  && grep -q 'rust-inputs: UNRESOLVED' "$SB/out.log" \
+  && grep -q 'check 1: hosted compile/lint verdict not required locally' "$SB/out.log" \
+  && grep -Eq "^check 2b: NOT PROVED HERE — no test ran for the affected packages: demo-pkg ?$" "$SB/out.log"; then
+  ok "an unresolved Rust input is reported as Rust surface and passes without a hosted verdict"
+else
+  bad "an unresolved Rust input must be reported as Rust surface (see $SB/out.log)"; tail -8 "$SB/out.log"; fi
 echo green > "$SB/preflight-state"
 git -C "$REPO" update-ref refs/remotes/origin/main "$base_main"
 # A docs-only diff needs no verdict: case 3 below runs with none.
@@ -635,8 +646,8 @@ grep -q 'gate-affected: OK' "$SB/out.log" \
   || ok "CISCRIPT.3 a failed closure does not stamp the gate OK"
 rm -f "$SB/affected_fail"
 
-# 3d. a served-spec diff names the lock as unproved and never runs the lock writer; a red verdict
-# still stops the gate before checks 2 and 2b.
+# 3d. a served-spec diff names the lock as unproved and never runs the lock writer; a red manual
+# preflight state does not refuse the static gate or stop checks 2 and 2b.
 # @verify=gate-fail-fast
 git -C "$REPO" checkout -q -b spec-stale origin/main
 mkdir -p "$REPO/crates/api/src"
@@ -644,9 +655,9 @@ printf 'pub fn changed_spec() {}\n' > "$REPO/crates/api/src/lib.rs"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m spec-stale
 if run_gate "demo-pkg"; then
-  ok "gate-fail-fast a served-spec diff passes on the green verdict"
+  ok "gate-fail-fast a served-spec diff passes without a hosted preflight verdict"
 else
-  bad "gate-fail-fast a served-spec diff must pass on the green verdict"; cat "$SB/out.log"
+  bad "gate-fail-fast a served-spec diff must pass (see $SB/out.log)"; cat "$SB/out.log"
 fi
 grep -q 'check 1c: NOT PROVED HERE — served-spec.lock.json for crates/api/src/lib.rs' "$SB/out.log" \
   && ok "gate-fail-fast check 1c says the lock is not proved here" \
@@ -655,11 +666,13 @@ grep -q 'served-spec lock is STALE: fixture' "$SB/out.log" \
   && bad "gate-fail-fast the lock writer must not run locally" \
   || ok "gate-fail-fast the lock writer does not run locally"
 echo red > "$SB/preflight-state"
-if run_gate "demo-pkg"; then bad "gate-fail-fast a red verdict must refuse"; else
-  ok "gate-fail-fast a red verdict refuses"; fi
-grep -qE 'check 2b?:' "$SB/out.log" \
-  && bad "gate-fail-fast a red verdict must stop before checks 2 and 2b" \
-  || ok "gate-fail-fast a red verdict stops before checks 2 and 2b"
+if run_gate "demo-pkg" \
+  && grep -qE '^check 2b:' "$SB/out.log" \
+  && grep -q 'check 1: hosted compile/lint verdict not required locally' "$SB/out.log"; then
+  ok "gate-fail-fast a red preflight state does not refuse or stop the static checks"
+else
+  bad "gate-fail-fast a red preflight state must not refuse or stop the static checks"; tail -8 "$SB/out.log"
+fi
 echo green > "$SB/preflight-state"
 
 # 3d2. a test-only diff inside a served-spec crate does not trigger check 1c (#3332): the

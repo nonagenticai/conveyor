@@ -234,6 +234,16 @@ pub struct CoachInterruption {
     pub created_at: DateTime<Utc>,
 }
 
+impl CoachInterruption {
+    /// Who recorded the triage, when a person or an agent did (#4593).
+    pub fn triaged_by(&self) -> Option<Uuid> {
+        self.signature_parts
+            .get("triaged_by")
+            .and_then(serde_json::Value::as_str)
+            .and_then(|raw| Uuid::parse_str(raw).ok())
+    }
+}
+
 /// One remedy, as stored.
 #[derive(Clone, Debug, Serialize)]
 pub struct CoachRemedy {
@@ -655,6 +665,8 @@ pub enum RemedyEffect {
     Repulled,
     /// The remedy is `ask` and its human gate is still pending.
     AskPending,
+    /// A person answered an ask with no, and nothing has lifted that since.
+    AskRefused,
     /// The remedy is `note`; it carries information, not an action.
     Noted,
 }
@@ -668,6 +680,7 @@ impl RemedyEffect {
             Self::Retry => "retry",
             Self::Repulled => "repulled",
             Self::AskPending => "ask_pending",
+            Self::AskRefused => "ask_refused",
             Self::Noted => "noted",
         }
     }
@@ -848,24 +861,16 @@ pub async fn apply_remedy_tx(
 /// What the next dispatch must refuse for this card (v1-p6-1).
 ///
 /// The effect itself was applied when the remedy was recorded (`apply_remedy_tx`); this read
-/// enforces it. A blocked card refuses; an `ask` whose human gate is still pending refuses;
-/// everything else dispatches. No write here, so a refusal never rolls a remedy back.
+/// enforces it. An `ask` that is still pending refuses, also when a repeated signature has since
+/// pointed the interruption at its escalation (#4593); a blocked card refuses until a person lifts
+/// it ([`lift_block_tx`]) and a no until [`release_refused_asks_tx`] does; everything else
+/// dispatches. The open question comes first, because its answer decides about the others. No write here, so a
+/// refusal never rolls a remedy back.
 pub async fn dispatch_refusal_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     card_id: Uuid,
 ) -> Result<Option<RemedyEffect>, CoachStoreError> {
-    let blocked: Option<bool> = sqlx::query_scalar(
-        "SELECT coalesce(meta->>'coach_blocked' = 'true', false) FROM card
-          WHERE tenant_id = $1 AND id = $2",
-    )
-    .bind(tenant.as_uuid())
-    .bind(card_id)
-    .fetch_optional(&mut *conn)
-    .await?;
-    if blocked.unwrap_or(false) {
-        return Ok(Some(RemedyEffect::Blocked));
-    }
     let pending_ask: bool = sqlx::query_scalar(
         "SELECT EXISTS (
             SELECT 1 FROM coach_interruption i
@@ -875,16 +880,270 @@ pub async fn dispatch_refusal_tx(
                 ON a.tenant_id = i.tenant_id AND a.id = i.approval_id
              WHERE i.tenant_id = $1 AND i.interrupted_card_id = $2
                AND r.remedy_class = 'ask' AND a.status = 'pending'
+        ) OR EXISTS (
+            SELECT 1 FROM approval
+             WHERE tenant_id = $1 AND card_id = $2 AND status = 'pending' AND gate IN ($3, $4)
         )",
     )
     .bind(tenant.as_uuid())
     .bind(card_id)
+    .bind(ASK_GATE)
+    .bind(ASK_OWNER_GATE)
     .fetch_one(&mut *conn)
     .await?;
     if pending_ask {
         return Ok(Some(RemedyEffect::AskPending));
     }
-    Ok(None)
+    if is_blocked_tx(&mut *conn, tenant, card_id).await? {
+        return Ok(Some(RemedyEffect::Blocked));
+    }
+    let refused = standing_no_tx(conn, tenant, card_id).await?;
+    Ok(refused.then_some(RemedyEffect::AskRefused))
+}
+
+/// Whether this card carries the coach's block mark (`meta.coach_blocked`).
+///
+/// The `block` remedy of today moves the card to the waiting lane and sets no mark; cards of an
+/// earlier version carry it.
+pub async fn is_blocked_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<bool, CoachStoreError> {
+    let blocked: Option<bool> = sqlx::query_scalar(
+        "SELECT coalesce(meta->>'coach_blocked' = 'true', false) FROM card
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(blocked.unwrap_or(false))
+}
+
+/// Lift the coach's block mark from a card, and record on the card what lifted it.
+///
+/// The card's version stays: the caller may be in the middle of a write that already answered with
+/// it, and the mark is the coach's own note, not the card's content.
+pub async fn lift_block_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    by: &serde_json::Value,
+) -> Result<(), CoachStoreError> {
+    sqlx::query(
+        "UPDATE card
+            SET meta = (meta - 'coach_blocked') || jsonb_build_object(
+                    'coach_unblocked', $3::jsonb || jsonb_build_object('at', now())),
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND meta->>'coach_blocked' = 'true'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(by)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Whether an ask about this card was answered no and nothing has lifted that since.
+pub async fn standing_no_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<bool, CoachStoreError> {
+    let refused = sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM approval
+             WHERE tenant_id = $1 AND card_id = $2 AND status = 'rejected'
+               AND gate IN ($3, $4) AND NOT (meta ? 'released'))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(ASK_GATE)
+    .bind(ASK_OWNER_GATE)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(refused)
+}
+
+/// Lift every no on a card, or only those asked before `before`, and record what lifted them.
+pub async fn release_refused_asks_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    before: Option<DateTime<Utc>>,
+    by: &serde_json::Value,
+) -> Result<(), CoachStoreError> {
+    sqlx::query(
+        "UPDATE approval
+            SET meta = meta || jsonb_build_object(
+                    'released', $5::jsonb || jsonb_build_object('at', now())),
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND card_id = $2 AND status = 'rejected'
+            AND gate IN ($3, $4) AND NOT (meta ? 'released')
+            AND ($6::timestamptz IS NULL OR created_at < $6)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(ASK_GATE)
+    .bind(ASK_OWNER_GATE)
+    .bind(by)
+    .bind(before)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// The question open on a card, the owner's first: its approval and what it asks.
+pub async fn open_question_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Option<(Uuid, String)>, CoachStoreError> {
+    let question = sqlx::query_as(
+        "SELECT id, coalesce(meta->>'description', '') FROM approval
+          WHERE tenant_id = $1 AND card_id = $2 AND status = 'pending' AND gate IN ($3, $4)
+          ORDER BY (gate = $4) DESC, created_at, id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(ASK_GATE)
+    .bind(ASK_OWNER_GATE)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(question)
+}
+
+/// The answered ask whose pull has not taken the card out of intake yet.
+pub async fn queued_ask_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Option<Uuid>, CoachStoreError> {
+    let queued = sqlx::query_scalar(
+        "SELECT id FROM approval
+          WHERE tenant_id = $1 AND card_id = $2 AND status = 'approved'
+            AND gate IN ($3, $4) AND meta->'outcome'->>'state' = 'queued'
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(ASK_GATE)
+    .bind(ASK_OWNER_GATE)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(queued)
+}
+
+/// Record on every queued ask of a card what its pull came to.
+pub async fn settle_queued_asks_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    outcome: &serde_json::Value,
+) -> Result<(), CoachStoreError> {
+    sqlx::query(
+        "UPDATE approval
+            SET meta = meta || jsonb_build_object('outcome', $5::jsonb),
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND card_id = $2 AND status = 'approved'
+            AND gate IN ($3, $4) AND meta->'outcome'->>'state' = 'queued'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(ASK_GATE)
+    .bind(ASK_OWNER_GATE)
+    .bind(outcome)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Lock the cards whose ask is due to expire, before the sweep locks the asks themselves.
+///
+/// Whoever opens, joins or answers an ask locks the card first and the approval second; the sweep
+/// follows the same order.
+pub async fn lock_cards_of_due_asks_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "SELECT 1 FROM card
+          WHERE tenant_id = $1 AND id IN (
+                SELECT card_id FROM approval
+                 WHERE tenant_id = $1 AND status = 'pending' AND gate = $2
+                   AND expires_at <= now())
+          ORDER BY id
+            FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(ASK_GATE)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Record on an answered ask what its answer did.
+pub async fn record_answer_outcome_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+    outcome: &serde_json::Value,
+) -> Result<(), CoachStoreError> {
+    sqlx::query(
+        "UPDATE approval
+            SET meta = meta || jsonb_build_object('outcome', $3::jsonb),
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .bind(outcome)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// The card's newest root run and its state: a run that has succeeded since is a change too.
+pub async fn latest_root_run_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Option<(Uuid, String)>, CoachStoreError> {
+    let run = sqlx::query_as(
+        "SELECT id, status FROM run
+          WHERE tenant_id = $1 AND card_id = $2 AND parent_run_id IS NULL
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(run)
+}
+
+/// Whether a run is a card's own delivery: a root run that neither a process nor a workflow
+/// drives.
+pub async fn is_delivery_run_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<bool, CoachStoreError> {
+    let delivery = sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM run
+             WHERE tenant_id = $1 AND id = $2 AND card_id IS NOT NULL
+               AND parent_run_id IS NULL AND process_id IS NULL AND workflow_id IS NULL)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(delivery)
 }
 
 /// Mark the interruption escalated, naming the approval that carries the decision.
@@ -947,6 +1206,160 @@ pub async fn set_approval_tx(
     .bind(tenant.as_uuid())
     .bind(id)
     .bind(approval_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Record who triaged, beside the parts the interruption already keeps.
+///
+/// The repeat key is the rendered `signature`, never this document, so nothing dedupes on it.
+pub async fn set_triaged_by_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    actor: Uuid,
+) -> Result<(), CoachStoreError> {
+    sqlx::query(
+        "UPDATE coach_interruption
+            SET signature_parts = signature_parts || jsonb_build_object('triaged_by', $3::text)
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(actor.to_string())
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// The coach's question an agent may decide when the tenant's policy names one (#4593).
+pub const ASK_GATE: &str = "coach.ask";
+
+/// The coach's question that only a person may decide (#4593).
+pub const ASK_OWNER_GATE: &str = "coach.ask_owner";
+
+/// Both of the coach's questions. Who may answer one depends on what the card's next run may do
+/// and on who asked, so `approvals.decide` is their only route (#4593).
+pub const ASK_GATES: [&str; 2] = [ASK_GATE, ASK_OWNER_GATE];
+
+/// Whether `gate` carries a question of the coach.
+pub fn is_ask_gate(gate: &str) -> bool {
+    ASK_GATES.contains(&gate)
+}
+
+/// Every interruption one ask carries: the one that opened it and each that joined, also through
+/// an ask that expired into it.
+pub async fn asked_interruptions_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<Vec<CoachInterruption>, CoachStoreError> {
+    let sql = format!(
+        "SELECT {COLUMNS} FROM coach_interruption
+          WHERE tenant_id = $1 AND id::text IN (
+                SELECT jsonb_path_query(a.meta, '$.**.interruption_id') #>> '{{}}'
+                  FROM approval a WHERE a.tenant_id = $1 AND a.id = $2)"
+    );
+    let rows: Vec<InterruptionRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(approval_id)
+        .fetch_all(&mut *conn)
+        .await?;
+    rows.into_iter().map(CoachInterruption::try_from).collect()
+}
+
+/// Whether `who` asked one of the questions an ask carries.
+pub async fn asked_by_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+    who: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM approval
+             WHERE tenant_id = $1 AND id = $2 AND gate IN ($4, $5)
+               AND jsonb_path_exists(meta, '$.**.asked_by[*] ? (@ == $who)',
+                                     jsonb_build_object('who', $3::text)))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .bind(who.to_string())
+    .bind(ASK_GATE)
+    .bind(ASK_OWNER_GATE)
+    .fetch_one(&mut *conn)
+    .await
+}
+
+/// The ask still open on a card, locked for the caller, the owner's first.
+///
+/// The card row is locked before the read: two interruptions of one card then see each other's
+/// ask instead of each opening one.
+pub async fn pending_ask_for_update_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Option<(Uuid, String)>, CoachStoreError> {
+    sqlx::query("SELECT 1 FROM card WHERE tenant_id = $1 AND id = $2 FOR UPDATE")
+        .bind(tenant.as_uuid())
+        .bind(card_id)
+        .execute(&mut *conn)
+        .await?;
+    let row: Option<(Uuid, String)> = sqlx::query_as(
+        "SELECT id, gate FROM approval
+          WHERE tenant_id = $1 AND card_id = $2 AND status = 'pending'
+            AND gate IN ('coach.ask', $3)
+          ORDER BY (gate = $3) DESC, created_at, id
+          LIMIT 1
+            FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(ASK_OWNER_GATE)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row)
+}
+
+/// Append one entry to a list in an ask's `meta`.
+pub async fn append_ask_meta_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+    list: &str,
+    entry: &serde_json::Value,
+) -> Result<(), CoachStoreError> {
+    sqlx::query(
+        "UPDATE approval
+            SET meta = meta || jsonb_build_object(
+                    $3::text, COALESCE(meta->$3::text, '[]'::jsonb) || jsonb_build_array($4::jsonb)),
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .bind(list)
+    .bind(entry)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Point every interruption that waits on one ask at another.
+pub async fn move_ask_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    from: Uuid,
+    to: Uuid,
+) -> Result<(), CoachStoreError> {
+    sqlx::query(
+        "UPDATE coach_interruption SET approval_id = $3, updated_at = now()
+          WHERE tenant_id = $1 AND approval_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(from)
+    .bind(to)
     .execute(&mut *conn)
     .await?;
     Ok(())

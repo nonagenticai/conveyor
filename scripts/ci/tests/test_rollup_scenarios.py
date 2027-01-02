@@ -114,6 +114,11 @@ def wp_branch(wp):
     return f"wp/{KEY[wp]}-{wp[:8]}-{TITLES[wp]}"
 
 
+def programme_row(wp):
+    """The one place a body names its work package by the full id: the Programme table."""
+    return f"## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:{wp}` |\n"
+
+
 def listing(own):
     """The package list of a project PR: one `###` entry per full uuid, with its scenarios."""
     return "\n\n## Parts and acceptance criteria\n\n" + "".join(
@@ -129,7 +134,7 @@ def package(wp, status="accepted"):
     evidence = {"schema": "work_package_acceptance/v1", "work_package_id": wp, "status": "accepted", "evidence": {
         "pr_number": number, "merge_sha": sha, "scenarios": {i: {"result": "pass", "sha": sha} for i in ids}}}
     return {"id": wp, "kind": "work_package", "title": TITLES[wp], "project_id": f"id-{KEY[wp]}", "status": status,
-            "evidence": evidence if status == "accepted" else None}
+            "card_id": None, "evidence": evidence if status == "accepted" else None}
 
 
 def record(**status):
@@ -155,7 +160,7 @@ def world():
     """What GitHub says about the packages that are merged. It lists no closed issue below main."""
     return {
         f"repos/{REPO}/pulls/12": merged(12, "project/ALPHA", "tranche/0-tranche-0", project_body(), "2" * 40),
-        f"repos/{REPO}/pulls/13": merged(13, wp_branch(B1), "project/BETA", f"Closes #23\nwork package {B1}", "3" * 40),
+        f"repos/{REPO}/pulls/13": merged(13, wp_branch(B1), "project/BETA", f"Closes #23\n\n{programme_row(B1)}", "3" * 40),
         f"repos/{REPO}/issues/23": issue(23, OWN[B1], state="closed"),
         "graphql/12": links(), "graphql/13": links(),
         f"repos/{REPO}/pulls?state=closed&base=tranche/0-tranche-0&per_page=100": [],
@@ -634,8 +639,8 @@ def scenario_11():
 
 
 def scenario_12():
-    done = flat(merged(12, wp_branch(A2), "project/ALPHA", f"Closes #22\nwork package {A2}", "2" * 40))
-    again = {"number": 50, "head_ref": wp_branch(A2) + "-again", "state": "open", "body": f"work package {A2}"}
+    done = flat(merged(12, wp_branch(A2), "project/ALPHA", f"Closes #22\n\n{programme_row(A2)}", "2" * 40))
+    again = {"number": 50, "head_ref": wp_branch(A2) + "-again", "state": "open", "body": programme_row(A2)}
     refused = ["duplicate_work_package_pr"]
     check("the same package again, without a new issue, is refused", multiplicity(again, [done], A2) == refused)
     check("closing the issue that was delivered is refused",
@@ -644,10 +649,10 @@ def scenario_12():
           multiplicity({**again, "closes": [33], "closes_open": []}, [done], A2) == refused)
     check("an open issue the merged PR did not close is new work",
           multiplicity({**again, "closes": [33], "closes_open": [33]}, [done], A2) == [])
-    other = {"number": 51, "head_ref": wp_branch(A1), "state": "open", "body": f"work package {A1}"}
+    other = {"number": 51, "head_ref": wp_branch(A1), "state": "open", "body": programme_row(A1)}
     check("another package of the project is admitted", multiplicity(other, [done], A1) == [])
     # The contract must read the merged PRs of the project branch, or none of this is ever judged.
-    row = pull(50, wp_branch(A2), "project/ALPHA", f"Closes #22\nwork package {A2}", created_at=BEFORE)
+    row = pull(50, wp_branch(A2), "project/ALPHA", f"Closes #22\n\n{programme_row(A2)}", created_at=BEFORE)
     code, out = contract(row, [issue(22, ["FIX.3"])], [done])
     check("pr_contract reads the merged PRs of the project branch", code == 1 and "was merged for work package" in out, out)
     code, out = contract(row, [issue(22, ["FIX.3"])])
@@ -662,7 +667,7 @@ def scenario_12():
     bare = {"number": 52, "head_ref": wp_branch(A1), "body": issue(1, ["FIX.1"])["body"], "merged_at": "x", "state": "MERGED", "merge_commit_sha": "1" * 40}
     said = {"work_package_id": A1, "evidence": {"pr_number": 52, "merge_sha": "1" * 40, "scenarios": {"FIX.1": {"result": "pass", "sha": "1" * 40}}}}
     gaps = [gap.code for gap in lineage.acceptance_gaps(record(**WAITING), said, [bare])]
-    check("a branch name with 8 characters accepts nothing", gaps == ["acceptance_pr_wrong_wp"], gaps)
+    check("a branch name with 8 characters accepts nothing", gaps == ["acceptance_pr_id_missing"], gaps)
     anchors = [{"number": n, "state": "OPEN", "labels": ["work-package", "ALPHA", f"wp:{wp}"]} for n, wp in ((41, A1), (42, A2))]
     both = work_package_claim.verdict(wp_branch(A1), anchors)
     check("the first 8 characters claim nothing, and the message gives the right names",
@@ -678,7 +683,7 @@ def scenario_12():
         check(f"and the record gives the package of #{number}", found == [wp], found)
         check("the older name finds nothing in the record", sequencing.wp_ids_from_branch(wp_branch(wp), table) == [])
         for name, branch in (("older", wp_branch(wp)), ("new", ref)):
-            told = lineage._wp_ids_of_pr({"head_ref": branch, "body": f"work package {wp}"})
+            told = lineage._wp_ids_of_pr({"head_ref": branch, "body": programme_row(wp)})
             check(f"the full id in the body decides for a branch with the {name} name", told == [wp], told)
     told = lineage._wp_ids_of_pr({"head_ref": wp_branch(A1), "body": f"{A1} and {A2}"})
     check("a body with two fitting ids decides nothing for the older name", told == [], told)
@@ -901,12 +906,14 @@ def scenario_15():
     def other(number, head, body="", base="main", labels=()):
         return pull(number, head, base, body, labels=[{"name": name} for name in labels])
 
-    project, wp_pr = other(51, "project/ALPHA", project_body(), "tranche/0-tranche-0"), other(52, wp_branch(A2), f"work package {A2}", "project/ALPHA")
+    project, wp_pr = other(51, "project/ALPHA", project_body(), "tranche/0-tranche-0"), other(52, wp_branch(A2), programme_row(A2), "project/ALPHA")
     second = other(53, "issue/32-y", urgent(32), labels=("ALPHA",))
     known = {f"repos/{REPO}/issues/31": ready_issue(31, 0, WHY, ("unit", f"wp:{A2}")), f"repos/{REPO}/issues/32": ready_issue(32, 0, WHY, ("unit", "ALPHA"))}
     dup = "duplicate_work_package_pr"
+    # #4833: plain issue/ lanes are exempt from duplicate_work_package_pr on shared wp labels;
+    # a wp/ package PR (wp_pr) and an explicit work-package anchor still refuse.
     for name, opened, want in (("the project PR", project, False), ("a repair of another issue", second, False),
-                               ("a PR of the same package", wp_pr, True), ("another repair of the same issue", other(54, "issue/31-z", urgent(31)), True)):
+                               ("a PR of the same package", wp_pr, True), ("another repair of the same issue", other(54, "issue/31-z", urgent(31)), False)):
         out = said(later, opened=[opened], known=known)
         check(f"a repair beside {name} is {'refused' if want else 'admitted'}", (dup in out) == want, out)
     out = said(later, body="Closes #31", opened=[project], known=known)
@@ -947,7 +954,7 @@ def scenario_listed():
     listed, ordinary = other(53, f"issue/{two}-y", f"Closes #{two}"), other(53, "issue/32-y", "Closes #32")
     for pack_name, rec in (("an old pack", old), ("a newer pack", None)):
         said(f"listed work beside the project PR, {pack_name},", False, one, project, rec)
-        said(f"listed work beside a package PR, {pack_name},", False, one, other(52, wp_branch(A1), f"work package {A1}", "project/ALPHA"), rec)
+        said(f"listed work beside a package PR, {pack_name},", False, one, other(52, wp_branch(A1), programme_row(A1), "project/ALPHA"), rec)
         said(f"listed work beside an ordinary PR of the project, {pack_name},", False, one, ordinary, rec)
         said(f"listed work beside other listed work, {pack_name},", False, one, listed, rec)
         said(f"a second PR for the same listed work, {pack_name},", True, one, other(53, f"issue/{one}-y", f"Closes #{one}"), rec)
@@ -1066,6 +1073,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
             "Independent", "Negotiable", "Valuable", "Estimable", "Small", "Testable"))
         return pull(50, wp_branch(wp), f"project/{KEY[wp]}", f"""Closes #{number}
 
+{programme_row(wp)}
 ## User story
 
 As a maintainer, I want the package on its project branch, so that it is accepted there.

@@ -2203,17 +2203,24 @@ async fn reviewer_id(pg: &support::Pg) -> uuid::Uuid {
 
 /// The tenant's decision about who may decide the source-review gate (§5.4 / migration 0093).
 async fn declare_review_gate(pg: &support::Pg, seeded: &support::Seeded, approver_kind: &str) {
+    let conditions = if approver_kind == "agent" {
+        json!({"agent_role": "quality"})
+    } else {
+        json!({})
+    };
     sqlx::query(
         "INSERT INTO approval_policy
              (tenant_id, action, approval, self_approval, approver_kind, conditions,
               required_decisions, updated_by)
-         VALUES ($1, 'procedures.review_source', 'required', 'forbidden', $2, '{}'::jsonb, 1, $3)
+         VALUES ($1, 'procedures.review_source', 'required', 'forbidden', $2, $4, 1, $3)
          ON CONFLICT (tenant_id, action) DO UPDATE
-            SET approver_kind = excluded.approver_kind, updated_by = excluded.updated_by",
+            SET approver_kind = excluded.approver_kind, conditions = excluded.conditions,
+                updated_by = excluded.updated_by",
     )
     .bind(seeded.tenant_id)
     .bind(approver_kind)
     .bind(seeded.user_id)
+    .bind(conditions)
     .execute(&pg.super_pool)
     .await
     .expect("declare the source-review gate");
@@ -2293,8 +2300,10 @@ async fn a_machine_cannot_review_a_source_without_a_policy() {
     running.shutdown().await;
 }
 
+/// The review of a source is not a gate the tenant can give to an agent role: a stored row that
+/// names an agent gives it nothing, and a person reviews.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_policy_naming_the_agent_admits_it() {
+async fn a_policy_naming_the_agent_does_not_admit_it() {
     let _env = ENV_LOCK.lock().await;
     let (pg, seeded, running) = fixture().await;
     declare_review_gate(&pg, &seeded, "agent").await;
@@ -2302,21 +2311,26 @@ async fn a_policy_naming_the_agent_admits_it() {
     support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft.lock().await.clone_from(&receiving_draft());
     let asset_id = ingest_over_http(&running, "policy-review", "policy-review-sop").await;
-    let agent = reviewer_id(&pg).await;
+    let reviewer = reviewer_id(&pg).await;
+    let review =
+        json!({"asset_id": asset_id, "decision": "approve", "note": "the source was read"});
 
-    let ok = review_direct(
-        &pg,
-        &seeded,
-        agent,
-        "agent",
-        json!({"asset_id": asset_id, "decision": "approve", "note": "the tenant's policy names an agent"}),
-    )
-    .await
-    .expect("the tenant's policy admits an agent");
+    let refused = review_direct(&pg, &seeded, reviewer, "agent", review.clone())
+        .await
+        .expect_err("a row that names an agent does not admit it");
+    assert_eq!(refused.status, 403, "{refused:?}");
+    assert_eq!(refused.code, "source.review_gate_refused", "{refused:?}");
+    let (_, state, meta) = asset_row(&pg, &asset_id).await;
+    assert_eq!(state, "draft", "a refused review writes nothing");
+    assert_eq!(meta["review"], Value::Null, "{meta}");
+
+    let ok = review_direct(&pg, &seeded, reviewer, "user", review)
+        .await
+        .expect("a person reviews the same source");
     assert_eq!(ok.status, 200, "{}", ok.body);
     let (_, state, meta) = asset_row(&pg, &asset_id).await;
     assert_eq!(state, "approved");
-    assert_eq!(meta["review"]["kind"], "agent");
+    assert_eq!(meta["review"]["kind"], "human", "{meta}");
 
     running.shutdown().await;
 }

@@ -204,7 +204,7 @@ pub async fn insert_asset_tx(
         .bind(&input.acceptance)
         .bind(&input.links)
         .bind(&input.lens)
-        .bind(&input.meta)
+        .bind(crate::approval::with_recorded_approval(&input.meta, None))
         .fetch_one(&mut *conn)
         .await?;
     let record = GovernedAssetRecord::try_from(row)?;
@@ -819,7 +819,12 @@ pub async fn update_asset_tx(
         .bind(patch.acceptance.as_ref())
         .bind(patch.links.as_ref())
         .bind(patch.lens.as_ref())
-        .bind(patch.meta.as_ref())
+        .bind(
+            patch
+                .meta
+                .as_ref()
+                .map(|meta| crate::approval::with_recorded_approval(meta, Some(&current.meta))),
+        )
         .fetch_optional(&mut *conn)
         .await?;
     let record = GovernedAssetRecord::try_from(row.ok_or(GovernanceStoreError::NotFound)?)?;

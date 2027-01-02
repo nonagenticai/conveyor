@@ -41,10 +41,16 @@ The app serves the `/design` subtree from the image root and the live-pack root
 
 The issue registry is served live by the app (`crates/api/src/issues.rs`, a 30 s cache) from the
 public tenant's registered repository — the explicit `CONVEYOR_PUBLIC_REPOSITORY` binding when
-the tenant has several repositories, otherwise the single/default binding. An ambiguous binding is
-surfaced as a payload `warning` (`issue-registry-repository-ambiguous`); it is never silently
-guessed. The committed fallback, its refresh workflow and its fetch script were removed by the
-CI-theatre cut: when the repository cannot be read the snapshot publishes no issue links.
+the tenant has several repositories, otherwise the single/default binding. After each complete
+load the list is stored as one row per tenant and repository in `issue_registry_snapshot`
+(`crates/store/src/issue_registry.rs`, migration `0340_issue_registry_snapshot.sql`): a server
+that has not loaded the list itself answers from that stored copy at once, marked stale with its
+real age, and loads a new list in the background (started at server start without delaying
+readiness). No committed file is read. When there is neither a loaded list nor a stored copy the
+routes answer `503 issue-registry-not-loaded` with `Retry-After`; a public tenant with no usable
+repository answers `503 issue-registry-unconfigured` (without `Retry-After`, generic text, never a
+reason); a database fault answers `503 issue-registry-unavailable` with `Retry-After`, never as a
+missing repository.
 
 ## Generators and gates
 
@@ -85,8 +91,9 @@ UI under `archive/ci-theatre/docs/design/`.
 
 The design pack itself (the live snapshot the app reads from `docs/design/data/`) is a build
 output: `docs/design/scripts/publish-data.sh --data-only` writes the bundle,
-`docs/design/scripts/push-pack-data.sh` compares it with the published pack and pushes it to
-`refs/heads/design-pack-data`, and `.github/workflows/publish-pack.yml` checks it again, installs it, rebuilds the
+`docs/design/scripts/push-pack-data.sh` compares it with the published pack, reads it back, and
+pushes it to `refs/heads/design-pack-data` after a person has read how many rows are newly
+replaced, and `.github/workflows/publish-pack.yml` checks it again, installs it, rebuilds the
 source-derived half and force-updates `refs/heads/design-pack-live`, the ref the production pods
 sync. `.github/workflows/publish-record.yml` installs the same bundle and force-updates
 `refs/heads/record-live`.

@@ -683,7 +683,40 @@ def programme_tranche_number(body: str) -> int | None:
     return None
 
 
-def unit_tranche_number(body: str, labels, milestone: str | None = None) -> int | None:
+def project_tranches(snapshot) -> dict[str, int | None]:
+    """Project key -> tranche number (None: in no tranche), from the programme record.
+
+    `T0`-`T20` are project keys as well as tranche labels, and most of those projects are in a
+    tranche with another number (T15 is in tranche 12), so a `T<n>` label alone is ambiguous.
+    """
+    rows = (snapshot or {}).get("programme_projects") or []
+    return {
+        str(row["key"]): row["tranche"] if isinstance(row.get("tranche"), int) else None
+        for row in rows if isinstance(row, dict) and row.get("key")
+    }
+
+
+def label_tranche_number(labels, milestone=None, projects=None) -> int | None:
+    """The tranche the first T<n> label stands for.
+
+    It is the tranche itself when the milestone is T<n> or another label names the project;
+    otherwise T<n> can be the project key, and the project's tranche counts.
+    """
+    numbers = tranche_numbers_in_labels(labels)
+    if not numbers:
+        return None
+    first, projects = numbers[0], projects or {}
+    named = any(str(label) in projects and not tranche_numbers_in_labels([label])
+                for label in labels)
+    if named or first == milestone_tranche_number(milestone):
+        return first
+    tranche = projects.get(f"T{first}")
+    return first if tranche is None else tranche
+
+
+def unit_tranche_number(
+    body: str, labels, milestone: str | None = None, projects: dict[str, int] | None = None
+) -> int | None:
     """The unit's tranche: Programme row first, then a T<n> label, then the milestone.
 
     Explicit None checks, never `or`: tranche 0 is a real tranche (the programme board tooling
@@ -692,9 +725,9 @@ def unit_tranche_number(body: str, labels, milestone: str | None = None) -> int 
     body_tranche = programme_tranche_number(body)
     if body_tranche is not None:
         return body_tranche
-    label_tranches = tranche_numbers_in_labels(labels)
-    if label_tranches:
-        return label_tranches[0]
+    label_tranche = label_tranche_number(labels, milestone, projects)
+    if label_tranche is not None:
+        return label_tranche
     return milestone_tranche_number(milestone)
 
 
@@ -990,6 +1023,8 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
         if issue_state(issue) == "OPEN":
             open_rollups.setdefault(tranche_number, int(issue["number"]))
 
+    projects = project_tranches(snapshot)
+
     # Rollup child count also honours child_count on the rollup row.
     for issue in issues:
         if not is_rollup_issue(issue):
@@ -1071,7 +1106,13 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
             label_tranches = tranche_numbers_in_labels(labels)
             milestone_tranche = milestone_tranche_number(milestone)
             if body_tranche is not None:
-                wrong_labels = [n for n in label_tranches if n != body_tranche]
+                project_labels = [
+                    n for n in label_tranches
+                    if n != body_tranche and projects.get(f"T{n}") == body_tranche
+                ]
+                wrong_labels = [
+                    n for n in label_tranches if n != body_tranche and n not in project_labels
+                ]
                 # A milestone that names no tranche milestone ("Sprint 1") contradicts the
                 # Programme Tranche row as much as a T-number that disagrees with it.
                 milestone_wrong = (
@@ -1099,6 +1140,8 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
                                 "body_tranche": body_tranche,
                                 "label_tranches": label_tranches,
                                 "wrong_labels": wrong_labels,
+                                "project_labels": project_labels,
+                                "project_record": bool(projects),
                                 "milestone": milestone,
                                 "milestone_tranche": milestone_tranche,
                             },
@@ -1107,7 +1150,7 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
 
         if state == "OPEN" and unit:
             # The derived tranche for a repair: body Programme row first, then label/milestone.
-            derived_tranche = unit_tranche_number(body, labels, milestone)
+            derived_tranche = unit_tranche_number(body, labels, milestone, projects)
             if milestone is None:
                 why_g4 = "open unit has no milestone (expected the tranche milestone T<n>)"
             elif milestone_tranche is None:
@@ -1169,7 +1212,7 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
 
         if parent == programme_issue:
             if unit:
-                unit_tranche = unit_tranche_number(body, labels, milestone)
+                unit_tranche = unit_tranche_number(body, labels, milestone, projects)
                 reports.append(
                     {
                         "rule": "G9",
@@ -2160,6 +2203,38 @@ def online_sequencing_context(explicit: dict | None) -> dict:
     return sequencing_context(DEFAULT_SEQUENCING_SOURCE) or {}
 
 
+def with_named_package(
+    repo: str, body: str, open_issues: list[dict] | None, issue_state=None, issue_labels=None
+) -> list[dict] | None:
+    """The open queue plus the work-package anchor that the unit's Package row names.
+
+    The queue holds the open `unit` issues; an anchor carries `work-package` and usually not
+    `unit`, so it is looked up by its number (from the bundle when that answers the facts).
+    A lookup that fails adds nothing, and the row stays refused.
+    """
+    declared = (contract.package_declaration(body) or "").strip().strip("`").strip()
+    link = contract.PACKAGE_LINK_RE.match(declared)
+    if open_issues is None or not link:
+        return open_issues
+    number = int(link.group(1))
+    if any(int(item.get("number", -1)) == number for item in open_issues):
+        return open_issues
+    if issue_state and issue_labels:
+        is_open, labels = issue_state(number) == "open", issue_labels(number)
+    elif os.environ.get("BOARD_OPEN_UNITS_JSON", "").strip():
+        return open_issues
+    else:
+        try:
+            row = json.loads(gh("api", f"repos/{repo}/issues/{number}"))
+        except (RuntimeError, json.JSONDecodeError):
+            return open_issues
+        is_open = row.get("state") == "open" and "pull_request" not in row
+        labels = contract.normalize_labels(row.get("labels"))
+    if is_open and contract.WORK_PACKAGE_LABEL in labels:
+        return [*open_issues, {"number": number}]
+    return open_issues
+
+
 def readiness_verdict(
     repo: str,
     raw: dict,
@@ -2170,6 +2245,7 @@ def readiness_verdict(
     claim: bool = False,
     branch_ref: str | None = None,
     issue_state=None,
+    issue_labels=None,
 ) -> tuple[int, list[str], str]:
     """The forward-only readiness verdict over one issue payload: (code, gaps, message).
 
@@ -2177,8 +2253,9 @@ def readiness_verdict(
     be ready for one of them and not the others. `tranche` is a resolved `tranche_context`;
     absent, the parser keeps its field-only Programme check. `claim=True` is the claim moment
     (a task issue may not own a branch/PR); `branch_ref` feeds a `wp/<key>-<wp8>-<slug>`
-    branch's work-package identity into the same checks as the anchor issue's `wp:` labels.
+    branch's work-package identity into the same checks when the issue has no `wp:` label.
     `issue_state` answers blocker states offline (`--bundle`); absent, they are read with `gh`.
+    `issue_labels` does the same for the issue that the Package row names.
     """
     number = raw["number"]
     label_names = contract.normalize_labels(raw.get("labels"))
@@ -2219,14 +2296,12 @@ def readiness_verdict(
         )
     lineage_on = created >= contract.LINEAGE_SINCE
     effective_labels = list(label_names)
-    if branch_ref:
-        known = set(contract.wp_label_ids(effective_labels))
+    if branch_ref and not contract.wp_label_ids(effective_labels):
+        # Only without a label: the label is the full id, the branch wp8 may be another's.
         for wp_id in sequencing_rules.wp_ids_from_branch(
             branch_ref, seq_kwargs.get("sequencing_table")
         ):
-            if wp_id not in known:
-                effective_labels.append(f"wp:{wp_id}")
-                known.add(wp_id)
+            effective_labels.append(f"wp:{wp_id}")
     require_produced_gates = created >= contract.PRODUCED_GATE_SINCE
     cached_states = None
 
@@ -2245,7 +2320,7 @@ def readiness_verdict(
         require_produced_gates=require_produced_gates,
         strict_programme_values=created >= contract.PROGRAMME_VALUES_SINCE,
         require_package=created >= contract.QUEUE_GUARD_SINCE,
-        open_issues=open_issues,
+        open_issues=with_named_package(repo, body, open_issues, issue_state, issue_labels),
         current=number,
         issue_state=acceptance_state if require_produced_gates else None,
         tranche_table=tranche_kwargs.get("tranche_table"),
@@ -2448,6 +2523,7 @@ def check_dor(
                 open_issues=bundle.open_units() if guarded else None,
                 sequencing=sequencing,
                 issue_state=bundle.issue_state,
+                issue_labels=bundle.issue_labels,
             )
         except (contract_bundle.MissingFact, ValueError) as error:
             print(f"board: bundle refused: {error}", file=sys.stderr)

@@ -157,7 +157,47 @@ export function presenceRunId(data) {
 }
 
 /**
- * Subscribe to the presence topic and re-read the projection on every transition. The frame is
+ * Collapse a burst of refresh requests into at most one run in flight plus one follow-up with
+ * the latest value. A stream connect replays the topic's history frame by frame (up to 500
+ * events a page), and every replayed frame is a pointer to the same current state; reading once
+ * per frame flooded the browser's per-host connection pool and delayed the next navigation past
+ * its ceiling (#4790). The follow-up read after the burst is the projection the page shows.
+ * @param {(value: any) => unknown | Promise<unknown>} task
+ * @returns {(value: any) => void}
+ */
+export function coalesceRefresh(task) {
+  let running = false;
+  let queued = false;
+  /** @type {any} */
+  let latest;
+  const drain = async () => {
+    running = true;
+    try {
+      do {
+        queued = false;
+        const value = latest;
+        try {
+          await task(value);
+        } catch (error) {
+          console.error("the presence refresh could not complete", error);
+        }
+      } while (queued);
+    } finally {
+      running = false;
+    }
+  };
+  return (value) => {
+    latest = value;
+    if (running) {
+      queued = true;
+      return;
+    }
+    void drain();
+  };
+}
+
+/**
+ * Subscribe to the presence topic and re-read the projection on a transition. The frame is
  * a pointer, never the projection: a client that misses transitions re-reads `presence.list`
  * (P1 §2). The connection state is shown, not silent.
  * @param {any} ctx @param {HTMLElement} root @param {string} topic
@@ -360,15 +400,15 @@ export function render(ctx) {
       await loadPresence();
       // The user left while presence loaded: a page that has gone opens no event stream.
       if (topic !== "" && section.isConnected) {
+        // One read per transition, coalesced across a replayed burst (#4790).
+        const refresh = coalesceRefresh((runId) =>
+          selectedRunId && (runId === "" || runId === selectedRunId)
+            ? refreshPresenceAndRun(selectedRunId)
+            : loadPresence(),
+        );
         subscribePresence(ctx, section, topic, {
           onState: (state) => streamState.note(state),
-          onRefresh: (runId) => {
-            if (selectedRunId && (runId === "" || runId === selectedRunId)) {
-              void refreshPresenceAndRun(selectedRunId);
-            } else {
-              void loadPresence();
-            }
-          },
+          onRefresh: (runId) => refresh(runId),
         });
       }
     } else {

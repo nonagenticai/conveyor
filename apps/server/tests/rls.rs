@@ -270,6 +270,7 @@ async fn dev_state(db: &common::TestDb) -> AppState {
         readiness: Default::default(),
         channel_rate: Default::default(),
         metrics: Metrics::install(),
+        memory: Default::default(),
     }
 }
 

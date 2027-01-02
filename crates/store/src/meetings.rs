@@ -267,6 +267,8 @@ pub struct NewPosition<'a> {
     pub conditions: &'a Value,
     pub commitment: Option<&'a Value>,
     pub surface: &'a str,
+    /// The account that casts the vote.
+    pub cast_by: Uuid,
 }
 
 /// The outcome a non-decision item closes with. A commitment and an action both become a card;
@@ -992,14 +994,16 @@ pub async fn materialise_agenda_tx(
         match kind {
             "approval" => {
                 // Only approvals a meeting can decide: a development gate (run-scoped or
-                // project-scoped) is decided through `approvals.decide`, and a work-package
-                // `card_done` gate through its close chain, so an agenda never lists either.
+                // project-scoped) and a question of the coach are decided through
+                // `approvals.decide`, and a work-package `card_done` gate through its close
+                // chain, so an agenda never lists any of them.
                 let rows: Vec<(Uuid, Value)> = sqlx::query_as(
                     "SELECT a.id, a.meta
                        FROM approval a
                       WHERE a.tenant_id = $1
                         AND a.status = 'pending'
                         AND a.kind <> 'development'
+                        AND a.gate <> ALL($4::text[])
                         AND NOT (
                              a.gate = $3
                              AND a.card_id IS NOT NULL
@@ -1025,6 +1029,7 @@ pub async fn materialise_agenda_tx(
                 .bind(tenant.as_uuid())
                 .bind(limit)
                 .bind(crate::approval::CARD_DONE_GATE)
+                .bind(crate::coach::ASK_GATES)
                 .fetch_all(&mut *conn)
                 .await?;
                 for (approval_id, meta) in rows {
@@ -1210,14 +1215,17 @@ pub async fn agenda_add_tx(
             });
         }
         // A gate the meeting cannot decide is never put on its agenda: a development gate
-        // (run-scoped or project-scoped) is decided only through `approvals.decide`, and a
-        // work-package `card_done` gate only through its close chain.
+        // (run-scoped or project-scoped) and a question of the coach are decided only through
+        // `approvals.decide`, and a work-package `card_done` gate only through its close chain.
         if kind == "development" {
             return Err(MeetingStoreError::Unprocessable {
                 code: "development_gate_meeting_unsupported",
                 detail: "a development gate is decided through approvals.decide, not a meeting"
                     .into(),
             });
+        }
+        if crate::coach::is_ask_gate(&gate) {
+            return Err(coach_ask_unsupported());
         }
         if gate == crate::approval::CARD_DONE_GATE
             && let Some(card_id) = card_id
@@ -1290,6 +1298,14 @@ pub async fn agenda_add_tx(
     )
     .await?;
     Ok(item)
+}
+
+/// The refusal of a coach question, on an agenda and in a decision (#4593).
+fn coach_ask_unsupported() -> MeetingStoreError {
+    MeetingStoreError::Unprocessable {
+        code: "coach_ask_meeting_unsupported",
+        detail: "a coach question is answered through approvals.decide, not a meeting".into(),
+    }
 }
 
 // The helper takes the row's fields directly; grouping them would only move the tuple.
@@ -1387,6 +1403,14 @@ pub async fn position_tx(
         });
     }
     if resolved_kind == "approval" {
+        // On a gate a person's vote is a decision, so nobody casts it for them (conveyor#4616).
+        if new.participant_kind == "app_user" && new.participant_id != new.cast_by {
+            return Err(MeetingStoreError::Refused {
+                code: "own_vote_only",
+                detail: "a person's vote on an approval is cast by that person's own account"
+                    .into(),
+            });
+        }
         // First decision wins: once the linked approval holds this seat's decision, no
         // position may replace it, whichever surface arrives second.
         let gate: Option<(String,)> =
@@ -2702,6 +2726,10 @@ pub async fn close_item_tx(
                         .into(),
                 });
             }
+            // An item from before this rule can still be deferred, so its meeting can close.
+            if crate::coach::is_ask_gate(&gate) {
+                return Err(coach_ask_unsupported());
+            }
         }
     }
 
@@ -2778,6 +2806,13 @@ pub async fn close_item_tx(
     // permission — so the meeting excludes the requester's seat here unconditionally, and the
     // decision writer refuses the requester's own decision regardless.
     let self_approval_allowed = false;
+    // On a gate a seat counts as a person only when its account is registered as one, and in a
+    // meeting a closure and an always-a-person gate are decided by persons alone. Any other seat
+    // is left out of the tally.
+    let persons_only = gate.as_ref().is_some_and(|gate| {
+        crate::approval::is_closure_gate(&gate.gate)
+            || crate::approval_policy::always_person(&gate.gate)
+    });
     let mut decisions: Vec<SeatDecision> = Vec::new();
     let mut cast_approve = 0_i32;
     let mut cast_reject = 0_i32;
@@ -2803,6 +2838,16 @@ pub async fn close_item_tx(
         };
         if excluded {
             continue;
+        }
+        if gate.is_some() {
+            let counts = if position.participant_kind == "job_binding" {
+                !persons_only
+            } else {
+                crate::approval::account_is_person_tx(&mut *conn, position.participant_id).await?
+            };
+            if !counts {
+                continue;
+            }
         }
         if seat.seat == "chair" {
             chair_stance = Some(&position.stance);

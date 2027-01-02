@@ -21,13 +21,22 @@ use super::{
     invalid, workflow_error,
 };
 use crate::board::{etag_of, row_version};
-use crate::control::require_precondition_with;
+use crate::control::{refuse_closure_gate_kind, require_precondition_with};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 use crate::views::Page;
 
 /// The statuses a list may filter by.
 const STATUSES: [&str; 3] = ["draft", "published", "retired"];
+
+/// Refuse a document with a node that names the project closure gate.
+fn refuse_closure_gate(definition: &Value, action: &str) -> Result<(), ActionError> {
+    let nodes = definition.get("nodes").and_then(Value::as_array);
+    for node in nodes.into_iter().flatten() {
+        refuse_closure_gate_kind(node.get("gate_kind").and_then(Value::as_str), action)?;
+    }
+    Ok(())
+}
 
 // ── workflows.create ─────────────────────────────────────────────────────────────────────
 
@@ -57,6 +66,9 @@ async fn workflows_create(
             "blank",
             "a workflow title must not be blank",
         ));
+    }
+    if let Some(definition) = input.definition.as_ref() {
+        refuse_closure_gate(definition, "workflows.create")?;
     }
     let created = create_draft_tx(
         &mut *tx,
@@ -118,6 +130,9 @@ async fn workflows_update(
             "a workflow title must not be blank",
         ));
     }
+    if let Some(definition) = input.definition.as_ref() {
+        refuse_closure_gate(definition, action)?;
+    }
     let current = get_by_id_tx(&mut *tx, ctx.tenant, input.workflow_id)
         .await
         .map_err(|error| workflow_error(error, action))?;
@@ -172,6 +187,10 @@ async fn workflows_publish(
 ) -> Result<HandlerOutput<WorkflowPublishOut>, ActionError> {
     let action = "workflows.publish";
     let expected = ctx.version.map(row_version);
+    let draft = get_by_id_tx(&mut *tx, ctx.tenant, input.workflow_id)
+        .await
+        .map_err(|error| workflow_error(error, action))?;
+    refuse_closure_gate(&draft.definition, action)?;
     let outcome = publish_tx(
         &mut *tx,
         ctx.tenant,

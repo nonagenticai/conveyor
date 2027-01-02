@@ -12,7 +12,7 @@
 #   @verify=MQLAT.5 runtime weights balance eight shards within 180 s of the median, non-empty
 #   @verify=MQLAT.6 the workflow consumes the balanced shard plan, never count:N/8 alone
 #   @verify=MQLAT.7 PR churn prints each removal's failing run/check, re-entries and total wait
-#   @verify=MQLAT.8 the arming path refuses while the head preflight run is red, no enqueue
+#   @verify=MQLAT.8 the arming path refuses a red head preflight run and allows an absent run (manual dispatch only), no enqueue
 #   @verify=MQLAT-RES.1 the merge_group report prints wall, checks-build, all eight shards, slowest and tail
 #   @verify=MQLAT-RES.2 checks-build fits its budget: compile starts at classify, archive is
 #                       uploaded stored and the list does not re-extract it; no shard compiles
@@ -730,19 +730,12 @@ SH
     *REFUSED*not\ a\ list*) ;;
     *) gaps+="non-list refusal is not clear: $nonlist; " ;;
   esac
-  # (d) empty run list and runs at another head.
-  if [ "$rc_empty" -eq 0 ]; then gaps+="an empty preflight run list was allowed; "; fi
-  case "$empty_list" in
-    *REFUSED*no\ preflight\ runs*) ;;
-    *) gaps+="empty run list refusal is not clear: $empty_list; " ;;
-  esac
-  if [ "$rc_other_head" -eq 0 ]; then gaps+="a run list without the PR head was allowed; "; fi
-  case "$other_head" in
-    *REFUSED*"no completed non-cancelled preflight run"*) ;;
-    *) gaps+="off-head preflight refusal is not clear: $other_head; " ;;
-  esac
+  # (d) an empty run list and a run at another head are normal now (preflight is manual dispatch
+  # only): absence must not block arming. A non-list lookup still fails closed above.
+  if [ "$rc_empty" -ne 0 ]; then gaps+="an empty preflight run list was refused: $empty_list; "; fi
+  if [ "$rc_other_head" -ne 0 ]; then gaps+="a run list without the PR head was refused: $other_head; "; fi
   if [ -z "$gaps" ]; then
-    echo "ok: MQLAT.8 the arming path refuses red/absent/unparseable preflight lookups, parses global -R repo flags, resolves implicit PRs in that repo and makes no merge-queue entry; a green head is allowed"
+    echo "ok: MQLAT.8 the arming path refuses a red head preflight run and unparseable lookups, allows an absent run, parses global -R repo flags, resolves implicit PRs in that repo and makes no merge-queue entry; a green head is allowed"
   else
     echo "FAIL: MQLAT.8 $gaps"
     fail=1

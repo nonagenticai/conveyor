@@ -1555,7 +1555,8 @@ async fn tool_authoring_test(
                 detail: String::new(),
             });
             if let Some(request) = &input.replay.request {
-                let errors = crate::spec::validate_input(&operation.input_schema, request);
+                let errors =
+                    crate::spec::validate_request(ctx.tenant, &operation.input_schema, request)?;
                 checks.push(TestCheck {
                     check: "request_matches_closed_schema".to_owned(),
                     ok: errors.is_empty(),
@@ -1578,7 +1579,7 @@ async fn tool_authoring_test(
                     },
                 });
                 if let (Some(schema), Some(body)) = (&operation.output_schema, &response.body) {
-                    let errors = crate::spec::validate_input(schema, body);
+                    let errors = crate::spec::validate_request(ctx.tenant, schema, body)?;
                     checks.push(TestCheck {
                         check: "replay_body_matches_output_schema".to_owned(),
                         ok: errors.is_empty(),
@@ -2010,6 +2011,30 @@ async fn tool_authoring_publish(
             content_hash: None,
             max_effect: max.as_str().to_owned(),
         });
+    }
+
+    // What the approval rests on is read when it is used: an agent role's decision while its
+    // setting stands, and for a destructive tool persons' decisions whatever the policy says.
+    crate::control::approvals::require_standing_decisions_tx(
+        &mut *tx,
+        ctx.tenant,
+        PUBLISH_GATE,
+        record.approval.id,
+    )
+    .await?;
+    if max == Effect::Destructive
+        && !store::approval::approved_by_persons_tx(&mut *tx, ctx.tenant, record.approval.id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "read who approved the publication");
+                ActionError::internal()
+            })?
+    {
+        return Err(crate::control::approvals::human_decision_required(format!(
+            "approval {} carries too few decisions by a person; a destructive tool is published \
+             on persons' decisions",
+            record.approval.id
+        )));
     }
 
     // ── the version ───────────────────────────────────────────────────────────────────

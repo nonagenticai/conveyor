@@ -16,7 +16,8 @@
 #
 # Pack data is public as soon as it is pushed, to any branch. A commit with pack data therefore
 # passes only when docs/design/scripts/push-pack-data.sh made it: that step records in the commit
-# message that it checked exactly this content (#4737). Other pushes are not affected.
+# message that it checked exactly this content (#4737), with the numbers of newly replaced rows that
+# a person read (#4720). Other pushes are not affected.
 set -euo pipefail
 
 refs=""
@@ -37,8 +38,9 @@ while read -r _ local_sha _ remote_sha; do
       grep -vxF docs/design/data/actions.json || true)"
     [ -n "$carried" ] || continue
     tree="$(git rev-parse "$commit^{tree}")"
-    if ! grep -qE "^Pack-Check: v1 tree=$tree .* names=checked$" \
-      <<<"$(git show -s --format=%B "$commit")"; then
+    message="$(git show -s --format=%B "$commit")"
+    if ! grep -qE "^Pack-Check: v1 tree=$tree .* names=checked$" <<<"$message" ||
+      ! grep -qE "^Newly-Replaced: .* bundle=[0-9a-f]{12}$" <<<"$message"; then
       cat >&2 <<EOF
 pre-push: refused — commit ${commit:0:12} has data of the public design pack and no record that
 exactly this content was checked. Every branch of this repository is public.

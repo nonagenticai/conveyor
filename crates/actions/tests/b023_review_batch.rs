@@ -1497,3 +1497,172 @@ async fn review_target_word_shares_match_the_review_fix_guard() {
         .expect_err("more than the shown budget is refused");
     assert_eq!(refused.code, "review_fix_word_shrink", "{refused:?}");
 }
+
+fn clean_report() -> Value {
+    let mut report = check_report("batch-review");
+    report["ok"] = json!(true);
+    report["findings"] = json!([]);
+    report
+}
+
+/// `@verify=B023ED.3` — one editor pass hands every listed sentence to its own section's fixer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn five_editor_failures_reach_the_first_fix_round() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023-editor-list", "alice", "Alice").await;
+    let mut sections = batch_sections();
+    sections.beats.insert(
+        "mechanism".to_owned(),
+        "The design avoids drift. The stream removes stale rows.".to_owned(),
+    );
+    let expected = [
+        ("transfer", "The transfer assertion is unsupported."),
+        ("mechanism", "The design avoids drift."),
+        ("mechanism", "The stream removes stale rows."),
+        ("evidence", "The evidence assertion is unsupported."),
+        ("action", "The action assertion is unsupported."),
+    ];
+    let mut beat_slices = BTreeMap::new();
+    for beat in ["transfer", "mechanism", "evidence", "action"] {
+        beat_slices.insert(beat.to_owned(), store_slice(&pg, &seeded, beat).await);
+    }
+    let failures: Vec<Value> = expected
+        .iter()
+        .enumerate()
+        .map(|(index, (_, quote))| {
+            json!({
+                "row": "status_fidelity",
+                "quote": quote,
+                "reason": format!("stated as built, finding {index}")
+            })
+        })
+        .collect();
+    let target = ok(
+        &pg,
+        &seeded,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "status_fidelity",
+                "verdict": "fail",
+                "quote": expected[0].1,
+                "reason": "stated as built, finding 0",
+                "failures": failures
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 5},
+            "check": clean_report(),
+            "sections": sections,
+            "beat_slices": beat_slices,
+            "dossier_toml": "[meta]\nslug = \"batch-review\"\ntitle = \"whole dossier\"\n"
+        }),
+    )
+    .await;
+    let targets = target["targets"].as_array().expect("targets");
+    let handed: Vec<(&str, &str, &str)> = targets
+        .iter()
+        .flat_map(|item| {
+            let beat = item["beat"].as_str().expect("beat");
+            item["failures"]
+                .as_array()
+                .expect("failures")
+                .iter()
+                .map(move |failure| {
+                    (
+                        beat,
+                        failure["evidence"].as_str().expect("evidence"),
+                        failure["reason"].as_str().expect("reason"),
+                    )
+                })
+        })
+        .collect();
+    assert_eq!(handed.len(), expected.len(), "{target}");
+    for (index, (beat, quote)) in expected.iter().enumerate() {
+        let reason = format!("stated as built, finding {index}");
+        assert!(
+            handed.contains(&(*beat, *quote, reason.as_str())),
+            "{beat} receives {quote:?} with its own reason: {target}"
+        );
+    }
+}
+
+/// `@verify=B023ED.4` — one bad sentence still fails the draft, also when the verdict says pass.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn one_editor_failure_still_fails_the_draft() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023-editor-one", "alice", "Alice").await;
+    let quote = "The design avoids drift.";
+    let listed = json!([{"row": "status_fidelity", "quote": quote, "reason": "stated as built"}]);
+    let convergence = json!({"ok": true, "failing": [], "resolved": 5});
+    for verdict in [
+        json!({"row": "status_fidelity", "verdict": "fail", "quote": quote,
+               "reason": "stated as built", "failures": listed}),
+        json!({"row": "transfer", "verdict": "pass", "quote": "The boundary is named.",
+               "reason": "named", "failures": listed}),
+    ] {
+        let recheck = ok(
+            &pg,
+            &seeded,
+            "blog.review_recheck",
+            json!({
+                "state": {},
+                "check": clean_report(),
+                "verdict": verdict,
+                "convergence": convergence
+            }),
+        )
+        .await;
+        assert_eq!(recheck["state"]["passed"], json!(false), "{recheck}");
+        assert!(
+            recheck["state"]["last_finding"]
+                .as_str()
+                .is_some_and(|finding| finding.contains(quote)),
+            "the attempt names the failing sentence: {recheck}"
+        );
+        let certified = ok(
+            &pg,
+            &seeded,
+            "blog.review_certify",
+            json!({
+                "writer_run": "run-writer",
+                "verifier_run": "run-review",
+                "verdict": verdict,
+                "convergence": convergence
+            }),
+        )
+        .await;
+        assert_eq!(certified["accepted"], json!(false), "{certified}");
+        assert_eq!(certified["publication_state"], json!("fail"), "{certified}");
+    }
+
+    // Two listed failures: the recorded finding names both sentences, not only the first.
+    let second = "The stream removes stale rows.";
+    let recheck = ok(
+        &pg,
+        &seeded,
+        "blog.review_recheck",
+        json!({
+            "state": {},
+            "check": clean_report(),
+            "verdict": {
+                "row": "status_fidelity",
+                "verdict": "fail",
+                "quote": quote,
+                "reason": "stated as built",
+                "failures": [
+                    {"row": "status_fidelity", "quote": quote, "reason": "stated as built"},
+                    {"row": "status_fidelity", "quote": second, "reason": "asserted as working"}
+                ]
+            },
+            "convergence": convergence
+        }),
+    )
+    .await;
+    assert_eq!(recheck["state"]["passed"], json!(false), "{recheck}");
+    let finding = recheck["state"]["last_finding"]
+        .as_str()
+        .expect("the attempt records its finding");
+    assert!(
+        finding.contains(quote) && finding.contains(second),
+        "the finding names both failing sentences: {finding}"
+    );
+}

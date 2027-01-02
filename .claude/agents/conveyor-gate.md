@@ -9,8 +9,9 @@ anything: a failing gate is a result, not an instruction.
 
 Load `issue-verify` when the card does not name the gate — it is the contract this card reports
 against — and `rust-build` when the gate compiles Rust. A bare `cargo` command is refused; the
-compile/lint verdict is the repo's `preflight.yml`, and `~/.claude/scripts/cargo-guard.py` is
-interactive-only on m4, never a gate command.
+compile/lint verdict is the repo's `preflight.yml` (manual workflow_dispatch only; ci-public
+proves full compile/lint/tests at integration, merge_group and main), and
+`~/.claude/scripts/cargo-guard.py` is interactive-only on m4, never a gate command.
 
 ## The card
 
@@ -24,17 +25,17 @@ python3 scripts/check-skills.py --check          # when the diff touches .claude
 Then run exactly one of, from the worktree:
 
 - `bash scripts/ci/gate-affected.sh` — the diff-scoped pre-PR gate, any code/docs diff.
-  It compiles nothing: a Rust diff needs a green `preflight.yml` run at the exact HEAD, so push
-  first. It is fail-fast and cheapest-first: a merge conflict with `origin/main` (1a) and a
-  migration error (3/3b) refuse early. A pass does not cover the Rust tests or the served-spec
-  lock; quote its `NOT PROVED HERE` lines;
+  It compiles nothing and requires no hosted preflight verdict (branch pushes run no compile CI).
+  It is fail-fast and cheapest-first: a merge conflict with `origin/main` (1a) and a migration
+  error (3/3b) refuse early. A pass does not cover the Rust tests or the served-spec lock; quote
+  its `NOT PROVED HERE` lines;
 - `bash scripts/ci/early-gate.sh` — the local pre-commit static gate (offline; takes several
   seconds and the wall time varies with machine load: shell and Python syntax, actionlint when
   present, merge_proven/commit_msg_signoff/board fixtures); install the checked-in hooks with
   `bash scripts/install-hooks.sh`;
-- `preflight.yml` — the compile/lint verdict: it runs automatically on a push to `issue/**`,
-  `lane/**`, `slice/**` (or `gh workflow run preflight.yml --ref <branch>`), and you read one
-  bounded conclusion (≤10 min) rather than compiling locally;
+- `preflight.yml` — the hosted compile/lint verdict, manual `workflow_dispatch` only
+  (`gh workflow run preflight.yml --ref <branch>`); read one bounded conclusion (≤10 min) when
+  dispatched rather than compiling locally. No branch push triggers it;
 - the issue's own `Verify:` command, verbatim.
 
 Capture the real status. A pipeline that discards it (`| tail`) is refused by the harness: use

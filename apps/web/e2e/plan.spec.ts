@@ -293,17 +293,20 @@ test("@verify=U1.3 open issues are grouped by readiness and owning project", asy
       contentType: "application/json",
       body: JSON.stringify({
         schema: "issue-registry/v1",
-        source: "file",
+        source: "github",
+        stale: false,
+        age_seconds: 2,
         provenance: {
-          source: "committed-file",
+          tenant: "nonagentic",
+          source: "github:nonagenticai/conveyor",
           generated_at: "2026-12-15T00:00:00Z",
         },
         issues: [
-          { number: 11, title: "ready one", state: "OPEN", url: "https://github.com/nonagenticai/conveyor/issues/11", labels: [{ name: "status:ready" }] },
-          { number: 12, title: "claimed one", state: "OPEN", url: "https://github.com/nonagenticai/conveyor/issues/12", labels: [{ name: "status:claimed" }] },
-          { number: 13, title: "blocked one", state: "OPEN", url: "https://github.com/nonagenticai/conveyor/issues/13", labels: [{ name: "status:blocked" }] },
-          { number: 14, title: "closed one", state: "CLOSED", url: "https://github.com/nonagenticai/conveyor/issues/14", labels: [{ name: "status:ready" }] },
-          { number: 15, title: "no label", state: "OPEN", url: "https://github.com/nonagenticai/conveyor/issues/15", labels: [] },
+          { number: 11, title: "ready one", state: "open", url: "https://github.com/nonagenticai/conveyor/issues/11", labels: [{ name: "status:ready" }] },
+          { number: 12, title: "claimed one", state: "open", url: "https://github.com/nonagenticai/conveyor/issues/12", labels: [{ name: "status:claimed" }] },
+          { number: 13, title: "blocked one", state: "open", url: "https://github.com/nonagenticai/conveyor/issues/13", labels: [{ name: "status:blocked" }] },
+          { number: 14, title: "closed one", state: "closed", url: "https://github.com/nonagenticai/conveyor/issues/14", labels: [{ name: "status:ready" }] },
+          { number: 15, title: "no label", state: "open", url: "https://github.com/nonagenticai/conveyor/issues/15", labels: [] },
         ],
       }),
     }),
@@ -336,7 +339,100 @@ test("@verify=U1.3 open issues are grouped by readiness and owning project", asy
   await expect(page.getByTestId("contribute-status:claimed")).toContainText("#12");
   await expect(page.getByTestId("contribute-status:blocked")).toContainText("#13");
   await expect(page.getByTestId("contribute-status:blocked")).toContainText("Unassigned");
-  await expect(page.getByTestId("contribute-source")).toContainText("file");
+  await expect(page.getByTestId("contribute-source")).toContainText("github");
   await expect(page.getByTestId("contribute-tab")).not.toContainText("#14");
   await expect(page.getByTestId("contribute-tab")).not.toContainText("#15");
+});
+
+async function stubProjectsEmpty(page: Page) {
+  await page.route(/\/api\/projects\?limit=200/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ items: [], next_cursor: null }),
+    }),
+  );
+}
+
+test("ISSCOLD.10 the Contribute tab says the list is not loaded yet and shows no zero-count group", async ({
+  page,
+}) => {
+  await page.route(/\/design\/data\/issues\.json/, (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "issue-registry-not-loaded",
+        title: "Service Unavailable",
+        status: 503,
+        detail: "the issue list is not loaded yet; retry shortly",
+      }),
+    }),
+  );
+  await stubProjectsEmpty(page);
+  await page.goto("/plan?tab=contribute");
+  const notice = page.getByTestId("contribute-not-loaded");
+  await expect(notice).toContainText("The issue list is not loaded yet", { timeout: 30_000 });
+  await expect(notice).toHaveAttribute("role", "status");
+  await expect(page.getByTestId("contribute-status:ready")).toHaveCount(0);
+  await expect(page.getByTestId("contribute-status:claimed")).toHaveCount(0);
+  await expect(page.getByTestId("contribute-status:blocked")).toHaveCount(0);
+  await expect(page.getByText(/Ready to claim \(0\)/)).toHaveCount(0);
+  await expect(page.getByText(/Claimed \(0\)/)).toHaveCount(0);
+  await expect(page.getByText(/Blocked \(0\)/)).toHaveCount(0);
+});
+
+test("ISSCOLD.10 the Contribute tab names a missing repository instead of a list", async ({ page }) => {
+  await page.route(/\/design\/data\/issues\.json/, (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "issue-registry-unconfigured",
+        title: "Service Unavailable",
+        status: 503,
+        detail: "no usable repository is set up",
+      }),
+    }),
+  );
+  await stubProjectsEmpty(page);
+  await page.goto("/plan?tab=contribute");
+  const notice = page.getByTestId("contribute-unconfigured");
+  await expect(notice).toContainText("No usable repository is set up", { timeout: 30_000 });
+  await expect(page.getByTestId("contribute-status:ready")).toHaveCount(0);
+  await expect(page.getByText(/Ready to claim \(0\)/)).toHaveCount(0);
+});
+
+test("@verify=ISSCOLD.13 the Contribute tab lists the open issues from the API's open and closed states", async ({
+  page,
+}) => {
+  await page.route(/\/design\/data\/issues\.json/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        schema: "issue-registry/v1",
+        source: "github",
+        stale: false,
+        age_seconds: 1,
+        provenance: {
+          tenant: "nonagentic",
+          source: "github:nonagenticai/conveyor",
+          generated_at: "2026-12-15T00:00:00Z",
+        },
+        issues: [
+          { number: 71, title: "open ready issue", state: "open", url: "https://github.com/nonagenticai/conveyor/issues/71", labels: [{ name: "status:ready" }] },
+          { number: 72, title: "open claimed issue", state: "open", url: "https://github.com/nonagenticai/conveyor/issues/72", labels: [{ name: "status:claimed" }] },
+          { number: 73, title: "closed ready issue", state: "closed", url: "https://github.com/nonagenticai/conveyor/issues/73", labels: [{ name: "status:ready" }] },
+          { number: 74, title: "open without readiness", state: "open", url: "https://github.com/nonagenticai/conveyor/issues/74", labels: [] },
+        ],
+      }),
+    }),
+  );
+  await stubProjectsEmpty(page);
+  await page.goto("/plan?tab=contribute");
+  await expect(page.getByTestId("contribute-status:ready")).toContainText("#71", { timeout: 30_000 });
+  await expect(page.getByTestId("contribute-status:claimed")).toContainText("#72");
+  await expect(page.getByTestId("contribute-tab")).not.toContainText("#73");
+  await expect(page.getByTestId("contribute-tab")).not.toContainText("#74");
 });

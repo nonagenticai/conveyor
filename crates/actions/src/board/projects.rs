@@ -12,7 +12,7 @@
 //! `project_type_code`/`repo_url` and S06a maps them (S05 §5).
 
 use conveyor_domain::project_meta::{self, MetaOwner};
-use conveyor_domain::{AssetKind, CatalogueKind, ListKind};
+use conveyor_domain::{AssetKind, CatalogueKind, DeciderKind, ListKind};
 use conveyor_store as store;
 use conveyor_store::governance::NewAsset;
 use conveyor_store::project::{NewProject, ProjectPatch};
@@ -882,22 +882,36 @@ pub(crate) async fn start_project_tx(
     // with no ceiling. A project override in `meta.limits.cost_budget_usd` is validated; an
     // invalid stored value is a typed 422 refusal, never silently defaulted.
     let inputs = project_start_inputs(&mut *tx, ctx.tenant, project_id, &project.meta).await?;
-    let started = crate::process::runs::process_runs_start(
-        &mut *tx,
-        ctx.clone(),
-        ProcessRunStartIn {
-            card_id,
-            process_id: None,
-            process_key: Some(START_PROCESS_KEY.to_owned()),
-            inputs,
-            parent_run_id: None,
-            step_id: None,
-            workflow_step_id: None,
-            job_binding_id: None,
-            release_hash: None,
-        },
-    )
-    .await;
+    // #4593: a handoff follows from something else a person or the engine did, so it never lifts
+    // the hold of the coach's question; only an explicit execute may.
+    let held = match mode {
+        StartProjectMode::Handoff => {
+            crate::process::runs::ensure_coach_admits_tx(&mut *tx, ctx.tenant, card_id, action)
+                .await
+        }
+        StartProjectMode::Execute => Ok(()),
+    };
+    let started = match held {
+        Err(error) => Err(error),
+        Ok(()) => {
+            crate::process::runs::process_runs_start(
+                &mut *tx,
+                ctx.clone(),
+                ProcessRunStartIn {
+                    card_id,
+                    process_id: None,
+                    process_key: Some(START_PROCESS_KEY.to_owned()),
+                    inputs,
+                    parent_run_id: None,
+                    step_id: None,
+                    workflow_step_id: None,
+                    job_binding_id: None,
+                    release_hash: None,
+                },
+            )
+            .await
+        }
+    };
     match started {
         Ok(output) => {
             let run_id = Uuid::parse_str(&output.value.id).map_err(|error| {
@@ -970,9 +984,10 @@ async fn missing_start_card(
 }
 
 /// The only start refusals a handoff may hold as a pending start: the tenant's start content is
-/// missing or not ready, or the project/tranche is not startable yet. A card-type mismatch, an
-/// open dependency, an unpublished inception output, an engaged andon cord, a coach block and
-/// every other 4xx are real refusals and are surfaced to the caller.
+/// missing or not ready, the project/tranche is not startable yet, or the coach holds the start
+/// card (#4593: one held card must not stop the pull of the whole board). A card-type mismatch, an
+/// open dependency, an unpublished inception output, an engaged andon cord and every other 4xx are
+/// real refusals and are surfaced to the caller.
 fn is_pending_prerequisite(error: &ActionError) -> bool {
     error.status == 409
         && matches!(
@@ -981,6 +996,9 @@ fn is_pending_prerequisite(error: &ActionError) -> bool {
                 | "capability_not_ready"
                 | "project_not_active"
                 | "tranche_not_authorised"
+                | "coach_blocked"
+                | "coach_ask_pending"
+                | "coach_answered_no"
         )
 }
 
@@ -1432,6 +1450,17 @@ async fn projects_close_request(
     if input.closure.trim().is_empty() {
         return Err(invalid("closure", "required", "must not be empty"));
     }
+    // Two requests at the same moment open one gate: the second waits here and then reads the
+    // first one's pending gate.
+    sqlx::query("SELECT 1 FROM project WHERE tenant_id = $1 AND id = $2 FOR NO KEY UPDATE")
+        .bind(ctx.tenant.as_uuid())
+        .bind(input.id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "projects.close_request: lock the project");
+            ActionError::internal()
+        })?;
     let project = load_project(tx, ctx.tenant, input.id).await?;
     if project.programme_id.is_none() {
         return Err(ActionError::new(
@@ -1466,22 +1495,29 @@ async fn projects_close_request(
         // rule/agent act is the pre-#1460 deadlock: `projects.close` refuses
         // `closure_human_decision_required`, and the decision writer refuses a non-pending
         // gate, so a superseding request is the one recovery path (#1830). An approved gate
-        // decided before the current scope baseline is the same dead end (#4608).
-        let decisions =
-            store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[gate_id])
-                .await
-                .map_err(|error| {
-                    tracing::error!(%error, "projects.close_request: read the closure decisions");
-                    ActionError::internal()
-                })?;
-        let human = decisions
-            .iter()
-            .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
+        // decided before the current scope baseline is the same dead end (#4608), and so is one
+        // whose closure review changed after the decision (`closure_document_stale`). A rejected,
+        // expired or voided gate cannot be decided again either, so the closure is requested
+        // anew; that gate and its decisions stay as they are.
+        let human = store::approval::approval_counts_tx(&mut *tx, ctx.tenant, gate_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "projects.close_request: read the closure decisions");
+                ActionError::internal()
+            })?;
         let stale = status == "approved"
-            && crate::programme::stale_close_approval(&mut *tx, ctx.tenant, &project, gate_id)
+            && (crate::programme::stale_close_approval(&mut *tx, ctx.tenant, &project, gate_id)
                 .await?
-                .is_some();
-        if status != "approved" || (human && !stale) {
+                .is_some()
+                || crate::programme::stale_closure_document_tx(&mut *tx, ctx.tenant, gate_id)
+                    .await?
+                    .is_some());
+        let stands = match status.as_str() {
+            "rejected" | "expired" | "voided" => false,
+            "approved" => human && !stale,
+            _ => true,
+        };
+        if stands {
             return Err(ActionError::new(
                 409,
                 "closure_already_requested",
@@ -1525,27 +1561,91 @@ async fn projects_close_request(
             tracing::error!(%error, "projects.close_request: insert closure");
             ActionError::internal()
         })?;
-    let approval_id = crate::pm::open_gate(
-        &mut *tx,
-        &ctx,
-        project.id,
-        "closure",
-        "pm",
-        None,
-        serde_json::json!({
-            "closure_asset_id": asset.id.to_string(),
-            "delegation_ref": input.delegation_ref.to_string(),
-            "evidence": input.evidence,
-            "description": input.reason.unwrap_or_else(|| format!("Close {}", project.key)),
-        }),
-    )
-    .await?;
+    let mut description = input
+        .reason
+        .unwrap_or_else(|| format!("Close {}", project.key));
+    let mut meta = serde_json::json!({
+        "closure_asset_id": asset.id.to_string(),
+        "delegation_ref": input.delegation_ref.to_string(),
+        "evidence": input.evidence,
+    });
+    // The approver reads the description, so an earlier rejection stands in front of what the
+    // requester wrote. Its note is not copied: a gate's `meta` is published in the snapshot and
+    // a decision's note is not.
+    if let Some(earlier) = latest_closure_rejection(&mut *tx, ctx.tenant, project.id, since).await?
+    {
+        description = format!("{} {description}", earlier.sentence());
+        meta["earlier_rejection"] = serde_json::json!({
+            "approval_id": earlier.approval_id,
+            "rejected_at": earlier.rejected_at,
+            "count": earlier.count,
+        });
+    }
+    meta["description"] = serde_json::Value::String(description);
+    let approval_id =
+        crate::pm::open_gate(&mut *tx, &ctx, project.id, "closure", "pm", None, meta).await?;
     Ok(HandlerOutput::created(ProjectCloseRequestOut {
         project_id: project.id,
         status: "requested".to_owned(),
         closure_asset_id: asset.id,
         approval_id,
     }))
+}
+
+/// The newest rejected closure gate of a project in its current lifecycle.
+#[derive(sqlx::FromRow)]
+struct ClosureRejection {
+    approval_id: Uuid,
+    rejected_at: chrono::DateTime<chrono::Utc>,
+    /// How many closure gates were rejected in this lifecycle.
+    count: i64,
+}
+
+impl ClosureRejection {
+    /// What the approver of the next request reads.
+    fn sentence(&self) -> String {
+        let when = self.rejected_at.format("%Y-%m-%d");
+        let which = if self.count == 1 {
+            format!("1 earlier closure request was rejected, on {when}")
+        } else {
+            format!(
+                "{} earlier closure requests were rejected, the last on {when}",
+                self.count
+            )
+        };
+        format!(
+            "{which} (approval {}); the reason is on that decision.",
+            self.approval_id
+        )
+    }
+}
+
+/// Read the newest rejection of a closure since `since`, whatever was requested after it.
+async fn latest_closure_rejection(
+    conn: &mut PgConnection,
+    tenant: store::TenantId,
+    project_id: Uuid,
+    since: Option<chrono::DateTime<chrono::Utc>>,
+) -> Result<Option<ClosureRejection>, ActionError> {
+    sqlx::query_as(
+        "SELECT a.id AS approval_id, count(*) OVER () AS count,
+                COALESCE((SELECT max(d.created_at) FROM approval_decision d
+                           WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
+                             AND d.decision = 'reject'), a.updated_at) AS rejected_at
+           FROM approval a
+          WHERE a.tenant_id = $1 AND a.project_id = $2 AND a.gate = 'closure'
+            AND a.status = 'rejected' AND ($3::timestamptz IS NULL OR a.created_at > $3)
+          ORDER BY a.created_at DESC, a.id DESC LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(since)
+    .fetch_optional(&mut *conn)
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "projects.close_request: read the earlier rejections");
+        ActionError::internal()
+    })
 }
 
 /// `projects.charter` — the retrospective rework's charter path: the project already exists.
@@ -1576,7 +1676,7 @@ async fn projects_charter(
     }
     let project = load_project(tx, ctx.tenant, input.project_id).await?;
     if let Some(approval_id) =
-        crate::pm::approved_gate(&mut *tx, ctx.tenant, project.id, "charter").await?
+        crate::pm::standing_charter_gate(&mut *tx, ctx.tenant, project.id).await?
     {
         return Err(ActionError::new(
             409,
@@ -1886,11 +1986,13 @@ async fn projects_pause(
 /// A `closed` project archives on the status guard alone (unchanged). A `draft`, `active` or
 /// `paused` non-programme project archives through the close gate
 /// (`assert_project_can_close`: declared closure outputs published, closure reviews closed, any
-/// closure gate approved by a distinct human approver), and an active/paused project must still
-/// be unstarted — no start recorded, no run, no card beyond its start card, no WBS node
-/// (`store::project::project_is_unstarted_tx`). A started project, a programme project (which
-/// closes through its closure gate), and any other status are refused `409`; an absent project
-/// is `404`.
+/// closure gate approved by a distinct person, or by an agent role the tenant gave the closure
+/// to), and an active/paused project must still be unstarted — no start recorded, no run, no card
+/// beyond its start card, no WBS node (`store::project::project_is_unstarted_tx`). An agent may
+/// archive a draft; an active or paused project is archived by a person (`403` otherwise). A
+/// started project, a programme project
+/// (which closes through its closure gate), and any other status are refused `409`; an absent
+/// project is `404`.
 #[crate::action(
     name = "projects.archive",
     version = 1,
@@ -1934,6 +2036,8 @@ async fn projects_archive(
                     ),
                 ));
             }
+            crate::pm::refuse_pending_closure_gate_tx(&mut *tx, ctx.tenant, current.id, None)
+                .await?;
             // A non-programme project archives through the one close gate (declared closure
             // outputs published, closure reviews closed, any closure gate approved); a
             // standalone project with no closure gate passes it unchanged.
@@ -1956,12 +2060,23 @@ async fn projects_archive(
                         ),
                     ));
                 }
+                // conveyor#4616: this ends an open project without a closure approval, so a
+                // person does it.
+                if crate::control::approvals::decider_kind_tx(&mut *tx, &ctx).await?
+                    != DeciderKind::Human
+                {
+                    return Err(crate::control::approvals::closure_person_required(format!(
+                        "project {} is {}; an open project is archived by a person",
+                        current.id, current.status
+                    )));
+                }
             }
+            // Only from the status the checks above read: a draft activated meanwhile is refused.
             transition_project(
                 tx,
                 &ctx,
                 input.id,
-                &["draft", "active", "paused"],
+                &[current.status.as_str()],
                 "archived",
                 "projects.archive",
             )

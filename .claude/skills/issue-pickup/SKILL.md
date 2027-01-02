@@ -14,9 +14,9 @@ INVEST DoR and per-scenario DoD it defines are the contract this pickup gate enf
 New work is a **project = one PR**; the claim is the anchor issue of one of its work packages
 (`work-package` label + `wp:<uuid>`). A `task` issue (`task` + `wp:<uuid>`) is never
 claimed for its own branch or PR — it lands as a commit or nested sub-issue under the anchor. Lanes in flight before 2026-12-27T00:00:00Z keep the legacy one-issue protocol
-below (grandfathered; never re-branch or re-PR). The `wp/**` hooks and `preflight.yml` trigger are
-wired by the gate-wiring lane (#3834); until then an anchor lane uses the transitional
-`issue/<anchor>-<slug>` branch. See `docs/decisions/0043-work-package-pr-lineage.md`.
+below (grandfathered; never re-branch or re-PR). The `wp/**` hooks are wired by the gate-wiring
+lane (#3834); `preflight.yml` is manual `workflow_dispatch` only (no branch push trigger). See
+`docs/decisions/0043-work-package-pr-lineage.md`.
 
 **MCP route (preferred when the conveyor MCP is connected).** The same facts without a shell:
 `mcp__conveyor__github_issues_list` and `mcp__conveyor__github_issues_get` for issues and labels,
@@ -131,8 +131,8 @@ python3 scripts/ci/board.py --repo <owner/name> --dor N  # Programme + INVEST/Do
   row, a DoD with no row for a scenario — → post the exact gaps as a comment and do not create a
   branch. Fix the body yourself if you are its author.
 
-The first push's `preflight.yml` run is the compile loop, not a PR verdict — do not wait on it
-before continuing the work.
+A branch push starts no compile CI now (`preflight.yml` is manual `workflow_dispatch` only); do
+not wait for a preflight run before continuing the work.
 
 ### Claim
 
@@ -157,9 +157,9 @@ gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
   `checks` context through `policy`, not as a standalone required context. An unsigned marker reds
   `policy` and therefore `checks`, failing the whole PR before a reviewer sees it — measured on
   conveyor#2022, whose claim commit was the only one missing the trailer.
-- The claim-branch push (`issue/N-<slug>`) also triggers `preflight.yml` automatically (its `push`
-  covers `issue/**`): that is the free compile/lint loop, not a required status and not the PR
-  suite (`ci-public.yml` runs on `pull_request`, `merge_group` and `push: main`).
+- The claim-branch push (`issue/N-<slug>`) starts no CI: `preflight.yml` is manual
+  `workflow_dispatch` only (branch pushes have no compile trigger), and the PR suite
+  (`ci-public.yml`) runs on `pull_request`, `merge_group` and `push: main`.
 - The readiness verdict is read first: `--claim-check` refuses an unready unit with its gaps
   before it looks at the cap, and `.claude/hooks/block-unready-claim.py` denies the branch
   creation itself. Repair with `python3 scripts/ci/ready_repair.py --repo <owner/name> --issue N`

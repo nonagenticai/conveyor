@@ -14,7 +14,8 @@ Four read-only instruments over GitHub Actions / merge-queue data:
     their failing run/check, re-entry count and total queue wait;
   * arming guard (`--guard-merge-command "gh pr merge <n> --auto"`, `--arm-pr N`): refuses
     to enqueue while the newest preflight run at the PR head SHA is red, naming that run,
-    and makes no merge-queue entry.
+    and makes no merge-queue entry. A head with no preflight run is allowed: preflight.yml is
+    manual workflow_dispatch only (owner direction 2027-01-02), so absence is normal.
 
 The offline fixture paths are what the tests drive; every network call is a read-only `gh`
 GET except the explicit `--arm-pr` merge (which only runs after the guard passes).
@@ -726,7 +727,7 @@ def preflight_red_run(repo: str, pr: int, head_sha: str | None = None) -> tuple[
             f"gh run list returned {type(runs).__name__}, not a list of preflight runs"
         )
     if not runs:
-        return None, sha, f"no preflight runs found for head {sha}"
+        return None, sha, None
     candidates: list[tuple[int, str, dict[str, Any]]] = []
     for run in runs:
         if not isinstance(run, dict):
@@ -748,18 +749,14 @@ def preflight_red_run(repo: str, pr: int, head_sha: str | None = None) -> tuple[
         created = str(run.get("createdAt") or run.get("created_at") or "")
         candidates.append((ident_int, created, run))
     if not candidates:
-        return None, sha, f"no completed non-cancelled preflight run found at head {sha}"
+        return None, sha, None
     candidates.sort(key=lambda item: (item[0], item[1]))
     newest = candidates[-1][2]
     conclusion = str(newest.get("conclusion") or "").lower()
     if conclusion in RED_CONCLUSIONS:
         return newest, sha, None
-    if conclusion != "success":
-        run_id = newest.get("databaseId") or newest.get("id") or "unknown"
-        return None, sha, (
-            f"newest preflight run {run_id} at head {sha} concluded "
-            f"'{conclusion or 'unknown'}', not 'success'"
-        )
+    # Skipped/neutral/cancelled runs are not a red verdict and must not block arming;
+    # only a real failure refuses.
     return None, sha, None
 
 
@@ -774,7 +771,8 @@ def arm_refusal(repo: str, pr: int, head_sha: str | None = None) -> tuple[bool, 
         return False, (
             f"REFUSED: queue arming refused for PR #{pr} at head {sha}: "
             f"preflight run {run_id}{where} concluded '{conclusion}'. "
-            "Fix the preflight failure and push a new head before `gh pr merge --auto`."
+            "Fix the failing manual preflight run and re-dispatch it at the new head before "
+            "`gh pr merge --auto`."
         )
     if error:
         return False, (

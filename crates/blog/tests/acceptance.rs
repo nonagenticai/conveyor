@@ -88,6 +88,7 @@ fn b06_2() {
         quote: transfer_sentence.to_string(),
         reason: "the transfer section maps the framework but never states what does not transfer"
             .to_string(),
+        failures: Vec::new(),
     };
     assert!(validate_verdict(&verdict).is_ok());
     assert_eq!(verdict.verdict, Verdict::Fail);
@@ -324,6 +325,7 @@ fn b06_8() {
         verdict: Verdict::Unverifiable,
         quote: "The gate is where a defect that should have been caught is caught.".to_string(),
         reason: "the dossier does not settle the evidence level".to_string(),
+        failures: Vec::new(),
     };
     assert!(validate_verdict(&unverifiable).is_ok());
     assert_eq!(unverifiable.verdict, Verdict::Unverifiable);

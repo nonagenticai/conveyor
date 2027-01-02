@@ -60,7 +60,9 @@ mkdir -p "$tmp/audit" "$tmp/data" "$tmp/standards"
 #    existing row whose source content_sha256 changed — from the source with the ADR register's
 #    own parser and write it into the snapshot's artefacts half and the embedded copy in
 #    snapshot.js before the standards generator reads them. A fixture without the parser or the decisions
-#    directory skips the carry.
+#    directory skips the carry. In a snapshot that names the publication rule a replaced decision has
+#    no text and no key (#4720): the carry adds no row for it, and it takes the text from a row that
+#    was replaced since the snapshot.
 if [ "$mode" = "" ] && [ "${PACK_CARRY_REGISTER:-}" = "1" ]; then
   python3 - "$root" "$snapshot" <<'PY'
 import importlib.util
@@ -94,6 +96,18 @@ by_key = {
     if row.get("kind") == "adr" and row.get("status") != "archived"
 }
 stamp = str(artefacts.get("generated_at") or "")
+try:
+    ruled = "publication_rule" in json.loads((snapshot / "manifest.json").read_text(encoding="utf-8"))
+except (OSError, ValueError):
+    ruled = False
+kept = frozenset()
+if ruled:
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(root / "scripts" / "ci"))
+    import public_replaced
+
+    tables = public_replaced.read_tables(public_replaced.LIST.read_text(encoding="utf-8"))
+    kept = next(table.keep for table in tables if table.name == "governed_asset")
 added = []
 refreshed = []
 for path in sorted(decisions.glob("*.md")):
@@ -106,6 +120,8 @@ for path in sorted(decisions.glob("*.md")):
         continue
     existing = by_key.get(key)
     if existing is None:
+        if ruled and row.status == "superseded":
+            continue
         added.append(
             {
                 "confidence": None,
@@ -137,6 +153,9 @@ for path in sorted(decisions.glob("*.md")):
     existing["status"] = row.status
     existing["title"] = row.title
     existing["updated_at"] = stamp
+    if ruled and row.status == "superseded":
+        for field in set(existing) - kept:
+            del existing[field]
     refreshed.append(key)
 if not added and not refreshed:
     raise SystemExit(0)
@@ -162,7 +181,10 @@ if text.startswith(prefix) and text.rstrip().endswith(";"):
             source = by_key.get(key)
             if isinstance(target, dict) and isinstance(source, dict):
                 for field in ("meta", "status", "title", "updated_at"):
-                    target[field] = source.get(field)
+                    if field in source:
+                        target[field] = source[field]
+                for field in set(target) - set(source):
+                    del target[field]
         snapshot_js.write_text(
             prefix + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n",
             encoding="utf-8",

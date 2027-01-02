@@ -30,6 +30,9 @@ use crate::invoke::{Authority, InvokeRequest, UsageContext, invoke};
 use crate::registry::registry;
 use crate::spec::ActionSpec;
 
+/// The most bytes of one MCP message.
+pub const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
+
 /// The per-request tool-surface filter (`X-Conveyor-Mcp-Tools`).
 pub mod filter;
 /// The tasks extension (S06c): `tasks/get|update|cancel`, backed by the run.
@@ -499,6 +502,7 @@ pub fn service(deps: McpDeps) -> StreamableHttpService<McpServer, LocalSessionMa
     let mut config = StreamableHttpServerConfig::default();
     config.legacy_session_mode = true;
     config.json_response = true;
+    config.max_request_body_bytes = MAX_BODY_BYTES;
     let config = match std::env::var("CONVEYOR_MCP_ALLOWED_HOSTS") {
         Ok(hosts) if !hosts.trim().is_empty() => {
             config.with_allowed_hosts(hosts.split(',').map(str::trim).filter(|h| !h.is_empty()))

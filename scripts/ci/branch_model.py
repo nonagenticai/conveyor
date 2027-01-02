@@ -39,13 +39,12 @@ THE RULES
   (position, then id). A project is admitted only when it is in the unique active tranche (when
   one is in force) and its project-level `needs` prerequisites are complete; a tranche's
   `depends_on_tranches` prerequisites must be complete.
-- CI per level (`ci_plan`, `merge_policy`): task commits push to `wp/**` run only the free
-  `preflight.yml` compile loop; a work-package PR against its project branch runs one
-  `ci-public` pull_request suite with the eight required contexts, no merge queue, strict
-  up-to-date and a squash merge; a project roll-up PR runs one pull_request suite plus the
-  `branch-model` check; a tranche->main PR runs one pull_request suite plus the main merge queue
-  (HEADGREEN/build-1) and one push-to-main validation; `project/**` and `tranche/**` get no
-  push CI (they move only by merged roll-up PRs).
+- CI per level (`ci_plan`, `merge_policy`): branch pushes run no compile CI for any level
+  (`preflight.yml` is manual workflow_dispatch only, owner direction 2027-01-02); a work-package
+  PR against its project branch runs the static-only `pr-static.yml`; a project roll-up PR runs
+  one `ci-public` pull_request suite plus the `branch-model` check; a tranche->main PR runs one
+  pull_request suite plus the main merge queue (HEADGREEN/build-1) and one push-to-main
+  validation; `project/**` and `tranche/**` get no push CI (they move only by merged roll-up PRs).
 - PR-as-commit prevention: a task never owns a branch or PR (`task_branch_forbidden`,
   `task_pr_forbidden`); a second PR naming the same `wp:<uuid>` is refused
   `duplicate_work_package_pr` (work_package_lineage.lineage_verdict).
@@ -90,7 +89,6 @@ REQUIRED_CONTEXTS = (
     "service-image",
     "walk-gate",
     "web-gate",
-    "design-pack",
     "checks-fast",
     "checks",
 )
@@ -994,13 +992,12 @@ def ci_plan(head_ref: str, event: str) -> dict[str, Any]:
         if kind == "wp":
             plan.update(
                 {
-                    "workflow": "preflight.yml",
-                    "jobs": ["preflight"],
-                    "suites": ["fmt", "lint"],
+                    "workflow": None,
+                    "runs": 0,
                     "required_contexts": [],
                     "budget_counted": False,
                     "merge_queue": False,
-                    "note": "free compile loop on wp/** branch pushes before the PR opens",
+                    "note": "branch pushes run no compile CI; preflight.yml is manual workflow_dispatch only",
                 }
             )
         elif kind == "main":
@@ -1028,12 +1025,12 @@ def ci_plan(head_ref: str, event: str) -> dict[str, Any]:
         else:
             plan.update(
                 {
-                    "workflow": "preflight.yml",
-                    "jobs": ["preflight"],
+                    "workflow": None,
+                    "runs": 0,
                     "required_contexts": [],
                     "budget_counted": False,
                     "merge_queue": False,
-                    "note": "legacy issue/** push: free preflight compile loop",
+                    "note": "branch pushes run no compile CI; preflight.yml is manual workflow_dispatch only",
                 }
             )
         return plan
@@ -1041,29 +1038,17 @@ def ci_plan(head_ref: str, event: str) -> dict[str, Any]:
         if kind == "wp":
             plan.update(
                 {
-                    "workflow": "ci-public.yml",
+                    "workflow": "pr-static.yml",
                     "base": f"project/{head['project_key']}",
-                    "suites": [
-                        "classify",
-                        "checks-early",
-                        "checks-fast",
-                        "checks-lint",
-                        "checks-shard",
-                        "checks-doc",
-                        "policy",
-                        "design-pack",
-                        "secret-scan",
-                        "no-private-refs",
-                        "pr-contract",
-                        "scenario-attest",
-                    ],
-                    "required_contexts": list(REQUIRED_CONTEXTS),
-                    "budget_runs": 1,
-                    "fix_runs": 1,
+                    "suites": ["pr-static"],
+                    "required_contexts": [],
+                    "budget_runs": 0,
+                    "fix_runs": 0,
                     "merge_group_runs": 0,
                     "merge_queue": False,
                     "merge_method": "squash",
                     "strict_up_to_date": True,
+                    "note": "ordinary PR to project/<KEY>: static-only pr-static.yml (no compile/test)",
                 }
             )
         elif kind == "project":
@@ -1115,16 +1100,17 @@ def ci_plan(head_ref: str, event: str) -> dict[str, Any]:
         elif kind == "legacy_issue":
             plan.update(
                 {
-                    "workflow": "ci-public.yml",
+                    "workflow": "pr-static.yml",
                     "base": "main",
+                    "suites": ["pr-static", "ci-public static jobs (policy, secret-scan, no-private-refs, pr-contract)"],
                     "required_contexts": list(REQUIRED_CONTEXTS),
-                    "budget_runs": 1,
-                    "fix_runs": 1,
+                    "budget_runs": 0,
+                    "fix_runs": 0,
                     "merge_group_runs": 1,
                     "merge_queue": True,
                     "merge_method": "squash",
                     "strict_up_to_date": False,
-                    "note": "legacy in-flight lane: unchanged protocol",
+                    "note": "ordinary PR to main: static path only; full compile/test stays on merge_group and push main",
                 }
             )
         else:
