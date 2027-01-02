@@ -114,8 +114,12 @@ RUN if [ "${TOOLS}" = "chromium" ]; then \
       && npm cache clean --force \
       && rm -rf /var/lib/apt/lists/*; \
     fi
+# #4743: record the commit this service image was built from, as the root Dockerfile does; the
+# promotion of a service image's `latest` reads it to compare the two commits.
+ARG GIT_SHA=unknown
 # The browser executor reads this; a service image never touches it.
-ENV CHROME_BIN=/usr/bin/chromium \
+ENV CONVEYOR_GIT_SHA=${GIT_SHA} \
+    CHROME_BIN=/usr/bin/chromium \
     PUPPETEER_SKIP_DOWNLOAD=1 \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
     MERMAID_CLI_VERSION=${MERMAID_CLI_VERSION} \

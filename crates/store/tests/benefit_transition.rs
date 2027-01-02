@@ -13,6 +13,7 @@ use chrono::{Duration, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::spine::PlanError;
 use conveyor_store::begin_scoped;
+use conveyor_store::portfolio;
 use conveyor_store::spine::{
     self, BenefitPatch, NewBenefitMeasurement, PlanStoreError, TransitionPatch,
 };
@@ -377,6 +378,31 @@ async fn benefits_update_cannot_set_realized() {
     assert_eq!(after.version, current.version, "the refusal wrote a row");
 }
 
+/// Close the programme through the writer `programmes.update` uses. The status arrives as a person
+/// may type it and is stored as `closed`.
+async fn close_programme(
+    conn: &mut sqlx::PgConnection,
+    tenant: TenantId,
+    programme: Uuid,
+) -> Result<(), PlanStoreError> {
+    let current = portfolio::get_programme_tx(&mut *conn, tenant, programme)
+        .await
+        .expect("read the programme")
+        .expect("the programme exists");
+    let patch = portfolio::ProgrammePatch {
+        status: Some(" Closed ".to_owned()),
+        ..Default::default()
+    };
+    match portfolio::update_programme_tx(conn, tenant, programme, current.version, &patch).await {
+        Ok(closed) => {
+            assert_eq!(closed.status, "closed");
+            Ok(())
+        }
+        Err(portfolio::PortfolioStoreError::Closure(refused)) => Err(refused),
+        Err(other) => panic!("only the closure conditions refuse here: {other}"),
+    }
+}
+
 #[tokio::test]
 async fn a_close_without_a_post_closure_owner_is_refused() {
     let db = support::TestDb::fresh().await;
@@ -384,7 +410,7 @@ async fn a_close_without_a_post_closure_owner_is_refused() {
 
     // No plan at all: a different refusal from a plan with no owner.
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let refused = spine::close_programme_tx(&mut tx, f.tenant, f.programme).await;
+    let refused = close_programme(&mut tx, f.tenant, f.programme).await;
     tx.rollback().await.expect("rollback");
     assert!(
         matches!(
@@ -407,7 +433,7 @@ async fn a_close_without_a_post_closure_owner_is_refused() {
     .await
     .expect("insert the unapproved plan");
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let refused = spine::close_programme_tx(&mut tx, f.tenant, f.programme).await;
+    let refused = close_programme(&mut tx, f.tenant, f.programme).await;
     tx.rollback().await.expect("rollback");
     assert!(
         matches!(
@@ -427,7 +453,7 @@ async fn a_close_without_a_post_closure_owner_is_refused() {
     .await
     .expect("approve the plan");
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let refused = spine::close_programme_tx(&mut tx, f.tenant, f.programme).await;
+    let refused = close_programme(&mut tx, f.tenant, f.programme).await;
     tx.rollback().await.expect("rollback");
     assert!(
         matches!(
@@ -448,7 +474,7 @@ async fn a_close_without_a_post_closure_owner_is_refused() {
     .await
     .expect("write a free-text owner");
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let refused = spine::close_programme_tx(&mut tx, f.tenant, f.programme).await;
+    let refused = close_programme(&mut tx, f.tenant, f.programme).await;
     tx.rollback().await.expect("rollback");
     assert!(
         matches!(
@@ -469,7 +495,7 @@ async fn a_close_without_a_post_closure_owner_is_refused() {
     .await
     .expect("write a non-job owner");
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let refused = spine::close_programme_tx(&mut tx, f.tenant, f.programme).await;
+    let refused = close_programme(&mut tx, f.tenant, f.programme).await;
     tx.rollback().await.expect("rollback");
     assert!(
         matches!(
@@ -499,7 +525,7 @@ async fn a_close_without_a_post_closure_owner_is_refused() {
     .await
     .expect("name the job owner");
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    spine::close_programme_tx(&mut tx, f.tenant, f.programme)
+    close_programme(&mut tx, f.tenant, f.programme)
         .await
         .expect("the job owner closes the programme");
     tx.commit().await.expect("commit");
@@ -544,7 +570,7 @@ async fn a_close_without_an_approved_closure_asset_is_refused() {
     .expect("insert the approved plan");
 
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let refused = spine::close_programme_tx(&mut tx, f.tenant, f.programme).await;
+    let refused = close_programme(&mut tx, f.tenant, f.programme).await;
     tx.rollback().await.expect("rollback");
     assert!(
         matches!(

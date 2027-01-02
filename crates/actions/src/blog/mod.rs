@@ -4645,12 +4645,13 @@ async fn blog_review_certify(
         };
         let run_id = input.writer_run.trim().parse::<Uuid>().ok();
         let decided_by = resolve_review_decider_tx(tx, ctx.tenant, run_id, ctx.actor_id).await?;
+        let decided_by_kind = review_decision_kind_tx(tx, &ctx, decided_by).await?;
         let _ = record_rejection_tx(
             tx,
             ctx.tenant,
             ctx.action,
             decided_by,
-            review_decision_kind(&ctx.actor_kind),
+            decided_by_kind,
             &ReviewRejectIn {
                 gate: "blog.review".to_owned(),
                 run_id,
@@ -6426,11 +6427,44 @@ fn blog_store_error(
     }
 }
 
-fn review_decision_kind(actor_kind: &str) -> &'static str {
-    match actor_kind {
-        "user" => "human",
-        "agent" => "agent",
-        _ => "rule",
+/// The kind a review outcome attributed to `decided_by` is stored with: the caller's kind by the
+/// one rule every approval follows (`decider_kind_tx`), and `human` only when the account the
+/// outcome is attributed to is a person too. A machine that is not an agent is a `rule` here.
+async fn review_decision_kind_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    decided_by: Uuid,
+) -> Result<&'static str, ActionError> {
+    use conveyor_domain::DeciderKind;
+    Ok(
+        match crate::control::approvals::decider_kind_tx(&mut *tx, ctx).await? {
+            DeciderKind::Human => {
+                let person = conveyor_store::approval::account_is_person_tx(&mut *tx, decided_by)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, action = ctx.action, "read the decider's account");
+                        ActionError::internal()
+                    })?;
+                if person { "human" } else { "rule" }
+            }
+            DeciderKind::Agent => "agent",
+            _ => "rule",
+        },
+    )
+}
+
+/// A refused review outcome keeps its reason (a gate that only a person decides, a closure gate, a
+/// parent that is not there); a database fault is logged and stays an internal error.
+fn review_outcome_error(
+    error: conveyor_store::ApprovalStoreError,
+    action: &'static str,
+) -> ActionError {
+    match error {
+        conveyor_store::ApprovalStoreError::Database(error) => {
+            tracing::error!(%error, action, "record a review outcome");
+            ActionError::internal()
+        }
+        error => crate::control::approval_error(error, action),
     }
 }
 
@@ -6706,12 +6740,13 @@ async fn review_reject(
     ctx: HandlerCtx,
     input: ReviewRejectIn,
 ) -> Result<ReviewRejectOut, ActionError> {
+    let decided_by_kind = review_decision_kind_tx(tx, &ctx, ctx.actor_id).await?;
     record_rejection_tx(
         tx,
         ctx.tenant,
         ctx.action,
         ctx.actor_id,
-        review_decision_kind(&ctx.actor_kind),
+        decided_by_kind,
         &input,
     )
     .await
@@ -6771,10 +6806,7 @@ async fn record_rejection_tx(
         },
     )
     .await
-    .map_err(|error| {
-        tracing::error!(%error, action, "review.reject: record the refusal");
-        ActionError::internal()
-    })?;
+    .map_err(|error| review_outcome_error(error, action))?;
     conveyor_store::metrics::record_gate_refusal_tx(
         &mut *tx,
         tenant,
@@ -6905,6 +6937,22 @@ async fn review_waive(
         "reason": &input.reason,
         "expires_at": input.expires_at,
     });
+    let decided_by_kind = review_decision_kind_tx(tx, &ctx, ctx.actor_id).await?;
+    // A waiver approves, so on a governed gate it is a person's act (conveyor#4717). A closing gate
+    // takes no review outcome from anybody: the writer below refuses it with its own reason.
+    if decided_by_kind != "human"
+        && !conveyor_store::approval::is_closure_gate(&input.gate)
+        && crate::control::policies::is_governed_name_tx(&mut *tx, ctx.tenant, &input.gate).await?
+    {
+        return Err(crate::control::approvals::person_only(
+            ctx.action,
+            &format!(
+                "only a person waives a rule of the governed gate {:?}; the gate itself is decided \
+                 through approvals.decide",
+                input.gate
+            ),
+        ));
+    }
     let approval = conveyor_store::approval::record_review_outcome_tx(
         &mut *tx,
         ctx.tenant,
@@ -6916,15 +6964,12 @@ async fn review_waive(
             status: "approved",
             meta,
             decided_by: ctx.actor_id,
-            decided_by_kind: review_decision_kind(&ctx.actor_kind),
+            decided_by_kind,
             note: input.reason.as_str(),
         },
     )
     .await
-    .map_err(|error| {
-        tracing::error!(%error, action = ctx.action, "review.waive: record the waiver");
-        ActionError::internal()
-    })?;
+    .map_err(|error| review_outcome_error(error, ctx.action))?;
     Ok(ReviewWaiveOut {
         approval_id: approval.id.to_string(),
         gate: input.gate,

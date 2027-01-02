@@ -305,7 +305,6 @@ async fn programmes_update(
         value_stream_id: input.value_stream_id,
         shared_config: shared_config_patch(input.shared_config)?,
     };
-
     let after = match update_programme_tx(&mut *tx, ctx.tenant, input.id, expected, &patch).await {
         Ok(record) => record,
         Err(store::portfolio::PortfolioStoreError::VersionMismatch { current }) => {
