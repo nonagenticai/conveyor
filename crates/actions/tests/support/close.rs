@@ -610,8 +610,8 @@ pub async fn publish_output_as(
         CLEAN_CLOSURE_REVIEW.to_owned()
     } else {
         conveyor_domain::output_standard::template(category)
-            .map(|template| template.skeleton)
-            .unwrap_or_else(|| format!("# {category}\n\nWritten by the close gate test.\n"))
+            .unwrap_or_else(|| panic!("the output standard has no {category} template"))
+            .skeleton
     };
     let (status, body) = running
         .invoke(

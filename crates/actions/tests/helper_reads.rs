@@ -130,7 +130,7 @@ async fn an_answer_that_breaks_off_fails_the_test() {
 }
 
 /// An answer in plain text fails the test that reads it, and the message shows the status, the
-/// path and how the text starts. An answer without a body is still no error.
+/// path and how the text starts. Only an answer that may be empty is read without a body.
 ///
 /// @verify=READFAIL.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -153,10 +153,9 @@ async fn an_answer_that_is_not_json_fails_the_test() {
     assert!(message.contains("/mcp"), "{message}");
     assert!(message.contains(welcome), "{message}");
 
+    let none = server("204 No Content", "text/plain", 0, "").await;
+    assert_eq!(read(helper_at(&pg, none).await).await, (204, Value::Null));
     let empty = server("200 OK", "text/plain", 0, "").await;
-    assert_eq!(
-        read(helper_at(&pg, empty).await).await,
-        (200, Value::Null),
-        "an answer without a body"
-    );
+    let message = failure(read(helper_at(&pg, empty).await)).await;
+    assert!(message.contains("has no body"), "{message}");
 }

@@ -1066,12 +1066,8 @@ pub async fn approved_gate(
 /// the standard's template through the real document actions.
 pub async fn tranche_review_document(running: &Running, login: &str, programme: &str) -> String {
     let body = conveyor_domain::output_standard::template("tranche-review")
-        .map(|template| template.skeleton)
-        .unwrap_or_else(|| {
-            "# Tranche review\n\n## Evidence\n\nE.\n\n## Benefit status\n\nB.\n\n## Risk and \
-             issue register\n\nR.\n\n## Decision\n\nC.\n"
-                .to_owned()
-        });
+        .expect("the output standard has a tranche-review template")
+        .skeleton;
     let (status, created) = running
         .invoke(
             "projects.create",
@@ -1151,10 +1147,8 @@ pub async fn delegation_ref(running: &Running, login: &str) -> String {
         .expect("the P0 project id")
         .to_owned();
     let decision_body = conveyor_domain::output_standard::template("decision")
-        .map(|template| template.skeleton)
-        .unwrap_or_else(|| {
-            "# Decision record\n\n## Context\n\nA context.\n\n## Decision\n\nA decision.\n\n## Consequences\n\nThe consequences.\n\n## Evidence\n\nThe evidence.\n".to_owned()
-        });
+        .expect("the output standard has a decision template")
+        .skeleton;
     let (status, body) = running
         .invoke(
             "documents.compose",
@@ -1569,10 +1563,15 @@ pub async fn read_answer(mut response: reqwest::Response, path: &str) -> Vec<u8>
     }
 }
 
-/// The JSON of an answer. An answer without a body (a `204`) is `Value::Null`; any other answer
-/// that is not JSON fails the test.
+/// The JSON of an answer. An answer that is not JSON fails the test, and so does a success without
+/// a body: only a `202` and a `204` carry none. An error without a body is `Value::Null`, so a test
+/// that reads its code fails on it.
 pub fn json_answer(status: u16, path: &str, bytes: &[u8]) -> Value {
     if bytes.is_empty() {
+        assert!(
+            !(200..300).contains(&status) || matches!(status, 202 | 204),
+            "HTTP {status} {path}: the answer has no body"
+        );
         return Value::Null;
     }
     serde_json::from_slice(bytes).unwrap_or_else(|error| {
