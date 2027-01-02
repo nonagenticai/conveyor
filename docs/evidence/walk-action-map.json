@@ -90,7 +90,10 @@
       "step": "I open \"{{WALK_ORIGIN}}/knowledge/memory\"",
       "why": "the destinations/memory.js module wires these actions; this step opens the route that loads it",
       "actions": [
-        "memory.recall"
+        "memory.digest_rebuild",
+        "memory.recall",
+        "memory.record_expire",
+        "memory.remember"
       ]
     },
     {
@@ -1389,14 +1392,6 @@
         "meetings.respond",
         "meetings.schedule",
         "meetings.type_get"
-      ]
-    },
-    {
-      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
-      "step": "I click \".button\"",
-      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
-      "actions": [
-        "memory.remember"
       ]
     },
     {

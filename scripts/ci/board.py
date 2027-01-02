@@ -2253,7 +2253,7 @@ def readiness_verdict(
     be ready for one of them and not the others. `tranche` is a resolved `tranche_context`;
     absent, the parser keeps its field-only Programme check. `claim=True` is the claim moment
     (a task issue may not own a branch/PR); `branch_ref` feeds a `wp/<key>-<wp8>-<slug>`
-    branch's work-package identity into the same checks as the anchor issue's `wp:` labels.
+    branch's work-package identity into the same checks when the issue has no `wp:` label.
     `issue_state` answers blocker states offline (`--bundle`); absent, they are read with `gh`.
     `issue_labels` does the same for the issue that the Package row names.
     """
@@ -2296,14 +2296,12 @@ def readiness_verdict(
         )
     lineage_on = created >= contract.LINEAGE_SINCE
     effective_labels = list(label_names)
-    if branch_ref:
-        known = set(contract.wp_label_ids(effective_labels))
+    if branch_ref and not contract.wp_label_ids(effective_labels):
+        # Only without a label: the label is the full id, the branch wp8 may be another's.
         for wp_id in sequencing_rules.wp_ids_from_branch(
             branch_ref, seq_kwargs.get("sequencing_table")
         ):
-            if wp_id not in known:
-                effective_labels.append(f"wp:{wp_id}")
-                known.add(wp_id)
+            effective_labels.append(f"wp:{wp_id}")
     require_produced_gates = created >= contract.PRODUCED_GATE_SINCE
     cached_states = None
 

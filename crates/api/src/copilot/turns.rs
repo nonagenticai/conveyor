@@ -40,6 +40,7 @@ use conveyor_store::outbox::{self, NewEvent};
 
 use crate::error::ApiError;
 use crate::extract::{Caller, RequireLicence};
+use crate::memory::Bounded;
 use crate::state::AppState;
 
 use super::conversations::turn_out;
@@ -254,7 +255,7 @@ pub async fn create(
     Path(conversation_id): Path<Uuid>,
     Query(mode): Query<TurnMode>,
     headers: HeaderMap,
-    Json(input): Json<TurnRequest>,
+    Bounded(input): Bounded<TurnRequest>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let (body, run_id) = input.resolve()?;
     let run_agent_input = input.is_run_agent_input();
@@ -1773,7 +1774,23 @@ async fn run(
             if let Some(object) = validated.as_object_mut() {
                 object.remove("_version");
             }
-            let errors = conveyor_actions::validate_input(&spec.input_schema(), &validated);
+            let errors = match conveyor_actions::validate_request(
+                tenant,
+                &spec.input_schema(),
+                &validated,
+            ) {
+                Ok(errors) => errors,
+                Err(error) => {
+                    return End::Failed {
+                        code: error.code,
+                        status: error.status,
+                        detail: error.detail,
+                        model: last_model,
+                        tool_calls,
+                        surface: last_surface.clone(),
+                    };
+                }
+            };
             if !errors.is_empty() {
                 return End::Refused {
                     detail: format!(

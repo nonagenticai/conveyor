@@ -47,6 +47,7 @@ use uuid::Uuid;
 
 use crate::error::ApiError;
 use crate::extract::CallerIdentity;
+use crate::memory::{Bounded, Holder, attribute};
 use crate::provisioning::{ProvisionInput, platform_error, provision_tenant, service_error};
 use crate::request_id::RequestId;
 use crate::state::AppState;
@@ -98,6 +99,7 @@ impl FromRequestParts<AppState> for PlatformOperator {
         // unconfigured. A conveyor session never sends it.
         if parts.headers.contains_key(USER_HEADER) {
             let principal = state.tenant_services.authenticate(&parts.headers).await?;
+            attribute(&parts.extensions, Holder::Platform);
             return Ok(Self::Portal {
                 actor_ref: principal.actor_ref,
             });
@@ -105,6 +107,7 @@ impl FromRequestParts<AppState> for PlatformOperator {
         let CallerIdentity(identity, _active) =
             CallerIdentity::from_request_parts(parts, state).await?;
         require_super_admin(&identity)?;
+        attribute(&parts.extensions, Holder::Platform);
         Ok(Self::Session {
             actor: identity.principal.user_id.as_uuid(),
         })
@@ -264,7 +267,7 @@ pub async fn create(
     State(state): State<AppState>,
     operator: PlatformOperator,
     request_id: axum::Extension<RequestId>,
-    Json(body): Json<CreateTenantBody>,
+    Bounded(body): Bounded<CreateTenantBody>,
 ) -> Result<(StatusCode, Json<CreatedTenantView>), ApiError> {
     let name = required(&body.name, "name")?;
     let slug = validate_slug(&body.slug)?;
@@ -330,7 +333,7 @@ pub async fn invite_admin(
     operator: PlatformOperator,
     request_id: axum::Extension<RequestId>,
     Path(id): Path<Uuid>,
-    Json(body): Json<InviteAdminBody>,
+    Bounded(body): Bounded<InviteAdminBody>,
 ) -> Result<(StatusCode, Json<InviteAdminView>), ApiError> {
     let tenant = tenant_id(id)?;
     let email = validate_email(&body.email)?;
@@ -655,7 +658,7 @@ pub async fn set_member_role(
     operator: PlatformOperator,
     request_id: axum::Extension<RequestId>,
     Path((id, user_id)): Path<(Uuid, Uuid)>,
-    Json(body): Json<SetMemberRoleBody>,
+    Bounded(body): Bounded<SetMemberRoleBody>,
 ) -> Result<Json<MemberView>, ApiError> {
     let tenant = tenant_id(id)?;
     let role = member_role(&body.role)?;
@@ -755,7 +758,7 @@ pub async fn create_invite(
     operator: PlatformOperator,
     request_id: axum::Extension<RequestId>,
     Path(id): Path<Uuid>,
-    Json(body): Json<CreateInviteBody>,
+    Bounded(body): Bounded<CreateInviteBody>,
 ) -> Result<(StatusCode, Json<InviteCreatedView>), ApiError> {
     let tenant = tenant_id(id)?;
     let email = validate_email(&body.email)?;

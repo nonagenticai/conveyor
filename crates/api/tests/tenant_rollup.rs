@@ -1240,3 +1240,68 @@ async fn a_signup_door_settles_its_caller_before_the_body() {
         assert_eq!(status, 413, "{path}: {answer}");
     }
 }
+
+/// Both routes of the portal that take a free JSON body measure it before it is parsed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_tenant_service_body_with_too_many_values_is_refused() {
+    use conveyor_api::memory::Pool;
+
+    let (key, jwk_n) = generate_test_key();
+    let jwks_base = start_jwks_stub(&jwk_n).await;
+    let issuer = format!("{jwks_base}/realms/secure-apps");
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (runtime_url, owner_url) = (pg.runtime_url.clone(), pg.owner_url.clone());
+    let door = issuer.clone();
+    let config = conveyor_api::Config::from_lookup(move |key| match key {
+        "DATABASE_URL" | "DATABASE_LISTEN_URL" => Some(runtime_url.clone()),
+        "DATABASE_MIGRATE_URL" => Some(owner_url.clone()),
+        "CONVEYOR_DEV_AUTH" => Some("1".into()),
+        "BIND_ADDR" => Some("127.0.0.1:0".into()),
+        "APP_KEY" => Some("conveyor".into()),
+        "CONVEYOR_ADMIN_DOOR_ISSUER" | "CONVEYOR_ADMIN_USER_ISSUER" => Some(door.clone()),
+        "CONVEYOR_ADMIN_DOOR_AZP" => Some("portal-bff-provisioner".into()),
+        "CONVEYOR_ADMIN_DOOR_ROLE" => Some("provision-caller".into()),
+        "CONVEYOR_ADMIN_USER_ROLES" => Some("platform-admin".into()),
+        _ => None,
+    })
+    .expect("test config");
+    let running = support::Running::start_with_config(config).await;
+    let service = service_token(&key, &issuer, "portal-bff-provisioner", "provision-caller");
+    let person = service_token(&key, &issuer, "portal", "platform-admin");
+    let body = format!("[{}]", vec![r#"{"":0}"#; 400_000].join(","));
+    let path = format!(
+        "{}/api/admin/tenants/{}/services/inference",
+        running.base(),
+        seeded.tenant_id
+    );
+    for (method, url) in [
+        (reqwest::Method::PUT, path.clone()),
+        (reqwest::Method::POST, format!("{path}/test")),
+    ] {
+        let response = reqwest::Client::new()
+            .request(method, &url)
+            .bearer_auth(&service)
+            .header("x-forwarded-user-authorization", format!("Bearer {person}"))
+            .header("content-type", "application/json")
+            .body(body.clone())
+            .send()
+            .await
+            .expect("the route answers");
+        let status = response.status().as_u16();
+        let answer: Value = response.json().await.expect("a problem");
+        assert_eq!(status, 422, "{url}: {answer}");
+        assert_eq!(
+            answer["detail"], "the body holds too many values",
+            "{url}: {answer}"
+        );
+    }
+    let memory = &running.state.memory;
+    for _ in 0..200 {
+        if memory.used(Pool::General) == 0 {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    panic!("{} bytes are still claimed", memory.used(Pool::General));
+}

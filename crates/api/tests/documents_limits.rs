@@ -16,6 +16,10 @@
 use crate::support;
 
 use base64::Engine as _;
+use conveyor_actions::documents::{
+    CreateLimit, MAX_UPLOAD_BYTES, MAX_VIDEO_UPLOAD_BYTES, ensure_created_file_fits,
+    ensure_upload_fits,
+};
 use serde_json::{Value, json};
 
 fn output(body: &Value) -> &Value {
@@ -174,6 +178,146 @@ async fn bytes_that_contradict_their_declared_type_are_refused() {
         )
         .await;
     assert_eq!(status, 201, "a real PNG signature passes: {body}");
+
+    running.shutdown().await;
+}
+
+/// @verify=REQMEM.9
+#[test]
+fn a_file_in_one_call_has_a_lower_limit_than_a_media_output() {
+    let limit = CreateLimit::default();
+    let bytes = 120 * 1024 * 1024;
+    assert!(ensure_created_file_fits(limit, "video/mp4", bytes).is_ok());
+    let error = ensure_created_file_fits(limit, "video/mp4", bytes + 1).unwrap_err();
+    assert_eq!((error.status, error.code), (413, "payload_too_large"));
+    assert!(ensure_upload_fits("video/mp4", MAX_VIDEO_UPLOAD_BYTES).is_ok());
+    assert!(ensure_created_file_fits(limit, "text/plain", MAX_UPLOAD_BYTES + 1).is_err());
+}
+
+/// The test configuration, with a value for the size setting.
+fn config_with_limit(
+    pg: &support::Pg,
+    mib: &str,
+) -> Result<conveyor_api::Config, conveyor_api::ConfigError> {
+    conveyor_api::Config::from_lookup(|key| match key {
+        "DATABASE_URL" | "DATABASE_LISTEN_URL" => Some(pg.runtime_url.clone()),
+        "DATABASE_MIGRATE_URL" => Some(pg.owner_url.clone()),
+        "CONVEYOR_DEV_AUTH" => Some("1".into()),
+        "BIND_ADDR" => Some("127.0.0.1:0".into()),
+        "APP_KEY" => Some("conveyor".into()),
+        "CONVEYOR_DOCUMENT_CREATE_MAX_MIB" => Some(mib.to_owned()),
+        _ => None,
+    })
+}
+
+async fn create_text(running: &support::Running, len: usize) -> (u16, Value) {
+    let content = base64::engine::general_purpose::STANDARD.encode(vec![b'a'; len]);
+    let input = json!({
+        "title": "A text",
+        "content_type": "text/plain",
+        "content_base64": content,
+    });
+    running
+        .invoke("documents.create", "dev:alice", input, None, None, None)
+        .await
+}
+
+/// @verify=REQMEM.24
+#[tokio::test(flavor = "multi_thread")]
+async fn the_file_limit_of_one_call_is_a_setting() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let config = config_with_limit(&pg, "1").expect("the limit is usable");
+    let running = support::Running::start_with_config(config).await;
+    let limit = 1024 * 1024;
+
+    let (status, body) = create_text(&running, limit).await;
+    assert_eq!(status, 201, "{body}");
+    let (status, body) = create_text(&running, limit + 1).await;
+    assert_eq!(status, 413, "{body}");
+    assert_eq!(body["type"], "payload_too_large", "{body}");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(detail.contains("the cap is 1048576"), "{body}");
+
+    // The limit of the request body follows the same setting.
+    let (status, body) = crate::watched_body::post(
+        &running.state,
+        "/api/actions/documents.create/invocations",
+        &[("authorization", "Bearer dev:alice")],
+        " ".repeat(4 * limit).into(),
+    )
+    .await;
+    assert_eq!(status, 413, "{body}");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(detail.contains("a file of at most 1 MiB"), "{body}");
+
+    running.shutdown().await;
+}
+
+/// @verify=REQMEM.25
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_limit_that_does_not_fit_is_refused_at_startup() {
+    let pg = support::Pg::fresh().await;
+    for (value, reason) in [
+        ("0", "not a whole number of MiB"),
+        ("1.5", "not a whole number of MiB"),
+        ("many", "not a whole number of MiB"),
+        ("257", "not a whole number of MiB"),
+        ("127", "the largest value is 126"),
+        ("256", "the largest value is 126"),
+    ] {
+        let error = config_with_limit(&pg, value).expect_err(value).to_string();
+        assert!(
+            error.starts_with("CONVEYOR_DOCUMENT_CREATE_MAX_MIB is invalid: "),
+            "{error}"
+        );
+        assert!(error.contains(reason), "{value}: {error}");
+    }
+    for (value, mib) in [("1", 1), ("126", 126), (" ", 120)] {
+        let config = config_with_limit(&pg, value).expect(value);
+        assert_eq!(config.document_create_limit, CreateLimit::of_mib(mib));
+        let sources = config.integration_sources();
+        assert_eq!(sources.document_create_limit, CreateLimit::of_mib(mib));
+    }
+}
+
+/// @verify=REQMEM.27
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stored_document_over_the_file_limit_is_still_returned() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let len = 2 * 1024 * 1024;
+    let before = support::Running::start(&pg).await;
+    let (status, created) = create_text(&before, len).await;
+    assert_eq!(status, 201, "{created}");
+    let id = output(&created)["id"].as_str().expect("an id").to_owned();
+    before.shutdown().await;
+
+    let config = config_with_limit(&pg, "1").expect("the limit is usable");
+    let running = support::Running::start_with_config(config).await;
+    let (status, body) = create_text(&running, len).await;
+    assert_eq!(status, 413, "a new file of that size: {body}");
+
+    let response = reqwest::Client::new()
+        .get(format!("{}/api/documents/{id}/content", running.base()))
+        .header("authorization", "Bearer dev:alice")
+        .send()
+        .await
+        .expect("the route answers");
+    assert_eq!(response.status().as_u16(), 200);
+    let bytes = response.bytes().await.expect("the whole document");
+    assert!(bytes == vec![b'a'; len], "{} bytes came back", bytes.len());
+    let (status, body) = running
+        .invoke(
+            "documents.download",
+            "dev:alice",
+            json!({"id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{}", body["detail"]);
 
     running.shutdown().await;
 }

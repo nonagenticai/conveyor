@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::invoke::{ActionError, Authority, InvokeRequest, MAX_DEPTH, Precondition};
-use crate::spec::{ActionKind, Confirm, Effect, Scope, Tenancy, validate_input};
+use crate::spec::{ActionKind, Confirm, Effect, Scope, Tenancy, validate_request};
 
 /// Where a resolved action came from.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -676,10 +676,11 @@ pub async fn imported_report(pool: &PgPool, tenant: TenantId) -> Result<ImportRe
 }
 
 /// The authorisation and input checks an invocation runs before any work starts, against a
-/// resolved action (compiled or imported).
+/// resolved action (compiled or imported). The input is moved out of `request` into the result.
 pub fn precheck(
+    tenant: TenantId,
     action: &ResolvedAction,
-    request: &InvokeRequest,
+    request: &mut InvokeRequest,
 ) -> Result<(Value, Option<Precondition>), ActionError> {
     if request.depth > MAX_DEPTH {
         return Err(ActionError::recursion(request.depth));
@@ -700,7 +701,7 @@ pub fn precheck(
         return Err(ActionError::workflow(&action.name));
     }
 
-    let mut input = request.input.clone();
+    let mut input = request.input.take();
     let mut precondition = request.precondition.clone();
     if let Some(object) = input.as_object_mut()
         && let Some(raw) = object.remove("_version")
@@ -719,7 +720,7 @@ pub fn precheck(
         }
         precondition = precondition.or(from_body);
     }
-    let field_errors = validate_input(&action.input, &input);
+    let field_errors = validate_request(tenant, &action.input, &input)?;
     if !field_errors.is_empty() {
         return Err(ActionError::invalid_input(field_errors));
     }

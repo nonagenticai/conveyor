@@ -871,6 +871,7 @@ async fn a_card(
     tenant: TenantId,
     list: Uuid,
     card_type: Uuid,
+    author: Uuid,
     name: &str,
     position: i64,
 ) -> Uuid {
@@ -887,7 +888,7 @@ async fn a_card(
             due_at: None,
             start_at: None,
             assignee_id: None,
-            created_by: None,
+            created_by: Some(author),
             job_binding_id: None,
             feature_id: None,
             meta: serde_json::json!({}),
@@ -909,6 +910,19 @@ async fn a_card(
 async fn task_projection() {
     let db = common::TestDb::fresh().await;
     let tenant = a_tenant(&db, "record-tasks").await;
+    // The cards are described by the public pack: a human member authors them.
+    let author: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (display_name) VALUES ('Task planner') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the author");
+    sqlx::query("INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'member')")
+        .bind(tenant.as_uuid())
+        .bind(author)
+        .execute(&db.super_pool)
+        .await
+        .expect("insert the author's membership");
 
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
     let project = store::project::insert_project_tx(
@@ -932,16 +946,17 @@ async fn task_projection() {
     )
     .await
     .expect("insert the lane");
+    // A listed type, so the public pack describes the cards they are authored on.
     let card_type: Uuid = sqlx::query_scalar(
-        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'feature', 'Feature')
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'development_chore', 'Chore')
          ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label RETURNING id",
     )
     .bind(tenant.as_uuid())
     .fetch_one(&mut *tx)
     .await
     .expect("upsert the card type");
-    let with_tasks = a_card(&mut tx, tenant, list.id, card_type, "With tasks", 0).await;
-    let bare = a_card(&mut tx, tenant, list.id, card_type, "Bare card", 1).await;
+    let with_tasks = a_card(&mut tx, tenant, list.id, card_type, author, "With tasks", 0).await;
+    let bare = a_card(&mut tx, tenant, list.id, card_type, author, "Bare card", 1).await;
 
     let checklist = insert_task_list_tx(
         &mut tx,

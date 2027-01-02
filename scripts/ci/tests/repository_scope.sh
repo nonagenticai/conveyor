@@ -188,8 +188,8 @@ if runs("REPOSP1.2"):
         "REPOSP1.2: the unregistered-repository refusal is not a 503 named error",
     )
     need(
-        "file_cached" in issues_code,
-        "REPOSP1.2: public fallback lost its committed-file path",
+        "issue_registry::load" in issues_code and "file_cached" not in issues_code,
+        "REPOSP1.2: the public route reads the stored copy, not a committed-file fallback",
     )
     block = tagged_block(issues_tests, "REPOSP1.2")
     need(bool(block), "REPOSP1.2: no Rust test carries verify tag REPOSP1.2 in crates/api/tests/issues.rs")

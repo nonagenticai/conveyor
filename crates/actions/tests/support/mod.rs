@@ -1432,7 +1432,11 @@ impl Running {
 
     /// [`Running::start`] from a caller-supplied config (the licence-bearer tests).
     pub async fn start_with_config(config: Config) -> Running {
-        let state = AppState::connect(config).await.expect("AppState");
+        Self::start_with_state(AppState::connect(config).await.expect("AppState")).await
+    }
+
+    /// [`Running::start`] from a caller-supplied state (the request memory tests).
+    pub async fn start_with_state(state: AppState) -> Running {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind ephemeral port");
@@ -2019,6 +2023,7 @@ impl GitHubStub {
         conveyor_actions::sources::IntegrationSources {
             github_read_token: Some("test-github-read-token".to_owned()),
             github_api_base: self.base.clone(),
+            ..Default::default()
         }
     }
 }

@@ -12,7 +12,13 @@
 //!   unregistered repository or missing sealed credential is a named
 //!   `issue-registry-unconfigured` refusal, never the conveyor repository's issues;
 //! - `/design/data/issues.json` (signed out) is served from the public tenant's binding when one
-//!   is configured, and otherwise from the committed file marked stale.
+//!   is configured; without a usable repository it answers a named `issue-registry-unconfigured`
+//!   refusal, never another tenant's repository and never a committed file.
+//!
+//! #4779: the last complete list is kept in `issue_registry_snapshot`, one row per tenant and
+//! repository. A fresh server answers from that stored copy at once, marked stale with its real
+//! age, and loads a new list in the background. When neither a loaded list nor a stored copy
+//! exists the routes answer `issue-registry-not-loaded` (503 with `Retry-After`), never an empty list.
 //!
 //! Failure is explicit, never invented. Every issue row carries `prs` — the pull requests that
 //! name it, with their state and merge fact; an issue with no linked PR carries an empty list,
@@ -47,24 +53,24 @@
 //!
 //! Concurrency: one refresh per scope at a time. A reader that finds a stale or absent snapshot
 //! claims that scope's refresh slot; every other reader returns immediately — the previous
-//! snapshot marked `stale: true`, or the committed-file fallback when there is none — instead
-//! of waiting on GitHub. The cache lock is held only for the map read/write, never across a
-//! refresh. A reader that already has a previous snapshot waits up to [`REFRESH_WAIT`] for the
-//! refresh; a slower sweep is served the previous snapshot marked stale while the refresh
-//! finishes in the background and stores the fresh snapshot for the next reader. A cold reader
-//! (no previous snapshot) with a usable committed issue-registry file (rows present)
-//! is answered immediately from that file (`source: "file"`, `stale: true`, `age_seconds` from
-//! the file mtime) and the GitHub sweep runs in the background; a cold reader with no data at
-//! all waits at most [`COLD_WAIT`] for the first refresh and then answers a clear error while
-//! the refresh keeps running in the background. The whole GitHub sweep is bounded by
-//! [`REFRESH_TIMEOUT`]: a sweep that exceeds it is a failed refresh (the previous snapshot stays
-//! served marked stale and the [`TTL`] back-off applies).
+//! snapshot marked `stale: true`, or the stored copy from `issue_registry_snapshot` when there
+//! is none — instead of waiting on GitHub. The cache lock is held only for the map read/write,
+//! never across a refresh. A reader that already has a previous snapshot waits up to
+//! [`REFRESH_WAIT`] for the refresh; a slower sweep is served the previous snapshot marked
+//! stale while the refresh finishes in the background and stores the fresh snapshot for the
+//! next reader. A cold reader (no previous snapshot) with a stored copy answers immediately
+//! from that copy (`stale: true`, `age_seconds` counted from when the copy was loaded) and the
+//! GitHub sweep runs in the background; a cold reader with no data at all waits at most
+//! [`COLD_WAIT`] for the first refresh and then answers a clear error while the refresh keeps
+//! running in the background. The whole GitHub sweep is bounded by [`REFRESH_TIMEOUT`]: a sweep
+//! that exceeds it is a failed refresh (the previous snapshot stays served marked stale and the
+//! [`TTL`] back-off applies).
 
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use axum::Json;
 use axum::extract::{Query, State};
@@ -110,14 +116,21 @@ pub const REFRESH_TIMEOUT: Duration = Duration::from_secs(90);
 /// sweep, measured at 31-32 s, so a longer wait delays the reader and still ends stale. At 15 s
 /// the walk's `/issues` page took most of its 20 s budget before it could draw (2026-12-29). The
 /// refresh keeps running in the background and stores its result for the next reader. A cold
-/// reader with a usable committed registry is served the file immediately and never waits.
+/// reader with a stored copy is served that copy immediately and never waits.
 pub const REFRESH_WAIT: Duration = Duration::from_secs(5);
 
-/// How long a cold reader with no usable data at all (no cached snapshot and no committed
-/// registry rows) waits for the first GitHub refresh before answering a clear error. The
+/// How long a cold reader with no usable data at all (no cached snapshot and no stored
+/// copy) waits for the first GitHub refresh before answering a clear error. The
 /// refresh keeps running in the background and warms the cache for the next reader; a request
 /// never hangs for the whole [`REFRESH_TIMEOUT`] sweep.
 pub const COLD_WAIT: Duration = Duration::from_secs(5);
+
+/// The `Retry-After` value the temporary `issue-registry-not-loaded` and
+/// `issue-registry-unavailable` refusals carry.
+pub const RETRY_AFTER_SECS: u64 = 5;
+
+/// How long a started server waits after a failed first load before it tries again (#4779).
+pub const FAILED_LOAD_PAUSE: Duration = Duration::from_secs(30);
 
 /// One page of GitHub's list endpoints.
 const PER_PAGE: usize = 100;
@@ -160,7 +173,6 @@ struct Scope {
 }
 
 /// The live issue registry, one slot per repository, refreshed at most once per [`TTL`].
-#[derive(Default)]
 pub struct IssuesCache {
     inner: Mutex<HashMap<ScopeKey, Cached>>,
     /// Scopes with a refresh in flight — the single-flight gate. A `std::sync::Mutex` (never
@@ -170,6 +182,20 @@ pub struct IssuesCache {
     /// The signed-in open-PR queue per repository; fetched on demand, never by the public route.
     queue: Mutex<HashMap<ScopeKey, QueueCached>>,
     client: Option<reqwest::Client>,
+    /// Scopes whose last cold load failed and when; readers and the background loader wait
+    /// [`FAILED_LOAD_PAUSE`] before another attempt (#4779).
+    failures: std::sync::Mutex<HashMap<ScopeKey, Instant>>,
+    /// The pause after a failed first load, in milliseconds (a test seam; production keeps
+    /// [`FAILED_LOAD_PAUSE`]).
+    retry_pause_ms: AtomicU64,
+    /// Whether the background public loader was started.
+    started: std::sync::atomic::AtomicBool,
+}
+
+impl Default for IssuesCache {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl IssuesCache {
@@ -184,7 +210,62 @@ impl IssuesCache {
                 .timeout(Duration::from_secs(10))
                 .build()
                 .ok(),
+            failures: std::sync::Mutex::new(HashMap::new()),
+            retry_pause_ms: AtomicU64::new(FAILED_LOAD_PAUSE.as_millis() as u64),
+            started: std::sync::atomic::AtomicBool::new(false),
         }
+    }
+
+    /// Start loading the public list in the background (#4779). Returns at once: the start and
+    /// readiness of the server never depend on the load. Idempotent per process.
+    pub fn start(&self, state: &AppState) {
+        if self.started.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let state = state.clone();
+        tokio::spawn(async move { background_load(state).await });
+    }
+
+    /// Set the pause after a failed first load (test seam; production uses
+    /// [`FAILED_LOAD_PAUSE`]).
+    #[doc(hidden)]
+    pub fn set_retry_pause(&self, pause: Duration) {
+        self.retry_pause_ms
+            .store(pause.as_millis().max(1) as u64, Ordering::SeqCst);
+    }
+
+    fn retry_pause(&self) -> Duration {
+        Duration::from_millis(self.retry_pause_ms.load(Ordering::SeqCst).max(1))
+    }
+
+    fn failure_remaining(&self, key: &ScopeKey) -> Option<Duration> {
+        let mut failures = self
+            .failures
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let at = *failures.get(key)?;
+        let pause = self.retry_pause();
+        let elapsed = at.elapsed();
+        if elapsed >= pause {
+            failures.remove(key);
+            None
+        } else {
+            Some(pause - elapsed)
+        }
+    }
+
+    fn record_failure(&self, key: &ScopeKey) {
+        self.failures
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .insert(key.clone(), Instant::now());
+    }
+
+    fn clear_failure(&self, key: &ScopeKey) {
+        self.failures
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .remove(key);
     }
 }
 
@@ -197,48 +278,36 @@ impl std::fmt::Debug for IssuesCache {
 #[derive(Clone)]
 struct Cached {
     rows: Arc<Vec<Value>>,
-    /// GitHub's page-1 ETag; `None` for the committed-file fallback.
+    /// GitHub's page-1 ETag; `None` for a stored copy served from the database.
     etag: Option<String>,
     generated_at: DateTime<Utc>,
-    /// `"github"` or `"file"`.
+    /// `"github"`: the list's source is the GitHub registry (a stored copy keeps this origin and
+    /// is marked `stale`).
     source: &'static str,
     stale: bool,
     /// The tenant slug the snapshot was read for (provenance).
     tenant: String,
-    /// The repository slug `owner/name` the snapshot was read from (`""` for a file fallback).
+    /// The repository slug `owner/name` the snapshot was read from.
     repo: String,
-    /// An explicit diagnostic carried by the fallback (for example an ambiguous public binding),
-    /// surfaced in the payload instead of silently swallowed.
-    warning: Option<String>,
     /// Pages that still failed after their retries during the last GitHub sweep. Empty for a
-    /// complete snapshot (and for the committed-file fallback); non-empty marks the payload
-    /// `partial: true` and lists the gaps instead of discarding the rest of the sweep.
+    /// complete snapshot; non-empty marks the payload `partial: true` and lists the gaps instead
+    /// of discarding the rest of the sweep.
     missing: Vec<String>,
-    /// When GitHub was last consulted. Gates the TTL independently of `built`: a failed refresh
-    /// backs off for one TTL without resetting the snapshot's age.
+    /// When GitHub was last consulted. Gates the TTL independently of `generated_at`: a failed
+    /// refresh backs off for one TTL without resetting the snapshot's age.
     last_attempt: Instant,
-    built: Instant,
-    /// The committed file's mtime, when this snapshot came from it.
-    file_mtime: Option<SystemTime>,
+    /// True when this snapshot was read from the stored copy in the database (no live load yet).
+    from_copy: bool,
 }
 
 impl Cached {
     fn age_seconds(&self) -> u64 {
-        match self.file_mtime {
-            Some(mtime) => SystemTime::now()
-                .duration_since(mtime)
-                .map(|age| age.as_secs())
-                .unwrap_or(0),
-            None => self.built.elapsed().as_secs(),
-        }
+        let age = Utc::now().signed_duration_since(self.generated_at);
+        u64::try_from(age.num_seconds()).unwrap_or(0)
     }
 
     fn body(&self) -> Value {
-        let source = if self.source == "github" {
-            format!("github:{}", self.repo)
-        } else {
-            "committed-file".to_owned()
-        };
+        let source = format!("github:{}", self.repo);
         let mut body = json!({
             "schema": "issue-registry/v1",
             "provenance": {
@@ -254,9 +323,6 @@ impl Cached {
         });
         if !self.missing.is_empty() {
             body["missing"] = json!(self.missing);
-        }
-        if let Some(warning) = &self.warning {
-            body["warning"] = Value::String(warning.clone());
         }
         body
     }
@@ -407,103 +473,279 @@ async fn resolve_scope(
     }))
 }
 
-/// The registry body, its `stale` flag and its age in seconds — public design door.
-///
-/// The public tenant's registered repository supplies it when configured; `CONVEYOR_PUBLIC_REPOSITORY`
-/// names the repository explicitly when the tenant has more than one. An ambiguous binding is
-/// logged and surfaced as a payload `warning`, and an unregistered or unresolvable public tenant
-/// falls back to the committed file marked stale (never another tenant's repository).
-pub async fn registry(state: &AppState) -> (Value, bool, u64) {
-    let slug = state.config.public_tenant.clone().unwrap_or_default();
-    let scope: Option<Scope> = match store::tenants::id_by_slug(&state.pool, &slug).await {
-        Ok(Some(tenant)) => {
-            match resolve_scope(
-                state,
-                tenant,
-                &slug,
-                None,
-                state.config.public_repository.as_deref(),
-            )
-            .await
-            {
-                Ok(scope) => scope,
-                Err(error) => {
-                    let warning = match &error {
-                        ScopeError::Ambiguous { count } => format!(
-                            "issue-registry-repository-ambiguous: tenant {slug} has {count} \
-                             registered repositories; set CONVEYOR_PUBLIC_REPOSITORY to name one"
-                        ),
-                        // Public and unauthenticated: a stable generic code, never the raw
-                        // store/credential detail (that stays in the server log below).
-                        _ => format!(
-                            "issue-registry-repository-unresolved: tenant {slug}; \
-                             repository binding could not be resolved"
-                        ),
-                    };
-                    tracing::warn!(
-                        tenant = %slug,
-                        reason = %error.reason(),
-                        "the public issue registry could not resolve its repository binding"
-                    );
-                    let mut cached = file_cached(state, &slug);
-                    cached.warning = Some(warning);
-                    return (cached.body(), true, cached.age_seconds());
-                }
-            }
+/// Why the public registry route has no list to serve.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PublicRegistryError {
+    /// The public tenant has no usable repository (none registered, several and none chosen, or
+    /// the registered one cannot be used). The response carries no reason beyond that.
+    Unconfigured,
+    /// Neither a loaded list nor a stored copy exists yet (the first load has not finished).
+    NotLoaded,
+    /// The database could not be read. A database fault is never reported as a missing repository.
+    Database,
+}
+
+/// Why a repository's registry has no list to serve.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RegistryError {
+    /// Neither a loaded list nor a stored copy exists yet.
+    NotLoaded,
+    /// The stored copy could not be read from the database.
+    Database,
+}
+
+/// The public tenant's resolved repository scope, or why there is none.
+enum PublicScope {
+    /// No public tenant is configured at all.
+    NoPublicTenant,
+    /// The public tenant's usable repository binding.
+    Scope(Scope),
+    /// The public tenant has no usable repository (unknown tenant, none registered, several and
+    /// none chosen, or a binding that cannot be used).
+    Unconfigured,
+    /// The database could not be read while resolving the public scope.
+    Database,
+}
+
+/// Resolve the public tenant and its repository binding.
+async fn public_scope(state: &AppState) -> PublicScope {
+    let Some(slug) = state
+        .config
+        .public_tenant
+        .clone()
+        .filter(|slug| !slug.is_empty())
+    else {
+        return PublicScope::NoPublicTenant;
+    };
+    let tenant = match store::tenants::id_by_slug(&state.pool, &slug).await {
+        Ok(Some(tenant)) => tenant,
+        Ok(None) => {
+            tracing::warn!(tenant = %slug, "the public issue registry names no known tenant");
+            return PublicScope::Unconfigured;
         }
-        Ok(None) => None,
         Err(error) => {
-            tracing::warn!(%error, "the public issue registry could not read its tenant");
-            None
+            tracing::warn!(%error, tenant = %slug, "the public issue registry could not read its tenant");
+            return PublicScope::Database;
         }
     };
-    let Some(scope) = scope else {
-        let cached = file_cached(state, &slug);
-        return (cached.body(), true, cached.age_seconds());
-    };
-    match registry_for_scope(state, &scope).await {
-        Ok(out) => out,
+    match resolve_scope(
+        state,
+        tenant,
+        &slug,
+        None,
+        state.config.public_repository.as_deref(),
+    )
+    .await
+    {
+        Ok(Some(scope)) => PublicScope::Scope(scope),
+        Ok(None) => {
+            tracing::warn!(tenant = %slug, "the public issue registry has no registered repository");
+            PublicScope::Unconfigured
+        }
+        Err(ScopeError::Database(error)) => {
+            tracing::warn!(
+                tenant = %slug,
+                %error,
+                "the public issue registry could not resolve its repository binding"
+            );
+            PublicScope::Database
+        }
         Err(error) => {
-            tracing::warn!(repo = %scope.slug, %error, "the public issue registry could not be refreshed");
-            let cached = file_cached(state, &slug);
-            (cached.body(), true, cached.age_seconds())
+            // Public and unauthenticated: the reason stays in the server log; the answer is the
+            // one generic "no usable repository" refusal.
+            tracing::warn!(
+                tenant = %slug,
+                reason = %error.reason(),
+                "the public issue registry has no usable repository binding"
+            );
+            PublicScope::Unconfigured
         }
     }
 }
 
+/// The registry body, its `stale` flag and its age in seconds — public design door.
+///
+/// The public tenant's registered repository supplies it; `CONVEYOR_PUBLIC_REPOSITORY` names the
+/// repository explicitly when the tenant has more than one. An unregistered, ambiguous or unusable
+/// binding is `issue-registry-unconfigured`; a database fault is `issue-registry-unavailable`; a
+/// list that is not loaded yet is `issue-registry-not-loaded`.
+pub async fn registry(state: &AppState) -> Result<(Value, bool, u64), PublicRegistryError> {
+    let scope = match public_scope(state).await {
+        PublicScope::Scope(scope) => scope,
+        PublicScope::NoPublicTenant | PublicScope::Unconfigured => {
+            return Err(PublicRegistryError::Unconfigured);
+        }
+        PublicScope::Database => return Err(PublicRegistryError::Database),
+    };
+    registry_for_scope(state, &scope)
+        .await
+        .map_err(|error| match error {
+            RegistryError::NotLoaded => PublicRegistryError::NotLoaded,
+            RegistryError::Database => PublicRegistryError::Database,
+        })
+}
+
+/// Read the stored copy for one scope from `issue_registry_snapshot`.
+///
+/// Returns `Ok(None)` when the repository has no stored copy (or the stored JSON does not parse);
+/// a database read error is [`RegistryError::Database`], never a missing repository.
+async fn load_stored_copy(
+    state: &AppState,
+    scope: &Scope,
+) -> Result<Option<Cached>, RegistryError> {
+    let row = store::issue_registry::load(&state.pool, scope.key.tenant, scope.key.repository_id)
+        .await
+        .map_err(|error| {
+            tracing::warn!(
+                %error,
+                repo = %scope.slug,
+                "the stored issue registry copy could not be read"
+            );
+            RegistryError::Database
+        })?;
+    let Some(row) = row else {
+        return Ok(None);
+    };
+    let rows: Vec<Value> = match serde_json::from_str(&row.issues) {
+        Ok(rows) => rows,
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                repo = %scope.slug,
+                "the stored issue registry copy is not a JSON issue list"
+            );
+            return Ok(None);
+        }
+    };
+    Ok(Some(Cached {
+        rows: Arc::new(rows),
+        etag: None,
+        generated_at: row.loaded_at,
+        source: "github",
+        stale: true,
+        tenant: scope.tenant_slug.clone(),
+        repo: scope.slug.clone(),
+        missing: Vec::new(),
+        // The stored copy is not a fresh in-memory snapshot; its real age comes from loaded_at.
+        last_attempt: Instant::now(),
+        from_copy: true,
+    }))
+}
+
 /// One repository's registry, its `stale` flag and its age in seconds.
 ///
-/// The snapshot is resolved through [`snapshot_for_scope_with_fallback`], whose single-flight gate
-/// refreshes at most once per scope while concurrent readers answer immediately from the previous
-/// snapshot or the committed-file fallback. The committed registry file is read lazily, only
-/// when the cache is cold or another refresh is in flight, so a fresh snapshot never pays for
-/// the file read. The registry cache lock is never held across the GitHub sweep.
-async fn registry_for_scope(state: &AppState, scope: &Scope) -> Result<(Value, bool, u64), String> {
+/// The snapshot is resolved through [`snapshot_for_scope_with_fallback`]. A fresh process with no
+/// in-memory snapshot reads the stored copy from the database and answers from it at once,
+/// marked stale, while a new list is loaded in the background. The registry cache lock is never
+/// held across the GitHub sweep.
+async fn registry_for_scope(
+    state: &AppState,
+    scope: &Scope,
+) -> Result<(Value, bool, u64), RegistryError> {
     let cache = Arc::clone(&state.issues);
     let key = scope.key.clone();
     let refresh_state = state.clone();
     let refresh_scope = scope.clone();
+    // The stored copy is read only when this process holds no snapshot for the scope, so a warm
+    // or fresh cache never pays a database read.
+    let has_snapshot = cache.inner.lock().await.contains_key(&key);
+    let stored = if has_snapshot {
+        None
+    } else {
+        load_stored_copy(state, scope).await?
+    };
     let cached = snapshot_for_scope_with_fallback(
         &cache,
         &key,
         REFRESH_WAIT,
         COLD_WAIT,
-        || {
-            let cached = file_cached(state, &scope.tenant_slug);
-            // Only rows make the committed file usable data; an absent or empty file is
-            // "truly no data" and takes the cold-wait/error path.
-            (!cached.rows.is_empty()).then_some(cached)
-        },
+        || stored,
         move |previous| async move { refresh(&refresh_state, &refresh_scope, previous).await },
     )
-    .await?;
+    .await
+    .map_err(|_| RegistryError::NotLoaded)?;
     // The queue is read after the registry lock is released: the queue has its own cache and
     // its own GitHub call, and holding the registry lock across it would serialise both (#1110).
+    // A copy answered from the stored snapshot skips the live queue call so a fresh server
+    // answers within its budget while the source is slow; the next refresh carries the queue.
     let mut body = cached.body();
     let stale = cached.stale;
     let age = cached.age_seconds();
-    body["queue"] = queue_for_scope(state, scope).await;
+    if !cached.from_copy {
+        body["queue"] = queue_for_scope(state, scope).await;
+    }
     Ok((body, stale, age))
+}
+
+/// What the background public loader does next.
+enum BackgroundWait {
+    /// The public list is loaded (or a background refresh already holds the only attempt).
+    Done,
+    /// No public tenant is configured; nothing to load.
+    Stop,
+    /// Wait this long before the next attempt (zero means a short poll of an in-flight attempt).
+    Wait(Duration),
+}
+
+/// Load the public list in the background, waiting after a failed load before another attempt.
+async fn background_load(state: AppState) {
+    loop {
+        match background_attempt(&state).await {
+            BackgroundWait::Done | BackgroundWait::Stop => break,
+            BackgroundWait::Wait(delay) => {
+                let delay = if delay.is_zero() {
+                    Duration::from_millis(50)
+                } else {
+                    delay
+                };
+                tokio::time::sleep(delay).await;
+            }
+        }
+    }
+}
+
+/// One background load attempt for the public list.
+async fn background_attempt(state: &AppState) -> BackgroundWait {
+    let scope = match public_scope(state).await {
+        PublicScope::NoPublicTenant => return BackgroundWait::Stop,
+        PublicScope::Scope(scope) => scope,
+        PublicScope::Unconfigured | PublicScope::Database => {
+            return BackgroundWait::Wait(state.issues.retry_pause());
+        }
+    };
+    let key = scope.key.clone();
+    let fresh = {
+        let guard = state.issues.inner.lock().await;
+        guard
+            .get(&key)
+            .filter(|cached| cached.last_attempt.elapsed() < TTL)
+            .cloned()
+    };
+    if fresh.is_some() {
+        return BackgroundWait::Done;
+    }
+    if let Some(remaining) = state.issues.failure_remaining(&key) {
+        return BackgroundWait::Wait(remaining);
+    }
+    let Some(slot) = try_claim_refresh(&state.issues, &key) else {
+        // A reader-triggered refresh is in flight; look again shortly.
+        return BackgroundWait::Wait(Duration::ZERO);
+    };
+    let previous = state.issues.inner.lock().await.get(&key).cloned();
+    match refresh(state, &scope, previous).await {
+        Ok(refreshed) => {
+            state.issues.clear_failure(&key);
+            state.issues.inner.lock().await.insert(key, refreshed);
+            drop(slot);
+            BackgroundWait::Done
+        }
+        Err(error) => {
+            tracing::warn!(repo = %scope.slug, %error, "the background issue list load failed");
+            state.issues.record_failure(&key);
+            drop(slot);
+            BackgroundWait::Wait(state.issues.retry_pause())
+        }
+    }
 }
 
 /// The single-flight refresh claim for one scope, released on drop. Owns a clone of the cache
@@ -543,13 +785,13 @@ fn try_claim_refresh(cache: &Arc<IssuesCache>, key: &ScopeKey) -> Option<Refresh
 /// A snapshot whose `last_attempt` is within [`TTL`] is returned directly. Otherwise exactly one
 /// caller claims the scope's refresh slot and runs `refresh` with the cache lock released;
 /// every other caller returns immediately: the previous snapshot marked `stale: true`, the
-/// committed-file fallback when there is no snapshot, or the error when neither exists.
+/// stored-copy fallback when there is no snapshot, or the error when neither exists.
 ///
 /// A reader with a previous snapshot waits at most `wait` ([`REFRESH_WAIT`]) for the refresh; if
 /// it has not finished by then the reader is served the previous snapshot marked stale and the
 /// refresh continues in the background, storing its result for the next reader. A cold reader
-/// (no snapshot) with a usable `cold_fallback` (the committed registry file, non-empty rows) is
-/// served that fallback immediately marked stale and the refresh runs in the background. A cold
+/// (no snapshot) with a usable `cold_fallback` (the stored copy from the database) is served
+/// that fallback immediately marked stale and the refresh runs in the background. A cold
 /// reader with no usable data at all waits at most `cold_wait` ([`COLD_WAIT`]) for the first
 /// refresh and then answers a clear error while the refresh keeps running in the background.
 ///
@@ -586,7 +828,7 @@ where
 }
 
 /// [`snapshot_for_scope`] with an explicit stale-while-revalidate wait, a cold-wait budget and a
-/// lazy committed-file fallback built only when the cache is actually cold or refreshing.
+/// lazy stored-copy fallback built only when the cache is actually cold or refreshing.
 async fn snapshot_for_scope_with_fallback<F, Fut, B>(
     cache: &Arc<IssuesCache>,
     key: &ScopeKey,
@@ -612,6 +854,26 @@ where
     }
 
     let mut cold_fallback = Some(cold_fallback);
+    // After a failed cold load the server waits before another attempt: neither a reader nor the
+    // background loop starts a refresh inside the pause. A stored copy or an older snapshot is
+    // still served stale in the meantime.
+    if cache.failure_remaining(key).is_some() {
+        let previous = cache.inner.lock().await.get(key).cloned();
+        let fallback = match previous {
+            Some(previous) => Some(previous),
+            None => cold_fallback.take().and_then(|build| build()),
+        };
+        return match fallback {
+            Some(mut cached) => {
+                cached.stale = true;
+                Ok(cached)
+            }
+            None => Err(
+                "the issue registry has not been loaded yet; waiting before the next attempt"
+                    .to_owned(),
+            ),
+        };
+    }
     let Some(slot) = try_claim_refresh(cache, key) else {
         // Another caller is refreshing this scope: never wait on GitHub and never fan out.
         let previous = cache.inner.lock().await.get(key).cloned();
@@ -652,6 +914,7 @@ where
             let result = refresh(Some(task_previous)).await;
             match result {
                 Ok(refreshed) => {
+                    task_cache.clear_failure(&task_key);
                     task_cache
                         .inner
                         .lock()
@@ -684,10 +947,9 @@ where
     }
 
     if let Some(fallback) = cold_fallback.take().and_then(|build| build()) {
-        // Cold cache with usable committed-file data: answer now from the file marked stale and
-        // refresh GitHub in the background. The task owns the refresh slot and stores either the
-        // fresh snapshot or the fallback with a reset `last_attempt` (the TTL back-off) when the
-        // sweep fails.
+        // Cold cache with a stored copy: answer now from it marked stale and refresh GitHub in
+        // the background. The task owns the refresh slot and stores either the fresh snapshot
+        // or the fallback with a reset `last_attempt` (the TTL back-off) when the sweep fails.
         let task_cache = Arc::clone(cache);
         let task_key = key.clone();
         let task_fallback = fallback.clone();
@@ -695,6 +957,7 @@ where
             let result = refresh(None).await;
             match result {
                 Ok(refreshed) => {
+                    task_cache.clear_failure(&task_key);
                     task_cache.inner.lock().await.insert(task_key, refreshed);
                 }
                 Err(error) => {
@@ -721,6 +984,7 @@ where
         let result = refresh(None).await;
         match result {
             Ok(refreshed) => {
+                task_cache.clear_failure(&task_key);
                 task_cache
                     .inner
                     .lock()
@@ -730,6 +994,7 @@ where
                 Ok(refreshed)
             }
             Err(error) => {
+                task_cache.record_failure(&task_key);
                 drop(slot);
                 Err(error)
             }
@@ -770,7 +1035,49 @@ async fn refresh(
         fetch_github(state, scope, previous.as_ref())
     })
     .await;
-    settle_refresh(&scope.slug, previous.as_ref(), fetched)
+    let settled = settle_refresh(&scope.slug, previous.as_ref(), fetched)?;
+    store_copy(state, scope, &settled).await;
+    Ok(settled)
+}
+
+/// Keep the last complete list in `issue_registry_snapshot` (#4779).
+///
+/// Only a fresh live list is stored: a stale snapshot (a failed refresh), a partial sweep
+/// (`missing` non-empty) and a stored copy are never written. A save failure is logged and never
+/// fails the served list.
+async fn store_copy(state: &AppState, scope: &Scope, cached: &Cached) {
+    if cached.source != "github" || cached.stale {
+        return;
+    }
+    let Ok(issues) = serde_json::to_string(cached.rows.as_ref()) else {
+        tracing::warn!(
+            repo = %scope.slug,
+            "the issue registry rows could not be serialised for the stored copy"
+        );
+        return;
+    };
+    let complete = cached.missing.is_empty();
+    match store::issue_registry::save(
+        &state.pool,
+        scope.key.tenant,
+        scope.key.repository_id,
+        &issues,
+        cached.generated_at,
+        complete,
+    )
+    .await
+    {
+        Ok(outcome) => {
+            tracing::debug!(repo = %scope.slug, ?outcome, "the issue registry stored copy settled");
+        }
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                repo = %scope.slug,
+                "the issue registry stored copy could not be saved"
+            );
+        }
+    }
 }
 
 /// Apply one fetch outcome: a successful snapshot is fresh; a failed refresh keeps the previous
@@ -783,7 +1090,6 @@ fn settle_refresh(
 ) -> Result<Cached, String> {
     match fetched {
         Ok(mut cached) => {
-            cached.built = Instant::now();
             cached.stale = false;
             Ok(cached)
         }
@@ -1267,7 +1573,6 @@ async fn fetch_github(
             return Err("github answered 304 with no cached snapshot".to_owned());
         };
         return Ok(Cached {
-            built: Instant::now(),
             last_attempt: Instant::now(),
             stale: false,
             ..previous.clone()
@@ -1409,11 +1714,9 @@ async fn fetch_github(
         stale: false,
         tenant: scope.tenant_slug.clone(),
         repo: scope.slug.clone(),
-        warning: None,
         missing,
-        built: Instant::now(),
         last_attempt: Instant::now(),
-        file_mtime: None,
+        from_copy: false,
     })
 }
 
@@ -1436,70 +1739,6 @@ fn referenced_issues(pull: &Value) -> Vec<u64> {
         }
     }
     numbers
-}
-
-/// The committed registry beside the pack, stamped `file` and `stale` with its age.
-fn file_cached(state: &AppState, tenant_slug: &str) -> Cached {
-    let path = committed_path(state);
-    let (rows, generated_at) = match path
-        .as_ref()
-        .and_then(|path| std::fs::read_to_string(path).ok())
-    {
-        Some(text) => match serde_json::from_str::<Value>(&text) {
-            Ok(value) => {
-                let issues = value["issues"].as_array().cloned().unwrap_or_default();
-                (issues, Utc::now())
-            }
-            Err(_) => (Vec::new(), Utc::now()),
-        },
-        None => (Vec::new(), Utc::now()),
-    };
-    let file_mtime = path
-        .as_ref()
-        .and_then(|path| std::fs::metadata(path).ok())
-        .and_then(|metadata| metadata.modified().ok());
-    Cached {
-        rows: Arc::new(rows),
-        etag: None,
-        generated_at,
-        source: "file",
-        stale: true,
-        tenant: tenant_slug.to_owned(),
-        repo: String::new(),
-        warning: None,
-        missing: Vec::new(),
-        built: Instant::now(),
-        last_attempt: Instant::now(),
-        file_mtime,
-    }
-}
-
-/// The committed issue registry file: the git-synced design-pack root wins over the image root.
-///
-/// The live pack root (`CONVEYOR_DESIGN_PACK_ROOT`, e.g. `/pack/current/docs`) carries the
-/// git-synced pack and is preferred when it carries `design/data/issues.json`; the image site
-/// root (`CONVEYOR_WEB_ROOT`, else `/srv/site`) answers only when the design-pack root is unset
-/// or the file is absent there.
-pub(crate) fn committed_path(state: &AppState) -> Option<std::path::PathBuf> {
-    let relative = std::path::Path::new("design/data/issues.json");
-    let live = state
-        .config
-        .design_pack_root
-        .as_deref()
-        .map(std::path::PathBuf::from)
-        .or_else(crate::web::design_pack_root)
-        .map(|root| root.join(relative))
-        .filter(|path| path.is_file());
-    live.or_else(|| {
-        state
-            .config
-            .web_root
-            .as_deref()
-            .map(std::path::PathBuf::from)
-            .or_else(crate::web::web_root)
-            .map(|root| root.join(relative))
-            .filter(|path| path.is_file())
-    })
 }
 
 /// The same redaction the title carries, applied to every string of a published readiness detail.
@@ -1780,16 +2019,26 @@ pub async fn issues(
     };
     match registry_for_scope(&state, &scope).await {
         Ok((body, _, _)) => Ok(Json(body)),
-        Err(error) => {
-            tracing::warn!(repo = %scope.slug, %error, "the issue registry could not be refreshed");
+        Err(RegistryError::NotLoaded) => {
+            tracing::warn!(
+                repo = %scope.slug,
+                "the issue registry has not been loaded yet"
+            );
             Err(ApiError::new(
-                StatusCode::BAD_GATEWAY,
+                StatusCode::SERVICE_UNAVAILABLE,
+                "issue-registry-not-loaded",
+                "the issue list is not loaded yet; retry shortly",
+            )
+            .with_retry_after(RETRY_AFTER_SECS))
+        }
+        Err(RegistryError::Database) => {
+            tracing::warn!(repo = %scope.slug, "the stored issue registry copy could not be read");
+            Err(ApiError::new(
+                StatusCode::SERVICE_UNAVAILABLE,
                 "issue-registry-unavailable",
-                format!(
-                    "the issue registry for {} could not be refreshed: {error}",
-                    scope.slug
-                ),
-            ))
+                "the issue list is temporarily unavailable; retry shortly",
+            )
+            .with_retry_after(RETRY_AFTER_SECS))
         }
     }
 }

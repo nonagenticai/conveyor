@@ -11,6 +11,7 @@
 @verify=PRROUTE.6 an urgent fix shows its undo and a reviewer at the exact head
 @verify=PRROUTE.7 who may agree to an urgent fix, with what GitHub really sends, and never its maker
 @verify=PRROUTE.8 work the owner named goes straight to main once, until the list ends, and nothing else does
+@verify=PRROUTE.9 the carrier entry stays amendable after its own issue lands, and nothing else changes
 """
 
 import json
@@ -541,8 +542,8 @@ def scenario_8():
     # The list waives nothing else: no workflow reads it, and the route check is only run, never used as a condition.
     flows = {file.name: file.read_text() for file in (ROOT / ".github/workflows").glob("*.yml")}
     check("no workflow reads the list", not any("route_once" in text for text in flows.values()), "")
-    runs = [line.strip() for text in flows.values() for line in text.splitlines() if "pr_route.py" in line]
-    check("the route check runs as its own test, in the pull request and in the queue, and nowhere else",
+    runs = [line.strip() for text in flows.values() for line in text.splitlines() if "scripts/ci/pr_route.py" in line]
+    check("the route check runs as its own test, in pr-static, the pull request and the queue, and nowhere else",
           len(runs) == 3 and all(line.startswith("python3 ") for line in runs), runs)
     check("and it hands no result to another step", "GITHUB_OUTPUT" not in (ROOT / "scripts/ci/pr_route.py").read_text(), "")
 
@@ -552,7 +553,67 @@ def scenario_8():
     check("one PR per project: every case of listed work", done.returncode == 0 and "ok: PRROUTE.8" in done.stdout, done.stdout + done.stderr)
 
 
-SCENARIOS = {f"PRROUTE.{n}": globals()[f"scenario_{n}"] for n in range(1, 9)}
+def scenario_9():
+    """The carrier entry stays the list's amend mechanism after its own issue lands (#4829).
+
+    The carrier (#4626, `LIST_ISSUE`) is the only entry that may change the list, and its issue has
+    landed, so it is closed. The entry must not be spent by that, or no pull request could correct or
+    extend the list before `until`. Everything else holds: a non-carrier entry is still used up by its
+    landing, a pull request that is not the carrier may not change the list, an entry with no ruling is
+    still refused, and `until` still bounds the carrier.
+    """
+    import pr_route
+    data = json.loads((ROOT / "scripts/ci/route_once.json").read_text())
+    end = pr_facts.when(data["until"])
+    now = (end - pr_facts.dt.timedelta(seconds=1)).isoformat()
+    carrier = [pr_route.LIST_ISSUE]
+    other = next(row for row in data["entries"]
+                 if row["ruling"] and row["issues"] != carrier and len(row["issues"]) == 1)
+    proof = f"Reviewed-head: {SHA}\nReviewed-by: conveyor-reviewer, session 0a1b2c3d"
+
+    def run(name, code, word, head, closes, state, files=(), now=now, proof=proof):
+        rows = [{"number": n, "state": state, "state_reason": None if state == "open" else "completed",
+                 "created_at": BEFORE, "body": "", "labels": []} for n in closes]
+        body = " ".join(f"Closes #{n}" for n in closes) + f"\n{proof}"
+        facts = {"schema": pr_facts.SCHEMA, "repo": REPO, "changed_files": list(files), "closing_elsewhere": [],
+                 "commits": [], "closing_issues": rows, "author_permission": None, "urgent_review": None,
+                 "pull_request": {**pull(head=head, body=body), "changed_files": len(files)}}
+        (SB / "facts9.json").write_text(json.dumps(facts))
+        done = subprocess.run([*script("pr_route", now), "--facts", str(SB / "facts9.json")],
+                              capture_output=True, text=True)
+        out = done.stdout + done.stderr
+        check(name, done.returncode == code and word in out, f"exit {done.returncode}: {out}")
+
+    head = f"issue/{carrier[0]}-x"
+    # The fix (#4829): the carrier is not spent by its own issue landing. These two are red without it.
+    run("the carrier amends the list after its issue landed", 0, "on the one-time list", head, carrier, "closed",
+        files=["scripts/ci/route_once.json"])
+    run("the carrier is admitted after its issue landed, without changing the list", 0, "on the one-time list",
+        head, carrier, "closed")
+    run("the carrier is admitted while its issue is still open", 0, "on the one-time list", head, carrier, "open")
+    # What the fix must not change.
+    run(f"the {other['issues'][0]} entry that landed is still used up", 1, "used up",
+        f"issue/{other['issues'][0]}-x", other["issues"], "closed")
+    run("a pull request that is not the carrier may not change the list", 1, "changes the list",
+        f"issue/{other['issues'][0]}-x", other["issues"], "open", files=["scripts/ci/route_once.json"])
+    run("the carrier is refused once the list has ended", 1, "the list ended", head, carrier, "closed", now=end.isoformat())
+
+    # An entry with no ruling is still refused. The real list has none without a ruling, so the entry is built here.
+    real = pr_route.read_list
+    try:
+        pr_route.read_list = lambda: {"schema": "route-once/v1", "until": data["until"],
+                                      "entries": [{"issues": [999999], "what": "x", "ruling": None, "conditions": "c"}]}
+        entry, why = pr_route.listed({"schema": pr_facts.SCHEMA, "repo": REPO, "changed_files": [],
+            "closing_elsewhere": [], "commits": [],
+            "closing_issues": [{"number": 999999, "state": "open", "state_reason": None}],
+            "author_permission": None, "urgent_review": None,
+            "pull_request": pull(head="issue/999999-x", body="Closes #999999\n" + proof)})
+        check("an entry with no ruling is still refused", entry is None and "has not decided" in why, why)
+    finally:
+        pr_route.read_list = real
+
+
+SCENARIOS = {f"PRROUTE.{n}": globals()[f"scenario_{n}"] for n in range(1, 10)}
 wanted = sys.argv[1:] or list(SCENARIOS)
 if set(wanted) - set(SCENARIOS):
     sys.exit(f"unknown scenario: {wanted}")

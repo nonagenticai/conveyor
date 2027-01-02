@@ -37,6 +37,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::error::{ApiError, ProblemDetail};
+use crate::memory::{Claim, Holder, Unparsed};
 use crate::state::AppState;
 
 /// The transport limit of an inbound update. Telegram updates are small (64 KiB media is fetched
@@ -144,6 +145,7 @@ pub struct InboundAck {
 pub async fn channel_inbound(
     State(state): State<AppState>,
     Path(binding_id): Path<Uuid>,
+    claim: axum::Extension<Claim>,
     request: Request,
 ) -> Result<Json<InboundAck>, ApiError> {
     if let Err(retry_after) = state.channel_rate.check(binding_id) {
@@ -203,9 +205,20 @@ pub async fn channel_inbound(
     }
 
     // Read only now that the caller is known.
+    claim.attribute(Holder::Tenant(tenant.as_uuid()));
     let body = Bytes::from_request(request, &state)
         .await
         .map_err(unreadable)?;
+    match claim.admit(&body) {
+        Ok(()) => {}
+        Err(Unparsed::NoRoom) => return Err(ApiError::overloaded()),
+        // The gateway would send the same update again, so it is acknowledged like any other
+        // update that cannot be read.
+        Err(Unparsed::Values(detail)) => {
+            tracing::warn!(binding = %binding_id, detail, "an inbound update was not read");
+            return Ok(Json(ack(None)));
+        }
+    }
     let Some(inbound) = (spec.parse)(&body, &binding.config) else {
         tracing::info!(binding = %binding_id, "an inbound update was consumed as a no-op");
         return Ok(Json(ack(None)));

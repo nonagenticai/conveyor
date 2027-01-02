@@ -795,7 +795,29 @@ PY
   else
     bad "PB.13 linkage fixtures do not prove the label/Programme-free paths"; pb13=0
   fi
-  [ "$pb13" -eq 1 ] && ok "PB.13 the board resolves a PR work package from the one full id in its text that fits its branch, and from a closing anchor issue carrying wp:<uuid>, without inventing labels or Programme rows"
+  # A second work package of the project with the same short id: the branch fits both.
+  if ! python3 - "$FIX/record.json" "$FIX/prs.json" "$WPS_BRANCH" <<'PY'
+import json, sys
+sys.path.insert(0, "scripts/ci")
+import work_package_lineage as lineage
+record, prs = (json.load(open(path)) for path in sys.argv[1:3])
+first = sys.argv[3]
+node = next(n for n in record["wbs_nodes"] if n["id"] == first)
+second = "aaaaaaaa-0000-4000-8000-9999" + first[-8:]
+assert lineage.short_id(second) == lineage.short_id(first)
+record["wbs_nodes"].append(dict(node, id=second))
+pr = next(p for p in prs if p["number"] == 4003)
+def shown(pr):
+    board = lineage.project_board(record, "T1", [], [pr])
+    return [i["id"] for i in board["items"] if (i.get("fields") or i).get("Delivery PR")]
+assert shown(pr) == [], shown(pr)
+named = dict(pr, labels=[f"wp:{second}"])
+assert shown(named) == [second], shown(named)
+PY
+  then
+    bad "PB.13 a branch short form that two work packages share was shown on one of them"; pb13=0
+  fi
+  [ "$pb13" -eq 1 ] && ok "PB.13 the board resolves a PR work package from one full id or a unique branch short form, and from a closing anchor issue carrying wp:<uuid>, without inventing labels or Programme rows"
 fi
 
 # ---------------------------------------------------------------- PB.14
