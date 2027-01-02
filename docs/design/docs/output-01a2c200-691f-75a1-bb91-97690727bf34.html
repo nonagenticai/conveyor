@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — As-is audit of the merqi applications · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="0febf300588eda018814f6477fb5946e68bda1777622fdedb6eaea7416b4165e" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c200-7d6d-76df-b389-bad6ccc1c40b" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>0febf300588eda018814f6477fb5946e68bda1777622fdedb6eaea7416b4165e</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c200-7d6d-76df-b389-bad6ccc1c40b</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Epic — M1 As-is audit of the merqi applications</h1>
+<h2>Epic</h2>
+<p>Analysis project (plan: docs/plans/merqi/M1/). The declared gate: the inventory, dispositions, drops and baselines are published and adopted at the tranche-14 review. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check.</p>
+<p>The live project row <code>01a27f47-2602-7981-b486-7645cf21b7e0</code> is <code>active</code> at version 5 (tranche 1, phase a, track merqi, measured_status built).</p>
+<h2>Features</h2>
+<table><thead><tr><th>Clause</th><th>Acceptance</th><th>Evidence</th></tr></thead><tbody>
+<tr><td><code>M1-project</code></td><td>M1's live project row records the measured snapshot status (active; reopened by the 2026-12-27 record reset)</td><td>project check in <code>acceptance/programme/M1.toml</code></td></tr>
+<tr><td><code>M1-review</code></td><td>the Phase-G review cites a published standing delegation</td><td>review check in <code>acceptance/programme/M1.toml</code></td></tr>
+<tr><td><code>M1-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td><td>waivers check in <code>acceptance/programme/M1.toml</code></td></tr>
+<tr><td><code>M1-inventory</code></td><td>docs/plans/merqi/M1/capability-inventory.md and its disposition, drop, duplication, procedure and baseline registers are published with rows</td><td>command check in <code>acceptance/programme/M1.toml</code></td></tr>
+</tbody></table>
+<p>WBS work packages and deliverables recorded for the project:</p>
+<table><thead><tr><th>Node</th><th>Kind</th><th>Status</th><th>Acceptance</th></tr></thead><tbody>
+<tr><td><code>01a2c1a9-47d6-7ede-9e38-954be34846d8</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1a9-1dcc-7a90-b9b6-fb681c0d1621</code></td><td>deliverable</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1a9-3316-7870-ac78-07af85dffa9f</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>Acceptance manifest: <code>acceptance/programme/M1.toml</code> (4 checks, gate_checks: M1-project, M1-review, M1-waivers, M1-inventory).</li>
+<li>Baselines: scope <code>01a2c1ca-efcb-76a4-8b1b-4815765c7efa</code> (approved by conveyor-approver at 2026-12-29T12:33:51.523047+00:00); schedule <code>01a2c1cb-11c3-700c-b289-5213277cc3c3</code> (approved by conveyor-approver at 2026-12-29T12:34:00.222636+00:00); cost <code>01a2c1cb-352a-72cd-a8ac-2e5f341e23f3</code> (approved by conveyor-approver at 2026-12-29T12:34:09.180173+00:00).</li>
+<li>Contracts: statement_of_architecture_work <code>01a2b65b-8ff9-7631-a5fc-2d7742c3339d</code> (draft); no Phase-G compliance review is recorded.</li>
+<li>Published record: 0 outputs across 0 categories.</li>
+<li>Plan: <code>docs/plans/merqi/M1/capability-inventory.md</code>.</li>
+<li>Declared outputs: project-brief, evidence, inception-analysis, architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>WBS node</th><th>Business value</th><th>Time criticality</th><th>Risk reduction</th><th>Job size</th><th>WSJF</th></tr></thead><tbody>
+<tr><td>M1 — architecture contract and scope baseline</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>M1 — As-is audit of the merqi applications: declared outputs and accep</td><td>8</td><td>6</td><td>5</td><td>3</td><td>(8 + 6 + 5) / 3 = 6.3</td></tr>
+<tr><td>M1 — Benefit profile six field groups (RQ-03)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>M1 — Architecture and contract (ADM a, psa)</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+<tr><td>M1 — Delivery and closure</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+</tbody></table>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>As-is audit of the merqi applications · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

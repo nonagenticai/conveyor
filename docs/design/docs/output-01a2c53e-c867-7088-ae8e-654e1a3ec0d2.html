@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PROMPT-PARTS — Inception analysis · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="b486a917a015ddb75f22015d8f142057dcf14ffb05bd107426c1087f3b60d5f5" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c581-ab1f-730c-bd67-12a372d94ace" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b486a917a015ddb75f22015d8f142057dcf14ffb05bd107426c1087f3b60d5f5</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c581-ab1f-730c-bd67-12a372d94ace</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Inception analysis — PROMPT-PARTS Prompt parts preparation and improvement loop</h1>
+<h2>Current state</h2>
+<p>Before ADR 0041 the seven compiled-prompt section kinds had no shared grouping, over-budget
+prompts were always refused and never compacted, knowledge/procedure/context were never validated
+or pruned by a preparation step, laya had no prompt role, the prompt audit inventoried only
+literal <code>System</code> sections, <code>prompt_findings.apply</code> only edited <code>System</code> sections,
+<code>prompt_recipes</code> had no edit/clone action, eval prompt subjects refused fact-bearing recipes, a
+draft candidate could not be measured by <code>prompt_climb</code>, and activation had no evaluation gate.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li><code>prepare_facts</code> in <code>crates/domain</code> (pure, deterministic).</li>
+<li>the recipe record and <code>prompt.prepare</code> policy in <code>crates/store</code> (migration 0275).</li>
+<li>the one compiler in <code>crates/actions</code> (agent runs, copilot/seat, prompt audit, eval subject).</li>
+<li>the studio recipe screen in <code>apps/web</code>.</li>
+</ul>
+<h2>Build vs reuse</h2>
+<p>Reuse the existing compiler and section kinds; build one preparation stage inside the compiler, a
+policy object on the recipe, a <code>prompt_prepare</code> decision case for laya, a seeded compaction
+recipe, draft-version update and findings apply across sections, and the activation eval-evidence
+gate. No second compiler and no new section kind.</p>
+<h2>Risks</h2>
+<ul>
+<li>Compaction is structural: it cannot prove semantic faithfulness — eval measurement covers it.</li>
+<li>Prompt text must never be stored: guarded by the manifest and test assertions.</li>
+<li>The preparation decisions must degrade deterministically when laya is unavailable or unreadable.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Prompt parts preparation and improvement loop · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

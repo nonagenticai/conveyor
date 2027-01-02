@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PROMPT-PARTS — Compliance review · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="compliance-review" data-provenance-version="2" data-provenance-hash="f83ed9558da4d70d3c69fd9c4922277322aa056255db81244d254809dca9b7b6" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c593-6a4d-7e34-8a8c-05ea0a497b6e" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>compliance-review</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>f83ed9558da4d70d3c69fd9c4922277322aa056255db81244d254809dca9b7b6</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c593-6a4d-7e34-8a8c-05ea0a497b6e</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Compliance review — PROMPT-PARTS</h1>
+<h2>Relationship</h2>
+<p>Phase-G review <code>01a2c53e-7cb0-7596-9999-1df76b048208</code> of delivery contract <code>01a2c52b-406b-7f9f-bdc7-44e3c9875f21</code>. It replaces review <code>01a2c51d-a7eb-7eb2-9b34-0db660e3827b</code>, which passed "documents recorded on live rows" when there were none.</p>
+<h2>Findings</h2>
+<ul>
+<li>Delivery contract version 2 is live and board-approved: pass.</li>
+<li>PMP.1-PMP.8 passed at the delivery merge 3bb488be6e45b0d3a29df97c765167a94df27a4e (ci run 51653530027, web run 51653530109): pass.</li>
+<li>Scope, schedule and cost baselines approved; risk, issue, assumption and dependency rows live: pass.</li>
+<li>Benefit B-PROMPT-PARTS measured before and after the rollout: pass.</li>
+<li>PMP.1-PMP.8 at the closure-lane merge SHA: open - not run.</li>
+<li>Scenarios for RQ-01 and RQ-11, and for the subjects of work packages 54bb221f, 990f74ee and 7386d18a: open - none exist.</li>
+<li>Work packages and deliverable accepted: open - none accepted.</li>
+<li>Declared outputs published: open at the review on 2026-12-30; published since. No closure review has been written.</li>
+<li>Mandatory diagrams (solution concept, capability map, project context, benefits): open - not made.</li>
+</ul>
+<p>Corrections after the review:</p>
+<ul>
+<li>"None exist" was too strong for 54bb221f. Two tests cover its contract half, and both passed at the delivery merge. Its baseline half has no passing test.</li>
+<li>The PMP.8 tests use fixed server answers, so they prove the recipe screen and not the server behind it.</li>
+</ul>
+<h2>Waivers</h2>
+<p>None.</p>
+<h2>Decision</h2>
+<p><code>compliant</code>: what was built follows ADR 0041. The open findings above must be cleared before closure.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Prompt parts preparation and improvement loop · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

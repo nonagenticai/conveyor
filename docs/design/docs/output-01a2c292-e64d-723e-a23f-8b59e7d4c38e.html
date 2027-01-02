@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Implementation and Migration Plan — T6 Development project (Phase F) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="a29a758a95c169cebcde69bcf2101256aae8e8f9a89439012a957a986f946f61" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c293-0de0-78b8-bd4d-ec87114c4be0" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a29a758a95c169cebcde69bcf2101256aae8e8f9a89439012a957a986f946f61</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c293-0de0-78b8-bd4d-ec87114c4be0</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Implementation and Migration Plan — T6 Development project (Phase F)</h1>
+<h2>Metadata</h2>
+<ul>
+<li><strong>Type:</strong> Implementation and Migration Plan (artifact_type <code>implementation_migration_plan</code>, phase <code>f</code>, plateau <code>hld</code>, kind <code>catalog</code>).</li>
+<li><strong>Project:</strong> T6 Development project (<code>01a1d039-0d34-7973-8989-0b83246fc888</code>).</li>
+<li><strong>Status:</strong> approved.</li>
+<li><strong>Contract:</strong> the live delivery contract <code>01a27ffa-a293-7b39-a0f1-717368dfd40d</code> (supersedes <code>01a23ac3-3416-7455-8ff5-3b5b47d5c4fb</code>); the Phase-G review is <code>01a27ffb-876a-7ca2-8ec2-bf3ed8a5c7fc</code> (level <code>compliant</code>).</li>
+<li><strong>Change initiative:</strong> the retrospective rework of tranche 11 (#526).</li>
+</ul>
+<h2>Entries</h2>
+<ol>
+<li><strong>STEP-01 Development project schema</strong> — migrations/0068_development_project.sql: the development_project row and the rollback record (both digests and the schema generation). Scope: Development project schema. Status: delivered. Work package: deliverable 01a22ba6-172b-734b-847a-669bf28f86ba. Evidence: data_entity_catalog 01a22ba3-cdd6-77b9-9344-bff3f9ab0939; PR #658 (00094194130b2e652a2c62fe1f0c11ccfa3e3fdb).</li>
+<li><strong>STEP-02 Development action family</strong> — crates/actions/src/development.rs: development_projects.charter, record_step, review_gate, merge_gate, deploy_gate, rollback, close; tests crates/actions/tests/development_project.rs. Scope: Development action family. Status: delivered. Work package: deliverable 01a22ba6-172b-734b-847a-669bf28f86ba. Evidence: crates/actions/tests/development_project.rs; PR #658 and PR #672 (a8c22f8e3401d66f2e2f00d579ee00d73b7775b3).</li>
+<li><strong>STEP-03 Gate protection and auto-merge policy</strong> — A protected-path change is refused (a_development_project_cannot_change_the_gates_that_judge_it); auto-merge defaults off and reads the tenant policy row. Scope: Gate protection and auto-merge policy. Status: delivered. Work package: deliverable 01a22ba6-172b-734b-847a-669bf28f86ba. Evidence: crates/actions/tests/development_project.rs; architecture-design D3, D8.</li>
+<li><strong>STEP-04 Production deploy applier</strong> — development_projects.deploy, .live_verify and .rollback in crates/actions/src/development.rs, with a protocol-level Kubernetes API fixture and a real HTTP /health probe (issue #3136 P2). Scope: Production deploy applier. Status: delivered. Work package: deliverable 01a22ba6-172b-734b-847a-669bf28f86ba. Evidence: docs/evidence/t6/production-deploy-rollback.json (2026-12-21); ::a_production_deploy_and_live_verify_record_the_digest_and_migration_generation, ::a_production_rollback_restores_the_prior_digest_and_observes_200.</li>
+<li><strong>STEP-05 Acceptance and closure evidence</strong> — acceptance/programme/T6.toml; docs/evidence/rework/T6.json; closure review 01a2a760-4db5-72dd-98b4-7f382a1b2b94; evidence document 01a2757e-cd90-7254-b41a-59085a805694. Scope: Acceptance and closure evidence. Status: accepted. Work package: deliverable 01a22ba6-172b-734b-847a-669bf28f86ba. Evidence: acceptance/programme/T6.toml; docs/evidence/rework/T6.json; closure review 01a2a760-4db5-72dd-98b4-7f382a1b2b94.</li>
+<li><strong>STEP-06 Destructive-migration boundary live exercise (residual)</strong> — The non-additive migration rollback boundary has the refusal test (::an_application_rollback_across_a_non_additive_migration_is_refused) but no live exercise; recorded as a residual risk outside the T6 gate clauses and not waived. Scope: Destructive-migration boundary live exercise (residual). Status: open-residual. Work package: deliverable 01a22ba6-172b-734b-847a-669bf28f86ba. Evidence: closure review 01a2a760-4db5-72dd-98b4-7f382a1b2b94 ## Residual risks.</li>
+</ol>
+<h2>Links</h2>
+<p>This plan derives from the gap analysis (and through it the requirements catalog); the edges are the <code>architecture_artifact_link</code> rows incident to this artefact.</p>
+<h2>Document</h2>
+<p>This is the published document the artefact row carries as <code>document_id</code>; its entries are also stored as <code>architecture_artifact_entry</code> rows on the artefact.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Development project · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Benefits Diagram — T16 SOP, RDF/OWL and process-document ingestion (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="benefits-diagram" data-provenance-version="1" data-provenance-hash="c44cb71ebc39c37e57bc5e856b3c18b76390ee0a1886617191c035ecce81f572" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c2a5-7553-7c7d-9961-9281e6ae8a77" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>benefits-diagram</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>c44cb71ebc39c37e57bc5e856b3c18b76390ee0a1886617191c035ecce81f572</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c2a5-7553-7c7d-9961-9281e6ae8a77</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Benefits Diagram — T16 SOP, RDF/OWL and process-document ingestion (Phase E)</h1>
+<h2>Goals and outcomes</h2>
+<p>The T16 goals are the driver_goal_objective rows <code>01a223ff-228c-799d-a244-547c1ec1b8b8</code>: D1 procedure knowledge is free text — three document kinds ingest end to end; D2 a drafting job could publish its own output — publication requires a human decision; D3 re-ingest forked the published row — a re-ingest creates the next draft version; D4 an unreviewed source could bind a job — an unreviewed source never binds. No benefit_profile row is bound to T16 in the live record at authoring (benefit_profile for project 01a1d039-0d38-76fb-9394-b75934d16fcd returns 0 rows). The measures below are the driver_goal_objective measures and the T16 gate evidence; no benefit is invented.</p>
+<h2>Measures</h2>
+<ul>
+<li><strong>Gate evidence:</strong> The gate is SPEC_V2 §12 T16, carried by <code>acceptance/programme/T16.toml</code> and <code>scripts/check-t16-sop-gate.py --self-test</code> (exit 0; 5 clauses and 16 tests mapped and bound). The recorded SOP gate receipt <code>docs/evidence/rework/T16-sop-gate.json</code> is green (16 tests passed, exit 0, commit <code>969dd5f8629245505465590ad090740436864729</code>, 2026-12-23T20:41:22Z); the acceptance evidence <code>01a20a8d-73fb-74f6-849a-d0fb1a535179</code> records 25 tests, 25 passed, 0 skipped at lane head <code>46fc49e2</code>; <code>docs/evidence/rework/T16.json</code> is green (17 checks, 0 failures). The closure review <code>01a2a75f-f0a0-7419-9e11-5d1f7edb3817</code> records no open items.</li>
+<li><strong>Benefit profile:</strong> none bound to this project in the live record at authoring (see the note above); no benefit is invented.</li>
+</ul>
+<h2>Benefits and sub-benefits</h2>
+<ul>
+<li><strong>D1 procedure knowledge is free text</strong> — sub-benefit <strong>three document kinds ingest end to end</strong>: A real SOP, an OWL file and a BPMN diagram each ingest end to end. (measure a real SOP, OWL file or BPMN diagram becomes a draft procedure through procedures.ingest_*; status <code>realized</code>; no benefit_profile bound).</li>
+<li><strong>D2 a drafting job could publish its own output</strong> — sub-benefit <strong>publication requires a human decision</strong>: The procedure draft is published behind a human gate; the drafting job cannot publish its own procedure. (measure the_drafting_job_cannot_publish_its_own_procedure; status <code>realized</code>; no benefit_profile bound).</li>
+<li><strong>D3 re-ingest forked the published row</strong> — sub-benefit <strong>a re-ingest creates the next draft version</strong>: A re-ingest creates the next draft version while the published row keeps its source and pack. (measure a_reingest_creates_a_new_draft_version; the_published_procedure_keeps_its_source_and_pack; status <code>realized</code>; no benefit_profile bound).</li>
+<li><strong>D4 an unreviewed source could bind a job</strong> — sub-benefit <strong>an unreviewed source never binds</strong>: A bound job runs the PDDL steps; an unreviewed source never binds. (measure an_unreviewed_source_cannot_bind; a_bound_job_runs_the_pddl_steps; status <code>realized</code>; no benefit_profile bound).</li>
+</ul>
+<p>Sources: driver_goal_objective <code>01a223ff-228c-799d-a244-547c1ec1b8b8</code>; business_capability_map <code>01a23b94-3835-7fc4-8233-44ea352bf8ea</code>; closure review <code>01a2a75f-f0a0-7419-9e11-5d1f7edb3817</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SOP, RDF/OWL and process-document ingestion · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

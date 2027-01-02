@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — Strategy capability — the strategy and brand set · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="5c93c2380ee9403b9d52a25442636b7414351a72ad63a7556a7f8c163326ccba" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-6571-7b8d-9863-67cd6bfbec5c" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5c93c2380ee9403b9d52a25442636b7414351a72ad63a7556a7f8c163326ccba</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-6571-7b8d-9863-67cd6bfbec5c</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>User stories — M8 Strategy capability — the strategy and brand set</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The programme manager</strong> — reads the project's gate and acceptance manifest and tracks the record against the snapshot.</li>
+<li><strong>The delivery team</strong> — delivers the project's WBS work packages and deliverables.</li>
+<li><strong>The project owner</strong> — decides the project's gate and closure.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the programme manager, I want the project record <code>M8</code> (Strategy capability — the strategy and brand set) to carry its declared gate, so that a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity.</li>
+<li>As the delivery team, I want merqi #3337 M-A: the conveyor tenant-A strategy + brand content package covers positioning, ICP, personas, evidence-backed claims, messaging and brand identity with grounded claims: bash scripts/ci/tests/merqi_tenant_a_content.sh MA.1, so that a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity.</li>
+<li>As the delivery team, I want merqi #3337 M-A: live tenant-A authoring and person approval of every claim and the brand identity remain live-pending with no approval or self-approval claimed: bash scripts/ci/tests/merqi_tenant_a_content.sh MA.2, so that a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity.</li>
+<li>As the delivery team, I want merqi #3341: documents.request_publish calls the publishability gate after load and before the request/event, refusing claim_unapproved and brand_identity_unapproved: bash scripts/ci/tests/merqi_request_publish_gate.sh RPUB.1, so that a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity.</li>
+<li>As the delivery team, I want merqi #3341: documents.request_publish records the request once every claim and the brand identity are approved: bash scripts/ci/tests/merqi_request_publish_gate.sh RPUB.2, so that a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity.</li>
+<li>As the delivery team, I want tenant B (raisemytickets) and tenant C (commonpractice) packages cover positioning, ICP, personas, messaging and brand identity: bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.1, so that a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity.</li>
+<li>As the delivery team, I want one tenant cannot read another tenant's campaign, lead or conversation rows (RLS ENABLE+FORCE tenant_isolation): bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.2, so that a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity.</li>
+<li>As the delivery team, I want commonpractice (tenant C) is the second strategy subject through the same strategy.* actions: bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.3, so that a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity.</li>
+<li>As the delivery team, I want no client-tenant campaign is claimed live before the tenant A proof; authoring and approval are live-pending: bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.4, so that a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity.</li>
+<li>As the delivery team, I want the strategy-room console routes (BMC, operating model, go-to-market) call the served reads with four states: bash scripts/ci/tests/merqi_console_screens.sh C3UI.3, so that a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li><code>M8-project</code>: M8's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green.</li>
+<li><code>M8-plan</code>: docs/plans/merqi/M8/strategy-capability.md carries the five M8 acceptance scenarios and their named tests.</li>
+<li><code>M8-SET</code>: a strategy set carries positioning, ICP, personas, claims, messaging and brand identity as governed versioned documents: crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements.</li>
+<li><code>M8-CLAIM-EVIDENCE</code>: a claim without a cited source is refused and a claim citing an approved source resolves it: crates/actions/tests/strategy_capability.rs::claim_requires_cited_source.</li>
+<li><code>M8-CLAIM-APPROVAL</code>: an unapproved claim and identity are refused at publish or use and an agent cannot self-approve: crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use.</li>
+<li><code>M8-BRAND-IDENTITY</code>: the brand identity is grounded in brand facts or recorded provenance and person-approved: crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved.</li>
+<li><code>M8-TENANT</code>: tenant A (conveyor) and tenant C (commonpractice) are isolated by RLS and the same actions author both: crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation.</li>
+<li><code>MA.1</code>: merqi #3337 M-A: the conveyor tenant-A strategy + brand content package covers positioning, ICP, personas, evidence-backed claims, messaging and brand identity with grounded claims: bash scripts/ci/tests/merqi_tenant_a_content.sh MA.1.</li>
+<li><code>MA.2</code>: merqi #3337 M-A: live tenant-A authoring and person approval of every claim and the brand identity remain live-pending with no approval or self-approval claimed: bash scripts/ci/tests/merqi_tenant_a_content.sh MA.2.</li>
+<li><code>RPUB.1</code>: merqi #3341: documents.request_publish calls the publishability gate after load and before the request/event, refusing claim_unapproved and brand_identity_unapproved: bash scripts/ci/tests/merqi_request_publish_gate.sh RPUB.1.</li>
+<li><code>RPUB.2</code>: merqi #3341: documents.request_publish records the request once every claim and the brand identity are approved: bash scripts/ci/tests/merqi_request_publish_gate.sh RPUB.2.</li>
+<li><code>M8-baseline</code>: the scope baseline is approved; the close gate reads the approved row.</li>
+<li><code>M8-contract</code>: a live board-approved delivery contract exists.</li>
+<li><code>M8-review</code>: the Phase-G review cites a published standing delegation.</li>
+<li><code>M8-waivers</code>: no active waiver is expired or owned by its reviewer.</li>
+<li><code>M8-pi-cadence</code>: the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><code>M8-wsjf</code>: every WBS deliverable of the project carries the four typed WSJF inputs.</li>
+<li><code>M8-demo-credits</code>: every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><code>M8-product</code>: no open P0 product finding remains for the project.</li>
+<li><code>M8-artefact-standard</code>: every mandatory standard artefact this project owns is evidenced.</li>
+<li><code>M8-rework</code>: no unresolved P0/P1 rework package remains for the project.</li>
+<li><code>WVE.4.1</code>: tenant B (raisemytickets) and tenant C (commonpractice) packages cover positioning, ICP, personas, messaging and brand identity: bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.1.</li>
+<li><code>WVE.4.2</code>: one tenant cannot read another tenant's campaign, lead or conversation rows (RLS ENABLE+FORCE tenant_isolation): bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.2.</li>
+<li><code>WVE.4.3</code>: commonpractice (tenant C) is the second strategy subject through the same strategy.* actions: bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.3.</li>
+<li><code>WVE.4.4</code>: no client-tenant campaign is claimed live before the tenant A proof; authoring and approval are live-pending: bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.4.</li>
+<li><code>C3UI.3</code>: the strategy-room console routes (BMC, operating model, go-to-market) call the served reads with four states: bash scripts/ci/tests/merqi_console_screens.sh C3UI.3.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project M8</code> runs <code>acceptance/programme/M8.toml</code> (26 checks: M8-project, M8-plan, M8-SET, M8-CLAIM-EVIDENCE, M8-CLAIM-APPROVAL, M8-BRAND-IDENTITY, M8-TENANT, MA.1, MA.2, RPUB.1, RPUB.2, M8-baseline, M8-contract, M8-review, M8-waivers, M8-pi-cadence, M8-wsjf, M8-demo-credits, M8-product, M8-artefact-standard, M8-rework, WVE.4.1, WVE.4.2, WVE.4.3, WVE.4.4, C3UI.3).</li>
+<li><code>M8-plan</code>: docs/plans/merqi/M8/strategy-capability.md carries the five M8 acceptance scenarios and their named tests</li>
+<li><code>M8-SET</code>: a strategy set carries positioning, ICP, personas, claims, messaging and brand identity as governed versioned documents: crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements</li>
+<li><code>M8-CLAIM-EVIDENCE</code>: a claim without a cited source is refused and a claim citing an approved source resolves it: crates/actions/tests/strategy_capability.rs::claim_requires_cited_source</li>
+<li><code>M8-CLAIM-APPROVAL</code>: an unapproved claim and identity are refused at publish or use and an agent cannot self-approve: crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use</li>
+<li><code>M8-BRAND-IDENTITY</code>: the brand identity is grounded in brand facts or recorded provenance and person-approved: crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved</li>
+<li><code>M8-TENANT</code>: tenant A (conveyor) and tenant C (commonpractice) are isolated by RLS and the same actions author both: crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation</li>
+<li><code>MA.1</code>: merqi #3337 M-A: the conveyor tenant-A strategy + brand content package covers positioning, ICP, personas, evidence-backed claims, messaging and brand identity with grounded claims: bash scripts/ci/te</li>
+<li><code>MA.2</code>: merqi #3337 M-A: live tenant-A authoring and person approval of every claim and the brand identity remain live-pending with no approval or self-approval claimed: bash scripts/ci/tests/merqi_tenant_a_c</li>
+<li><code>RPUB.1</code>: merqi #3341: documents.request_publish calls the publishability gate after load and before the request/event, refusing claim_unapproved and brand_identity_unapproved: bash scripts/ci/tests/merqi_reque</li>
+<li><code>RPUB.2</code>: merqi #3341: documents.request_publish records the request once every claim and the brand identity are approved: bash scripts/ci/tests/merqi_request_publish_gate.sh RPUB.2</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Strategy capability — the strategy and brand set · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-PRELIM — Project Wbs · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-wbs" data-provenance-version="1" data-provenance-hash="74e8559d6c54b674d47f8162a6bc5ee5f248c7942dd48d6512ed704a8d108d9c" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0ae-4049-793b-9bba-34c18932e65c" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-wbs</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>74e8559d6c54b674d47f8162a6bc5ee5f248c7942dd48d6512ed704a8d108d9c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0ae-4049-793b-9bba-34c18932e65c</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>ARCH-PRELIM — work breakdown structure</h1>
+<p>The WBS as read back from the live record (<code>pm.get.wbs</code>, <code>wbs.list</code>; evidence
+<code>docs/evidence/architecture-buildout/arch-closure-2026-12-28/ARCH-PRELIM/00-wbs.list.json</code>,
+<code>99-readback-pm.get.json</code>): 17 live nodes — 9 phase, 2 milestone, 6 work_package. The 2026-12-29
+closure acts record the six work packages and the deliverable accepted at the PR #4338 merge
+commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>.</p>
+<h2>Work packages</h2>
+<h3>Live WBS (17 nodes, <code>wbs.list</code> / <code>pm.get.wbs</code>)</h3>
+<table><thead><tr><th>ID</th><th>Kind</th><th>Parent</th><th>Title</th></tr></thead><tbody>
+<tr><td><code>01a2b631-28b9-740b-b687-d12bc7e30ae5</code></td><td>phase</td><td>—</td><td>Phase preliminary</td></tr>
+<tr><td><code>01a2b631-28d2-7cd7-88cf-a19b090b50ba</code></td><td>phase</td><td>—</td><td>Phase a</td></tr>
+<tr><td><code>01a2b631-29d1-71b8-9aae-2433a595d8ed</code></td><td>phase</td><td>—</td><td>Phase b</td></tr>
+<tr><td><code>01a2b631-29ea-795a-8ae7-817e440a25a2</code></td><td>phase</td><td>—</td><td>Phase c</td></tr>
+<tr><td><code>01a2b631-2a03-7844-8508-0792265f5e88</code></td><td>phase</td><td>—</td><td>Phase d</td></tr>
+<tr><td><code>01a2b631-2a1c-7ffe-95bf-a967f9d76b0d</code></td><td>phase</td><td>—</td><td>Phase e</td></tr>
+<tr><td><code>01a2b631-2a36-7b77-908c-5a6a616086ae</code></td><td>phase</td><td>—</td><td>Phase f</td></tr>
+<tr><td><code>01a2b631-2a50-750d-83a3-ec522eb6b853</code></td><td>phase</td><td>—</td><td>Phase g</td></tr>
+<tr><td><code>01a2b631-2a69-7b3d-88fa-c741f3c853b1</code></td><td>phase</td><td>—</td><td>Phase h</td></tr>
+<tr><td><code>01a29283-ca0b-77f4-bee7-ef687407ebb1</code></td><td>milestone</td><td>—</td><td>M1 — Preliminary governance and capability baseline complete</td></tr>
+<tr><td><code>01a29284-08ce-772c-b69a-9d024a4f4f1b</code></td><td>milestone</td><td>—</td><td>M2 — Artefact metadata and ADM phase coverage enforced</td></tr>
+<tr><td><code>01a29285-63db-7537-923e-1a3f220f19c7</code></td><td>work_package</td><td>M1</td><td>P1.M1.1 — complete the architecture governance baseline (#3153) — accepted</td></tr>
+<tr><td><code>01a29285-7014-71e5-989b-67a38bea59b3</code></td><td>work_package</td><td>M1</td><td>P1.M1.2 — harden the maturity and skills assessment surface (#3154) — accepted</td></tr>
+<tr><td><code>01a29285-7ba5-7230-9190-10280b0161d1</code></td><td>work_package</td><td>M1</td><td>P1.M1.3 — publish the RCDA procedure drafts and exercise the architecture runway backlog (#3155) — accepted</td></tr>
+<tr><td><code>01a29285-859b-7762-948c-750832b070b1</code></td><td>work_package</td><td>M1</td><td>P1.M1.4 — give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring (#3156) — accepted</td></tr>
+<tr><td><code>01a29285-8f6b-718a-ba93-fc8d3fb874a7</code></td><td>work_package</td><td>M2</td><td>P1.M2.1 — enforce the mandatory artefact metadata in the C-02/C-U3 artefact unit (#3152) — accepted</td></tr>
+<tr><td><code>01a29285-990e-7914-82a4-ec9b28887f7d</code></td><td>work_package</td><td>M2</td><td>P1.M2.2 — close the ADM phase coverage gaps — Phase D, Phase E, Phase H and Phase A content (#3157) — accepted</td></tr>
+</tbody></table>
+<p>The six work packages name their own verify scenarios: P1.M1.1 GOVP.1–3; P1.M1.2 MSH.1–2;
+P1.M1.3 RCDAP.1–2; P1.M1.4 PREAG.1–2; P1.M2.1 METAENF.1–2; P1.M2.2 ADMC.1–3.</p>
+<h3>Plan WBS (A3 plan <code>wbs</code> block, <code>docs/plans/architecture/a3-remediation-plan.json</code>)</h3>
+<table><thead><tr><th>ID</th><th>Kind</th><th>Title</th><th>Anchor</th></tr></thead><tbody>
+<tr><td><code>3c71a6bf-5827-5337-b90f-9e5f691b5ac4</code></td><td>phase</td><td>Architecture and contract (ADM preliminary, psa)</td><td>—</td></tr>
+<tr><td><code>df8b4c2f-ea5c-57fc-b73d-032f70f4cc15</code></td><td>phase</td><td>Delivery and closure</td><td>—</td></tr>
+<tr><td><code>7198601b-2eda-5630-ad9d-634b193e073e</code></td><td>work_package</td><td>architecture contract and scope baseline</td><td>#3871</td></tr>
+<tr><td><code>cfdd6ef2-6ddf-57d0-8a4f-beb5d610b7ff</code></td><td>work_package</td><td>Typed ADM artefacts and phase gates (D63) (RQ-02)</td><td>#3872</td></tr>
+<tr><td><code>c3c6071f-3f90-567e-9303-8a8883898d5c</code></td><td>deliverable</td><td>declared outputs and accepted evidence</td><td>—</td></tr>
+</tbody></table>
+<p>The A3 plan's <code>wbs_nodes</code> record the two work packages as <code>accepted</code> with the acceptance text
+"accepted on merge of the one ARCH-* work-package delivery PR (#4338)"; the live WBS row records
+the six work packages accepted at <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>. The 31 prior ARCH-CU
+scenario ids are dropped from the acceptance manifest by the recorded decision (conveyor#4299, P2.1).</p>
+<h2>Acceptance</h2>
+<ul>
+<li>Per-node acceptance: the six work_package nodes are <code>status: accepted</code> with the typed
+<code>work_package_acceptance/v1</code> evidence (<code>pr_number</code> 4338, <code>merge_sha</code>
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>, per-scenario results); the WSJF inputs are set on
+all 17 nodes under the approved change <code>01a2c08e-5055-7fdd-8f73-eb5eb350ed6a</code> (approval
+<code>01a2c08e-5147-710c-8417-add9e7074ba2</code>).</li>
+<li>Project acceptance: <code>acceptance/programme/ARCH-PRELIM.toml</code> — scenarios ARCHPRELIM.1–4, each
+<code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh &lt;id&gt;</code>; the receipt
+<code>docs/evidence/rework/ARCH-PRELIM/scenario-runs.json</code> records all four passed, exit 0.</li>
+<li>Work-package and deliverable acceptance: recorded by the live closure acts against PR #4338's
+merged evidence — <code>work_package_acceptance/v1</code> (work_package_id, pr_number 4338, merge_sha,
+per-scenario results) and <code>deliverable_acceptance/v1</code> (deliverable_id, manifest, scenario
+receipt). The deliverable <code>01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9</code> ("ARCH-PRELIM T0 delivery — the
+T0 work packages delivered and validated (PR #4338)") is accepted at
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>.</li>
+</ul>
+<h2>Status</h2>
+<p>Final state recorded by the 2026-12-29 closure acts:</p>
+<table><thead><tr><th>Fact</th><th>Value</th></tr></thead><tbody>
+<tr><td>Live WBS</td><td>17 nodes — 9 phase, 2 milestone, 6 work_package</td></tr>
+<tr><td>Accepted nodes</td><td>the six work packages P1.M1.1–P1.M1.4, P1.M2.1–P1.M2.2, accepted at <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code></td></tr>
+<tr><td>Deliverable</td><td><code>01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9</code> accepted at <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code></td></tr>
+<tr><td>WSJF inputs</td><td>the four typed inputs set on all 17 nodes under the approved change <code>01a2c08e-5055-7fdd-8f73-eb5eb350ed6a</code></td></tr>
+<tr><td>Change</td><td><code>01a2c08e-5055-7fdd-8f73-eb5eb350ed6a</code> — "Accept the ARCH-PRELIM T0 work packages and record the deliverable (PR #4338)" — approved against scope baseline <code>01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd</code> (approval <code>01a2c08e-5147-710c-8417-add9e7074ba2</code>)</td></tr>
+<tr><td>Demo credit</td><td>recorded on cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code> at 2026-12-29T07:05:54Z</td></tr>
+<tr><td>Registers</td><td><code>ARCH-PRELIM-R1</code>, <code>ARCH-PRELIM-I1</code>, <code>ARCH-PRELIM-A1</code>, <code>ARCH-PRELIM-D1</code> recorded</td></tr>
+<tr><td>Baselines</td><td>scope <code>01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd</code>, schedule <code>01a2bbb6-d9e0-7d52-8f8e-3b3610c63e05</code>, cost <code>01a2bbb6-f45c-7caf-9fad-0f2d9c473c88</code> — approved 2026-12-28 by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (distinct from the taker <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>), each <code>snapshot.frozen: true</code> over the 17 nodes with an empty register</td></tr>
+<tr><td>Charter asset / gates</td><td>charter asset <code>01a2bbb6-8bf9-78ee-9164-062582658c78</code> approved; charter gate <code>01a2bbb6-8d08-7357-b646-b3a65732c16d</code> and the three baseline gates approved</td></tr>
+<tr><td>Work-package anchors</td><td>#3871, #3872</td></tr>
+<tr><td>Tranche</td><td>0 (<code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code>), state <code>authorised</code> (version 6, 2026-12-29T06:45:07Z, approval <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>)</td></tr>
+<tr><td>Project</td><td><code>active</code>, version 4, <code>measured_status: proposed</code></td></tr>
+</tbody></table>
+<p>The closure gate approval and <code>projects.close</code> follow this publication.</p>
+<h2>Links</h2>
+<ul>
+<li>Brief: <code>docs/plans/ARCH-PRELIM/project-brief.md</code></li>
+<li>Registers and baseline: <code>docs/plans/ARCH-PRELIM/project-wbs-baseline-registers.md</code></li>
+<li>Acceptance: <code>acceptance/programme/ARCH-PRELIM.toml</code></li>
+<li>Evidence: <code>docs/evidence/architecture-buildout/arch-closure-2026-12-28/ARCH-PRELIM/</code></li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRELIM — Preliminary foundations, governance &amp; harness · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — Content analysis · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="d904d4043a9cb664a14193251ca1355a46c6730365cd74fd2dc63626e77dca50" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-c8ab-745b-a0fb-daafff205c3d" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>d904d4043a9cb664a14193251ca1355a46c6730365cd74fd2dc63626e77dca50</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-c8ab-745b-a0fb-daafff205c3d</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Acceptance criteria — M5B Content analysis</h1>
+<h2>Scenarios</h2>
+<p>The declared gate: production QC, campaign performance and market/audience analysis report as governed documents</p>
+<ul>
+<li><code>M5B-project</code> (P0): M5B's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green.</li>
+<li><code>M5B-brief</code> (P0): docs/plans/merqi/M0/briefs/M5B-content-analysis.md carries its Gherkin acceptance scenarios and Verify lines.</li>
+<li><code>M5B.1</code> (P0): the QC action is registered and records findings: docs/plans/merqi/M5B/acceptance/qc.md.</li>
+<li><code>M5B.2</code> (P0): an analysis procedure runs end to end: crates/produce/tests/ (every phase resolves and the analysis document is stored with its evidence).</li>
+<li><code>M5B.3</code> (P0): campaign performance is analysed from recorded facts: docs/plans/merqi/M5B/acceptance/performance.md.</li>
+<li><code>M5B.4</code> (P0): audience and market research uses the existing actions: docs/plans/merqi/M5B/acceptance/research.md.</li>
+<li><code>M5B.5</code> (P0): the analysis procedures are database-resident: docs/plans/merqi/M5B/procedure-conversion.md.</li>
+<li><code>M5B-MVDOC2</code> (P0): merqi #3346: the M5A.3-.5, M5B and M5C verify documents exist, are grounded and mark live clauses live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2.</li>
+<li><code>M5B-baseline</code> (P0): the scope baseline is approved; the close gate reads the approved row.</li>
+<li><code>M5B-contract</code> (P0): a live board-approved delivery contract exists.</li>
+<li><code>M5B-review</code> (P0): the Phase-G review cites a published standing delegation.</li>
+<li><code>M5B-waivers</code> (P0): no active waiver is expired or owned by its reviewer.</li>
+<li><code>M5B-pi-cadence</code> (P0): the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><code>M5B-wsjf</code> (P0): every WBS deliverable of the project carries the four typed WSJF inputs.</li>
+<li><code>M5B-demo-credits</code> (P0): every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><code>M5B-product</code> (P0): no open P0 product finding remains for the project.</li>
+<li><code>M5B-artefact-standard</code> (P1): every mandatory standard artefact this project owns is evidenced.</li>
+<li><code>M5B-rework</code> (P0): no unresolved P0/P1 rework package remains for the project.</li>
+<li><code>CDIAG.1</code> (P0): campaign_diagnostic schema: tenant-scoped append-only diagnostic pinned to analyse.* provenance: bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.1.</li>
+<li><code>CDIAG.2</code> (P0): campaign.diagnose/get/list enforce provenance, read-time measures and tenant isolation: bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.2.</li>
+<li><code>CDIAG.3</code> (P0): campaign-scoped diagnostics docs record the local build with live clauses live-pending: bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.3.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project M5B</code> (manifest <code>acceptance/programme/M5B.toml</code>, gate_checks: M5B-project, M5B-brief, M5B.1, M5B.2, M5B.3, M5B.4, M5B.5, M5B-baseline, M5B-contract, M5B-review, M5B-waivers, M5B-pi-cadence, M5B-wsjf, M5B-demo-credits, M5B-product, M5B-artefact-standard, M5B-rework).</li>
+<li><code>M5B-brief</code>: docs/plans/merqi/M0/briefs/M5B-content-analysis.md carries its Gherkin acceptance scenarios and Verify lines</li>
+<li><code>M5B.1</code>: the QC action is registered and records findings: docs/plans/merqi/M5B/acceptance/qc.md</li>
+<li><code>M5B.2</code>: an analysis procedure runs end to end: crates/produce/tests/ (every phase resolves and the analysis document is stored with its evidence)</li>
+<li><code>M5B.3</code>: campaign performance is analysed from recorded facts: docs/plans/merqi/M5B/acceptance/performance.md</li>
+<li><code>M5B.4</code>: audience and market research uses the existing actions: docs/plans/merqi/M5B/acceptance/research.md</li>
+<li><code>M5B.5</code>: the analysis procedures are database-resident: docs/plans/merqi/M5B/procedure-conversion.md</li>
+<li><code>M5B-MVDOC2</code>: merqi #3346: the M5A.3-.5, M5B and M5C verify documents exist, are grounded and mark live clauses live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2</li>
+<li><code>CDIAG.1</code>: campaign_diagnostic schema: tenant-scoped append-only diagnostic pinned to analyse.* provenance: bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.1</li>
+<li><code>CDIAG.2</code>: campaign.diagnose/get/list enforce provenance, read-time measures and tenant isolation: bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.2</li>
+<li><code>CDIAG.3</code>: campaign-scoped diagnostics docs record the local build with live clauses live-pending: bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.3</li>
+</ul>
+<h2>Results</h2>
+<ul>
+<li>Receipt <code>docs/evidence/rework/M5B.json</code>: verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:49:53.768617+00:00): 7 pass, 17 fail.</li>
+<li>fail: M5B.2 (P0): exit 1: M5B.2 crates/produce/tests/: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5B</li>
+<li>fail: M5B-baseline (P0): no project baseline</li>
+<li>fail: M5B-contract (P0): no live board-approved delivery contract</li>
+<li>fail: M5B-review (P0): no Phase-G compliance review for the project's live contract</li>
+<li>fail: M5B-wsjf (P0): WBS nodes without WSJF inputs: 01a2b633-3a9d-71b7-8f70-84e6df9d0b1e: every value input is zero, 01a27f48-286e-79aa-9540-d41408104228: every value input is zero, 01a2b633-3ab6-7aa1-97df-2363750cc772: every value input is zero, 01a27f48-485c-731e-8171-5709464c24a4: every value input is zero, 01a2b633-3acf-7db0-a241-59792308748e: every value input is zero, 01a27f48-a2a6-7298-ae2a-962cadb9cca1: every value input is zero, 01a2b633-3ae9-75c9-93f5-8080bf8b03c4: every value input is zero, 01a2b633-3b02-7831-b446-a6ee618d33db: every value input is zero, 01a2b633-3b1b-7dcd-b5d5-7807c63d3338: every value input is zero, 01a2b633-3b35-7713-aec7-52c2b51ff5bf: every value input is zero, 01a2b633-3b54-739f-9ed4-676b9a25189b: every value input is zero, 01a2b633-3b71-78d0-99fa-ac6b1681e93a: every value input is zero</li>
+<li>fail: M5B-demo-credits (P0): no accepted deliverable to demo</li>
+<li>fail: M5B-product (P0): 2 open P0 package(s): std-pmp-change-control-m5b:M5B, std-pmp-project-baseline-m5b:M5B</li>
+<li>fail: M5B-artefact-standard (P1): 16 mandatory artefact package(s) open: std-pmp-change-control-m5b:M5B, std-pmp-project-baseline-m5b:M5B, project_in_unauthorised_tranche:M5B, unpublished_declared_output:M5B, std-pmp-closure-review-m5b:M5B, std-pmp-project-registers-m5b:M5B, std-safe-epic-m5b:M5B, mandatory_artefacts:M5B, +8 more</li>
+<li>fail: M5B-rework (P0): 9 unresolved P0/P1 package(s): std-pmp-change-control-m5b:M5B (P0), std-pmp-project-baseline-m5b:M5B (P0), project_in_unauthorised_tranche:M5B (P1), unpublished_declared_output:M5B (P1), std-pmp-closure-review-m5b:M5B (P1), std-pmp-project-registers-m5b:M5B (P1), std-safe-epic-m5b:M5B (P1), mandatory_artefacts:M5B (P1), +1 more</li>
+<li>fail: paperwork (P0): gate check(s) M5B-brief, M5B.1, M5B.3, M5B.4, M5B.5 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = "document" for a document-only deliverable or replace them with behavioural evidence</li>
+<li>fail: M5B-brief (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>fail: M5B.1 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>... and 5 further failure(s).</li>
+</ul>
+<h2>Status</h2>
+<p>not met — the recorded receipt verdict is <code>red</code> (17 failing check(s)).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Content analysis · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — CI and runners available · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — CI and runners available</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>CI and runners available</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a227b1-fcf6-719d-a0ad-26c75cf12b86:PLATFORM</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As a conveyor developer, I want a CI verdict from the estate&#x27;s runner pool and the hosted preflight at every pushed head, a check of every issue that a PR closes, and a record after a merge of which scenarios really ran and passed, so that a red head is named before the merge queue and no compile or test answer depends on local hardware.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 75 row(s)</p>
+<ul>
+<li>@verify=CI.1 · the runner pool lists a live runner · Given the estate&#x27;s ARC runner pool · When the organisation&#x27;s runners are listed · Then at least one runner is online, idle and attached to the organisation</li>
+<li>@verify=CI.2 · the hosted preflight returns a verdict at a pushed head · Given a branch pushed to the repository · When the hosted preflight runs at that head · Then it completes with a success or failure conclusion at that exact head</li>
+<li>@verify=gate-hosted-verdict.1 · gate-hosted-verdict.1 A green preflight run at the exact HEAD passes · Given a diff with Rust in it · When the newest preflight.yml run for the exact HEAD, started by a push or a dispatch, passed its clippy step · Then the gate passes and writes conveyor-gate-ok for that commit under the same name and path; the stamp keeps its two fields, the SHA and the time, and adds a note that no Rust test ran here</li>
+<li>@verify=gate-hosted-verdict.2 · gate-hosted-verdict.2 Every other state of the verdict refuses · Given a diff with Rust in it · When the newest run is missing, red, pending, cancelled, skipped, for another SHA, started by another event or unreadable, or any commit of the branch changes preflight.yml · Then the gate refuses at check 1, writes no stamp and removes the one an earlier run left; an unreadable verdict is reported as a gh problem, not as a reason to push again</li>
+<li>@verify=gate-hosted-verdict.3 · gate-hosted-verdict.3 What was not proved is named · Given affected Rust packages · When the gate passes · Then it names those packages, the tests of a changed constant and the served-spec lock as not proved here and points to the required checks context; it does not refuse because of them</li>
+<li>@verify=gate-hosted-verdict.4 · gate-hosted-verdict.4 No case compiles Rust · Given stubs that record every cargo call and a cargo-guard.py that is present · When every case of the fixture has run · Then cargo ran only fmt and metadata and cargo-guard never ran</li>
+<li>@verify=gate-hosted-verdict.6 · gate-hosted-verdict.6 No workflow runs the gate · Given the checked-in workflows · When they are searched for a run of gate-affected.sh · Then there is none, so its refusals change no CI verdict</li>
+<li>@verify=gate-hosted-verdict.7 · gate-hosted-verdict.7 An empty diff earns no stamp · Given a base that is the HEAD itself · When the gate runs · Then it exits 0, says NO STAMP and writes none</li>
+<li>@verify=gate-hosted-verdict.8 · gate-hosted-verdict.8 The stamp vouches only for what the checks read · Given tracked files that differ from HEAD, staged or not, at the start or after the checks ran · When the gate runs · Then it refuses at check 0, names the files and writes no stamp; an untracked file is named and does not refuse</li>
+<li>@verify=gate-hosted-verdict.5 · gate-hosted-verdict.5 The status is a note and never evidence · Given a gate pass · When the status is published · Then it names the stamped commit, the preflight run and the Rust tests that did not run; a stamp for another commit publishes nothing, a refused write only warns, and the gate reads no status</li>
+<li>@verify=rust-compiled-inputs.1 · rust-compiled-inputs.1 A document that Rust compiles in runs the full suite · Given a docs-only or generated-only diff on a pull request or in the merge queue · When it changes a file that Rust compiles in, or the script cannot answer · Then the compile, lint and test jobs run and are required; a pure docs change stays on the fast path; a moved file counts under its old and its new path</li>
+<li>@verify=MCPGATE.1 · MCPGATE.1 A draft and a PR with no unit issue are refused · Given a pull request that no Bash hook saw · When pr-contract reads it · Then a draft and a PR naming no unit issue are refused, and automation and roll-up heads are exempt; a PR from a fix/ branch needs no unit issue, as CONTRIBUTING.md documents, and gets a visible notice; an unfinished commit subject is a notice</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · No open blocked-by: none of the nine issues has one. #4588 lands after #4578. #4626 is built on the commits of #4598, #4611 and #4612, which are in this same package.</li>
+<li>negotiable · met · The outcomes in the scenarios are fixed; names and messages that no scenario states are settled at delivery.</li>
+<li>valuable · met · The so-that names the benefit: a red head is named before the merge queue and no compile or test answer depends on local hardware.</li>
+<li>estimable · met · The main files are listed here, some of them still to be created; each issue names its own files and its own baseline.</li>
+<li>small · open · Not small as one piece: 75 scenarios in nine issues, delivered in more than one pull request. Each issue records its own size check as met.</li>
+<li>testable · met · 75 scenarios, each with its own @verify id. CI.1 and CI.2 are checked by listing the runners and by one preflight run at a pushed head; for each of the other 73 its issue names a test command.</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 75 row(s)</p>
+<ul>
+<li>the-runner-pool-lists-a-live-runner · open · no evidence</li>
+<li>the-hosted-preflight-returns-a-verdict-at-a-pushed-head · open · no evidence</li>
+<li>gate-hosted-verdict-1-a-green-preflight-run-at-the-exact-head-passes · open · no evidence</li>
+<li>gate-hosted-verdict-2-every-other-state-of-the-verdict-refuses · open · no evidence</li>
+<li>gate-hosted-verdict-3-what-was-not-proved-is-named · open · no evidence</li>
+<li>gate-hosted-verdict-4-no-case-compiles-rust · open · no evidence</li>
+<li>gate-hosted-verdict-6-no-workflow-runs-the-gate · open · no evidence</li>
+<li>gate-hosted-verdict-7-an-empty-diff-earns-no-stamp · open · no evidence</li>
+<li>gate-hosted-verdict-8-the-stamp-vouches-only-for-what-the-checks-read · open · no evidence</li>
+<li>gate-hosted-verdict-5-the-status-is-a-note-and-never-evidence · open · no evidence</li>
+<li>rust-compiled-inputs-1-a-document-that-rust-compiles-in-runs-the-full-suite · open · no evidence</li>
+<li>mcpgate-1-a-draft-and-a-pr-with-no-unit-issue-are-refused · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a227b1-fcf6-719d-a0ad-26c75cf12b86:PLATFORM</code>).</p>
+    </main>
+  </body>
+</html>
