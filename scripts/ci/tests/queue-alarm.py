@@ -104,7 +104,7 @@ class EnqueueGuardTest(unittest.TestCase):
     # Measured lane: PR #3706 carries issue/2178-adr-sources-reaudit (PR number != issue number).
     def base(self, **overrides):
         state = {"state": "OPEN", "isCrossRepository": False,
-                 "headRefName": "issue/2178-adr-sources-reaudit"}
+                 "headRefName": "issue/2178-adr-sources-reaudit", "labels": []}
         state.update(overrides)
         return state
 

@@ -1005,6 +1005,8 @@ if ! check_design_data; then
 fi
 
 # A moved file counts under both its old and its new path, whatever the host's git config says.
+# Match against it with a here-string: under pipefail, `printf | grep -q` reads a match in a long
+# list as no match, because grep stops reading and the writer fails.
 CHANGED="$(git diff --name-only --no-renames "$BASE...$HEAD")"
 # The diff's Rust surface (#1762): skip check 2b only when EVERY changed path is CI config, a
 # script, documentation or an acceptance manifest. Acceptance manifests are declarative Python/
@@ -1145,7 +1147,7 @@ else
 fi
 # The claim ledger: a delivered status exists only on a PROVEN row. The check is diff-scoped so
 # an unrelated diff pays nothing; a diff that moves a claim source or the ledger runs it.
-if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|scripts/claims/action-residuals\.(py|json)|scripts/claims/write-bindings\.json|scripts/claims/generate-write-bindings\.py|scripts/ci/tests/test_action_residuals\.py|scripts/claims/remediation-map\.json|scripts/ci/check-claims-feed\.py|scripts/ci/tests/test_claims_feed\.py|docs/design/data/coverage\.json|docs/design/data/coverage\.js)$'; then
+if grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|scripts/claims/action-residuals\.(py|json)|scripts/claims/write-bindings\.json|scripts/claims/generate-write-bindings\.py|scripts/ci/tests/test_action_residuals\.py|scripts/claims/remediation-map\.json|scripts/ci/check-claims-feed\.py|scripts/ci/tests/test_claims_feed\.py|docs/design/data/coverage\.json|docs/design/data/coverage\.js)$' <<<"$CHANGED"; then
   run_named "check 5: claims ledger" python3 -I scripts/verify-claims.py --check
   # The CI wiring fixtures above install the pinned design-pack snapshot when the checkout has
   # none, and that bundle carries the coverage.json of its own commit. Derive it again from this
@@ -1178,7 +1180,7 @@ else
 fi
 # #2414: the re-authoring batch, decision driver and publish driver are fixtures too; the
 # diff-scoped check runs them when a reauthor source or the owner seed changes.
-if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/reauthor-outputs\.py|scripts/decide-gates\.py|scripts/publish-reauth\.py|seed/reauthor-owners\.json|scripts/ci/tests/test_reauthor_outputs\.py|scripts/ci/tests/test_decide_gates\.py|scripts/ci/tests/test_publish_reauth\.py)$'; then
+if grep -Eq '^(scripts/reauthor-outputs\.py|scripts/decide-gates\.py|scripts/publish-reauth\.py|seed/reauthor-owners\.json|scripts/ci/tests/test_reauthor_outputs\.py|scripts/ci/tests/test_decide_gates\.py|scripts/ci/tests/test_publish_reauth\.py)$' <<<"$CHANGED"; then
   run_named "check 5: reauthor outputs" python3 -I scripts/ci/tests/test_reauthor_outputs.py
   run_named "check 5: decide gates" python3 -I scripts/ci/tests/test_decide_gates.py
   run_named "check 5: publish reauth" python3 -I scripts/ci/tests/test_publish_reauth.py
@@ -1268,7 +1270,7 @@ if [ -n "$RUST_SURFACE" ]; then
     failed=1; record_failure "check 1: affected closure"
   else
     # The run lints with the branch's own preflight.yml, so a branch cannot vouch for a new one.
-    if printf '%s\n' "$CHANGED" | grep -qx '.github/workflows/preflight.yml'; then
+    if grep -qx '.github/workflows/preflight.yml' <<<"$CHANGED"; then
       echo "REFUSED check 1: this branch changes .github/workflows/preflight.yml, the workflow whose verdict its Rust diff needs; land that file in a PR with no Rust change first, then merge main here"
       failed=1; record_failure "check 1: clippy verdict (the branch changes preflight.yml)"
       refuse_now
