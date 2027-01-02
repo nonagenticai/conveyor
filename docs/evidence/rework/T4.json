@@ -170,8 +170,9 @@
       "check": null,
       "command": "python3 -I scripts/check-t4-coach-gate.py --check",
       "content": {
+        "schema": "gate-content/v1",
         "check_id": "",
-        "exit": 0,
+        "script": "scripts/check-t4-coach-gate.py",
         "filters": [
           "crates/actions/tests/coach.rs::an_interruption_yields_one_coach_card_one_triage_and_one_remedy",
           "crates/actions/tests/coach.rs::the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy",
@@ -186,27 +187,21 @@
           "crates/actions/tests/coach.rs::a_systemic_class_without_a_pinned_instrument_escalates",
           "crates/actions/tests/coach.rs::a_transient_class_opens_no_kata"
         ],
-        "output_digest": "sha256:a9f857fbeb915c27165c8651856f42ae5ab01fefd5e3ed5c2e3438ffdb335601",
-        "schema": "gate-content/v1",
-        "script": "scripts/check-t4-coach-gate.py",
-        "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        "test_files": {
+          "crates/actions/tests/coach.rs": "sha256:a5fdaf4b654c5e104cf1e279a02a90d98fe8b0f56b8a35c087d46fac717f1d00",
+          "crates/actions/tests/support/mod.rs": "sha256:020e6570b41f7d6b466d452c9aabf56c18e7529b31db0b8923f6833b6546d3f2"
         },
         "source_files": {
-          "crates/actions/src/coach.rs": "sha256:b73267cc8457bf35a75b87b27e85760c39e9d4489d6d0d178b40a04c762d1332",
-          "crates/actions/src/kata.rs": "sha256:9711ec76e377f2113728bdcba02693e79adb1cd15841d2343112f91833459b54",
           "crates/actions/src/board/pull.rs": "sha256:452dfaceb06f28fa3541fc985acf90d027afa765f2c5900eca037c87003845dc",
+          "crates/actions/src/coach.rs": "sha256:b73267cc8457bf35a75b87b27e85760c39e9d4489d6d0d178b40a04c762d1332",
+          "crates/actions/src/invoke.rs": "sha256:ec02b2d4376621cee0263b0c06d00eddef124f8b6ff3e047a695a15ada6ab11d",
+          "crates/actions/src/kata.rs": "sha256:9711ec76e377f2113728bdcba02693e79adb1cd15841d2343112f91833459b54",
           "crates/actions/src/process/step.rs": "sha256:ab65112e5a8854bf98bd16b5941d4f8e3e2b265ec5c6f744c965386eff409246",
-          "crates/actions/src/invoke.rs": "sha256:c0ed7d0986a6728f01bb16baebffb7edaf1fef53e3179522b36dcd1e73b36c60",
           "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
           "crates/store/src/coach.rs": "sha256:d907e4e7decfa4e57466b2673388d36793e36315a0086b63322cbc5e4f3bd732",
           "crates/store/src/kata.rs": "sha256:15058c87361bae41e971e4a8eb8401485ae234d2793081064077ff4e6927b4be"
         },
-        "test_files": {
-          "crates/actions/tests/coach.rs": "sha256:a5fdaf4b654c5e104cf1e279a02a90d98fe8b0f56b8a35c087d46fac717f1d00",
-          "crates/actions/tests/support/mod.rs": "sha256:9f057aa50344d3e52e4189c19059451fded16ff23be46db34f42b0d56a0f3bb3"
-        },
+        "exit": 0,
         "tests_passed": [
           "crates/actions/tests/coach.rs::an_interruption_yields_one_coach_card_one_triage_and_one_remedy",
           "crates/actions/tests/coach.rs::the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy",
@@ -220,7 +215,12 @@
           "crates/actions/tests/coach.rs::a_systemic_class_opens_one_measured_kata",
           "crates/actions/tests/coach.rs::a_systemic_class_without_a_pinned_instrument_escalates",
           "crates/actions/tests/coach.rs::a_transient_class_opens_no_kata"
-        ]
+        ],
+        "output_digest": "sha256:1a514f58ae42e18931ebffdfbe8ed993edeebc3898d3a551ef6b2fac350dae90",
+        "snapshot": {
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+          "generated_at": "2026-12-27T08:55:44.640130+00:00"
+        }
       },
       "description": "the named coach tests exercise the gate: an injected failure yields exactly one coach card and one remedy; a repeat signature escalates instead of a second card; no coach card about a coach card; a systemic class opens a kata; a duplicate remedy is refused",
       "detail": "exit 0",
@@ -230,7 +230,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t4-coach-gate: evidence at d7e6d959eeab9b017ce9a19a84cf1b3ec3441a42 covers all 12 named tests\n"
+      "stdout": "t4-coach-gate: evidence at 737ad91e22170a608dd99f838b3a54e10881de2d covers all 12 named tests\n"
     },
     {
       "check": null,
