@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — Sales capability · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="81f7b10ac728d02e700ea0ec1918bc59841422404d4a6b5e00ac2ed5c087bce8" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-9fe7-7451-a9d6-e1624099efdf" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>81f7b10ac728d02e700ea0ec1918bc59841422404d4a6b5e00ac2ed5c087bce8</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-9fe7-7451-a9d6-e1624099efdf</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Acceptance criteria — M3 Sales capability</h1>
+<h2>Scenarios</h2>
+<p>The declared gate: a lead is a typed card with linked contact/company cards and a sales procedure runs end to end</p>
+<ul>
+<li><code>M3-project</code> (P0): M3's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green.</li>
+<li><code>M3-brief</code> (P0): docs/plans/merqi/M0/briefs/M3-sales-capability.md carries its Gherkin acceptance scenarios and Verify lines.</li>
+<li><code>M3.1</code> (P0): a qualified lead becomes a governed typed sales card: docs/plans/merqi/M3/architecture-design.md.</li>
+<li><code>M3.2</code> (P0): proposal and contract steps produce documents behind approvals: docs/plans/merqi/M3/acceptance/proposal-contract.md.</li>
+<li><code>M3.3</code> (P0): paid generation is gated and metered: docs/plans/merqi/M3/acceptance/paid-gate.md.</li>
+<li><code>M3.4</code> (P0): the sales work is reachable on the existing destinations: docs/plans/merqi/M3/acceptance/destinations.md.</li>
+<li><code>M3-baseline</code> (P0): the scope baseline is approved; the close gate reads the approved row.</li>
+<li><code>M3-contract</code> (P0): a live board-approved delivery contract exists.</li>
+<li><code>M3-review</code> (P0): the Phase-G review cites a published standing delegation.</li>
+<li><code>M3-waivers</code> (P0): no active waiver is expired or owned by its reviewer.</li>
+<li><code>M3-pi-cadence</code> (P0): the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><code>M3-wsjf</code> (P0): every WBS deliverable of the project carries the four typed WSJF inputs.</li>
+<li><code>M3-demo-credits</code> (P0): every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><code>M3-product</code> (P0): no open P0 product finding remains for the project.</li>
+<li><code>M3-artefact-standard</code> (P1): every mandatory standard artefact this project owns is evidenced.</li>
+<li><code>M3-rework</code> (P0): no unresolved P0/P1 rework package remains for the project.</li>
+<li><code>WVE.2.1</code> (P0): the qualified lead -&gt; typed opportunity path is locally built (migration 0247): bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.1.</li>
+<li><code>WVE.2.2</code> (P0): opportunity.step_document stores a governed versioned document and opens an approval: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.2.</li>
+<li><code>WVE.2.3</code> (P0): opportunity.paid_step checks the tenant licence before writing: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.3.</li>
+<li><code>WVE.2.4</code> (P0): sales work rides the existing destinations: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.4.</li>
+<li><code>WVE.2.5</code> (P0): the G5 typed contact&lt;-&gt;company card link: contact_company_link: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.5.</li>
+<li><code>WVE.2.6</code> (P0): the M3 procedure set (demo, pricing, proposal, contract, onboarding) is declared: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.6.</li>
+<li><code>WVE.2.7</code> (P0): deal.open/deal.close/deal.get over the deal table, with the won close gated: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.7.</li>
+<li><code>WVE.2.8</code> (P0): tenant scoping: every table has ENABLE + FORCE RLS with tenant_isolation: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.8.</li>
+<li><code>WVE.2.9</code> (P0): the local implementation record and BDD delivery item with negative fixtures: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.9.</li>
+<li><code>WVE.3.1</code> (P0): a sales proposal cites only person-approved strategy claims: bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.1.</li>
+<li><code>WVE.3.2</code> (P0): pricing is recorded from an approved pricing-basis governed document: bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.2.</li>
+<li><code>WVE.3.3</code> (P0): a contract step is a governed document behind a person approval: bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.3.</li>
+<li><code>CRML.1</code> (P0): typed lead links: migration 0256 and contact.link_lead/lead_links with tenant-composite FKs and RLS: bash scripts/ci/tests/merqi_crm_links_d3.sh CRML.1.</li>
+<li><code>CRML.2</code> (P0): opportunity.create validates its contact/company against the typed lead links: bash scripts/ci/tests/merqi_crm_links_d3.sh CRML.2.</li>
+<li><code>D3POL.1</code> (P0): produce.deck and decks.render declare approval_target and are policy-governed: bash scripts/ci/tests/merqi_crm_links_d3.sh D3POL.1.</li>
+<li><code>D3POL.2</code> (P0): deck invocations enforce the approval-policy gate (approved approval or earned waiver): bash scripts/ci/tests/merqi_crm_links_d3.sh D3POL.2.</li>
+<li><code>C3UI.1</code> (P0): the sales console route/screen calls the served actions with four states and no fixtures: bash scripts/ci/tests/merqi_console_screens.sh C3UI.1.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project M3</code> (manifest <code>acceptance/programme/M3.toml</code>, gate_checks: M3-project, M3-brief, M3.1, M3.2, M3.3, M3.4, M3-baseline, M3-contract, M3-review, M3-waivers, M3-pi-cadence, M3-wsjf, M3-demo-credits, M3-product, M3-artefact-standard, M3-rework).</li>
+<li><code>M3-brief</code>: docs/plans/merqi/M0/briefs/M3-sales-capability.md carries its Gherkin acceptance scenarios and Verify lines</li>
+<li><code>M3.1</code>: a qualified lead becomes a governed typed sales card: docs/plans/merqi/M3/architecture-design.md</li>
+<li><code>M3.2</code>: proposal and contract steps produce documents behind approvals: docs/plans/merqi/M3/acceptance/proposal-contract.md</li>
+<li><code>M3.3</code>: paid generation is gated and metered: docs/plans/merqi/M3/acceptance/paid-gate.md</li>
+<li><code>M3.4</code>: the sales work is reachable on the existing destinations: docs/plans/merqi/M3/acceptance/destinations.md</li>
+<li><code>WVE.2.1</code>: the qualified lead -&gt; typed opportunity path is locally built (migration 0247): bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.1</li>
+<li><code>WVE.2.2</code>: opportunity.step_document stores a governed versioned document and opens an approval: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.2</li>
+<li><code>WVE.2.3</code>: opportunity.paid_step checks the tenant licence before writing: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.3</li>
+<li><code>WVE.2.4</code>: sales work rides the existing destinations: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.4</li>
+<li><code>WVE.2.5</code>: the G5 typed contact&lt;-&gt;company card link: contact_company_link: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.5</li>
+<li><code>WVE.2.6</code>: the M3 procedure set (demo, pricing, proposal, contract, onboarding) is declared: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.6</li>
+<li><code>WVE.2.7</code>: deal.open/deal.close/deal.get over the deal table, with the won close gated: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.7</li>
+<li><code>WVE.2.8</code>: tenant scoping: every table has ENABLE + FORCE RLS with tenant_isolation: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.8</li>
+<li><code>WVE.2.9</code>: the local implementation record and BDD delivery item with negative fixtures: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.9</li>
+<li><code>WVE.3.1</code>: a sales proposal cites only person-approved strategy claims: bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.1</li>
+<li><code>WVE.3.2</code>: pricing is recorded from an approved pricing-basis governed document: bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.2</li>
+<li><code>WVE.3.3</code>: a contract step is a governed document behind a person approval: bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.3</li>
+<li><code>CRML.1</code>: typed lead links: migration 0256 and contact.link_lead/lead_links with tenant-composite FKs and RLS: bash scripts/ci/tests/merqi_crm_links_d3.sh CRML.1</li>
+<li><code>CRML.2</code>: opportunity.create validates its contact/company against the typed lead links: bash scripts/ci/tests/merqi_crm_links_d3.sh CRML.2</li>
+<li><code>D3POL.1</code>: produce.deck and decks.render declare approval_target and are policy-governed: bash scripts/ci/tests/merqi_crm_links_d3.sh D3POL.1</li>
+<li><code>D3POL.2</code>: deck invocations enforce the approval-policy gate (approved approval or earned waiver): bash scripts/ci/tests/merqi_crm_links_d3.sh D3POL.2</li>
+<li><code>C3UI.1</code>: the sales console route/screen calls the served actions with four states and no fixtures: bash scripts/ci/tests/merqi_console_screens.sh C3UI.1</li>
+</ul>
+<h2>Results</h2>
+<ul>
+<li>Receipt <code>docs/evidence/rework/M3.json</code>: verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:49:40.342054+00:00): 20 pass, 17 fail.</li>
+<li>fail: M3-baseline (P0): no project baseline</li>
+<li>fail: M3-contract (P0): no live board-approved delivery contract</li>
+<li>fail: M3-review (P0): no Phase-G compliance review for the project's live contract</li>
+<li>fail: M3-wsjf (P0): WBS nodes without WSJF inputs: 01a2b632-dbf4-7413-aaa0-2383d7116a5e: every value input is zero, 01a27f48-a9fc-707d-801f-ba1a4296f1bf: every value input is zero, 01a2b632-dc0f-73bb-94f4-0cd2b1aa697f: every value input is zero, 01a2b632-dc28-76a0-ac59-433cdf963591: every value input is zero, 01a2b632-dc41-7b78-8766-379218abdaea: every value input is zero, 01a2b632-dc5b-7750-a6b5-b24d744faa4e: every value input is zero, 01a2b632-dc74-7f2b-ab94-692687b3e847: every value input is zero, 01a2b632-dc8e-7001-96c6-e04de7956503: every value input is zero, 01a2b632-dca7-7453-bd00-d6aa95efac31: every value input is zero, 01a2b632-dcc1-70ee-9b48-18a77d6a4fe2: every value input is zero</li>
+<li>fail: M3-demo-credits (P0): no accepted deliverable to demo</li>
+<li>fail: M3-product (P0): 2 open P0 package(s): std-pmp-change-control-m3:M3, std-pmp-project-baseline-m3:M3</li>
+<li>fail: M3-artefact-standard (P1): 16 mandatory artefact package(s) open: std-pmp-change-control-m3:M3, std-pmp-project-baseline-m3:M3, project_in_unauthorised_tranche:M3, unpublished_declared_output:M3, std-pmp-closure-review-m3:M3, std-pmp-project-registers-m3:M3, std-safe-epic-m3:M3, mandatory_artefacts:M3, +8 more</li>
+<li>fail: M3-rework (P0): 9 unresolved P0/P1 package(s): std-pmp-change-control-m3:M3 (P0), std-pmp-project-baseline-m3:M3 (P0), project_in_unauthorised_tranche:M3 (P1), unpublished_declared_output:M3 (P1), std-pmp-closure-review-m3:M3 (P1), std-pmp-project-registers-m3:M3 (P1), std-safe-epic-m3:M3 (P1), mandatory_artefacts:M3 (P1), +1 more</li>
+<li>fail: paperwork (P0): gate check(s) M3-brief, M3.1, M3.2, M3.3, M3.4 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = "document" for a document-only deliverable or replace them with behavioural evidence</li>
+<li>fail: M3-brief (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>fail: M3.1 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>fail: M3.2 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>... and 5 further failure(s).</li>
+</ul>
+<h2>Status</h2>
+<p>not met — the recorded receipt verdict is <code>red</code> (17 failing check(s)).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Sales capability · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

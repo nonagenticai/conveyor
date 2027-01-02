@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — Content production · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="c7c9f579a8d861fa293ad2d975819397b20aceaf07851b589736ecd5536f878b" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c200-4934-7162-8575-55568b215ba5" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>c7c9f579a8d861fa293ad2d975819397b20aceaf07851b589736ecd5536f878b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c200-4934-7162-8575-55568b215ba5</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Epic — CONTENT Content production</h1>
+<h2>Epic</h2>
+<p>Delivery project (plan: docs/plans/content-production.md). The declared gate: a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter.</p>
+<p>The live project row <code>01a289d0-b16c-77b5-adc0-faad7e8b5ead</code> is <code>active</code> at version 2 (tranche 0, phase a, track content, measured_status proposed).</p>
+<h2>Features</h2>
+<table><thead><tr><th>Clause</th><th>Acceptance</th><th>Evidence</th></tr></thead><tbody>
+<tr><td><code>CONTENT-project</code></td><td>CONTENT's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green</td><td>project check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT-plan</code></td><td>the content production plan satisfies its definition contract (the 13 CONTENT acceptance scenarios and their Verify lines): python3 -I scripts/ci/check-content-plan.py --definition</td><td>command check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT.1</code></td><td>a content spec is valid at /2 and legacy /1 stays accepted: crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1</td><td>command check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT.2</code></td><td>claims trace to pinned evidence and corrections supersede: crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes</td><td>command check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT.3</code></td><td>benchmarks and leaderboards carry caveats and never an official rank: crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability</td><td>command check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT.4</code></td><td>figures carry source-to-render provenance and freshness: bash scripts/ci/tests/content_wp2.sh contentwp2.1 &amp;&amp; bash scripts/ci/tests/content_wp2.sh contentwp2.2 &amp;&amp; bash scripts/ci/tests/content_wp2.sh contentwp2.3</td><td>command check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT.5</code></td><td>deterministic checks gate copy, evidence, SEO/a11y and links: bash scripts/ci/tests/content_wp2.sh contentwp2.4 &amp;&amp; bash scripts/ci/tests/content_wp2.sh contentwp2.5</td><td>command check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT.6</code></td><td>browser QA produces a report that gates delivery: bash scripts/ci/tests/content_wp3.sh contentwp3.1 &amp;&amp; bash scripts/ci/tests/content_wp3.sh contentwp3.2 &amp;&amp; bash scripts/ci/tests/content_wp3.sh contentwp3.3</td><td>command check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT.7</code></td><td>build/verify runs in a sandbox and delivery opens exactly one PR and never merges: bash scripts/ci/tests/content_wp3.sh contentwp3.4 &amp;&amp; bash scripts/ci/tests/content_wp3.sh contentwp3.5 &amp;&amp; bash scripts/ci/tests/content_wp4.sh contentwp4.4 &amp;&amp; bash scripts/ci/tests/content_wp4.sh contentwp4.5 &amp;&amp; bash scripts/ci/tests/content_wp4.sh contentwp4.6</td><td>command check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT.8</code></td><td>the website adapter emits the renderer contract and keeps the W1 seam: bash scripts/ci/tests/content_wp4.sh contentwp4.1 &amp;&amp; bash scripts/ci/tests/content_wp4.sh contentwp4.2 &amp;&amp; bash scripts/ci/tests/content_wp4.sh contentwp4.3</td><td>command check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT.9</code></td><td>a newsletter issue sends only behind a distinct approval and suppression: bash scripts/ci/tests/content_wp4.sh contentwp4.8 &amp;&amp; bash scripts/ci/tests/content_wp4.sh contentwp4.9</td><td>command check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT.10</code></td><td>a video-input pack hands off to the video studio without rendering: bash scripts/ci/tests/content_wp4.sh contentwp4.10</td><td>command check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT.11</code></td><td>the blog programme is reused unchanged and other multimedia shares the asset plan: bash scripts/ci/tests/content_wp2.sh contentwp2.6 &amp;&amp; bash scripts/ci/tests/content_wp2.sh contentwp2.7 &amp;&amp; bash scripts/ci/tests/content_wp2.sh contentwp2.8</td><td>command check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT.12</code></td><td>the CONTENT row is registered without duplicating a row or unit: python3 -I scripts/ci/check-content-plan.py --continuity</td><td>command check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT.13</code></td><td>a deterministic vertical slice proves the pipeline end to end: bash scripts/ci/tests/content_wp5.sh contentwp5.6 &amp;&amp; bash scripts/ci/tests/content_wp5.sh contentwp5.7</td><td>command check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>PIN.1</code></td><td>merqi #3336: a valid recorded CI evidence pin passes verify-project through the shared pin path and the eight wired manifests consult --ci-evidence-pin: bash scripts/ci/tests/merqi_ci_evidence_pin.sh PIN.1</td><td>command check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>PIN.2</code></td><td>merqi #3336: a stale or wrong-hash CI evidence pin fails verify-project naming the drift and the receipt stays red: bash scripts/ci/tests/merqi_ci_evidence_pin.sh PIN.2</td><td>command check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td><td>project_baseline check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT-contract</code></td><td>a live board-approved delivery contract exists</td><td>contract check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT-review</code></td><td>the Phase-G review cites a published standing delegation</td><td>review check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td><td>waivers check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td><td>pi_cadence check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td><td>wsjf check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td><td>demo_credits check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT-product</code></td><td>no open P0 product finding remains for the project</td><td>product_findings check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td><td>artefact_standard check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td><td>rework_resolution check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+<tr><td><code>CONTENT-scope-coverage</code></td><td>every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA</td><td>scope_coverage check in <code>acceptance/programme/CONTENT.toml</code></td></tr>
+</tbody></table>
+<p>WBS work packages and deliverables recorded for the project:</p>
+<table><thead><tr><th>Node</th><th>Kind</th><th>Status</th><th>Acceptance</th></tr></thead><tbody>
+<tr><td><code>01a2c1aa-dc87-74e7-8b2e-4390a6279365</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1aa-b191-71b6-b68b-54a6a8a0d6f1</code></td><td>deliverable</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1aa-c6a5-7058-acdd-09ce46c0fc08</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1aa-f792-7039-b0e0-2c2b77882533</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>Acceptance manifest: <code>acceptance/programme/CONTENT.toml</code> (28 checks, gate_checks: CONTENT-project, CONTENT-plan, CONTENT.1, CONTENT.2, CONTENT.3, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.12, CONTENT.13, CONTENT-baseline, CONTENT-contract, CONTENT-review, CONTENT-waivers, CONTENT-pi-cadence, CONTENT-wsjf, CONTENT-demo-credits, CONTENT-product, CONTENT-artefact-standard, CONTENT-rework, CONTENT-scope-coverage).</li>
+<li>Baselines: scope <code>01a2c1c9-3930-746d-9149-c6aa50ff0577</code> (approved by conveyor-approver at 2026-12-29T12:31:58.94402+00:00); schedule <code>01a2c1c9-5864-797c-9329-a1e591cd3ccb</code> (approved by conveyor-approver at 2026-12-29T12:32:07.168366+00:00); cost <code>01a2c1c9-7797-7a81-b673-2cf0c87b3478</code> (approved by conveyor-approver at 2026-12-29T12:32:15.228972+00:00).</li>
+<li>Contracts: statement_of_architecture_work <code>01a2b65b-43b6-71bf-8f16-218c7c3abf33</code> (draft); no Phase-G compliance review is recorded.</li>
+<li>Published record: 0 outputs across 0 categories.</li>
+<li>Plan: <code>docs/plans/content-production.md</code>.</li>
+<li>Declared outputs: project-brief, inception-analysis, architecture-design, architecture-analysis, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>WBS node</th><th>Business value</th><th>Time criticality</th><th>Risk reduction</th><th>Job size</th><th>WSJF</th></tr></thead><tbody>
+<tr><td>CONTENT — architecture contract and scope baseline</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>CONTENT — Content production: declared outputs and accepted evidence</td><td>8</td><td>6</td><td>5</td><td>3</td><td>(8 + 6 + 5) / 3 = 6.3</td></tr>
+<tr><td>CONTENT — Video/render deferred (CON-01)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>CONTENT — Every model call ledgered and budgeted (RQ-08)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>CONTENT — Architecture and contract (ADM a, psa)</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+<tr><td>CONTENT — Delivery and closure</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+</tbody></table>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Content production · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

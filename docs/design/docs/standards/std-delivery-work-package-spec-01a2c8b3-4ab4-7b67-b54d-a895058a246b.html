@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — T13 — Callers choose a model tier and operators manage the models behind it · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — T13 — Callers choose a model tier and operators manage the models behind it</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>T13 — Callers choose a model tier and operators manage the models behind it</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c8b3-4ab4-7b67-b54d-a895058a246b:T13</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As platform operator, I want callers to name a model tier in any vendor&#x27;s vocabulary and to manage the models behind the largest tiers, so that every agent works on the right model without knowing which provider serves it.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 10 row(s)</p>
+<ul>
+<li>@verify=TIER.1 · TIER.1 vendor names resolve to a tier · Given the four tiers · When a request names a Claude or GPT family model · Then it is served and recorded as the matching tier</li>
+<li>@verify=TIER.2 · TIER.2 each paid tier needs its own entitlement · Given a verified licence entitled to large only · When it requests extra-large · Then the answer is 403 and no provider is called</li>
+<li>@verify=TIER.3 · TIER.3 a prompt longer than the small context goes to medium · Given a small provider with a declared context window · When a small request does not fit it · Then the medium provider serves it and the small provider is not called</li>
+<li>@verify=TIER.4 · TIER.4 a busy or failing small host falls up to medium · Given a small provider that is saturated or answers 5xx · When a small request arrives · Then the medium provider serves it</li>
+<li>@verify=TIER.5 · TIER.5 a saved selection serves the next request · Given a super admin saved a provider, model and token for large · When an entitled caller requests large · Then that provider is called with that model and token</li>
+<li>@verify=TIER.6 · TIER.6 the token never leaves the router · Given a stored token · When the selection is read or listed · Then the response carries has_key and a fingerprint and not the token</li>
+<li>@verify=TIER.7 · TIER.7 only a super admin may write · Given a tenant admin · When it writes a selection · Then the answer is 403 and nothing changes</li>
+<li>@verify=TIER.8 · TIER.8 a stream refused after the head ends in an error event · Given a Messages stream whose provider refuses the prompt · When the client reads the stream · Then it receives an error event and no message_stop</li>
+<li>@verify=TIER.9 · TIER.9 a completed stream records its usage · Given a stream that reports usage · When it completes · Then its ledger row holds output tokens and time to first token</li>
+<li>@verify=TIER.10 · TIER.10 the judge sees the instructions · Given a request with a system prompt · When its quality sample is built · Then the excerpt carries the system prompt and the question</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · No open blocked-by: the issue lists only related issues, and the branch exists.</li>
+<li>negotiable · met · The outcomes in the scenarios are fixed; names, messages and refusal codes that no scenario states are settled at delivery.</li>
+<li>valuable · met · The so-that names the benefit: every agent works on the right model without knowing which provider serves it.</li>
+<li>estimable · met · Baseline: branches issue/4604-router-sizes at d1a3b55eb5 and issue/4630-gateway-slot-sync at 9bf19f4d3a, compared with main on 2026-12-30. The main files are listed here; the full list is the branch&#x27;s difference from main.</li>
+<li>small · met · One service, one migration, one branch, one pull request.</li>
+<li>testable · met · 10 scenarios, each with its own @verify id and a named test in #4604.</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 10 row(s)</p>
+<ul>
+<li>tier-1-vendor-names-resolve-to-a-tier · open · no evidence</li>
+<li>tier-2-each-paid-tier-needs-its-own-entitlement · open · no evidence</li>
+<li>tier-3-a-prompt-longer-than-the-small-context-goes-to-medium · open · no evidence</li>
+<li>tier-4-a-busy-or-failing-small-host-falls-up-to-medium · open · no evidence</li>
+<li>tier-5-a-saved-selection-serves-the-next-request · open · no evidence</li>
+<li>tier-6-the-token-never-leaves-the-router · open · no evidence</li>
+<li>tier-7-only-a-super-admin-may-write · open · no evidence</li>
+<li>tier-8-a-stream-refused-after-the-head-ends-in-an-error-event · open · no evidence</li>
+<li>tier-9-a-completed-stream-records-its-usage · open · no evidence</li>
+<li>tier-10-the-judge-sees-the-instructions · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c8b3-4ab4-7b67-b54d-a895058a246b:T13</code>).</p>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure Review — Content production · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="2" data-provenance-hash="5fca62755c960eac1e57f031e73c0eb576f6ce4fb368e59e605255f7e6c3209d" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c201-5b90-7893-8205-74dde4f3e29a" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>5fca62755c960eac1e57f031e73c0eb576f6ce4fb368e59e605255f7e6c3209d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c201-5b90-7893-8205-74dde4f3e29a</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Closure review — CONTENT Content production</h1>
+<p>Position on 2026-12-30. It replaces the review of 2026-12-29, which was written before the delivery contract, the Phase-G review and the published outputs were recorded.</p>
+<h2>Outcome vs acceptance</h2>
+<p>The declared gate: a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter.</p>
+<p><strong>The gate is not met on the record.</strong> No work package and no deliverable is accepted, and no tenant content package was delivered live for this review.</p>
+<p>The code behind the gate is tested. The 28 Rust tests named for twelve of the thirteen CONTENT scenarios passed in CI run 52672690626 at merge commit <code>ccadabac0b9fcf760b311d175358786bdd0d6c0a</code>. The thirteenth, CONTENT.12, is a repository check that exits 0. On main, ten scenarios are still bound to checks that only read source text.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Project <code>01a289d0-b16c-77b5-adc0-faad7e8b5ead</code>: active, tranche 0, phase a, measured_status proposed.</li>
+<li>Baselines: scope <code>01a2c1c9-3930-746d-9149-c6aa50ff0577</code>, schedule <code>01a2c1c9-5864-797c-9329-a1e591cd3ccb</code>, cost <code>01a2c1c9-7797-7a81-b673-2cf0c87b3478</code>, approved 2026-12-29.</li>
+<li>Delivery contract <code>01a2c217-0120-7c92-8c8e-53ac0431f225</code>: live.</li>
+<li>Phase-G review <code>01a2c217-24f1-7f8f-a751-6b633042ebb8</code>: level compliant, 2026-12-29. It cites an older scenario receipt and a red acceptance receipt.</li>
+<li>The baselines, contract and review were decided by an AI agent (Claude) using the conveyor-approver account under delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>. No second person reviewed them.</li>
+<li>Four mandatory architecture artefacts are approved: driver, goal and objective catalogue; requirements catalogue; solution concept; stakeholder map.</li>
+<li>The 17 declared outputs are published, and so is the evidence document <code>01a2c534-98ee-70c1-be89-2996237dd26d</code>.</li>
+<li>Acceptance receipt on main, <code>docs/evidence/rework/CONTENT.json</code>: red, 16 checks passed and 13 failed, 2026-12-28. It is older than the baselines, contract and review above.</li>
+</ul>
+<h2>Open items</h2>
+<ul>
+<li>Work packages <code>01a2c1aa-dc87-74e7-8b2e-4390a6279365</code> (architecture contract and scope baseline), <code>01a2c1aa-c6a5-7058-acdd-09ce46c0fc08</code> (video and render deferred, CON-01) and <code>01a2c1aa-f792-7039-b0e0-2c2b77882533</code> (every model call ledgered and budgeted, RQ-08) are open.</li>
+<li>Deliverable <code>01a2c1aa-b191-71b6-b68b-54a6a8a0d6f1</code> is open, so there is no demo credit.</li>
+<li>No CONTENT scenario tests RQ-08.</li>
+<li>The change that binds the scenarios to the CI results is handed to <code>issue/4451-t0-closeout</code> and is not merged.</li>
+<li>The acceptance receipt is red and has not been measured again on a fresh snapshot.</li>
+<li>The scope map does not cover the 15 work-breakdown nodes.</li>
+<li>Benefit profile <code>01a2c1a4-64f1-719d-9308-88956af236de</code> is a draft. Baseline 0 of 3 work packages accepted; no later measurement.</li>
+<li>The Phase-G review must be repeated after the scenario change merges.</li>
+</ul>
+<h2>Decision</h2>
+<p>Hold. The project stays active until the open items are discharged. No closure gate has been requested.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Content production · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

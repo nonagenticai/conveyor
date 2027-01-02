@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="PMP artefact generated from the published record." />
+    <title>Project Baseline — The prompt-parts preparation and improvement loop (ADR 0041, docs/decisions/0041): three knowledge parts over the existing prompt section kinds (Knowledge, Procedure, Context), one preparation stage in the one compiler (deterministic validation/pruning, laya decision, agent compaction through prompt_compact@1), preparation recorded per call without storing prompt text, and the closed prompt-improvement loop (prompt_recipes.update draft versions, findings apply to any section, recipe audit inventory, fact-bearing draft eval candidates, activation eval-evidence gate, studio recipe screen). Delivered in code by PR #3471 (merged 2026-12-24, closes #3392). Placed in tranche 0 by the owner&#x27;s D14 ruling (2026-12-30), overriding the derived 2026-12-27 placement in tranche 9 (OD-38). · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Project Baseline — The prompt-parts preparation and improvement loop (ADR 0041, docs/decisions/0041): three knowledge parts over the existing prompt section kinds (Knowledge, Procedure, Context), one preparation stage in the one compiler (deterministic validation/pruning, laya decision, agent compaction through prompt_compact@1), preparation recorded per call without storing prompt text, and the closed prompt-improvement loop (prompt_recipes.update draft versions, findings apply to any section, recipe audit inventory, fact-bearing draft eval candidates, activation eval-evidence gate, studio recipe screen). Delivered in code by PR #3471 (merged 2026-12-24, closes #3392). Placed in tranche 0 by the owner&#x27;s D14 ruling (2026-12-30), overriding the derived 2026-12-27 placement in tranche 9 (OD-38).</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>PMP</dd></div>
+        <div><dt>Level</dt><dd>project</dd></div>
+        <div><dt>Subject</dt><dd>The prompt-parts preparation and improvement loop (ADR 0041, docs/decisions/0041): three knowledge parts over the existing prompt section kinds (Knowledge, Procedure, Context), one preparation stage in the one compiler (deterministic validation/pruning, laya decision, agent compaction through prompt_compact@1), preparation recorded per call without storing prompt text, and the closed prompt-improvement loop (prompt_recipes.update draft versions, findings apply to any section, recipe audit inventory, fact-bearing draft eval candidates, activation eval-evidence gate, studio recipe screen). Delivered in code by PR #3471 (merged 2026-12-24, closes #3392). Placed in tranche 0 by the owner&#x27;s D14 ruling (2026-12-30), overriding the derived 2026-12-27 placement in tranche 9 (OD-38).</dd></div>
+        <div><dt>Status</dt><dd>evidenced</dd></div>
+        <div><dt>SPEC</dt><dd>§8.4</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-pmp-project-baseline-prompt-parts:PROMPT-PARTS</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>Scope</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/project_baselines</code> — 1 row(s)</p>
+<ul>
+<li>01a2c51a-f80f-7df2-9ac0-10a8bcede833</li>
+</ul>
+<p class="std-source">Source: <code>msp.json#/project_baselines</code> — 3 row(s)</p>
+<ul>
+<li>01a2c51a-f80f-7df2-9ac0-10a8bcede833</li>
+<li>01a2c51b-1e16-7457-a80f-765374d5376d</li>
+<li>01a2c51b-45a6-71e2-90a5-2a3c432d207f</li>
+</ul><h2>Schedule</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/project_baselines</code> — 1 row(s)</p>
+<ul>
+<li>01a2c51b-1e16-7457-a80f-765374d5376d</li>
+</ul>
+<p class="std-source">Source: <code>msp.json#/project_baselines</code> — 3 row(s)</p>
+<ul>
+<li>01a2c51a-f80f-7df2-9ac0-10a8bcede833</li>
+<li>01a2c51b-1e16-7457-a80f-765374d5376d</li>
+<li>01a2c51b-45a6-71e2-90a5-2a3c432d207f</li>
+</ul><h2>Cost</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/project_baselines</code> — 1 row(s)</p>
+<ul>
+<li>01a2c51b-45a6-71e2-90a5-2a3c432d207f</li>
+</ul>
+<p class="std-source">Source: <code>msp.json#/project_baselines</code> — 3 row(s)</p>
+<ul>
+<li>01a2c51a-f80f-7df2-9ac0-10a8bcede833</li>
+<li>01a2c51b-1e16-7457-a80f-765374d5376d</li>
+<li>01a2c51b-45a6-71e2-90a5-2a3c432d207f</li>
+</ul><h2>Approval</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>work.json#/approvals</code> — 3 row(s)</p>
+<ul>
+<li>01a2c51a-f8f3-7a66-8fad-ac0469086224 <span class="std-state">approved</span></li>
+<li>01a2c51b-1eec-7500-b621-b264d5d11ca1 <span class="std-state">approved</span></li>
+<li>01a2c51b-4697-758f-bc8c-23076afe816e <span class="std-state">approved</span></li>
+</ul>
+<p class="std-source">Source: <code>msp.json#/project_baselines</code> — 3 row(s)</p>
+<ul>
+<li>01a2c51a-f80f-7df2-9ac0-10a8bcede833</li>
+<li>01a2c51b-1e16-7457-a80f-765374d5376d</li>
+<li>01a2c51b-45a6-71e2-90a5-2a3c432d207f</li>
+</ul>
+    </main>
+  </body>
+</html>

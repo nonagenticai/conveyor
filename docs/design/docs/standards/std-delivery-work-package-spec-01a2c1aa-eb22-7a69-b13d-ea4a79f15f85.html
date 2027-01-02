@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — CONTENT — Every model call ledgered and budgeted (RQ-08) · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — CONTENT — Every model call ledgered and budgeted (RQ-08)</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>CONTENT — Every model call ledgered and budgeted (RQ-08)</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c1aa-eb22-7a69-b13d-ea4a79f15f85:CONTENT</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As the CONTENT delivery team, I want CONTENT — Every model call ledgered and budgeted (RQ-08), so that Content production — delivers the Content production capability (C-12); gate: a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 13 row(s)</p>
+<ul>
+<li>@verify=CONTENT.1 · CONTENT.1 a content spec is valid at /2 and legacy /1 stays accepted · Given the CONTENT project record and work package 01a2c1aa-f792-7039-b0e0-2c2b77882533 · When the acceptance command runs: bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.1 · Then the check exits 0 and scenario CONTENT.1 passes</li>
+<li>@verify=CONTENT.2 · CONTENT.2 claims trace to pinned evidence and corrections supersede · Given the CONTENT project record and work package 01a2c1aa-f792-7039-b0e0-2c2b77882533 · When the acceptance command runs: bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.2 · Then the check exits 0 and scenario CONTENT.2 passes</li>
+<li>@verify=CONTENT.3 · CONTENT.3 benchmarks and leaderboards carry caveats and never an official rank · Given the CONTENT project record and work package 01a2c1aa-f792-7039-b0e0-2c2b77882533 · When the acceptance command runs: bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.3 · Then the check exits 0 and scenario CONTENT.3 passes</li>
+<li>@verify=CONTENT.4 · CONTENT.4 figures carry source-to-render provenance and freshness · Given the CONTENT project record and work package 01a2c1aa-f792-7039-b0e0-2c2b77882533 · When the acceptance command runs: bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.4 · Then the check exits 0 and scenario CONTENT.4 passes</li>
+<li>@verify=CONTENT.5 · CONTENT.5 deterministic checks gate copy, evidence, SEO/a11y and links · Given the CONTENT project record and work package 01a2c1aa-f792-7039-b0e0-2c2b77882533 · When the acceptance command runs: bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.5 · Then the check exits 0 and scenario CONTENT.5 passes</li>
+<li>@verify=CONTENT.6 · CONTENT.6 browser QA produces a report that gates delivery · Given the CONTENT project record and work package 01a2c1aa-f792-7039-b0e0-2c2b77882533 · When the acceptance command runs: bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.6 · Then the check exits 0 and scenario CONTENT.6 passes</li>
+<li>@verify=CONTENT.7 · CONTENT.7 build/verify runs in a sandbox and delivery opens exactly one PR and never merges · Given the CONTENT project record and work package 01a2c1aa-f792-7039-b0e0-2c2b77882533 · When the acceptance command runs: bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.7 · Then the check exits 0 and scenario CONTENT.7 passes</li>
+<li>@verify=CONTENT.8 · CONTENT.8 the website adapter emits the renderer contract and keeps the W1 seam · Given the CONTENT project record and work package 01a2c1aa-f792-7039-b0e0-2c2b77882533 · When the acceptance command runs: bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.8 · Then the check exits 0 and scenario CONTENT.8 passes</li>
+<li>@verify=CONTENT.9 · CONTENT.9 a newsletter issue sends only behind a distinct approval and suppression · Given the CONTENT project record and work package 01a2c1aa-f792-7039-b0e0-2c2b77882533 · When the acceptance command runs: bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.9 · Then the check exits 0 and scenario CONTENT.9 passes</li>
+<li>@verify=CONTENT.10 · CONTENT.10 a video-input pack hands off to the video studio without rendering · Given the CONTENT project record and work package 01a2c1aa-f792-7039-b0e0-2c2b77882533 · When the acceptance command runs: bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.10 · Then the check exits 0 and scenario CONTENT.10 passes</li>
+<li>@verify=CONTENT.11 · CONTENT.11 the blog programme is reused unchanged and other multimedia shares the asset plan · Given the CONTENT project record and work package 01a2c1aa-f792-7039-b0e0-2c2b77882533 · When the acceptance command runs: bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.11 · Then the check exits 0 and scenario CONTENT.11 passes</li>
+<li>@verify=CONTENT.12 · CONTENT.12 the CONTENT row is registered without duplicating a row or unit · Given the CONTENT project record and work package 01a2c1aa-f792-7039-b0e0-2c2b77882533 · When the acceptance command runs: bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.12 · Then the check exits 0 and scenario CONTENT.12 passes</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · the WBS node 01a2c1aa-f792-7039-b0e0-2c2b77882533 carries no blocked-by dependency in the snapshot wbs_dependencies graph (no open blocked-by: none)</li>
+<li>negotiable · met · the outcome is fixed by the WBS node 01a2c1aa-f792-7039-b0e0-2c2b77882533 and the CONTENT acceptance manifest; the implementation settles at delivery</li>
+<li>valuable · met · the story&#x27;s so-that names the benefit: Content production — delivers the Content production capability (C-12); gate: a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter</li>
+<li>estimable · met · baseline main@bded11bbf2; files: card 01a2c1aa-eb22-7a69-b13d-ea4a79f15f85, WBS node 01a2c1aa-f792-7039-b0e0-2c2b77882533, acceptance/programme/CONTENT.toml</li>
+<li>small · met · one work package, one card 01a2c1aa-eb22-7a69-b13d-ea4a79f15f85, one delivery PR</li>
+<li>testable · met · every scenario carries @verify; acceptance/programme/CONTENT.toml records 13 scenario command(s)</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 13 row(s)</p>
+<ul>
+<li>content-1-a-content-spec-is-valid-at-2-and-legacy-1-stays-accepted · open · no evidence</li>
+<li>content-2-claims-trace-to-pinned-evidence-and-corrections-supersede · open · no evidence</li>
+<li>content-3-benchmarks-and-leaderboards-carry-caveats-and-never-an-official-rank · open · no evidence</li>
+<li>content-4-figures-carry-source-to-render-provenance-and-freshness · open · no evidence</li>
+<li>content-5-deterministic-checks-gate-copy-evidence-seo-a11y-and-links · open · no evidence</li>
+<li>content-6-browser-qa-produces-a-report-that-gates-delivery · open · no evidence</li>
+<li>content-7-build-verify-runs-in-a-sandbox-and-delivery-opens-exactly-one-pr-and-never-merges · open · no evidence</li>
+<li>content-8-the-website-adapter-emits-the-renderer-contract-and-keeps-the-w1-seam · open · no evidence</li>
+<li>content-9-a-newsletter-issue-sends-only-behind-a-distinct-approval-and-suppression · open · no evidence</li>
+<li>content-10-a-video-input-pack-hands-off-to-the-video-studio-without-rendering · open · no evidence</li>
+<li>content-11-the-blog-programme-is-reused-unchanged-and-other-multimedia-shares-the-asset-plan · open · no evidence</li>
+<li>content-12-the-content-row-is-registered-without-duplicating-a-row-or-unit · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c1aa-eb22-7a69-b13d-ea4a79f15f85:CONTENT</code>).</p>
+    </main>
+  </body>
+</html>

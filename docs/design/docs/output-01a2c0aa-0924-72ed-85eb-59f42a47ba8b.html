@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-PRINCIPLES — Project Brief · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="62a831aa204a71ca2818b2d5e725c8ba81b5d8c6676ed806abaccbd8744eb128" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0ae-dc5c-7a96-9f0b-92c1acf5147f" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>62a831aa204a71ca2818b2d5e725c8ba81b5d8c6676ed806abaccbd8744eb128</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0ae-dc5c-7a96-9f0b-92c1acf5147f</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>ARCH-PRINCIPLES — PF-1 v5 principles and citation truth: project brief</h1>
+<h2>Outcome</h2>
+<p>ARCH-PRINCIPLES delivers capability <strong>C-19 Architecture governance and compliance</strong> (ADM phase
+preliminary, plateau psa): one authoritative PF-1 v5 architecture-principles catalogue — 33 entries
+<code>AP-01…AP-33</code>, 20 core principles and 13 data principles in one sequence — an AP-## namespace
+migration and citation lint, a derivation and a realization for every principle with evidence
+truth enforced on the phase gate, and the compliance-review citation refactor. The live
+<code>development_projects</code> row <code>01a29282-42d1-725f-b781-b520b50b6b6b</code> states the desired outcome as:
+"PF-1 v5 is the single governed principles catalogue; every citation, derivation and compliance
+review resolves to the AP-## vocabulary and evidence truth is enforced on the phase gate." Its
+<code>problem_statement</code>: "Two conflicting principle catalogues and legacy P# citations leave
+principle authority, derivation and compliance evidence ambiguous." The measured defect
+(<code>docs/evidence/architecture-links/principles-v5-reissue.md</code>): <code>docs/SPEC_V2.md</code> §3 carried the
+retired SPEC numbering while PF-1 v4 carried its own retired numbering with different meanings,
+and the data architecture carried a separate <code>P1–P6</code> / <code>P7–P13</code> series, so a <code>P4</code> citation meant
+either dual control or publication and the data principles were not in the governed catalogue.</p>
+<h2>Boundary</h2>
+<p><strong>In:</strong> the PF-1 v5 catalogue <code>architecture_artifact(type='principles_catalog')</code>
+<code>01a29265-dc42-7a32-9421-fda93f18518e</code> (approved 2026-12-20, adoption date 2026-12-19, superseding
+v4 <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code>); the hash-bound snapshot
+<code>docs/architecture/principles/catalogue.v5.json</code> (sha256
+<code>fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238</code>); <code>docs/SPEC_V2.md</code> §3 as a
+checked projection; <code>scripts/ci/check-principles.py</code> citation lint; the derivation and realization
+artefacts (<code>docs/architecture/arch-principles/</code>); the phase-gate refusal and evidence truth; the
+compliance-review citation refactor (R-03); dual control on gates (RQ-06) and trace links (RQ-04).</p>
+<p><strong>Out, deliberately:</strong> no waiver for a live compliance review citing a retired principle id; no
+second principles catalogue; no edit of a superseded artefact (an approved artefact is superseded,
+never edited in place); no application-service, component, interface or data subject; no private infrastructure in a published output.</p>
+<h2>Reuse sources</h2>
+<table><thead><tr><th>Source</th><th>Path</th><th>What the project reuses</th></tr></thead><tbody>
+<tr><td>PF-1 v5 catalogue</td><td><code>architecture_artifact</code> <code>01a29265-dc42-7a32-9421-fda93f18518e</code> (owned by project PLATFORM <code>01a1d039-0d39-79ce-84b6-1173b94bc67f</code>)</td><td>the governed catalogue; approved 2026-12-20; supersedes v4</td></tr>
+<tr><td>Hash-bound snapshot</td><td><code>docs/architecture/principles/catalogue.v5.json</code></td><td><code>snapshot_sha256</code> and per-entry <code>body_sha256</code>; 33 entries <code>AP-01…AP-33</code></td></tr>
+<tr><td>Checked projection and crosswalk</td><td><code>docs/SPEC_V2.md</code> §3 and §15.1 (D100)</td><td>33 rows; the retired SPEC, PF-1 v4 and data-principle ids map into <code>AP-01…AP-33</code></td></tr>
+<tr><td>Citation lint</td><td><code>scripts/ci/check-principles.py</code></td><td>refuses a legacy citation naming file:line (PU1.5)</td></tr>
+<tr><td>Authored views</td><td><code>docs/architecture/arch-principles/manifest.json</code> (<code>model-artefacts/v1</code>), <code>models/preliminary_psa.archimate.json</code>, <code>artefacts/principle_derivation.json</code>, <code>artefacts/principle_realization.json</code></td><td>derivation and realization views bound to the model</td></tr>
+<tr><td>Approved diagrams</td><td><code>01a2ab50-41e3-7fe5-a97d-e6d6b4cdfa86</code> (derivation), <code>01a2ab50-8e67-7ca7-8439-1eedcecf84ec</code> (realization)</td><td>approved 2026-12-25; published documents <code>01a2ab50-2a98-7636-a8f9-bd530949c1f2</code> and <code>01a2ab50-7b27-72cc-a981-ebaa054d61b4</code></td></tr>
+<tr><td>Reissue receipt</td><td><code>docs/evidence/architecture-links/principles-v5-reissue.md</code></td><td>approval 2026-12-20; derivation link <code>01a29266-239f-7392-a020-3f4e66ee4d76</code></td></tr>
+<tr><td>Proof harnesses</td><td><code>scripts/ci/tests/arch_pf1_v5.sh</code> (PU1.1), <code>arch_principles_derivation.sh</code> (PU3.1), <code>arch_trace_ends.sh</code> (CU2.1), <code>arch_projects_acceptance_proof.sh</code></td><td>the four acceptance scenarios</td></tr>
+<tr><td>Rust tests</td><td><code>crates/actions/tests/architecture_artifact_approval.rs</code> (<code>a_distinct_approver_approves_the_artefact</code>), <code>crates/actions/tests/trace_link_ends.rs</code></td><td>dual control on the artefact gate; trace links</td></tr>
+<tr><td>A3 plan</td><td><code>docs/plans/architecture/a3-remediation-plan.json</code></td><td>the 18 declared outputs, the WBS skeleton, the scenario inventory</td></tr>
+<tr><td>Closure package</td><td><code>docs/plans/ARCH-PRINCIPLES/</code> (16 documents)</td><td>the prepared closure set (<code>artifact-register.md</code> maps each output)</td></tr>
+</tbody></table>
+<h2>Inception units</h2>
+<p>The analysis and architecture claims the project starts with:</p>
+<ul>
+<li><code>docs/plans/ARCH-PRINCIPLES/inception-analysis.md</code> — the measured defect, the approved catalogue and the gap analysis.</li>
+<li><code>docs/plans/ARCH-PRINCIPLES/architecture-analysis.md</code> — capability C-19, requirements RQ-04 and RQ-06, the existing assets.</li>
+<li><code>docs/plans/ARCH-PRINCIPLES/architecture-design.md</code> — one hash-bound catalogue, per-entry derivation and realization, dual control on gates, trace links.</li>
+<li><code>docs/plans/ARCH-PRINCIPLES/statement-of-architecture-work.md</code> — assignment, scope, responsibilities (live contract request <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code>, draft).</li>
+<li>The approved assets: catalogue <code>01a29265-dc42-7a32-9421-fda93f18518e</code>, derivation <code>01a2ab50-41e3-7fe5-a97d-e6d6b4cdfa86</code>, realization <code>01a2ab50-8e67-7ca7-8439-1eedcecf84ec</code>, derivation link <code>01a29266-239f-7392-a020-3f4e66ee4d76</code>.</li>
+<li>The three live WBS work packages P2.M1.1, P2.M1.2 and P2.M2.1 are accepted on 2026-12-29 at the
+PR #4338 merge commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>.</li>
+</ul>
+<h2>Dependencies</h2>
+<table><thead><tr><th>Relation</th><th>Dependency</th><th>Why</th></tr></thead><tbody>
+<tr><td>related (requirement)</td><td>RQ-04 Requirements Catalog types and trace links</td><td>scope map: <code>ARCHPRINCIPLES.2</code>, <code>ARCHPRINCIPLES.4</code>; work package <code>3c1bb130-52d0-52fc-949e-c2232956ec78</code> (anchor #3874)</td></tr>
+<tr><td>related (requirement)</td><td>RQ-06 Dual control on gates</td><td>scope map: <code>ARCHPRINCIPLES.3</code>, <code>ARCHPRINCIPLES.1</code>; work package <code>1676f572-7613-55ae-8a13-6ee9cf522c5a</code> (anchor #3875)</td></tr>
+<tr><td>related (capability)</td><td>C-19 Architecture governance and compliance</td><td>the capability the project delivers</td></tr>
+<tr><td>related (plan)</td><td>A3 remediation plan <code>docs/plans/architecture/a3-remediation-plan.json</code></td><td>the 18 declared outputs and the WBS skeleton</td></tr>
+<tr><td>met</td><td>the PR #4338 merge commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code></td><td>work-package acceptance carries <code>work_package_acceptance/v1</code> evidence (<code>pr_number</code> 4338, <code>merge_sha</code>, per-scenario results); the deliverable and this closure set are recorded at that commit</td></tr>
+<tr><td>met</td><td>tranche 0 authorisation — tranche <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> is <code>authorised</code> (version 6, 2026-12-29T06:45:07Z, approval <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>)</td><td>the close gate refuses <code>closure_tranche_not_authorised</code> until the tranche is authorised (owner decision OD-27 confirms the five ARCH-* projects in tranche 0)</td></tr>
+</tbody></table>
+<p>The live project row's <code>meta.depends_on</code> is empty: no typed project dependency row is recorded. The
+relations above are the pack's dependency register (D-AP-1…D-AP-4) and the delivery dependency; the
+live dependency row <code>ARCH-PRINCIPLES-D1</code> (<code>01a2c08d-debc-7ed5-b057-e85526a4ad52</code>) records the
+tranche 0 authorisation.</p>
+<h2>Acceptance</h2>
+<p>Manifest gate (<code>acceptance/programme/ARCH-PRINCIPLES.toml</code>): "PF-1 v5 is the adopted principles
+catalogue (AP-01…AP-33) with a derivation and a realization for every principle, and a gate cannot
+be decided by the principal that requested it". Four behavioural scenarios, one unique <code>@verify</code> id
+each:</p>
+<table><thead><tr><th>Scenario</th><th>Criterion</th><th>Verify</th></tr></thead><tbody>
+<tr><td><code>ARCHPRINCIPLES.1</code></td><td>the adopted principles catalogue is PF-1 v5 (AP-01…AP-33); snapshot, SPEC §3 and the artefact agree</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.1</code></td></tr>
+<tr><td><code>ARCHPRINCIPLES.2</code></td><td>every AP-01…AP-33 entry has a derivation edge and an existing realization path</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.2</code></td></tr>
+<tr><td><code>ARCHPRINCIPLES.3</code></td><td>dual control: a distinct approver decides the artefact gate the requester opened</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.3</code></td></tr>
+<tr><td><code>ARCHPRINCIPLES.4</code></td><td>a model element carries a validated trace link to the operational record it governs</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.4</code></td></tr>
+</tbody></table>
+<p>Receipt <code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code> (<code>scenario-runs/v1</code>): all four
+<code>status: passed</code>, <code>exit: 0</code>; its own <code>source_sha</code> <code>a0abe2bb5ae518e5949d1616b1f5c7465346f720</code>,
+snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>, recorded 2026-12-28T21:03:33Z. Scope map:
+RQ-04 → <code>.2</code>, <code>.4</code>; RQ-06 → <code>.3</code>, <code>.1</code>; the 18 declared outputs and the 14 live WBS nodes map to all four scenarios.</p>
+<p>The 2026-12-29 closure acts record the completed live state at the PR #4338 merge commit
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>: the four register rows (<code>ARCH-PRINCIPLES-R1</code>, <code>-I1</code>,
+<code>-A1</code>, <code>-D1</code>), the approved change <code>01a2c08e-6d9c-7a3e-9573-46358f567a4f</code> (approval
+<code>01a2c08e-6e85-7f3c-a52d-1ad4e760658b</code>) citing the scope baseline
+<code>01a2bbb7-fc26-7930-a601-bf5c3e547851</code>, WSJF inputs on all 14 WBS nodes, the three work packages
+accepted with <code>work_package_acceptance/v1</code> evidence, the deliverable
+<code>01a2c09e-3016-7a6e-9997-5e5af66c1107</code> created and accepted with <code>deliverable_acceptance/v1</code>
+evidence, the demo credit on cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code>, and the four published
+documents. The project needs no new profile artefacts: its mandatory artefacts
+(<code>principles_catalog</code>, <code>principle_derivation</code>, <code>principle_realization</code>) are already approved.</p>
+<h2>Capabilities</h2>
+<p>The project delivers capability <strong>C-19 Architecture governance and compliance</strong>; the live row
+carries track <code>architecture</code>, ADM phase <code>preliminary</code>, <code>measured_status</code> <code>proposed</code>, tranche 0,
+programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, portfolio <code>01a2377d-6a8b-7035-a6e1-2ffd1524c337</code>.
+Mandatory artefacts for preliminary / psa: <code>principles_catalog</code>, <code>principle_derivation</code>, <code>principle_realization</code>.</p>
+<table><thead><tr><th>Role</th><th>Interest</th></tr></thead><tbody>
+<tr><td>Architecture Board</td><td>the single catalogue, its derivation/realization, phase-G compliance evidence</td></tr>
+<tr><td>programme office / programme manager</td><td>the project row, its 18 declared outputs, the work-package anchors</td></tr>
+<tr><td>programme architect</td><td>the principles catalogue, the AP-## namespace and the citation lint</td></tr>
+<tr><td>delivery teams and agent sessions</td><td>one citation vocabulary that resolves to AP-01…AP-33</td></tr>
+<tr><td>quality manager</td><td>evidence truth on the phase gate and the acceptance receipt</td></tr>
+</tbody></table>
+<h2>Plan</h2>
+<ul>
+<li>Live project meta: <code>plan</code> <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code>, <code>plan_status</code> <code>active</code>.</li>
+<li>A3 remediation plan <code>docs/plans/architecture/a3-remediation-plan.json</code>, project key <code>ARCH-PRINCIPLES</code>: 2 phases, 3 work packages (anchors #3873 WP0, #3874 WP1, #3875 WP2), 1 deliverable <code>39642203-164f-5576-a858-63353598c1b3</code>.</li>
+<li>Committed closure package <code>docs/plans/ARCH-PRINCIPLES/</code> — 16 documents covering the 18 declared outputs (<code>artifact-register.md</code>); acceptance manifest <code>acceptance/programme/ARCH-PRINCIPLES.toml</code>; receipt <code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code>.</li>
+<li>Live record: project <code>01a29282-42d1-725f-b781-b520b50b6b6b</code>; charter asset <code>01a2bbb7-c28a-7424-8506-02f34b1adbff</code> (gate <code>01a2bbb7-c3a5-7f68-8047-374f7adbca5f</code> approved); baselines scope <code>01a2bbb7-fc26-7930-a601-bf5c3e547851</code>, schedule <code>01a2bbb8-100b-7bf0-a9d0-9c427a59b3cf</code>, cost <code>01a2bbb8-2512-7cf4-a91c-627c2bb6b697</code>; delivery contract <code>01a2bdcf-21a3-783b-9ab5-6234bb79332d</code> v2 (board decision <code>01a2bdcf-30ed-7617-aebc-db19fd78ed1f</code>); Phase-G review <code>01a2bdcf-5e1f-7d6f-aee4-50588f4698ad</code> (level <code>consistent</code>); draft SoAW <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code>.</li>
+<li>Live closure state (2026-12-29): the three live WBS work packages and the deliverable <code>01a2c09e-3016-7a6e-9997-5e5af66c1107</code> are accepted at the PR #4338 merge commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>; tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> is <code>authorised</code> (version 6, 2026-12-29T06:45:07Z, approval <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>); the closure gate approval and <code>projects.close</code> follow this publication.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRINCIPLES — PF-1 v5 principles &amp; citation truth · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
