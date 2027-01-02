@@ -32,6 +32,8 @@ pub struct Model {
     hits: Arc<AtomicUsize>,
     /// How many of the NEXT calls answer 502 instead of popping the queue.
     failures: Arc<AtomicUsize>,
+    /// Calls that found the queue empty and got the fallback answer.
+    unplanned: Arc<AtomicUsize>,
     /// The stub's own OS thread (gh #476: a tokio task in the test's runtime is starved under
     /// load and the client sees a transport error that is not the stub's answer).
     _task: std::thread::JoinHandle<()>,
@@ -39,6 +41,7 @@ pub struct Model {
 
 type ModelState = (
     Arc<Mutex<VecDeque<Value>>>,
+    Arc<AtomicUsize>,
     Arc<AtomicUsize>,
     Arc<AtomicUsize>,
 );
@@ -67,6 +70,7 @@ impl Model {
         let queue: Arc<Mutex<VecDeque<Value>>> = Arc::new(Mutex::new(VecDeque::new()));
         let hits = Arc::new(AtomicUsize::new(0));
         let failures = Arc::new(AtomicUsize::new(0));
+        let unplanned = Arc::new(AtomicUsize::new(0));
         let app = Router::new()
             .route("/api/chat/completions", post(answer))
             // A readiness route: a bound listener's backlog accepts SYNs before the serve loop
@@ -74,7 +78,12 @@ impl Model {
             // call (under load the connect succeeds but the request is not served, and the
             // action records a transport error instead of the stub's answer).
             .route("/health", axum::routing::get(|| async { "ok" }))
-            .with_state((queue.clone(), hits.clone(), failures.clone()));
+            .with_state((
+                queue.clone(),
+                hits.clone(),
+                failures.clone(),
+                unplanned.clone(),
+            ));
         // Its own runtime on its own thread: CPU saturation in the test's runtime cannot starve
         // the accept/serve path, which is what made this stub nondeterministic (#476).
         let (ready, address) = std::sync::mpsc::channel();
@@ -150,6 +159,7 @@ impl Model {
             queue,
             hits,
             failures,
+            unplanned,
             _task: task,
         }
     }
@@ -192,6 +202,12 @@ impl Model {
         }));
     }
 
+    /// How many calls got the fallback answer because no scripted one was left. A test that
+    /// scripts its model asserts that this is zero.
+    pub fn unplanned(&self) -> usize {
+        self.unplanned.load(Ordering::SeqCst)
+    }
+
     /// How many calls the stub has answered.
     pub fn hits(&self) -> usize {
         self.hits.load(Ordering::SeqCst)
@@ -203,7 +219,7 @@ impl Model {
 // the harness never needs the thread stopped mid-test.
 
 async fn answer(
-    State((queue, hits, failures)): State<ModelState>,
+    State((queue, hits, failures, unplanned)): State<ModelState>,
     _request: axum::body::Bytes,
 ) -> Response {
     hits.fetch_add(1, Ordering::SeqCst);
@@ -219,6 +235,7 @@ async fn answer(
     }
     let next = queue.lock().expect("model queue").pop_front();
     Json(next.unwrap_or_else(|| {
+        unplanned.fetch_add(1, Ordering::SeqCst);
         // #3767 refuses an empty reply as `assistant_empty`; the stub's fallback for a test that
         // did not queue an answer must carry a visible reply so the turn completes as before.
         json!({
@@ -232,14 +249,12 @@ async fn answer(
 /// Boot the API against `pg`, registering `completions.create`'s canonical `llm_medium` row for
 /// the seeded tenant at `model`.
 pub async fn boot(pg: &support::Pg, model: &Model) -> support::Running {
-    let tenant_id: Option<Uuid> = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = 'dev-a'")
-        .fetch_optional(&pg.super_pool)
+    let tenant_id: Uuid = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = 'dev-a'")
+        .fetch_one(&pg.super_pool)
         .await
-        .expect("read the seeded dev-a tenant");
-    if let Some(id) = tenant_id {
-        let tenant = TenantId::from_uuid(id).expect("non-nil tenant");
-        support::register_service_endpoint(pg, tenant, "llm_medium", &model.base, None).await;
-    }
+        .expect("the seeded dev-a tenant, whose model endpoint this registers");
+    let tenant = TenantId::from_uuid(tenant_id).expect("non-nil tenant");
+    support::register_service_endpoint(pg, tenant, "llm_medium", &model.base, None).await;
     support::Running::start(pg).await
 }
 
@@ -458,6 +473,7 @@ fn parse_block(block: &str) -> Option<Frame> {
     event.map(|event| Frame {
         id,
         event,
-        data: serde_json::from_str(&data).unwrap_or(Value::Null),
+        data: serde_json::from_str(&data)
+            .unwrap_or_else(|error| panic!("an SSE frame's data is not JSON ({error}): {data:?}")),
     })
 }
