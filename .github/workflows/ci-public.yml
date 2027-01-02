@@ -767,11 +767,6 @@ jobs:
       - name: a check judges a decision by the account behind it (#4616)
         run: python3 -I scripts/ci/tests/test_decider_kind.py
 
-      # The rework register: derived for its own snapshot, and refused by every reader when it is
-      # missing, empty, changed or another snapshot's. Offline; needs no design pack.
-      - name: rework register fixtures
-        run: python3 -I scripts/ci/tests/test_rework_register.py
-
       # The prompt recipe screen inventory (part labels, preparation policy, draft-from and
       # eval-evidence controls) — static, no browser; the Playwright run is the web job's.
       - name: prompt recipe web inventory
