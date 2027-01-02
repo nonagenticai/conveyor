@@ -699,6 +699,8 @@ mod ops_read;
 mod ops_toolkit;
 #[path = "ops_write.rs"]
 mod ops_write;
+#[path = "parallel_programmes.rs"]
+mod parallel_programmes;
 #[path = "parity_http_mcp.rs"]
 mod parity_http_mcp;
 #[path = "pi_plan_approval.rs"]
