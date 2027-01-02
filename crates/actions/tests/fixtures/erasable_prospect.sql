@@ -183,17 +183,17 @@ BEGIN
         VALUES (rrun, t, job_, 1, 'image-' || mark, 'ns', 'job-' || mark, bag, 'failed',
                 jsonb_build_object('note', say), jsonb_build_object('out', say));
     INSERT INTO runner_artefact (tenant_id, run_id, name, sha256, bytes, content_type, object_key)
-        VALUES (t, rrun, mark, hash, 12, 'text/plain', 'tenant/' || t || '/runner/' || mark);
+        VALUES (t, rrun, mark, hash, 12, 'text/plain', 'tenant/' || t || '/runner/' || rrun);
     INSERT INTO message (id, tenant_id, channel_kind, body, meta)
         VALUES (note, t, 'in_app', say, jsonb_build_object('card_id', c, 'name', mark));
     INSERT INTO delivery (tenant_id, message_id, channel_kind, recipient_ref, last_error)
-        VALUES (t, note, 'email', mark, say);
+        VALUES (t, note, 'email', mail, say);
     -- A delivery whose message holds no personal data: only the delivery row carries the
     -- address, so it is the delivery place itself that erases it.
     INSERT INTO message (id, tenant_id, channel_kind, body, meta)
         VALUES (note2, t, 'in_app', 'Notice', '{}'::jsonb);
     INSERT INTO delivery (tenant_id, message_id, channel_kind, recipient_ref, last_error)
-        VALUES (t, note2, 'email', mark, say);
+        VALUES (t, note2, 'email', mail, say);
     INSERT INTO event (tenant_id, topic, type, aggregate_type, aggregate_id, payload, published_at)
         VALUES (t, 'board:' || b, 'card.updated', 'card', c, jsonb_build_object('name', mark), now());
     INSERT INTO idempotency_key (tenant_id, scope, key, request_hash, status_code, response, expires_at)

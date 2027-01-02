@@ -429,9 +429,16 @@ async fn only_an_administrator_of_the_tenant_may_erase() {
                     request.approval_id = Some(approval);
                 })
                 .await;
+            // The preview needs cards:read, which they hold, so the administrator check names
+            // them; the erasure needs cards:write, which only an administrator holds.
+            let expected = if action == "lead.erasure_preview" {
+                "administrator_required"
+            } else {
+                "action-forbidden"
+            };
             assert_eq!(
                 refusal(refused, action),
-                (403, "administrator_required".to_owned()),
+                (403, expected.to_owned()),
                 "{role:?} {action}"
             );
         }
@@ -1107,11 +1114,10 @@ async fn an_erased_address_stays_suppressed() {
     assert!((400..500).contains(&status), "{status}: {body}");
 
     // The same address cannot be enrolled into a sequence or messaged for the lead either.
-    let sequence = uuid(
-        &world
-            .done("sequence.create", json!({"name": "Nurture"}), 201)
-            .await,
-    );
+    let created = world
+        .done("sequence.create", json!({"name": "Nurture"}), 201)
+        .await;
+    let sequence = uuid(&created["id"]);
     world
         .done(
             "sequence.status",
