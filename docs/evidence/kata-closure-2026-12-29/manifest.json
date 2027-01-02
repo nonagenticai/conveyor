@@ -1,0 +1,206 @@
+{
+ "acts_tree": {
+  "bytes": 2526138,
+  "committed": false,
+  "files": 2366,
+  "keys": {
+   "ARCHIVE": {
+    "bytes": 93179,
+    "files": 104
+   },
+   "GEMBA-WALK": {
+    "bytes": 197494,
+    "files": 197
+   },
+   "PLATFORM": {
+    "bytes": 210639,
+    "files": 204
+   },
+   "S04": {
+    "bytes": 169321,
+    "files": 169
+   },
+   "S06": {
+    "bytes": 169153,
+    "files": 169
+   },
+   "S14": {
+    "bytes": 168924,
+    "files": 169
+   },
+   "S15": {
+    "bytes": 168097,
+    "files": 169
+   },
+   "S18": {
+    "bytes": 167625,
+    "files": 169
+   },
+   "S19": {
+    "bytes": 167475,
+    "files": 169
+   },
+   "T18": {
+    "bytes": 167710,
+    "files": 169
+   },
+   "T19F": {
+    "bytes": 168899,
+    "files": 169
+   },
+   "T20": {
+    "bytes": 169105,
+    "files": 169
+   },
+   "T3": {
+    "bytes": 165908,
+    "files": 169
+   },
+   "TENANT": {
+    "bytes": 199082,
+    "files": 10
+   },
+   "TRANCHE": {
+    "bytes": 143527,
+    "files": 161
+   }
+  },
+  "note": "per-act input/output evidence tree from the 2026-12-29 live run; not committed in full",
+  "origin": "/tmp/kata-d13/acts"
+ },
+ "approver_tool": "scripts/decide-gates.py",
+ "files": [
+  {
+   "bytes": 6754,
+   "path": "README.md",
+   "sha256": "dc46a1b4dcfecbee8177834496abb4d3c79188332064a90285d9e0abf1550879"
+  },
+  {
+   "bytes": 9281,
+   "path": "SUMMARY.md",
+   "sha256": "d8dcbe099c340e4bb2054c146fd4b0ac8eefae6c681753340adf48d8bbe15bea"
+  },
+  {
+   "bytes": 23001,
+   "path": "bodies.py",
+   "sha256": "1d1f203689bf9cb97f6d7110b20a9b47fa0f4170dffb6f02b0fe0e6cc89dc419"
+  },
+  {
+   "bytes": 44267,
+   "path": "driver.py",
+   "sha256": "ea853eb1dfa34ca325cb4389bebc6ce9d7ab6595c7eb1e76a4e2a2d5ec4e9863"
+  },
+  {
+   "bytes": 7970,
+   "path": "kata.py",
+   "sha256": "e4ae10f12d1d706641a50a6ac71bf5f638479d56e9a9415d9040a517f4478eb9"
+  },
+  {
+   "bytes": 8272,
+   "path": "readback/verify.out.txt",
+   "sha256": "82591dc44c0aeb0e934f6a76dfc838f4bed9b6302ba7eb52700a6c22aab59148"
+  },
+  {
+   "bytes": 1731,
+   "path": "readback/verify_tenant.out.txt",
+   "sha256": "4d587dc334303726d4194e2c660edd08d37c976fef7b0884db6ae81fa9081c3e"
+  },
+  {
+   "bytes": 39073,
+   "path": "state.json",
+   "sha256": "00dd06924302af8a44ba798669721a7f3fb030a5f5e8e89ce3def90846e3bf6a"
+  },
+  {
+   "bytes": 5609,
+   "path": "verify.py",
+   "sha256": "ef5a7252591282b8fb19e33a3a7c17ebbc6d9e9c4e240dfb0c21cc6c252a197d"
+  },
+  {
+   "bytes": 3131,
+   "path": "verify_tenant.py",
+   "sha256": "9da236408e65237a5c945decb12271cc79e2bd194426af493b1bcedb4f8fa4c9"
+  }
+ ],
+ "generated_at": "2026-12-30",
+ "issue": 4581,
+ "live_closure_date": "2026-12-29",
+ "plan": "WS-12 D13",
+ "programme_id": "01a232e3-e2eb-7002-9473-e214f2553eee",
+ "readback": {
+  "all_ok": true,
+  "approval_status": {
+   "approved": 356,
+   "pending": 2
+  },
+  "board": [
+   {
+    "key": "kata-architecture-board",
+    "status": "active"
+   }
+  ],
+  "commands": [
+   "python3 -I docs/evidence/kata-closure-2026-12-29/verify_tenant.py",
+   "python3 -I docs/evidence/kata-closure-2026-12-29/verify.py"
+  ],
+  "decision_kinds": {
+   "human": 343,
+   "rule": 13
+  },
+  "decision_kinds_note": "As recorded by the server. An AI agent made 338 of the 343 'human' decisions, through the conveyor-approver account.",
+  "delegation_document": {
+   "category": "decision",
+   "id": "01a2c278-a2b2-7579-a57b-c6030dd7150f",
+   "project_id": "01a232e3-e70e-78b4-b62f-38f5e1582966",
+   "publishable": true,
+   "published": true
+  },
+  "pending_approval_ids": [
+   "01a260b5-85f9-7cd8-863e-68fa3243f5b1",
+   "01a2c288-4f22-768e-aac6-13e75c325067"
+  ],
+  "pending_approvals": 2,
+  "programme_baselines": [
+   {
+    "approved": true,
+    "kind": "boundary"
+   }
+  ],
+  "programme_tranche_reviews": 13,
+  "projects": {
+   "active": 0,
+   "archived": 53,
+   "closed": 0
+  },
+  "projects_checked": 12,
+  "published_documents_total": 238,
+  "sources": [
+   "readback/verify_tenant.out.txt",
+   "readback/verify.out.txt"
+  ],
+  "tranche_review_documents": 13,
+  "tranches": {
+   "authorised": 1,
+   "closed": 13,
+   "numbers": {
+    "0": "closed",
+    "1": "closed",
+    "10": "closed",
+    "11": "closed",
+    "12": "closed",
+    "13": "authorised",
+    "2": "closed",
+    "3": "closed",
+    "4": "closed",
+    "5": "closed",
+    "6": "closed",
+    "7": "closed",
+    "8": "closed",
+    "9": "closed"
+   }
+  }
+ },
+ "readback_date": "2026-12-30",
+ "schema": "kata-closure-evidence/v1",
+ "tenant": "kata",
+ "tenant_id": "01a226dd-1566-7571-afa7-70619160be27"
+}
