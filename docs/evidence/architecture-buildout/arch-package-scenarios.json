@@ -2,7 +2,7 @@
  "schema": "arch-package-scenarios/v1",
  "measured": "2027-01-02",
  "ruling": "owner 2027-01-02: each accepted package is proven by its own executed scenario; no exemption",
- "note": "`status: written` means added on this branch. A scenario counts as proven only when CI ran its test on main and the record names it. `missing_behaviour` is delivered text that the product or the live record does not fulfil.",
+ "note": "`status: written` means added on this branch. A scenario counts as proven only when CI ran its test on main and the record names it. `missing_behaviour` is delivered text that the product or the live record does not fulfil. `state_2027_01_02` says what was delivered after the owner's ruling of that day and what is still open; `missing_behaviour` is the finding before it.",
  "packages": [
   {
    "project": "ARCH-BIZ",
@@ -61,6 +61,12 @@
      "test": "crates/actions/tests/arch_biz_packages.rs::the_migration_gives_an_existing_tenant_the_three_business_types",
      "status": "written",
      "class_reason": "runs the shipped migration on a real database"
+    },
+    {
+     "id": "ARCHPK.110",
+     "name": "The recorded seats complete four capabilities and the rest needs the owner",
+     "test": "crates/actions/tests/arch_business_content.rs::the_recorded_seats_complete_four_capabilities_and_the_rest_needs_the_owner",
+     "status": "written"
     }
    ],
    "missing_behaviour": [
@@ -74,7 +80,8 @@
      "clause": "\"Delivered as one PR\" with its scenario ids",
      "why": "delivery process, not behaviour of the product"
     }
-   ]
+   ],
+   "state_2027_01_02": "open: owner's decision on 20 capabilities; the assignments need the published capabilities"
   },
   {
    "project": "ARCH-BIZ",
@@ -113,6 +120,18 @@
      "test": "crates/actions/tests/architecture_phase_review.rs::phase_advance_requires_approval_and_records_the_accepted_node",
      "status": "exists",
      "class_reason": "starts the server on a migrated test database and uses the served actions"
+    },
+    {
+     "id": "ARCHPK.133",
+     "name": "A maturity claim stands only while the gate accepts its phase",
+     "test": "crates/api/tests/architecture_capability.rs::a_maturity_claim_stands_only_while_the_gate_accepts_its_phase",
+     "status": "written"
+    },
+    {
+     "id": "ARCHPK.134",
+     "name": "A maturity row is evidenced only with its phase cell",
+     "test": "crates/store/tests/snapshot_measure.rs::a_maturity_row_is_evidenced_only_with_its_phase_cell",
+     "status": "written"
     }
    ],
    "missing_behaviour": [
@@ -130,7 +149,8 @@
      "clause": "\"Delivered as one PR\" with its scenario ids",
      "why": "delivery process, not behaviour of the product"
     }
-   ]
+   ],
+   "state_2027_01_02": "delivered in code; not deployed"
   },
   {
    "project": "ARCH-BIZ",
@@ -287,6 +307,18 @@
      "test": "crates/actions/tests/arch_biz_packages.rs::the_workshop_sequence_and_the_reference_artefact_are_recorded",
      "status": "written",
      "class_reason": "starts the server on a migrated test database and uses the served actions (strategy.artefact_set, strategy.artefact_get, documents.preview)"
+    },
+    {
+     "id": "ARCHPK.111",
+     "name": "The strategy artefacts are recorded with their content",
+     "test": "crates/actions/tests/arch_business_content.rs::the_delivered_strategy_artefacts_are_recorded_with_their_content",
+     "status": "written"
+    },
+    {
+     "id": "ARCHPK.112",
+     "name": "Each statement has a source or a named open question",
+     "test": "scripts/ci/tests/test_strategy_artefacts.py::StrategyArtefacts",
+     "status": "written"
     }
    ],
    "missing_behaviour": [
@@ -300,7 +332,8 @@
      "clause": "\"Delivered as one PR\" with its scenario ids",
      "why": "delivery process, not behaviour of the product"
     }
-   ]
+   ],
+   "state_2027_01_02": "delivered for the sourced fields; open: owner's answers on horizons 2 and 3 and on revenue"
   },
   {
    "project": "ARCH-BIZ",
@@ -370,6 +403,30 @@
      "test": "crates/actions/tests/arch_delivered_models.rs::the_goal_service_view_matches_the_delivered_model",
      "status": "exists",
      "class_reason": "starts the server on a migrated test database and uses the served actions; the derivation rule is in the test, because the product has no such view"
+    },
+    {
+     "id": "ARCHPK.114",
+     "name": "A KPI without a target says so and is never met",
+     "test": "crates/domain/src/capability/assessment.rs::tests::a_kpi_without_a_target_says_so_and_is_never_met",
+     "status": "written"
+    },
+    {
+     "id": "ARCHPK.115",
+     "name": "A value without source, unit or scale is refused",
+     "test": "crates/domain/src/capability/assessment.rs::tests::the_write_rule_refuses_a_value_without_source_unit_or_scale",
+     "status": "written"
+    },
+    {
+     "id": "ARCHPK.116",
+     "name": "A heat-map value needs every input",
+     "test": "crates/domain/src/capability/assessment.rs::tests::a_heat_map_value_needs_every_input_and_is_scaled_within_the_read",
+     "status": "written"
+    },
+    {
+     "id": "ARCHPK.117",
+     "name": "The portfolio reports the KPIs and evaluates the heat map",
+     "test": "crates/actions/tests/arch_business_content.rs::the_portfolio_reports_the_delivered_kpis_and_evaluates_the_heat_map",
+     "status": "written"
     }
    ],
    "missing_behaviour": [
@@ -391,7 +448,8 @@
      "clause": "\"Delivered as one PR\" with its scenario ids",
      "why": "delivery process, not behaviour of the product"
     }
-   ]
+   ],
+   "state_2027_01_02": "delivered in code; open: owner's targets, frequency and maturity levels"
   },
   {
    "project": "ARCH-PRINCIPLES",
@@ -410,6 +468,12 @@
      "test": "crates/actions/tests/arch_principles_packages.rs::the_new_catalogue_replaces_the_old_one_and_every_retired_id_resolves",
      "status": "written",
      "class_reason": "starts the server on a migrated test database and uses the served actions; the old texts are stand-ins"
+    },
+    {
+     "id": "ARCHPK.102",
+     "name": "The lint of the repository's own text",
+     "test": "scripts/ci/tests/test_principle_citations.py::RepositoryCitationLint",
+     "status": "written"
     }
    ],
    "missing_behaviour": [],
@@ -475,6 +539,12 @@
      "test": "crates/actions/tests/arch_package_content.rs::both_principle_views_draw_every_principle",
      "status": "exists",
      "class_reason": "starts the server on a migrated test database and uses the served actions"
+    },
+    {
+     "id": "ARCHPK.103",
+     "name": "Every realization path exists in every copy",
+     "test": "scripts/ci/tests/test_principle_citations.py::RealizationPaths",
+     "status": "written"
     }
    ],
    "missing_behaviour": [
@@ -492,7 +562,8 @@
      "clause": "\"Delivered as one PR\" with its scenario ids",
      "why": "delivery process, not behaviour of the product"
     }
-   ]
+   ],
+   "state_2027_01_02": "delivered in the repository; open: the live diagram"
   },
   {
    "project": "ARCH-PRINCIPLES",
@@ -501,7 +572,20 @@
    "issue": 3120,
    "title": "P2.M1.2 Compliance reviews that cite old ids",
    "claim": "Live compliance reviews no longer cite retired principle ids; each written report became a GitHub issue, not a waiver.",
-   "scenarios": [],
+   "scenarios": [
+    {
+     "id": "ARCHPK.100",
+     "name": "The live check knows every form of a citation",
+     "test": "scripts/ci/tests/test_principle_citations.py::LiveCitationRules",
+     "status": "written"
+    },
+    {
+     "id": "ARCHPK.101",
+     "name": "A new citation makes the live check fail",
+     "test": "scripts/ci/tests/test_principle_citations.py::NewLiveCitation",
+     "status": "written"
+    }
+   ],
    "missing_behaviour": [
     {
      "clause": "live compliance reviews are refactored",
@@ -517,7 +601,8 @@
      "clause": "\"Delivered as one PR\" with its scenario ids",
      "why": "delivery process, not behaviour of the product"
     }
-   ]
+   ],
+   "state_2027_01_02": "delivered: the check finds 184 citations; open: the corrections of the live pages"
   },
   {
    "project": "ARCH-DATA",
@@ -602,7 +687,8 @@
      "evidence": "Only the number is wrong: the migration is migrations/0288_capability_domain_vocabulary.sql."
     }
    ],
-   "not_testable": []
+   "not_testable": [],
+   "state_2027_01_02": "24 live drafts on 2027-01-02; open: their publication"
   },
   {
    "project": "ARCH-DATA",
@@ -729,7 +815,8 @@
      "clause": "ownership of the parts",
      "why": "Issue #3117 itself says that the seed import, the trace column and the principles fold were delivered by #3147, #3148 and #3146. ARCHPK.50 to 52 prove the sentence of this package, not that this package did the work."
     }
-   ]
+   ],
+   "state_2027_01_02": "24 live drafts on 2027-01-02; open: their publication"
   },
   {
    "project": "ARCH-DATA",
@@ -768,6 +855,18 @@
      "test": "crates/actions/tests/arch_data_packages.rs::the_drop_plan_allows_only_a_schema_restore",
      "status": "written",
      "class_reason": "passes the delivered plan to the rule that the deploy gate and the rollback action use; no database and no deploy"
+    },
+    {
+     "id": "ARCHPK.124",
+     "name": "The delivered drop plan is a valid rollback step",
+     "test": "crates/actions/tests/arch_rollback_plan.rs::the_delivered_drop_plan_is_a_valid_rollback_step_as_it_stands",
+     "status": "written"
+    },
+    {
+     "id": "ARCHPK.125",
+     "name": "The drop plan names the migration and the releases around it",
+     "test": "crates/actions/tests/arch_rollback_plan.rs::the_drop_plan_names_the_migration_and_the_releases_around_it",
+     "status": "written"
     }
    ],
    "missing_behaviour": [
@@ -789,7 +888,8 @@
      "clause": "the concept map's checks and tests are re-pointed",
      "why": "The text of tests and scripts. ARCHPK.53 covers the effect: the table the map names is the one the action writes."
     }
-   ]
+   ],
+   "state_2027_01_02": "delivered; the restore path is closed, the honest plan is a forward migration"
   },
   {
    "project": "ARCH-DATA",
@@ -907,7 +1007,8 @@
      "clause": "in the tenant: a chartered Design Board, published procedures and an exercised calendar",
      "why": "Live rows. They were read back on 2026-12-29 (arch-governance-reopen-2026-12-29/3153). The same README says that one identity requested and decided the board's own decision."
     }
-   ]
+   ],
+   "state_2027_01_02": "open: the owner's review, procedure-reviews/"
   },
   {
    "project": "ARCH-PRELIM",
@@ -936,6 +1037,18 @@
      "test": "crates/api/tests/architecture_artifacts.rs::approval_requires_a_document_or_contract_for_non_diagrams",
      "status": "exists",
      "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "ARCHPK.130",
+     "name": "Approval refuses an unpublished document",
+     "test": "crates/api/tests/architecture_artifacts.rs::approval_refuses_an_artefact_on_an_unpublished_document",
+     "status": "written"
+    },
+    {
+     "id": "ARCHPK.131",
+     "name": "Approval refuses a contract that is not live",
+     "test": "crates/api/tests/architecture_artifacts.rs::approval_refuses_an_artefact_on_a_contract_that_is_not_live",
+     "status": "written"
     }
    ],
    "missing_behaviour": [
@@ -944,7 +1057,8 @@
      "evidence": "Not enforced. ensure_artifact_complete_tx in crates/store/src/architecture.rs only checks that document_id or contract_id is set. It never reads the document's state, and a draft contract is enough. The reused test itself approves artefacts with an unpublished document and a draft contract. This is a product gap in the accepted sentence."
     }
    ],
-   "not_testable": []
+   "not_testable": [],
+   "state_2027_01_02": "delivered in code; not deployed"
   },
   {
    "project": "ARCH-PRELIM",
@@ -983,6 +1097,12 @@
      "test": "crates/api/tests/architecture_capability.rs::a_skills_assessment_links_its_role_and_job_key_to_the_catalogue",
      "status": "exists",
      "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "ARCHPK.132",
+     "name": "A milestone without a date is refused",
+     "test": "crates/api/tests/architecture_capability.rs::a_maturity_milestone_is_refused_without_a_date_and_dated_in_place",
+     "status": "written"
     }
    ],
    "missing_behaviour": [
@@ -996,7 +1116,8 @@
      "clause": "the duplicate group is removed and a plan is recorded (live)",
      "why": "Live rows, read back on 2026-12-29 (arch-governance-reopen-2026-12-29/3154)."
     }
-   ]
+   ],
+   "state_2027_01_02": "delivered in code; not deployed"
   },
   {
    "project": "ARCH-PRELIM",
@@ -1038,7 +1159,8 @@
      "clause": "the content is right",
      "why": "The tests show that the content is complete and accepted, not that it is correct."
     }
-   ]
+   ],
+   "state_2027_01_02": "delivered: both contracts name their enacting actions"
   },
   {
    "project": "ARCH-PRELIM",
@@ -1080,7 +1202,8 @@
      "clause": "published in the tenant, and a live enabler backlog",
      "why": "Live rows, read back on 2026-12-29 (arch-governance-reopen-2026-12-29/3155). The backlog is one enabler, RUNWAY-ART16."
     }
-   ]
+   ],
+   "state_2027_01_02": "open: the owner's review, procedure-reviews/"
   },
   {
    "project": "ARCH-PRELIM",
@@ -1132,7 +1255,8 @@
      "clause": "repo skills exist for maturity, RCDA, board operation, taxonomy and principles",
      "why": "Five instruction files for Claude Code in .claude/skills. They exist at this commit, but the product never loads them. Only a file check can show this."
     }
-   ]
+   ],
+   "state_2027_01_02": "open: the board job and three more jobs do not exist live"
   },
   {
    "project": "ARCH-MODEL",
@@ -1223,6 +1347,12 @@
      "test": "crates/actions/tests/arch_model_packages.rs::a_delivered_course_of_action_opens_a_strict_campaign_once_published",
      "status": "written",
      "class_reason": "Starts the API on a migrated Postgres and calls the actions over HTTP; loads the delivered file, publishes it and calls campaign.create nine times."
+    },
+    {
+     "id": "ARCHPK.120",
+     "name": "The model loader keeps the key of each element",
+     "test": "scripts/ci/tests/test_publish_programme_model.py",
+     "status": "written"
     }
    ],
    "missing_behaviour": [
@@ -1240,7 +1370,8 @@
      "clause": "The issue is delivered as one PR that closes it at the merge SHA",
      "why": "A fact of GitHub history, not product behaviour; the card says it is not a scenario."
     }
-   ]
+   ],
+   "state_2027_01_02": "delivered in files and script; open: the live run"
   },
   {
    "project": "ARCH-MODEL",
@@ -1536,7 +1667,8 @@
      "clause": "The committed mirror equals the live revision",
      "why": "The content hash covers the live row ids, so it cannot be computed from the file; only a live read can compare them. The old CU6.1 is not evidence: it writes the hash of an unrelated two-element test model into a temporary manifest and compares that hash with itself. CU6.2 tests only the Python check script."
     }
-   ]
+   ],
+   "state_2027_01_02": "prepared; open: the live run and three answers of the owner"
   }
  ]
 }
