@@ -1550,7 +1550,8 @@ async fn sync_github_bounds_check_run_fetch_to_the_head_window() {
         stub.sources(),
     )
     .await;
-    assert_eq!(output["pull_requests"], 121, "{output}");
+    // The merged PR is stored as it was, so only the 120 open ones are written.
+    assert_eq!(output["pull_requests"], 120, "{output}");
     let reads: Vec<String> = stub
         .calls()
         .into_iter()

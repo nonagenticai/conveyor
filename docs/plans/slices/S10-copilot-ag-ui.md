@@ -122,7 +122,7 @@ A decision in a person's name is taken by that person (owner decision 2026-12-30
 - The copilot takes no decision of a person and does not propose one: a proposal is confirmed by somebody else. It shows the approval card and names the place to decide.
 - Closed over MCP: `approval_policies.set`, `channels.policy_reset`, `channels.policy_set`, `decision_policies.create`, `decision_policies.update`, `invites.create`, `members.set_role`, `roles.policy_reset`, `roles.policy_set`, `tranches.authorise`, `tranches.reopen`, `tranches.resume`.
 - Over MCP, `approvals.decide`, `meetings.position` and `review.waive` are refused for a project or tranche closure, a tranche reopen or resume, a change of policy or rights, and (for an approval) the publication of a decision document. Every other decision over MCP, and `approvals.request`, are unchanged.
-- A machine account decides in its own name. It may decide a closing gate over MCP only while the tenant gives that gate to its agent role (conveyor#4717); the decision writer checks that.
+- A machine account decides in its own name. On a closing gate, and on a gate that always stays with a person, the writer behind the gate refuses it, except a closing gate that the tenant gives to its agent role (conveyor#4717).
 - Carrying out an approved act over MCP stays open where the action checks that approval itself. A project without a closure approval does not close over MCP.
 
 The `/mcp` surface this slice completes (S04's transport, S10's agent-surface projection) serves machine consumers **by principal**. The `agent` app is one of them: it calls this surface with a licence bearer and acts as `app_user(kind='agent')` (SPEC D19, slice S06b). There is one MCP surface; do not build a second agent-facing gateway.

@@ -2748,6 +2748,11 @@ impl Mcp {
             }
             panic!("no JSON-RPC response in the SSE stream: {text}");
         }
+        // A request is always answered, whatever its status.
+        assert!(
+            !bytes.is_empty(),
+            "mcp {method} HTTP {status}: the answer has no body"
+        );
         json_answer(status.as_u16(), "/mcp", &bytes)
     }
 

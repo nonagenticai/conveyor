@@ -4028,7 +4028,13 @@ async fn a_gate_that_is_read_by_name_is_governed() {
             open_to_an_agent.push(name.as_str());
         }
     }
-    assert_eq!(open_to_an_agent, READ_FOR_THEIR_OWN_SUBJECT);
+    // Over the agents' lane two of them are closed as well: returning or resuming a tranche is a
+    // decision of a person (conveyor#4629).
+    let expected: Vec<&str> = READ_FOR_THEIR_OWN_SUBJECT
+        .into_iter()
+        .filter(|name| !matches!(*name, "tranche.reopen" | "tranche.resume"))
+        .collect();
+    assert_eq!(open_to_an_agent, expected);
 }
 
 /// The transport counts too: a job or the agent of a run waives no rule of a governed gate, also

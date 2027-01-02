@@ -791,6 +791,7 @@ async fn an_older_approval_by_a_rule_or_an_agent_does_not_close() {
         let (status, body) = close_with(&running, &project, fresh).await;
         assert_eq!(status, 200, "{kind}: {body}");
         reopen(&pg, &running, &seeded, &project).await;
+        publish_closure_review(&pg, seeded.tenant, &running, &project, "None.").await;
         let gate = close_request(&running, &project, &delegation).await;
         approve(&running, &gate).await;
         let (status, body) = close_with(&running, &project, old).await;

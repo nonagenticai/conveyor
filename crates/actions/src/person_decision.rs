@@ -212,6 +212,12 @@ pub fn is_reserved_gate(gate: &str) -> bool {
         || RESERVED_GATES.contains(&gate)
 }
 
+/// Whether the writer behind `gate` itself refuses a machine: a closing gate, which an agent decides
+/// only while the tenant gives it to its role, and a gate that always stays with a person.
+fn checks_who_acts(gate: &str) -> bool {
+    store::approval::is_closure_gate(gate) || store::approval_policy::always_person(gate)
+}
+
 /// Refuse a decision a model would take in a person's name. `input` is the validated input; nothing
 /// has been written yet.
 pub(crate) async fn enforce(
@@ -261,8 +267,11 @@ async fn closed_over_mcp(
     action: &str,
     input: &Value,
 ) -> Result<bool, ActionError> {
+    // A machine account acts in its own name, never in a person's. Where the gate has its own check
+    // of who acts, that check answers it (conveyor#4717).
+    let own_name = matches!(request.authority, Authority::Channel(_));
     if MCP_CLOSED_ACTS.contains(&action) {
-        return Ok(true);
+        return Ok(!(own_name && checks_who_acts(action)));
     }
     let id = |field: &str| {
         input
@@ -275,15 +284,12 @@ async fn closed_over_mcp(
         "review.waive" => Ok(input
             .get("gate")
             .and_then(Value::as_str)
-            .is_some_and(|gate| is_reserved_gate(gate.trim()))),
+            .map(str::trim)
+            .is_some_and(|gate| is_reserved_gate(gate) && !(own_name && checks_who_acts(gate)))),
         "approvals.decide" => {
             let Some(approval) = id("approval_id") else {
                 return Ok(false);
             };
-            // A machine account decides in its own name, never in a person's. On a closing gate the
-            // decision writer admits it only while the tenant gives that gate to its agent role
-            // (conveyor#4717), so that refusal is left to it.
-            let own_name = matches!(request.authority, Authority::Channel(_));
             let mut tx = scoped(pool, tenant).await?;
             let closed = reserved_approval_tx(&mut tx, tenant, approval, own_name).await;
             let _ = tx.rollback().await;
@@ -336,7 +342,7 @@ async fn reserved_approval_tx(
         return Ok(false);
     };
     if is_reserved_gate(&record.approval.gate) {
-        return Ok(!(own_name && store::approval::is_closure_gate(&record.approval.gate)));
+        return Ok(!(own_name && checks_who_acts(&record.approval.gate)));
     }
     if record.approval.gate != PUBLISH_GATE {
         return Ok(false);
@@ -467,7 +473,7 @@ mod tests {
     ];
 
     /// Flagged by name or scope, looked at, and not a decision in the caller's name.
-    const REVIEWED: [(&str, &[&str]); 8] = [
+    const REVIEWED: [(&str, &[&str]); 7] = [
         (
             "asks for a decision or opens its gate; somebody else takes it",
             &[
@@ -512,10 +518,6 @@ mod tests {
         (
             "destructive: the copilot can only propose it, and another person approves",
             &["channels.unbind", "pm.close", "projects.close"],
-        ),
-        (
-            "the action itself always asks for a proposal in a copilot chat",
-            &["lead.held_decide"],
         ),
         (
             "publishes or replaces content under its own checks; records nobody's approval",
@@ -687,8 +689,6 @@ mod tests {
             let spec = registry.get(name).expect("registered");
             assert_eq!(spec.effect, Effect::Destructive, "{name}");
         }
-        let held = registry.get("lead.held_decide").expect("registered");
-        assert!(held.agent.proposal_required, "lead.held_decide");
     }
 
     #[test]

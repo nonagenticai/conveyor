@@ -284,6 +284,8 @@ async fn a_register_row_with_only_a_title_does_not_count() {
         "Depends on the shared fixture kernel.",
     )
     .await;
+    // The review was replaced, so the closure is decided again on the new one.
+    approve_closure_gate(&pg, &seeded, &project).await;
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 200, "a substantive non-open row closes: {body}");
     assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
@@ -342,6 +344,7 @@ async fn a_project_with_no_issue_row_needs_none() {
     assert!(detail.contains("issue"), "the refusal names issue: {body}");
 
     publish_review_without_issues(&pg, &running, &seeded, &project).await;
+    approve_closure_gate(&pg, &seeded, &project).await;
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 200, "the explicit statement closes it: {body}");
     assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
@@ -2222,6 +2225,7 @@ async fn settled_risk_and_issue_rows_satisfy_their_registers() {
     )
     .await;
 
+    approve_closure_gate(&pg, &seeded, &project).await;
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 200, "every register holds a settled row: {body}");
     assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
@@ -2375,6 +2379,7 @@ async fn close_with_sections(sections: &str) -> (u16, serde_json::Value) {
         ),
     )
     .await;
+    approve_closure_gate(&pg, &seeded, &project).await;
     close(&pg, &running, &seeded, &project).await
 }
 
