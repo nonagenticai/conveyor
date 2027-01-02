@@ -975,14 +975,13 @@ async fn work_in_progress_refuses_the_erasure() {
     )
     .await;
     let mail = json!({"to": address(MARK), "subject": "Hello", "body": "Again"});
-    let (sent, refused) = tokio::join!(world.call("email.send", OWNER, mail), async {
+    let (sent, _refused) = tokio::join!(world.call("email.send", OWNER, mail), async {
         graph.arrived.notified().await;
         busy_refusal(&world, card, &plan, approval, "a mail being sent").await;
         graph.release.notify_one();
     });
     let (status, body) = sent;
     assert_eq!(status, 201, "the mail was sent: {body}");
-    drop(refused);
     // The send wrote an email_send row, so the plan is previewed and approved again.
     (plan, approval) = world.approved(card).await;
 

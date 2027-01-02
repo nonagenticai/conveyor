@@ -32,6 +32,7 @@ DECLARE
     proj   uuid := gen_random_uuid();
     r      uuid := gen_random_uuid();
     note   uuid := gen_random_uuid();
+    note2  uuid := gen_random_uuid();
     frame  uuid := gen_random_uuid();
     field  uuid := gen_random_uuid();
     gtm    uuid := gen_random_uuid();
@@ -174,6 +175,12 @@ BEGIN
         VALUES (note, t, 'in_app', say, jsonb_build_object('card_id', c, 'name', mark));
     INSERT INTO delivery (tenant_id, message_id, channel_kind, recipient_ref, last_error)
         VALUES (t, note, 'email', mark, say);
+    -- A delivery whose message holds no personal data: only the delivery row carries the
+    -- address, so it is the delivery place itself that erases it.
+    INSERT INTO message (id, tenant_id, channel_kind, body, meta)
+        VALUES (note2, t, 'in_app', 'Notice', '{}'::jsonb);
+    INSERT INTO delivery (tenant_id, message_id, channel_kind, recipient_ref, last_error)
+        VALUES (t, note2, 'email', mark, say);
     INSERT INTO event (tenant_id, topic, type, aggregate_type, aggregate_id, payload, published_at)
         VALUES (t, 'board:' || b, 'card.updated', 'card', c, jsonb_build_object('name', mark), now());
     INSERT INTO idempotency_key (tenant_id, scope, key, request_hash, status_code, response, expires_at)
