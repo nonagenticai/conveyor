@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockBackgroundReads } from "./fixtures";
+import { visibleTop } from "./panel";
 import { t } from "./timeouts";
 
 const tenant = { tenant_id: "a1", slug: "meeting-test", name: "Meeting test", role: "member" };
@@ -21,7 +22,12 @@ const writes = [
 
 type Rect = [number, number, number, number];
 type ActionInput = Record<string, unknown>;
-type Ui = { nodes: Record<string, Rect>; texts: Record<string, string> };
+type Ui = {
+  nodes: Record<string, Rect>;
+  texts: Record<string, string>;
+  values: Record<string, string>;
+  modal: string | null;
+};
 type Game = { ui: () => Ui };
 
 // The wasm boots and streams its models before the first published frame; clicking or reading
@@ -64,15 +70,17 @@ async function signIn(page: Page) {
 
 function ui(page: Page): Promise<Ui> {
   return page.evaluate(() => (window as unknown as {__walkGame?: Game }).__walkGame?.ui()
-    ?? { nodes: {}, texts: {} });
+    ?? { nodes: {}, texts: {}, values: {}, modal: null });
 }
 
 async function click(page: Page, key: string) {
   await expect.poll(async () => (await ui(page)).nodes[key]).toBeDefined();
   const canvas = (await page.locator("#walk-game-canvas").boundingBox())!;
   for (let attempt = 0; attempt < 14; attempt += 1) {
-    const [x, y, width, height] = (await ui(page)).nodes[key];
-    if (y >= 64 && y + height <= canvas.height - 18) {
+    const shown = await ui(page);
+    const [x, y, width, height] = shown.nodes[key];
+    const top = visibleTop(shown, key, 64);
+    if (y >= top && y + height <= canvas.height - 18) {
       await page.mouse.move(canvas.x + x + width / 2, canvas.y + y + height / 2);
       await page.waitForTimeout(120);
       await page.mouse.down();
@@ -81,7 +89,7 @@ async function click(page: Page, key: string) {
       return;
     }
     await page.mouse.move(canvas.x + 45, canvas.y + canvas.height / 2);
-    await page.mouse.wheel(0, y < 64 ? -300 : 300);
+    await page.mouse.wheel(0, y < top ? -300 : 300);
     await page.waitForTimeout(120);
   }
   throw new Error(`Meeting control is outside the visible panel: ${key}`);
@@ -174,11 +182,16 @@ async function fixture(page: Page, { mayWrite = true, ownSeat = true, seat = "ch
         return send([{ id: "pos1", binding_id: "binding1", title: "Delivery agent" }]);
       case "messages.list":
         if (input.thread_id) return send({ threads: [], messages: notes });
+        // The board screen reads its collaboration threads itself (data/screens.json); every
+        // other list read is the room's.
+        if (board) {
+          expect(input).toEqual({ limit: 50 });
+          return send({ threads: [], messages: [] });
+        }
+        // The room asks for closed threads too, so the server keeps a resolved thread in the
+        // answer, with its new status. The room has to tell it from an open one.
         expect(input).toEqual({ subject_kind: "card", subject_id: meeting.card_id, include_closed: true });
-        // A resolved thread leaves the open list (W1970.P2.2): once the room has resolved
-        // it, the refetch offers no open thread — the list changes, not just the outcome.
-        const resolved = calls.some((call) => call.action === "messages.resolve");
-        return send({ threads: resolved ? [] : threads, messages: [] });
+        return send({ threads, messages: [] });
       case "messages.open_thread": {
         const thread = { ...input, id: "thread1", status: "open" };
         threads.push(thread);
@@ -420,24 +433,28 @@ test("@verify=W1970.P2.1 @verify=W1970.P2.2 the convener closes the meeting and 
 
   // A thread's controls belong to the selected thread, so the thread is opened first.
   await click(page, "dest.meeting.thread.thread1");
+  await expect.poll(async () => (await ui(page)).nodes["dest.meeting.note.submit"]).toBeDefined();
   // A thread that can be answered can also be finished, and a meeting that can be driven can
   // also end. Neither had a control before: the room could open threads and drive items to the
   // last one, then leave both open forever.
   await click(page, "dest.meeting.drive.resolve");
   await text(page, "dest.meeting.outcome", "Thread resolved.");
-  // The resolved thread leaves the open list: the room refetches and its thread control is
-  // gone — the scenario's list clause, not only the panel's outcome line.
+  // The thread is no longer open: the room has read its list again and offers neither an answer
+  // nor a resolve. "Choose a seat for a new thread" is drawn only with a loaded list, so the gap
+  // while the list loads does not pass for the result.
   await expect
     .poll(
-      async () =>
-        (await page.evaluate(
-          () =>
-            (window as unknown as { __walkGame: { ui: () => { nodes: Record<string, unknown> } } })
-              .__walkGame.ui().nodes["dest.meeting.thread.thread1"],
-        )) ?? undefined,
+      async () => {
+        const { nodes } = await ui(page);
+        return {
+          loaded: "dest.meeting.threads.new" in nodes,
+          resolve: "dest.meeting.drive.resolve" in nodes,
+          answer: "dest.meeting.note.submit" in nodes,
+        };
+      },
       { timeout: t(10_000) },
     )
-    .toBeUndefined();
+    .toEqual({ loaded: true, resolve: false, answer: false });
   await click(page, "dest.meeting.drive.close-meeting");
   await text(page, "dest.meeting.outcome", "Meeting closed.");
 

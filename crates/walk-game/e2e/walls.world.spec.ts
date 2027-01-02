@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mockBackgroundReads } from "./fixtures";
 import { t } from "./timeouts";
 
 // #3658: cross-wall navigation with scope. The suite drives the real wasm app through
@@ -167,6 +168,7 @@ async function wallsFixture(
   await page.context().addCookies([
     { name: "conveyor_dev", value: "walls-fixture", url: "http://127.0.0.1:8977" },
   ]);
+  await mockBackgroundReads(page);
   await page.route("**/config.json", (route) =>
     route.fulfill({ json: { client_id: "conveyor-game", dev_auth: true, issuer: "" } }),
   );
@@ -185,7 +187,11 @@ async function wallsFixture(
       json: { actions: manifest.map((name) => ({ name, idempotent: true })) },
     }),
   );
-  await page.route("**/api/projects*", async (route) => {
+  // The project list and one project's own read. A glob's `*` stops at the next slash, so it would
+  // leave `/api/projects/<id>` to the real server, whose 401 ends the session.
+  const projectPaths = (url: URL) => /^\/api\/projects(\/[^/]+)?$/.test(url.pathname);
+  await page.route(projectPaths, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
     const url = new URL(route.request().url());
     const path = url.pathname;
     if (path === "/api/projects") {
@@ -323,6 +329,11 @@ test("the wall switcher carries a project scope across walls and a reload restor
   await expect
     .poll(async () => (await snapshot(page)).texts["dest.title"])
     .toBe("Project");
+  // The line is drawn from the project's own read, so the session outlives that read.
+  await expect
+    .poll(async () => (await snapshot(page)).texts["pw.project"])
+    .toBe("Project: LAUNCH Launch - active");
+  expect(await page.evaluate(() => window.__walkGame.platform().status)).toBe("signed-in");
 
   // Portfolio has no scoped project route: it opens its home with the scope carried.
   await clickVisible(page, "dest.walls");
@@ -333,6 +344,8 @@ test("the wall switcher carries a project scope across walls and a reload restor
   await expect
     .poll(async () => (await snapshot(page)).texts["dest.title"])
     .toBe("Portfolio");
+  // Checked before the reload, which signs the page in again and would hide a lost session.
+  expect(await page.evaluate(() => window.__walkGame.platform().status)).toBe("signed-in");
 
   // Reloading the fragment restores the same scoped screen and scope.
   await page.reload();

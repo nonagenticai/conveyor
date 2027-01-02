@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockBackgroundReads } from "./fixtures";
+import { visibleTop } from "./panel";
 import { t } from "./timeouts";
 
 // #3639: the work-package review handoff — approval gates with reviewer decisions and
@@ -110,9 +111,11 @@ async function clickNode(page: Page, key: string): Promise<void> {
 /** Scrolls the destination screen until the keyed node sits inside the viewport. */
 async function bringIntoView(page: Page, key: string): Promise<void> {
   for (let attempt = 0; attempt < 16; attempt += 1) {
-    const rect = await nodeRect(page, key);
+    const shown = await snapshot(page);
+    const rect = shown.nodes[key];
+    expect(rect, `node ${key} is on screen`).toBeDefined();
     const y = rect[1] + rect[3] / 2;
-    if (y >= 40 && y <= 690) return;
+    if (rect[1] >= visibleTop(shown, key, 0) && y >= 40 && y <= 690) return;
     await page.mouse.move(640, 400);
     await page.mouse.wheel(0, y > 690 ? 220 : -220);
     await page.waitForTimeout(260);

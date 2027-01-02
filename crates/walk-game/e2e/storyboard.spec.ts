@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { reach } from "./panel";
 import { t } from "./timeouts";
 
 // The storyboard destination in the Bevy client (conveyor#1839, blocked-by #1804; the write
@@ -174,35 +175,8 @@ async function clickRect(page: Page, rect: Rect): Promise<void> {
   await page.mouse.up();
 }
 
-/** Brings a keyed control into the panel's visible band (the panel is a ScrollArea). */
-async function ensureVisible(page: Page, key: string): Promise<Rect> {
-  const canvas = await page.locator("#walk-game-canvas").boundingBox();
-  expect(canvas).not.toBeNull();
-  for (let attempt = 0; attempt < 12; attempt++) {
-    const rect = await waitForKey(page, key);
-    const top = rect[1];
-    const bottom = rect[1] + rect[3];
-    if (top >= 64 && bottom <= canvas!.height - 8) return rect;
-    const delta =
-      bottom > canvas!.height - 8
-        ? Math.min(bottom - (canvas!.height - 60), 360)
-        : -Math.min(64 - top + 40, 360);
-    await page.mouse.move(canvas!.x + 40, canvas!.y + canvas!.height / 2);
-    await page.mouse.wheel(0, delta);
-    await page.waitForTimeout(120);
-  }
-  return waitForKey(page, key);
-}
-
 async function clickKey(page: Page, key: string): Promise<void> {
-  let rect = await ensureVisible(page, key);
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    await page.waitForTimeout(80);
-    const next = await waitForKey(page, key);
-    if (next.every((value, index) => value === rect[index])) break;
-    rect = next;
-  }
-  await clickRect(page, rect);
+  await clickRect(page, await reach(page, key));
 }
 
 /** Opens the destination the way a deep link does (the bridge listens to the fragment). */

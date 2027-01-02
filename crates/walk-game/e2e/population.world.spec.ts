@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mockBackgroundReads } from "./fixtures";
 import { t } from "./timeouts";
 
 // #3684: tenant-driven floor population. The suite drives the real wasm app through
@@ -209,6 +210,7 @@ async function populationFixture(
   await page.context().addCookies([
     { name: "conveyor_dev", value: "population-fixture", url: "http://127.0.0.1:8977" },
   ]);
+  await mockBackgroundReads(page);
   await page.route("**/config.json", (route) =>
     route.fulfill({ json: { client_id: "conveyor-game", dev_auth: true, issuer: "" } }),
   );
@@ -236,7 +238,11 @@ async function populationFixture(
     portfolio_id: PORTFOLIO_ID,
     version: 1,
   };
-  await page.route("**/api/projects*", async (route) => {
+  // The project list and one project's own read. A glob's `*` stops at the next slash, so it would
+  // leave `/api/projects/<id>` to the real server, whose 401 ends the session.
+  const projectPaths = (url: URL) => /^\/api\/projects(\/[^/]+)?$/.test(url.pathname);
+  await page.route(projectPaths, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
     const url = new URL(route.request().url());
     if (url.pathname === "/api/projects") {
       projectReads += 1;
@@ -442,6 +448,12 @@ test("a tenant record's station appears on the floor, opens its deep link and di
   );
   await expect.poll(async () => (await snapshot(page)).texts["dest.title"]).toBe("Project");
   expect(await hash(page)).toContain(`/dest/projects/${PROJECT_ID}`);
+  // The line is drawn from the project's own read, so the session outlives that read. Checked
+  // before the reload below, which signs the page in again and would hide a lost session.
+  await expect
+    .poll(async () => (await snapshot(page)).texts["pw.project"])
+    .toBe("Project: P1 Alpha project - active");
+  expect(await page.evaluate(() => window.__walkGame.platform().status)).toBe("signed-in");
 
   // Remove the record; the reads refresh (a reload reboots the session and fetches again),
   // and only that station disappears while the authored rooms remain on the floor.

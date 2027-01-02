@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { reach } from "./panel";
 import { t } from "./timeouts";
 import { readFileSync } from "node:fs";
 
@@ -155,42 +156,8 @@ async function clickRect(page: Page, rect: Rect): Promise<void> {
   await page.mouse.up();
 }
 
-/**
- * Brings a keyed control into the panel's visible band. The panel scrolls (it is a
- * `ScrollArea`); a control below the fold has a computed rectangle, but a pointer at that
- * rectangle lands outside the clip and is lost. Wheel over the panel's own gutter.
- */
-async function ensureVisible(page: Page, key: string): Promise<Rect> {
-  const canvas = await page.locator("#walk-game-canvas").boundingBox();
-  expect(canvas).not.toBeNull();
-  for (let attempt = 0; attempt < 12; attempt++) {
-    const rect = await waitForKey(page, key);
-    const top = rect[1];
-    const bottom = rect[1] + rect[3];
-    if (top >= 64 && bottom <= canvas!.height - 8) return rect;
-    const delta =
-      bottom > canvas!.height - 8
-        ? Math.min(bottom - (canvas!.height - 60), 360)
-        : -Math.min(64 - top + 40, 360);
-    await page.mouse.move(canvas!.x + 40, canvas!.y + canvas!.height / 2);
-    await page.mouse.wheel(0, delta);
-    await page.waitForTimeout(120);
-  }
-  return waitForKey(page, key);
-}
-
 async function clickKey(page: Page, key: string): Promise<void> {
-  let rect = await ensureVisible(page, key);
-  // The re-laid panel republishes its rectangles for a frame or two; a rect read mid-relayout
-  // is the P4/P5 lesson (tenant.spec.ts settled it first): hold the click until two consecutive
-  // reads agree.
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    await page.waitForTimeout(80);
-    const next = await waitForKey(page, key);
-    if (next.every((value, index) => value === rect[index])) break;
-    rect = next;
-  }
-  await clickRect(page, rect);
+  await clickRect(page, await reach(page, key));
 }
 
 /** Types into a keyed text field (the widget's own editing contract). */
@@ -429,7 +396,7 @@ test("@verify=W1970.P1.1 @verify=W1970.P1.3 a read-table row opens the record it
 
   // programmes.list is the second read, so its table is dest.read.1.table. The panel is a
   // ScrollArea, so the row is scrolled into view before it is clicked.
-  const rect = await ensureVisible(page, "dest.read.1.table.row.0");
+  const rect = await reach(page, "dest.read.1.table.row.0");
   await clickRect(page, rect);
   await page.waitForFunction(
     (want) => window.__walkGame.destinations().open === want,
@@ -504,7 +471,7 @@ test("@verify=W1970.P1.2 a row with no route to fill stays plain", async ({ page
   await settle(page, screen.reads?.length ?? 0);
 
   // The row renders; nothing navigates when it is clicked.
-  const rect = await ensureVisible(page, "dest.read.0.table.row.0");
+  const rect = await reach(page, "dest.read.0.table.row.0");
   const before = (await page.evaluate(() => window.__walkGame.destinations().open)) as string;
   await clickRect(page, rect);
   await page.waitForTimeout(1500);

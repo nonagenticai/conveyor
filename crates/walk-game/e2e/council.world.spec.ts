@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockBackgroundReads } from "./fixtures";
+import { visibleTop } from "./panel";
 import { t } from "./timeouts";
 
 // #3675: the Council view at the Executive council (`ceo`, floor 0) and Architecture Board
@@ -118,9 +119,11 @@ async function clickNode(page: Page, key: string): Promise<void> {
 /** Scrolls the panel until the keyed node sits inside the viewport. */
 async function bringIntoView(page: Page, key: string): Promise<void> {
   for (let attempt = 0; attempt < 24; attempt += 1) {
-    const rect = await nodeRect(page, key);
+    const shown = await snapshot(page);
+    const rect = shown.nodes[key];
+    expect(rect, `node ${key} is on screen`).toBeDefined();
     const y = rect[1] + rect[3] / 2;
-    if (y >= 40 && y <= 690) return;
+    if (rect[1] >= visibleTop(shown, key, 0) && y >= 40 && y <= 690) return;
     await page.mouse.move(640, 400);
     await page.mouse.wheel(0, y > 690 ? 240 : -240);
     await page.waitForTimeout(240);
@@ -279,6 +282,28 @@ async function councilFixture(
       json: { actions: manifest.map((name) => ({ name, idempotent: true })) },
     }),
   );
+  // The card screen reads its record with a plain GET (data/screens.json); the body is the
+  // route's `CardView` (crates/actions/src/board/views.rs). Unanswered, the read reaches the real
+  // server, whose 401 ends the session.
+  await page.route(`**/api/cards/${MEETING.card_id}`, (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    return route.fulfill({
+      json: {
+        card: {
+          id: MEETING.card_id,
+          board_id: "b1",
+          list_id: "l1",
+          name: MEETING.card_name,
+          card_type_code: "task",
+          version: 1,
+        },
+        labels: [],
+        comments: [],
+        task_lists: [],
+        custom_field_values: [],
+      },
+    });
+  });
   await page.route("**/api/actions/*/invocations", async (route) => {
     const request = route.request();
     const action = new URL(request.url()).pathname.split("/")[3];
@@ -457,6 +482,8 @@ test("the council shows the agenda, seats, decisions and minutes and distinguish
   await expect
     .poll(async () => (await snapshot(page)).texts["dest.title"])
     .toBe("Card");
+  // The record itself arrives, not only the screen's title.
+  await text(page, "dest.read.0.table.row.0.cell.0", MEETING.card_name);
   expect(callsFor(fixture.calls, "decisions.list").length).toBeGreaterThan(0);
 
   // Back on the meeting room, the chair holds both chair controls.
