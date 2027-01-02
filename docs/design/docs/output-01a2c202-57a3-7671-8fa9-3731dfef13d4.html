@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — Agent layer capability record · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="0eb216024ee7693f907ae4323873cc4ce7095a601c1078bd77e025ec253083d2" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-6cc8-776a-b7cb-c5b13fa65c35" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>0eb216024ee7693f907ae4323873cc4ce7095a601c1078bd77e025ec253083d2</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-6cc8-776a-b7cb-c5b13fa65c35</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Acceptance criteria — A1 Agent layer capability record</h1>
+<h2>Scenarios</h2>
+<p>The declared gate: role prompts, the first tool grant and the wiring report are delivered and measured. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check</p>
+<ul>
+<li><code>A1-project</code> (P0): A1's live project row records the measured snapshot status (active; reopened by the 2026-12-27 record reset).</li>
+<li><code>A1-review</code> (P0): the Phase-G review cites a published standing delegation.</li>
+<li><code>A1-waivers</code> (P0): no active waiver is expired or owned by its reviewer.</li>
+<li><code>A1-plan</code> (P0): docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md records the live counts, the role dispositions and the first tool grant decision.</li>
+<li><code>A1-wiring</code> (P0): the agent wiring check passes: the bound-role dispositions, role text, grants and model aliases are measured.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project A1</code> (manifest <code>acceptance/programme/A1.toml</code>, gate_checks: A1-project, A1-review, A1-waivers, A1-plan, A1-wiring).</li>
+<li><code>A1-plan</code>: docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md records the live counts, the role dispositions and the first tool grant decision</li>
+<li><code>A1-wiring</code>: the agent wiring check passes: the bound-role dispositions, role text, grants and model aliases are measured</li>
+</ul>
+<h2>Results</h2>
+<ul>
+<li>Receipt <code>docs/evidence/rework/A1.json</code>: verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:56:59.748914+00:00): 3 pass, 5 fail.</li>
+<li>fail: A1-review (P0): no Phase-G compliance review for the project's live contract</li>
+<li>fail: paperwork (P0): gate check(s) A1-plan are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = "document" for a document-only deliverable or replace them with behavioural evidence</li>
+<li>fail: A1-plan (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>fail: scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run</li>
+<li>fail: gate (P0): the gate check 'A1-review' did not pass; the gate check 'A1-plan' did not pass</li>
+</ul>
+<h2>Status</h2>
+<p>not met — the recorded receipt verdict is <code>red</code> (5 failing check(s)).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Agent layer capability record · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

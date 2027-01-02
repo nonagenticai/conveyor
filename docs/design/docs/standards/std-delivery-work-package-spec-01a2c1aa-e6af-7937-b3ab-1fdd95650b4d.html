@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — CODING-DRILL — No local Rust compilation (CON-08) · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — CODING-DRILL — No local Rust compilation (CON-08)</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>CODING-DRILL — No local Rust compilation (CON-08)</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c1aa-e6af-7937-b3ab-1fdd95650b4d:CODING-DRILL</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As the CODING-DRILL delivery team, I want CODING-DRILL — No local Rust compilation (CON-08), so that coding-drill — the live ladder proof — delivers the Software delivery capability (C-09); gate: not recorded in seed.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 5 row(s)</p>
+<ul>
+<li>@verify=CODINGDRILL.1 · CODINGDRILL.1 a coding job carries the caller&#x27;s tenant and verbatim body (crates/actions/tests/coding_jobs.rs::a_coding_job_carries_the_callers_tenant_and_verbatim_body) · Given the CODING-DRILL project record and work package 01a2c1aa-f12f-7488-95d3-a1ff3fa67aaf · When the acceptance command runs: bash scripts/ci/tests/coding_drill_acceptance_proof.sh CODINGDRILL.1 · Then the check exits 0 and scenario CODINGDRILL.1 passes</li>
+<li>@verify=CODINGDRILL.2 · CODINGDRILL.2 a granted agent reaches coding through the broker (crates/actions/tests/coding_jobs.rs::a_granted_agent_reaches_coding_through_the_broker) · Given the CODING-DRILL project record and work package 01a2c1aa-f12f-7488-95d3-a1ff3fa67aaf · When the acceptance command runs: bash scripts/ci/tests/coding_drill_acceptance_proof.sh CODINGDRILL.2 · Then the check exits 0 and scenario CODINGDRILL.2 passes</li>
+<li>@verify=CODINGDRILL.3 · CODINGDRILL.3 a coding job created from a run is recorded on the run (crates/actions/tests/coding_jobs.rs::a_coding_job_created_from_a_run_is_recorded_on_the_run) · Given the CODING-DRILL project record and work package 01a2c1aa-f12f-7488-95d3-a1ff3fa67aaf · When the acceptance command runs: bash scripts/ci/tests/coding_drill_acceptance_proof.sh CODINGDRILL.3 · Then the check exits 0 and scenario CODINGDRILL.3 passes</li>
+<li>@verify=CODINGDRILL.4 · CODINGDRILL.4 the coding create schema mirrors the coding contract (crates/actions/tests/coding_jobs.rs::the_create_schema_mirrors_the_coding_contract) · Given the CODING-DRILL project record and work package 01a2c1aa-f12f-7488-95d3-a1ff3fa67aaf · When the acceptance command runs: bash scripts/ci/tests/coding_drill_acceptance_proof.sh CODINGDRILL.4 · Then the check exits 0 and scenario CODINGDRILL.4 passes</li>
+<li>@verify=CODINGDRILL.5 · CODINGDRILL.5 every workspace action dispatches to its coding route with the tenant (crates/actions/tests/coding_workspaces.rs::every_workspace_action_dispatches_to_its_coding_route_with_the_tenant) · Given the CODING-DRILL project record and work package 01a2c1aa-f12f-7488-95d3-a1ff3fa67aaf · When the acceptance command runs: bash scripts/ci/tests/coding_drill_acceptance_proof.sh CODINGDRILL.5 · Then the check exits 0 and scenario CODINGDRILL.5 passes</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · the WBS node 01a2c1aa-f12f-7488-95d3-a1ff3fa67aaf carries no blocked-by dependency in the snapshot wbs_dependencies graph (no open blocked-by: none)</li>
+<li>negotiable · met · the outcome is fixed by the WBS node 01a2c1aa-f12f-7488-95d3-a1ff3fa67aaf and the CODING-DRILL acceptance manifest; the implementation settles at delivery</li>
+<li>valuable · met · the story&#x27;s so-that names the benefit: coding-drill — the live ladder proof — delivers the Software delivery capability (C-09); gate: not recorded in seed</li>
+<li>estimable · met · baseline main@bded11bbf2; files: card 01a2c1aa-e6af-7937-b3ab-1fdd95650b4d, WBS node 01a2c1aa-f12f-7488-95d3-a1ff3fa67aaf, acceptance/programme/CODING-DRILL.toml</li>
+<li>small · met · one work package, one card 01a2c1aa-e6af-7937-b3ab-1fdd95650b4d, one delivery PR</li>
+<li>testable · met · every scenario carries @verify; acceptance/programme/CODING-DRILL.toml records 5 scenario command(s)</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 5 row(s)</p>
+<ul>
+<li>codingdrill-1-a-coding-job-carries-the-caller-s-tenant-and-verbatim-body-crates-actions-tests-coding-jobs-rs-a-coding-job-carries-the-callers-tenant-and-verbatim-body · open · no evidence</li>
+<li>codingdrill-2-a-granted-agent-reaches-coding-through-the-broker-crates-actions-tests-coding-jobs-rs-a-granted-agent-reaches-coding-through-the-broker · open · no evidence</li>
+<li>codingdrill-3-a-coding-job-created-from-a-run-is-recorded-on-the-run-crates-actions-tests-coding-jobs-rs-a-coding-job-created-from-a-run-is-recorded-on-the-run · open · no evidence</li>
+<li>codingdrill-4-the-coding-create-schema-mirrors-the-coding-contract-crates-actions-tests-coding-jobs-rs-the-create-schema-mirrors-the-coding-contract · open · no evidence</li>
+<li>codingdrill-5-every-workspace-action-dispatches-to-its-coding-route-with-the-tenant-crates-actions-tests-coding-workspaces-rs-every-workspace-action-dispatches-to-its-coding-route-with-the-tenant · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c1aa-e6af-7937-b3ab-1fdd95650b4d:CODING-DRILL</code>).</p>
+    </main>
+  </body>
+</html>

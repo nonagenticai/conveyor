@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — Website review and redesign · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="7ccb30f2e884c4afc8b6d3aa1f7d26f31f1bab1faac8e5a892ed2f9bf69c669c" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-367c-73a4-82ec-f2feb1a589cf" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>7ccb30f2e884c4afc8b6d3aa1f7d26f31f1bab1faac8e5a892ed2f9bf69c669c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-367c-73a4-82ec-f2feb1a589cf</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>User stories — M5C Website review and redesign</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The programme manager</strong> — reads the project's gate and acceptance manifest and tracks the record against the snapshot.</li>
+<li><strong>The delivery team</strong> — delivers the project's WBS work packages and deliverables.</li>
+<li><strong>The project owner</strong> — decides the project's gate and closure.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the delivery team, I want M5C — architecture contract and scope baseline, so that a review report and a redesign specification/mockup are produced as documents; nothing is deployed (D82).</li>
+<li>As the delivery team, I want M5C — Video/render deferred (CON-01), so that a review report and a redesign specification/mockup are produced as documents; nothing is deployed (D82).</li>
+<li>As the delivery team, I want M5C — Website review and redesign: declared outputs and accepted evidence, so that a review report and a redesign specification/mockup are produced as documents; nothing is deployed (D82).</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li><code>M5C-project</code>: M5C's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green.</li>
+<li><code>M5C-brief</code>: docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md carries its Gherkin acceptance scenarios and Verify lines.</li>
+<li><code>M5C.1</code>: a website review runs and stores its report: docs/plans/merqi/M5C/acceptance/review-report.md.</li>
+<li><code>M5C.2</code>: a redesign specification is produced as a document: docs/plans/merqi/M5C/acceptance/redesign-spec.md.</li>
+<li><code>M5C.3</code>: the CRO and SEO analyses carry their evidence: docs/plans/merqi/M5C/acceptance/cro-seo.md.</li>
+<li><code>M5C.4</code>: the website procedures are database-resident and document-only: docs/plans/merqi/M5C/procedure-conversion.md.</li>
+<li><code>M5C-MVDOC2</code>: merqi #3346: the M5A.3-.5, M5B and M5C verify documents exist, are grounded and mark live clauses live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2.</li>
+<li><code>M5C-baseline</code>: the scope baseline is approved; the close gate reads the approved row.</li>
+<li><code>M5C-contract</code>: a live board-approved delivery contract exists.</li>
+<li><code>M5C-review</code>: the Phase-G review cites a published standing delegation.</li>
+<li><code>M5C-waivers</code>: no active waiver is expired or owned by its reviewer.</li>
+<li><code>M5C-pi-cadence</code>: the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><code>M5C-wsjf</code>: every WBS deliverable of the project carries the four typed WSJF inputs.</li>
+<li><code>M5C-demo-credits</code>: every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><code>M5C-product</code>: no open P0 product finding remains for the project.</li>
+<li><code>M5C-artefact-standard</code>: every mandatory standard artefact this project owns is evidenced.</li>
+<li><code>M5C-rework</code>: no unresolved P0/P1 rework package remains for the project.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project M5C</code> runs <code>acceptance/programme/M5C.toml</code> (17 checks: M5C-project, M5C-brief, M5C.1, M5C.2, M5C.3, M5C.4, M5C-MVDOC2, M5C-baseline, M5C-contract, M5C-review, M5C-waivers, M5C-pi-cadence, M5C-wsjf, M5C-demo-credits, M5C-product, M5C-artefact-standard, M5C-rework).</li>
+<li><code>M5C-brief</code>: docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md carries its Gherkin acceptance scenarios and Verify lines</li>
+<li><code>M5C.1</code>: a website review runs and stores its report: docs/plans/merqi/M5C/acceptance/review-report.md</li>
+<li><code>M5C.2</code>: a redesign specification is produced as a document: docs/plans/merqi/M5C/acceptance/redesign-spec.md</li>
+<li><code>M5C.3</code>: the CRO and SEO analyses carry their evidence: docs/plans/merqi/M5C/acceptance/cro-seo.md</li>
+<li><code>M5C.4</code>: the website procedures are database-resident and document-only: docs/plans/merqi/M5C/procedure-conversion.md</li>
+<li><code>M5C-MVDOC2</code>: merqi #3346: the M5A.3-.5, M5B and M5C verify documents exist, are grounded and mark live clauses live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Website review and redesign · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

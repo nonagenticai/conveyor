@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — UI spike — Leptos CSR vs Leptos SSR · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="fc89ee738f960522c2f56d72ed5ea6ae42ca1d2aea915748ec3e6326a21b5aef" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c200-e8a1-7a20-abfb-a7f2955e035e" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>fc89ee738f960522c2f56d72ed5ea6ae42ca1d2aea915748ec3e6326a21b5aef</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c200-e8a1-7a20-abfb-a7f2955e035e</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Epic — S01 UI spike — Leptos CSR vs Leptos SSR</h1>
+<h2>Epic</h2>
+<p>Plan: docs/plans/slices/S01-ui-spike.md. The declared gate: The decision record states what is observable and marks the rest not recoverable; the project re-closes through the one gate.</p>
+<p>The live project row <code>01a1d039-0d27-724c-9bae-af96b2d926b1</code> is <code>active</code> at version 17 (tranche 0, phase g, track v1, measured_status built).</p>
+<h2>Features</h2>
+<table><thead><tr><th>Clause</th><th>Acceptance</th><th>Evidence</th></tr></thead><tbody>
+<tr><td><code>S01-project</code></td><td>S01 is closed</td><td>project check in <code>acceptance/programme/S01.toml</code></td></tr>
+<tr><td><code>S01-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td><td>project_baseline check in <code>acceptance/programme/S01.toml</code></td></tr>
+<tr><td><code>S01-charter</code></td><td>the charter asset exists and the charter gate is approved</td><td>command check in <code>acceptance/programme/S01.toml</code></td></tr>
+<tr><td><code>S01-closure-outputs</code></td><td>the declared closure outputs are declared and published</td><td>closure_outputs check in <code>acceptance/programme/S01.toml</code></td></tr>
+<tr><td><code>S01-contract</code></td><td>a live board-approved delivery contract exists</td><td>contract check in <code>acceptance/programme/S01.toml</code></td></tr>
+<tr><td><code>S01-review</code></td><td>the Phase-G review cites a published standing delegation</td><td>review check in <code>acceptance/programme/S01.toml</code></td></tr>
+<tr><td><code>S01-closure-gate</code></td><td>the closure gate was decided by an approver other than its requester</td><td>closure_gate check in <code>acceptance/programme/S01.toml</code></td></tr>
+<tr><td><code>S01-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td><td>waivers check in <code>acceptance/programme/S01.toml</code></td></tr>
+<tr><td><code>S01-decision-record</code></td><td>the decision record states what is observable, marks metrics 5–7 not recoverable, and the project re-closed through the one gate</td><td>command check in <code>acceptance/programme/S01.toml</code></td></tr>
+<tr><td><code>S01-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td><td>pi_cadence check in <code>acceptance/programme/S01.toml</code></td></tr>
+<tr><td><code>S01-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td><td>wsjf check in <code>acceptance/programme/S01.toml</code></td></tr>
+<tr><td><code>S01-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td><td>demo_credits check in <code>acceptance/programme/S01.toml</code></td></tr>
+<tr><td><code>S01-product</code></td><td>no open P0 product finding remains for the project</td><td>product_findings check in <code>acceptance/programme/S01.toml</code></td></tr>
+<tr><td><code>S01-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td><td>artefact_standard check in <code>acceptance/programme/S01.toml</code></td></tr>
+<tr><td><code>S01-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td><td>rework_resolution check in <code>acceptance/programme/S01.toml</code></td></tr>
+</tbody></table>
+<p>WBS work packages and deliverables recorded for the project:</p>
+<table><thead><tr><th>Node</th><th>Kind</th><th>Status</th><th>Acceptance</th></tr></thead><tbody>
+<tr><td><code>01a2c1ac-55e1-7633-876c-d3958de395fb</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ac-3725-711c-80fb-a1c2f31771e4</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ac-40fd-71fa-a427-41041c0a030f</code></td><td>deliverable</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ac-6c43-75d2-b88c-77003b1ec688</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ac-8371-7734-82a9-0b2368f8fa45</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a1ff31-7218-73b4-ae18-fa34f76167c0</code></td><td>deliverable</td><td>accepted</td><td>not yet recorded</td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>Acceptance manifest: <code>acceptance/programme/S01.toml</code> (15 checks, gate_checks: S01-project, S01-baseline, S01-charter, S01-closure-outputs, S01-contract, S01-review, S01-closure-gate, S01-waivers, S01-decision-record, S01-pi-cadence, S01-wsjf, S01-demo-credits, S01-product, S01-artefact-standard, S01-rework).</li>
+<li>Baselines: scope <code>01a1ff31-72ec-766e-8ad3-227d927f64ab</code> (approved by conveyor-approver at 2026-11-21T17:39:52.695711+00:00); schedule <code>01a2c1ca-2a08-7659-8569-a8cdb7d5b819</code> (approved by conveyor-approver at 2026-12-29T12:33:00.875819+00:00); cost <code>01a2c1ca-53b4-793f-ad8b-25fcf9656321</code> (approved by conveyor-approver at 2026-12-29T12:33:11.527399+00:00).</li>
+<li>Contracts: statement_of_architecture_work <code>01a1ff2e-7974-74cd-be6d-377e3c0071a4</code> (superseded); statement_of_architecture_work <code>01a23cf6-78c8-737e-978d-f8504937ee40</code> (live); statement_of_intent <code>01a23f91-c19f-7a69-89b2-a7c098ec2cd7</code> (live); delivery_contract <code>01a1ff31-30fe-7003-8d62-59278699d128</code> (superseded); delivery_contract <code>01a23cf6-2646-7ddd-aa2c-4e3f2204da3a</code> (superseded); delivery_contract <code>01a27fa4-ab0f-760a-9dfa-109a0405310c</code> (live); statement_of_intent <code>01a2b65c-cfc7-700c-854b-822ace0420a5</code> (draft); review <code>01a27fa5-5c2c-77a8-a247-28ef2611ca6d</code> (level compliant, contract <code>01a27fa4-ab0f-760a-9dfa-109a0405310c</code>); review <code>01a2420e-0619-7a8f-9083-bb2819f7022b</code> (level compliant, contract <code>01a23cf6-2646-7ddd-aa2c-4e3f2204da3a</code>); review <code>01a1ff32-159a-7028-a2d2-b4bcc1ce9eef</code> (level compliant, contract <code>01a1ff31-30fe-7003-8d62-59278699d128</code>).</li>
+<li>Published record: 34 outputs across 22 categories.</li>
+<li>Plan: <code>docs/plans/slices/S01-ui-spike.md</code>.</li>
+<li>Declared outputs: project-brief, evidence, inception-analysis, architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>WBS node</th><th>Business value</th><th>Time criticality</th><th>Risk reduction</th><th>Job size</th><th>WSJF</th></tr></thead><tbody>
+<tr><td>S01 — architecture contract and scope baseline</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>S01 — Delivery-item standard (D69) (RQ-01)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>S01 — UI spike — Leptos CSR vs Leptos SSR: declared outputs and accept</td><td>8</td><td>6</td><td>5</td><td>3</td><td>(8 + 6 + 5) / 3 = 6.3</td></tr>
+<tr><td>S01 — Decision ladder enforcement (RQ-05)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>S01 — Three interaction surfaces only (RQ-11)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>S01 — Architecture and contract (ADM g, hld)</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+<tr><td>The UI-stack decision record</td><td>3</td><td>5</td><td>3</td><td>13</td><td>(3 + 5 + 3) / 13 = 0.8</td></tr>
+<tr><td>S01 — Delivery and closure</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+</tbody></table>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>UI spike — Leptos CSR vs Leptos SSR · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

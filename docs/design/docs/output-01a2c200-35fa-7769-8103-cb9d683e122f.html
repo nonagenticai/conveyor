@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — Asset-authoring register · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="4d01e2611cfa1e56f2fbd2495d45677c40d925a247d53124c611b63ae3f2ea68" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c200-499e-7c99-b1b9-7c4aead34894" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>4d01e2611cfa1e56f2fbd2495d45677c40d925a247d53124c611b63ae3f2ea68</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c200-499e-7c99-b1b9-7c4aead34894</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Epic — ASSET Asset-authoring register</h1>
+<h2>Epic</h2>
+<p>Programme-track project (plan: docs/plans/asset-authoring.md). The declared gate: every register row resolves to governed outputs and no asset publishes itself.</p>
+<p>The live project row <code>01a27f47-42d7-70aa-8036-1f97a5933ebe</code> is <code>active</code> at version 3 (tranche 6, phase g, track programme, measured_status proposed).</p>
+<h2>Features</h2>
+<table><thead><tr><th>Clause</th><th>Acceptance</th><th>Evidence</th></tr></thead><tbody>
+<tr><td><code>ASSET-project</code></td><td>ASSET's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green</td><td>project check in <code>acceptance/programme/ASSET.toml</code></td></tr>
+<tr><td><code>ASSET-plan</code></td><td>docs/plans/asset-authoring-synthesis.md records the measured current state, options, risks, decisions and artefacts</td><td>command check in <code>acceptance/programme/ASSET.toml</code></td></tr>
+<tr><td><code>ASSET-source</code></td><td>every register row resolves to governed outputs and no asset publishes itself: the ASSET typed architecture source passes model-artefacts.py --check</td><td>command check in <code>acceptance/programme/ASSET.toml</code></td></tr>
+<tr><td><code>ASSET-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td><td>project_baseline check in <code>acceptance/programme/ASSET.toml</code></td></tr>
+<tr><td><code>ASSET-contract</code></td><td>a live board-approved delivery contract exists</td><td>contract check in <code>acceptance/programme/ASSET.toml</code></td></tr>
+<tr><td><code>ASSET-review</code></td><td>the Phase-G review cites a published standing delegation</td><td>review check in <code>acceptance/programme/ASSET.toml</code></td></tr>
+<tr><td><code>ASSET-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td><td>waivers check in <code>acceptance/programme/ASSET.toml</code></td></tr>
+<tr><td><code>ASSET-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td><td>pi_cadence check in <code>acceptance/programme/ASSET.toml</code></td></tr>
+<tr><td><code>ASSET-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td><td>wsjf check in <code>acceptance/programme/ASSET.toml</code></td></tr>
+<tr><td><code>ASSET-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td><td>demo_credits check in <code>acceptance/programme/ASSET.toml</code></td></tr>
+<tr><td><code>ASSET-product</code></td><td>no open P0 product finding remains for the project</td><td>product_findings check in <code>acceptance/programme/ASSET.toml</code></td></tr>
+<tr><td><code>ASSET-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td><td>artefact_standard check in <code>acceptance/programme/ASSET.toml</code></td></tr>
+<tr><td><code>ASSET-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td><td>rework_resolution check in <code>acceptance/programme/ASSET.toml</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>Acceptance manifest: <code>acceptance/programme/ASSET.toml</code> (13 checks, gate_checks: ASSET-project, ASSET-plan, ASSET-source, ASSET-baseline, ASSET-contract, ASSET-review, ASSET-waivers, ASSET-pi-cadence, ASSET-wsjf, ASSET-demo-credits, ASSET-product, ASSET-artefact-standard, ASSET-rework).</li>
+<li>Baselines: no project baseline row is recorded for this project in the snapshot.</li>
+<li>Contracts: statement_of_intent <code>01a2b65a-e252-7804-8eec-b28e6f801192</code> (draft); no Phase-G compliance review is recorded.</li>
+<li>Published record: 0 outputs across 0 categories.</li>
+<li>Plan: <code>docs/plans/asset-authoring-synthesis.md</code>.</li>
+<li>Declared outputs: project-brief, evidence, inception-analysis, architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done.</li>
+</ul>
+<h2>WSJF</h2>
+<p>No WBS node of ASSET carries a non-zero WSJF input in the snapshot of 2026-12-29T11:45:22.347708+00:00 (9 node(s) recorded, all with business_value 0, time_criticality 0, risk_reduction 0). The WSJF inputs are not yet recorded.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Asset-authoring register · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

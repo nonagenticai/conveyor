@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — W0 — census and the serverless parity instrument · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — W0 — census and the serverless parity instrument</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>W0 — census and the serverless parity instrument</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c289-f394-7f05-9ffb-0a7260c8d096:GEMBA-WALK</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As the GEMBA-WALK delivery team, I want W0 — census and the serverless parity instrument, so that every §10.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip with the correct headers; the parity instrument is green with no expired exemption; accessibility budgets are met; the building map assigns every census.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 16 row(s)</p>
+<ul>
+<li>@verify=GEMBAWALK.1 · GEMBAWALK.1 the declared gate is discharged by an executable capability check (test_audit_gemba_walk.py GembaWalkAcceptance) · Given the GEMBA-WALK project record and work package 01a21bf7-4fd0-7a63-93cf-1e51974faa95 · When the acceptance command runs: bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.1 · Then the check exits 0 and scenario GEMBAWALK.1 passes</li>
+<li>@verify=GEMBAWALK.2 · GEMBAWALK.2 every closure output names its recorded gate and commit (test_audit_gemba_walk.py GembaWalkAcceptance) · Given the GEMBA-WALK project record and work package 01a21bf7-4fd0-7a63-93cf-1e51974faa95 · When the acceptance command runs: bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.2 · Then the check exits 0 and scenario GEMBAWALK.2 passes</li>
+<li>@verify=GEMBAWALK.3 · GEMBAWALK.3 the live status is closed only when P1 and P2 pass (test_audit_gemba_walk.py GembaWalkAcceptance) · Given the GEMBA-WALK project record and work package 01a21bf7-4fd0-7a63-93cf-1e51974faa95 · When the acceptance command runs: bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.3 · Then the check exits 0 and scenario GEMBAWALK.3 passes</li>
+<li>@verify=GEMBAWALK.4 · GEMBAWALK.4 the walk coverage instrument, the frozen census and the claims integrity gate pass (walk_coverage.sh) · Given the GEMBA-WALK project record and work package 01a21bf7-4fd0-7a63-93cf-1e51974faa95 · When the acceptance command runs: bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.4 · Then the check exits 0 and scenario GEMBAWALK.4 passes</li>
+<li>@verify=GEMBAWALK.5 · GEMBAWALK.5 the walk-gate decision names the census and never vetoes the suite (walk_gate_decision.sh) · Given the GEMBA-WALK project record and work package 01a21bf7-4fd0-7a63-93cf-1e51974faa95 · When the acceptance command runs: bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.5 · Then the check exits 0 and scenario GEMBAWALK.5 passes</li>
+<li>@verify=GEMBAWALK.6 · GEMBAWALK.6 the motivation skill edges and the recorded operator proof pass (gemba_walk_motivation.sh) · Given the GEMBA-WALK project record and work package 01a21bf7-4fd0-7a63-93cf-1e51974faa95 · When the acceptance command runs: bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.6 · Then the check exits 0 and scenario GEMBAWALK.6 passes</li>
+<li>@verify=GEMBAWALK.7 · GEMBAWALK.7 the six gate clauses map to 55 named existing checks and tests (the gate script self-test) · Given the GEMBA-WALK project record and work package 01a21bf7-4fd0-7a63-93cf-1e51974faa95 · When the acceptance command runs: bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.7 · Then the check exits 0 and scenario GEMBAWALK.7 passes</li>
+<li>@verify=GEMBAWALK.8 · GEMBAWALK.8 the content-bound gate evidence covers all 55 named checks and tests (check-gemba-walk-gate.py --check) · Given the GEMBA-WALK project record and work package 01a21bf7-4fd0-7a63-93cf-1e51974faa95 · When the acceptance command runs: bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.8 · Then the check exits 0 and scenario GEMBAWALK.8 passes</li>
+<li>@verify=GEMBAWALK.9 · GEMBAWALK.9 the nine-floor building is consistent (crates/walk-world/tests/nine_floor.rs::building_is_consistent) · Given the GEMBA-WALK project record and work package 01a21bf7-4fd0-7a63-93cf-1e51974faa95 · When the acceptance command runs: bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.9 · Then the check exits 0 and scenario GEMBAWALK.9 passes</li>
+<li>@verify=GEMBAWALK.10 · GEMBAWALK.10 stairs connect only adjacent floors (crates/walk-world/tests/nine_floor.rs::stairs_connect_only_adjacent_floors) · Given the GEMBA-WALK project record and work package 01a21bf7-4fd0-7a63-93cf-1e51974faa95 · When the acceptance command runs: bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.10 · Then the check exits 0 and scenario GEMBAWALK.10 passes</li>
+<li>@verify=GEMBAWALK.11 · GEMBAWALK.11 the walk-world replay is deterministic (crates/walk-world/tests/replay.rs::replay_is_deterministic) · Given the GEMBA-WALK project record and work package 01a21bf7-4fd0-7a63-93cf-1e51974faa95 · When the acceptance command runs: bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.11 · Then the check exits 0 and scenario GEMBAWALK.11 passes</li>
+<li>@verify=GEMBAWALK.12 · GEMBAWALK.12 fixed ticks follow elapsed time (crates/walk-world/tests/clock.rs::fixed_ticks_follow_elapsed_time) · Given the GEMBA-WALK project record and work package 01a21bf7-4fd0-7a63-93cf-1e51974faa95 · When the acceptance command runs: bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.12 · Then the check exits 0 and scenario GEMBAWALK.12 passes</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · the WBS node 01a21bf7-4fd0-7a63-93cf-1e51974faa95 carries no blocked-by dependency in the snapshot wbs_dependencies graph (no open blocked-by: none)</li>
+<li>negotiable · met · the outcome is fixed by the WBS node 01a21bf7-4fd0-7a63-93cf-1e51974faa95 and the GEMBA-WALK acceptance manifest; the implementation settles at delivery</li>
+<li>valuable · met · the story&#x27;s so-that names the benefit: every §10.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip with the correct headers; the parity instrument is g</li>
+<li>estimable · met · baseline main@bded11bbf2; files: card 01a2c289-f394-7f05-9ffb-0a7260c8d096, WBS node 01a21bf7-4fd0-7a63-93cf-1e51974faa95, acceptance/programme/GEMBA-WALK.toml</li>
+<li>small · met · one work package, one card 01a2c289-f394-7f05-9ffb-0a7260c8d096, one delivery PR</li>
+<li>testable · met · every scenario carries @verify; acceptance/programme/GEMBA-WALK.toml records 16 scenario command(s)</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 16 row(s)</p>
+<ul>
+<li>gembawalk-1-the-declared-gate-is-discharged-by-an-executable-capability-check-test-audit-gemba-walk-py-gembawalkacceptance · open · no evidence</li>
+<li>gembawalk-2-every-closure-output-names-its-recorded-gate-and-commit-test-audit-gemba-walk-py-gembawalkacceptance · open · no evidence</li>
+<li>gembawalk-3-the-live-status-is-closed-only-when-p1-and-p2-pass-test-audit-gemba-walk-py-gembawalkacceptance · open · no evidence</li>
+<li>gembawalk-4-the-walk-coverage-instrument-the-frozen-census-and-the-claims-integrity-gate-pass-walk-coverage-sh · open · no evidence</li>
+<li>gembawalk-5-the-walk-gate-decision-names-the-census-and-never-vetoes-the-suite-walk-gate-decision-sh · open · no evidence</li>
+<li>gembawalk-6-the-motivation-skill-edges-and-the-recorded-operator-proof-pass-gemba-walk-motivation-sh · open · no evidence</li>
+<li>gembawalk-7-the-six-gate-clauses-map-to-55-named-existing-checks-and-tests-the-gate-script-self-test · open · no evidence</li>
+<li>gembawalk-8-the-content-bound-gate-evidence-covers-all-55-named-checks-and-tests-check-gemba-walk-gate-py-check · open · no evidence</li>
+<li>gembawalk-9-the-nine-floor-building-is-consistent-crates-walk-world-tests-nine-floor-rs-building-is-consistent · open · no evidence</li>
+<li>gembawalk-10-stairs-connect-only-adjacent-floors-crates-walk-world-tests-nine-floor-rs-stairs-connect-only-adjacent-floors · open · no evidence</li>
+<li>gembawalk-11-the-walk-world-replay-is-deterministic-crates-walk-world-tests-replay-rs-replay-is-deterministic · open · no evidence</li>
+<li>gembawalk-12-fixed-ticks-follow-elapsed-time-crates-walk-world-tests-clock-rs-fixed-ticks-follow-elapsed-time · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c289-f394-7f05-9ffb-0a7260c8d096:GEMBA-WALK</code>).</p>
+    </main>
+  </body>
+</html>

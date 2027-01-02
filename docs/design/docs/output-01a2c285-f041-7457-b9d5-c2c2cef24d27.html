@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Artifact — C1 Measurement and improvement (the CMMI-5 loop) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact" data-provenance-version="1" data-provenance-hash="e80e5495fd066ad4de2d87098d664fe15ee4a1a533ef5ed9b0628cb7d9248bc4" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c286-0532-7970-90a1-ad152fc65793" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-artifact</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e80e5495fd066ad4de2d87098d664fe15ee4a1a533ef5ed9b0628cb7d9248bc4</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c286-0532-7970-90a1-ad152fc65793</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Architecture artefact — C1 Measurement and improvement (the CMMI-5 loop)</h1>
+<h2>Metadata</h2>
+<ul>
+<li>Project <code>C1</code> (<code>01a27f47-3da5-794e-afe2-10fe9d88ae9e</code>) — Measurement and improvement (the CMMI-5 loop). ADM phase <code>g</code>, tranche 2, status <code>active</code>.</li>
+<li>Architecture artefacts recorded: 7.
+<ul>
+<li><code>01a2c250-bd9c-7f8b-9b53-424429789a23</code> 'C1 — driver goal objective' — type driver_goal_objective (01a1f2c1-1406-747c-a7e8-b30353a58eaf), kind catalog, phase a, plateau psa, status approved, document <code>01a2c250-6d26-73ab-8d2e-6c8716ea0981</code></li>
+<li><code>01a2c250-cf91-7510-9f09-10161c7a2e63</code> 'C1 — requirements catalog' — type requirements_catalog (01a1f2c1-1421-7aa2-9f15-39948d9a84ab), kind catalog, phase a, plateau psa, status approved, document <code>01a2c250-6d26-73ab-8d2e-6c8716ea0981</code></li>
+<li><code>01a2c250-e25d-7b0e-97d6-286656267be6</code> 'C1 — solution concept' — type solution_concept (01a1f2c1-143c-73a5-8820-83771e8602ca), kind diagram, phase a, plateau psa, status approved, document <code>01a2c250-6d26-73ab-8d2e-6c8716ea0981</code></li>
+<li><code>01a2c250-f2b5-7757-9412-ee648ce979ff</code> 'C1 — stakeholder map' — type stakeholder_map (01a1f2c1-13ea-7764-afc8-4f6322e0ad3e), kind matrix, phase a, plateau psa, status approved, document <code>01a2c250-6d26-73ab-8d2e-6c8716ea0981</code></li>
+<li><code>01a2c250-9be2-71aa-88b3-9a3a7f0192b8</code> 'C1 — business capability map' — type business_capability_map (01a1f2c1-1456-7505-bb5b-5b8656aa8a1b), kind diagram, phase b, plateau hld, status approved, document <code>01a2c250-6d26-73ab-8d2e-6c8716ea0981</code></li>
+<li><code>01a2c250-ac3a-78c2-aa59-ee4686e5de69</code> 'C1 — data entity catalog' — type data_entity_catalog (01a1f2c1-1470-71d6-a5a8-2e7d0d615178), kind catalog, phase c, plateau hld, status approved, document <code>01a2c250-6d26-73ab-8d2e-6c8716ea0981</code></li>
+<li><code>01a2c251-0486-7257-bbc6-2d7673fa88e1</code> 'C1 — technology standards' — type technology_standards (01a1f2c1-148a-7b2a-8f3e-77e7d910fcc2), kind catalog, phase d, plateau hld, status approved, document <code>01a2c250-6d26-73ab-8d2e-6c8716ea0981</code></li>
+</ul>
+</li>
+</ul>
+<h2>Entries</h2>
+<ul>
+<li><code>01a2c250-bd9c-7f8b-9b53-424429789a23</code> 'C1 — driver goal objective': 6 entry/entries
+<ul>
+<li>axis_a <code>DR-01</code> axis_b ``: {"kind": "driver", "source": "benefit_profile/01a27f47-48cc-7737-a4fd-3c90e580de5d.description", "statement": "Configuration improvement measured before adoptio</li>
+<li>axis_a <code>GO-01</code> axis_b ``: {"kind": "goal", "source": "benefit_profile/01a27f47-48cc-7737-a4fd-3c90e580de5d.objectives", "statement": "a configuration change names its instrument, held-ou</li>
+<li>axis_a <code>OB-01</code> axis_b ``: {"kind": "objective", "source": "benefit_profile/01a27f47-48cc-7737-a4fd-3c90e580de5d.observable_outcome", "statement": "configuration changes are adopted only</li>
+<li>axis_a <code>DR-02</code> axis_b ``: {"kind": "driver", "source": "project/01a27f47-3da5-794e-afe2-10fe9d88ae9e.description", "statement": "Standing project (plan: docs/plans/maturity/C1-measuremen</li>
+<li>axis_a <code>GO-90</code> axis_b ``: {"kind": "goal", "source": "project/01a27f47-3da5-794e-afe2-10fe9d88ae9e.meta.gate", "statement": "a configuration change names its instrument, held-out case an</li>
+<li>... and 1 further entries.</li>
+</ul>
+</li>
+<li><code>01a2c250-cf91-7510-9f09-10161c7a2e63</code> 'C1 — requirements catalog': 27 entry/entries
+<ul>
+<li>axis_a <code>WP-01</code> axis_b ``: {"acceptance": [], "source": "wbs_node/01a2c1aa-db7e-7a94-8b7b-4c12643e3d41", "status": "open", "title": "C1 \u2014 architecture contract and scope baseline"}</li>
+<li>axis_a <code>WP-02</code> axis_b ``: {"acceptance": [], "source": "wbs_node/01a2c1aa-bcf8-7792-939c-f5502f1c5f17", "status": "open", "title": "C1 \u2014 Every model call ledgered and budgeted (RQ-0</li>
+<li>axis_a <code>WP-03</code> axis_b ``: {"acceptance": [], "source": "wbs_node/01a2c1aa-f19e-70bb-8b73-d2bf87fdf4be", "status": "open", "title": "C1 \u2014 Measured configuration change (RQ-09)"}</li>
+<li>axis_a <code>WP-04</code> axis_b ``: {"acceptance": [], "source": "wbs_node/01a2c1ab-0721-76a7-aa28-47776cc16c2f", "status": "open", "title": "C1 \u2014 Tenant policy rows over code (RQ-10)"}</li>
+<li>axis_a <code>DEL-01</code> axis_b ``: {"acceptance": [], "source": "wbs_node/01a2c1aa-c66c-73a7-94a9-fb8e8c9da37a", "status": "open", "title": "C1 \u2014 Measurement and improvement (the CMMI-5 loop</li>
+<li>... and 22 further entries.</li>
+</ul>
+</li>
+<li><code>01a2c250-e25d-7b0e-97d6-286656267be6</code> 'C1 — solution concept': 8 entry/entries
+<ul>
+<li>axis_a <code>DEL-01</code> axis_b ``: {"kind": "deliverable", "name": "C1 \u2014 Measurement and improvement (the CMMI-5 loop): declared outputs and accepted evidence", "source": "wbs_node/01a2c1aa-</li>
+<li>axis_a <code>CAP-01</code> axis_b ``: {"kind": "capability", "name": "metrics read models and metric_threshold versioning", "source": "benefit_profile/01a27f47-48cc-7737-a4fd-3c90e580de5d.capabiliti</li>
+<li>axis_a <code>CAP-02</code> axis_b ``: {"kind": "capability", "name": "kata measurements at a pinned instrument version", "source": "benefit_profile/01a27f47-48cc-7737-a4fd-3c90e580de5d.capabilities"</li>
+<li>axis_a <code>CAP-03</code> axis_b ``: {"kind": "capability", "name": "evals and benchmark_runs with a variant baseline", "source": "benefit_profile/01a27f47-48cc-7737-a4fd-3c90e580de5d.capabilities"</li>
+<li>axis_a <code>OUTCOME</code> axis_b ``: {"kind": "outcome", "source": "benefit_profile/01a27f47-48cc-7737-a4fd-3c90e580de5d.observable_outcome", "statement": "configuration changes are adopted only wi</li>
+<li>... and 3 further entries.</li>
+</ul>
+</li>
+<li><code>01a2c250-f2b5-7757-9412-ee648ce979ff</code> 'C1 — stakeholder map': 5 entry/entries
+<ul>
+<li>axis_a <code>quality-manager</code> axis_b <code>delivers</code>: {"role": "owner", "source": "docs/plans/maturity/C1-measurement-and-improvement.md front-matter"}</li>
+<li>axis_a <code>SRO</code> axis_b <code>reviews</code>: {"role": "reviewer", "source": "docs/plans/maturity/C1-measurement-and-improvement.md front-matter"}</li>
+<li>axis_a <code>bcm</code> axis_b <code>owns the benefit</code>: {"name": "Business Change Manager", "role": "benefit_owner", "source": "benefit_profile/01a27f47-48cc-7737-a4fd-3c90e580de5d.benefit_owner_job_id"}</li>
+<li>axis_a <code>programme-manager</code> axis_b <code>owns the register</code>: {"role": "programme_manager", "source": "register rows meta.owner"}</li>
+<li>axis_a <code>Architecture Board</code> axis_b <code>governs</code>: {"role": "architecture_board", "source": "architecture.board_decisions"}</li>
+</ul>
+</li>
+<li><code>01a2c250-9be2-71aa-88b3-9a3a7f0192b8</code> 'C1 — business capability map': 5 entry/entries
+<ul>
+<li>axis_a <code>C-01</code> axis_b ``: {"capability": "metrics read models and metric_threshold versioning", "source": "benefit_profile/01a27f47-48cc-7737-a4fd-3c90e580de5d.capabilities"}</li>
+<li>axis_a <code>C-02</code> axis_b ``: {"capability": "kata measurements at a pinned instrument version", "source": "benefit_profile/01a27f47-48cc-7737-a4fd-3c90e580de5d.capabilities"}</li>
+<li>axis_a <code>C-03</code> axis_b ``: {"capability": "evals and benchmark_runs with a variant baseline", "source": "benefit_profile/01a27f47-48cc-7737-a4fd-3c90e580de5d.capabilities"}</li>
+<li>axis_a <code>AREA</code> axis_b ``: {"operational_area": "programme benefit", "source": "benefit_profile/01a27f47-48cc-7737-a4fd-3c90e580de5d.operational_area"}</li>
+<li>axis_a <code>DEL-01</code> axis_b ``: {"deliverable": "C1 \u2014 Measurement and improvement (the CMMI-5 loop): declared outputs and accepted evidence", "source": "wbs_node/01a2c1aa-c66c-73a7-94a9-f</li>
+</ul>
+</li>
+<li><code>01a2c250-ac3a-78c2-aa59-ee4686e5de69</code> 'C1 — data entity catalog': 9 entry/entries
+<ul>
+<li>axis_a <code>project</code> axis_b ``: {"rows": 1, "source": "live snapshot 2026-12-29 (project 01a27f47-3da5-794e-afe2-10fe9d88ae9e)"}</li>
+<li>axis_a <code>wbs_node</code> axis_b ``: {"rows": 17, "source": "live snapshot 2026-12-29 (project 01a27f47-3da5-794e-afe2-10fe9d88ae9e)"}</li>
+<li>axis_a <code>architecture_contract</code> axis_b ``: {"rows": 2, "source": "live snapshot 2026-12-29 (project 01a27f47-3da5-794e-afe2-10fe9d88ae9e)"}</li>
+<li>axis_a <code>document</code> axis_b ``: {"rows": 6, "source": "live snapshot 2026-12-29 (project 01a27f47-3da5-794e-afe2-10fe9d88ae9e)"}</li>
+<li>axis_a <code>project_baseline</code> axis_b ``: {"rows": 3, "source": "live snapshot 2026-12-29 (project 01a27f47-3da5-794e-afe2-10fe9d88ae9e)"}</li>
+<li>... and 4 further entries.</li>
+</ul>
+</li>
+<li><code>01a2c251-0486-7257-bbc6-2d7673fa88e1</code> 'C1 — technology standards': 20 entry/entries
+<ul>
+<li>axis_a <code>TS-01</code> axis_b ``: {"category": "language-toolchain", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-01", "standard": "Rust toolchain</li>
+<li>axis_a <code>TS-02</code> axis_b ``: {"category": "server-runtime", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-02", "standard": "Axum on Tokio", "st</li>
+<li>axis_a <code>TS-03</code> axis_b ``: {"category": "database", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-03", "standard": "PostgreSQL 19 with pgvect</li>
+<li>axis_a <code>TS-04</code> axis_b ``: {"category": "pooling", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-04", "standard": "PgBouncer v1.26.1-p0 trans</li>
+<li>axis_a <code>TS-05</code> axis_b ``: {"category": "event-bus", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-05", "standard": "Redis 8.10.1-alpine nudg</li>
+<li>... and 15 further entries.</li>
+</ul>
+</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li><code>01a2c250-f2b5-7757-9412-ee648ce979ff</code> -&gt; <code>01a2c250-cf91-7510-9f09-10161c7a2e63</code> (dependency)</li>
+<li><code>01a2c250-9be2-71aa-88b3-9a3a7f0192b8</code> -&gt; <code>01a2c250-e25d-7b0e-97d6-286656267be6</code> (derivation)</li>
+<li><code>01a2c250-ac3a-78c2-aa59-ee4686e5de69</code> -&gt; <code>01a2c250-9be2-71aa-88b3-9a3a7f0192b8</code> (derivation)</li>
+<li><code>01a2c250-bd9c-7f8b-9b53-424429789a23</code> -&gt; <code>01a2c250-cf91-7510-9f09-10161c7a2e63</code> (derivation)</li>
+<li><code>01a2c250-cf91-7510-9f09-10161c7a2e63</code> -&gt; <code>01a2c250-e25d-7b0e-97d6-286656267be6</code> (derivation)</li>
+<li><code>01a2c250-e25d-7b0e-97d6-286656267be6</code> -&gt; <code>01a2c250-9be2-71aa-88b3-9a3a7f0192b8</code> (derivation)</li>
+<li><code>01a2c251-0486-7257-bbc6-2d7673fa88e1</code> -&gt; <code>01a2c250-ac3a-78c2-aa59-ee4686e5de69</code> (derivation)</li>
+<li><code>01a2c250-e25d-7b0e-97d6-286656267be6</code> -&gt; <code>01a2c250-cf91-7510-9f09-10161c7a2e63</code> (realization)</li>
+</ul>
+<h2>Document</h2>
+<ul>
+<li><code>01a2c250-6d26-73ab-8d2e-6c8716ea0981</code> (architecture-artifact-instance, published 2026-12-29T14:59:49.766885+00:00): 'Architecture artefacts — C1 — Measurement and improvement (the CMMI-5 loop)'</li>
+<li>artefact <code>01a2c250-bd9c-7f8b-9b53-424429789a23</code> document_id <code>01a2c250-6d26-73ab-8d2e-6c8716ea0981</code></li>
+<li>artefact <code>01a2c250-cf91-7510-9f09-10161c7a2e63</code> document_id <code>01a2c250-6d26-73ab-8d2e-6c8716ea0981</code></li>
+<li>artefact <code>01a2c250-e25d-7b0e-97d6-286656267be6</code> document_id <code>01a2c250-6d26-73ab-8d2e-6c8716ea0981</code></li>
+<li>artefact <code>01a2c250-f2b5-7757-9412-ee648ce979ff</code> document_id <code>01a2c250-6d26-73ab-8d2e-6c8716ea0981</code></li>
+<li>artefact <code>01a2c250-9be2-71aa-88b3-9a3a7f0192b8</code> document_id <code>01a2c250-6d26-73ab-8d2e-6c8716ea0981</code></li>
+<li>artefact <code>01a2c250-ac3a-78c2-aa59-ee4686e5de69</code> document_id <code>01a2c250-6d26-73ab-8d2e-6c8716ea0981</code></li>
+<li>artefact <code>01a2c251-0486-7257-bbc6-2d7673fa88e1</code> document_id <code>01a2c250-6d26-73ab-8d2e-6c8716ea0981</code></li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Measurement and improvement (the CMMI-5 loop) · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

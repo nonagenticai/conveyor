@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — REMED — A closing decision counts for the current scope and round · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — REMED — A closing decision counts for the current scope and round</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>REMED — A closing decision counts for the current scope and round</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c660-1769-7458-b895-81df9d206e55:REMED</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As programme owner, I want a project or tranche to close only on a decision that was taken about its current scope and its current round, so that nobody closes new or reopened work on a decision that was taken about the old work.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 30 row(s)</p>
+<ul>
+<li>@verify=STALECLOSE.1 · STALECLOSE.1 A closure approval older than the scope baseline is refused · Given a project whose closure gate a person approved; a newer scope baseline that was approved afterwards · When projects.close is called with a fresh projects.close approval · Then it answers 409 closure_approval_stale naming the closure gate and the baseline; the project stays active</li>
+<li>@verify=STALECLOSE.2 · STALECLOSE.2 A projects.close approval older than the scope baseline is refused · Given a project with a current closure approval and a projects.close approval older than the baseline · When projects.close names the old approval · Then it answers 409 closure_approval_stale naming that approval and the baseline; the same call with a new approval closes the project</li>
+<li>@verify=STALECLOSE.3 · STALECLOSE.3 The time that counts is the baseline&#x27;s approval, not when it was taken · Given a newer scope baseline taken before the closure decision and approved after it · When projects.close is called · Then it answers 409 closure_approval_stale</li>
+<li>@verify=STALECLOSE.4 · STALECLOSE.4 The project manager&#x27;s close follows the same rule · Given a project whose closure gate or pm.close approval is older than its scope baseline · When pm.close is called · Then it answers 409 closure_approval_stale and the project stays active</li>
+<li>@verify=STALECLOSE.10 · STALECLOSE.10 Only an approved scope baseline counts · Given a newer approved schedule and cost baseline and a newer unapproved scope baseline · When projects.close is called with current approvals · Then the project closes</li>
+<li>@verify=STALECLOSE.11 · STALECLOSE.11 A later write to the baseline row does not date it again · Given a scope baseline row written again after the closure decision · When projects.close is called · Then the project closes</li>
+<li>@verify=STALECLOSE.5 · STALECLOSE.5 A new request replaces the stale gate and closes the project · Given an approved closure gate older than the scope baseline · When projects.close_request is called and a person approves the new gate · Then the request opens a new gate with its own closure asset; projects.close closes the project</li>
+<li>@verify=STALECLOSE.6 · STALECLOSE.6 A current approval still blocks a second request · Given a closure gate approved after the newest scope baseline, or still pending · When projects.close_request is called again · Then it answers 409 closure_already_requested</li>
+<li>@verify=STALECLOSE.7 · STALECLOSE.7 A closed project is not affected by a newer baseline · Given a closed project and a scope baseline approved after its closure · When projects.close or projects.close_request is called · Then each answers 409 conflict as before and the project stays closed</li>
+<li>@verify=STALECLOSE.8 · STALECLOSE.8 A reopened project still needs a new closure gate · Given a closed project that was reopened and then re-baselined · When projects.close is called · Then it answers 409 closure_gate_missing as before; a new closure request is accepted</li>
+<li>@verify=STALECLOSE.9 · STALECLOSE.9 An archive without a closure gate works as before · Given an open standalone project with an approved scope baseline and no closure gate · When projects.archive is called · Then the project is archived; the same archive with a stale closure gate answers 409 closure_approval_stale</li>
+<li>@verify=STALECLOSE.12 · STALECLOSE.12 An approval that closed the project once does not close it again · Given a project closed with a projects.close approval and then reopened; a new approved closure gate and no newer scope baseline · When projects.close names the old approval · Then it answers 409 closure_approval_stale naming the approval and the reopening time; the same call with a new approval closes the project</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · No open blocked-by: none of the three issues names one, and their branches exist.</li>
+<li>negotiable · met · The outcomes in the scenarios are fixed; names, messages and refusal codes that no scenario states are settled at delivery.</li>
+<li>valuable · met · The so-that names the benefit: nobody closes new or reopened work on a decision that was taken about the old work.</li>
+<li>estimable · met · Baseline main@4e18afdec9; the main files are listed here and the full list is in issues #4608, #4627, #4617.</li>
+<li>small · met · One rule (the decision must be about the current scope and round), three units, no migration, one pull request.</li>
+<li>testable · met · 30 scenarios, each with its own @verify id and one named test in issues #4608, #4627, #4617.</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 30 row(s)</p>
+<ul>
+<li>staleclose-1-a-closure-approval-older-than-the-scope-baseline-is-refused · open · no evidence</li>
+<li>staleclose-2-a-projects-close-approval-older-than-the-scope-baseline-is-refused · open · no evidence</li>
+<li>staleclose-3-the-time-that-counts-is-the-baseline-s-approval-not-when-it-was-taken · open · no evidence</li>
+<li>staleclose-4-the-project-manager-s-close-follows-the-same-rule · open · no evidence</li>
+<li>staleclose-10-only-an-approved-scope-baseline-counts · open · no evidence</li>
+<li>staleclose-11-a-later-write-to-the-baseline-row-does-not-date-it-again · open · no evidence</li>
+<li>staleclose-5-a-new-request-replaces-the-stale-gate-and-closes-the-project · open · no evidence</li>
+<li>staleclose-6-a-current-approval-still-blocks-a-second-request · open · no evidence</li>
+<li>staleclose-7-a-closed-project-is-not-affected-by-a-newer-baseline · open · no evidence</li>
+<li>staleclose-8-a-reopened-project-still-needs-a-new-closure-gate · open · no evidence</li>
+<li>staleclose-9-an-archive-without-a-closure-gate-works-as-before · open · no evidence</li>
+<li>staleclose-12-an-approval-that-closed-the-project-once-does-not-close-it-again · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c660-1769-7458-b895-81df9d206e55:REMED</code>).</p>
+    </main>
+  </body>
+</html>

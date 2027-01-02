@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING — Acceptance Criteria · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="3" data-provenance-hash="49959760f8baca35e91446c2b8d6db46904347e585ffdb948020eb093beaf21f" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c58e-24ac-78f8-b040-c8b5244efc62" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>3</dd></div><div><dt>SHA-256</dt><dd>49959760f8baca35e91446c2b8d6db46904347e585ffdb948020eb093beaf21f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c58e-24ac-78f8-b040-c8b5244efc62</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Blog article: visual-management-visible-without-asking — Acceptance criteria</h1>
+<h2>Scenarios</h2>
+<pre><code class="language-gherkin">Feature: the projects registered by the 2026-12-27 owner decisions carry acceptance scenarios
+
+  @verify=BLOG-B-023.1
+  Scenario: the BLOG-B-023 snapshot row is registered as a C-10 project
+    Given the owner decision DEC-PROBES of 2026-12-27
+    When the A3 plan is read
+    Then the project is traced in tranche 0 under C-10
+</code></pre>
+<h2>Verify commands</h2>
+<p><code>bash scripts/ci/tests/blog_b023_acceptance_proof.sh BLOG-B-023.1</code></p>
+<h2>Results</h2>
+<p>Run locally on 2026-12-30 at commit <code>319d1518d3399eda53ca700e7596d9f72dfc899c</code>: exit 0, 1 of 1 passed.</p>
+<h2>Status</h2>
+<p>Registration is proved. The scenario does not test the contract or baseline work package, although
+the manifest maps every output to it. Certification, publication and retrieval of the article are <strong>not</strong> covered
+by any scenario and were not met on 2026-12-30. Position on 2026-12-30, before the next article run: the article was not published (https://nonagentic.ai/blog/visual-management-visible-without-asking/ returned HTTP 404), and no review run had passed on the draft.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Blog article — visual-management-visible-without-asking · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
