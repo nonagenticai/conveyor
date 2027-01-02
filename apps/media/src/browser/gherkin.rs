@@ -62,7 +62,7 @@
 //! | `feature` | the Gherkin document |
 //! | `scenario` | run only the scenario with this name; absent runs every scenario |
 //! | `target_url` | the page under test: `file://`, or `http(s)://` with `allow_network: true` |
-//! | `timeout_per_test_ms` | 1000–600000, default 30000; bounds each scenario attempt |
+//! | `timeout_per_test_ms` | 1000–600000, default 30000; the per-test ceiling, raised to the scenario's own step bounds when those add up to more |
 //! | `retries` | 0–10, default 0; re-runs a failed scenario |
 //! | `screenshot_on_failure` | write `<scenario>.png` into `out_dir` when a scenario (still) fails |
 //! | `trace_on_failure` | write `<scenario>.json` — the step list and page URL — when a scenario (still) fails |
@@ -2285,6 +2285,40 @@ fn write_trace(output: &Path, result: &ScenarioResult) -> Result<(), String> {
     std::fs::write(output, body).map_err(|error| format!("{}: {error}", output.display()))
 }
 
+/// How much time each step may spend on its own CDP round trips beyond a declared wait bound.
+const STEP_OVERHEAD_MS: u64 = 250;
+
+/// The bound one step declares for itself, in milliseconds. A step that declares none (a click,
+/// an assertion, a mark) adds 0: its work is covered by the per-test allowance.
+fn step_bound_ms(action: &Action, default_wait_ms: u64) -> u64 {
+    match action {
+        Action::Open(_) => crate::browser::cdp::LOAD_TIMEOUT.as_millis() as u64,
+        Action::WaitForSelector { timeout_ms, .. } | Action::WaitForText { timeout_ms, .. } => {
+            timeout_ms.unwrap_or(default_wait_ms)
+        }
+        Action::PollHttp { timeout_ms, .. } => *timeout_ms,
+        _ => 0,
+    }
+}
+
+/// The longest one scenario attempt may run: the scenario's own step bounds (the navigation
+/// bound, every wait's bound, every poll's bound) plus a per-step allowance, never less than the
+/// request's per-test ceiling. A ceiling below the sum cancels a step before its own bound can
+/// report, turning a slow wait into "the scenario exceeded its ceiling" (#4790).
+fn scenario_ceiling(scenario: &Scenario, background: &[Step], per_test: Duration) -> Duration {
+    let default_wait_ms = per_test.as_millis() as u64;
+    let mut bounds_ms: u64 = 0;
+    let mut steps: u64 = 0;
+    for step in background.iter().chain(scenario.steps.iter()) {
+        steps = steps.saturating_add(1);
+        bounds_ms = bounds_ms.saturating_add(step_bound_ms(&step.action, default_wait_ms));
+    }
+    let ceiling_ms = bounds_ms
+        .saturating_add(steps.saturating_mul(STEP_OVERHEAD_MS))
+        .max(default_wait_ms);
+    Duration::from_millis(ceiling_ms)
+}
+
 /// A failed scenario is re-run `retries` more times; the final attempt is the reported verdict.
 #[allow(clippy::too_many_arguments)]
 async fn run_with_retries(
@@ -2301,11 +2335,12 @@ async fn run_with_retries(
 ) -> ScenarioResult {
     let mut attempt = 0;
     loop {
-        // The scenario is the browser run now, so the request's per-test ceiling bounds the whole
-        // attempt.
+        // The scenario is the browser run now: the request's per-test ceiling bounds the whole
+        // attempt, raised to the scenario's own step bounds so a wait is reported at its bound.
         let run_offset_seconds = round_seconds(run_started.elapsed().as_secs_f64());
+        let ceiling = scenario_ceiling(scenario, background, browser.timeout);
         let result = match tokio::time::timeout(
-            browser.timeout,
+            ceiling,
             run_scenario(
                 scenario,
                 background,
@@ -2322,7 +2357,7 @@ async fn run_with_retries(
         .await
         {
             Ok(result) => result,
-            Err(_) => ScenarioResult::timed_out(scenario, target_url, browser.timeout),
+            Err(_) => ScenarioResult::timed_out(scenario, target_url, ceiling),
         };
         if result.status == Status::Passed || attempt >= retries {
             return result;
@@ -2923,10 +2958,27 @@ impl Page {
         self.ensure_loaded(browser, shared).await?;
         let timeout = Duration::from_millis(timeout_ms.unwrap_or(self.timeout.as_millis() as u64));
         let end = Instant::now() + timeout;
+        let timed_out = || {
+            CapabilityError::Failed(format!(
+                "wait_for: no element matched {:?} within {} ms",
+                selector.text(),
+                timeout.as_millis()
+            ))
+        };
         loop {
+            // Each CDP evaluate is bounded by the step's own remaining bound, not TOOL_TIMEOUT:
+            // a wedged renderer fails this wait at its bound instead of the scenario ceiling.
+            let budget = end
+                .saturating_duration_since(Instant::now())
+                .max(Duration::from_millis(50));
             let count = {
                 let live = shared.live(browser).await?;
-                selector.count(&mut live.session, "wait_for").await?
+                match tokio::time::timeout(budget, selector.count(&mut live.session, "wait_for"))
+                    .await
+                {
+                    Ok(result) => result?,
+                    Err(_) => return Err(timed_out()),
+                }
             };
             if count == 1 || (count > 0 && !selector.is_accessible()) {
                 return Ok(());
@@ -2941,11 +2993,7 @@ impl Page {
                 ));
             }
             if Instant::now() >= end {
-                return Err(CapabilityError::Failed(format!(
-                    "wait_for: no element matched {:?} within {} ms",
-                    selector.text(),
-                    timeout.as_millis()
-                )));
+                return Err(timed_out());
             }
             let remaining = end.saturating_duration_since(Instant::now());
             tokio::time::sleep(remaining.min(Duration::from_millis(50))).await;
@@ -2966,17 +3014,27 @@ impl Page {
             js_string_literal(text)
         );
         let end = Instant::now() + timeout;
+        let timed_out = || {
+            CapabilityError::Failed(format!(
+                "wait_for: the page did not contain {text:?} within {} ms",
+                timeout.as_millis()
+            ))
+        };
         loop {
+            // Each CDP evaluate is bounded by the step's own remaining bound, not TOOL_TIMEOUT.
+            let budget = end
+                .saturating_duration_since(Instant::now())
+                .max(Duration::from_millis(50));
             let live = shared.live(browser).await?;
-            match live.session.evaluate(&script, "wait_for_text").await {
-                Ok(value) if value.as_bool() == Some(true) => return Ok(()),
-                _ => {}
+            match tokio::time::timeout(budget, live.session.evaluate(&script, "wait_for_text"))
+                .await
+            {
+                Ok(Ok(value)) if value.as_bool() == Some(true) => return Ok(()),
+                Ok(_) => {}
+                Err(_) => return Err(timed_out()),
             }
             if Instant::now() >= end {
-                return Err(CapabilityError::Failed(format!(
-                    "wait_for: the page did not contain {text:?} within {} ms",
-                    timeout.as_millis()
-                )));
+                return Err(timed_out());
             }
             let remaining = end.saturating_duration_since(Instant::now());
             tokio::time::sleep(remaining.min(Duration::from_millis(50))).await;
