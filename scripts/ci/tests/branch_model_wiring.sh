@@ -67,13 +67,13 @@ def status(wp: str) -> str:
 t1_needs = {"needs": ["T0"]} if needs_mode == "project" else {}
 record = {
     "tranches": [
-        {"id": "tr1", "number": 1, "state": "closed", "depends_on_tranches": [],
+        {"id": "tr1", "number": 1, "name": "Tranche 1", "state": "closed", "depends_on_tranches": [],
          "authorised_at": "2026-11-18T00:00:00+00:00", "authorisation_review_id": "rev1",
          "entry_criteria": "x", "exit_criteria": "y"},
-        {"id": "tr2", "number": 2, "state": "authorised", "depends_on_tranches": [1],
+        {"id": "tr2", "number": 2, "name": "Tranche 2", "state": "authorised", "depends_on_tranches": [1],
          "authorised_at": "2026-12-21T00:00:00+00:00", "authorisation_review_id": "rev2",
          "entry_criteria": "x", "exit_criteria": "y"},
-        {"id": "tr3", "number": 3, "state": "planned", "depends_on_tranches": [2],
+        {"id": "tr3", "number": 3, "name": "Tranche 3", "state": "planned", "depends_on_tranches": [2],
          "entry_criteria": "x", "exit_criteria": "y"},
     ],
     "tranche_reviews": [
@@ -141,8 +141,11 @@ for needle in (
     "startsWith(github.event.pull_request.head.ref, 'wp/')",
     "startsWith(github.event.pull_request.head.ref, 'project/')",
     "startsWith(github.event.pull_request.head.ref, 'tranche/')",
-    "branch_model.py rollup --record docs/design/data",
+    'live_record.py --repo "$REPO" --out "$work/live-record"',
+    'branch_model.py rollup --record "$work/live-record"',
+    "actions: read",
     "branch_model.py target --record docs/design/data",
+    '--created-at "$opened"',
     "project/*|tranche/*)",
     "install-design-pack-pin.sh",
     "pulls/${PR_NUMBER}",
@@ -155,14 +158,14 @@ assert "shard_plan: ${{ steps.classify.outputs.shard_plan }}" in wf
 assert 'echo "shard_plan=full"' in wf and 'echo "shard_of=8"' in wf
 assert "shard_matrix: ${{ steps.classify.outputs.shard_matrix }}" in wf
 
-# The required `checks` aggregate keeps its main-branch needs (the nine contexts are unchanged).
+# The required `checks` aggregate keeps its main-branch needs (the eight contexts).
 checks = re.search(r"(?ms)^  checks:\n(.*?)^  [a-z][a-z0-9-]*:\n", wf)
 assert checks, "ci-public.yml has no checks job"
 needs_line = next(
     (line for line in checks.group(1).splitlines() if line.strip().startswith("needs:")), ""
 )
 assert needs_line, "checks job has no needs line"
-assert "branch-model" not in needs_line, "checks must not need branch-model (main nine unchanged)"
+assert "branch-model" in needs_line, "checks must need branch-model: no ruleset requires it (#4626)"
 
 # The harnesses run in checks-early beside sequencing_enforcement.sh.
 assert "bash scripts/ci/tests/branch_model.sh" in wf
@@ -209,7 +212,11 @@ def codes(gaps):
 refused = pr_contract.branch_target_gaps("", "wp/T1-11111111-demo", "main", open_record)
 assert "wrong_base" in codes(refused), refused
 assert any("project/T1" in gap for gap in refused), refused
-assert pr_contract.branch_target_gaps("", "wp/T1-11111111-demo", "project/T1", open_record) == []
+assert pr_contract.branch_target_gaps(
+    "", "wp/T1-11111111-demo", "project/T1", open_record, created_at="2026-12-31T09:18:54Z") == []
+for late in ("2026-12-31T11:00:00Z", None):
+    assert codes(pr_contract.branch_target_gaps(
+        "", "wp/T1-11111111-demo", "project/T1", open_record, created_at=late)) == ["package_pr_retired"]
 assert "wrong_base" in codes(
     pr_contract.branch_target_gaps("", "wp/T1-11111111-demo", "project/T2", open_record)
 )
@@ -217,14 +224,16 @@ assert "unknown_project" in codes(
     pr_contract.branch_target_gaps("", "wp/ZZ-11111111-demo", "project/ZZ", open_record)
 )
 
-# A project roll-up: delegated to branch_model.rollup_verdict (completeness + Rolls-up marker).
-rollup_refused = pr_contract.branch_target_gaps(
-    "Rolls-up: project T1\n", "project/T1", "tranche/2-tranche-2", open_record
-)
-assert "project_incomplete" in codes(rollup_refused), rollup_refused
-assert pr_contract.branch_target_gaps(
-    "Rolls-up: project T1\n", "project/T1", "tranche/2-tranche-2", t1_done
-) == []
+# A project PR: delegated to branch_model.rollup_verdict (package list + Rolls-up marker). None of
+# its packages is accepted yet: that follows the merge.
+t1 = [node["id"] for node in open_record["wbs_nodes"] if node["project_key"] == "T1"]
+listed = "Rolls-up: project T1\n\n## Parts and acceptance criteria\n" + "".join(
+    f"\n### `wp:{wp}` x\n\n@verify=S.{wp[:4]}\nScenario: x\n  Given a\n  When b\n  Then c\n" for wp in t1)
+assert codes(pr_contract.branch_target_gaps(
+    "Rolls-up: project T1\n", "project/T1", "tranche/2-tranche-2", t1_done)) == ["package_list_empty"]
+assert pr_contract.branch_target_gaps(listed, "project/T1", "tranche/2-tranche-2", open_record) == []
+assert "package_missing" in codes(pr_contract.branch_target_gaps(
+    listed.replace(t1[0], t1[1], 1), "project/T1", "tranche/2-tranche-2", open_record))
 assert "rollup_marker_missing" in codes(
     pr_contract.branch_target_gaps("Closes #1\n", "project/T1", "tranche/2-tranche-2", t1_done)
 )
@@ -264,16 +273,21 @@ PY
     bad "hbranch.3 the pr_contract branch/roll-up matrix failed: $out"
     return
   fi
-  # CLI: a roll-up PR (no Closes #N) is refused when the project is incomplete ...
-  printf 'Rolls-up: project T1\n' >"$tmp/rollup-t1.md"
+  # CLI: a project PR (no Closes #N) is refused when it leaves out a package ...
+  local id
+  printf 'Rolls-up: project T1\n\n## Parts and acceptance criteria\n' >"$tmp/rollup-t1.md"
+  for id in "$A" "$B" "$C"; do
+    if [ "$id" = "$C" ]; then cp "$tmp/rollup-t1.md" "$tmp/rollup-t1-short.md"; fi
+    printf '\n### `wp:%s` x\n\n@verify=S.%s\nScenario: x\n  Given a\n  When b\n  Then c\n' "$id" "${id%%-*}" >>"$tmp/rollup-t1.md"
+  done
   printf 'Rolls-up: tranche 2\n' >"$tmp/rollup-t2.md"
   printf '' >"$tmp/empty-issue.md"
   rc=0
-  out="$(python3 scripts/ci/pr_contract.py --pr-body "$tmp/rollup-t1.md" \
+  out="$(python3 scripts/ci/pr_contract.py --pr-body "$tmp/rollup-t1-short.md" \
     --issue-body "$tmp/empty-issue.md" --head-ref project/T1 --base-ref tranche/2-tranche-2 \
     --record "$tmp/record-open.json" 2>&1)" || rc=$?
-  if [ "$rc" -ne 1 ] || [[ "$out" != *"project_incomplete"* ]]; then
-    bad "hbranch.3 the roll-up CLI did not refuse an incomplete project (rc=$rc): $out"
+  if [ "$rc" -ne 1 ] || [[ "$out" != *"package_missing"* ]]; then
+    bad "hbranch.3 the roll-up CLI did not refuse an unlisted package (rc=$rc): $out"
     return
   fi
   rc=0
@@ -284,13 +298,13 @@ PY
     bad "hbranch.3 the roll-up CLI did not refuse an incomplete tranche (rc=$rc): $out"
     return
   fi
-  # ... and passes once the project is complete.
+  # ... and passes with the full list, before any package is accepted.
   rc=0
   out="$(python3 scripts/ci/pr_contract.py --pr-body "$tmp/rollup-t1.md" \
     --issue-body "$tmp/empty-issue.md" --head-ref project/T1 --base-ref tranche/2-tranche-2 \
-    --record "$tmp/record-t1-done.json" 2>&1)" || rc=$?
+    --record "$tmp/record-open.json" 2>&1)" || rc=$?
   if [ "$rc" -ne 0 ] || [[ "$out" != *"hierarchy target and roll-up contract pass"* ]]; then
-    bad "hbranch.3 the roll-up CLI refused a complete project roll-up (rc=$rc): $out"
+    bad "hbranch.3 the roll-up CLI refused a complete project PR (rc=$rc): $out"
     return
   fi
   ok "hbranch.3 the PR contract is base-aware for a work-package PR and delegates roll-ups"

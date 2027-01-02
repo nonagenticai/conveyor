@@ -8,7 +8,7 @@
 # marker. Offline: no network, no clock, no database, no compile.
 #
 # @verify=REMED.1 WP0 — a branch ref resolves to its level and an unknown or task branch is refused
-# @verify=REMED.2 WP1 — one PR per work package; a second PR or a task-owned PR/branch is refused
+# @verify=REMED.2 WP1 — one PR delivers a work package; a second PR or a task-owned PR/branch is refused
 # @verify=REMED.3 WP2 — one conveyor project projects to one board with the required fields and lineage states
 # @verify=REMED.4 WP3 — the anchor title carries the tranche, project, work-package name and wp8
 # @verify=REMED.5 WP4 — the merge-queue ruleset gate requires HEADGREEN/build-1 and fails closed
@@ -35,7 +35,7 @@ bad() { echo "FAIL: $1 ${2:-}"; fail=1; }
 #   py      spec = <file>::<Class[.method]>     (runs the committed unittest by its selector)
 ROWS=(
   "REMED.1|harness|branch_model.sh:BM.1|WP0 — a branch ref resolves to its level and an unknown or task branch is refused"
-  "REMED.2|harness|work_package_lineage.sh:WPPR.3|WP1 — one PR per work package; a second PR or a task-owned PR/branch is refused"
+  "REMED.2|harness|work_package_lineage.sh:WPPR.3|WP1 — one PR delivers a work package; a second PR or a task-owned PR/branch is refused"
   "REMED.3|harness|project_board.sh:PB.1|WP2 — one conveyor project projects to one board with the required fields and lineage states"
   "REMED.4|harness|wp_titles.sh:WPT.1|WP3 — the anchor title carries the tranche, project, work-package name and wp8"
   "REMED.5|py|scripts/ci/tests/test_queue_sweep.py::SelectSuperseded.test_ruleset_gate_requires_headgreen_build_1_and_fails_closed|WP4 — the merge-queue ruleset gate requires HEADGREEN/build-1 and fails closed"

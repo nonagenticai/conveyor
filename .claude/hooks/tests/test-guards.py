@@ -21,7 +21,9 @@ which is the lexer trap `block-duplicate-pr.py` documents.
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import subprocess
@@ -325,11 +327,11 @@ def main() -> int:
     add("pr-missing-sections-deny", pr_guard, "gh pr create --head issue/39-x --body 'Closes #39'", SHARED_ROOT, False)
     # ---- ADR 0044 hierarchy targets (HBM.1..HBM.3) ----
     add(
-        "pr-wp-project-allow",
+        "pr-wp-project-deny",
         pr_guard,
         f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
         SHARED_ROOT,
-        True,
+        False,
     )
     add(
         "pr-wp-main-deny",
@@ -482,22 +484,22 @@ def main() -> int:
 
     # ---- work-package (ADR 0043) PR cases ------------------------------------------------
     # (WPC.3 is tagged in scripts/ci/tests/work_package_claim.sh, the one binding for the id.)
-    # A wp/ head closing its work-package anchor is allowed, a task-only or non-anchor body is
-    # refused, and the legacy issue/ rules still hold.
+    # A work package has no PR of its own (owner decision of 2026-12-31): every wp/ head is refused,
+    # whatever its body closes, and the legacy issue/ rules still hold.
     add(
-        "pr-wp-anchor-allow",
+        "pr-wp-anchor-deny",
         pr_guard,
         f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --base project/ARCH-BIZ --body '{WP_ANCHOR_BODY}'",
         SHARED_ROOT,
-        True,
+        False,
         {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
     )
     add(
-        "pr-wp-anchor-and-task-allow",
+        "pr-wp-anchor-and-task-deny",
         pr_guard,
         f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --base project/ARCH-BIZ --body '{WP_ANCHOR_TASK_BODY}'",
         SHARED_ROOT,
-        True,
+        False,
         {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
     )
     add(
@@ -549,15 +551,15 @@ def main() -> int:
         {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
     )
     add(
-        "pr-wp-unreadable-allow",
+        "pr-wp-unreadable-deny",
         pr_guard,
         f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --base project/ARCH-BIZ --body '{WP_ANCHOR_BODY}'",
         SHARED_ROOT,
-        True,
+        False,
         {"CONVEYOR_PR_ISSUES_JSON": "not-json"},
     )
 
-    # ---- owner direction 2026-12-28: one project = one PR ------------------------------
+    # ---- a project has one PR (ADR 0044) ------------------------------
     # The open-PR list is pinned via CONVEYOR_PR_OPEN_PRS_JSON (offline, no gh).
     add(
         "pr-project-duplicate-deny",
@@ -600,11 +602,11 @@ def main() -> int:
         {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 81, "head_ref": "project/T1"}])},
     )
     add(
-        "pr-wp-other-project-open-allow",
+        "pr-wp-other-project-open-deny",
         pr_guard,
         f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
         SHARED_ROOT,
-        True,
+        False,
         {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 82, "head_ref": "project/T0"}])},
     )
     add(
@@ -708,6 +710,35 @@ def main() -> int:
             ),
             "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 88, "head_ref": "issue/39-x"}]),
         },
+    )
+    # Work on the one-time list is not its project's one PR (PRROUTE.8); the hook skips it like CI.
+    listed_issues = {"4742": {"labels": ["unit", "ALPHA"], "state": "OPEN"},
+                     "33": {"labels": ["unit", "ALPHA"], "state": "OPEN"}}
+    listed_row = {"number": 89, "head_ref": "issue/4742-x", "base_ref": "main", "body": "Closes #4742"}
+    other_row = {"number": 90, "head_ref": "issue/33-x", "base_ref": "main", "body": "Closes #33"}
+    add(
+        "pr-project-beside-listed-pr-allow",
+        pr_guard,
+        "gh pr create --head project/ALPHA --base tranche/2-tranche-2 --body 'Rolls-up: project ALPHA'",
+        SHARED_ROOT,
+        True,
+        {"CONVEYOR_PR_ISSUES_JSON": json.dumps(listed_issues), "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([listed_row])},
+    )
+    add(
+        "pr-project-beside-unlisted-pr-deny",
+        pr_guard,
+        "gh pr create --head project/ALPHA --base tranche/2-tranche-2 --body 'Rolls-up: project ALPHA'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": json.dumps(listed_issues), "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([other_row])},
+    )
+    add(
+        "pr-project-beside-listed-and-ordinary-deny",
+        pr_guard,
+        "gh pr create --head project/ALPHA --base tranche/2-tranche-2 --body 'Rolls-up: project ALPHA'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": json.dumps(listed_issues), "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([listed_row, other_row])},
     )
 
     # ---- PR-flag guard (draft create, squash/delete-branch merge) -----------------------
@@ -868,7 +899,8 @@ def main() -> int:
 
     # ---- over-cap lane guard ---------------------------------------------------------------
     # The WIP cap at branch creation (#1926; owner direction 2026-12-07, set at eight lanes on
-    # 2026-12-08; twenty-four on 2026-12-10; thirty on 2026-12-13; fifty on 2026-12-15, #2008/#2066). The count is pinned through
+    # 2026-12-08; twenty-four on 2026-12-10; thirty on 2026-12-13; fifty on 2026-12-15;
+    # one hundred on 2026-12-30, #2008/#2066). The count is pinned through
     # WIP_LANE_COUNT -- the hook's documented test/emergency path -- so no case touches GitHub,
     # and the override log is a temp file.
     # @verify=WIPCAP.1 the cap admits the live queue: cap-1 lanes admitted, cap refused
@@ -910,7 +942,7 @@ def main() -> int:
         and project_wip.cap_state(project_wip.LANE_CAP + 1)["over"]
     )
     print(
-        f"{'PASS' if boundary_ok else 'FAIL':4} {'cap50-module-boundary':34} "
+        f"{'PASS' if boundary_ok else 'FAIL':4} {'cap-module-boundary':34} "
         f"cap={project_wip.LANE_CAP}"
     )
     if not boundary_ok:
@@ -938,6 +970,9 @@ def main() -> int:
     for path in (
         "docs/plans/03-DELIVERY.md",
         ".claude/skills/issue-pickup/SKILL.md",
+        ".claude/skills/conveyor-refusals/SKILL.md",
+        "CLAUDE.md",
+        "docs/plans/work-package-pr-lineage.md",
     ):
         text = open(os.path.join(ROOT, path), encoding="utf-8").read()
         for phrase in (
@@ -950,11 +985,20 @@ def main() -> int:
             "cap of thirty",
             "thirty active lanes",
             "currently thirty",
+            "cap of fifty",
+            "cap fifty,",
+            "`LANE_CAP`, fifty",
+            "`scripts/ci/wip.py`, fifty",
+            "fifty active lanes",
+            "fifty or more lanes",
+            "below fifty",
+            "currently fifty",
+            "cap 50",
         ):
             if phrase in text:
                 stale.append(f"{path}: {phrase}")
-        if path == "docs/plans/03-DELIVERY.md" and "fifty" not in text:
-            stale.append(f"{path}: does not name fifty")
+        if path == "docs/plans/03-DELIVERY.md" and "one hundred active lanes" not in text:
+            stale.append(f"{path}: does not name one hundred")
     stale_ok = not stale
     print(f"{'PASS' if stale_ok else 'FAIL':4} {'cap-documents-match':34} stale={stale or 'none'}")
     if not stale_ok:
@@ -1062,18 +1106,92 @@ def main() -> int:
     finally:
         os.unlink(override_log)
 
-    # An unreadable count allows the lane and says so.
-    saved_count = lane_guard.lane_count
-    lane_guard.lane_count = lambda: None
-    try:
-        ok, reason = lane_guard.decide("git switch -c issue/1927-next", ROOT)
-    finally:
-        lane_guard.lane_count = saved_count
-    unknown_ok = ok and "unknown" in reason and "allow" in reason
-    print(f"{'PASS' if unknown_ok else 'FAIL':4} {'lane-count-unknown-allow':34} "
-          f"allowed={ok} reason={reason}")
-    if not unknown_ok:
-        failures += 1
+    # An unreadable count allows the lane and says so, with the cause. The board is a stand-in
+    # that hangs, fails or prints junk, so the real `lane_count` runs and nothing touches GitHub.
+    def lane_uncounted(board_source, timeout):
+        """(allowed, reason, the hook's stdout, its audit lines) over a stand-in board."""
+        with tempfile.TemporaryDirectory() as fake_root:
+            os.makedirs(os.path.join(fake_root, "scripts", "ci"))
+            with open(
+                os.path.join(fake_root, "scripts", "ci", "board.py"), "w", encoding="utf-8"
+            ) as fh:
+                fh.write(board_source)
+            saved = (
+                lane_guard.REPO_ROOT,
+                lane_guard.COUNT_TIMEOUT_SECONDS,
+                sys.stdin,
+                os.environ.pop("WIP_LANE_COUNT", None),
+                os.environ.get("WIP_OVERRIDE_LOG"),
+            )
+            log = os.path.join(fake_root, "audit.log")
+            os.environ["WIP_OVERRIDE_LOG"] = log
+            lane_guard.REPO_ROOT, lane_guard.COUNT_TIMEOUT_SECONDS = fake_root, timeout
+            command = "git switch -c issue/1927-next"
+            payload = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": ROOT}
+            out = io.StringIO()
+            try:
+                ok, reason = lane_guard.decide(command, ROOT)
+                sys.stdin = io.StringIO(json.dumps(payload))
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                    try:
+                        lane_guard.main()
+                    except SystemExit:
+                        pass
+            finally:
+                lane_guard.REPO_ROOT, lane_guard.COUNT_TIMEOUT_SECONDS, sys.stdin = saved[:3]
+                for key, value in (
+                    ("WIP_LANE_COUNT", saved[3]),
+                    ("WIP_OVERRIDE_LOG", saved[4]),
+                ):
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
+            logged = []
+            if os.path.exists(log):
+                with open(log, encoding="utf-8") as fh:
+                    logged = [json.loads(line) for line in fh if line.strip()]
+        return ok, reason, out.getvalue(), logged
+
+    for name, source, timeout, cause in (
+        ("lane-count-timeout-visible", "import time\ntime.sleep(5)\n", 0.5, "took longer than"),
+        (
+            "lane-count-unknown-allow",
+            "import sys\nprint('board: gh failed', file=sys.stderr)\nsys.exit(2)\n",
+            20,
+            "exited 2: board: gh failed",
+        ),
+        ("lane-count-junk-allow", "print('[]')\n", 20, "no JSON object"),
+    ):
+        ok, reason, stdout, logged = lane_uncounted(source, timeout)
+        try:
+            shown = json.loads(stdout)
+        except json.JSONDecodeError:
+            shown = {}
+        specific = shown.get("hookSpecificOutput") or {}
+        unknown_ok = (
+            ok
+            and "unknown" in reason
+            and "allowed (fail open)" in reason
+            and cause in reason
+            and cause in shown.get("systemMessage", "")
+            and "NOT enforced" in shown.get("systemMessage", "")
+            and cause in specific.get("additionalContext", "")
+            and "permissionDecision" not in specific
+            # One line per decision: `decide` ran once directly and once through `main`.
+            and len(logged) == 2
+            and all(
+                entry.get("tag") == "lane-count-unknown"
+                and entry.get("repo") == "nonagenticai/conveyor"
+                and entry.get("lane") == "issue/1927-next"
+                and cause in entry.get("cause", "")
+                and bool(entry.get("timestamp"))
+                for entry in logged
+            )
+        )
+        print(f"{'PASS' if unknown_ok else 'FAIL':4} {name:34} allowed={ok} reason={reason}")
+        if not unknown_ok:
+            failures += 1
 
     # ---- session-thrash guard ---------------------------------------------------------------
     # Measured over 72 conveyor transcripts: 52/72 sessions ran a `for … $(seq) … gh … sleep`
@@ -2664,7 +2782,7 @@ def main() -> int:
         len(cases)
         + extras
         + len(lane_cases)
-        + 33
+        + 35
         + 6
         + dor_total
         + wp_total
@@ -2673,7 +2791,7 @@ def main() -> int:
         + 12
         + docs_total
     )
-    # pings above: deny, override, unknown, cap-surface, settings, all-block-hooks-registered,
+    # pings above: deny, override, unknown (timeout, failed, junk), cap-surface, settings, all-block-hooks-registered,
     # unsigned-wording, cap-fallback,
     # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases,
     # + the unbalanced-quote fail-open pins, +4 hermeticity pins (HERMENV.1-4),

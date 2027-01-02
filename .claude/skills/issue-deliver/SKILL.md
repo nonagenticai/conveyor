@@ -5,10 +5,10 @@ description: Deliver exactly one claimed GitHub issue as one PR — the branch, 
 
 # issue-deliver
 
-The authority is `docs/plans/03-DELIVERY.md`. **Owner direction 2026-12-28 (supersedes ADR 0043's
-work-package PR rule): one project = exactly one PR** — the project's work packages are commits (or
-nested `task` issues) inside that one PR, never their own PR; anchor issue `work-package` +
-`wp:<uuid>`, PR body `Closes #<anchor>` plus `Closes #<task>` per task. Legacy in-flight pre-2026-12-27 lanes: one
+The authority is `docs/plans/03-DELIVERY.md`. **One project = exactly one PR**,
+`project/<KEY>` → its tranche (ADR 0044, amended 2026-12-31). Its body
+lists every work package by its full live `wp:<uuid>` with its scenarios; each package has an anchor issue
+`work-package` + `wp:<uuid>`, PR body `Closes #<anchor>` plus `Closes #<task>` per task. Legacy in-flight pre-2026-12-27 lanes: one
 issue = one branch `issue/<n>-<slug>` = exactly one PR (grandfathered; never re-branch or re-PR).
 Load `bdd-delivery` before the PR: the body carries the story and Gherkin, and the scenario
 evidence table has one row per `@verify` at the PR head.
@@ -16,6 +16,16 @@ evidence table has one row per `@verify` at the PR head.
 This card is the **GitHub mutation** half. The proof — the declared gate at the exact sha, the
 red-run rule, the Definition-of-done gate and the one bounded wait — is `issue-verify`. Do not open
 a PR before `issue-verify` has signed the head off.
+
+**MCP route (preferred when the conveyor MCP is connected).** Read with
+`mcp__conveyor__github_issues_get`; commit with `mcp__conveyor__github_commits_create_file_changes`
+(end the message with `Signed-off-by:`); open the one PR with `mcp__conveyor__github_pulls_create`,
+never as a draft; read its state with `mcp__conveyor__github_pulls_get` and
+`mcp__conveyor__github_pulls_checks`. The PR hooks watch Bash only; the server applies the PR rules
+in `ci-public.yml` (`pr_admission.py`, `pr_contract.py`), so a missing `Closes #N` or a draft fails
+`pr-contract`. `pr_contract.py --bundle <file>` checks the body first from saved JSON facts, with no
+`gh`. Merging has no MCP route: `mcp__conveyor__github_pulls_merge` takes a merge method and does
+not enqueue, so `main` still needs `gh pr merge <n> --auto`. The commands below are the fallback.
 
 ## Steps
 
@@ -31,18 +41,18 @@ a PR before `issue-verify` has signed the head off.
    `conveyor-git` — load it before the first delivery commit and before every delivery push.
 3. **Prove the head** — load `issue-verify` §1: the exact-sha gate, the docs checks and what
    each must show. **No PR until that exit is 0.**
-4. **One project is one PR** (owner direction 2026-12-28; legacy in-flight: one issue is one
+4. **One project is one PR** into its tranche (ADR 0044; legacy in-flight: one issue is one
    branch and exactly one PR). A live `wp/<project-key>-<wp8>-<slug>` or legacy `issue/<n>-*`
    branch, or an open PR from one, is the work in flight; a claimed issue with neither is a
    reservation. A task issue (`task` + `wp:<uuid>`) never owns a branch or PR
-   (`task_pr_forbidden`); a second PR for the same project or naming the same `wp:<uuid>` is
+   (`task_pr_forbidden`); a second open PR for the same project or naming the same `wp:<uuid>` is
    refused `duplicate_work_package_pr`. The claim is gated by
    the WIP cap that `scripts/ci/wip.py` (`LANE_CAP`) and `block-over-cap-lane.py` enforce — read it
    from there, never from prose — checked by
    `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>`. An over-cap claim
    proceeds only with an audited `--override-reason "<why>"` recorded in the claim comment.
    Never open a second PR for the same issue, and never a draft PR to probe CI.
-5. **Open exactly one non-draft PR** — one PR per project (owner direction 2026-12-28):
+5. **Open exactly one non-draft PR** — one PR per project, when every package in scope is on its branch:
    ```bash
    gh pr create --base tranche/<n>-<slug> --head project/<KEY> \
      --title "<project-key> <project title>" --body-file -
@@ -50,9 +60,10 @@ a PR before `issue-verify` has signed the head off.
    gh pr create --base main --head issue/N-<slug> \
      --title "#N <issue title>" --body-file -
    ```
-   The local `block-unissued-pr.py` guard still requires `issue/<n>-<slug>` until the
-   gate-wiring lane accepts `wp/**`; until then an anchor lane opens its one PR from the
-   transitional `issue/<anchor>-<slug>` branch with `wp:<uuid>` on the anchor. Body:
+   A `wp/...` branch has no PR (`package_pr_retired`): merge it into `project/<KEY>` and push. The list has
+   one ``### `wp:<full uuid>` <title>`` per package under `## Parts and acceptance criteria`. After the
+   merge, `python3 scripts/ci/rollup_scenarios.py receipt` writes the evidence on which each package is
+   accepted. A legacy lane keeps its `issue/<n>-<slug>` branch. Body:
    `Closes #<anchor>` (and one `Closes #<task>` per task issue), What, Why/source, the issue's
    story and Gherkin, the six INVEST rows, the
    per-scenario DoD with one evidence row per `@verify` id, acceptance evidence (command → result

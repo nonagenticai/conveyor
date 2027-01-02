@@ -89,7 +89,7 @@ jobs:
           python3 scripts/ci/walk_live.py wait --repo "$GITHUB_REPOSITORY" --sha "$TARGET" \
             --version-url "$VERSION_URL" --timeout 5400
 
-  # The corpus needs the tailnet transport (CONVEYOR_HOST), which GitHub-hosted runners cannot
+  # The corpus needs the tailnet transport (CONVEYOR_CI_HOST), which GitHub-hosted runners cannot
   # reach (measured 2026-12-28 on a6ac2616d1), so it runs on the in-cluster ARC runner (python3,
   # ssh, curl, git; no gh). Only main ever gets here.
   walk-corpus:
@@ -126,9 +126,12 @@ jobs:
         run: git checkout -q --detach "$LIVE_SHA"
       - name: materialise the walk credentials
         id: walk_credentials
-        # The operator secrets are CONTENT: CONVEYOR_SSH_KEY is a private key and the walk
-        # credentials are documents. They go only into 0600 files under RUNNER_TEMP; the
-        # transport and the harness read FILES. Never echo them.
+        # The secrets are CONTENT: CONVEYOR_CI_SSH_KEY is a private key and the walk credentials
+        # are documents. They go only into 0600 files under RUNNER_TEMP; the transport and the
+        # harness read FILES. Never echo them.
+        # The key is not an operator's: its login runs two actions, jobs.get and
+        # media.run_gherkin, checks their input on the host and refuses everything else
+        # (conveyor#4637). A new action or input field needs a change there first.
         env:
           # zizmor: ignore[secrets-outside-env] — operator transport by design (no environment holds
           # them); the corpus step names a missing secret and fails closed.
@@ -136,18 +139,25 @@ jobs:
           # zizmor: ignore[secrets-outside-env] — same operator transport, same reason.
           WALK_LOGIN_JSON: ${{ secrets.WALK_LOGIN_JSON }}
           # zizmor: ignore[secrets-outside-env] — same operator transport, same reason.
-          CONVEYOR_SSH_KEY: ${{ secrets.CONVEYOR_SSH_KEY }}
+          CONVEYOR_CI_SSH_KEY: ${{ secrets.CONVEYOR_CI_SSH_KEY }}
+          # zizmor: ignore[secrets-outside-env] — same transport, same reason: the pinned host key.
+          CONVEYOR_CI_KNOWN_HOSTS: ${{ secrets.CONVEYOR_CI_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           umask 077
           key="$RUNNER_TEMP/walk-ssh-key"
+          known_hosts="$RUNNER_TEMP/walk-known-hosts"
           api_token_file="$RUNNER_TEMP/walk-api-token"
           login_file="$RUNNER_TEMP/walk-login.json"
-          if [ -n "$CONVEYOR_SSH_KEY" ]; then printf '%s\n' "$CONVEYOR_SSH_KEY" > "$key"; fi
+          if [ -n "$CONVEYOR_CI_SSH_KEY" ]; then printf '%s\n' "$CONVEYOR_CI_SSH_KEY" > "$key"; fi
+          if [ -n "$CONVEYOR_CI_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$CONVEYOR_CI_KNOWN_HOSTS" > "$known_hosts"
+          fi
           if [ -n "$WALK_API_TOKEN" ]; then printf '%s' "$WALK_API_TOKEN" > "$api_token_file"; fi
           if [ -n "$WALK_LOGIN_JSON" ]; then printf '%s' "$WALK_LOGIN_JSON" > "$login_file"; fi
           {
             echo "ssh_key_path=$key"
+            echo "known_hosts_path=$known_hosts"
             echo "api_token_file=$api_token_file"
             echo "login_file=$login_file"
           } >> "$GITHUB_OUTPUT"
@@ -163,13 +173,12 @@ jobs:
           WALK_API_BASE: ${{ vars.WALK_API_BASE }}
           WALK_API_TOKEN_FILE: ${{ steps.walk_credentials.outputs.api_token_file }}
           WALK_LOGIN_FILE: ${{ steps.walk_credentials.outputs.login_file }}
-          # The transport reads the SSH key as a PATH: the materialised file, never the secret.
-          CONVEYOR_SSH_KEY: ${{ steps.walk_credentials.outputs.ssh_key_path }}
+          # The transport reads the key and the pinned host key as PATHS, never the secrets.
+          WALK_SSH_KEY_FILE: ${{ steps.walk_credentials.outputs.ssh_key_path }}
+          WALK_KNOWN_HOSTS_FILE: ${{ steps.walk_credentials.outputs.known_hosts_path }}
+          # The restricted login. The harness also removes this value from what it records.
           # zizmor: ignore[secrets-outside-env] — same operator transport, same reason.
-          CONVEYOR_HOST: ${{ secrets.CONVEYOR_HOST }}
-          # The ARC runner is ephemeral with no known_hosts entry for the tailnet host:
-          # opt in to accept-new on this step only (programme-record.py defaults to strict).
-          CONVEYOR_SSH_ACCEPT_NEW: "1"
+          CONVEYOR_HOST: ${{ secrets.CONVEYOR_CI_HOST }}
           LIVE_SHA: ${{ steps.live.outputs.live_sha }}
         run: |
           set -euo pipefail
@@ -180,7 +189,7 @@ jobs:
               missing=1
             fi
           done
-          for name in WALK_API_TOKEN_FILE WALK_LOGIN_FILE CONVEYOR_SSH_KEY; do
+          for name in WALK_API_TOKEN_FILE WALK_LOGIN_FILE WALK_SSH_KEY_FILE WALK_KNOWN_HOSTS_FILE; do
             if [ ! -s "${!name:-}" ]; then
               echo "::error title=executed walk evidence::the secret behind $name is not configured"
               missing=1
@@ -189,6 +198,12 @@ jobs:
           if [ "$missing" -ne 0 ]; then
             exit 1
           fi
+          # programme-record.py puts the action's command line after this prefix, so the host
+          # receives exactly one of the two command lines its gate accepts.
+          PROGRAMME_RECORD_CMD="ssh -i $WALK_SSH_KEY_FILE -o IdentitiesOnly=yes -o BatchMode=yes"
+          PROGRAMME_RECORD_CMD+=" -o ConnectTimeout=10 -o StrictHostKeyChecking=yes"
+          PROGRAMME_RECORD_CMD+=" -o UserKnownHostsFile=$WALK_KNOWN_HOSTS_FILE $CONVEYOR_HOST"
+          export PROGRAMME_RECORD_CMD
           python3 scripts/ci/run-walk-gherkin.py \
             --origin "$WALK_ORIGIN" \
             --features apps/walk/features \
@@ -207,6 +222,16 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/ci/walk_live.py after --sha "$LIVE_SHA" --version-url "$VERSION_URL" \
+            --evidence docs/evidence/walk-evidence/walk-evidence.json
+      - name: a moved deploy gives no verdict
+        # A corpus that ran on two versions tested neither whole: the run must not be green. The
+        # report job still decides whether a newer run took over (no issue) or none exists (red).
+        if: ${{ !cancelled() && steps.corpus.outcome != 'skipped' && steps.after.outputs.moved == 'true' }}
+        env:
+          LIVE_SHA: ${{ steps.live.outputs.live_sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/walk_live.py moved --sha "$LIVE_SHA" \
             --evidence docs/evidence/walk-evidence/walk-evidence.json
       - name: every scenario passed on the live version
         # The runner exits 0 when every scenario is RECORDED, passed or failed; this is the verdict.

@@ -1,0 +1,5 @@
+# Hits of the scan that somebody read and that are no private data (#4737).
+# manifest checksum of the bundle | kind of hit | number | reason
+# A line holds for one bundle. It never has a text, an id or a checksum of a text; the exact
+# matches are in the private report.
+# Reasons: internal address, sample value, number or date, public contact, other word.

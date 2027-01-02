@@ -15,6 +15,11 @@
 
 use crate::support;
 
+use std::convert::Infallible;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use axum::body::{Body, Bytes};
 use chrono::{Duration as ChronoDuration, Utc};
 use conveyor_api::Config;
 use conveyor_auth::job_token::{self, JobClaims, JobTokenKey};
@@ -23,6 +28,7 @@ use conveyor_store as store;
 use conveyor_store::runner::NewRun;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use tower::ServiceExt;
 use uuid::Uuid;
 
 /// The key this test process configures, in hex. The same value goes to the server's `Config` and
@@ -706,6 +712,127 @@ async fn an_output_is_stored_under_its_computed_hash() {
         "the key is tenant-prefixed: {}",
         artefacts[0].object_key
     );
+}
+
+/// An upload of `chunks` pieces made on demand, and whether any piece was asked for.
+fn watched_body(chunks: usize) -> (Body, Arc<AtomicBool>) {
+    let polled = Arc::new(AtomicBool::new(false));
+    let seen = Arc::clone(&polled);
+    let pieces = (0..chunks).map(move |_| {
+        seen.store(true, Ordering::SeqCst);
+        Ok::<_, Infallible>(Bytes::from_static(&[b'x'; UPLOAD_PIECE]))
+    });
+    (Body::from_stream(tokio_stream::iter(pieces)), polled)
+}
+
+const UPLOAD_PIECE: usize = 16 * 1024;
+
+/// One request through the served router, without a socket between the body and the route.
+async fn upload(
+    harness: &Harness,
+    token: Option<&str>,
+    length: Option<usize>,
+    body: Body,
+) -> (u16, Value) {
+    let mut request =
+        axum::http::Request::post(format!("/api/jobs/{}/outputs/report.txt", harness.job_id));
+    if let Some(token) = token {
+        request = request.header("authorization", format!("Bearer {token}"));
+    }
+    if let Some(length) = length {
+        request = request.header("content-length", length);
+    }
+    let response = conveyor_api::app(harness.running.state.clone())
+        .oneshot(request.body(body).expect("the request"))
+        .await
+        .expect("the route answers");
+    let status = response.status().as_u16();
+    let bytes = axum::body::to_bytes(response.into_body(), 64 * 1024)
+        .await
+        .expect("the answer");
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+/// @verify=JOBOUT.1
+#[tokio::test(flavor = "multi_thread")]
+async fn an_output_upload_checks_its_token_before_the_body() {
+    const PIECES: usize = 4096;
+    let harness = harness().await;
+    let foreign = token_for(&harness, TenantId::new(), ChronoDuration::minutes(5));
+    let expired = job_token::mint(
+        &key(),
+        &JobClaims {
+            job_id: harness.job_id,
+            tenant: harness.tenant,
+            attempt: 1,
+            expires_at: Utc::now() - ChronoDuration::seconds(1),
+        },
+    );
+    for (case, token) in [
+        ("no token", None),
+        ("not a job token", Some("not-a-job-token")),
+        ("another tenant", Some(foreign.as_str())),
+        ("expired", Some(expired.as_str())),
+    ] {
+        for length in [Some(PIECES * UPLOAD_PIECE), None] {
+            let (body, polled) = watched_body(PIECES);
+            let (status, answer) = upload(&harness, token, length, body).await;
+            assert_eq!(status, 403, "{case}, length {length:?}: {answer}");
+            assert_eq!(answer["type"], "job_token_refused", "{case}: {answer}");
+            assert!(
+                !polled.load(Ordering::SeqCst),
+                "{case}, length {length:?}: the body was read"
+            );
+        }
+    }
+}
+
+/// @verify=JOBOUT.2
+#[tokio::test(flavor = "multi_thread")]
+async fn an_output_upload_without_a_length_is_stored_whole() {
+    let harness = harness().await;
+    let token = token_for(&harness, harness.tenant, ChronoDuration::minutes(5));
+    let body = Body::from_stream(tokio_stream::iter(
+        ["the ", "report"].map(|piece| Ok::<_, Infallible>(Bytes::from_static(piece.as_bytes()))),
+    ));
+    let (status, stored) = upload(&harness, Some(&token), None, body).await;
+    assert_eq!(status, 201, "{stored}");
+    assert_eq!(stored["sha256"], hex(b"the report"), "{stored}");
+    assert_eq!(stored["bytes"], 10, "{stored}");
+}
+
+/// @verify=JOBOUT.3
+#[tokio::test(flavor = "multi_thread")]
+async fn an_output_upload_is_refused_when_its_job_finishes_meanwhile() {
+    let harness = harness().await;
+    let token = token_for(&harness, harness.tenant, ChronoDuration::minutes(5));
+    let (pieces, body) = tokio::sync::mpsc::channel::<Result<Bytes, Infallible>>(1);
+    let body = Body::from_stream(tokio_stream::wrappers::ReceiverStream::new(body));
+    let sent = async {
+        // The second piece fits once the route has taken the first: the token was accepted.
+        for piece in ["the ", "report"] {
+            pieces
+                .send(Ok(Bytes::from_static(piece.as_bytes())))
+                .await
+                .expect("the route reads the body");
+        }
+        let pool = &harness.running.state.pool;
+        let job = store::jobs::get(pool, harness.tenant, harness.job_id)
+            .await
+            .expect("read the job")
+            .expect("the job exists");
+        let lease = job.lease_token.expect("a live lease");
+        let finished =
+            store::jobs::finish_succeeded(pool, harness.tenant, harness.job_id, lease).await;
+        assert!(finished.expect("finish"), "the lease holder may finish");
+        drop(pieces);
+    };
+    let ((status, answer), ()) = tokio::join!(upload(&harness, Some(&token), None, body), sent);
+    assert_eq!(status, 403, "{answer}");
+    assert_eq!(answer["type"], "job_token_refused", "{answer}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -31,17 +31,16 @@ before implementation starts, while a decision is still cheap.
 
 A change that does not alter behaviour — a typo, a broken link, a comment, a docs clarification, or
 a test that asserts behaviour already present — can open a pull request without a unit issue and
-without a claim. Branch from `main` as `fix/<short-slug>`, describe what and why, and sign off the
-commit.
+without a claim. Branch from `main` as `fix/<short-slug>` in your fork, describe what and why, and
+sign off the commit.
 
-The small-fix path is for human and external contributors. The repository's own agent sessions keep
-the stricter session contract in [`CLAUDE.md`](CLAUDE.md) — a unit issue and an
-`issue/<n>-<slug>` branch (from 2026-12-27, owner direction 2026-12-27 and ADR
-[`0043`](docs/decisions/0043-work-package-pr-lineage.md), new work is a work package = one PR on
-`wp/<project-key>-<wp8>-<slug>` from an anchor issue carrying `work-package` + `wp:<uuid>`, with
-tasks as commits or nested issues; in-flight pre-2026-12-27 lanes keep the legacy
-`issue/<n>-<slug>` branch) — and their local guard enforces it; that guard is not a requirement
-for your pull request.
+The `fix/` branch is for outside contributors: CI admits it from your fork when GitHub says your
+account is a person's and has no write access here. The repository's own agent sessions follow
+[`CLAUDE.md`](CLAUDE.md) and
+[`03-DELIVERY.md`](docs/plans/03-DELIVERY.md#which-branch-may-target-main) instead. Some sessions
+act under a maintainer's account, so CI cannot tell a maintainer from a session. It refuses a `fix/`
+branch from either, unless it is an urgent fix with a recorded reason, a reviewer
+and an undo. CI does not check that such a reviewer is independent.
 
 Anything that changes behaviour or adds a feature starts from a report or a unit issue. A maintainer
 triages an accepted report into a `unit` issue — the full contract, with the definition of ready,
@@ -54,26 +53,26 @@ acceptance criteria and definition of done — and links the report rather than 
   A unit is ready when it is open, carries `status:ready`, and its body has no `## Claim` block,
   live branch, pull request or claim comment. If none fits, open a [unit proposal](https://github.com/nonagenticai/conveyor/issues/new?template=unit.md)
   or a design report and wait for maintainer triage before coding.
-- **Claim it.** With write access, push `issue/<n>-<slug>`; the pushed branch is the lock. Without
-  write access, comment your plan on the unit issue; a maintainer applies `status:claimed`, and the
-  branch lives in your fork as `<you>:issue/<n>-<slug>`.
-- One issue = one branch `issue/<n>-<slug>` = one pull request with `Closes #<n>` (legacy form,
-  kept for in-flight pre-2026-12-27 lanes; the new work-package lineage is in
-  [`CLAUDE.md`](CLAUDE.md) and ADR [`0043`](docs/decisions/0043-work-package-pr-lineage.md),
-  superseded in part 2026-12-28: one project = one PR, its work packages are commits inside it
-  (ADR 0044)).
+- **Claim it.** Comment your plan on the unit issue; a maintainer applies `status:claimed`. The
+  branch lives in your fork as `<you>:fix/<slug>`.
+- One unit issue = one branch in your fork = one pull request with `Closes #<n>`. A pull request that
+  closes more than one issue carries each issue's four artefacts under its own `## #<n>` heading, and
+  CI checks every one of them.
+- With write access, new work lands on its `project/<KEY>` branch, which has one PR into its tranche
+  ([`03-DELIVERY.md`](docs/plans/03-DELIVERY.md#which-branch-may-target-main)). From 31 December 2026
+  only finished tranches reach `main`, so an `issue/<n>-<slug>` branch no longer does.
 
 ## Workflow
 
-1. Fork the repository and branch from upstream `main` as `issue/<n>-<slug>`.
+1. Fork the repository and branch from upstream `main` as `fix/<slug>`.
 2. Sign off every commit with `git commit -s`, certifying the Developer Certificate of Origin 1.1
    (DCO, <https://developercertificate.org/>). CI runs DCO as step `id: dco` inside the `policy`
    job (reported through the required `checks` aggregate, not as a standalone required context);
    it fails a pull request whose commits carry no `Signed-off-by:` trailer and names the offending
    commit.
 3. Run the local gate before opening the pull request.
-4. Open the pull request against `main`; the head is `issue/<n>-<slug>` (from a fork,
-   `<you>:issue/<n>-<slug>`). Required checks and a maintainer review gate the merge.
+4. Open the pull request against `main`; the head is `<you>:fix/<slug>`, and a unit's body
+   carries `Closes #<n>`. Required checks and a maintainer review gate the merge.
    If you are not a member of the repository, GitHub holds the workflow runs from your pull request
    until a maintainer approves them: the check shows as *Waiting for approval* and nothing is wrong
    with your branch. Only a maintainer can release that hold; the approval is also the first look
@@ -82,17 +81,17 @@ acceptance criteria and definition of done — and links the report rather than 
 ## The local gate
 
 **Do not compile Rust locally.** The compile/lint verdict is the repository's `preflight.yml`:
-it runs automatically when you push a branch named `issue/**`, `lane/**` or `slice/**`, or you
-dispatch it with `gh workflow run preflight.yml --ref <branch>`. Read its conclusion once with a
+it runs automatically when you push a branch named `issue/**`, `lane/**`, `slice/**` or `wp/**`, or
+you dispatch it with `gh workflow run preflight.yml --ref <branch>`. Read its conclusion once with a
 bounded check (≤10 min). It is a free GitHub-hosted compile/lint loop: no required status, no
 test suite.
 
-The diff-scoped pre-PR gate is `bash scripts/ci/gate-affected.sh` — it refuses a branch that does
-not include `origin/main`, runs the design-pack data list and the affected crate checks. The full
-local gate is `scripts/ci/gate.sh`. Both need PostgreSQL 19 and Redis; the wrapper starts
-ephemeral services on random local ports and removes them on exit. On a developer Mac the gate
-can run over tailnet with `GATE_AFFECTED_REMOTE=<ssh-host>` / `GATE_FULL_REMOTE=<ssh-host>`.
-The compile/lint verdict stays `preflight.yml`.
+The diff-scoped pre-PR gate is `bash scripts/ci/gate-affected.sh` — it refuses a branch whose
+merge with `origin/main` conflicts, runs the design pack's core invariants and the static checks, and
+compiles nothing: a diff with Rust in it needs a green `preflight.yml` run at the exact commit, so
+push first. It names the affected packages it did not test; the PR's `checks` context tests them.
+The full local gate is `scripts/ci/gate.sh`. That one compiles, and needs PostgreSQL 19 and Redis;
+it starts ephemeral services on random local ports and removes them on exit.
 
 The checked-in git hooks are optional for a contribution; install them once per clone with
 `bash scripts/install-hooks.sh` (`core.hooksPath=.githooks`): `.githooks/pre-commit` runs
@@ -104,26 +103,19 @@ CI (`.github/workflows/ci-public.yml`, running on `pull_request`, `merge_group` 
 is tiered: `classify` computes the path gates; `checks-fast` runs the cheap static checks on PR
 and queue; four package-partitioned `checks-shard` legs run the Rust suite on PR and queue;
 `checks-merge` is the queue-only aggregate; `checks` is the required aggregate; `policy` carries
-lint, `dco`, the evidence ratchet and delivery governance; `design-precheck`/`design-pack`,
-`web`/`walk` and `lean-model` are path-gated; `image` and `service-image` skip on `merge_group` by
+lint, `dco`, the static gates and the design pack's core invariants; `web`/`walk` and `lean-model` are path-gated; `image` and `service-image` skip on `merge_group` by
 design. The compile/lint loop `preflight.yml` is separate and is not a required status.
 
 A docs-only change does not need the Rust suite. CI still runs `secret-scan`, `no-private-refs`
-and `policy` (which carries `dco` and `lint`), runs `design-pack` when the path gate asks, and
+and `policy` (which carries `dco` and `lint`), and
 creates `checks`, `image` and `service-image` as skipped (a job-level `if`, never `paths-ignore`),
-so the required contexts still report. For the design pack, six of the
-`docs/design/scripts/check-*.cjs` checks drive a headless browser (`check-architecture`,
-`check-console`, `check-learning`, `check-studio`, `check-v2`, `check-workbench`) and need
-Playwright. The repository has no root `package.json`, so a fresh clone does not have it — run the
-same pinned install the `design-pack` CI job runs, once per checkout:
+so the required contexts still report. For the design pack, run its core invariants (coverage
+schema, standards generation, action registry consistency); they are offline and need only Node and
+Python:
 
 ```sh
-npm install --no-save --no-package-lock playwright@1.62.1
-npx playwright install --with-deps chromium
+bash scripts/ci/design-pack.sh --core
 ```
-
-Then `node docs/design/scripts/check-docs.cjs` and the other `docs/design/scripts/check-*.cjs`
-checks.
 
 ## How your work is credited
 
@@ -155,9 +147,8 @@ the report in place.
    never add a sign-off to their commit.
 4. Check that every check the pull request runs is green, not only the required contexts. A
    docs-only pull request skips the Rust and image jobs; that is expected. `dco` is a step inside
-   `policy` and reaches `checks` through it (not a standalone required context), and
-   `design-pack` is one of the nine required contexts — read them both; `design-pack` is what
-   validates a design-pack change.
+   `policy` and reaches `checks` through it (not a standalone required context), and so do the
+   design pack's core invariants.
 5. Merge with `gh pr merge <n> --auto` — `main` has a merge queue, so this enqueues the pull
    request and the queue builds it on the latest base. `--squash`/`--delete-branch` are rejected
    while the queue is enabled (the queue squashes; delete the branch after the merge). Confirm

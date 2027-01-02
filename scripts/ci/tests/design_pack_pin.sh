@@ -27,7 +27,7 @@ root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
 # Hermetic against a caller's pin environment (gate-affected check 1b exports
-# PACK_DATA_PIN=1 for design-pack.sh --data): each scenario sets what it tests.
+# PACK_DATA_PIN=1 for design-pack.sh --build): each scenario sets what it tests.
 unset PACK_DATA_PIN PACK_DATA_REF PACK_BASE_SHA
 
 export GIT_AUTHOR_NAME="design-pack-pin test"
@@ -267,7 +267,7 @@ cmp -s "$tmp/wire.expected" "$wire_log" ||
 echo "ok: DPPIN.3 no tag installs the staging bundle refs/heads/design-pack-data as bootstrap and PR CI reads no staging ref"
 
 # ── DPPIN.4 — publisher tag push precedence and the fence ──────────────────────────────────────
-pub_wf=.github/workflows/design-pack-publish.yml
+pub_wf=.github/workflows/publish-pack.yml
 python3 -I - "$pub_wf" <<'PY' || fail "DPPIN.4: the publisher tag push is missing or precedes the leased live push"
 import re
 import sys
@@ -292,9 +292,12 @@ assert "then" in then_block and "exit 0" not in then_block, (
 assert text.count("design-pack-data-at/") >= 1
 # A failed generation never reaches a push: the tag push text lies after the data build call.
 build = text.find('commit=$(bash scripts/ci/build-design-pack-ref.sh')
-data = text.find("bash scripts/ci/design-pack.sh --data")
+data = text.find("bash scripts/ci/design-pack.sh --build")
+core = text.find("bash scripts/ci/design-pack.sh --core")
 assert build != -1, "DPPIN.4: the publish commit build is missing"
-assert data != -1 and data < build < tag_push
+assert -1 not in (data, core) and data < core < build < tag_push, (
+    "DPPIN.4: the pack build and the core invariants do not fence the publish"
+)
 PY
 echo "ok: DPPIN.4 the publisher fences then tags what it published"
 
@@ -303,11 +306,9 @@ grep -qF 'PUBLISHER INPUT ONLY' docs/design/scripts/publish-data.sh ||
   fail "DPPIN.5: publish-data.sh does not name the staging ref as publisher input only"
 grep -qF 'immutable refs/tags/design-pack-data-at/<main-sha> tag' docs/design/scripts/publish-data.sh ||
   fail "DPPIN.5: publish-data.sh does not name the pin tag contract"
-[ "$(grep -cF 'PACK_DATA_PIN: "1"' "$wf" || true)" = "2" ] ||
-  fail "DPPIN.5: design-precheck and design-pack-build are not both in pin mode"
 [ "$(grep -cF 'install-design-pack-pin.sh' "$wf" || true)" -ge 2 ] ||
-  fail "DPPIN.5: the policy materialisation and conformance fallback do not call install-design-pack-pin.sh"
-echo "ok: DPPIN.5 operator output names the pin and all PR design-pack jobs run pin mode"
+  fail "DPPIN.5: the branch-model and pr-contract materialisations do not call install-design-pack-pin.sh"
+echo "ok: DPPIN.5 operator output names the pin and both PR materialisations install the pin"
 
 # ── DPPIN.7 — snapshot-refresh pin resolves and installs its exact bundle commit ───────────────
 pin_co="$tmp/pin-checkout"

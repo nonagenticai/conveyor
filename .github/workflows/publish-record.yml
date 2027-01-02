@@ -4,16 +4,21 @@ name: publish-record
 #
 # One writer, coalesced and atomic: the concurrency group queues a newer publication behind an
 # in-flight one and never cancels it — a publish cut off mid-flight is a publish that did not
-# complete (run 48971497084); the generator runs against the pack's build output, materialised from
-# refs/heads/design-pack-live (#1215 — main's tree carries source only); and the two record files
-# are force-committed to the rolling `record-live` ref as a single commit. There is no
-# generated-data pull request and no commit on main. The `record-live` ref is the static/offline
-# export and the bootstrap fallback (`crates/api/src/record.rs`); the live route reads the
-# `record_snapshot` table, which the record worker refreshes on a record-changing event (#1212).
-# A timer is deliberately absent: an event is the freshness mechanism, and a periodic run would
-# only hide a lost event. The committed pack stays the fallback: if this workflow has never run,
-# or last failed, the app serves the baked record with its real age, and the page shows it red
-# past the interval.
+# complete (run 48971497084); the snapshot bundle the owner publishes to
+# refs/heads/design-pack-data is installed into the checked-out docs/design/data tree (the
+# database-derived half; main's tree carries source only), the standards record is regenerated
+# from that tree by scripts/publish-record.py, and the two record files are force-committed to
+# the rolling `record-live` ref as a single commit. There is no generated-data pull request and
+# no commit on main. The `record-live` ref is the static/offline export and the bootstrap
+# fallback (`crates/api/src/record.rs`); the live route reads the `record_snapshot` table, which
+# the record worker refreshes on a record-changing event (#1212). A timer is deliberately absent:
+# an event is the freshness mechanism, and a periodic run would only hide a lost event. The
+# committed pack stays the fallback: if this workflow has never run, or last failed, the app
+# serves the baked record with its real age, and the page shows it red past the interval.
+#
+# conveyor#4578: this publisher does not read the pack ref the production pods sync (publish-pack.yml
+# writes that one). Its inputs are the checked-out tree and the owner-published design-pack-data
+# snapshot bundle.
 
 on:
   push:
@@ -21,7 +26,7 @@ on:
     paths:
       - "docs/design/data/**"
       - "docs/design/docs/**"
-      - "docs/evidence/conformance-gap-register.json"
+      - "docs/evidence/record-inputs/**"
       - "seed/**"
       - "scripts/generate-standards.py"
       - ".github/workflows/publish-record.yml"
@@ -30,8 +35,8 @@ on:
 concurrency:
   # One fixed, repo-wide group, and a publish must complete: with `cancel-in-progress: true` the
   # next merge cancelled an in-flight publish mid-flight (run 48971497084: "Canceling since a
-  # higher priority waiting request for publish-record exists"). Queue it instead — the same
-  # reason design-pack-publish.yml sets `cancel-in-progress: false`.
+  # higher priority waiting request for publish-record exists"). Queue it instead — a publish
+  # must complete before the next one starts.
   group: publish-record
   cancel-in-progress: false
 
@@ -39,22 +44,23 @@ permissions: {}
 
 jobs:
   publish-record:
-    # The public pack and its record are a public-repository surface (#922).
-    if: ${{ !github.event.repository.private }}
+    # The public pack and its record are a public-repository surface (#922). Main only (#4737): a
+    # dispatch on a branch would write the shared record from that branch.
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Holds the list of private names; without a list that can be used, a new bundle is refused.
+    environment: design-pack-publish
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          # Two commits: design-pack-live may not exist yet on the merge that removed the pack
-          # from main, and origin/main~1 is the bootstrap source that still carries it.
-          fetch-depth: 2
+          fetch-depth: 0 # the check reads earlier versions of the decision records
       - name: mint the ci-bot App token (the machine-refs ruleset bypasses only this app)
         id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
           # secrets by design (no environment holds them); these two publish jobs are their only
@@ -67,15 +73,30 @@ jobs:
           # Scoped to the one ref push this job makes; the token never inherits the app's
           # blanket installation permissions (zizmor github-app).
           permission-contents: write
-      # The pack is a build output (#1215): materialise the rolling ref and regenerate the record's
-      # inputs before the generator reads them. No pandoc — the record needs the standards data,
-      # not the rendered pages.
-      - name: the pack's build output
+      # The snapshot's database-derived half is the owner-published design-pack-data bundle;
+      # install it, hash-verified, into the checked-out docs/design/data (and its docs pages).
+      # No pandoc — the record needs the standards data, not the rendered pages.
+      # Before that, the same second look as publish-pack.yml (#4737); the checked commit is installed.
+      - name: the bundle is compared with the published pack before anything is written
+        id: bundle
+        env:
+          PUBLIC_PACK_PRIVATE_NAMES: ${{ secrets.PUBLIC_PACK_PRIVATE_NAMES }}
         run: |
           set -euo pipefail
-          bash scripts/ci/fetch-design-pack.sh
-          docs/design/scripts/publish-standards.sh
-      - name: the record from the pack's build output
+          python3 -I scripts/ci/check-pack-publication.py \
+            --new refs/heads/design-pack-data \
+            --names-env PUBLIC_PACK_PRIVATE_NAMES --output "$GITHUB_OUTPUT"
+      - name: install the published snapshot bundle into the checked-out docs/design/data
+        env:
+          PACK_CHECKED_COMMIT: ${{ steps.bundle.outputs.commit }}
+        run: bash scripts/ci/install-design-pack-data.sh "${PACK_CHECKED_COMMIT:?the bundle was not checked}"
+      # The conformance audit that derived the gap register was cut in #4369, so its last published
+      # bytes are a tracked input. The bundle does not carry it: without it the generator reports
+      # covered gaps as new findings (measured 2026-12-30: 614 findings against 597, and 103
+      # artefacts lost their covering key).
+      - name: the frozen conformance gap register
+        run: cp docs/evidence/record-inputs/conformance-gap-register.json docs/evidence/conformance-gap-register.json
+      - name: the record from the checked-out docs/design/data tree
         run: |
           set -euo pipefail
           python3 scripts/publish-record.py --out "$RUNNER_TEMP/record"

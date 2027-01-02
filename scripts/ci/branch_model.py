@@ -5,15 +5,12 @@ WHY THIS FILE EXISTS
 --------------------
 The owner direction 2026-12-27 makes the delivery lineage a branch hierarchy:
 
-    main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slug>
-                                                                  ^
-                                                          task commits (no branch/PR)
+    main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  commits of its work packages
 
-A tranche is a long-living branch, a project is a long-living branch under it, a work package
-is ONE pull request into its project branch, and a task is a commit on the work-package branch.
-`main` receives only completed tranches. ADR 0043 already made the work package a PR and the
-task a commit; this module layers the tranche and project branches on top of the same lineage
-rules and makes the hierarchy machine-checkable offline.
+A tranche and a project are long-living branches. A project has ONE pull request, into its tranche
+(owner decision 2026-12-31). A work package is commits on `project/<KEY>`, or on a
+`wp/<project-key>-<wp8>-<slug>` branch merged into it without a PR; a task is a commit.
+`main` receives only completed tranches. This module makes the hierarchy checkable offline.
 
 PURE BY CONSTRUCTION: no network, git, clock or filesystem access outside the CLI loaders. The
 shared rules are imported from `scripts/ci/work_package_lineage.py` so the two contracts cannot
@@ -25,13 +22,16 @@ THE RULES
 - Branch shapes: `main`; `tranche/<n>-<slug>`; `project/<KEY>`; `wp/<project-key>-<wp8>-<slug>`
   (ADR 0043); legacy `issue/<n>-<slug>` (grandfathered, targets main). A `task/...` branch is
   refused `task_branch_forbidden` — a task is a commit on the work-package branch.
-- PR target: a work-package PR targets `project/<KEY>` (`wrong_base` otherwise); a project branch
+- PR target: a work package has no PR (`package_pr_retired`), except one opened before
+  `PACKAGE_PR_UNTIL`, which targets `project/<KEY>` (`wrong_base` otherwise); a project branch
   PR targets the tranche branch of the project's tranche (`project_tranche_mismatch`); a tranche
   branch PR targets `main`; a legacy issue PR targets `main`.
-- Roll-up ladder: `project/<KEY>` merges into its tranche branch only when every work package of
-  the project (its accepted scope baseline when present, else all its WBS work packages) is
-  `accepted` (`project_incomplete`); `tranche/<n>-<slug>` merges into `main` only when every
-  project of the tranche is complete and every `depends_on_tranches` prerequisite is complete
+- Roll-up ladder: `project/<KEY>` merges into its tranche branch only when its PR body lists every
+  work package of the project (its accepted scope baseline when present, else all its WBS work
+  packages) by full id, each with its own `@verify` scenarios (`package_list_gaps`). Those run and
+  pass at the PR head (`rollup_scenarios.py`). The packages are accepted after that merge, on its one
+  merge commit. `tranche/<n>-<slug>` merges into `main` only when every work package is `accepted`
+  (`project_incomplete`), every project of the tranche is complete and every `depends_on_tranches` prerequisite is complete
   (`tranche_incomplete`, `tranche_dependency_open`). A roll-up PR body carries
   `Rolls-up: project <KEY>` or `Rolls-up: tranche <n>` (`rollup_marker_missing`).
 - Order of execution: the A3 `needs` edges fix the order. Within a project a work package is
@@ -41,7 +41,7 @@ THE RULES
   `depends_on_tranches` prerequisites must be complete.
 - CI per level (`ci_plan`, `merge_policy`): task commits push to `wp/**` run only the free
   `preflight.yml` compile loop; a work-package PR against its project branch runs one
-  `ci-public` pull_request suite with the nine required contexts, no merge queue, strict
+  `ci-public` pull_request suite with the eight required contexts, no merge queue, strict
   up-to-date and a squash merge; a project roll-up PR runs one pull_request suite plus the
   `branch-model` check; a tranche->main PR runs one pull_request suite plus the main merge queue
   (HEADGREEN/build-1) and one push-to-main validation; `project/**` and `tranche/**` get no
@@ -56,9 +56,12 @@ THE RULES
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import re
 import sys
+import unicodedata
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -70,13 +73,16 @@ SCHEMA = "branch-model/v1"
 MAIN = "main"
 TRANCHE_BRANCH_RE = re.compile(r"^tranche/(?P<number>\d+)-(?P<slug>[a-z0-9][a-z0-9-]*)$")
 PROJECT_BRANCH_RE = re.compile(r"^project/(?P<key>[A-Za-z0-9][A-Za-z0-9._-]*)$")
+# Brings main into its tranche; `sync_main.py` proves that it carries nothing else.
+SYNC_BRANCH_RE = re.compile(r"^sync/(?P<number>\d+)-main$")
 TASK_BRANCH_RE = re.compile(r"^tasks?/(?P<rest>.+)$")
 ROLLUP_RE = re.compile(
     r"(?im)^\s*rolls-up:\s*(?P<kind>project|tranche)\s+(?P<value>[A-Za-z0-9._-]+)\s*$"
 )
 
 # The nine live required contexts of `main` (classic protection, 2026-12-27). A ruleset for
-# `project/**` and `tranche/**` requires the same names plus `branch-model` for roll-up PRs.
+# `project/**` and `tranche/**` requires the same names. `checks` holds
+# the `branch-model` result of a roll-up PR (`pr_checks_verdict.py`).
 REQUIRED_CONTEXTS = (
     "no-private-refs",
     "image",
@@ -88,6 +94,13 @@ REQUIRED_CONTEXTS = (
     "checks-fast",
     "checks",
 )
+# A package PR that was already open when the owner chose one PR per project may still finish: on
+# 2026-12-31 those were #4682, #4690 and #4693. One opened from this moment is refused.
+PACKAGE_PR_UNTIL = "2026-12-31T11:00:00Z"
+# Where neither a comment nor code counts as the text of a PR body.
+INERT_RE = re.compile(r"<!--.*?-->|^ {0,3}(`{3,}|~{3,}).*?^ {0,3}\1[^\n]*$|`[^`\n]+`", re.S | re.M)
+# The plan the live packages were made from. They got new ids; many branches and issues have the old.
+A3_PLAN = Path(__file__).resolve().parents[2] / "docs/plans/architecture/a3-remediation-plan.json"
 ROLLUP_CONTEXTS = REQUIRED_CONTEXTS + ("branch-model",)
 COMPLETE_TRANCHE_STATES = frozenset({"closed", "complete", "completed", "done"})
 
@@ -114,7 +127,7 @@ def parse_branch(ref: str) -> dict[str, Any] | None:
     """Parse a branch ref to its hierarchy level; None for any other shape.
 
     Kinds: `main`, `tranche` (number, slug), `project` (project_key), `wp` (project_key, wp8,
-    slug — ADR 0043), `legacy_issue` (issue, slug — grandfathered), `task` (a refused shape).
+    slug — ADR 0043), `sync` (number — main into its tranche), `legacy_issue` (issue, slug — grandfathered), `task` (a refused shape).
     """
     text = _strip_ref(ref)
     if not text:
@@ -132,6 +145,9 @@ def parse_branch(ref: str) -> dict[str, Any] | None:
     match = PROJECT_BRANCH_RE.match(text)
     if match:
         return {"kind": "project", "project_key": match.group("key"), "ref": text}
+    match = SYNC_BRANCH_RE.match(text)
+    if match:
+        return {"kind": "sync", "number": int(match.group("number")), "ref": text}
     match = TASK_BRANCH_RE.match(text)
     if match:
         return {"kind": "task", "rest": match.group("rest"), "ref": text}
@@ -141,6 +157,12 @@ def parse_branch(ref: str) -> dict[str, Any] | None:
     if parsed and parsed["kind"] == "legacy_issue":
         return {**parsed, "ref": text}
     return None
+
+
+def is_sync(head_ref: str, base_ref: str) -> bool:
+    """Whether this PR brings main into the tranche that its head names."""
+    head, base = parse_branch(head_ref), parse_branch(base_ref)
+    return bool(head and base) and head["kind"] == "sync" and base["kind"] == "tranche" and head["number"] == base["number"]
 
 
 def _normalise(record: Any) -> dict[str, Any]:
@@ -161,11 +183,24 @@ def _project_for_key(record: dict[str, Any], key: str) -> dict[str, Any] | None:
     return None
 
 
-def _tranche_row(record: dict[str, Any], number: int) -> dict[str, Any] | None:
-    for row in record["tranches"]:
-        if lineage._int_value(row.get("number")) == number:
-            return row
-    return None
+def tranche_branch(row: dict[str, Any]) -> str | None:
+    """The one branch of a tranche: its number and its name in the record. None without a name."""
+    name = unicodedata.normalize("NFKD", str(row.get("name") or "")).encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return f"tranche/{lineage._int_value(row.get('number'))}-{slug}" if slug else None
+
+
+def tranche_name_gaps(record: dict[str, Any], branch: dict[str, Any], row: dict[str, Any] | None = None) -> list[Gap]:
+    """Why a tranche branch is not the branch of a tranche in the record: of `row`, when a project says which."""
+    row = row or lineage.tranche_row(record, branch["number"])
+    if row is None:
+        return [Gap("unknown_tranche", f"{branch['ref']}: tranche {branch['number']} is not in the programme record")]
+    want = tranche_branch(row)
+    if want == branch["ref"]:
+        return []
+    if want is None:
+        return [Gap("tranche_name_missing", f"tranche {branch['number']} has no name in the record, so its branch cannot be known; give it one")]
+    return [Gap("tranche_name_wrong", f"tranche {branch['number']} is {row['name']!r} in the record, so its one branch is {want}, not {branch['ref']}")]
 
 
 def tranche_projects(record: dict[str, Any], number: int) -> list[dict[str, Any]]:
@@ -175,7 +210,7 @@ def tranche_projects(record: dict[str, Any], number: int) -> list[dict[str, Any]
     for project in record["projects"]:
         if lineage.project_tranche_number(record, project) == number:
             seen[str(project.get("key"))] = project
-    row = _tranche_row(record, number)
+    row = lineage.tranche_row(record, number)
     if row is not None and isinstance(row.get("projects"), list):
         for key in row["projects"]:
             project = _project_for_key(record, str(key))
@@ -199,6 +234,8 @@ def expected_base(head_ref: str, record: Any = None) -> dict[str, Any] | None:
             if project is not None:
                 number = lineage.project_tranche_number(norm, project)
         return {"kind": "tranche", "number": number, "ref": "tranche/<n>-<slug>"}
+    if head["kind"] == "sync":
+        return {"kind": "tranche", "number": head["number"], "ref": f"tranche/{head['number']}-<slug>"}
     if head["kind"] == "tranche":
         return {"kind": "main", "ref": MAIN}
     if head["kind"] == "legacy_issue":
@@ -216,7 +253,7 @@ def pr_target_gaps(head_ref: str, base_ref: str, record: Any = None) -> list[Gap
             Gap(
                 "unknown_branch_shape",
                 f"branch {head_ref!r} is not tranche/<n>-<slug>, project/<KEY>, "
-                "wp/<project-key>-<wp8>-<slug>, main or legacy issue/<n>-<slug>",
+                "wp/<project-key>-<wp8>-<slug>, sync/<n>-main, main or legacy issue/<n>-<slug>",
             )
         )
     if base is None:
@@ -239,6 +276,7 @@ def pr_target_gaps(head_ref: str, base_ref: str, record: Any = None) -> list[Gap
     if head["kind"] == "main":
         return [Gap("head_is_main", "a PR head cannot be main")]
     norm = _normalise(record) if record is not None else None
+    own = None  # the tranche of the project that this PR rolls up
     if head["kind"] == "wp":
         if base["kind"] != "project" or base["project_key"] != head["project_key"]:
             gaps.append(
@@ -268,15 +306,16 @@ def pr_target_gaps(head_ref: str, base_ref: str, record: Any = None) -> list[Gap
         if norm is not None:
             project = _project_for_key(norm, head["project_key"])
             if project is None:
-                gaps.append(
+                gaps += _behind_plan(head["project_key"]) or [
                     Gap(
                         "unknown_project",
                         f"project branch {head['ref']} names project {head['project_key']} "
                         "which is not in the programme record",
                     )
-                )
+                ]
             else:
                 number = lineage.project_tranche_number(norm, project)
+                own = lineage.project_tranche(norm, project)
                 if number is None:
                     gaps.append(
                         Gap(
@@ -292,6 +331,11 @@ def pr_target_gaps(head_ref: str, base_ref: str, record: Any = None) -> list[Gap
                             f"{base['ref']} is tranche {base['number']}",
                         )
                     )
+    elif head["kind"] == "sync":
+        if base["kind"] != "tranche":
+            gaps.append(Gap("wrong_base", f"sync branch {head['ref']} must target tranche/{head['number']}-<slug>, not {base['ref']}"))
+        elif base["number"] != head["number"]:
+            gaps.append(Gap("sync_tranche_mismatch", f"sync branch {head['ref']} is for tranche {head['number']}, not {base['ref']}"))
     elif head["kind"] == "tranche":
         if base["kind"] != "main":
             gaps.append(
@@ -308,6 +352,10 @@ def pr_target_gaps(head_ref: str, base_ref: str, record: Any = None) -> list[Gap
                     f"legacy issue branch {head['ref']} targets main, not {base['ref']}",
                 )
             )
+    if norm is not None:
+        for side in (head, base):
+            if side["kind"] == "tranche":
+                gaps += tranche_name_gaps(norm, side, own if own and lineage._int_value(own.get("number")) == side["number"] else None)
     return _dedupe(gaps)
 
 
@@ -325,6 +373,24 @@ def target_verdict(head_ref: str, base_ref: str, record: Any = None) -> dict[str
         "base": base,
         "expected_base": expected_base(head_ref, record),
     }
+
+
+def package_pr_gaps(head_ref: str, created_at: str | None) -> list[Gap]:
+    """A `wp/` branch has no PR of its own, unless GitHub opened that PR before the change."""
+    head = parse_branch(head_ref)
+    if head is None or head["kind"] != "wp":
+        return []
+    if re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", created_at or "") and created_at < PACKAGE_PR_UNTIL:
+        return []
+    key = head["project_key"]
+    return [
+        Gap(
+            "package_pr_retired",
+            f"a work package has no PR of its own since {PACKAGE_PR_UNTIL} (this one: "
+            f"{created_at or 'no date'}); merge {head['ref']} into project/{key} and push that, then list "
+            f"the package in the one PR of the project, project/{key} -> its tranche",
+        )
+    ]
 
 
 def rollup_marker(body: str) -> dict[str, Any] | None:
@@ -396,34 +462,163 @@ def project_work_packages(record: Any, project_key: str) -> list[dict[str, Any]]
     return sorted(nodes, key=lambda node: (int(node.get("position") or 0), str(node.get("id"))))
 
 
-def project_rollup_gaps(record: Any, project_key: str, accepted: Any = None) -> list[Gap]:
-    """Why a project branch is not complete (empty when every work package is accepted)."""
+@functools.lru_cache(maxsize=1)
+def plan_packages() -> dict[str, tuple[str, str]]:
+    """The plan's work packages: old id -> (project key, title)."""
+    plan = lineage.normalize_record(json.loads(A3_PLAN.read_text(encoding="utf-8")))
+    keys = {str(row.get("id")): str(row.get("key")) for row in plan["projects"]}
+    return {
+        str(node.get("id")).lower(): (keys.get(str(node.get("project_id")), ""), str(node.get("title") or ""))
+        for node in plan["wbs_nodes"]
+        if node.get("kind") == "work_package"
+    }
+
+
+def _behind_plan(project_key: str) -> list[Gap]:
+    """The refusal when the record lacks what the plan has of a project."""
+    planned = sum(1 for key, _ in plan_packages().values() if key == project_key)
+    if not planned:
+        return []
+    return [
+        Gap(
+            "record_out_of_date",
+            f"the record has no work package of project {project_key}, and the plan has {planned}; the record "
+            "is out of date, so refresh its data and let publish-pack.yml publish it from main",
+        )
+    ]
+
+
+def _outside_scope(project_key: str, name: str, scope: dict[str, Any]) -> Gap:
+    """Why a listed id is no package of the project, with the live id of an old one."""
+    if name not in plan_packages():
+        return Gap(
+            "package_unknown",
+            f"work package {name} is not in the scope of project {project_key} in this record; "
+            "take the id from the live record, or refresh the record when the package is newer",
+        )
+    key, title = plan_packages()[name]
+    live = [one for one, node in scope.items() if key == project_key and node.get("title") == title]
+    said = f"its live id is {live[0]}" if len(live) == 1 else "no single live package has its title, so look the id up"
+    return Gap("package_id_replaced", f"{name} ({title}) is an old id from the plan; {said}")
+
+
+def project_scope_gaps(record: Any, project_key: str) -> list[Gap]:
+    """Why the scope of a project cannot be read, or holds a cancelled package."""
     norm = _normalise(record)
     project = _project_for_key(norm, project_key)
     if project is None:
-        return [Gap("unknown_project", f"project {project_key} is not in the programme record")]
+        return _behind_plan(project_key) or [
+            Gap("unknown_project", f"project {project_key} is not in the programme record")
+        ]
     nodes = project_work_packages(norm, project_key)
     if not nodes:
-        return [
+        outside = [
+            node
+            for node in norm["wbs_nodes"]
+            if isinstance(node, dict)
+            and node.get("kind") == "work_package"
+            and str(node.get("project_id")) == str(project.get("id"))
+        ]
+        if outside:
+            return [
+                Gap(
+                    "project_no_work_packages",
+                    f"project {project_key} has {len(outside)} work package(s) and none is in its "
+                    "approved scope baseline; completeness cannot be proven",
+                )
+            ]
+        rows = [node for node in norm["wbs_nodes"] if isinstance(node, dict)]
+        kinds = Counter(str(node.get("kind")) for node in rows if str(node.get("project_id")) == str(project.get("id")))
+        if kinds:
+            return _behind_plan(project_key) or [
+                Gap(
+                    "project_no_work_packages",
+                    f"the record of project {project_key} (id {project.get('id')}) is wrong: its work breakdown has "
+                    f"{', '.join(f'{count} {kind}' for kind, count in sorted(kinds.items()))} and no work package, so "
+                    "nothing in it can be delivered or accepted. Add its work packages to the record, take and approve "
+                    "a scope baseline, and let publish-pack.yml publish the record",
+                )
+            ]
+        # The plan and the live record give some projects different ids (REMED, PROMPT-PARTS). A
+        # project is found by its key and its packages by the id beside that key, in one record.
+        known = {str(row.get("id")) for row in norm["projects"]}
+        strays = {str(node.get("project_id")): node for node in rows
+                  if node.get("kind") == "work_package" and str(node.get("project_id")) not in known}
+        if strays:
+            named = ", ".join(f"{name} ({strays[name].get('title') or 'untitled'})" for name in sorted(strays)[:3])
+            return [
+                Gap(
+                    "project_ids_disagree",
+                    f"project {project_key} has id {project.get('id')} in the record, and nothing in the work breakdown "
+                    f"names that id. {len(strays)} other project id(s) in the work breakdown belong to no project: {named}. "
+                    "Either this file mixes the plan with the live record, so read one snapshot, or the record has the "
+                    "packages under a wrong project id or has none for this project, so correct it there",
+                )
+            ]
+        return _behind_plan(project_key) or [
             Gap(
                 "project_no_work_packages",
                 f"project {project_key} has no WBS work_package node in its scope; "
                 "completeness cannot be proven",
             )
         ]
+    return [
+        Gap(
+            "project_incomplete",
+            f"work package {node.get('id')} ({node.get('title') or 'untitled'}) is cancelled, not accepted; "
+            "take a cancelled package out of the scope with a change request and a new approved "
+            "scope baseline",
+        )
+        for node in nodes
+        if node.get("status") == "cancelled"
+    ]
+
+
+def project_rollup_gaps(record: Any, project_key: str, accepted: Any = None) -> list[Gap]:
+    """Why a project is not complete (empty when every work package is accepted)."""
+    norm = _normalise(record)
+    gaps = project_scope_gaps(norm, project_key)
     accepted_ids = _accepted_ids(norm, accepted)
-    gaps: list[Gap] = []
-    for node in nodes:
-        node_id = str(node.get("id"))
-        if node_id not in accepted_ids:
+    for node in project_work_packages(norm, project_key):
+        if str(node.get("id")) not in accepted_ids and node.get("status") != "cancelled":
             gaps.append(
                 Gap(
                     "project_incomplete",
-                    f"work package {node_id} ({node.get('title') or 'untitled'}) is "
+                    f"work package {node.get('id')} ({node.get('title') or 'untitled'}) is "
                     f"{node.get('status') or 'open'}, not accepted",
                 )
             )
     return gaps
+
+
+def package_list_gaps(record: Any, project_key: str, body: str | None) -> list[Gap]:
+    """Why the package list of a project PR is not the scope of the project, package by package."""
+    entries, gaps = lineage.package_list(body)
+    if not entries:
+        return [
+            Gap(
+                "package_list_empty",
+                f"the PR of project {project_key} lists no work package; under `## Parts and acceptance "
+                "criteria` write one ``### `wp:<full id>` <title>`` per package, with its scenarios",
+            )
+        ]
+    scope = {str(node.get("id")).lower(): node for node in project_work_packages(record, project_key)}
+    listed = {entry["id"]: entry for entry in entries}
+    for name, node in scope.items():
+        if name not in listed:
+            gaps.append(
+                Gap("package_missing", f"work package {name} ({node.get('title') or 'untitled'}) is not in the list")
+            )
+            continue
+        left = [str(item) for item in node.get("scenarios") or [] if str(item) not in listed[name]["scenarios"]]
+        if left:
+            gaps.append(
+                Gap("package_scenario_missing", f"the record gives work package {name} also {', '.join(left)}")
+            )
+    for name in listed:
+        if name not in scope and lineage.UUID_RE.match(name):
+            gaps.append(_outside_scope(project_key, name, scope))
+    return _dedupe(gaps)
 
 
 def _tranche_dependencies(row: dict[str, Any]) -> list[int]:
@@ -443,13 +638,13 @@ def tranche_dependency_gaps(
 ) -> list[Gap]:
     """Why a tranche's `depends_on_tranches` prerequisites are not complete."""
     norm = _normalise(record)
-    row = _tranche_row(norm, number)
+    row = lineage.tranche_row(norm, number)
     if row is None:
         return [Gap("unknown_tranche", f"tranche {number} is not in the programme record")]
     complete = {int(item) for item in (complete_tranches or [])}
     gaps: list[Gap] = []
     for dep in _tranche_dependencies(row):
-        dep_row = _tranche_row(norm, dep)
+        dep_row = lineage.tranche_row(norm, dep, row.get("programme_id"))
         if dep_row is None:
             gaps.append(
                 Gap(
@@ -476,7 +671,7 @@ def tranche_rollup_gaps(
 ) -> list[Gap]:
     """Why a tranche branch is not complete (empty when every project is complete)."""
     norm = _normalise(record)
-    row = _tranche_row(norm, number)
+    row = lineage.tranche_row(norm, number)
     if row is None:
         return [Gap("unknown_tranche", f"tranche {number} is not in the programme record")]
     projects = tranche_projects(norm, number)
@@ -514,13 +709,15 @@ def rollup_verdict(
     head = parse_branch(head_ref)
     if not gaps and head is not None:
         if head["kind"] == "project":
-            gaps.extend(project_rollup_gaps(norm, head["project_key"], accepted))
-            if body is not None:
-                gaps.extend(rollup_marker_gaps(body, head))
+            # Its packages are accepted on the commit this merge makes, so none is asked for here.
+            gaps.extend(project_scope_gaps(norm, head["project_key"]))
+            if not gaps:
+                gaps.extend(package_list_gaps(norm, head["project_key"], body))
+            gaps.extend(rollup_marker_gaps(INERT_RE.sub(" ", body or ""), head))
         elif head["kind"] == "tranche":
             gaps.extend(tranche_rollup_gaps(norm, head["number"], accepted, complete_tranches))
             if body is not None:
-                gaps.extend(rollup_marker_gaps(body, head))
+                gaps.extend(rollup_marker_gaps(INERT_RE.sub(" ", body), head))
         else:
             gaps.append(
                 Gap(
@@ -695,7 +892,7 @@ def tranche_order_gaps(
 ) -> list[Gap]:
     """Why a tranche is not admitted for execution now (active tranche + dependencies)."""
     norm = _normalise(record)
-    row = _tranche_row(norm, number)
+    row = lineage.tranche_row(norm, number)
     if row is None:
         return [Gap("unknown_tranche", f"tranche {number} is not in the programme record")]
     gaps: list[Gap] = []
@@ -759,6 +956,13 @@ def merge_policy(head_ref: str) -> dict[str, Any] | None:
             "queue": False,
             "strict_up_to_date": True,
             "note": "no merge queue below main: the PR run validates the merged tree",
+        }
+    if head["kind"] == "sync":
+        return {
+            "method": "merge",
+            "queue": False,
+            "strict_up_to_date": True,
+            "note": "a merge commit keeps the commits of main known in the tranche",
         }
     if head["kind"] == "tranche":
         return {
@@ -843,6 +1047,7 @@ def ci_plan(head_ref: str, event: str) -> dict[str, Any]:
                         "classify",
                         "checks-early",
                         "checks-fast",
+                        "checks-lint",
                         "checks-shard",
                         "checks-doc",
                         "policy",
@@ -873,6 +1078,21 @@ def ci_plan(head_ref: str, event: str) -> dict[str, Any]:
                     "merge_group_runs": 0,
                     "merge_queue": False,
                     "merge_method": "squash",
+                    "strict_up_to_date": True,
+                }
+            )
+        elif kind == "sync":
+            plan.update(
+                {
+                    "workflow": "ci-public.yml",
+                    "base": f"tranche/{head['number']}-<slug>",
+                    "suites": ["ci-public pull_request suite", "branch-model sync proof"],
+                    "required_contexts": list(ROLLUP_CONTEXTS),
+                    "budget_runs": 1,
+                    "fix_runs": 1,
+                    "merge_group_runs": 0,
+                    "merge_queue": False,
+                    "merge_method": "merge",
                     "strict_up_to_date": True,
                 }
             )
@@ -999,8 +1219,8 @@ def _self_test() -> int:
     """Minimal in-process smoke test (the full matrix is scripts/ci/tests/branch_model.sh)."""
     record = {
         "tranches": [
-            {"number": 1, "state": "closed", "depends_on_tranches": []},
-            {"number": 2, "state": "authorised", "depends_on_tranches": [1], "projects": ["T1"]},
+            {"number": 1, "name": "Tranche 1", "state": "closed", "depends_on_tranches": []},
+            {"number": 2, "name": "Tranche 2", "state": "authorised", "depends_on_tranches": [1], "projects": ["T1"]},
         ],
         "projects": [
             {"id": "p1", "key": "T1", "status": "active", "tranche": 2},
@@ -1028,7 +1248,11 @@ def _self_test() -> int:
     if target_verdict("wp/T1-11111111-smoke", "main", record)["ready"]:
         print("FAIL: self-test wp->main must be refused")
         return 1
-    if not rollup_verdict(record, "project/T1", "tranche/2-tranche-2", body="Rolls-up: project T1")["ready"]:
+    listed = "Rolls-up: project T1\n## Parts and acceptance criteria\n" + "".join(
+        f"### `wp:{node['id']}` x\n@verify=S.{index}\nScenario: x\n  Given a\n  When b\n  Then c\n"
+        for index, node in enumerate(record["wbs_nodes"])
+    )
+    if not rollup_verdict(record, "project/T1", "tranche/2-tranche-2", body=listed)["ready"]:
         print("FAIL: self-test project rollup")
         return 1
     if not rollup_verdict(record, "tranche/2-tranche-2", "main", body="Rolls-up: tranche 2")["ready"]:
@@ -1056,6 +1280,7 @@ def main(argv: list[str] | None = None) -> int:
     p_target.add_argument("--head", required=True)
     p_target.add_argument("--base", required=True)
     p_target.add_argument("--record", metavar="PATH")
+    p_target.add_argument("--created-at", metavar="TIME", help="when GitHub opened the PR; judges a wp/ head")
     p_target.add_argument("--json", action="store_true")
 
     p_rollup = sub.add_parser("rollup", help="check a project or tranche roll-up PR")
@@ -1109,9 +1334,21 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "target":
             record = load_record(args.record) if args.record else None
             payload = target_verdict(args.head, args.base, record)
+            if args.created_at is not None:
+                late = package_pr_gaps(args.head, args.created_at)
+                payload["gaps"] += _gap_dicts(late)
+                payload["ready"] = not payload["gaps"]
+                payload["gap_codes"] = sorted({gap["code"] for gap in payload["gaps"]})
             _print(payload, args.json)
             return 0 if payload["ready"] else 1
         if args.command == "rollup":
+            source = Path(args.record).expanduser()
+            if source.is_file() and str(_read_json(source).get("schema")).startswith("conveyor-remediation-plan/"):
+                # The plan has old ids, and packages it calls accepted are not so in the live record.
+                gap = Gap("record_not_published", "this is the A3 plan, not the published record; "
+                          "scripts/ci/live_record.py reads that")
+                _print({"ready": False, "gaps": _gap_dicts([gap])}, args.json)
+                return 1
             record = load_record(args.record)
             body = Path(args.body).read_text(encoding="utf-8") if args.body else None
             payload = rollup_verdict(

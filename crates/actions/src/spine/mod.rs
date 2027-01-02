@@ -2265,13 +2265,10 @@ async fn check_work_package_acceptance_tx(
         ));
     }
     let wp_key = node_id.to_string();
-    let wp8: String = wp_key.chars().take(8).collect();
+    // The full id only. The first 8 characters of a UUIDv7 are a timestamp that sibling packages
+    // share, so a `wp/<KEY>-<wp8>-…` branch name would match (and block) the wrong package.
     let matches_wp = |fact: &store::work_package_lineage::PullRequestFact| {
         fact.body.to_ascii_lowercase().contains(wp_key.as_str())
-            || fact
-                .head_ref
-                .to_ascii_lowercase()
-                .contains(format!("-{wp8}-").as_str())
     };
     let merged = facts.iter().find(|fact| {
         fact.merged
@@ -2309,7 +2306,7 @@ async fn check_work_package_acceptance_tx(
         return Err(refusal(
             "acceptance_pr_wrong_wp",
             format!(
-                "PR #{} carries no work package {node_id} identity in its body or branch",
+                "PR #{} does not name work package {node_id} by its full id in its body",
                 acceptance.pr_number
             ),
         ));
@@ -4571,6 +4568,47 @@ fn tranche_review_unpinned() -> ActionError {
     )
 }
 
+/// Refuse a review gate that was requested before the tranche's current round (conveyor#4617).
+///
+/// `require_approval_tx` has proved that the gate is approved for this tranche, and it stays
+/// approved after the review it was requested for.
+async fn assert_review_gate_current(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    tranche_id: Uuid,
+    approval_id: Uuid,
+) -> Result<(), ActionError> {
+    let Some(floor) = store::spine::tranche_gate_floor_tx(&mut *tx, ctx.tenant, tranche_id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+    else {
+        return Ok(());
+    };
+    let requested_at: DateTime<Utc> =
+        sqlx::query_scalar("SELECT created_at FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(ctx.tenant.as_uuid())
+            .bind(approval_id)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "tranches.review: read the gate's request time");
+                ActionError::internal()
+            })?;
+    if requested_at < floor {
+        return Err(ActionError::new(
+            409,
+            "tranche_review_approval_stale",
+            format!(
+                "approval {approval_id} was requested at {}, before the tranche was last \
+                 authorised, reopened, paused or stopped at {}; request a new {TRANCHE_REVIEW_GATE} approval",
+                requested_at.to_rfc3339(),
+                floor.to_rfc3339(),
+            ),
+        ));
+    }
+    Ok(())
+}
+
 /// Record an end-of-tranche review; evidence is mandatory.
 #[crate::action(
     name = "tranches.review",
@@ -4619,6 +4657,7 @@ async fn tranches_review(
         .await
         .map_err(|error| spine_error(error, ctx.action))?
         .ok_or_else(|| ActionError::resource_not_found("tranche"))?;
+    assert_review_gate_current(&mut *tx, &ctx, input.id, approval_id).await?;
     let document = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
         .await
         .map_err(|error| {
