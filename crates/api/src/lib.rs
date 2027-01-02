@@ -315,13 +315,16 @@ async fn not_found(method: Method, uri: Uri) -> ApiError {
 /// A handler's `ApiError` is already a problem; these responses bypass one:
 /// - a **405** from a `MethodRouter` (`Allow` header, plain body),
 /// - a **`Query`/`Path` extraction rejection** (400, `text/plain`),
-/// - the router's default **404**, if a future router stops using [`not_found`].
+/// - the router's default **404**, if a future router stops using [`not_found`],
+/// - rmcp's **unknown MCP session** 404 on `/mcp` (plain text, no content type): the route
+///   exists, so it is a 404 naming the session — never "no route for POST /mcp" (#4770).
 ///
 /// The layer sits inside the request-id middleware, so the body it produces receives
 /// `instance` and `request_id` before it is sent.
 async fn framework_problems(request: Request, next: Next) -> Response {
     let method = request.method().clone();
     let path = request.uri().path().to_owned();
+    let named_session = request.headers().contains_key("mcp-session-id");
     let response = next.run(request).await;
     let status = response.status();
     let content_type = response
@@ -335,6 +338,11 @@ async fn framework_problems(request: Request, next: Next) -> Response {
     // rejection and is left alone; the Query/Path rejections are `text/plain`.
     let plain = content_type.is_none_or(|value| value.starts_with("text/plain"));
     let error = match status {
+        StatusCode::NOT_FOUND if path == "/mcp" && named_session && plain => ApiError::new(
+            StatusCode::NOT_FOUND,
+            "mcp_session_unknown",
+            "the MCP session is unknown or has ended; open a new session with initialize",
+        ),
         StatusCode::NOT_FOUND => ApiError::not_found(format!("no route for {method} {path}")),
         StatusCode::METHOD_NOT_ALLOWED => ApiError::new(
             status,

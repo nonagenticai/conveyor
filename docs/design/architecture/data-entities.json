@@ -43,6 +43,7 @@
     "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
     "host_registry": "estate host registry; operator documentation, never tenant data",
     "master_entity": "global master entity register; platform master-data metadata, never tenant data",
+    "mcp_session": "global MCP transport session state keyed by the random Mcp-Session-Id; it holds only protocol handshake parameters, never tenant data \u2014 each call's credential supplies the tenant and the rights",
     "platform_admin": "platform operator grant; deliberately not tenant-scoped",
     "signup_approvals": "platform-scoped signup intake/approval queue outside tenant RLS; tenant_id is only set after approval",
     "source_of_truth_matrix": "global source-of-truth matrix; platform ownership metadata, never tenant data",
@@ -12163,6 +12164,24 @@
       "definition": "The prerequisite WBS node of a WBS dependency edge.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "mcp_session",
+      "definition": "The shared streamable-HTTP MCP session store: one row per MCP session, keyed by the random Mcp-Session-Id, holding the initialize parameters a server instance needs to restore the session.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "session_id",
+      "definition": "The random Mcp-Session-Id that names one MCP transport session.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "initialize_params",
+      "definition": "The client parameters of an MCP initialize handshake, replayed on another server instance to restore the session.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
     }
   ],
   "external_stores": [
@@ -52997,6 +53016,73 @@
           "owner": "conveyor-platform-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "mcp_session",
+      "context": "spine",
+      "created_in": "0349_mcp_session.sql",
+      "tenancy": "none",
+      "lifecycle_class": "mutable",
+      "definition": "The shared streamable-HTTP MCP session store: each session's `initialize` parameters keyed by the random `Mcp-Session-Id`, so any server instance restores a session opened on another or before a restart. Global, with no tenant_id and no RLS: the row carries no tenant data, and each call's credential supplies the tenant and the rights.",
+      "glossary_term": "mcp_session",
+      "owner": "conveyor-platform-data-owner",
+      "classification": "internal",
+      "retention_class": "operational",
+      "core": false,
+      "notes": "Written by `crates/actions/src/mcp.rs` (`PgSessionStore`) after a successful `initialize` and deleted on `DELETE /mcp` (conveyor#4770).",
+      "relationships": [],
+      "columns": [
+        {
+          "name": "session_id",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "The random `Mcp-Session-Id` the server mints at `initialize`; the client sends it on every later request of the session.",
+          "glossary_term": "session_id",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "initialize_params",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "The client's `initialize` parameters (`protocolVersion`, capabilities, client info), replayed on another instance to restore the session.",
+          "glossary_term": "initialize_params",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the MCP session row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last write to the MCP session row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
         }
       ]
     },

@@ -245,6 +245,9 @@ CONTEXT_OVERRIDES = {
     # conveyor#3766: the surface action replay nonce store belongs to the work context (the
     # conversation surface action family).
     "surface_action_nonce": "work",
+    # conveyor#4770: the shared MCP transport session store at `/mcp` is a control-plane fact;
+    # no prefix rule names the `mcp_` family.
+    "mcp_session": "spine",
     # Session 21 (2026-12-22 local build-out): campaign-scoped diagnostics, demand-generation
     # sequences, typed CRM lead links and the sales proposals/pricing/contracts tables are work
     # records of the sales/marketing family; the locale catalogue is authored website content
@@ -306,6 +309,7 @@ TENANCY_REASONS = {
     "source_of_truth_matrix": "global source-of-truth matrix; platform ownership metadata, never tenant data",
     "data_classification_class": "global closed classification vocabulary; shared by every tenant, like gate_kind",
     "data_retention_class": "global closed retention-class vocabulary; shared by every tenant, like gate_kind",
+    "mcp_session": "global MCP transport session state keyed by the random Mcp-Session-Id; it holds only protocol handshake parameters, never tenant data — each call's credential supplies the tenant and the rights",
 }
 
 

@@ -23,6 +23,9 @@ use rmcp::service::{RequestContext, RoleServer};
 use rmcp::transport::StreamableHttpServerConfig;
 use rmcp::transport::streamable_http_server::StreamableHttpService;
 use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
+use rmcp::transport::streamable_http_server::session::{
+    SessionState, SessionStore, SessionStoreError,
+};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
@@ -489,16 +492,83 @@ impl ServerHandler for McpServer {
     }
 }
 
+/// The shared MCP session store (#4770).
+///
+/// `rmcp` calls it after a successful `initialize` and, when a request names a session this
+/// instance does not hold in memory (it opened on another instance or before a restart), it
+/// loads the handshake parameters and replays `initialize` here. The row holds protocol
+/// handshake state only; the credential of each call supplies the tenant and the rights, so
+/// restoring a session on another instance never lends the opener's rights.
+struct PgSessionStore {
+    pool: PgPool,
+}
+
+impl PgSessionStore {
+    fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+fn session_store_error(error: impl std::fmt::Display) -> SessionStoreError {
+    Box::new(std::io::Error::other(error.to_string()))
+}
+
+#[async_trait::async_trait]
+impl SessionStore for PgSessionStore {
+    async fn load(&self, session_id: &str) -> Result<Option<SessionState>, SessionStoreError> {
+        let stored: Option<String> = sqlx::query_scalar(
+            "SELECT initialize_params::text FROM mcp_session WHERE session_id = $1",
+        )
+        .bind(session_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(session_store_error)?;
+        let Some(stored) = stored else {
+            return Ok(None);
+        };
+        let state = serde_json::from_str(&stored).map_err(session_store_error)?;
+        Ok(Some(state))
+    }
+
+    async fn store(&self, session_id: &str, state: &SessionState) -> Result<(), SessionStoreError> {
+        let state = serde_json::to_string(state).map_err(session_store_error)?;
+        sqlx::query(
+            "INSERT INTO mcp_session (session_id, initialize_params)
+             VALUES ($1, $2::jsonb)
+             ON CONFLICT (session_id) DO UPDATE
+                SET initialize_params = EXCLUDED.initialize_params,
+                    updated_at = now()",
+        )
+        .bind(session_id)
+        .bind(state)
+        .execute(&self.pool)
+        .await
+        .map_err(session_store_error)?;
+        Ok(())
+    }
+
+    async fn delete(&self, session_id: &str) -> Result<(), SessionStoreError> {
+        sqlx::query("DELETE FROM mcp_session WHERE session_id = $1")
+            .bind(session_id)
+            .execute(&self.pool)
+            .await
+            .map_err(session_store_error)?;
+        Ok(())
+    }
+}
+
 /// The `/mcp` tower service. Mount it with `route_service`; the caller's auth middleware
 /// must run first (it inserts the [`Session`] the handler reads).
 pub fn service(deps: McpDeps) -> StreamableHttpService<McpServer, LocalSessionManager> {
-    // Non-exhaustive in rmcp: start from Default and set the two fields this service owns.
-    // One session per client (the credential, and so the tenant, is fixed for its life);
-    // a tool call is a bounded request/response, so JSON is simpler than SSE and identical
-    // on the wire for the actions this slice serves.
+    // Non-exhaustive in rmcp: start from Default and set the fields this service owns.
+    // One session per client; the session state is shared through Postgres so any instance
+    // answers a session opened on another (a tool call is a bounded request/response, so JSON
+    // is simpler than SSE and identical on the wire for the actions this slice serves).
+    let store: Arc<dyn SessionStore> = Arc::new(PgSessionStore::new(deps.pool.clone()));
     let mut config = StreamableHttpServerConfig::default();
     config.legacy_session_mode = true;
     config.json_response = true;
+    config.session_store = Some(store);
     let config = match std::env::var("CONVEYOR_MCP_ALLOWED_HOSTS") {
         Ok(hosts) if !hosts.trim().is_empty() => {
             config.with_allowed_hosts(hosts.split(',').map(str::trim).filter(|h| !h.is_empty()))

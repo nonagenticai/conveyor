@@ -277,7 +277,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-422 tables in 13 bounded contexts; 5300 columns; 28 core entities.
+423 tables in 13 bounded contexts; 5304 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -602,6 +602,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `interaction_dispatch` | spine | force | append-only | 8 | `0038_s06d_connector_standard.sql` |
 | `invite` | spine | force | append-only | 10 | `0028_rbac_provisioning.sql` |
 | `master_entity` | spine | none | mutable | 10 | `0206_master_data.sql` |
+| `mcp_session` | spine | none | mutable | 4 | `0349_mcp_session.sql` |
 | `membership` | spine | force | mutable | 10 | `0001_platform.sql` |
 | `message` | spine | force | append-only | 13 | `0005_control_plane.sql` |
 | `platform_admin` | spine | none | append-only | 3 | `0028_rbac_provisioning.sql` |

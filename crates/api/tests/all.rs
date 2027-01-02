@@ -138,6 +138,8 @@ mod knowledge_degraded;
 mod machine_login;
 #[path = "mcp_agent.rs"]
 mod mcp_agent;
+#[path = "mcp_sessions.rs"]
+mod mcp_sessions;
 #[path = "mcp_tasks.rs"]
 mod mcp_tasks;
 #[path = "meetings_agenda.rs"]

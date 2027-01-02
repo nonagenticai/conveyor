@@ -56,6 +56,9 @@ conveyor-zipstore = { path = "../zipstore" }
 # tools dispatch on the pool through this client; the crate is transport-only and imports no
 # action, so the edge is one-way.
 conveyor-runner = { path = "../runner" }
+# #4770: rmcp's `SessionStore` trait is declared with `#[async_trait]`, so the Postgres-backed
+# session store implements it with the same attribute (the version rmcp already resolves).
+async-trait = "0.1.92"
 base64 = { workspace = true }
 chrono = { workspace = true }
 http = { workspace = true }

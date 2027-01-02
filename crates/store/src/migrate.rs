@@ -1310,6 +1310,10 @@ mod tests {
                 // conveyor#4675: one active Telegram binding per bot identity, globally
                 // (0339_telegram_bot_identity.sql).
                 (339, "telegram bot identity".to_owned()),
+                // conveyor#4770: the shared MCP transport session store at `/mcp`, keyed by the
+                // random `Mcp-Session-Id`, so any server instance restores a session opened on
+                // another (0349_mcp_session.sql).
+                (349, "mcp session".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
