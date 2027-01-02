@@ -10,13 +10,11 @@ route is the GitHub-hosted `preflight.yml` for the compile/lint verdict and
 
 **Work is claimed by a GitHub issue, not by a branch or a conversation.** The slice status table below is
 *inventory* — what has been built. The *queue* is the open issues: `gh issue list --label unit --state open`.
-Run the `issue-pickup` skill before creating any branch. From 2026-12-27 (owner direction 2026-12-27,
-ADR 0043 `docs/decisions/0043-work-package-pr-lineage.md`) new work is a work package = one PR: anchor
-issue `work-package` + `wp:<uuid>`, branch `wp/<project-key>-<wp8>-<slug>`, tasks as commits or nested
-issues; in-flight pre-2026-12-27 lanes keep the legacy one issue = one branch = exactly one PR rule.
-**Superseded in part 2026-12-28 (accepted 2026-12-29, ADR 0044):** one project = one PR; its work
-packages are commits or nested issues inside that PR and never get their own PR; a `wp/...` branch
-merges locally into `project/<KEY>` with no PR of its own.
+Run the `issue-pickup` skill before creating any branch. In new work each work package has an
+anchor issue `work-package` + `wp:<uuid>`, with tasks as commits or nested issues. A project has one PR,
+`project/<KEY>` into its tranche, that lists its packages; a package has no PR of its own, and finished
+tranches go into `main` (ADR 0044, amended 2026-12-31). In-flight pre-2026-12-27 lanes keep the legacy
+one issue = one branch = exactly one PR rule.
 A slice plan's remaining work is **one issue/work package** (owner rule 2026-11-11), unless an explicit
 ≤5 split is written down. `03-DELIVERY.md` is the authority.
 

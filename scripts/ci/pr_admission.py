@@ -7,7 +7,8 @@ work-package lineage, and `policy` reads the sign-off. This adds what was left:
 
   refused   `draft_pr`               a draft (block-pr-flags.py)
   refused   `unit_reference_missing` no `Closes #N` (block-unissued-pr.py); automation heads and
-                                     `project/` and `tranche/` roll-ups are exempt
+                                     `project/` and `tranche/` roll-ups are exempt, and so is
+                                     `sync/<n>-main` into its own tranche
   notice    `fix/` head, no unit     the small-fix route of CONTRIBUTING.md needs no unit issue
   notice    unfinished subjects      `wip`/`fixup!` commits (block-unfinished-push.py); the queue
                                      squashes them and a repair would need a force push
@@ -30,6 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import branch_model  # noqa: E402
 import pr_contract  # noqa: E402
 
 AUTOMATION_HEADS = ("automation/", "dependabot/")
@@ -48,7 +50,8 @@ def admission(pr: dict, commits: list) -> tuple[list[str], list[str]]:
     gaps, notices = [], []
     if pr["draft"]:
         gaps.append("`draft_pr`: open the PR ready for review, then re-run this job")
-    if pr_contract.linked_issue(body) is None and not exempt_head(head_ref):
+    synced = branch_model.is_sync(head_ref, pr["base"]["ref"])
+    if pr_contract.linked_issue(body) is None and not exempt_head(head_ref) and not synced:
         if head_ref.startswith(SMALL_FIX_HEAD):
             notices.append(
                 "no unit issue: admitted as a small fix from a `fix/` branch (CONTRIBUTING.md); "

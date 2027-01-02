@@ -82,6 +82,11 @@ async fn the_standards_route_serves_the_snapshot_and_its_version_lag() {
             .and_then(|value| value.to_str().ok())
             .map(str::to_owned)
     };
+    assert_eq!(
+        header("cache-control").as_deref(),
+        Some("public, max-age=0, must-revalidate"),
+        "no row of the record is withdrawn from the public view"
+    );
     assert_eq!(header("x-record-version").as_deref(), Some("2"));
     assert_eq!(header("x-record-lag").as_deref(), Some("1"));
     assert!(
@@ -107,6 +112,8 @@ async fn the_standards_route_serves_the_snapshot_and_its_version_lag() {
         wrapper.starts_with("window.CONVEYOR_STANDARDS = "),
         "{wrapper}"
     );
+    // #4600: the record has its own cache. Reading it neither builds nor waits for the view.
+    assert!(!running.state.design.started());
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -185,6 +192,7 @@ async fn published_attachments_are_served_safely_and_leave_with_the_parent() {
             .contains("sandbox"),
         "every attachment is sandboxed"
     );
+    assert_eq!(response.headers()["cache-control"], "private, no-cache");
     let etag = format!("\"{hash}\"");
     assert_eq!(
         response
@@ -458,7 +466,7 @@ async fn the_live_window_serves_published_rows_and_hides_the_rest() {
         .and_then(|value| value.to_str().ok())
         .unwrap_or_default()
         .to_owned();
-    assert!(cache.contains("must-revalidate"), "{cache}");
+    assert_eq!(cache, "private, no-cache");
     let etag = response
         .headers()
         .get("etag")
@@ -813,12 +821,10 @@ async fn a_published_byte_backed_document_is_a_public_output() {
         )
         .await;
     assert_eq!(status, 200, "{published}");
-    // The live view is held for 5 s in-process; a page published after the previous build is
-    // served only once that view expires.
-    tokio::time::sleep(std::time::Duration::from_secs(6)).await;
-    let page = get(&running, &format!("/design/docs/output-{png_id}.html")).await;
-    assert_eq!(page.status(), 200);
-    let html = page.text().await.expect("png page");
+    // The server already holds a view without it: the first reader waits for an early build.
+    let path = format!("/design/docs/output-{png_id}.html");
+    assert_eq!(get(&running, &path).await.status(), 503);
+    let html = until_shown(&running, &path).await;
     assert!(
         html.contains(&format!("<img src=\"attachment-{png_id}\"")),
         "{html}"
@@ -892,6 +898,1047 @@ async fn an_unknown_public_tenant_is_a_closed_window() {
     );
 }
 
+/// @verify=DVIEW.5 — the page closes and the built files stop naming the document on the next
+/// request.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unpublished_document_leaves_every_public_file() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    let id = compose(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        "Soon withdrawn",
+        "# Soon withdrawn",
+        true,
+    )
+    .await;
+    let page = format!("/design/docs/output-{id}.html");
+    let files = ["/design/data/snapshot.js", "/design/docs/outputs.js"];
+    assert_eq!(get(&running, &page).await.status(), 200);
+    for file in files {
+        let body = get(&running, file).await.text().await.expect("the file");
+        assert!(body.contains(&id), "{file} names the published document");
+    }
+
+    let (status, unpublished) = running
+        .invoke(
+            "documents.publish",
+            "dev:alice",
+            json!({"id": id, "publish": false}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{unpublished}");
+
+    // The rebuilt files are complete, without the document.
+    assert_eq!(get(&running, &page).await.status(), 404);
+    for file in files {
+        let response = get(&running, file).await;
+        assert_eq!(response.status(), 200, "{file}");
+        assert!(!response.text().await.expect("the file").contains(&id));
+    }
+}
+
+/// @verify=DFRESH.6 @verify=DVIEW.8 — a fresh view of 2,700 published documents has nothing
+/// withdrawn, whatever kind of row it shows, and each way a row stops being public is counted.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
+    use conveyor_store::public_rows::{PublicRows, withdrawn_tx};
+
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let tenant = seeded.tenant;
+    let owner = tenant.as_uuid();
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'checked') RETURNING id",
+    )
+    .bind(owner)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("programme");
+    // A programme project, a standalone project in flight, and a test row in the programme: the
+    // snapshot shows the first two, the index draws from the first and the third.
+    let project = async |key: &str, bound: bool, meta: serde_json::Value| -> Uuid {
+        let project: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name, status, programme_id, meta)
+             VALUES ($1, $2, $2, 'active', $3, $4) RETURNING id",
+        )
+        .bind(owner)
+        .bind(key)
+        .bind(bound.then_some(programme))
+        .bind(meta)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("project");
+        project
+    };
+    let bound = project("BOUND", true, json!({})).await;
+    let alone = project("ALONE", false, json!({})).await;
+    let test_row = project("TESTROW", true, json!({"test_row": true})).await;
+    let card_type: Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'delivery', 'Delivery')
+         ON CONFLICT (tenant_id, code) DO UPDATE SET label = excluded.label
+         RETURNING id",
+    )
+    .bind(owner)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("card type");
+    let mut cards = Vec::new();
+    for project in [bound, alone] {
+        let board: Uuid = sqlx::query_scalar(
+            "INSERT INTO board (tenant_id, project_id, name) VALUES ($1, $2, 'b') RETURNING id",
+        )
+        .bind(owner)
+        .bind(project)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("board");
+        let list: Uuid = sqlx::query_scalar(
+            "INSERT INTO list (tenant_id, board_id, name, position, kind)
+             VALUES ($1, $2, 'l', 0, 'active') RETURNING id",
+        )
+        .bind(owner)
+        .bind(board)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("list");
+        for position in 0..2 {
+            let card: Uuid = sqlx::query_scalar(
+                "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
+             VALUES ($1, $2, $3, $4, 'c', $5) RETURNING id",
+            )
+            .bind(owner)
+            .bind(board)
+            .bind(list)
+            .bind(card_type)
+            .bind(position)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("card");
+            cards.push(card);
+        }
+    }
+    // A board of a project that is not shown, for a card that moves there.
+    sqlx::query(
+        "WITH elsewhere AS (
+             INSERT INTO board (tenant_id, project_id, name) VALUES ($1, $2, 'elsewhere')
+             RETURNING id)
+         INSERT INTO list (tenant_id, board_id, name, position, kind)
+         SELECT $1, id, 'elsewhere', 0, 'active' FROM elsewhere",
+    )
+    .bind(owner)
+    .bind(test_row)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the other board");
+    let document = async |project: Option<Uuid>, parent: Option<Uuid>| -> Uuid {
+        let id: Uuid = sqlx::query_scalar(if parent.is_none() {
+            "INSERT INTO document (tenant_id, project_id, parent_document_id, kind, title, status,
+                                   body, publishable, published_at)
+             VALUES ($1, $2, $3, 'document', 'd', 'active', 'text', true, now()) RETURNING id"
+        } else {
+            "INSERT INTO document (tenant_id, project_id, parent_document_id, kind, title, status,
+                                   object_key)
+             VALUES ($1, $2, $3, 'attachment', 'a', 'active', 'attachments/a') RETURNING id"
+        })
+        .bind(owner)
+        .bind(project)
+        .bind(parent)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("document");
+        id
+    };
+    let shown = document(Some(bound), None).await;
+    let attachment = document(Some(bound), Some(shown)).await;
+    document(None, None).await;
+    document(Some(alone), None).await;
+    document(Some(test_row), None).await;
+    let capability = async |status: &str| -> Uuid {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO capability (tenant_id, code, label, status)
+             VALUES ($1, 'made-up-' || $2::text, 'made up', $2::text) RETURNING id",
+        )
+        .bind(owner)
+        .bind(status)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("capability");
+        id
+    };
+    let listed = capability("active").await;
+    let retired = capability("retired").await;
+    let draft = capability("draft").await;
+
+    // The size of a large tenant: every kind of project, and an own publication instant per row.
+    for (rows, insert) in [
+        (
+            2_696,
+            "INSERT INTO document (tenant_id, project_id, kind, title, status, body, publishable,
+                                   published_at)
+             SELECT $1::uuid, ($2::uuid[])[1 + n % 4], 'document', 'd', 'active', 'text', true,
+                    now() - n * interval '61.000007 seconds'
+               FROM generate_series(1, 2696) AS n",
+        ),
+        (
+            300,
+            "INSERT INTO document (tenant_id, project_id, parent_document_id, kind, title, status,
+                                   object_key)
+             SELECT $1::uuid, project_id, id, 'attachment', 'a', 'active', 'attachments/a'
+               FROM document
+              WHERE tenant_id = $1 AND project_id = ($2::uuid[])[1]
+                AND parent_document_id IS NULL
+              ORDER BY published_at LIMIT 300",
+        ),
+        (
+            1_000,
+            "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
+             SELECT $1::uuid, c.board_id, c.list_id, c.card_type_id, 'c', 1 + n
+               FROM card c JOIN board b ON b.id = c.board_id
+              CROSS JOIN generate_series(1, 500) AS n
+              WHERE c.tenant_id = $1 AND b.project_id = ANY($2::uuid[]) AND c.position = 0",
+        ),
+    ] {
+        let added = sqlx::query(insert)
+            .bind(owner)
+            .bind(vec![Some(bound), Some(alone), Some(test_row), None])
+            .execute(&pg.super_pool)
+            .await
+            .expect(insert);
+        assert_eq!(added.rows_affected(), rows, "{insert}");
+    }
+
+    let pool = conveyor_store::connect(&pg.runtime_url)
+        .await
+        .expect("the runtime pool");
+    let view = conveyor_pack::live::site_view(
+        &pool,
+        conveyor_pack::live::SiteArgs {
+            tenant,
+            tenant_slug: "public",
+            issues: json!({"issues": []}),
+            rework: None,
+            feedback_url: "https://example.test/feedback",
+            git_sha: "unknown",
+            build_time: "unknown",
+        },
+    )
+    .await
+    .expect("the view");
+    let rows: PublicRows = view.shown.clone();
+    assert_eq!(rows.documents.len(), 2_700);
+    assert_eq!(rows.attachments.len(), 301);
+    assert!(rows.attachments.contains(&attachment));
+    assert_eq!(rows.projects.len(), 2, "{:?}", rows.projects);
+    assert_eq!(rows.programme_projects.len(), 2);
+    assert_eq!(rows.cards.len(), 1_004);
+    assert!(cards.iter().all(|id| rows.cards.contains(id)));
+    assert!(
+        [listed, retired]
+            .iter()
+            .all(|id| rows.capabilities.contains(id))
+    );
+    assert!(!rows.capabilities.contains(&draft));
+    // As the server reads it: the same role, and the time limit of one check.
+    let limit = std::time::Duration::from_secs(8);
+    let mut tx = conveyor_store::begin_scoped_read_only_for(&pool, tenant, limit)
+        .await
+        .expect("begin");
+    let fresh = withdrawn_tx(&mut tx, tenant, &rows).await;
+    assert_eq!(fresh.expect("within the limit"), 0, "a fresh view");
+    tx.rollback().await.expect("rollback");
+
+    // Each change runs in a transaction that is rolled back, so every case starts from the view.
+    let withdrawn = async |change: &'static str, id: Uuid| -> i64 {
+        let mut tx = pg.super_pool.begin().await.expect("begin");
+        let changed = sqlx::query(change)
+            .bind(id)
+            .execute(&mut *tx)
+            .await
+            .expect(change);
+        assert_eq!(changed.rows_affected(), 1, "{change}");
+        let withdrawn = withdrawn_tx(&mut tx, tenant, &rows)
+            .await
+            .expect("the check");
+        tx.rollback().await.expect("rollback");
+        withdrawn
+    };
+    for (edit, id) in [
+        ("UPDATE document SET title = 'renamed' WHERE id = $1", shown),
+        ("UPDATE card SET name = 'renamed' WHERE id = $1", cards[0]),
+        (
+            "UPDATE capability SET status = 'retired' WHERE id = $1",
+            listed,
+        ),
+    ] {
+        assert_eq!(withdrawn(edit, id).await, 0, "{edit}");
+    }
+    for (change, id) in [
+        (
+            "UPDATE document SET published_at = NULL WHERE id = $1",
+            shown,
+        ),
+        (
+            "UPDATE document SET status = 'deleted' WHERE id = $1",
+            shown,
+        ),
+        // Unpublished and published again: the earlier content is withdrawn.
+        (
+            "UPDATE document SET published_at = published_at + interval '1 second' WHERE id = $1",
+            shown,
+        ),
+        (
+            "UPDATE document SET status = 'deleted' WHERE id = $1",
+            attachment,
+        ),
+        (
+            "UPDATE project SET programme_id = NULL WHERE id = $1",
+            bound,
+        ),
+        ("UPDATE project SET status = 'draft' WHERE id = $1", alone),
+        (
+            "UPDATE project SET meta = '{\"test_row\": true}' WHERE id = $1",
+            bound,
+        ),
+        ("DELETE FROM card WHERE id = $1", cards[0]),
+        (
+            "UPDATE card SET (board_id, list_id) =
+                    (SELECT board_id, id FROM list WHERE name = 'elsewhere') WHERE id = $1",
+            cards[0],
+        ),
+        (
+            "UPDATE capability SET status = 'draft' WHERE id = $1",
+            listed,
+        ),
+    ] {
+        assert!(withdrawn(change, id).await > 0, "{change}");
+    }
+
+    // A page whose body is withdrawn after the check is no page.
+    let page = async || {
+        conveyor_pack::live::site_view_page(&pool, &view, shown)
+            .await
+            .expect("the page read")
+    };
+    assert!(page().await.is_some());
+    sqlx::query("UPDATE document SET published_at = NULL WHERE id = $1")
+        .bind(shown)
+        .execute(&pg.super_pool)
+        .await
+        .expect("withdraw");
+    assert!(page().await.is_none());
+}
+
+/// @verify=DVIEW.15 — publishing a published row keeps its instant, so it is no withdrawal; a
+/// publish after an unpublish has a new one.
+#[tokio::test(flavor = "multi_thread")]
+async fn publishing_a_published_row_keeps_its_instant() {
+    use conveyor_store::document::set_publishable_tx;
+
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let (id, first): (Uuid, chrono::DateTime<chrono::Utc>) = sqlx::query_as(
+        "INSERT INTO document (tenant_id, kind, title, status, body, publishable, published_at)
+         VALUES ($1, 'document', 'd', 'active', 'text', true, now() - interval '1 day')
+         RETURNING id, published_at",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("document");
+    let set = async |publish: bool| {
+        let mut tx = pg.super_pool.begin().await.expect("begin");
+        let row = set_publishable_tx(
+            &mut tx,
+            seeded.tenant,
+            id,
+            conveyor_domain::Version::INITIAL,
+            publish,
+            seeded.user_id,
+            None,
+        )
+        .await
+        .expect("the change");
+        tx.commit().await.expect("commit");
+        row.published_at
+    };
+    assert_eq!(set(true).await, Some(first), "still the first publication");
+    assert_eq!(set(false).await, None);
+    assert!(set(true).await > Some(first), "a new publication");
+}
+
+/// @verify=DVIEW.16 — a slow transaction commits an event whose number is below the newest one.
+/// The marker moves, so the change does not wait for the view's age.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_event_that_commits_late_moves_the_marker() {
+    use conveyor_store::public_rows::marker_tx;
+
+    const EVENT: &str = "INSERT INTO event (tenant_id, topic, type, aggregate_type, aggregate_id)
+                         VALUES ($1, 'document', 'document.updated', 'document', uuidv7())";
+    let pg = support::Pg::fresh().await;
+    let tenant = support::seed(&pg, "public", "alice", "Alice").await.tenant;
+    let marker = async || {
+        let mut conn = pg.super_pool.acquire().await.expect("connection");
+        marker_tx(&mut conn, tenant).await.expect("the marker")
+    };
+    let mut slow = pg.super_pool.begin().await.expect("begin");
+    sqlx::query(EVENT)
+        .bind(tenant.as_uuid())
+        .execute(&mut *slow)
+        .await
+        .expect("the slow event");
+    sqlx::query(EVENT)
+        .bind(tenant.as_uuid())
+        .execute(&pg.super_pool)
+        .await
+        .expect("the later event");
+    let before = marker().await;
+    assert_eq!(marker().await, before, "nothing changed");
+    slow.commit().await.expect("commit");
+    let after = marker().await;
+    assert_eq!(after.0, before.0, "the newest number is the same");
+    assert_ne!(after, before, "and the marker still moved");
+}
+
+/// @verify=DVIEW.10 — a built file is not compressed, may be kept by the browser alone, and its ETag
+/// revalidates after a proxy weakened it.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_large_files_revalidate() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    let first = get(&running, SNAPSHOT).await;
+    assert_eq!(first.status(), 200);
+    assert_eq!(first.headers()["cache-control"], "private, no-cache");
+    let etag = first.headers()["etag"]
+        .to_str()
+        .expect("the ETag")
+        .to_owned();
+    let again = get_known(&running, &format!("W/{etag}")).await;
+    assert_eq!(again.status(), 304);
+    assert_eq!(again.headers()["etag"], etag.as_str());
+}
+
+/// Read the snapshot as a browser that kept the copy with `etag`.
+async fn get_known(running: &support::Running, etag: &str) -> reqwest::Response {
+    reqwest::Client::new()
+        .get(format!("{}{SNAPSHOT}", running.base()))
+        .header("if-none-match", etag)
+        .send()
+        .await
+        .expect("the request")
+}
+
+/// @verify=DFRESH.14 — after a withdrawal the ETag of the old view and a HEAD request are refused
+/// like any other request. After the rebuild the old ETag gets the new file.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_old_etag_and_a_head_request_follow_a_withdrawal() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    let id = compose(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        "Made up",
+        "# Made up",
+        true,
+    )
+    .await;
+    let first = get(&running, SNAPSHOT).await;
+    assert_eq!(first.status(), 200);
+    let etag = first.headers()["etag"]
+        .to_str()
+        .expect("the ETag")
+        .to_owned();
+    // The first refused request drops a server's view, so the HEAD request has a server of its own.
+    let second =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    assert_eq!(get(&second, SNAPSHOT).await.status(), 200);
+
+    sqlx::query("ALTER TABLE procedure RENAME TO procedure_hidden")
+        .execute(&pg.super_pool)
+        .await
+        .expect("every build fails from here");
+    let (status, unpublished) = running
+        .invoke(
+            "documents.publish",
+            "dev:alice",
+            json!({"id": id, "publish": false}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{unpublished}");
+    assert_eq!(get_known(&running, &etag).await.status(), 503);
+    let head = reqwest::Client::new()
+        .head(format!("{}{SNAPSHOT}", second.base()))
+        .send()
+        .await
+        .expect("the request");
+    assert_eq!(head.status(), 503);
+    assert_eq!(head.headers()["cache-control"], "no-store");
+    assert!(head.headers().get("etag").is_none());
+
+    sqlx::query("ALTER TABLE procedure_hidden RENAME TO procedure")
+        .execute(&pg.super_pool)
+        .await
+        .expect("builds succeed again");
+    for _ in 0..60 {
+        let next = get_known(&running, &etag).await;
+        if next.status() != 503 {
+            assert_eq!(next.status(), 200);
+            assert_ne!(next.headers()["etag"], etag.as_str());
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    }
+    panic!("no view after the rebuild");
+}
+
+/// @verify=DFRESH.18 — the database ends a read that takes too long. The read-only transaction is
+/// scoped to its tenant, and the pool stays usable.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_database_ends_a_read_that_hangs() {
+    let pg = support::Pg::fresh().await;
+    let tenant = support::seed(&pg, "public", "alice", "Alice").await.tenant;
+    let limit = std::time::Duration::from_millis(500);
+    let mut tx = conveyor_store::begin_scoped_read_only_for(&pg.super_pool, tenant, limit)
+        .await
+        .expect("begin");
+    let (scope, read_only): (String, String) = sqlx::query_as(
+        "SELECT current_setting('app.current_tenant'), current_setting('transaction_read_only')",
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the scope");
+    assert_eq!((scope, read_only), (tenant.to_string(), "on".to_owned()));
+    let asked = std::time::Instant::now();
+    sqlx::query("SELECT pg_sleep(30)")
+        .execute(&mut *tx)
+        .await
+        .expect_err("the database ends it");
+    assert!(asked.elapsed() < std::time::Duration::from_secs(10));
+    drop(tx);
+    let one: i32 = sqlx::query_scalar("SELECT 1")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("another connection");
+    assert_eq!(one, 1);
+}
+
+/// @verify=DFRESH.17 — while there is no view, an output page answers with a page that asks again by
+/// itself. The page needs no script, and nothing may keep it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_page_without_a_view_asks_the_reader_to_wait() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    let id = compose(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        "Made up",
+        "# Made up",
+        true,
+    )
+    .await;
+    let lock = hold_builds(&pg).await;
+    let page = format!("/design/docs/output-{id}.html");
+    let response = get(&running, &page).await;
+    assert_eq!(response.status(), 503);
+    assert_eq!(response.headers()["retry-after"], "60");
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    assert_eq!(
+        response.headers()["content-type"],
+        "text/html; charset=utf-8"
+    );
+    assert!(response.headers().get("etag").is_none());
+    let text = response.text().await.expect("the page");
+    assert!(text.contains("This page is being refreshed, try again in a minute"));
+    assert!(text.contains(r#"<meta http-equiv="refresh" content="60">"#));
+    assert!(!text.contains("<script"));
+    lock.rollback().await.expect("release");
+}
+
+/// One read of a built file by a visitor who leaves after `patience`.
+async fn visit(
+    running: &support::Running,
+    path: &str,
+    patience: std::time::Duration,
+) -> Result<reqwest::Response, reqwest::Error> {
+    reqwest::Client::new()
+        .get(format!("{}{path}", running.base()))
+        .timeout(patience)
+        .send()
+        .await
+}
+
+/// Hold a table every build reads and the publication check does not. A build waits until the
+/// returned transaction ends.
+async fn hold_builds(pg: &support::Pg) -> sqlx::Transaction<'static, sqlx::Postgres> {
+    let mut lock = pg.super_pool.begin().await.expect("begin");
+    sqlx::query("LOCK TABLE procedure IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *lock)
+        .await
+        .expect("the lock");
+    lock
+}
+
+/// How many builds wait for [`hold_builds`] in this test's own database.
+async fn waiting_builds(pg: &support::Pg) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM pg_locks
+          WHERE NOT granted AND relation = 'procedure'::regclass
+            AND database = (SELECT oid FROM pg_database WHERE datname = current_database())",
+    )
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the waiting builds")
+}
+
+async fn until_a_build_waits(pg: &support::Pg) {
+    for _ in 0..100 {
+        if waiting_builds(pg).await > 0 {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    panic!("no build started");
+}
+
+const SNAPSHOT: &str = "/design/data/snapshot.js";
+
+/// Long enough for a small test database to build a view, and longer than the 5 s for which a
+/// view was held when requests built it.
+const A_BUILD: std::time::Duration = std::time::Duration::from_secs(8);
+
+/// Far shorter than any build that waits for [`hold_builds`].
+const AT_ONCE: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// Read `path` until the server shows it, for less than the normal pause between two builds.
+async fn until_shown(running: &support::Running, path: &str) -> String {
+    for _ in 0..160 {
+        let response = get(running, path).await;
+        if response.status() == 200 {
+            return response.text().await.expect("the page");
+        }
+        assert_eq!(response.status(), 503, "a new page is waited for, {path}");
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    }
+    panic!("{path} did not appear");
+}
+
+/// @verify=DFRESH.19 — an output is published after the view was built. Its readers get the page
+/// that asks them to wait, all of them cost one build, and the page is there when that build ends.
+/// Unpublished and published again, it is a new page once more.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_page_appears_with_an_early_build() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    assert_eq!(get(&running, SNAPSHOT).await.status(), 200);
+    let id = compose(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        "Made up",
+        "# Made up",
+        true,
+    )
+    .await;
+    let page = format!("/design/docs/output-{id}.html");
+
+    let lock = hold_builds(&pg).await;
+    for _ in 0..20 {
+        let response = get(&running, &page).await;
+        assert_eq!(response.status(), 503);
+        assert_eq!(response.headers()["retry-after"], "60");
+        assert_eq!(response.headers()["cache-control"], "no-store");
+        let text = response.text().await.expect("the page");
+        assert!(text.contains("This page is being refreshed"));
+    }
+    until_a_build_waits(&pg).await;
+    assert_eq!(waiting_builds(&pg).await, 1, "one build for all of them");
+    lock.rollback().await.expect("release");
+    assert!(until_shown(&running, &page).await.contains("Made up"));
+
+    for (change, status) in [
+        ("UPDATE document SET published_at = NULL WHERE id = $1", 404),
+        (
+            "UPDATE document SET published_at = now() WHERE id = $1",
+            503,
+        ),
+    ] {
+        sqlx::query(change)
+            .bind(id.parse::<Uuid>().expect("the id"))
+            .execute(&pg.super_pool)
+            .await
+            .expect(change);
+        assert_eq!(get(&running, &page).await.status(), status, "{change}");
+        // The view without the page, before it is published again.
+        assert_eq!(get(&running, SNAPSHOT).await.status(), 200);
+    }
+    until_shown(&running, &page).await;
+}
+
+/// @verify=DFRESH.26 — a page that leaves the published view and returns with the same
+/// publication time asks for an early build again and is shown, not answered 404 until the next
+/// normal build.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_page_that_leaves_and_returns_appears_with_an_early_build() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let owner = seeded.tenant.as_uuid();
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'made up') RETURNING id",
+    )
+    .bind(owner)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the programme");
+    sqlx::query(
+        "INSERT INTO project (tenant_id, key, name, status, programme_id)
+         VALUES ($1, 'P', 'made up', 'active', $2)",
+    )
+    .bind(owner)
+    .bind(programme)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the project");
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    assert_eq!(get(&running, SNAPSHOT).await.status(), 200);
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, kind, title, status, body, publishable,
+                               published_at)
+         SELECT $1, id, 'document', 'Made up', 'active', 'Made up', true, now()
+           FROM project WHERE tenant_id = $1 AND key = 'P' RETURNING id",
+    )
+    .bind(owner)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the document");
+    let page = format!("/design/docs/output-{id}.html");
+    assert!(until_shown(&running, &page).await.contains("Made up"));
+
+    // The page leaves the published view: its project leaves the programme while the document's
+    // own publication time stays. The view is rebuilt without the page.
+    sqlx::query("UPDATE project SET programme_id = NULL WHERE tenant_id = $1 AND key = 'P'")
+        .bind(owner)
+        .execute(&pg.super_pool)
+        .await
+        .expect("leave the programme");
+    assert_eq!(get(&running, &page).await.status(), 404);
+    assert_eq!(get(&running, SNAPSHOT).await.status(), 200);
+
+    // Back in the programme, with the same publication time: the reader gets the waiting page and
+    // the early build shows the page.
+    sqlx::query("UPDATE project SET programme_id = $2 WHERE tenant_id = $1 AND key = 'P'")
+        .bind(owner)
+        .bind(programme)
+        .execute(&pg.super_pool)
+        .await
+        .expect("return to the programme");
+    let response = get(&running, &page).await;
+    assert_eq!(response.status(), 503, "a returning page asks for a build");
+    assert_eq!(response.headers()["retry-after"], "60");
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    assert!(until_shown(&running, &page).await.contains("Made up"));
+}
+
+/// @verify=DFRESH.20 — the index reads the first 1,000 projects, so an output of the last of 1,001
+/// is public and in no view. Its reader waits for one build; after that the page is a 404 and asks
+/// for no other.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_public_row_that_no_build_contains_ends_as_not_found() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let owner = seeded.tenant.as_uuid();
+    sqlx::query(
+        "WITH bound AS (
+             INSERT INTO programme (tenant_id, name) VALUES ($1, 'made up') RETURNING id)
+         INSERT INTO project (tenant_id, key, name, status, programme_id)
+         SELECT $1, CASE n WHEN 1001 THEN 'ZLAST' ELSE 'P' || n END, 'made up', 'active', bound.id
+           FROM bound CROSS JOIN generate_series(1, 1001) AS n",
+    )
+    .bind(owner)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the projects");
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    assert_eq!(get(&running, SNAPSHOT).await.status(), 200);
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, kind, title, status, body, publishable,
+                               published_at)
+         SELECT $1, id, 'document', 'd', 'active', 'text', true, now()
+           FROM project WHERE tenant_id = $1 AND key = 'ZLAST' RETURNING id",
+    )
+    .bind(owner)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the document");
+    let page = format!("/design/docs/output-{id}.html");
+    let mut answers = Vec::new();
+    for _ in 0..120 {
+        let status = get(&running, &page).await.status().as_u16();
+        answers.push(status);
+        if status != 503 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    }
+    assert!(answers.len() > 1, "the first reader is asked to wait");
+    assert_eq!(answers.last(), Some(&404), "{answers:?}");
+
+    // A build that starts from here would wait and be seen.
+    let lock = hold_builds(&pg).await;
+    for _ in 0..5 {
+        let response = get(&running, &page).await;
+        assert_eq!(response.status(), 404);
+        assert_eq!(response.headers()["cache-control"], "no-store");
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    }
+    assert_eq!(waiting_builds(&pg).await, 0, "no build for it any more");
+    lock.rollback().await.expect("release");
+}
+
+/// @verify=DFRESH.23 — one view is read under the limit it is meant to have, set in the database.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_view_is_read_under_its_limit() {
+    let pg = support::Pg::fresh().await;
+    let tenant = support::seed(&pg, "public", "alice", "Alice").await.tenant;
+    // A table every build reads answers with the limit of the transaction that reads it.
+    sqlx::raw_sql(
+        "ALTER TABLE procedure RENAME TO procedure_hidden;
+         CREATE FUNCTION report_limit() RETURNS SETOF procedure_hidden LANGUAGE plpgsql AS $$
+         BEGIN
+             RAISE EXCEPTION 'limit in seconds: %;',
+                 extract(epoch FROM current_setting('transaction_timeout')::interval)::int;
+         END $$;
+         CREATE VIEW procedure AS SELECT * FROM report_limit();
+         GRANT SELECT ON procedure TO conveyor_runtime;",
+    )
+    .execute(&pg.super_pool)
+    .await
+    .expect("the reporting table");
+    let pool = conveyor_store::connect(&pg.runtime_url)
+        .await
+        .expect("the runtime pool");
+    let refused = conveyor_pack::live::site_view(
+        &pool,
+        conveyor_pack::live::SiteArgs {
+            tenant,
+            tenant_slug: "public",
+            issues: json!({"issues": []}),
+            rework: None,
+            feedback_url: "https://example.test/feedback",
+            git_sha: "unknown",
+            build_time: "unknown",
+        },
+    )
+    .await
+    .expect_err("the report")
+    .to_string();
+    let limit = conveyor_pack::live::READ_LIMIT.as_secs();
+    assert!(
+        refused.contains(&format!("limit in seconds: {limit};")),
+        "{refused}"
+    );
+}
+
+/// @verify=DFRESH.1 — the next build runs and waits for locked data; a visitor still gets the last
+/// view.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_visitor_gets_the_last_view_while_a_build_hangs() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    let first = get(&running, SNAPSHOT).await;
+    assert_eq!(first.status(), 200);
+    let first = first.text().await.expect("the first view");
+    let id = compose(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        "Made up",
+        "# Made up",
+        true,
+    )
+    .await;
+
+    // The reader of a new page makes the next build start without its pause.
+    let lock = hold_builds(&pg).await;
+    let new_page = get(&running, &format!("/design/docs/output-{id}.html")).await;
+    assert_eq!(new_page.status(), 503);
+    until_a_build_waits(&pg).await;
+    let again = visit(&running, SNAPSHOT, AT_ONCE)
+        .await
+        .expect("an answer that does not wait for the build");
+    assert_eq!(again.status(), 200);
+    assert_eq!(again.text().await.expect("the last view"), first);
+    assert_eq!(waiting_builds(&pg).await, 1, "the build still waits");
+    lock.rollback().await.expect("release");
+}
+
+/// @verify=DFRESH.2 — the only visitor leaves while the build waits. The build ends without
+/// another request, and the next visitor gets its view.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_visitor_who_leaves_does_not_stop_the_build() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+
+    let lock = hold_builds(&pg).await;
+    let left = visit(&running, SNAPSHOT, AT_ONCE).await;
+    assert!(left.expect_err("no view yet").is_timeout());
+    assert_eq!(waiting_builds(&pg).await, 1, "the build is under way");
+    lock.rollback().await.expect("release");
+    tokio::time::sleep(A_BUILD).await;
+
+    // A build that starts now would hang, so an answer can only be the abandoned one.
+    let lock = hold_builds(&pg).await;
+    let next = visit(&running, SNAPSHOT, AT_ONCE)
+        .await
+        .expect("the view of the build the visitor left");
+    assert_eq!(next.status(), 200);
+    lock.rollback().await.expect("release");
+}
+
+/// @verify=DFRESH.3 — visitors come and go while one build takes longer than the 5 s for which a
+/// view was held; the database sees one build.
+#[tokio::test(flavor = "multi_thread")]
+async fn many_visitors_cause_one_build_at_a_time() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+
+    let lock = hold_builds(&pg).await;
+    for round in 0..4 {
+        let mut visitors = tokio::task::JoinSet::new();
+        for _ in 0..10 {
+            let request = reqwest::Client::new()
+                .get(format!("{}{SNAPSHOT}", running.base()))
+                .timeout(AT_ONCE);
+            visitors.spawn(request.send());
+        }
+        while let Some(left) = visitors.join_next().await {
+            let left = left.expect("the visitor");
+            assert!(left.expect_err("no view yet").is_timeout());
+        }
+        assert_eq!(waiting_builds(&pg).await, 1, "round {round}");
+    }
+    lock.rollback().await.expect("release");
+    assert_eq!(get(&running, SNAPSHOT).await.status(), 200);
+}
+
+/// @verify=DFRESH.4 — a document is unpublished and no build succeeds any more. From the next
+/// request its page and every built file refuse, on two servers that each hold their own view.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unpublished_document_leaves_while_every_build_fails() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    let id = compose(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        "Soon withdrawn",
+        "# Soon withdrawn",
+        true,
+    )
+    .await;
+    let second =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    let page = format!("/design/docs/output-{id}.html");
+    for server in [&running, &second] {
+        for file in [page.as_str(), SNAPSHOT, "/design/docs/outputs.js"] {
+            let body = get(server, file).await.text().await.expect("the file");
+            assert!(body.contains("Soon withdrawn"), "{file} shows the document");
+        }
+    }
+
+    sqlx::query("ALTER TABLE procedure RENAME TO procedure_hidden")
+        .execute(&pg.super_pool)
+        .await
+        .expect("every build fails from here");
+    let (status, unpublished) = running
+        .invoke(
+            "documents.publish",
+            "dev:alice",
+            json!({"id": id, "publish": false}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{unpublished}");
+
+    for server in [&second, &running] {
+        for file in [
+            SNAPSHOT,
+            "/design/docs/outputs.js",
+            "/design/data/programme.json",
+            "/design/data/programme.csv",
+        ] {
+            let response = get(server, file).await;
+            assert_eq!(response.status(), 503, "{file}");
+            assert_eq!(response.headers()["cache-control"], "no-store");
+            assert!(response.headers().get("retry-after").is_some());
+            let text = response.text().await.expect("the refusal");
+            assert!(!text.contains(&id) && !text.contains("Soon withdrawn"));
+        }
+        let closed = get(server, &page).await;
+        assert!([404, 503].contains(&closed.status().as_u16()), "{closed:?}");
+        let text = closed.text().await.expect("the refusal");
+        assert!(!text.contains("Soon withdrawn"));
+    }
+}
+
+/// @verify=DFRESH.8 — the server starts the refresh before it listens. Without any visitor the
+/// first build ends, and the first visitor gets its view.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_view_is_built_without_a_visitor() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    let lock = hold_builds(&pg).await;
+    running.state.design.start(&running.state);
+    until_a_build_waits(&pg).await;
+    lock.rollback().await.expect("release");
+    tokio::time::sleep(A_BUILD).await;
+
+    let lock = hold_builds(&pg).await;
+    let first = visit(&running, SNAPSHOT, AT_ONCE)
+        .await
+        .expect("the first visitor does not wait");
+    assert_eq!(first.status(), 200);
+    lock.rollback().await.expect("release");
+}
+
 /// conveyor#4715 follow-up: an output page id that is not a public output answers 404 before the
 /// live view is built. With a table the snapshot read needs renamed, the page is still 404 while
 /// the snapshot route (which does build the view) is 503.
@@ -934,9 +1981,8 @@ async fn an_unknown_output_id_is_404_before_the_live_view_is_built() {
 }
 
 /// conveyor#4715 follow-up: a withdrawn output answers 404 no-store on the next page request
-/// even while the cached live view still holds the page (warm cache, no rebuild). Withdrawal is
-/// `documents.update` with `publishable: false`, which clears `published_at`; the old route would
-/// have served the cached page until the 5 s TTL expired.
+/// even while the held view still lists the page and no rebuild can end. Withdrawal is
+/// `documents.update` with `publishable: false`, which clears `published_at`.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_withdrawn_output_is_404_before_any_rebuild() {
     let pg = support::Pg::fresh().await;
@@ -955,13 +2001,13 @@ async fn a_withdrawn_output_is_404_before_any_rebuild() {
     )
     .await;
 
-    // Warm the live view: the page is rendered and the cached view holds it.
+    // Warm the live view: the page is rendered and the held view lists it.
     let page = get(&running, &format!("/design/docs/output-{id}.html")).await;
     assert_eq!(page.status(), 200, "a published output has a live page");
     let warm = get(&running, "/design/data/programme.json").await;
-    assert_eq!(warm.status(), 200, "the cached live view answers");
+    assert_eq!(warm.status(), 200, "the held live view answers");
 
-    // Withdraw through the admin update path while the 5 s cache is still fresh.
+    // Withdraw through the admin update path while the view is still held.
     let (status, withdrawn) = running
         .invoke(
             "documents.update",
@@ -978,8 +2024,9 @@ async fn a_withdrawn_output_is_404_before_any_rebuild() {
         "the withdrawal cleared the publication bit: {withdrawn}"
     );
 
-    // The next page request reads the live row and answers 404 no-store without rebuilding:
-    // the warm cached view is still there for the other live paths.
+    // The next page request reads the live row and answers 404 no-store without a rebuild: none
+    // can end while the lock is held.
+    let lock = hold_builds(&pg).await;
     let miss = get(&running, &format!("/design/docs/output-{id}.html")).await;
     assert_eq!(miss.status(), 404, "a withdrawn output is not public");
     assert_eq!(
@@ -988,11 +2035,12 @@ async fn a_withdrawn_output_is_404_before_any_rebuild() {
             .and_then(|value| value.to_str().ok()),
         Some("no-store")
     );
-    let cached = get(&running, "/design/data/programme.json").await;
+    lock.rollback().await.expect("release");
+    let rebuilt = get(&running, "/design/data/programme.json").await;
     assert_eq!(
-        cached.status(),
+        rebuilt.status(),
         200,
-        "the warm cached view was neither dropped nor rebuilt by the 404"
+        "the other live paths answer with a view built after the withdrawal"
     );
 }
 

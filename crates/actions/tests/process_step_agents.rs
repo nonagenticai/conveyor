@@ -304,3 +304,93 @@ async fn each_agent_step_runs_under_its_own_bound_executor() {
         "each step used its own bound agent's model: {models:?}"
     );
 }
+
+/// The process names no capability of its own, so only its step agents name one.
+/// @verify=CAPRUN.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn step_agents_belong_to_published_capabilities() {
+    let (pg, running, seeded) = fixture().await;
+    let (card, _board, _lane) = board_card_and_lane(&running).await;
+    let (capability, first, second) = seed_two_agents(&pg, &seeded).await;
+    let sop = support::publish_sop(&running, "two-agent-sop").await;
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            TOKEN,
+            json!({
+                "key": PROCESS_KEY,
+                "title": "Two agents",
+                "steps": [
+                    {"kind": "agent", "process_agent_id": first, "procedure_id": sop,
+                     "input_template": {"messages": [{"role": "user", "content": "first"}]}},
+                    {"kind": "agent", "process_agent_id": second, "procedure_id": sop,
+                     "input_template": {"messages": [{"role": "user", "content": "second"}]}}
+                ]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let process = text(output(&body), "id");
+    let (status, published) = running
+        .invoke(
+            "processes.publish",
+            TOKEN,
+            json!({"process_id": process}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{published}");
+
+    let start = json!({
+        "card_id": card,
+        "process_key": PROCESS_KEY,
+        "inputs": {"limits": {"cost_budget_usd": 1.0}}
+    });
+    // The first step names a second capability itself.
+    let step_capability: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, 'cap.step', 'Step', 'active') RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the step's capability");
+    let named = sqlx::query(
+        "UPDATE process_step SET capability_id = $1
+          WHERE process_id = $2
+            AND position = (SELECT min(position) FROM process_step WHERE process_id = $2)",
+    )
+    .bind(step_capability)
+    .bind(Uuid::parse_str(&process).expect("process id"))
+    .execute(&pg.super_pool)
+    .await
+    .expect("name the step's capability");
+    assert_eq!(named.rows_affected(), 1);
+    for (agents, step, expected) in [
+        ("draft", "active", 409),
+        ("active", "draft", 409),
+        ("active", "active", 201),
+    ] {
+        for (id, stored) in [(capability, agents), (step_capability, step)] {
+            sqlx::query("UPDATE capability SET status = $2 WHERE id = $1")
+                .bind(id)
+                .bind(stored)
+                .execute(&pg.super_pool)
+                .await
+                .expect("set a capability's status");
+        }
+        let stored = format!("the agents' is {agents}, the step's is {step}");
+        let (status, answer) = running
+            .invoke("process_runs.start", TOKEN, start.clone(), None, None, None)
+            .await;
+        assert_eq!(status, expected, "{stored}: {answer}");
+        if expected == 409 {
+            assert_eq!(answer["type"], "capability_not_ready", "{answer}");
+        }
+    }
+}

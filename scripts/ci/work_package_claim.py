@@ -4,8 +4,8 @@
 WHY THIS FILE EXISTS
 --------------------
 ADR 0043 (`docs/decisions/0043-work-package-pr-lineage.md`) makes a work package the unit of
-delivery: one branch `wp/<project-key>-<wp8>-<slug>` (wp8 = the first 8 hex characters of the
-WBS `work_package` node UUID), one PR, closed against a work-package anchor issue that carries
+delivery: one branch `wp/<project-key>-<wp8>-<slug>` (wp8 = the last 8 hex characters of the
+WBS `work_package` node UUID, `work_package_lineage.short_id`), one PR, closed against a work-package anchor issue that carries
 the `work-package` label and its `wp:<uuid>` label. The legacy claim gate binds a claim to a
 `unit` issue through `issue/<n>-*` (`scripts/ci/board.py --contract`), and the local hooks only
 matched that branch shape (measured 2026-12-27, `docs/evidence/lineage/todo-surfacing-audit-
@@ -18,7 +18,7 @@ This module is the one work-package claim instrument the local hook
 (`scripts/ci/tests/work_package_claim.sh`) all read. It answers two questions:
 
 1. Does the branch resolve to an OPEN work-package anchor issue (`work-package` + `wp:<uuid>`
-   whose UUID starts with the branch `wp8`, and the anchor carries the branch's project-key
+   whose UUID ends with the branch `wp8`, and the anchor carries the branch's project-key
    label)?
 2. When the sequencing gate is in force (exactly one tranche in state `authorised` or
    `in_review`), is the work package in that tranche's accepted scope baseline with every
@@ -58,10 +58,9 @@ REPO = "nonagenticai/conveyor"
 DEFAULT_SOURCE = sequencing_rules.DEFAULT_SOURCE
 WORK_PACKAGE_LABEL = "work-package"
 WP_PREFIX = "wp:"
-# `gh issue list --search` is a substring match over title/body/labels; the anchor title and
-# the `wp:<uuid>` label both carry the wp8, so the search narrows the list before the exact
-# filter below. The bound is above the 289 live anchors with headroom.
-ANCHOR_SEARCH_LIMIT = 100
+# A GitHub search cannot find the last 8 characters of an id, so all anchors are read and matched here.
+# An answer that reaches the limit may be cut off: it is refused, because it could hide the anchor.
+ANCHOR_LIMIT = 2000
 
 
 def _labels(issue: Any) -> list[str]:
@@ -100,15 +99,14 @@ def parse_ref(ref: str) -> dict[str, Any] | None:
 
 
 def matching_anchors(ref: str, anchors: Any) -> list[dict[str, Any]]:
-    """The anchor issues (`work-package` + `wp:<uuid>` whose UUID starts with wp8) for `ref`.
+    """The anchor issues (`work-package` + `wp:<uuid>`) that the id in `ref` fits.
 
-    Pure over its inputs. The branch `wp8` must prefix the anchor's `wp:<uuid>`; the anchor is
-    the work-package identity the branch delivers.
+    Pure over its inputs. A branch with the full id fits that package only. Should the last
+    8 characters fit several anchors, then `anchor_gaps` refuses to choose.
     """
     parsed = parse_ref(ref)
     if parsed is None:
         return []
-    wp8 = parsed["wp8"].lower()
     out: list[dict[str, Any]] = []
     for issue in anchors or []:
         if not isinstance(issue, dict):
@@ -116,10 +114,23 @@ def matching_anchors(ref: str, anchors: Any) -> list[dict[str, Any]]:
         labels = _labels(issue)
         if WORK_PACKAGE_LABEL not in labels:
             continue
-        if not any(wp_id.startswith(wp8) for wp_id in _wp_ids(labels)):
+        if not any(lineage.branch_fits(parsed, wp_id) for wp_id in _wp_ids(labels)):
             continue
         out.append(issue)
     return out
+
+
+def old_form(parsed: dict[str, Any], anchors: Any) -> list[str]:
+    """The open packages of the project whose first 8 characters the branch shows: for the message only."""
+    return sorted({
+        wp_id
+        for issue in anchors or []
+        if isinstance(issue, dict) and _state(issue) in ("", "OPEN")
+        for labels in [_labels(issue)]
+        if WORK_PACKAGE_LABEL in labels and parsed["project_key"].lower() in [label.lower() for label in labels]
+        for wp_id in _wp_ids(labels)
+        if not parsed["wp_id"] and wp_id.startswith(parsed["wp8"].lower())
+    })
 
 
 def anchor_gaps(ref: str, anchors: Any) -> list[str]:
@@ -133,10 +144,17 @@ def anchor_gaps(ref: str, anchors: Any) -> list[str]:
     wp8 = parsed["wp8"].lower()
     matches = matching_anchors(ref, anchors)
     if not matches:
-        return [
-            f"no work-package anchor issue (label `{WORK_PACKAGE_LABEL}` + `wp:{wp8}…`) "
+        gap = (
+            f"no work-package anchor issue (label `{WORK_PACKAGE_LABEL}` + `wp:…{wp8}`) "
             f"exists for project {project} wp8 {wp8}"
-        ]
+        )
+        older = old_form(parsed, anchors)
+        if older:
+            gap += (
+                "; a branch shows the last 8 characters of the id, these are the first 8. Name it "
+                + " or ".join(f"`wp/{project}-{lineage.short_id(wp_id)}-<slug>` (`wp:{wp_id}`)" for wp_id in older)
+            )
+        return [gap]
     open_matches = [issue for issue in matches if _state(issue) in ("", "OPEN")]
     if not open_matches:
         numbers = ", ".join(
@@ -155,6 +173,18 @@ def anchor_gaps(ref: str, anchors: Any) -> list[str]:
         return [
             f"work-package anchor {numbers or wp8} does not carry the project-key label "
             f"`{project}` for branch `{ref}`"
+        ]
+    named = {
+        wp_id: issue.get("number")
+        for issue in project_matches
+        for wp_id in _wp_ids(_labels(issue))
+        if lineage.branch_fits(parsed, wp_id)
+    }
+    if len(named) > 1:
+        fits = ", ".join(f"#{number} `wp:{wp_id}`" for wp_id, number in sorted(named.items()))
+        return [
+            f"`{wp8}` fits {len(named)} open work packages of {project}: {fits}; name the full id in "
+            f"the branch, `wp/{project}-<uuid>-<slug>`"
         ]
     return []
 
@@ -183,8 +213,7 @@ def claim_gaps(
     anchor = resolve_anchor(ref, anchors)
     parsed = parse_ref(ref)
     assert parsed is not None
-    wp8 = parsed["wp8"].lower()
-    labels = [f"wp:{wp_id}" for wp_id in _wp_ids(_labels(anchor)) if wp_id.startswith(wp8)]
+    labels = [f"wp:{wp_id}" for wp_id in _wp_ids(_labels(anchor)) if lineage.branch_fits(parsed, wp_id)]
     if not labels:
         return [f"work-package anchor #{anchor.get('number')} carries no `wp:<uuid>` label"]
     gaps.extend(contract.wp_baseline_gaps(labels, sequencing_table))
@@ -206,7 +235,7 @@ def verdict(
     wp_id = None
     if anchor is not None:
         wp_ids = _wp_ids(_labels(anchor))
-        wp_id = next((value for value in wp_ids if parsed and value.startswith(parsed["wp8"].lower())), None)
+        wp_id = next((value for value in wp_ids if lineage.branch_fits(parsed, value)), None)
     moment = at or dt.datetime.now(dt.timezone.utc)
     record: dict[str, Any] = {
         "schema": SCHEMA,
@@ -223,7 +252,7 @@ def verdict(
     return record
 
 
-def load_anchors(repo: str, wp8: str, fixture: str | None = None) -> list[dict[str, Any]]:
+def load_anchors(repo: str, fixture: str | None = None) -> list[dict[str, Any]]:
     """The anchor issues from a fixture file/env pin, or `gh issue list` (raises on failure)."""
     if fixture:
         with open(fixture, encoding="utf-8") as handle:
@@ -239,13 +268,12 @@ def load_anchors(repo: str, wp8: str, fixture: str | None = None) -> list[dict[s
                     "--repo", repo,
                     "--state", "all",
                     "--label", WORK_PACKAGE_LABEL,
-                    "--search", wp8,
-                    "--limit", str(ANCHOR_SEARCH_LIMIT),
+                    "--limit", str(ANCHOR_LIMIT),
                     "--json", "number,labels,state",
                 ],
                 capture_output=True,
                 text=True,
-                timeout=20,
+                timeout=60,
                 check=False,
             )
             if out.returncode != 0:
@@ -254,6 +282,8 @@ def load_anchors(repo: str, wp8: str, fixture: str | None = None) -> list[dict[s
                     f"{(out.stderr or '').strip()[:200]}"
                 )
             data = json.loads(out.stdout or "[]")
+            if len(data) >= ANCHOR_LIMIT:
+                raise ValueError(f"{len(data)} anchors read, which is the limit; the list may be incomplete")
     if isinstance(data, dict):
         data = data.get("issues") or []
     if not isinstance(data, list):
@@ -286,7 +316,7 @@ def _self_test() -> int:
             "labels": [
                 {"name": "work-package"},
                 {"name": "T0"},
-                {"name": "wp:01234567-0000-0000-0000-000000000000"},
+                {"name": "wp:01234567-0000-0000-0000-000089abcdef"},
             ],
         },
     ]
@@ -298,13 +328,13 @@ def _self_test() -> int:
         if not ok:
             failures += 1
 
-    ready = verdict("wp/ARCH-BIZ-b9e20b7d-architecture-contract", anchors)
+    ready = verdict("wp/ARCH-BIZ-00d7ae4c-architecture-contract", anchors)
     check("anchored branch is ready", ready["ready"] and ready["anchor"] == 3861)
     missing = verdict("wp/ARCH-BIZ-deadbeef-example", anchors)
     check("missing anchor is refused", not missing["ready"] and "no work-package anchor" in missing["gaps"][0])
-    closed = verdict("wp/T0-01234567-example", anchors)
+    closed = verdict("wp/T0-89abcdef-example", anchors)
     check("closed anchor is refused", not closed["ready"] and "closed" in closed["gaps"][0])
-    wrong_project = verdict("wp/OTHER-b9e20b7d-example", anchors)
+    wrong_project = verdict("wp/OTHER-00d7ae4c-example", anchors)
     check("project-key mismatch is refused", not wrong_project["ready"])
     not_wp = verdict("issue/4166-x", anchors)
     check("legacy issue branch is not a wp claim", not not_wp["ready"] and "not a work-package branch" in not_wp["gaps"][0])
@@ -333,7 +363,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
     try:
-        anchors = load_anchors(args.repo, parsed["wp8"], args.anchors)
+        anchors = load_anchors(args.repo, args.anchors)
     except (OSError, RuntimeError, ValueError, json.JSONDecodeError) as error:
         print(f"work_package_claim: anchors unreadable: {error}", file=sys.stderr)
         return 2

@@ -480,6 +480,96 @@ async fn work_package_acceptance_binds_to_merged_pr_merge_sha_and_receipts() {
     assert_eq!(again.code, "work_package_already_accepted");
 }
 
+/// @verify=WPLREC.2.4 — every package listed by the one merged PR of its project is accepted on
+/// that merge commit, and the shared first 8 characters of an id identify no package.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn one_project_pr_accepts_each_listed_package_and_no_other() {
+    let (pg, seeded) = fixture().await;
+    let (first, first_version) = create_work_package(&pg, &seeded).await;
+    let (second, second_version) = create_work_package(&pg, &seeded).await;
+    let (unlisted, unlisted_version) = create_work_package(&pg, &seeded).await;
+    let sha = merge_sha();
+    let repository = seed_repository(&pg, &seeded).await;
+    let body = format!(
+        "Rolls-up: project T0\n\n{}\n{}",
+        work_package_body(&first, "WPLREC.ACCEPT.1"),
+        work_package_body(&second, "WPLREC.ACCEPT.2"),
+    );
+    let unlisted8: String = unlisted.chars().take(8).collect();
+    let first8: String = first.chars().take(8).collect();
+    // The head carries the unlisted package's first 8 characters: that is no identity.
+    seed_pull_request(
+        &pg,
+        &seeded,
+        repository,
+        4250,
+        &body,
+        &format!("wp/T0-{unlisted8}-project"),
+        "closed",
+        true,
+        Some(&sha),
+    )
+    .await;
+    // An open PR of another package whose branch starts with the first package's 8 characters.
+    seed_pull_request(
+        &pg,
+        &seeded,
+        repository,
+        4251,
+        &work_package_body(&unlisted, "WPLREC.ACCEPT.3"),
+        &format!("wp/T0-{first8}-sibling"),
+        "open",
+        false,
+        None,
+    )
+    .await;
+    let receipts = json!({
+        "WPLREC.ACCEPT.1": {"result": "pass", "sha": sha},
+        "WPLREC.ACCEPT.2": {"result": "pass", "sha": sha},
+    });
+
+    let refused = attempt_accept(
+        &pg,
+        &seeded,
+        &unlisted,
+        unlisted_version,
+        acceptance_record(&unlisted, 4250, &sha, receipts.clone()),
+    )
+    .await
+    .expect_err("a package the project PR does not list is refused");
+    assert_eq!(refused.errors[0].code, "acceptance_pr_wrong_wp");
+
+    let partial = attempt_accept(
+        &pg,
+        &seeded,
+        &first,
+        first_version,
+        acceptance_record(
+            &first,
+            4250,
+            &sha,
+            json!({"WPLREC.ACCEPT.1": {"result": "pass", "sha": sha}}),
+        ),
+    )
+    .await
+    .expect_err("a project PR with an unproven scenario accepts no package");
+    assert_eq!(partial.errors[0].code, "scenario_receipt_missing");
+
+    for (package, version) in [(&first, first_version), (&second, second_version)] {
+        let accepted = attempt_accept(
+            &pg,
+            &seeded,
+            package,
+            version,
+            acceptance_record(package, 4250, &sha, receipts.clone()),
+        )
+        .await
+        .expect("each listed package is accepted on the one merge commit");
+        assert_eq!(accepted.status, 200, "{}", accepted.body);
+        assert_eq!(output(&accepted.body)["status"], "accepted");
+    }
+}
+
 /// @verify=WPLREC.2.2 — untyped, missing, unmerged, wrong-SHA, unreceipted and open-sibling
 /// acceptances are refused and the node stays open.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

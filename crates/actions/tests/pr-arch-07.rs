@@ -72,7 +72,6 @@ async fn capability(f: &arch::Fixture, code: &str) -> Value {
             "code": code,
             "label": "Service catalogue and service BDD",
             "description": "Draft service rows and one service contract",
-            "status": "active",
         }),
         None,
     )
