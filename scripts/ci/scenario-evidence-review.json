@@ -213,6 +213,15 @@
       "sha256": "5dfc7f0cfca699d2081b984d4616e893aca7c3fad5720fd84cbe7c11d15345ca",
       "reviewed_by": "Claude reviewer agent (independent of the test author)",
       "reviewed_at": "2027-01-02"
+    },
+    "crates/actions/tests/support/close.rs": {
+      "reason": "Builds closable projects through the product's own actions and some SQL rows; every action's status is asserted and every query ends in expect. A category without a template in the output standard panics, accepting no deliverable fails, and a closure review without a hash is recorded without one.",
+      "no_silent_skip": true,
+      "no_swallowed_error": true,
+      "no_weakened_assertion": true,
+      "sha256": "783c03670721d8d0828c07113da0f91df5499ca36e7ad7172b7e89d94f8e08a4",
+      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_at": "2027-01-02"
     }
   }
 }
