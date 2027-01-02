@@ -961,6 +961,15 @@ async fn busy_refusal(world: &World, card: Uuid, plan: &str, approval: Uuid, wha
 async fn work_in_progress_refuses_the_erasure() {
     let world = World::new().await;
     let card = world.full_prospect(MARK).await;
+    // The sweep fixture puts the address on the suppression list; lift it so the real send path
+    // reaches the provider and holds its shared lock on the address.
+    world
+        .sql(format!(
+            "DELETE FROM email_suppression WHERE tenant_id = '{}' AND address = '{}'",
+            world.seeded.tenant_id,
+            address(MARK)
+        ))
+        .await;
     let (mut plan, mut approval) = world.approved(card).await;
 
     // A real send path: email.send holds its shared lock on the address while the provider call
