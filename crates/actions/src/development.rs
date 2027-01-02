@@ -4865,8 +4865,8 @@ async fn development_projects_sync_github(
     // Check runs are read only for the heads that matter (conveyor#4577), in priority order
     // within a 100-distinct-head cap: the default branch head; then every open PR head (the
     // delivery executor's CI verdict and `github_state` read them before a merge); then any PR
-    // referencing a work package still awaiting acceptance (the acceptance check matches the
-    // work package UUID in the PR body or `-<wp8>-` in the head branch); then the 20 most
+    // referencing a work package still awaiting acceptance (the acceptance check matches the full
+    // work package UUID in the PR body, never a short id in the branch name); then the 20 most
     // recently merged PR heads. Heads beyond the 100-head cap are skipped in that order, so
     // open PR heads are covered while they fit under the cap and the later categories fill only
     // the remaining room. The pre-pagination 100-newest-PR window re-read check runs for dozens
@@ -4897,14 +4897,7 @@ async fn development_projects_sync_github(
         .await
         .map_err(|error| store_error(error, action))?;
     if !open_work_packages.is_empty() {
-        let keys: Vec<(String, String)> = open_work_packages
-            .iter()
-            .map(|id| {
-                let key = id.to_string();
-                let wp8: String = key.chars().take(8).collect();
-                (key, format!("-{wp8}-"))
-            })
-            .collect();
+        let keys: Vec<String> = open_work_packages.iter().map(ToString::to_string).collect();
         for pull in &pulls {
             if shas.len() >= CHECK_RUN_HEAD_LIMIT {
                 break;
@@ -4913,10 +4906,7 @@ async fn development_projects_sync_github(
                 continue;
             }
             let body = pull.body.to_ascii_lowercase();
-            let head_ref = pull.head_ref.to_ascii_lowercase();
-            if keys.iter().any(|(key, branch)| {
-                body.contains(key.as_str()) || head_ref.contains(branch.as_str())
-            }) {
+            if keys.iter().any(|key| body.contains(key.as_str())) {
                 shas.insert(pull.head_sha.clone());
             }
         }

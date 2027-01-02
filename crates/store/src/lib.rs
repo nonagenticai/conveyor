@@ -257,6 +257,7 @@ pub mod prompts;
 // S16: the prompt audit's rows, decisions and cadence helpers.
 pub mod prompt_audit;
 pub mod prune;
+pub mod public_rows;
 pub mod quality;
 pub mod rbac;
 pub mod repository;
@@ -459,7 +460,7 @@ pub use schedule::{
     ScheduleRow, default_catch_up_policy, materialise, materialise_all, missing_default_schedules,
     seed_defaults, seed_defaults_for_tenant, seed_defaults_for_tenant_tx, valid_catch_up_policy,
 };
-pub use scope::{begin_scoped, begin_scoped_read_only, set_tenant};
+pub use scope::{begin_scoped, begin_scoped_read_only, begin_scoped_read_only_for, set_tenant};
 pub use search::{
     KEY_EXACT_BONUS, SearchArm, SearchHit, SearchRequest, SearchStoreError, W_RANK, W_TRGM,
     WORD_SIMILARITY_THRESHOLD,

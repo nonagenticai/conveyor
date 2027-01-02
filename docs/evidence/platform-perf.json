@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "repo": "nonagenticai/conveyor",
-  "baseline": "main@f823ff9baa1206eebb9a04cbdad31b553ac1199b",
-  "measured_at": "2026-12-10",
+  "baseline": "main@a42ec49a8c022684882d4078635e864178e07165",
+  "measured_at": "2027-01-01",
   "budgets": {
     "heavy-queue": {
       "name": "heavy-runner queue p95",
@@ -89,42 +89,45 @@
       "mechanism": "Swatinem/rust-cache v2.9.3 (d1527c8f) with shared key 'checks'; preflight restores the cache a push-to-main ci run saved and never saves",
       "sccache": {
         "state": "absent",
-        "evidence": "the public preflight is nonagenticai/ci-workflows/.github/workflows/rust-preflight.yml@d2ae87a4; its job has no sccache step, and ci-public.yml carries none either (a public repo has no estate object-store sccache)"
+        "evidence": "the public preflight is nonagenticai/ci-workflows/.github/workflows/rust-preflight.yml@8a486b5a; neither run below logs sccache, and ci-public.yml has no sccache step (a public repo has no estate object-store sccache)"
       },
       "docker": {
-        "state": "absent",
-        "evidence": "preflight builds no image; ci-public.yml's image job has no cache-to/cache-from at main@f823ff9b"
+        "state": "hit",
+        "evidence": "ci-public.yml's image job imports the registry build cache (--cache-from type=registry) and reused 13 cached layers in the run below; preflight builds no image",
+        "run_id": 53089782697,
+        "job": "image",
+        "date": "2027-01-01"
       },
-      "save": "restore-only in preflight: save-if is main-only, and both runs below log 'save-if: false'; the entry was saved by a push-to-main ci run",
+      "save": "restore-only in preflight: save-if is main-only, and both runs below log 'save-if: false'; neither run found a saved entry to restore",
       "runs": [
         {
-          "run_id": 48615637516,
+          "run_id": 53128318642,
           "workflow": "preflight.yml",
           "job": "preflight / preflight",
-          "date": "2026-12-10",
-          "restore": "hit",
-          "log": "Restoring cache ... Cache restored successfully; save-if: false"
+          "date": "2027-01-01",
+          "restore": "miss",
+          "log": "Restoring cache ... No cache found.; save-if: false"
         },
         {
-          "run_id": 48616271953,
+          "run_id": 53128516635,
           "workflow": "preflight.yml",
           "job": "preflight / preflight",
-          "date": "2026-12-10",
-          "restore": "hit",
-          "log": "Restoring cache ... Cache restored successfully; save-if: false"
+          "date": "2027-01-01",
+          "restore": "miss",
+          "log": "Restoring cache ... No cache found.; save-if: false"
         }
       ]
     },
     "database": {
       "image": "postgres:19",
-      "image_source": ".github/workflows/ci-public.yml checks-shard and checks-merge env: PG_IMAGE: mirror.gcr.io/library/postgres:19 (pulled through the mirror since #2451; the test harnesses short-circuit their own container on TEST_DATABASE_URL)",
+      "image_source": ".github/workflows/ci-public.yml checks-shard env: PG_IMAGE: mirror.gcr.io/library/postgres:19 (pulled through the mirror since #2451; the test harnesses short-circuit their own container on TEST_DATABASE_URL)",
       "service": {
-        "start": "docker run -d --rm --name ci-pg --shm-size=1g -p 127.0.0.1:5432:5432 $PG_IMAGE -c fsync=off -c max_connections=300",
-        "readiness": "docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres (retried up to 60 s)",
-        "teardown": "docker run --rm: the container and its data go at job end; the disk account step re-reads PGDATA/WAL before and on failure",
-        "run_id": 48595314363,
-        "job": "checks-merge",
-        "date": "2026-12-10"
+        "start": "docker run -d --rm --name ci-pg -e POSTGRES_PASSWORD=... --shm-size=1g -p 127.0.0.1:5432:5432 $PG_IMAGE -c fsync=off -c max_connections=300",
+        "readiness": "docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres (retried up to 60 s); the run logs 'shard services and media prerequisites ready'",
+        "teardown": "docker run --rm: the container and its data go at job end; the disk account step reads PGDATA/WAL before and on failure",
+        "run_id": 53092467355,
+        "job": "checks-shard (1)",
+        "date": "2027-01-01"
       },
       "cross_process_guard": {
         "mechanism": "retry of XX000 'tuple concurrently updated' in scripts/db-roles.sql for the shared pg_authid role rows and the built-in ts_match_vq pg_proc row; a per-process tokio mutex serialises setup inside one process",
@@ -135,23 +138,25 @@
     "concurrency": {
       "nextest": {
         "version": "0.9.150",
-        "partition": "count:N/4 (four shards, by test case)",
+        "partition": "runtime-balanced filter per shard, 8 shards (shard_plan.py --filterset-out)",
         "test_threads": "NEXTEST_TEST_THREADS=4 (checks-shard env; matches the four vCPU of a GitHub-hosted runner)",
-        "groups": "serial-redis-loss (max-threads = 1, binary(bus_delivery)) and serial-browser-cdp in .config/nextest.toml",
+        "groups": "serial-redis-loss, serial-env and serial-browser-cdp, each max-threads = 1, in .config/nextest.toml",
         "source": ".config/nextest.toml, .github/workflows/ci-public.yml",
-        "run_id": 48592597969,
-        "date": "2026-12-10"
+        "run_id": 53092467355,
+        "date": "2027-01-01",
+        "job": "checks-shard (1)",
+        "result": "1275 tests run: 1275 passed (1 slow), 9070 skipped"
       },
       "classifier": {
         "job": "classify",
-        "outputs": ["docs_only", "generated_only", "image_needed", "edited_only"],
+        "outputs": ["merge_proven", "docs_only", "generated_only", "image_needed", "service_image_needed", "lean_needed", "game_touch", "service_matrix", "shard_plan", "shard_of", "shard_matrix", "shard_plan_matrix"],
         "final_gate": "checks",
-        "final_gate_needs": ["classify", "checks-fast", "checks-shard", "checks-merge", "evidence-ratchet", "delivery-governance", "pr-contract", "lean-model", "lint", "no-private-refs"],
+        "final_gate_needs": ["classify", "checks-early", "checks-fast", "checks-lint", "checks-build", "checks-build-cache", "checks-shard", "checks-doc", "shard-plan", "scenario-attest", "walk-game-touch", "checks-merge", "policy", "pr-contract", "lean-model", "no-private-refs", "secret-scan", "image", "service-image"],
         "verdict": {
-          "run_id": 48595314363,
+          "run_id": 53092467355,
           "event": "merge_group",
           "conclusion": "success",
-          "date": "2026-12-10"
+          "date": "2027-01-01"
         }
       }
     },
@@ -159,7 +164,7 @@
       "no_timers": {
         "scope": "rg -n 'setInterval' crates/*/src apps/server/src",
         "receipt": "docs/evidence/platform-perf/no-timers-receipt.txt",
-        "date": "2026-12-10"
+        "date": "2027-01-01"
       },
       "rbuild": {
         "files": ["docs/plans/slices/S19-eval-builder.md", "docs/plans/slices/S20-eval-hillclimb.md"],
@@ -169,14 +174,19 @@
   },
   "findings": [
     {
-      "id": "postgres18-harness-fallback",
+      "id": "harness-fallback-image",
       "kind": "database-image-pin",
-      "statement": "the per-binary test harness fallback image is postgres:18 (apps/server/tests/common/mod.rs and crates/actions/tests/support/mod.rs); CI never uses it because TEST_DATABASE_URL is set and the workflow pins PG_IMAGE: mirror.gcr.io/library/postgres:19. Recorded as a finding, never as the expected image."
+      "statement": "re-read on 2027-01-01: the per-binary test harness fallback image is postgres:19 (apps/server/tests/common/mod.rs and crates/actions/tests/support/mod.rs), the same version as the workflow's PG_IMAGE. The postgres:18 fallback recorded on 2026-12-10 is gone. CI does not use the fallback, because TEST_DATABASE_URL is set."
     },
     {
       "id": "sccache-absent-public",
       "kind": "cache-mechanism",
       "statement": "no sccache in the public preflight or ci-public workflows; the dependency cache is Swatinem/rust-cache. The estate's object-store sccache belongs to the private archetype and is deliberately absent from a public repo."
+    },
+    {
+      "id": "preflight-cache-miss",
+      "kind": "cache-mechanism",
+      "statement": "both measured preflight runs, and six more of the same day, found no saved dependency cache; on 2026-12-10 both measured runs restored it. Recorded as measured; this change does not repair it."
     }
   ]
 }

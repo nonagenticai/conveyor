@@ -4,7 +4,7 @@
 # Pure and offline: drives the four PreToolUse hooks through their `decide()` functions with
 # temp fixtures and documented env pins (no network, no GitHub, no live programme record).
 #
-# @verify=HBM.1 a work-package PR targets its project branch with the four headings and a Closes
+# @verify=HBM.1 a work package gets no PR of its own, on any base
 # @verify=HBM.2 project and tranche roll-up PRs carry their Rolls-up marker and target their parent
 # @verify=HBM.3 a task branch is refused and the legacy issue branch still targets main
 # @verify=HBM.4 squash is allowed on a roll-up base and denied on main
@@ -33,6 +33,8 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 ROOT = os.path.abspath(sys.argv[1])
 ONLY = sys.argv[2]
@@ -73,9 +75,9 @@ COMPLETE_BODY = (
 # project UNKNOWN is not in the record.
 RECORD = {
     "tranches": [
-        {"number": 0, "state": "planned", "depends_on_tranches": []},
-        {"number": 1, "state": "planned", "depends_on_tranches": [0]},
-        {"number": 2, "state": "planned", "depends_on_tranches": [0, 1]},
+        {"number": 0, "name": "Tranche 0", "state": "planned", "depends_on_tranches": []},
+        {"number": 1, "name": "Tranche 1", "state": "planned", "depends_on_tranches": [0]},
+        {"number": 2, "name": "Tranche 2", "state": "planned", "depends_on_tranches": [0, 1]},
     ],
     "projects": [
         {"id": "p0", "key": "ZZT0", "status": "active", "tranche": 0},
@@ -135,39 +137,13 @@ def scenario_hbm1() -> bool:
         }
     )
     with env_scope(CONVEYOR_PR_GATE=None, CONVEYOR_PR_ISSUES_JSON=anchor_pin):
-        allowed, why = decide_allow(
-            pr_guard,
-            f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
-        )
-        ok &= check("HBM.1", "wp->project allow", allowed, why)
-        allowed, why = decide_allow(
-            pr_guard,
-            f"gh pr create --head wp/T1-11111111-smoke --base main --body '{COMPLETE_BODY}'",
-        )
-        ok &= check("HBM.1", "wp->main refused wrong_base", (not allowed) and "wrong_base" in why, why[:80])
-        # default base is main when --base is absent
-        allowed, why = decide_allow(
-            pr_guard, f"gh pr create --head wp/T1-11111111-smoke --body '{COMPLETE_BODY}'"
-        )
-        ok &= check("HBM.1", "wp->default(main) refused wrong_base", (not allowed) and "wrong_base" in why, why[:80])
-        allowed, why = decide_allow(
-            pr_guard,
-            f"gh pr create --head wp/T1-11111111-smoke --base project/T2 --body '{COMPLETE_BODY}'",
-        )
-        ok &= check("HBM.1", "wp->other project refused wrong_base", (not allowed) and "wrong_base" in why, why[:80])
-        # the four headings + Closes still apply to a wp PR
-        allowed, why = decide_allow(
-            pr_guard,
-            "gh pr create --head wp/T1-11111111-smoke --base project/T1 --body 'nothing'",
-        )
-        ok &= check("HBM.1", "wp without Closes refused", (not allowed) and "Closes" in why, why[:80])
-        allowed, why = decide_allow(
-            pr_guard,
-            "gh pr create --head wp/T1-11111111-smoke --base project/T1 --body 'Closes #39'",
-        )
-        ok &= check("HBM.1", "wp missing headings refused", (not allowed) and "Definition of done" in why, why[:80])
-    # Owner direction 2026-12-28: one project = one PR. A transitional issue/<anchor> lane of T1
-    # and a wp/<KEY>-… PR are refused when T1 already has its open PR.
+        for label, base in (("its project", "--base project/T1"), ("main", "--base main"), ("the default base", ""), ("another project", "--base project/T2")):
+            allowed, why = decide_allow(
+                pr_guard, f"gh pr create --head wp/T1-11111111-smoke {base} --body '{COMPLETE_BODY}'"
+            )
+            ok &= check("HBM.1", f"wp PR to {label} refused", (not allowed) and "package_pr_retired" in why and "project/T1" in why, why[:80])
+    # A project has one PR (ADR 0044). A transitional issue/<anchor> lane of T1
+    # is refused when T1 already has its open PR.
     with env_scope(
         CONVEYOR_PR_GATE=None,
         CONVEYOR_PR_ISSUES_JSON=anchor_pin,
@@ -177,11 +153,72 @@ def scenario_hbm1() -> bool:
             pr_guard, f"gh pr create --head issue/39-x --base main --body '{COMPLETE_BODY}'"
         )
         ok &= check("HBM.1", "second project PR via anchor refused", (not allowed) and "duplicate_work_package_pr" in why, why[:80])
-        allowed, why = decide_allow(
-            pr_guard,
-            f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
-        )
-        ok &= check("HBM.1", "wp PR when project PR open refused", (not allowed) and "duplicate_work_package_pr" in why, why[:80])
+    return all([urgent_repairs(), listed_work(), ok])
+
+
+def listed_work() -> bool:
+    """Work on the one-time list (`route_once.json`) is not its project's one PR."""
+    ok = True
+    rows = json.loads(Path("scripts/ci/route_once.json").read_text())["entries"]
+    listed, other = [row["issues"][0] for row in rows if row["ruling"] and len(row["issues"]) == 1 and not row.get("claims")][:2]
+    labels = {"labels": ["unit", "ALPHA"], "state": "OPEN", "body": ""}
+
+    def said(label, want, number, row, body=None):
+        nonlocal ok
+        with env_scope(CONVEYOR_PR_GATE=None, CONVEYOR_PR_ISSUES_JSON=json.dumps({str(n): labels for n in (listed, other, 39, 40)}),
+                       CONVEYOR_PR_OPEN_PRS_JSON=json.dumps([{"number": 71, "base_ref": "main", **row}])):
+            allowed, why = decide_allow(pr_guard, f"gh pr create --head issue/{number}-x --base main --body '{body or COMPLETE_BODY.replace('#39', f'#{number}')}'")
+        ok &= check("HBM.1", label, allowed if want else not allowed and "duplicate_work_package_pr" in why, why[:160])
+
+    # After the end of the list this case reads as an ordinary PR, so it is asked only while the list runs.
+    import datetime as clock
+    data = json.loads(Path("scripts/ci/route_once.json").read_text())
+    runs = clock.datetime.now(clock.timezone.utc) < clock.datetime.fromisoformat(data["until"])
+    project = {"head_ref": "project/ALPHA", "base_ref": "tranche/2-x"}
+    said("listed work beside the project PR", runs, listed, project)
+    said("listed work beside other listed work", runs, listed, {"head_ref": f"issue/{other}-y", "body": f"Closes #{other}"})
+    said("a second PR for the same listed work is refused", False, listed, {"head_ref": f"issue/{listed}-y", "body": f"Closes #{listed}"})
+    said("listed work that closes more is refused", False, listed, project, body=COMPLETE_BODY.replace("#39", f"#{listed}") + "\nCloses #40")
+    said("an ordinary PR beside the project PR is refused", False, 39, project)
+    return ok
+
+
+def urgent_repairs() -> bool:
+    """An urgent repair to main waits for no project PR (pr_route.py); CI judges the reviewer's comment."""
+    ok = True
+    why_line = "Urgent-fix: the login page answers 500 for every tenant"
+    link = "https://github.com/nonagenticai/conveyor/issues/39#issuecomment-900"
+    full = COMPLETE_BODY + f"\n{why_line}\nMade-by: conveyor-contributor, session 9f8e7d6c\nUrgent-review: {'a' * 40} {link}\n\n## Undo\nRevert the merge commit; no data changes.\n"
+
+    def said(label, word, body=full, issue=why_line, head="issue/39-x", base="main", row=None, other_issue=None):
+        nonlocal ok
+        issues = {"39": {"labels": ["unit", "ALPHA"], "state": "OPEN", "body": issue},
+                  "40": {"labels": ["unit", "ALPHA"], "state": "OPEN", "body": other_issue or ""}}
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / "urgent.log"
+            with env_scope(CONVEYOR_PR_GATE=None, CONVEYOR_PR_ISSUES_JSON=json.dumps(issues), URGENT_FIX_AUDIT_LOG=str(log),
+                           CONVEYOR_PR_OPEN_PRS_JSON=json.dumps([row or {"number": 71, "head_ref": "project/ALPHA", "base_ref": "tranche/2-x"}])):
+                allowed, why = decide_allow(pr_guard, f"gh pr create --head {head} --base {base} --body '{body}'")
+            logged = log.read_text() if log.exists() else ""
+        good = allowed and "#39" in logged and "not yet checked" in logged and "never checked: whether the reviewer is independent" in logged if word is None else not allowed and word in why and not logged
+        ok &= check("HBM.1", label, good, f"{why[:120]} | {logged}")
+
+    dup = "duplicate_work_package_pr"
+    said("a repair beside the project PR is allowed and logged", None)
+    said("without the line it is refused", dup, body=full.replace(why_line, ""))
+    said("with the line only in the PR it is refused", dup, issue="")
+    said("with another reason in the issue it is refused", dup, issue=why_line + " again")
+    said("without the undo it is refused", "## Undo", body=full.replace("## Undo", "## Notes"))
+    said("without its maker it is refused", "Made-by", body=full.replace("Made-by:", "Made by"))
+    said("with a short commit id it is refused", "Urgent-review", body=full.replace("a" * 40, "a" * 10))
+    said("a project PR never qualifies", dup, head="project/ALPHA", base="tranche/2-x", body="Rolls-up: project ALPHA\n" + full)
+    repair = {"number": 72, "head_ref": "issue/40-y", "base_ref": "main", "body": full.replace("#39", "#40")}
+    said("a repair beside a repair of another issue is allowed", None, row=repair, other_issue=why_line)
+    said("two PRs for one issue are refused", dup, row={**repair, "head_ref": "issue/39-y", "body": full})
+    with env_scope(CONVEYOR_PR_GATE=None, CONVEYOR_PR_ISSUES_JSON=json.dumps({"40": {"labels": ["unit", "ALPHA"], "state": "OPEN", "body": why_line}}),
+                   CONVEYOR_PR_OPEN_PRS_JSON=json.dumps([repair])):
+        allowed, why = decide_allow(pr_guard, "gh pr create --head project/ALPHA --base tranche/2-tranche-2 --body 'Rolls-up: project ALPHA'")
+    ok &= check("HBM.2", "the project PR beside a repair is allowed", allowed, why)
     return ok
 
 
@@ -229,7 +266,7 @@ def scenario_hbm2() -> bool:
             "gh pr create --head tranche/2-tranche-2 --base project/T1 --body 'Rolls-up: tranche 2'",
         )
         ok &= check("HBM.2", "tranche->project refused wrong_base", (not allowed) and "wrong_base" in why, why[:80])
-    # Owner direction 2026-12-28: one project = one PR. A sibling wp PR or a second project/<KEY>
+    # A project has one PR (ADR 0044). A sibling wp PR or a second project/<KEY>
     # PR of the same project is refused; another project's open PR does not collide.
     with env_scope(
         CONVEYOR_PR_GATE=None,

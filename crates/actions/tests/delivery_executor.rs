@@ -2473,3 +2473,52 @@ async fn a_pending_gate_blocks_the_next_run_with_delivery_gate_conflict() {
         "the conflict stops before any merge"
     );
 }
+
+/// A delivery run that waited in the queue starts on a published capability; one that already
+/// started continues.
+/// @verify=CAPRUN.14
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_queued_delivery_run_starts_on_a_published_capability() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    let set_status = async |status: &str| {
+        sqlx::query("UPDATE capability SET status = $2 WHERE id = $1")
+            .bind(h.capability)
+            .bind(status)
+            .execute(&h.pg.super_pool)
+            .await
+            .expect("set the capability's status");
+    };
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+    set_status("draft").await;
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(
+        (status.as_str(), class.as_deref()),
+        ("failed", Some("capability_not_ready"))
+    );
+    assert!(h.steps(run).await.is_empty(), "no step is written");
+    assert!(h.stub.calls().is_empty(), "no external call is made");
+
+    set_status("active").await;
+    let binding: Uuid =
+        sqlx::query_scalar("SELECT job_binding_id FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(h.seeded.tenant_id)
+            .bind(run)
+            .fetch_one(&h.pg.super_pool)
+            .await
+            .expect("the run's binding");
+    let run = h.create_run(&h.card, binding, &["one-spec-per-card"]).await;
+    h.stub.push_implement_poll("running");
+    h.expect_deferred(run, "still running").await;
+    set_status("draft").await;
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(
+        (status.as_str(), class.as_deref()),
+        ("waiting_approval", None),
+        "the started run continues"
+    );
+}

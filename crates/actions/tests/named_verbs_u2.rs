@@ -929,3 +929,541 @@ async fn the_nine_named_verbs_are_registered() {
         assert!(registry.get(name).is_some(), "missing action {name}");
     }
 }
+
+// ── a capability's status follows its approval (#4628) ──────────────────────────────────────
+
+/// Draft one capability; returns its id and version.
+async fn draft_capability(running: &support::Running, code: &str) -> (String, i64) {
+    let (status, body) = running
+        .invoke(
+            "capabilities.create",
+            TOKEN,
+            json!({"code": code, "label": code}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(output(&body)["status"], "draft", "{body}");
+    let version = output(&body)["version"].as_i64().expect("version");
+    (text(&body, "id"), version)
+}
+
+/// Call one capability verb under `If-Match`.
+async fn capability_verb(
+    running: &support::Running,
+    action: &str,
+    input: Value,
+    version: i64,
+) -> (u16, Value) {
+    running
+        .invoke(
+            action,
+            TOKEN,
+            input,
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await
+}
+
+/// Publish with one approval.
+async fn publish_with(
+    running: &support::Running,
+    capability: &str,
+    version: i64,
+    approval: Uuid,
+) -> (u16, Value) {
+    running
+        .invoke_approved(
+            "capabilities.publish",
+            TOKEN,
+            json!({"capability_id": capability}),
+            Some(&format!("\"{version}\"")),
+            approval,
+        )
+        .await
+}
+
+/// The stored status and version, read past the action surface.
+async fn stored(fixture: &Fixture, code: &str) -> Option<(String, i64)> {
+    sqlx::query_as("SELECT status, version FROM capability WHERE tenant_id = $1 AND code = $2")
+        .bind(fixture._seeded.tenant_id)
+        .bind(code)
+        .fetch_optional(&fixture._pg.super_pool)
+        .await
+        .expect("read the capability")
+}
+
+/// @verify=CAPST.1
+#[tokio::test]
+async fn a_new_capability_starts_as_a_draft() {
+    let fixture = fixture().await;
+    let input = json!({"code": "capst_new", "label": "New", "status": "active"});
+    let (status, refused) = fixture
+        .running
+        .invoke(
+            "capabilities.create",
+            TOKEN,
+            input.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["errors"][0]["field"], "status", "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"], "publication_required",
+        "{refused}"
+    );
+
+    // The MCP tool runs the same handler.
+    let mut mcp = support::Mcp::connect(&fixture.running, TOKEN).await;
+    let over_mcp = mcp.call("capabilities_create", input, None).await;
+    assert_eq!(over_mcp["isError"], true, "{over_mcp}");
+    assert!(
+        over_mcp.to_string().contains("publication_required"),
+        "{over_mcp}"
+    );
+    assert_eq!(
+        stored(&fixture, "capst_new").await,
+        None,
+        "no row is written"
+    );
+
+    draft_capability(&fixture.running, "capst_new").await;
+}
+
+/// @verify=CAPST.2
+#[tokio::test]
+async fn an_edit_keeps_the_capability_status_rule() {
+    let fixture = fixture().await;
+    let (id, version) = draft_capability(&fixture.running, "capst_edit").await;
+    let to_active = json!({"capability_id": id, "status": "active"});
+
+    let (status, refused) = capability_verb(
+        &fixture.running,
+        "capabilities.update",
+        to_active.clone(),
+        version,
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["errors"][0]["field"], "status", "{refused}");
+    assert_eq!(
+        stored(&fixture, "capst_edit").await,
+        Some(("draft".to_owned(), version)),
+        "the refused edit writes nothing"
+    );
+
+    let approval = approve_gate(&fixture.running, "capabilities.publish", &id).await;
+    let (status, published) = publish_with(&fixture.running, &id, version, approval).await;
+    assert_eq!(status, 200, "{published}");
+    let version = output(&published)["version"].as_i64().expect("version");
+
+    // An active capability stays active through an edit that names its status.
+    let (status, edited) =
+        capability_verb(&fixture.running, "capabilities.update", to_active, version).await;
+    assert_eq!(status, 200, "{edited}");
+    assert_eq!(output(&edited)["status"], "active", "{edited}");
+}
+
+/// @verify=CAPST.3
+#[tokio::test]
+async fn a_capability_approval_covers_the_current_text() {
+    let fixture = fixture().await;
+    let (id, version) = draft_capability(&fixture.running, "capst_text").await;
+    let earlier = approve_gate(&fixture.running, "capabilities.publish", &id).await;
+    let (status, edited) = capability_verb(
+        &fixture.running,
+        "capabilities.update",
+        json!({"capability_id": id, "description": "The text that was not decided yet"}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 200, "{edited}");
+    let version = output(&edited)["version"].as_i64().expect("version");
+
+    let (status, refused) = publish_with(&fixture.running, &id, version, earlier).await;
+    assert_eq!(status, 403, "{refused}");
+    assert_eq!(refused["type"], "approval_outdated", "{refused}");
+    assert_eq!(
+        stored(&fixture, "capst_text").await,
+        Some(("draft".to_owned(), version))
+    );
+
+    let current = approve_gate(&fixture.running, "capabilities.publish", &id).await;
+    let (status, published) = publish_with(&fixture.running, &id, version, current).await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(output(&published)["status"], "active", "{published}");
+}
+
+/// @verify=CAPST.4
+#[tokio::test]
+async fn a_retired_capability_returns_through_a_new_approval() {
+    let fixture = fixture().await;
+    let (id, version) = draft_capability(&fixture.running, "capst_return").await;
+    let first = approve_gate(&fixture.running, "capabilities.publish", &id).await;
+    let (status, published) = publish_with(&fixture.running, &id, version, first).await;
+    assert_eq!(status, 200, "{published}");
+    let version = output(&published)["version"].as_i64().expect("version");
+    let (status, retired) = capability_verb(
+        &fixture.running,
+        "capabilities.retire",
+        json!({"capability_id": id}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 200, "{retired}");
+    let version = output(&retired)["version"].as_i64().expect("version");
+
+    let (status, refused) = capability_verb(
+        &fixture.running,
+        "capabilities.update",
+        json!({"capability_id": id, "status": "active"}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+
+    let (status, returned) = capability_verb(
+        &fixture.running,
+        "capabilities.update",
+        json!({"capability_id": id, "status": "draft"}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 200, "{returned}");
+    let version = output(&returned)["version"].as_i64().expect("version");
+
+    let (status, refused) = publish_with(&fixture.running, &id, version, first).await;
+    assert_eq!(status, 403, "{refused}");
+    assert_eq!(refused["type"], "approval_outdated", "{refused}");
+
+    let second = approve_gate(&fixture.running, "capabilities.publish", &id).await;
+    let (status, published) = publish_with(&fixture.running, &id, version, second).await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(output(&published)["status"], "active", "{published}");
+}
+
+/// @verify=CAPST.9
+#[tokio::test]
+async fn an_active_capability_changes_through_a_draft() {
+    let fixture = fixture().await;
+    let (id, version) = draft_capability(&fixture.running, "capst_coverage").await;
+    let first = approve_gate(&fixture.running, "capabilities.publish", &id).await;
+    let (status, published) = publish_with(&fixture.running, &id, version, first).await;
+    assert_eq!(status, 200, "{published}");
+    let version = output(&published)["version"].as_i64().expect("version");
+
+    let (status, refused) = capability_verb(
+        &fixture.running,
+        "capabilities.update",
+        json!({"capability_id": id, "action_patterns": ["cards.*"]}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["errors"][0]["field"], "action_patterns",
+        "{refused}"
+    );
+    assert_eq!(
+        refused["errors"][0]["code"], "publication_required",
+        "{refused}"
+    );
+    assert_eq!(
+        stored(&fixture, "capst_coverage").await,
+        Some(("active".to_owned(), version)),
+        "the refused edit writes nothing"
+    );
+
+    let (status, edited) = capability_verb(
+        &fixture.running,
+        "capabilities.update",
+        json!({"capability_id": id, "status": "draft", "action_patterns": ["cards.*"]}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 200, "{edited}");
+    let version = output(&edited)["version"].as_i64().expect("version");
+    let (status, refused) = publish_with(&fixture.running, &id, version, first).await;
+    assert_eq!(status, 403, "{refused}");
+
+    let second = approve_gate(&fixture.running, "capabilities.publish", &id).await;
+    let (status, published) = publish_with(&fixture.running, &id, version, second).await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(
+        output(&published)["action_patterns"],
+        json!(["cards.*"]),
+        "{published}"
+    );
+}
+
+/// Start one run on a capability in a project of its own.
+async fn start_on(fixture: &Fixture, capability: &str) -> Result<Uuid, String> {
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name) VALUES ($1, $2, 'Capability run') RETURNING id",
+    )
+    .bind(fixture._seeded.tenant_id)
+    .bind(format!("CAPRUN-{}", Uuid::now_v7().simple()))
+    .fetch_one(&fixture._pg.super_pool)
+    .await
+    .expect("insert a project");
+    let mut tx = conveyor_store::begin_scoped(&fixture._pg.runtime, fixture._seeded.tenant)
+        .await
+        .expect("scope");
+    let mut input = conveyor_store::run::NewRun::new(project, None);
+    input.capability_id = Some(Uuid::parse_str(capability).expect("a capability id"));
+    match conveyor_store::run::insert_run_tx(&mut tx, fixture._seeded.tenant, &input).await {
+        Ok(run) => {
+            tx.commit().await.expect("commit the run");
+            Ok(run.id)
+        }
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+/// @verify=CAPRUN.6
+#[tokio::test]
+async fn new_work_follows_the_new_publication() {
+    let fixture = fixture().await;
+    let running = &fixture.running;
+    let (id, version) = draft_capability(running, "caprun_return").await;
+    let (status, edited) = capability_verb(
+        running,
+        "capabilities.update",
+        json!({"capability_id": id, "action_patterns": ["cards.get"]}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 200, "{edited}");
+    let version = output(&edited)["version"].as_i64().expect("version");
+    let first = approve_gate(running, "capabilities.publish", &id).await;
+    let (status, published) = publish_with(running, &id, version, first).await;
+    assert_eq!(status, 200, "{published}");
+    let version = output(&published)["version"].as_i64().expect("version");
+    let run = start_on(&fixture, &id).await.expect("a run on it");
+
+    // The list is not emptied under the unfinished run.
+    let emptied = json!({"capability_id": id, "status": "draft", "action_patterns": []});
+    let (status, refused) =
+        capability_verb(running, "capabilities.update", emptied.clone(), version).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "capability.runs_unfinished", "{refused}");
+    assert_eq!(
+        stored(&fixture, "caprun_return").await,
+        Some(("active".to_owned(), version)),
+        "the refused edit writes nothing"
+    );
+
+    sqlx::query("UPDATE run SET status = 'cancelled', finished_at = now() WHERE id = $1")
+        .bind(run)
+        .execute(&fixture._pg.super_pool)
+        .await
+        .expect("finish the run");
+    let (status, returned) =
+        capability_verb(running, "capabilities.update", emptied, version).await;
+    assert_eq!(status, 200, "{returned}");
+    let version = output(&returned)["version"].as_i64().expect("version");
+
+    // No new work until the edited capability is approved again.
+    start_on(&fixture, &id)
+        .await
+        .expect_err("a run on the returned draft");
+    let (status, refused) = publish_with(running, &id, version, first).await;
+    assert_eq!(status, 403, "{refused}");
+    start_on(&fixture, &id)
+        .await
+        .expect_err("a run after the refused publication");
+    let second = approve_gate(running, "capabilities.publish", &id).await;
+    let (status, published) = publish_with(running, &id, version, second).await;
+    assert_eq!(status, 200, "{published}");
+    start_on(&fixture, &id)
+        .await
+        .expect("a run on the newly published capability");
+}
+
+/// @verify=CAPRUN.7
+#[tokio::test]
+async fn a_publication_names_its_approval() {
+    let fixture = fixture().await;
+    let (id, version) = draft_capability(&fixture.running, "caprun_named").await;
+    support::allow_action(&fixture._pg, fixture._seeded.tenant, "capabilities.publish").await;
+    let (status, refused) = capability_verb(
+        &fixture.running,
+        "capabilities.publish",
+        json!({"capability_id": id}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 403, "{refused}");
+    assert_eq!(refused["type"], "approval_required", "{refused}");
+    assert_eq!(
+        stored(&fixture, "caprun_named").await,
+        Some(("draft".to_owned(), version))
+    );
+}
+
+/// The two halves are told apart by setting one of them back past the action surface.
+/// @verify=CAPRUN.8
+#[tokio::test]
+async fn an_approval_names_the_version_it_covers() {
+    let fixture = fixture().await;
+    let running = &fixture.running;
+    let pool = &fixture._pg.super_pool;
+    let (id, version) = draft_capability(running, "caprun_version").await;
+    let capability = Uuid::parse_str(&id).expect("a capability id");
+    let approval = approve_gate(running, "capabilities.publish", &id).await;
+
+    // As old as the last change: the approval does not show which text was read.
+    sqlx::query(
+        "UPDATE capability SET updated_at = (SELECT created_at FROM approval WHERE id = $2)
+          WHERE id = $1",
+    )
+    .bind(capability)
+    .bind(approval)
+    .execute(pool)
+    .await
+    .expect("set the time of the last change");
+    let (status, refused) = publish_with(running, &id, version, approval).await;
+    assert_eq!(status, 403, "{refused}");
+    assert_eq!(refused["type"], "approval_outdated", "{refused}");
+
+    // Newer than the last change by the clock, but for another version.
+    sqlx::query(
+        "UPDATE capability
+            SET version = version + 1, updated_at = updated_at - interval '1 hour'
+          WHERE id = $1",
+    )
+    .bind(capability)
+    .execute(pool)
+    .await
+    .expect("set the version");
+    let (status, refused) = publish_with(running, &id, version + 1, approval).await;
+    assert_eq!(status, 403, "{refused}");
+    assert_eq!(refused["type"], "approval_outdated", "{refused}");
+
+    let current = approve_gate(running, "capabilities.publish", &id).await;
+    let named: Option<i64> =
+        sqlx::query_scalar("SELECT (meta->>'target_version')::bigint FROM approval WHERE id = $1")
+            .bind(current)
+            .fetch_one(pool)
+            .await
+            .expect("read the approval");
+    assert_eq!(named, Some(version + 1));
+    let (status, published) = publish_with(running, &id, version + 1, current).await;
+    assert_eq!(status, 200, "{published}");
+}
+
+// ── a capability is retired only after it was published (#4774) ─────────────────────────────
+
+/// Publish a new capability; returns its id and version.
+async fn published_capability(fixture: &Fixture, code: &str) -> (String, i64) {
+    let (id, version) = draft_capability(&fixture.running, code).await;
+    let approval = approve_gate(&fixture.running, "capabilities.publish", &id).await;
+    let (status, body) = publish_with(&fixture.running, &id, version, approval).await;
+    assert_eq!(status, 200, "{body}");
+    let version = output(&body)["version"].as_i64().expect("version");
+    (id, version)
+}
+
+/// @verify=CAPRET.8
+#[tokio::test]
+async fn a_draft_is_published_before_it_is_retired() {
+    let fixture = fixture().await;
+    let running = &fixture.running;
+    let (id, version) = draft_capability(running, "capret_draft").await;
+
+    for (action, input) in [
+        ("capabilities.retire", json!({"capability_id": id})),
+        (
+            "capabilities.update",
+            json!({"capability_id": id, "status": "retired"}),
+        ),
+    ] {
+        let (status, refused) = capability_verb(running, action, input, version).await;
+        assert_eq!(status, 409, "{action}: {refused}");
+        assert_eq!(refused["type"], "capability.not_published", "{refused}");
+        assert!(
+            refused.to_string().contains("publish the draft first"),
+            "{refused}"
+        );
+    }
+    assert_eq!(
+        stored(&fixture, "capret_draft").await,
+        Some(("draft".to_owned(), version)),
+        "the refused calls write nothing"
+    );
+
+    let (status, refused) = running
+        .invoke(
+            "capabilities.create",
+            TOKEN,
+            json!({"code": "capret_new", "label": "New", "status": "retired"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "capability.not_published", "{refused}");
+    assert_eq!(stored(&fixture, "capret_new").await, None);
+}
+
+/// @verify=CAPRET.13
+#[tokio::test]
+async fn a_retired_capability_keeps_its_published_text() {
+    let fixture = fixture().await;
+    let running = &fixture.running;
+    let (id, version) = published_capability(&fixture, "capret_text").await;
+
+    let (status, refused) = capability_verb(
+        running,
+        "capabilities.update",
+        json!({"capability_id": id, "status": "retired", "label": "Another label"}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["errors"][0]["field"], "label", "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"], "publication_required",
+        "{refused}"
+    );
+    assert_eq!(
+        stored(&fixture, "capret_text").await,
+        Some(("active".to_owned(), version))
+    );
+
+    let (status, retired) = capability_verb(
+        running,
+        "capabilities.retire",
+        json!({"capability_id": id}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 200, "{retired}");
+    let version = output(&retired)["version"].as_i64().expect("version");
+
+    let (status, refused) = capability_verb(
+        running,
+        "capabilities.update",
+        json!({"capability_id": id, "description": "Another description"}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["errors"][0]["field"], "description", "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"], "publication_required",
+        "{refused}"
+    );
+    assert_eq!(
+        stored(&fixture, "capret_text").await,
+        Some(("retired".to_owned(), version))
+    );
+}
