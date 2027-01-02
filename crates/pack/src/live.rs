@@ -290,6 +290,7 @@ pub async fn site_view_page(
             &view.projects,
             &view.attachments,
             &view.names,
+            &view.unlisted,
             &view.generated_at,
             view.commit.as_deref(),
         )?);

@@ -846,6 +846,7 @@ mod tests {
                 &[],
                 &attachments,
                 &HashMap::new(),
+                &Unlisted::default(),
                 "2026-12-01",
                 None,
             )
@@ -871,6 +872,7 @@ mod tests {
             &[],
             &attachments,
             &HashMap::new(),
+            &Unlisted::default(),
             "2026-12-01",
             None,
         )
