@@ -40,14 +40,86 @@
       "scenario_keys": [
         "svc-20.4"
       ]
+    },
+    {
+      "id": "con-05",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t11_svc_proof.sh con-05",
+      "scenario_keys": [
+        "con-05"
+      ]
+    },
+    {
+      "id": "con-06",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t11_svc_proof.sh con-06",
+      "scenario_keys": [
+        "con-06"
+      ]
+    },
+    {
+      "id": "con-07",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t11_svc_proof.sh con-07",
+      "scenario_keys": [
+        "con-07"
+      ]
+    },
+    {
+      "id": "rq-03",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t11_svc_proof.sh rq-03",
+      "scenario_keys": [
+        "rq-03"
+      ]
+    },
+    {
+      "id": "rq-09",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t11_svc_proof.sh rq-09",
+      "scenario_keys": [
+        "rq-09"
+      ]
+    },
+    {
+      "id": "rq-10",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t11_svc_proof.sh rq-10",
+      "scenario_keys": [
+        "rq-10"
+      ]
+    },
+    {
+      "id": "rq-13",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t11_svc_proof.sh rq-13",
+      "scenario_keys": [
+        "rq-13"
+      ]
+    },
+    {
+      "id": "rq-14",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t11_svc_proof.sh rq-14",
+      "scenario_keys": [
+        "rq-14"
+      ]
     }
   ],
-  "recorded_at": "2026-12-28T20:55:29Z",
-  "source_sha": "d42651b96bd2342223e32f47a276990c491e25c4",
+  "recorded_at": "2027-01-02T07:53:38Z",
+  "source_sha": "6ab3aa28cc5fb8ab978bccaa1f91ab4ae235d33e",
   "scenario_files": {
-    "acceptance/programme/T11.toml": "sha256:41f1dedf5a7138c95db32f528f65a1790c6920ebb6aedb87f95c7a2059956ab8",
+    "acceptance/programme/T11.toml": "sha256:8a780abd52c91b50fa425b1d829c4237ac409e56fd8d94493212b6d48ba486e1",
     "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
     "scripts/check-t11-metrics-gate.py": "sha256:d286702d68cd68e804ff03ff61301890e9e565b635b75990c4f701403c7d314f",
-    "scripts/ci/tests/t11_svc_proof.sh": "sha256:afc9d23eea6337a54ddcc2f2af2cfcb6829f676ebf47bd28ac27e80c95b11100"
+    "scripts/ci/tests/t11_svc_proof.sh": "sha256:cc014b4174e3cab23186d58572fddb6a16adc640894bde7c95b14d51c8dd761d"
   }
 }
