@@ -7,6 +7,11 @@
 //!
 //! Scenario names are the issue's `Verify:` targets, one test each.
 
+use crate::agent_autonomy::{
+    CHANGES_TO_THE_SETTING, agent_account, auto_policy, change_the_setting, decide,
+    restore_the_setting,
+};
+use crate::person_decides::{agent_operated_approver, given_through};
 use crate::support;
 
 use std::sync::Arc;
@@ -332,6 +337,77 @@ impl Fixture {
         .expect("read the decisions");
         tx.commit().await.expect("commit");
         kinds
+    }
+
+    /// A validated draft of one operation with a passing replay and a binding, and its pending
+    /// publication gate. A destructive draft carries the review that names its approver.
+    async fn draft_at_its_gate(&self, key: &str, destructive: bool, base: &str) -> Value {
+        let mut document = widgets_document(&format!("{key}Op"));
+        if destructive {
+            document["paths"]["/widgets"]["post"]["x-effect"] = json!("destructive");
+            document["paths"]["/widgets"]["post"]["x-idempotency"] = json!("required");
+        }
+        let (status, imported) = self
+            .invoke(
+                "toolkits.import_openapi",
+                "dev:alice",
+                json!({"key": key, "title": key, "document": document, "base_url": base}),
+            )
+            .await;
+        assert_eq!(status, 201, "{imported}");
+        let draft_id = imported["draft_id"].as_str().expect("draft id");
+        if destructive {
+            let (status, reviewed) = self
+                .invoke(
+                    "tool_authoring.review",
+                    "dev:alice",
+                    json!({"draft_id": draft_id, "decision": "approve",
+                           "named_approver": "Reviewer"}),
+                )
+                .await;
+            assert_eq!(status, 200, "{reviewed}");
+        }
+        self.record_passing_replays(draft_id).await;
+        let binding_id = self.grant("destructive").await;
+        let mut call = json!({"draft_id": draft_id, "binding_id": binding_id});
+        let (status, pending) = self
+            .invoke("tools.publish", "dev:alice", call.clone())
+            .await;
+        assert_eq!(status, 200, "{pending}");
+        assert_eq!(pending["outcome"], "pending_approval", "{pending}");
+        call["approval_id"] = pending["approval_id"].clone();
+        call
+    }
+
+    /// Let the gate carry exactly these approving decisions, and be approved.
+    async fn approved_by(&self, gate: Uuid, required: i32, decisions: &[(Uuid, &str)]) {
+        sqlx::query("DELETE FROM approval_decision WHERE approval_id = $1")
+            .bind(gate)
+            .execute(&self.pg.super_pool)
+            .await
+            .expect("clear the decisions");
+        for (approver, kind) in decisions {
+            sqlx::query(
+                "INSERT INTO approval_decision
+                     (tenant_id, approval_id, approver_id, decision, decided_by_kind)
+                 VALUES ($1, $2, $3, 'approve', $4)",
+            )
+            .bind(self.tenant_id)
+            .bind(gate)
+            .bind(approver)
+            .bind(kind)
+            .execute(&self.pg.super_pool)
+            .await
+            .expect("store the decision");
+        }
+        sqlx::query(
+            "UPDATE approval SET status = 'approved', required_decisions = $2 WHERE id = $1",
+        )
+        .bind(gate)
+        .bind(required)
+        .execute(&self.pg.super_pool)
+        .await
+        .expect("approve the gate");
     }
 
     async fn set_policy(&self, policy: store::approval_policy::ApprovalPolicy) {
@@ -1630,6 +1706,7 @@ async fn publishing_without_a_binding_is_refused_without_a_version_or_gate() {
 #[tokio::test]
 async fn promotion_is_not_an_admin_toggle() {
     let fixture = Fixture::new().await;
+    let seeded = support::seed(&fixture.pg, "dev-a", "alice", "Alice").await;
     let stub = Stub::start().await;
     let published = fixture
         .publish_approved("tenant_tool", widgets_document("tenantOp"), &stub.base)
@@ -1701,7 +1778,54 @@ async fn promotion_is_not_an_admin_toggle() {
     .fetch_one(&mut *tx)
     .await
     .expect("insert the review gate");
+    // An approval under a delegation alone is not the platform's review.
+    let approver = support::reviewer_two_id(&fixture.pg).await;
+    sqlx::query(
+        "INSERT INTO approval_decision
+             (tenant_id, approval_id, approver_id, decision, note, decided_by_kind, via)
+         VALUES ($1, $2, $3, 'approve', 'reviewed', 'rule', $4)",
+    )
+    .bind(fixture.tenant_id)
+    .bind(review_id)
+    .bind(approver)
+    .bind(json!({"channel": "web", "delegation_ref": Uuid::now_v7()}))
+    .execute(&mut *tx)
+    .await
+    .expect("insert the delegated decision");
     tx.commit().await.expect("commit");
+    let (status, refused) = fixture
+        .invoke(
+            "tool_authoring.promote",
+            "dev:alice",
+            json!({"toolkit_id": toolkit_id, "development_project_id": development_project_id}),
+        )
+        .await;
+    assert_eq!(status, 403, "a delegation alone: {refused}");
+    assert_eq!(refused["type"], "platform_review_required");
+
+    // A person's approval is.
+    sqlx::query(
+        "UPDATE approval_decision SET decided_by_kind = 'human', via = $2 WHERE approval_id = $1",
+    )
+    .bind(review_id)
+    .bind(json!({"channel": "web"}))
+    .execute(&fixture.pg.super_pool)
+    .await
+    .expect("a person approved the review");
+
+    // Given through an agent-operated account it is not, also when it is stored as a person's.
+    let (operated, _) = agent_operated_approver(&fixture.pg, &seeded).await;
+    given_through(&fixture.pg, review_id, approver, operated).await;
+    let (status, refused) = fixture
+        .invoke(
+            "tool_authoring.promote",
+            "dev:alice",
+            json!({"toolkit_id": toolkit_id, "development_project_id": development_project_id}),
+        )
+        .await;
+    assert_eq!(status, 403, "an agent-operated account: {refused}");
+    assert_eq!(refused["type"], "platform_review_required", "{refused}");
+    given_through(&fixture.pg, review_id, operated, approver).await;
 
     let (status, promoted) = fixture
         .invoke(
@@ -1713,4 +1837,162 @@ async fn promotion_is_not_an_admin_toggle() {
     assert_eq!(status, 200, "{promoted}");
     assert_eq!(promoted["status"], "requested", "{promoted}");
     assert_eq!(promoted["review_approval_id"], review_id.to_string());
+}
+
+/// A tool is published on an agent's decision only while the tenant gives the publication gate to
+/// the role the agent judged as.
+#[tokio::test]
+async fn publishing_a_tool_relies_on_an_agents_decision_while_its_setting_stands() {
+    let fixture = Fixture::new().await;
+    let stub = Stub::start().await;
+    let seeded = support::seed(&fixture.pg, "dev-a", "alice", "Alice").await;
+    let (_, agent) = agent_account(&fixture.pg, &seeded, "role-agent").await;
+    restore_the_setting(&fixture.pg, &seeded, "tools.publish").await;
+    let call = fixture.draft_at_its_gate("judged", false, &stub.base).await;
+    let gate = Uuid::parse_str(call["approval_id"].as_str().expect("gate")).expect("uuid");
+    let (status, decided) = decide(&fixture.running, &agent, gate, None).await;
+    assert_eq!(status, 200, "{decided}");
+
+    for change in CHANGES_TO_THE_SETTING {
+        change_the_setting(&fixture.pg, &seeded, "tools.publish", change).await;
+        let (status, refused) = fixture
+            .invoke("tools.publish", "dev:alice", call.clone())
+            .await;
+        assert_eq!(status, 403, "{change}: {refused}");
+        assert_eq!(
+            refused["type"], "human_decision_required",
+            "{change}: {refused}"
+        );
+        assert_eq!(fixture.toolkit_rows("judged").await, 0, "{change}");
+    }
+
+    restore_the_setting(&fixture.pg, &seeded, "tools.publish").await;
+    let (status, published) = fixture.invoke("tools.publish", "dev:alice", call).await;
+    assert_eq!(status, 200, "the setting stands: {published}");
+    assert_eq!(published["outcome"], "published", "{published}");
+}
+
+/// A person's decision publishes a tool whatever becomes of a setting it did not rely on.
+#[tokio::test]
+async fn a_persons_decision_publishes_a_tool_after_every_change_of_the_setting() {
+    let fixture = Fixture::new().await;
+    let stub = Stub::start().await;
+    let seeded = support::seed(&fixture.pg, "dev-a", "alice", "Alice").await;
+    for (number, change) in CHANGES_TO_THE_SETTING.into_iter().enumerate() {
+        restore_the_setting(&fixture.pg, &seeded, "tools.publish").await;
+        let call = fixture
+            .draft_at_its_gate(&format!("person{number}"), false, &stub.base)
+            .await;
+        let gate = Uuid::parse_str(call["approval_id"].as_str().expect("gate")).expect("uuid");
+        let (status, decided) = decide(&fixture.running, &fixture.reviewer, gate, None).await;
+        assert_eq!(status, 200, "{change}: {decided}");
+        change_the_setting(&fixture.pg, &seeded, "tools.publish", change).await;
+        let (status, published) = fixture.invoke("tools.publish", "dev:alice", call).await;
+        assert_eq!(status, 200, "{change}: {published}");
+        assert_eq!(published["outcome"], "published", "{change}: {published}");
+    }
+}
+
+/// While the publication of tools is given to an agent role, or waived, a destructive tool is not
+/// published, on an agent's decision or on a person's. Once the gate is a person's again, it is
+/// published on a person's decision and not on an agent's.
+/// @verify=AUTONOMY.18
+#[tokio::test]
+async fn a_destructive_tool_is_not_published_while_its_gate_is_an_agent_roles_or_waived() {
+    let fixture = Fixture::new().await;
+    let stub = Stub::start().await;
+    let seeded = support::seed(&fixture.pg, "dev-a", "alice", "Alice").await;
+    let (agent, _) = agent_account(&fixture.pg, &seeded, "role-agent").await;
+    let person = support::reviewer_id(&fixture.pg).await;
+    let call = fixture.draft_at_its_gate("purge", true, &stub.base).await;
+    let gate = Uuid::parse_str(call["approval_id"].as_str().expect("gate")).expect("uuid");
+
+    for waived in [false, true] {
+        if waived {
+            auto_policy(
+                &fixture.pg,
+                &seeded,
+                "tools.publish",
+                store::approval_policy::ApprovalRequirement::Waived,
+                store::approval_policy::SelfApproval::Forbidden,
+            )
+            .await;
+        } else {
+            restore_the_setting(&fixture.pg, &seeded, "tools.publish").await;
+        }
+        for decision in [(agent, "agent"), (person, "human")] {
+            let what = format!("waived: {waived}, {decision:?}");
+            fixture.approved_by(gate, 1, &[decision]).await;
+            let (status, refused) = fixture
+                .invoke("tools.publish", "dev:alice", call.clone())
+                .await;
+            assert_eq!(status, 422, "{what}: {refused}");
+            assert_eq!(refused["type"], "approver_required", "{what}: {refused}");
+            assert_eq!(fixture.toolkit_rows("purge").await, 0, "{what}");
+        }
+    }
+
+    change_the_setting(
+        &fixture.pg,
+        &seeded,
+        "tools.publish",
+        "the gate is a person's again",
+    )
+    .await;
+    fixture.approved_by(gate, 1, &[(agent, "agent")]).await;
+    let (status, refused) = fixture
+        .invoke("tools.publish", "dev:alice", call.clone())
+        .await;
+    assert_eq!(status, 403, "an agent's decision: {refused}");
+    assert_eq!(refused["type"], "human_decision_required", "{refused}");
+    assert_eq!(fixture.toolkit_rows("purge").await, 0);
+
+    fixture.approved_by(gate, 1, &[(person, "human")]).await;
+    let (status, published) = fixture.invoke("tools.publish", "dev:alice", call).await;
+    assert_eq!(status, 200, "a person's decision: {published}");
+    assert_eq!(published["outcome"], "published", "{published}");
+    assert_eq!(fixture.toolkit_rows("purge").await, 1);
+}
+
+/// A destructive tool is published on the decisions of as many persons as its approval needs.
+/// @verify=AUTONOMY.18
+#[tokio::test]
+async fn a_destructive_tool_is_published_on_persons_decisions() {
+    let fixture = Fixture::new().await;
+    let stub = Stub::start().await;
+    let seeded = support::seed(&fixture.pg, "dev-a", "alice", "Alice").await;
+    let (agent, _) = agent_account(&fixture.pg, &seeded, "role-agent").await;
+    let person = support::reviewer_id(&fixture.pg).await;
+    let another = support::reviewer_two_id(&fixture.pg).await;
+    let call = fixture.draft_at_its_gate("purge", true, &stub.base).await;
+    let gate = Uuid::parse_str(call["approval_id"].as_str().expect("gate")).expect("uuid");
+
+    for (required, decisions) in [
+        (1, vec![(agent, "agent")]),
+        (1, vec![(agent, "rule")]),
+        (1, vec![(person, "rule")]),
+        (1, vec![(person, "service")]),
+        // The label of a person, on an account that is registered as an agent.
+        (1, vec![(agent, "human")]),
+        (2, vec![(person, "human"), (agent, "agent")]),
+    ] {
+        fixture.approved_by(gate, required, &decisions).await;
+        let (status, refused) = fixture
+            .invoke("tools.publish", "dev:alice", call.clone())
+            .await;
+        assert_eq!(status, 403, "{decisions:?}: {refused}");
+        assert_eq!(
+            refused["type"], "human_decision_required",
+            "{decisions:?}: {refused}"
+        );
+        assert_eq!(fixture.toolkit_rows("purge").await, 0, "{decisions:?}");
+    }
+
+    fixture
+        .approved_by(gate, 2, &[(person, "human"), (another, "human")])
+        .await;
+    let (status, published) = fixture.invoke("tools.publish", "dev:alice", call).await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(published["outcome"], "published", "{published}");
+    assert_eq!(fixture.toolkit_rows("purge").await, 1);
 }

@@ -9,6 +9,7 @@
 //!    agent principal by the allowlist, and a service principal — which the allowlist does not
 //!    cover — by the handler's own `403 signoff_requires_human`.
 
+use crate::person_decides::agent_operated_approver;
 use crate::support;
 
 use conveyor_domain::TenantId;
@@ -464,4 +465,54 @@ async fn a_request_needs_a_version_a_known_gate_and_a_visible_eval() {
     assert_eq!(status, 404, "{body}");
 
     running.shutdown().await;
+}
+
+/// An agent-operated account signs off no eval as a person, also when its row says human: the gate
+/// keeps waiting and nothing is stored. A person then signs it off.
+#[tokio::test]
+async fn an_agent_operated_account_signs_off_no_eval() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let (eval_id, _version_id) = eval_with_version(&running).await;
+    let (_, operated) = agent_operated_approver(&pg, &seeded).await;
+    let (status, body) = request(&running, support::REVIEWER, &eval_id, "eval_inputs", None).await;
+    assert_eq!(status, 200, "{body}");
+    let gate: Uuid = body["output"]["id"]
+        .as_str()
+        .and_then(|id| id.parse().ok())
+        .expect("the gate's id");
+    let decide = async |login: &str, decision: &str| {
+        running
+            .invoke(
+                "eval_signoffs.decide",
+                login,
+                json!({"approval_id": gate, "decision": decision, "note": "read it"}),
+                None,
+                None,
+                None,
+            )
+            .await
+    };
+    let stored = async || -> (String, i64) {
+        sqlx::query_as(
+            "SELECT a.status, (SELECT count(*) FROM approval_decision d WHERE d.approval_id = a.id)
+               FROM approval a WHERE a.id = $1",
+        )
+        .bind(gate)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the gate")
+    };
+
+    for decision in ["approve", "reject"] {
+        let (status, body) = decide(operated, decision).await;
+        assert_eq!(status, 403, "{decision}: {body}");
+        assert_eq!(body["type"], "human_only_gate", "{decision}: {body}");
+        assert_eq!(stored().await, ("pending".to_owned(), 0), "{decision}");
+    }
+
+    let (status, body) = decide(TOKEN, "approve").await;
+    assert_eq!(status, 200, "a person: {body}");
+    assert_eq!(stored().await, ("approved".to_owned(), 1));
 }

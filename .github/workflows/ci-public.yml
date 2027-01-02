@@ -764,6 +764,8 @@ jobs:
       # contract (job-scoped issues: write, pinned actions, no run-block interpolation).
       - name: issue integrity gate fixtures
         run: python3 -I scripts/ci/tests/test_issue_integrity.py
+      - name: a check judges a decision by the account behind it (#4616)
+        run: python3 -I scripts/ci/tests/test_decider_kind.py
 
       # The prompt recipe screen inventory (part labels, preparation policy, draft-from and
       # eval-evidence controls) — static, no browser; the Playwright run is the web job's.

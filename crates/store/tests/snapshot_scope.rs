@@ -11,7 +11,7 @@ use crate::common;
 use conveyor_domain::{ListKind, TenantId};
 use conveyor_store as store;
 use rust_decimal::Decimal;
-use serde_json::Value;
+use serde_json::{Value, json};
 use uuid::Uuid;
 
 struct Fixture {
@@ -1248,5 +1248,332 @@ async fn snapshot_rows_carry_their_portfolio_membership() {
             serde_json::json!(portfolio),
             "{name} names its portfolio: {row}"
         );
+    }
+}
+
+/// The snapshot shows the setting an agent decided under by its gate, role and times, and who made
+/// it only as "a person": no id, name or address. What the record does not say reads `unknown`, and
+/// a setting without an end date says `never`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_snapshot_does_not_name_who_made_an_agents_setting() {
+    let (db, f) = fixture().await;
+    let mut users = Vec::new();
+    for name in [
+        "Settingmaker",
+        "Role agent one",
+        "Role agent two",
+        "Role agent three",
+    ] {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO app_user (oidc_subject, email, display_name)
+             VALUES ($1, $2, $3) RETURNING id",
+        )
+        .bind(format!("dev:{}", name.to_lowercase().replace(' ', "-")))
+        .bind(format!(
+            "{}@dev.invalid",
+            name.to_lowercase().replace(' ', "-")
+        ))
+        .bind(name)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("insert the account");
+        users.push(id);
+    }
+    let maker = users[0];
+    let stored = json!({
+        "gate": "closure", "role": "quality", "set_by": maker, "set_by_person": "yes",
+        "set_at": "2026-12-31T09:00:00.000000Z", "expires": "never",
+    });
+    let mut dated = stored.clone();
+    dated["expires"] = json!("on_date");
+    dated["expires_at"] = json!("2027-01-31T09:00:00.000000Z");
+    for (approver, setting) in [
+        (users[1], Some(stored)),
+        (users[2], Some(dated)),
+        (users[3], None),
+    ] {
+        let mut via = json!({"channel": "mcp", "agent_role": "quality"});
+        if let Some(setting) = setting {
+            via["agent_setting"] = setting;
+        }
+        sqlx::query(
+            "INSERT INTO approval_decision
+                 (tenant_id, approval_id, approver_id, decision, note, decided_by_kind, via)
+             VALUES ($1, $2, $3, 'approve', 'the evidence was read', 'agent', $4)",
+        )
+        .bind(f.tenant.as_uuid())
+        .bind(f.initiative_approval)
+        .bind(approver)
+        .bind(via)
+        .execute(&db.super_pool)
+        .await
+        .expect("insert the decision");
+    }
+
+    let data = snapshot(&db, f.tenant).await;
+    let decisions = &data.work["approval_decisions"];
+    let shown = |approver: Uuid| {
+        decisions
+            .as_array()
+            .expect("the decisions")
+            .iter()
+            .find(|row| row["approver_id"] == json!(approver))
+            .map(|row| row["via"].clone())
+            .expect("the agent's decision")
+    };
+    let without_end = json!({
+        "gate": "closure", "role": "quality", "set_by_person": "yes",
+        "set_at": "2026-12-31T09:00:00.000000Z", "expires": "never",
+    });
+    let mut with_end = without_end.clone();
+    with_end["expires"] = json!("on_date");
+    with_end["expires_at"] = json!("2027-01-31T09:00:00.000000Z");
+    let not_recorded = json!({
+        "gate": "unknown", "role": "unknown", "set_by_person": "unknown", "set_at": "unknown",
+        "expires": "unknown",
+    });
+    for (approver, setting) in [
+        (users[1], without_end),
+        (users[2], with_end),
+        (users[3], not_recorded),
+    ] {
+        assert_eq!(
+            shown(approver),
+            json!({"channel": "mcp", "agent_role": "quality", "agent_setting": setting})
+        );
+    }
+    let text = decisions.to_string().to_lowercase();
+    for trace in [maker.to_string(), "settingmaker".to_owned()] {
+        assert!(!text.contains(&trace), "{trace} is not in the snapshot");
+    }
+}
+
+/// One account of the tenant, with its name as the record shows it.
+async fn account(db: &common::TestDb, name: &str) -> Uuid {
+    let slug = name.to_lowercase().replace(' ', "-");
+    sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, email, display_name)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(format!("dev:{slug}"))
+    .bind(format!("{slug}@dev.invalid"))
+    .bind(name)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the account")
+}
+
+/// The approval recorded on a governed asset and on an architecture artefact is published by its
+/// kind and its time. The account stays in the record and is not in the snapshot.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_snapshot_does_not_name_who_approved_an_asset_or_an_artefact() {
+    let (db, f) = fixture().await;
+    let approver = account(&db, "Recordapprover").await;
+    let recorded = json!({
+        "source": "the review",
+        "approval": {"approver_id": approver, "decided_by_kind": "human",
+                     "approved_at": "2026-12-31T09:00:00+00:00"},
+    });
+    let asset: Uuid = sqlx::query_scalar(
+        "INSERT INTO governed_asset (tenant_id, kind, key, title, project_id, status, meta)
+         VALUES ($1, 'adr', 'ADR-1', 'An approved decision', $2, 'approved', $3) RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.bound_project)
+    .bind(&recorded)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the asset");
+    let artefact: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_artifact
+             (tenant_id, project_id, phase_code, plateau, artifact_kind, title, status, meta)
+         VALUES ($1, $2, 'a', 'psa', 'catalog', 'An approved catalogue', 'approved', $3)
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.bound_project)
+    .bind(&recorded)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the artefact");
+
+    let data = snapshot(&db, f.tenant).await;
+    for (section, id) in [
+        (&data.artefacts["governed_assets"], asset),
+        (&data.architecture["artifacts"], artefact),
+    ] {
+        let row = section
+            .as_array()
+            .expect("the rows")
+            .iter()
+            .find(|row| row["id"] == json!(id))
+            .expect("the approved row is published");
+        assert_eq!(
+            row["meta"],
+            json!({
+                "source": "the review",
+                "approval": {"decided_by_kind": "human",
+                             "approved_at": "2026-12-31T09:00:00+00:00"},
+            })
+        );
+        assert!(!section.to_string().contains(&approver.to_string()));
+    }
+    for (table, id) in [
+        ("governed_asset", asset),
+        ("architecture_artifact", artefact),
+    ] {
+        let stored: Value = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+            "SELECT meta FROM {table} WHERE id = $1"
+        )))
+        .bind(id)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("read the record");
+        assert_eq!(stored, recorded, "{table} keeps who approved it");
+    }
+}
+
+/// A decision taken through the admin command is published with that route. The member it was
+/// taken for stays in the decision's own route on the record and is not in the published one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_snapshot_does_not_name_the_member_in_a_decisions_route() {
+    let (db, f) = fixture().await;
+    let member = account(&db, "Commandmember").await;
+    let other = account(&db, "Webmember").await;
+    let review = json!({
+        "id": Uuid::now_v7(), "revision": 3, "published_at": "2026-12-31T08:00:00+00:00",
+        "updated_at": "2026-12-31T08:00:00+00:00",
+    });
+    let by_command = json!({
+        "channel": "internal", "admin_command": true, "on_behalf_of": member,
+        "route": "through the admin command, on behalf of Commandmember",
+        "closure_document": review,
+    });
+    let on_the_web = json!({"channel": "web", "closure_document": review});
+    for (approver, via) in [(member, &by_command), (other, &on_the_web)] {
+        sqlx::query(
+            "INSERT INTO approval_decision
+                 (tenant_id, approval_id, approver_id, decision, note, decided_by_kind, via)
+             VALUES ($1, $2, $3, 'approve', 'the evidence was read', 'human', $4)",
+        )
+        .bind(f.tenant.as_uuid())
+        .bind(f.initiative_approval)
+        .bind(approver)
+        .bind(via)
+        .execute(&db.super_pool)
+        .await
+        .expect("insert the decision");
+    }
+
+    let data = snapshot(&db, f.tenant).await;
+    let shown = |approver: Uuid| {
+        data.work["approval_decisions"]
+            .as_array()
+            .expect("the decisions")
+            .iter()
+            .find(|row| row["approver_id"] == json!(approver))
+            .map(|row| row["via"].clone())
+            .expect("the decision is published")
+    };
+    assert_eq!(
+        shown(member),
+        json!({
+            "channel": "internal", "admin_command": true, "route": "through the admin command",
+            "closure_document": review,
+        })
+    );
+    assert_eq!(shown(other), on_the_web);
+    let stored: Value = sqlx::query_scalar(
+        "SELECT via FROM approval_decision WHERE approval_id = $1 AND approver_id = $2",
+    )
+    .bind(f.initiative_approval)
+    .bind(member)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the decision");
+    assert_eq!(stored, by_command, "the record keeps the member");
+}
+
+/// A decision is published with the closure review it was given on: its id, its revision and its
+/// times. The review's content hash stays in the record.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_snapshot_does_not_carry_the_content_hash_of_a_judged_review() {
+    let (db, f) = fixture().await;
+    let person = account(&db, "Closing person").await;
+    let agent = account(&db, "Closing agent").await;
+    let without = account(&db, "Agent without a review").await;
+    let shown_review = json!({
+        "id": Uuid::now_v7(), "revision": 3, "published_at": "2026-12-31T08:00:00+00:00",
+        "updated_at": "2026-12-31T08:30:00+00:00",
+    });
+    let mut review = shown_review.clone();
+    review["content_hash"] = json!("c0ffee5eed");
+    let by_agent = |review: &Value| {
+        json!({
+            "channel": "mcp", "agent_role": "quality", "review_document": review,
+            "agent_setting": {"gate": "closure", "role": "quality", "set_by_person": "yes",
+                              "set_at": "2026-12-31T07:00:00Z", "expires": "never"},
+        })
+    };
+    let with_both = |review: &Value, mut via: Value| {
+        via["closure_document"] = review.clone();
+        via
+    };
+    let web = json!({"channel": "web"});
+    let rows = [
+        (
+            person,
+            "human",
+            with_both(&review, web.clone()),
+            with_both(&shown_review, web),
+        ),
+        (
+            agent,
+            "agent",
+            with_both(&review, by_agent(&review)),
+            with_both(&shown_review, by_agent(&shown_review)),
+        ),
+        (
+            without,
+            "agent",
+            by_agent(&Value::Null),
+            by_agent(&Value::Null),
+        ),
+    ];
+    for (approver, kind, via, _) in &rows {
+        sqlx::query(
+            "INSERT INTO approval_decision
+                 (tenant_id, approval_id, approver_id, decision, note, decided_by_kind, via)
+             VALUES ($1, $2, $3, 'approve', 'the evidence was read', $4, $5)",
+        )
+        .bind(f.tenant.as_uuid())
+        .bind(f.initiative_approval)
+        .bind(approver)
+        .bind(kind)
+        .bind(via)
+        .execute(&db.super_pool)
+        .await
+        .expect("insert the decision");
+    }
+
+    let data = snapshot(&db, f.tenant).await;
+    let decisions = data.work["approval_decisions"]
+        .as_array()
+        .expect("the decisions");
+    for (approver, _, stored, shown) in &rows {
+        let row = decisions
+            .iter()
+            .find(|row| row["approver_id"] == json!(approver))
+            .expect("the decision is published");
+        assert_eq!(&row["via"], shown);
+        let kept: Value = sqlx::query_scalar(
+            "SELECT via FROM approval_decision WHERE approval_id = $1 AND approver_id = $2",
+        )
+        .bind(f.initiative_approval)
+        .bind(approver)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("read the decision");
+        assert_eq!(&kept, stored, "the record keeps the hash");
     }
 }

@@ -267,6 +267,8 @@ pub struct NewPosition<'a> {
     pub conditions: &'a Value,
     pub commitment: Option<&'a Value>,
     pub surface: &'a str,
+    /// The account that casts the vote.
+    pub cast_by: Uuid,
 }
 
 /// The outcome a non-decision item closes with. A commitment and an action both become a card;
@@ -1387,6 +1389,14 @@ pub async fn position_tx(
         });
     }
     if resolved_kind == "approval" {
+        // On a gate a person's vote is a decision, so nobody casts it for them (conveyor#4616).
+        if new.participant_kind == "app_user" && new.participant_id != new.cast_by {
+            return Err(MeetingStoreError::Refused {
+                code: "own_vote_only",
+                detail: "a person's vote on an approval is cast by that person's own account"
+                    .into(),
+            });
+        }
         // First decision wins: once the linked approval holds this seat's decision, no
         // position may replace it, whichever surface arrives second.
         let gate: Option<(String,)> =
@@ -2778,6 +2788,13 @@ pub async fn close_item_tx(
     // permission — so the meeting excludes the requester's seat here unconditionally, and the
     // decision writer refuses the requester's own decision regardless.
     let self_approval_allowed = false;
+    // On a gate a seat counts as a person only when its account is registered as one, and in a
+    // meeting a closure and an always-a-person gate are decided by persons alone. Any other seat
+    // is left out of the tally.
+    let persons_only = gate.as_ref().is_some_and(|gate| {
+        crate::approval::is_closure_gate(&gate.gate)
+            || crate::approval_policy::always_person(&gate.gate)
+    });
     let mut decisions: Vec<SeatDecision> = Vec::new();
     let mut cast_approve = 0_i32;
     let mut cast_reject = 0_i32;
@@ -2803,6 +2820,16 @@ pub async fn close_item_tx(
         };
         if excluded {
             continue;
+        }
+        if gate.is_some() {
+            let counts = if position.participant_kind == "job_binding" {
+                !persons_only
+            } else {
+                crate::approval::account_is_person_tx(&mut *conn, position.participant_id).await?
+            };
+            if !counts {
+                continue;
+            }
         }
         if seat.seat == "chair" {
             chair_stance = Some(&position.stance);

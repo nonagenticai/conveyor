@@ -15,9 +15,13 @@
 use std::str::FromStr;
 
 use chrono::Utc;
+use conveyor_domain::DeciderKind;
 use conveyor_domain::development::{ApproverKind, AutoMergeConditions};
 use conveyor_store as store;
-use conveyor_store::approval_policy::{ApprovalPolicy, ApprovalRequirement, SelfApproval};
+use conveyor_store::approval_policy::{
+    AGENT_ROLE_GATES, AgentRole, ApprovalPolicy, ApprovalRequirement, SelfApproval,
+    agent_role_refusal, always_person,
+};
 use serde_json::json;
 use sqlx::PgConnection;
 
@@ -75,6 +79,15 @@ fn is_gate_policy(name: &str) -> bool {
         || name == crate::development::DEPLOY_GATE
 }
 
+/// The publication gates of a procedure, a process and a capability. Their action checks the gate
+/// itself (`approvals::require_human_gate_tx`) and declares no approval target; the tenant's one
+/// choice about them is who decides (conveyor#4717).
+const PUBLICATION_GATES: [&str; 3] = [
+    "capabilities.publish",
+    "procedures.publish",
+    "processes.publish",
+];
+
 /// The action this policy names, refused unless the registry carries it.
 ///
 /// A row for an unknown name is unreadable configuration: it would sit in the table looking like
@@ -87,6 +100,49 @@ fn known_action(name: &str) -> Result<&'static crate::spec::ActionSpec, ActionEr
             format!("no action named {name:?}"),
         )
     })
+}
+
+/// Whether `name` is a governed gate's: a decision on it is taken through `approvals.decide` and
+/// by its rules. **The one list of governed names**, for what is recorded beside a decision
+/// (`review.waive`).
+///
+/// Governed are the name of an action, compiled or imported by the tenant, a gate policy's name, a
+/// gate that can be given to an agent role, one that stays with a person, a board's gate, and every
+/// gate the tenant has stored a policy for. A gate keeps the name it was opened with, so the name is
+/// compared without the spaces around it and in lower case too.
+pub(crate) async fn is_governed_name_tx(
+    conn: &mut PgConnection,
+    tenant: store::TenantId,
+    name: &str,
+) -> Result<bool, ActionError> {
+    let given = name.trim();
+    let lower = given.to_lowercase();
+    for name in [given, lower.as_str()] {
+        if crate::registry::registry().get(name).is_some()
+            || is_gate_policy(name)
+            || AGENT_ROLE_GATES.contains(&name)
+            || always_person(name)
+            || store::approval::BOARD_GATES.contains(&name)
+        {
+            return Ok(true);
+        }
+        let policy = store::approval_policy::get(&mut *conn, tenant, name)
+            .await
+            .map_err(|error| policy_error(error, "read the policy of a gate"))?;
+        if policy.is_some() {
+            return Ok(true);
+        }
+        let imported = store::actions::approved_registry_by_name(&mut *conn, name)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "policies: read the tenant's imported action");
+                ActionError::internal()
+            })?;
+        if imported.is_some() {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// `approval_policies.list` — every policy this tenant has set, by action name.
@@ -130,7 +186,7 @@ async fn approval_policies_get(
     input: ApprovalPolicyGetIn,
 ) -> Result<ApprovalPolicyOut, ActionError> {
     // A project gate is a policy name even though the registry does not carry it.
-    if !is_gate_policy(&input.action) {
+    if !is_gate_policy(&input.action) && !PUBLICATION_GATES.contains(&input.action.as_str()) {
         let spec = known_action(&input.action)?;
         // An action that declares no approval target is not gated at the invoke boundary, so
         // no tenant policy applies to it. Answering the strict default here reported every read
@@ -152,6 +208,10 @@ async fn approval_policies_get(
 ///
 /// A write that waives a gate or names an `auto` approver is itself gated: the caller must name
 /// an approved `approval_policies.set` gate for exactly this action (SPEC_V2 §6.4 / §9.3, D34).
+///
+/// Only a person writes a policy (conveyor#4717). `approver_kind = "agent"` with
+/// `conditions = {"agent_role": "quality|release|governance|operations"}` gives this kind of gate
+/// to an agent role; the row records who set it and when.
 #[crate::action(
     name = "approval_policies.set",
     version = 1,
@@ -168,6 +228,13 @@ async fn approval_policies_set(
     ctx: HandlerCtx,
     input: ApprovalPolicySetIn,
 ) -> Result<ApprovalPolicyOut, ActionError> {
+    let caller = super::approvals::decider_kind_tx(&mut *tx, &ctx).await?;
+    if caller != DeciderKind::Human {
+        return Err(super::approvals::person_only(
+            ctx.action,
+            "only a person changes an approval policy",
+        ));
+    }
     // A project gate (`pm::open_gate`'s names) is policy data even though no registry action
     // carries it. It has its own narrower contract below; the action path is unchanged.
     let gate_policy = is_gate_policy(&input.action);
@@ -189,9 +256,11 @@ async fn approval_policies_set(
     let target_gated = spec
         .is_some_and(|spec| spec.effect != Effect::Destructive && spec.approval_target.is_some());
     let policy_governed = governed || target_gated;
+    let publication_gate = PUBLICATION_GATES.contains(&input.action.as_str());
     if let Some(spec) = spec
         && spec.effect != Effect::Destructive
         && !policy_governed
+        && !publication_gate
     {
         return Err(invalid(
             "action",
@@ -259,18 +328,45 @@ async fn approval_policies_set(
             )
         })?,
     };
+    // conveyor#4717: giving a gate to an agent role, and changing a gate that has one, is a
+    // person's own act in their own session. The admin command acts for a member, so it does
+    // neither.
+    let had_agent = match store::approval_policy::get(&mut *tx, ctx.tenant, &input.action).await {
+        Ok(stored) => stored.is_some_and(|policy| policy.approver_kind == ApproverKind::Agent),
+        Err(store::approval_policy::ApprovalPolicyStoreError::Database(error)) => {
+            return Err(store_error(error, "approval_policies.set"));
+        }
+        // A row this build cannot read may be that setting; a person can still replace it.
+        Err(_) => true,
+    };
+    if (had_agent || approver_kind == ApproverKind::Agent) && ctx.actor_kind != "user" {
+        return Err(super::approvals::person_only(
+            ctx.action,
+            "a person gives a gate to an agent role, or takes it back, in their own session",
+        ));
+    }
+    if publication_gate
+        && (approval != ApprovalRequirement::Required
+            || !matches!(approver_kind, ApproverKind::Human | ApproverKind::Agent))
+    {
+        return Err(invalid(
+            "approver_kind",
+            "invalid_value",
+            "a publication gate is always required; its policy names a person or an agent role",
+        ));
+    }
     if gate_policy {
         // A project gate's policy names who decides and how many decisions resolve it; it can
         // neither waive the gate nor carry an auto-merge condition set. The development merge
         // gate is the one exception: §6.4's earned auto-merge policy is its `auto` row. The
-        // review and deploy gates stay human (§9.3), and the refusal names `approver_kind` even
-        // when an `approval = waived` shield was supplied.
+        // review and deploy gates take no such policy (§9.3), and the refusal names
+        // `approver_kind` even when an `approval = waived` shield was supplied.
         if approver_kind == ApproverKind::Auto && input.action != crate::development::MERGE_GATE {
             return Err(invalid(
                 "approver_kind",
                 "invalid_value",
                 "auto-merge belongs to the development merge gate only; the review and deploy \
-                 gates stay human (SPEC_V2 §9.3)",
+                 gates take no automatic decision (SPEC_V2 §9.3)",
             ));
         }
         if approval != ApprovalRequirement::Required {
@@ -313,6 +409,16 @@ async fn approval_policies_set(
                  its gate (SPEC_V2 §9.3 / D34)",
             ));
         }
+        if always_person(&input.action) {
+            return Err(invalid(
+                "approver_kind",
+                "invalid_value",
+                format!(
+                    "{} stays with a person; a waiver does not replace that decision",
+                    input.action
+                ),
+            ));
+        }
         AutoMergeConditions::parse(&conditions)
             .map_err(|error| invalid("conditions", "invalid_value", error.to_string()))?;
         let expires_at = input.expires_at.ok_or_else(|| {
@@ -337,7 +443,6 @@ async fn approval_policies_set(
         ApproverKind::Human
         | ApproverKind::TriageAgent
         | ApproverKind::Rule
-        | ApproverKind::Agent
         | ApproverKind::Service => {
             if conditions
                 .as_object()
@@ -348,6 +453,24 @@ async fn approval_policies_set(
                     "conditions",
                     "invalid_value",
                     "a non-auto policy carries no conditions and no expiry; use `auto`",
+                ));
+            }
+        }
+        // The autonomy setting: one known role and nothing else, on a gate that may be given away.
+        ApproverKind::Agent => {
+            if let Some(why) = agent_role_refusal(&input.action) {
+                return Err(invalid(
+                    "approver_kind",
+                    "invalid_value",
+                    format!("{}: {why}", input.action),
+                ));
+            }
+            if AgentRole::from_conditions(&conditions).is_none() || input.expires_at.is_some() {
+                return Err(invalid(
+                    "conditions",
+                    "invalid_value",
+                    "an agent approver carries exactly one condition, agent_role (quality, \
+                     release, governance or operations), and no expiry",
                 ));
             }
         }
@@ -460,6 +583,9 @@ fn policy_error(
         ),
         store::approval_policy::ApprovalPolicyStoreError::Database(error) => {
             store_error(error, action)
+        }
+        refused @ store::approval_policy::ApprovalPolicyStoreError::AgentRoleRefused { .. } => {
+            invalid("approver_kind", "invalid_value", refused.to_string())
         }
         other => {
             tracing::error!(%other, action, "approval policy");

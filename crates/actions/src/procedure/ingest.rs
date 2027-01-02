@@ -2421,11 +2421,7 @@ async fn procedures_review_source(
     // delegation is a rule act. This is the same admission the approval writer enforces
     // (`crates/store/src/approval.rs`: delegated -> policy -> refuse), applied here because a
     // source review writes the asset directly rather than a decision row.
-    let mut decider = match ctx.actor_kind.as_str() {
-        "agent" => DeciderKind::Agent,
-        "service" => DeciderKind::Service,
-        _ => DeciderKind::Human,
-    };
+    let mut decider = crate::control::approvals::decider_kind_tx(&mut *tx, &ctx).await?;
     if let Some(reference) = input.delegation_ref {
         crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, reference).await?;
         decider = DeciderKind::Rule;
@@ -2489,6 +2485,19 @@ async fn procedures_review_source(
         // The lifecycle's legal path is draft -> in_review -> approved (the domain refuses a
         // direct draft -> approved). A review IS the in-review step: the reviewer is the person
         // the gate waited for, so both transitions happen in this one act.
+        store::approval::record_approver_tx(
+            &mut *tx,
+            ctx.tenant,
+            store::approval::ApprovedRecord::GovernedAsset,
+            asset.id,
+            ctx.actor_id,
+            decider,
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "record the source's approver");
+            ActionError::internal()
+        })?;
         if asset.status == AssetStatus::Draft {
             store::governance::transition_asset_with_prior_tx(
                 &mut *tx,

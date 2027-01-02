@@ -36,7 +36,6 @@ use crate::support;
 use support::LayaStub;
 
 use conveyor_domain::ListKind;
-use conveyor_domain::development::ApproverKind;
 use rust_decimal::Decimal;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -127,35 +126,6 @@ async fn create_card(running: &support::Running, board: &str, lane: &str) -> Str
 }
 
 /// A published SOP whose inspection is the judge under test — the only way a step names a judge.
-/// Let a procedure step run the destructive `custom_fields.clear_value` (#285).
-///
-/// A process step carries no approval id, and a step-level gate is its own unit — so the fixture
-/// records D34's earned waiver: an `auto` approver with typed conditions and a future expiry. A
-/// bare `waived` row no longer admits anything. What these tests exercise is the judge's handling
-/// of a null output, never the approval gate.
-async fn waive_clear_value(pg: &support::Pg, seeded: &support::Seeded) {
-    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
-        .await
-        .expect("scope the earned waiver");
-    conveyor_store::approval_policy::set(
-        &mut tx,
-        seeded.tenant,
-        &conveyor_store::approval_policy::ApprovalPolicy {
-            action: "custom_fields.clear_value".to_owned(),
-            approval: conveyor_store::approval_policy::ApprovalRequirement::Waived,
-            self_approval: conveyor_store::approval_policy::SelfApproval::Forbidden,
-            approver_kind: ApproverKind::Auto,
-            conditions: json!({"max_reverts": 0}),
-            expires_at: Some(chrono::Utc::now() + chrono::Duration::days(1)),
-            required_decisions: 1,
-        },
-        None,
-    )
-    .await
-    .expect("seed the earned waiver");
-    tx.commit().await.expect("commit the earned waiver");
-}
-
 async fn publish_sop(running: &support::Running, key: &str, inspection: Value) -> String {
     let (status, body) = running
         .invoke(
@@ -189,17 +159,15 @@ async fn publish_sop(running: &support::Running, key: &str, inspection: Value) -
     id
 }
 
-/// A board field for the step that produces an empty (`204`) output.
-async fn create_custom_field(running: &support::Running, board: &str) -> String {
+/// A repository for the step that produces an empty (`204`) output: `repositories.link` answers
+/// without a document and needs no approval. What these tests exercise is the judge's handling of a
+/// null output.
+async fn create_repository(running: &support::Running) -> String {
     let (status, body) = running
         .invoke(
-            "custom_fields.create",
+            "repositories.create",
             TOKEN,
-            json!({
-                "board_id": board,
-                "name": format!("field-{}", Uuid::now_v7().simple()),
-                "kind": "text",
-            }),
+            json!({"url": format!("https://example.invalid/{}", Uuid::now_v7().simple())}),
             None,
             None,
             None,
@@ -207,6 +175,16 @@ async fn create_custom_field(running: &support::Running, board: &str) -> String 
         .await;
     assert_eq!(status, 201, "{body}");
     text(output(&body), "id")
+}
+
+/// The project a board belongs to.
+async fn project_of(pg: &support::Pg, board: &str) -> String {
+    let project: Uuid = sqlx::query_scalar("SELECT project_id FROM board WHERE id = $1::uuid")
+        .bind(board)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the board's project");
+    project.to_string()
 }
 
 async fn create_process(running: &support::Running, key: &str, steps: Value) -> String {
@@ -617,8 +595,8 @@ async fn a_computed_step_reject_fails_without_rerunning() {
     let (pg, running, seeded) = fixture().await;
     let (board, lane) = board_and_lane(&pg, &seeded).await;
     let card = create_card(&running, &board, &lane).await;
-    let field = create_custom_field(&running, &board).await;
-    waive_clear_value(&pg, &seeded).await;
+    let repository = create_repository(&running).await;
+    let project = project_of(&pg, &board).await;
     // A `204` action: the step succeeds but its output is `null`, which `non_empty` refuses.
     let sop = publish_sop(
         &running,
@@ -629,8 +607,8 @@ async fn a_computed_step_reject_fails_without_rerunning() {
     let process = create_process(
         &running,
         "judge-reject",
-        json!([{"action": "custom_fields.clear_value", "procedure_id": sop,
-                "input_template": {"card_id": "{{card.id}}", "custom_field_id": field}}]),
+        json!([{"action": "repositories.link", "procedure_id": sop,
+                "input_template": {"project_id": project, "repository_id": repository}}]),
     )
     .await;
     publish(&running, &process).await;
@@ -665,7 +643,7 @@ async fn a_computed_step_reject_fails_without_rerunning() {
         "the one attempt carries its verdict"
     );
     assert_eq!(
-        invocations(&pg, &seeded, "custom_fields.clear_value").await,
+        invocations(&pg, &seeded, "repositories.link").await,
         1,
         "the one-shot action ran exactly once"
     );
@@ -693,8 +671,8 @@ async fn a_budget_does_not_delay_a_computed_steps_verdict() {
     let (pg, running, seeded) = fixture().await;
     let (board, lane) = board_and_lane(&pg, &seeded).await;
     let card = create_card(&running, &board, &lane).await;
-    let field = create_custom_field(&running, &board).await;
-    waive_clear_value(&pg, &seeded).await;
+    let repository = create_repository(&running).await;
+    let project = project_of(&pg, &board).await;
     let sop = publish_sop(
         &running,
         "judge.block",
@@ -704,8 +682,8 @@ async fn a_budget_does_not_delay_a_computed_steps_verdict() {
     let process = create_process(
         &running,
         "judge-block",
-        json!([{"action": "custom_fields.clear_value", "procedure_id": sop,
-                "input_template": {"card_id": "{{card.id}}", "custom_field_id": field}}]),
+        json!([{"action": "repositories.link", "procedure_id": sop,
+                "input_template": {"project_id": project, "repository_id": repository}}]),
     )
     .await;
     publish(&running, &process).await;
