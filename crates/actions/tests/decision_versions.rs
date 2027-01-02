@@ -65,7 +65,7 @@ async fn draft_set(running: &support::Running, kind: &str) -> String {
 
 /// @verify=MCPVER.10
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn decision_policies_update_compares_the_sent_version() {
+async fn decision_policies_update_refuses_an_outdated_version() {
     let (_pg, running) = fixture().await;
     let created = call(
         &running,
@@ -124,7 +124,7 @@ async fn decision_policies_update_compares_the_sent_version() {
 
 /// @verify=MCPVER.11
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn decision_options_update_compares_the_sent_version() {
+async fn decision_options_update_refuses_an_outdated_version() {
     let (_pg, running) = fixture().await;
     let id = draft_set(&running, KIND).await;
     let published = call(
@@ -170,7 +170,7 @@ async fn decision_options_update_compares_the_sent_version() {
 
 /// @verify=MCPVER.12
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn decision_options_publish_compares_the_sent_version() {
+async fn decision_options_publish_refuses_an_outdated_version() {
     let (_pg, running) = fixture().await;
     let id = draft_set(&running, KIND).await;
     let updated = call(
