@@ -333,7 +333,12 @@ fn names(counts: &Value) -> BTreeSet<String> {
 async fn preview_finds_every_record_of_the_address() {
     let world = World::new().await;
     let first = world.prospect(&address(MARK), MARK).await;
-    let second = world.prospect("ZqPerson@Example.Test", MARK).await;
+    // The same address in another capital, but a different enquiry: an identical resend is
+    // deduplicated to the first card and would only exercise the repeat path.
+    let second = world
+        .prospect("ZqPerson@Example.Test", "ZqPerson Second")
+        .await;
+    assert_ne!(first, second, "a different enquiry is its own card");
     world.fill(EVERY_STORE, first, MARK).await;
     world.fill(COMMERCIAL, first, MARK).await;
     let bystander = world.prospect("else@example.test", "Somebody").await;
@@ -354,7 +359,7 @@ async fn preview_finds_every_record_of_the_address() {
         .collect();
     assert_eq!(cards, BTreeSet::from([first, second, deal]), "{plan}");
     assert!(!cards.contains(&bystander));
-    assert_eq!(plan["erased"]["card"], json!(2), "{plan}");
+    assert_eq!(plan["erased"]["card"], json!(3), "{plan}");
     assert_eq!(plan["erased"]["lead_capture"], json!(2), "{plan}");
     assert_eq!(plan["erased"]["lead_held_enquiry"], json!(1), "{plan}");
 
@@ -587,7 +592,9 @@ async fn another_person_is_untouched() {
 async fn an_erasure_needs_its_own_approval() {
     let world = World::new().await;
     let card = world.full_prospect(MARK).await;
-    let second_card = world.prospect(&address(MARK), MARK).await;
+    // Another card of the same address: distinct content so it is its own card, not a resend.
+    let second_card = world.prospect(&address(MARK), "Second Card").await;
+    assert_ne!(card, second_card, "the second card is its own card");
     let stranger = world.prospect("else@example.test", "Somebody").await;
     let (_, for_another) = world.approved(stranger).await;
     let plan = plan_of(&world.preview(card).await);
