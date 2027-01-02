@@ -217,7 +217,13 @@ async fn approve(pg: &support::Pg, seeded: &support::Seeded, gate: &str) {
     if let Some(card_id) = card_id {
         let card = card_id.to_string();
         if support::work_package::is_work_package(pg, seeded, &card).await {
-            support::work_package::seed_laya_decision(pg, seeded, gate, "accepted").await;
+            // A card without a stored spec has no basis to decide on.
+            if support::work_package::card_done_digest(pg, seeded, gate)
+                .await
+                .is_some()
+            {
+                support::work_package::seed_laya_decision(pg, seeded, gate, "accepted").await;
+            }
             support::work_package::approve_as_reviewer_agent(pg, seeded, gate).await;
         }
     }
@@ -523,7 +529,13 @@ async fn approve_gate(pg: &support::Pg, seeded: &support::Seeded, card: &str, me
     .expect("the approved card_done gate");
     if support::work_package::is_work_package(pg, seeded, card).await {
         let gate_id = approval_id.to_string();
-        support::work_package::seed_laya_decision(pg, seeded, &gate_id, "accepted").await;
+        // A card without a stored spec has no basis to decide on.
+        if support::work_package::card_done_digest(pg, seeded, &gate_id)
+            .await
+            .is_some()
+        {
+            support::work_package::seed_laya_decision(pg, seeded, &gate_id, "accepted").await;
+        }
         let agent = support::work_package::reviewer_agent_id(pg, seeded).await;
         let human = support::reviewer_id(pg).await;
         for (approver, kind) in [(agent, "agent"), (human, "human")] {

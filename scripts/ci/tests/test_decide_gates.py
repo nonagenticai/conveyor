@@ -7,6 +7,7 @@ requester; the approval id resolves in approvals.list; dry-run and resume are bo
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import http.client
 import importlib.util
@@ -21,7 +22,7 @@ import tempfile
 import time
 import unittest
 import urllib.error
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -108,6 +109,97 @@ class FakeClient:
             "decided_by_kind": "rule" if delegation_ref else "human",
         }
 
+
+class Wire:
+    """The network under the real client: `urlopen` and the operator path's `ssh` are replaced.
+
+    Everything above them is the product: the argument parsing, the token mint, `LiveClient`,
+    `_http` and its headers. Every request is kept as it was sent.
+    """
+
+    TOKEN = "fixture-token-value"
+    PASSWORD = "fixture-password-value"
+    CLIENT_SECRET = "fixture-client-secret-value"
+
+    def __init__(self, gates=None, answer=None, document=None, answers=None):
+        self.gates = gates if gates is not None else FakeClient().gates
+        self.answers = list(answers) if answers else [answer]
+        self.document = document
+        self.requests: list[dict] = []
+        self.posting = 0
+        self.most_at_once = 0
+
+    class Reply:
+        def __init__(self, body):
+            self.status, self.payload = 200, json.dumps(body).encode()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self, *_size):
+            return self.payload
+
+    def reply(self, url, status, body):
+        if status == 0:
+            raise TimeoutError("timed out")
+        if status != 200:
+            raise urllib.error.HTTPError(url, status, "x", {}, io.BytesIO(json.dumps(body).encode()))
+        return self.Reply(body)
+
+    def urlopen(self, request, timeout=30):
+        url = request.full_url
+        sent = request.data.decode()
+        self.requests.append({
+            "url": url,
+            "method": request.get_method(),
+            "headers": {name.lower(): value for name, value in request.header_items()},
+            "body": None if url.endswith("/token") else json.loads(sent),
+        })
+        if url.endswith("/token"):
+            return self.Reply({
+                "access_token": self.TOKEN, "refresh_token": "fixture-refresh-value",
+                "expires_in": 300})
+        if url.endswith("/api/actions/approvals.list/invocations"):
+            return self.Reply({"output": {"items": list(self.gates.values())}})
+        if url.endswith("/api/actions/documents.get/invocations"):
+            asked = json.loads(sent)["input"]["id"]
+            status, body = self.document or (200, {"output": {"id": asked, "category": "evidence"}})
+            return self.reply(url, status, body)
+        if not url.endswith("/api/actions/approvals.decide/invocations"):
+            raise AssertionError(f"an unexpected request: {url}")
+        self.posting += 1
+        self.most_at_once = max(self.most_at_once, self.posting)
+        time.sleep(0.01)  # another worker would post meanwhile
+        self.posting -= 1
+        planned = self.answers[min(len(self.decisions), len(self.answers)) - 1]
+        status, body = planned or (200, {"output": {
+            "status": "approved", "decided_by_kind": "rule",
+            "decided_by_label": DG.APPROVER_USERNAME}})
+        return self.reply(url, status, body)
+
+    def ssh(self, argv, **_kwargs):
+        value = self.PASSWORD if DG.PW_FIELD in argv[-1] else self.CLIENT_SECRET
+        return subprocess.CompletedProcess(argv, 0, base64.b64encode(value.encode()).decode(), "")
+
+    def sent(self, action):
+        return [r for r in self.requests if f"/{action}/" in r["url"]]
+
+    @property
+    def decisions(self):
+        return self.sent("approvals.decide")
+
+    @contextmanager
+    def connected(self):
+        with mock.patch("urllib.request.urlopen", self.urlopen), \
+                mock.patch.object(DG.subprocess, "run", self.ssh):
+            yield self
+
+
+CREDENTIAL_WORDS = ("access_token", "client_secret", "refresh_token", DG.PW_FIELD, DG.SECRET_FIELD,
+                    Wire.TOKEN, Wire.PASSWORD, Wire.CLIENT_SECRET, "fixture-refresh-value")
 
 REF = "01a2c278-a2b2-7579-a57b-c6030dd7150f"
 ENTRIES = [
@@ -982,8 +1074,117 @@ class DecideGatesTests(unittest.TestCase):
         with mock.patch.object(DG, "LiveClient", client_class), redirect_stdout(io.StringIO()):
             return DG.main([part for pair in args.items() for part in pair] + list(extra))
 
+    def run_wire(self, wire, out, change=None, drop=None):
+        """`main` in the one-shot mode over `wire`: the exit code, the receipt and the output."""
+        args = {**self.CLI, "--out": str(out), "--ssh-key": "unused", "--ssh-host": "host.invalid",
+                **(change or {})}
+        args.pop(drop, None)
+        printed = io.StringIO()
+        out.unlink(missing_ok=True)
+        with wire.connected(), redirect_stdout(printed), redirect_stderr(printed):
+            code = DG.main([part for pair in args.items() for part in pair])
+        text = out.read_text(encoding="utf-8")
+        for word in CREDENTIAL_WORDS:
+            self.assertNotIn(word, text)
+            self.assertNotIn(word, printed.getvalue())
+        return code, json.loads(text)
+
+    def check_one_shot_post(self, out) -> None:
+        """One decidable gate: read first, then posted once with the delegation and the tenant."""
+        wire = Wire()
+        code, receipt = self.run_wire(wire, out)
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            [r["url"].rsplit("/", 2)[-2] for r in wire.requests[1:]],
+            ["approvals.list", "documents.get", "approvals.decide"],
+        )
+        self.assertEqual([r["method"] for r in wire.requests], ["POST"] * 4)
+        for request in wire.requests[1:]:
+            self.assertEqual(request["headers"]["x-active-tenant"], "kata")
+            self.assertEqual(request["headers"]["authorization"], f"Bearer {Wire.TOKEN}")
+        note = f"{DG.AGENT_NOTE} publish the kata document"
+        self.assertEqual(wire.decisions[0]["body"], {"input": {
+            "approval_id": "g1", "decision": "approve", "note": note, "delegation_ref": REF}})
+        self.assertIn("an AI agent", receipt["decided_by"])
+        self.assertEqual(
+            {k: receipt[k] for k in ("tenant", "approval_id", "decision", "http_status",
+                                     "recorded_as", "state")},
+            {"tenant": "kata", "approval_id": "g1", "decision": "approve", "http_status": 200,
+             "recorded_as": "rule", "state": "approved"},
+        )
+
+    def check_one_shot_refusals(self, out) -> None:
+        """What the gate or its document says refuses the decision, and nothing is posted."""
+        changes = {
+            "own request": ({"requested_by": DG.APPROVER_USER_ID}, "requester == approver"),
+            "no requester": ({"requested_by": None}, "no recorded requester"),
+            "other gate name": ({"gate": "charter"}, "'charter' is not one of"),
+            "other kind": ({"kind": "action"}, "is not a publish kind"),
+            "other target": ({"target": "document/other"}, "is not 'document/new-1'"),
+            "not pending": ({"status": "escalated"}, "is not pending"),
+            "already decided": ({"status": "approved"}, "already approved"),
+            **{name: ({"gate": name}, "the owner decides every closure personally")
+               for name in ("closure", "projects.close", "tranches.review")},
+        }
+        for name, (change, reason) in changes.items():
+            with self.subTest(name):
+                wire = Wire()
+                wire.gates["g1"].update(change)
+                code, receipt = self.run_wire(wire, out)
+                self.assertEqual((code, receipt["state"]), (1, "refused"))
+                self.assertIn(reason, receipt["reason"])
+                self.assertEqual(len(wire.sent("approvals.list")), 1)
+                self.assertEqual(wire.decisions, [])
+        for name, document, reason in (
+            ("decision document", (200, {"output": {"id": "new-1", "category": "decision"}}),
+             "the document is a decision"),
+            ("unreadable document", (403, {"detail": "missing scope"}), "cannot be read"),
+        ):
+            with self.subTest(name):
+                wire = Wire(document=document)
+                code, receipt = self.run_wire(wire, out)
+                self.assertEqual((code, receipt["state"]), (1, "refused"))
+                self.assertIn(reason, receipt["reason"])
+                self.assertEqual(len(wire.sent("documents.get")), 1)
+                self.assertEqual(wire.decisions, [])
+        # Asked for by name, a closure is refused before anything is sent.
+        for gate in ("closure", "projects.close", "tranches.review"):
+            with self.subTest(asked=gate):
+                wire = Wire()
+                with self.assertRaisesRegex(DG.Refusal, "the owner decides every closure"):
+                    self.run_wire(wire, out, change={"--gate": gate})
+                self.assertEqual(wire.requests, [])
+        wire = Wire()
+        with self.assertRaisesRegex(DG.Refusal, "--delegation-ref is required"):
+            self.run_wire(wire, out, drop="--delegation-ref")
+        self.assertEqual(wire.requests, [])
+
+    def check_one_shot_answers(self, out) -> None:
+        """Any answer but a recorded approval exits non-zero, after one post and no second."""
+        for answer, state, recorded in (
+            ((409, {"detail": "conflict"}), "refused", None),
+            ((403, {"code": "human_only_gate"}), "needs_human", None),
+            ((200, {"output": {"status": "pending", "decided_by_kind": "rule"}}), "pending", "rule"),
+            ((200, {"output": {"status": "approved", "decided_by_kind": "human"}}),
+             "misrecorded", "human"),
+            ((0, {}), "unknown", None),
+        ):
+            with self.subTest(answer=state):
+                wire = Wire(answer=answer)
+                code, receipt = self.run_wire(wire, out)
+                self.assertEqual((code, receipt["state"]), (1, state))
+                self.assertEqual(receipt["http_status"], answer[0])
+                self.assertEqual(receipt.get("recorded_as"), recorded)
+                self.assertEqual(len(wire.decisions), 1)
+
     def test_main_single_gate_cli_writes_decision_receipt(self) -> None:
         """@verify=KRDUR.1 — a one-shot decide checks the gate, and its exit code tells the truth."""
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "decision.json"
+            self.check_one_shot_post(out)
+            self.check_one_shot_refusals(out)
+            self.check_one_shot_answers(out)
+
         created = []
 
         class FakeLive(FakeClient):
@@ -1055,8 +1256,86 @@ class DecideGatesTests(unittest.TestCase):
             self.assertIn("Stages (argv[1], required", proc.stderr)
             self.assertFalse(marker.exists(), "the driver contacted the operator path")
 
+    def check_batch_modes(self) -> None:
+        """Dry-run, resume, limit and a live approve, and the fields of their receipt."""
+        fields = {"schema", "generated_at", "dry_run", "decision", "decided_by", "delegation_ref",
+                  "population", "items", "skipped", "failed", "aborted", "posting"}
+        done = {e["approval_id"] for e in ENTRIES}
+        for name, options, items, posts in (
+            ("dry-run", {"dry_run": True}, [("g1", "planned")], []),
+            ("resume", {"delegation_ref": REF, "resume": done}, [], []),
+            ("limit", {"delegation_ref": REF, "limit": 1}, [("g1", "approved")], ["g1"]),
+            ("live", {"delegation_ref": REF}, [("g1", "approved")], ["g1"]),
+        ):
+            with self.subTest(name):
+                client = FakeClient()
+                receipt = DG.decide_batch(client, ENTRIES, **options)
+                self.assertEqual(set(receipt), fields)
+                self.assertEqual(receipt["schema"], "decisions/v1")
+                self.assertEqual(receipt["population"], 4)
+                self.assertIsNone(receipt["aborted"])
+                self.assertEqual([(i["approval_id"], i["state"]) for i in receipt["items"]], items)
+                self.assertEqual([c["approval_id"] for c in client.calls], posts)
+                self.assertEqual(len(receipt["skipped"]), {"resume": 4, "limit": 0}.get(name, 1))
+                self.assertEqual(len(receipt["failed"]), {"resume": 0, "limit": 0}.get(name, 2))
+                for word in CREDENTIAL_WORDS:
+                    self.assertNotIn(word, json.dumps(receipt))
+        live = receipt["items"][0]
+        self.assertEqual(
+            {k: live[k] for k in ("source_id", "document_id", "target", "decision", "approver",
+                                  "requested_by", "http_status", "recorded_as")},
+            {"source_id": "d1", "document_id": "new-1", "target": "document/new-1",
+             "decision": "approve", "approver": DG.APPROVER_USERNAME,
+             "requested_by": "service-actor", "http_status": 200, "recorded_as": "rule"},
+        )
+
+    def check_batch_over_the_wire(self) -> None:
+        """The real client posts one decision at a time and stops at a wrong or unknown one."""
+        rule = (200, {"output": {"status": "approved", "decided_by_kind": "rule"}})
+        human = (200, {"output": {"status": "approved", "decided_by_kind": "human"}})
+        for answers, state, posts in (
+            ([rule], None, 5),
+            ([rule, human], "misrecorded", 2),
+            ([rule, (0, {})], "unknown", 2),
+        ):
+            with self.subTest(state=state):
+                wire = self.many(Wire(answers=answers))
+                with wire.connected():
+                    client = self.live(DG._http)
+                    receipt = DG.decide_batch(client, self.MANY, delegation_ref=REF, workers=3)
+                self.assertEqual((len(wire.decisions), wire.most_at_once), (posts, 1))
+                self.assertEqual([f["state"] for f in receipt["failed"]], [state] if state else [])
+                self.assertEqual(len(receipt["skipped"]), 5 - posts)
+                if state:
+                    self.assertIn(state, receipt["aborted"])
+                else:
+                    self.assertIsNone(receipt["aborted"])
+                for request in [*wire.sent("approvals.list"), *wire.decisions]:
+                    self.assertEqual(request["headers"]["x-active-tenant"], "kata")
+                self.assertTrue(wire.sent("approvals.list"))
+                for word in CREDENTIAL_WORDS:
+                    self.assertNotIn(word, json.dumps(receipt))
+
+    def check_mint_keeps_the_credentials(self) -> None:
+        """The mint returns a token and a lifetime; a refused mint names neither secret."""
+        secrets = {DG.PW_FIELD: Wire.PASSWORD, DG.SECRET_FIELD: Wire.CLIENT_SECRET}
+        printed = io.StringIO()
+        with redirect_stdout(printed), redirect_stderr(printed):
+            minted = DG.mint_user_token(secrets.get, http=lambda *a, **k: (
+                200, {"access_token": Wire.TOKEN, "refresh_token": "fixture-refresh-value",
+                      "expires_in": 60}))
+            self.assertEqual(minted, (Wire.TOKEN, 60.0))
+            with self.assertRaises(DG.Refusal) as refused:
+                DG.mint_user_token(secrets.get, http=lambda *a, **k: (401, {"detail": k["form"]}))
+        for word in CREDENTIAL_WORDS:
+            self.assertNotIn(word, str(refused.exception))
+            self.assertNotIn(word, printed.getvalue())
+
     def test_live_client_tenant_header_and_helpers(self) -> None:
         """@verify=KRDUR.2 — the configured tenant and delegation_ref ride each request."""
+        self.check_batch_modes()
+        self.check_batch_over_the_wire()
+        self.check_mint_keeps_the_credentials()
         calls = []
 
         def fake_http(

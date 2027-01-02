@@ -613,26 +613,21 @@ pub async fn seed_artifact_board_decision(f: &Fixture, id: &str) -> Uuid {
 /// Approve a draft artefact by the distinct reviewer (never its author); a principles catalogue
 /// carries a seeded subject-bound board decision.
 pub async fn approve_artifact(f: &Fixture, id: &str) -> Value {
-    if let Ok(artifact_id) = Uuid::parse_str(id) {
-        let kind: Option<(String, Option<String>)> = sqlx::query_as(
-            "SELECT a.artifact_kind, t.key
-               FROM architecture_artifact a
-               LEFT JOIN artifact_type t
-                 ON t.tenant_id = a.tenant_id AND t.id = a.artifact_type_id
-              WHERE a.tenant_id = $1 AND a.id = $2",
-        )
-        .bind(f.seeded.tenant_id)
-        .bind(artifact_id)
-        .fetch_optional(&f.pg.super_pool)
-        .await
-        .expect("read the artefact kind and type");
-        let is_principles_catalog = kind.as_ref().is_some_and(|(artifact_kind, type_key)| {
-            artifact_kind == "principles_catalog"
-                || type_key.as_deref() == Some("principles_catalog")
-        });
-        if is_principles_catalog {
-            seed_artifact_board_decision(f, id).await;
-        }
+    let artifact_id = Uuid::parse_str(id).expect("the artefact id");
+    let (artifact_kind, type_key): (String, Option<String>) = sqlx::query_as(
+        "SELECT a.artifact_kind, t.key
+           FROM architecture_artifact a
+           LEFT JOIN artifact_type t
+             ON t.tenant_id = a.tenant_id AND t.id = a.artifact_type_id
+          WHERE a.tenant_id = $1 AND a.id = $2",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(artifact_id)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("read the artefact kind and type");
+    if artifact_kind == "principles_catalog" || type_key.as_deref() == Some("principles_catalog") {
+        seed_artifact_board_decision(f, id).await;
     }
     let (status, out) = call_as(
         &f.running,
@@ -862,7 +857,7 @@ pub async fn document(
          RETURNING id::text",
     )
     .bind(tenant_id)
-    .bind(project.and_then(|id| Uuid::parse_str(id).ok()))
+    .bind(project.map(|id| Uuid::parse_str(id).expect("the project id")))
     .bind(title)
     .fetch_one(&pg.super_pool)
     .await

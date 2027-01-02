@@ -256,6 +256,26 @@ pub(crate) async fn decision_rows(pg: &support::Pg, gate: Uuid) -> Vec<Value> {
     .expect("read the decision rows")
 }
 
+/// Every decision row of the tenant, whole.
+async fn tenant_decisions(pg: &support::Pg, seeded: &support::Seeded) -> Vec<Value> {
+    sqlx::query_scalar(
+        "SELECT to_jsonb(d) FROM approval_decision d WHERE d.tenant_id = $1 ORDER BY d.id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the tenant's decision rows")
+}
+
+/// The project row, whole.
+async fn project_row(pg: &support::Pg, project: &str) -> Value {
+    sqlx::query_scalar("SELECT to_jsonb(p) FROM project p WHERE p.id = $1::uuid")
+        .bind(project)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the project row")
+}
+
 pub(crate) async fn closure_gate(pg: &support::Pg, project: &str) -> Uuid {
     sqlx::query_scalar(
         "SELECT id FROM approval WHERE project_id = $1::uuid AND gate = 'closure'
@@ -340,6 +360,12 @@ async fn the_registered_kind_of_the_account_is_used() {
 /// @verify=PERSON.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_closure_is_decided_by_a_person() {
+    // The gates are named here: the loops below follow the product's own list, so a gate that
+    // leaves the list would leave the test with it.
+    assert_eq!(
+        conveyor_store::approval::CLOSURE_GATES,
+        ["closure", "projects.close", "pm.close", "tranches.review"]
+    );
     let (pg, running, seeded) = fixture().await;
     let delegation = support::delegation_ref(&running, TOKEN).await;
     for gate_name in conveyor_store::approval::CLOSURE_GATES {
@@ -371,6 +397,7 @@ async fn a_closure_is_decided_by_a_person() {
                     )
                     .await;
                 assert_eq!(status, 403, "{gate_name} rejected by {kind}: {body}");
+                assert_eq!(body["type"], "human_only_gate", "{body}");
                 assert_eq!(gate_state(&pg, gate).await, ("pending".to_owned(), vec![]));
             }
         }
@@ -379,6 +406,7 @@ async fn a_closure_is_decided_by_a_person() {
         let gate = pending_gate(&pg, &seeded, gate_name).await;
         let (status, body) = decide(&running, gate, Some(&delegation)).await;
         assert_eq!(status, 403, "{gate_name} as a rule: {body}");
+        assert_eq!(body["type"], "human_only_gate", "{body}");
         assert_eq!(gate_state(&pg, gate).await, ("pending".to_owned(), vec![]));
     }
 
@@ -686,7 +714,8 @@ async fn the_owner_of_a_closure_does_not_close_on_their_own_approval() {
     assert_eq!(project_status(&running, &project).await, "closed");
 }
 
-/// A project that is closed stays closed, and its decisions stay as they were stored.
+/// A project that is closed stays closed, and its decisions stay as they were stored, when the
+/// service is migrated, seeded and started again and the account that decided is an agent's now.
 /// @verify=PERSON.4
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn closed_projects_and_stored_decisions_are_unchanged() {
@@ -695,11 +724,29 @@ async fn closed_projects_and_stored_decisions_are_unchanged() {
     let gate = closure_gate(&pg, &project).await;
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 200, "{body}");
-    let before = decision_rows(&pg, gate).await;
+    let project_before = project_row(&pg, &project).await;
+    assert_eq!(project_before["status"], "closed", "{project_before}");
+    let closure_before = decision_rows(&pg, gate).await;
+    assert!(!closure_before.is_empty(), "the closure was decided");
+    let decisions_before = tenant_decisions(&pg, &seeded).await;
+    assert!(
+        decisions_before.len() > closure_before.len(),
+        "more decisions than the closure's own are stored"
+    );
 
     register(&pg, support::REVIEWER, "agent").await;
-    assert_eq!(project_status(&running, &project).await, "closed");
-    assert_eq!(decision_rows(&pg, gate).await, before);
+    conveyor_store::migrate(&pg.owner)
+        .await
+        .expect("migrate again");
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("seed the catalogue again");
+    let restarted = support::Running::start(&pg).await;
+
+    assert_eq!(project_status(&restarted, &project).await, "closed");
+    assert_eq!(project_row(&pg, &project).await, project_before);
+    assert_eq!(decision_rows(&pg, gate).await, closure_before);
+    assert_eq!(tenant_decisions(&pg, &seeded).await, decisions_before);
 }
 
 /// What an account approved before it was registered as an agent stays approved: the charter, the

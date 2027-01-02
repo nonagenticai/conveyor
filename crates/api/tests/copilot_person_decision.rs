@@ -214,6 +214,22 @@ async fn a_decision_never_becomes_a_proposal() {
             "{ceiling}: {body}"
         );
         assert!(body["proposal_id"].is_null(), "{ceiling}: {body}");
+        // The ceiling is asked before the person rule, so its refusal is the one the model gets:
+        // no approval is named, and the turn loop opens none for a person's decision.
+        let calls = body["turn"]["meta"]["tool_calls"]
+            .as_array()
+            .expect("the turn's tool calls");
+        assert_eq!(calls.len(), 1, "{ceiling}: {body}");
+        assert_eq!(calls[0]["action"], "approvals.decide", "{ceiling}: {body}");
+        assert_eq!(
+            calls[0]["outcome"], "error:approval_required",
+            "{ceiling}: {body}"
+        );
+        assert_eq!(
+            w.model.unplanned(),
+            0,
+            "{ceiling}: every model call is scripted"
+        );
         assert_eq!(
             w.approvals().await,
             approvals,

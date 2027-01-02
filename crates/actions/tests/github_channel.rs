@@ -13,7 +13,7 @@
 //! * @verify=SYNCGH.1 `ghchp1_1_sync_records_issue_branch_pr_check_and_merge_facts`
 //! * @verify=SYNCGH.2 `ghchp1_2_repeated_sync_is_idempotent_and_retains_history`
 //! * @verify=SYNCGH.3 `sync_github_fetches_check_runs_with_bounded_concurrency_and_dedupes`
-//! * @verify=SYNCGH.4 `sync_github_declares_a_600000_ms_timeout`
+//! * @verify=SYNCGH.4 `sync_github_is_registered_once_with_a_600_s_timeout`
 //! * @verify=SYNCGH.5 the live sync on nonagenticai/conveyor after deploy: a produced
 //!   outcome deferred to `acceptance-blocked-by #1285`; no offline test proves it
 //!
@@ -21,7 +21,7 @@
 //!
 //! * @verify=SYNCPAGE.1 `sync_github_paginates_pull_requests_until_a_short_page`
 //! * @verify=SYNCPAGE.2 `sync_github_dedupes_pull_requests_across_page_boundaries`
-//! * @verify=SYNCPAGE.3 `sync_github_bounds_check_run_fetch_to_the_head_window`
+//! * @verify=SYNCPAGE.3 `sync_github_reads_the_checks_of_an_open_pr_beyond_the_first_page`
 //!
 //! conveyor#4577 (development_projects.sync_github completes after pull-list pagination):
 //!
@@ -968,7 +968,17 @@ async fn ghchp3_1_unit_state_read_from_synced_rows_without_github() {
 
 // ── SYNCGH.3 / SYNCGH.4 (conveyor#4437) ─────────────────────────────────────────────────
 
-/// @verify=SYNCGH.4 — the action declares a 600000 ms timeout.
+/// @verify=SYNCGH.4 — the action declares a 600000 ms timeout, in the one entry it has.
+#[test]
+fn sync_github_is_registered_once_with_a_600_s_timeout() {
+    let timeouts: Vec<u32> = registry()
+        .iter()
+        .filter(|spec| spec.name == "development_projects.sync_github")
+        .map(|spec| spec.timeout_ms)
+        .collect();
+    assert_eq!(timeouts, [600_000]);
+}
+
 /// @verify=SYNCTO.2 — the raised timeout is 600000 ms (was 240000).
 #[test]
 fn sync_github_declares_a_600000_ms_timeout() {
@@ -1219,6 +1229,80 @@ async fn sync_github_dedupes_pull_requests_across_page_boundaries() {
 
 /// @verify=SYNCPAGE.3 — the check-run fan-out stays bounded and an open PR beyond the first
 /// page is still read.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sync_github_reads_the_checks_of_an_open_pr_beyond_the_first_page() {
+    let (pg, seeded, admin, _implementer, repository_id) = setup().await;
+    let main_sha = hex_sha(0xaa04);
+    let open_head = hex_sha(0x7778);
+    let mut state = StubState {
+        branches: vec![branch_fixture("main", &main_sha)],
+        check_run_delay_ms: 20,
+        ..StubState::default()
+    };
+    for index in 0..100u64 {
+        let number = 9000 - index;
+        state.pulls.push(pull_fixture(
+            number,
+            1_300_000 + index,
+            &format!("issue/{number}-merged"),
+            &hex_sha(0xb000 + index),
+            "",
+            Some((&hex_sha(0xc000 + index), "2026-12-28T00:00:00Z")),
+        ));
+    }
+    state.pulls.push(pull_fixture(
+        4425,
+        800_425,
+        "issue/4425-open",
+        &open_head,
+        "",
+        None,
+    ));
+    state.check_runs.insert(
+        open_head.clone(),
+        vec![check_run_fixture(
+            710_000,
+            "checks",
+            &open_head,
+            "completed",
+            Some("success"),
+            &[4425],
+        )],
+    );
+    let stub = GhStub::start(state).await;
+    let output = ok_with_sources(
+        &pg,
+        seeded.tenant,
+        admin,
+        "development_projects.sync_github",
+        json!({"repository_id": repository_id}),
+        stub.sources(),
+    )
+    .await;
+
+    assert_eq!(output["pull_requests"], 101, "{output}");
+    assert_eq!(output["check_runs"], 1, "the open PR's own run: {output}");
+    let calls = stub.calls();
+    let reads = calls
+        .iter()
+        .filter(|call| call.starts_with("check-runs:"))
+        .count();
+    assert_eq!(
+        reads, 22,
+        "the default branch, the open PR and the 20 newest merges, not all 102 heads: {calls:?}"
+    );
+    assert!(
+        calls.contains(&format!("check-runs:{open_head}")),
+        "the open PR of page 2 is read: {calls:?}"
+    );
+    let max_in_flight = stub.state.lock().expect("stub state").max_in_flight;
+    assert!(
+        max_in_flight <= 8,
+        "at most 8 reads at a time; max in flight was {max_in_flight}"
+    );
+    stub.shutdown();
+}
+
 /// @verify=SYNCTO.1 — check runs are read only for the heads that matter, in priority order
 /// under the 100-head cap: the default branch head, every open PR head while under the cap,
 /// any PR referencing an open work package awaiting acceptance while under the cap, and the 20
@@ -1424,5 +1508,55 @@ async fn sync_github_bounds_check_run_fetch_to_the_head_window() {
         "the oldest 2026-12-28 merged head is outside the recent-merge window: {check_calls:?}"
     );
     assert_eq!(output["check_runs"], 0, "{output}");
+    stub.shutdown();
+
+    // With more open PRs than the cap holds: exactly 100 heads, the default branch and the open
+    // PRs in list order. The pending-acceptance PR and the merges find no room left.
+    let mut state = StubState {
+        branches: vec![branch_fixture("main", &main_sha)],
+        ..StubState::default()
+    };
+    state.pulls.push(pull_fixture(
+        4300,
+        800_430,
+        "issue/4300-old",
+        &pending_head,
+        &format!("## Work packages\n\n| {work_package} |"),
+        Some((&hex_sha(0x9999), "2026-12-01T00:00:00Z")),
+    ));
+    let mut capped: BTreeSet<String> = BTreeSet::from([format!("check-runs:{main_sha}")]);
+    for index in 0..120u64 {
+        let number = 9500 - index;
+        let head_sha = hex_sha(0xd000 + index);
+        if index < 99 {
+            capped.insert(format!("check-runs:{head_sha}"));
+        }
+        state.pulls.push(pull_fixture(
+            number,
+            1_400_000 + index,
+            &format!("issue/{number}-open"),
+            &head_sha,
+            "",
+            None,
+        ));
+    }
+    let stub = GhStub::start(state).await;
+    let output = ok_with_sources(
+        &pg,
+        seeded.tenant,
+        admin,
+        "development_projects.sync_github",
+        json!({"repository_id": repository_id}),
+        stub.sources(),
+    )
+    .await;
+    assert_eq!(output["pull_requests"], 121, "{output}");
+    let reads: Vec<String> = stub
+        .calls()
+        .into_iter()
+        .filter(|call| call.starts_with("check-runs:"))
+        .collect();
+    assert_eq!(reads.len(), 100, "the cap is 100 heads: {reads:?}");
+    assert_eq!(reads.into_iter().collect::<BTreeSet<String>>(), capped);
     stub.shutdown();
 }
