@@ -77,8 +77,8 @@ for old in ("0332_surface_action_nonce.sql", "0333_portfolio_recommendation_trut
         problems.append(f"old-numbered migration still present: {old}")
 if files and max(versions) != 348:
     problems.append(f"highest migration version is {max(versions)}, expected 348")
-if len(files) != 335:
-    problems.append(f"expected 335 migration files, found {len(files)}")
+if len(files) != 336:
+    problems.append(f"expected 336 migration files, found {len(files)}")
 migrate = (root / "crates/store/src/migrate.rs").read_text()
 for version, name in (
     (332, "wbs dependency"), (333, "surface action nonce"),
