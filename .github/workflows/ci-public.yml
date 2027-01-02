@@ -3849,12 +3849,12 @@ jobs:
         run: |
           set -euo pipefail
           ref="ghcr.io/${REPO}"
-          echo "${{ github.token }}" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+          echo "${{ github.token }}" | bash scripts/ci/docker_push_retry.sh login ghcr.io "$GH_ACTOR"
           sha="sha-${GITHUB_SHA::7}"
           run="$(printf 'main-%06d' "${{ github.run_number }}")"
           for tag in "$sha" "$run"; do
             docker tag "$IMG" "$ref:$tag"
-            docker push "$ref:$tag"
+            bash scripts/ci/docker_push_retry.sh "$ref:$tag"
           done
           echo "pushed $ref:$sha $ref:$run"
           # #4620: the script is the only writer of `latest`. It promotes the newest commit on
@@ -3994,6 +3994,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          # #4743: promote_latest.py walks ancestry and reads the commit the image records.
+          fetch-depth: 0
 
       - name: pull the BuildKit driver image through the mirror
         run: bash scripts/ci/docker-pull-retry.sh mirror.gcr.io/moby/buildkit:buildx-stable-1
@@ -4026,6 +4028,7 @@ jobs:
             --build-arg PACKAGE="$PKG" \
             --build-arg BIN="$BIN" \
             --build-arg TOOLS="$TOOLS" \
+            --build-arg "GIT_SHA=$GITHUB_SHA" \
             --tag "$IMG" \
             --load \
             --cache-from "type=registry,ref=$CACHE_REF" \
@@ -4056,16 +4059,19 @@ jobs:
           fi
 
       # Same tag shape as the server image: `sha-*` is the immutable rollback record, `main-*`
-      # the run ordinal, `latest` what an ImagePolicy tracks.
+      # the run ordinal, `latest` what an ImagePolicy tracks — written only through
+      # promote_latest.py (#4743), never in the tag loop, and only forward.
       - name: push to ghcr.io
         run: |
           set -euo pipefail
           ref="ghcr.io/${{ github.repository_owner }}/${IMAGE}"
-          echo "${{ github.token }}" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+          echo "${{ github.token }}" | bash scripts/ci/docker_push_retry.sh login ghcr.io "$GH_ACTOR"
           sha="sha-${GITHUB_SHA::7}"
           run="$(printf 'main-%06d' "${{ github.run_number }}")"
-          for tag in "$sha" "$run" latest; do
+          for tag in "$sha" "$run"; do
             docker tag "$IMG" "$ref:$tag"
-            docker push "$ref:$tag"
+            bash scripts/ci/docker_push_retry.sh "$ref:$tag"
           done
-          echo "pushed $ref:$sha $ref:$run $ref:latest"
+          echo "pushed $ref:$sha $ref:$run"
+          # #4743: a service is built only when it changed, so compare the two commits directly.
+          python3 -I scripts/ci/promote_latest.py --image "$ref" --built "$GITHUB_SHA" --service
