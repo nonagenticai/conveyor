@@ -168,11 +168,11 @@
           "crates/actions/tests/procedure_bpmn.rs": "sha256:b817becca67299ac241daaf7793370f32e18edb2e283947158825952f64809d9",
           "crates/actions/tests/procedure_versioning.rs": "sha256:aaeab40624e94ab2a9c2907327acefba42d5409962fa0c14b3d5c312966ce780",
           "crates/actions/tests/sop_ingestion.rs": "sha256:05322c1b40ee0805998608fd51e60be801227d024c5c01f6ddff1aa0a8c18ba6",
-          "crates/actions/tests/support/mod.rs": "sha256:020e6570b41f7d6b466d452c9aabf56c18e7529b31db0b8923f6833b6546d3f2"
+          "crates/actions/tests/support/mod.rs": "sha256:9f057aa50344d3e52e4189c19059451fded16ff23be46db34f42b0d56a0f3bb3"
         },
         "source_files": {
           "crates/actions/src/capability/capabilities.rs": "sha256:802bc82cb83d6398c876b5c1e289b6da786baa20283abf97886bbacb1e7570b7",
-          "crates/actions/src/invoke.rs": "sha256:ec02b2d4376621cee0263b0c06d00eddef124f8b6ff3e047a695a15ada6ab11d",
+          "crates/actions/src/invoke.rs": "sha256:5df6db55ff6834c9bafdd083727b9d9fbe3d183fd4dc49014866255cb0286b5c",
           "crates/actions/src/procedure/convert/bpmn.rs": "sha256:06b1a7758c75b3cde661e62e3f2ee9200bb0e07c3dd18d341fafe9a3b574eff4",
           "crates/actions/src/procedure/convert/drawio.rs": "sha256:56328fc4bcf5bf62800456cadfd4cd260c8ed42a69b3a8aacf0a7dd09fc1443d",
           "crates/actions/src/procedure/convert/mod.rs": "sha256:2ba7968fa19c2c9c5a83cd0f277e6565074fde8ec2004c66a893a58b750c1a3e",
@@ -212,7 +212,7 @@
           "crates/actions/tests/sop_ingestion.rs::a_false_precondition_stops_the_run",
           "crates/actions/tests/sop_ingestion.rs::an_unreviewed_source_cannot_bind"
         ],
-        "output_digest": "sha256:39d1d587708e2670be247454a9de25fe61735489b414b32586c6bcdac4e40556",
+        "output_digest": "sha256:96c3622e5727ccd3c86395abe55023fd4babfad517144aa26f8ebec5c10a89a7",
         "snapshot": {
           "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
           "generated_at": "2026-12-27T08:55:44.640130+00:00"
@@ -226,7 +226,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t16-sop-gate: evidence at de34962a574cd4ca80ed785344d15c51ca243614 covers all 16 named tests\n"
+      "stdout": "t16-sop-gate: evidence at e15e4e5d9ded5023c32bd33fa32d18ef93606e44 covers all 16 named tests\n"
     },
     {
       "check": "scope_coverage",

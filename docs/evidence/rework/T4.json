@@ -189,14 +189,14 @@
         ],
         "test_files": {
           "crates/actions/tests/coach.rs": "sha256:fe6944bc16a70c42586d65a3d60bb497814043be6fa89e58839b9dbb8500fff1",
-          "crates/actions/tests/support/mod.rs": "sha256:020e6570b41f7d6b466d452c9aabf56c18e7529b31db0b8923f6833b6546d3f2"
+          "crates/actions/tests/support/mod.rs": "sha256:9f057aa50344d3e52e4189c19059451fded16ff23be46db34f42b0d56a0f3bb3"
         },
         "source_files": {
           "crates/actions/src/board/pull.rs": "sha256:26988fe3d72ce3a71e2ad04a5b6b6a57d63b5794dc20696f1b199b0e21ee2d27",
           "crates/actions/src/coach.rs": "sha256:026dad5e5bfa758893ed528e538972bb47a5e9e59abec8d287b13337d2851bf8",
           "crates/actions/src/coach/answer.rs": "sha256:7ba80d80cb0fe93b6cd3286c77d1348ea6363b1e2e95b5e465c5cef857a4ecbd",
           "crates/actions/src/coach/reads.rs": "sha256:94d77349a5c54fe27a00572c6384ca44f0fc548fbba0406b5c18124e7147cfaf",
-          "crates/actions/src/invoke.rs": "sha256:ec02b2d4376621cee0263b0c06d00eddef124f8b6ff3e047a695a15ada6ab11d",
+          "crates/actions/src/invoke.rs": "sha256:5df6db55ff6834c9bafdd083727b9d9fbe3d183fd4dc49014866255cb0286b5c",
           "crates/actions/src/kata.rs": "sha256:9711ec76e377f2113728bdcba02693e79adb1cd15841d2343112f91833459b54",
           "crates/actions/src/process/step.rs": "sha256:ab65112e5a8854bf98bd16b5941d4f8e3e2b265ec5c6f744c965386eff409246",
           "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
@@ -218,7 +218,7 @@
           "crates/actions/tests/coach.rs::a_systemic_class_without_a_pinned_instrument_escalates",
           "crates/actions/tests/coach.rs::a_transient_class_opens_no_kata"
         ],
-        "output_digest": "sha256:790fc19367eacb4dba2f17ebf89015f0d3b55e98ad59f9813fa83cf39f4cee2d",
+        "output_digest": "sha256:afdea8fbe2baeaf31060ba025371789f26410691172230e4aea2e81053f5d54a",
         "snapshot": {
           "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
           "generated_at": "2026-12-27T08:55:44.640130+00:00"
@@ -232,7 +232,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t4-coach-gate: evidence at de34962a574cd4ca80ed785344d15c51ca243614 covers all 12 named tests\n"
+      "stdout": "t4-coach-gate: evidence at e15e4e5d9ded5023c32bd33fa32d18ef93606e44 covers all 12 named tests\n"
     },
     {
       "check": null,
