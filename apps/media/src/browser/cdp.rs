@@ -27,9 +27,10 @@ use tokio_tungstenite::tungstenite::Message;
 
 use crate::common::{CapabilityError, process};
 
-/// How long a navigation may take to reach `document.readyState === "complete"`. The scenario's
-/// own ceiling is the outer bound; this one turns an unloadable page into a step failure sooner.
-const LOAD_TIMEOUT: Duration = Duration::from_secs(15);
+/// How long a navigation may take to reach `document.readyState === "complete"` and settle. The
+/// scenario's own ceiling is the outer bound; this one turns an unloadable page into a step
+/// failure sooner. Also the navigation step bound the runner counts into a scenario's ceiling.
+pub(crate) const LOAD_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// How often the load poll asks the page whether it is still loading. Short enough that a local
 /// page costs one extra round trip, long enough that a slow page is not polled in a spin.
@@ -290,20 +291,34 @@ impl Session {
         Ok(())
     }
 
-    /// Load `url` and wait for the page to report `document.readyState === "complete"`.
+    /// Load `url`, wait for `document.readyState === "complete"` and settle, all inside the
+    /// navigation step's own [`LOAD_TIMEOUT`] — a wedged evaluate or a page whose animation
+    /// frames never run fails the step at its bound instead of hanging to the scenario ceiling.
     pub async fn navigate(&mut self, url: &str) -> Result<(), CapabilityError> {
-        let result = self
-            .call("Page.navigate", json!({"url": url}))
-            .await
-            .map_err(|error| naming("navigate", error))?;
-        if let Some(error) = result.get("errorText").and_then(Value::as_str) {
-            return Err(step_failed(
+        let load = async {
+            let result = self
+                .call("Page.navigate", json!({"url": url}))
+                .await
+                .map_err(|error| naming("navigate", error))?;
+            if let Some(error) = result.get("errorText").and_then(Value::as_str) {
+                return Err(step_failed(
+                    "navigate",
+                    format!("the browser could not load {url:?}: {error}"),
+                ));
+            }
+            self.wait_ready(url).await?;
+            self.settle("navigate").await
+        };
+        match tokio::time::timeout(LOAD_TIMEOUT, load).await {
+            Ok(outcome) => outcome,
+            Err(_) => Err(step_failed(
                 "navigate",
-                format!("the browser could not load {url:?}: {error}"),
-            ));
+                format!(
+                    "the page did not finish loading {url:?} within {} s",
+                    LOAD_TIMEOUT.as_secs()
+                ),
+            )),
         }
-        self.wait_ready(url).await?;
-        self.settle("navigate").await
     }
 
     /// Poll the page until `selector` resolves to an element, or `timeout` elapses.
