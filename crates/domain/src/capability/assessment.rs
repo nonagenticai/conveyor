@@ -391,7 +391,7 @@ fn strategic_importance(meta: &Value, errors: &mut Vec<String>) -> Criterion {
         .sum();
     Criterion {
         name: "strategic_importance",
-        value: missing.is_empty().then(|| weighted / weight),
+        value: missing.is_empty().then_some(weighted / weight),
         unit: Some("relevance, 0 to 5".to_owned()),
         share: None,
         missing,
