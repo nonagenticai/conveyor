@@ -388,7 +388,7 @@ async fn an_agent_prepares_requests_and_carries_out_a_closure() {
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project(&pg, &running, &seeded).await;
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     let contract = contract(&pg, &running, &seeded, &project, &delegation).await;
     review(&running, &project, &contract, &delegation).await;
     satisfy_mandatory_set(&pg, &running, &seeded, &project, None).await;
