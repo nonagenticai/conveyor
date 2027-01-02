@@ -957,8 +957,6 @@ run_case 1 "a docs-only PR still fails a red secret-scan" "secret-scan" \
 run_case 0 "a skipped checks-build-cache is legitimate on a PR" "" "${BASE[@]}" SHARD_RESULT=success
 run_case 1 "a failed checks-build-cache is red and named" "checks-build-cache" \
   "${BASE[@]}" SHARD_RESULT=success BUILD_CACHE_RESULT=failure
-run_case 0 "a cancelled checks-build-cache is tolerated" "" \
-  "${BASE[@]}" SHARD_RESULT=success BUILD_CACHE_RESULT=cancelled
 # The attestation is a pull_request gate (#2472): a failed one is red, a skipped one is tolerated
 # only where the event does not run it (the merge queue, a push to main).
 run_case 1 "a PR whose scenario attestation failed is red" "scenario-attest" \
@@ -1057,8 +1055,28 @@ run_case 1 "a skipped shard names checks-early in the upstream gate list" "check
   "${BASE[@]}" EARLY_RESULT=skipped
 run_case 1 "a failed lean-model aggregate is red" "lean-model" \
   "${BASE[@]}" LEAN_RESULT=failure
-run_case 0 "a superseded need cancelled is not a verdict" "" \
-  "${BASE[@]}" POLICY_RESULT=cancelled FAST_RESULT=cancelled SHARD_RESULT=cancelled EARLY_RESULT=cancelled
+# #4626: only success counts. A cancelled job proved nothing, whoever cancelled it: a newer push, a
+# person, a time limit. The newer push has its own commit and its own run. A job that never started
+# reports `skipped`, or nothing at all.
+for job in SHARD:checks-shard SCENARIO:scenario-attest; do
+  for result in cancelled skipped ""; do
+    run_case 1 "a PR whose ${job#*:} ended as '${result}' is red and named" "${job#*:}" \
+      "${BASE[@]}" SHARD_RESULT=success "${job%%:*}_RESULT=${result}"
+  done
+done
+for job in POLICY:policy EARLY:checks-early FAST:checks-fast BUILD:checks-build DOC:checks-doc \
+  LEAN:lean-model TOUCH:walk-game-touch BUILD_CACHE:checks-build-cache; do
+  run_case 1 "a PR whose ${job#*:} was cancelled is red and named" "${job#*:} finished 'cancelled'" \
+    "${BASE[@]}" SHARD_RESULT=success "${job%%:*}_RESULT=cancelled"
+done
+for job in POLICY:policy FAST:checks-fast BUILD:checks-build DOC:checks-doc SHARD:checks-shard \
+  SCENARIO:scenario-attest; do
+  run_case 1 "a merge_group whose ${job#*:} was cancelled is red and named" "${job#*:} finished 'cancelled'" \
+    "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped \
+    SHARD_RESULT=success SCENARIO_RESULT=skipped "${job%%:*}_RESULT=cancelled"
+  run_case 1 "a push whose ${job#*:} was cancelled is red and named" "${job#*:} finished 'cancelled'" \
+    "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped "${job%%:*}_RESULT=cancelled"
+done
 
 # #1893: the required aggregate requires the plan marker on non-push events; a full plan with
 # eight legs is green; a missing/unknown marker or a wrong count is red and named.

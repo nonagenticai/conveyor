@@ -50,6 +50,25 @@ pub async fn begin_scoped_read_only(
     Ok(tx)
 }
 
+/// [`begin_scoped_read_only`] that the database ends after `limit`, with its connection. A caller
+/// that stops waiting does not stop a running statement; this does.
+pub async fn begin_scoped_read_only_for(
+    db: &PgPool,
+    tenant: TenantId,
+    limit: std::time::Duration,
+) -> Result<Transaction<'static, Postgres>, sqlx::Error> {
+    let mut tx = db.begin_with("BEGIN READ ONLY").await?;
+    sqlx::query(
+        "SELECT set_config('transaction_timeout', $1, true),
+                set_config('app.current_tenant', $2, true)",
+    )
+    .bind(limit.as_millis().to_string())
+    .bind(tenant.to_string())
+    .execute(&mut *tx)
+    .await?;
+    Ok(tx)
+}
+
 /// Scope an already-open connection/transaction to `tenant` (for the rest of it).
 pub async fn set_tenant(conn: &mut PgConnection, tenant: TenantId) -> Result<(), sqlx::Error> {
     set_guc(conn, "app.current_tenant", &tenant.to_string()).await

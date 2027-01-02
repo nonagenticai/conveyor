@@ -28,7 +28,7 @@ THE RULES
 - Forward-only boundary: a PR created before `--effective-since` (default
   `2026-12-27T00:00:00Z`, ADR 0043 `EFFECTIVE_SINCE_TS`) is `legacy_grandfathered`; nothing is
   reopened and no second PR is created for it.
-- One PR per work package: two open PRs naming the same A3 work package are both flagged
+- One PR delivers a work package: two open PRs naming the same A3 work package are both flagged
   `duplicate_work_package_pr` (naming the other). Two open PRs closing the same issue are
   `duplicate_closing_issue`. Neither is closed here.
 - Branch convention: `wp/<project-key>-<wp8>-<slug>`; a legacy `issue/<n>-<slug>` or other branch
@@ -70,6 +70,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import work_package_lineage as lineage  # noqa: E402  (the one short-id rule)
 import wp_titles  # noqa: E402  (the one readable title model)
 
 SCHEMA = "in-flight-pr-rework/v1"
@@ -184,6 +185,7 @@ def parse_branch(ref: str) -> dict[str, Any]:
             "kind": "wp",
             "project_key": match.group("project"),
             "wp8": match.group("wp8"),
+            "wp_id": (lineage.parse_branch(text) or {}).get("wp_id"),
             "slug": match.group("slug"),
             "raw": text,
         }
@@ -400,12 +402,13 @@ def _resolve_work_package(
             continue
         add(node["id"], "wp_label")
 
-    if branch["kind"] == "wp":
+    if branch["kind"] == "wp" and not candidates:
+        # The branch shows the last 8 characters: it finds a package, but never outvotes a full id.
         branch_project = project or branch["project_key"]
         hits = [
             wp
             for wp in index["wps_by_project"].get(branch_project, [])
-            if wp["id"].startswith(branch["wp8"])
+            if lineage.branch_fits(branch, wp["id"])
         ]
         for wp in hits:
             add(wp["id"], "wp_branch")
@@ -460,7 +463,7 @@ def _resolve_work_package(
 
 def _branch_gap(branch: dict[str, Any], wp_id: str | None) -> str | None:
     if branch["kind"] == "wp":
-        if wp_id and not wp_id.lower().startswith(branch["wp8"].lower()):
+        if wp_id and lineage.branch_contradicts(branch, wp_id):
             return (
                 f"branch_identity_mismatch: branch {branch['raw']} carries wp8 "
                 f"{branch['wp8']} but the work package is {wp_id}"
@@ -468,7 +471,7 @@ def _branch_gap(branch: dict[str, Any], wp_id: str | None) -> str | None:
         return None
     if branch["kind"] == "legacy_issue":
         expected = (
-            f"wp/<project-key>-{wp_id[:8].lower()}-<slug>"
+            f"wp/<project-key>-{lineage.short_id(wp_id)}-<slug>"
             if wp_id
             else "wp/<project-key>-<wp8>-<slug>"
         )
@@ -581,7 +584,7 @@ def _comment_text(row: dict[str, Any]) -> str:
     if added:
         lines.append("Labels added: " + ", ".join(f"`{label}`" for label in added) + ".")
     lines.append(
-        "Going forward (ADR 0043): one PR per work package — anchor issue labelled `work-package` "
+        "Going forward (ADR 0044): one PR per project — each package has an anchor issue labelled `work-package` "
         "+ `wp:<uuid>`, branch `wp/<project-key>-<wp8>-<slug>`; tasks are commits or sub-issues "
         "under the anchor and never own a PR. Report: "
         "`docs/evidence/lineage/in-flight-pr-rework-2026-12-27.json` (unit #3851)."

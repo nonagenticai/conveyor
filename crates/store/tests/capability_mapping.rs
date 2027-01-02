@@ -39,7 +39,7 @@ async fn run_capability_fk_intact() {
             code: "fk_probe".to_owned(),
             label: "FK probe".to_owned(),
             description: String::new(),
-            status: "active".to_owned(),
+            status: "draft".to_owned(),
             meta: json!({}),
         },
     )
@@ -114,8 +114,12 @@ async fn run_capability_fk_intact() {
 
     // 5. Retiring the capability keeps the row (and so the run's reference) readable.
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let published =
+        capability::publish_capability_tx(&mut tx, tenant, capability.id, capability.version)
+            .await
+            .expect("publish the capability");
     let retired =
-        capability::retire_capability_tx(&mut tx, tenant, capability.id, capability.version)
+        capability::retire_capability_tx(&mut tx, tenant, capability.id, published.version)
             .await
             .expect("retire the capability");
     assert_eq!(retired.status, "retired");
@@ -153,7 +157,7 @@ async fn capability_specificity() {
             code: "blog_specific".to_owned(),
             label: "Blog publish".to_owned(),
             description: String::new(),
-            status: "active".to_owned(),
+            status: "draft".to_owned(),
             meta: json!({}),
             action_patterns: vec!["blog.publish".to_owned()],
         },
@@ -170,13 +174,18 @@ async fn capability_specificity() {
             code: "blog_broad".to_owned(),
             label: "Blog family".to_owned(),
             description: String::new(),
-            status: "active".to_owned(),
+            status: "draft".to_owned(),
             meta: json!({}),
             action_patterns: vec!["blog.*".to_owned()],
         },
     )
     .await
     .expect("create blog_broad");
+    for row in [&specific, &broad] {
+        capability::publish_capability_tx(&mut tx, tenant, row.id, row.version)
+            .await
+            .expect("publish the capability");
+    }
     tx.commit().await.expect("commit");
 
     // 2. Resolution runs in a scoped transaction. The exact pattern outranks the wildcard on the

@@ -917,6 +917,8 @@ async fn serve() -> Result<(), RunError> {
     slot_sync_relay::spawn(state.pool.clone());
     // The per-tenant gauges are refreshed beside the listener, so a scrape never waits for them.
     andon_refresh::spawn(state.metrics.clone(), state.pool.clone());
+    // The public design view takes a minute to build: start now, not at the first reader.
+    state.design.start(&state);
     let listener = TcpListener::bind(bind_addr).await?;
     tracing::info!(addr = %listener.local_addr()?, dev_auth, "listening");
     axum::serve(listener, app(state))

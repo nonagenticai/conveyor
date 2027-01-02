@@ -14,9 +14,9 @@ allowed-actions:
 
 The authority is `docs/SPEC_V2.md` §5.8 (D69). The conveyor's own instance of it is
 `docs/plans/03-DELIVERY.md` § "Issue content contract" and `.github/ISSUE_TEMPLATE/unit.md`. From
-2026-12-28 (owner direction 2026-12-28, supersedes ADR 0043's work-package PR rule) one
-project = one PR: the anchor issue (`work-package` + `wp:<uuid>`) and the project PR carry the
-four artefacts; work packages and tasks (`task` + `wp:<uuid>`) are commits or nested issues,
+2026-12-31 (ADR 0044, amended) one project = one PR into its tranche: the anchor issue (`work-package` +
+`wp:<uuid>`) of each package and that PR carry the four artefacts, and the PR lists each package with its
+scenarios; tasks (`task` + `wp:<uuid>`) are commits or nested issues,
 and the legacy unit issue is the anchor/unit form for in-flight pre-2026-12-27 lanes. The same standard governs a `delivery` card
 through its `work_package_spec`. The global `bdd-delivery` skill defaults the standard for any development
 work; this file is the canonical overlay that binds it to the conveyor's gates.

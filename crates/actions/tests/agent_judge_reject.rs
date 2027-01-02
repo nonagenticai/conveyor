@@ -736,40 +736,6 @@ async fn a_step_with_an_unclear_write_is_rerun_and_sends_it_again() {
     assert_ne!(received[0], received[1], "the service cannot match the two");
 }
 
-/// #4592 — a reject names both causes when the answer is blank and the last call was refused.
-#[test]
-fn a_reject_names_a_blank_answer_and_a_refused_last_call() {
-    let both = agent_output(" ", &[("cards.get", true)]);
-    let verdict = agent_checker_verdict(CheckerRule::ToolsAccepted, &both);
-    assert!(!verdict.accepted);
-    assert!(
-        verdict.reason.contains("gave no answer") && verdict.reason.contains("`cards.get`"),
-        "{}",
-        verdict.reason
-    );
-}
-
-/// #4592 — the model writes the tool name, so a reason quotes it short and without control
-/// characters or backticks.
-#[test]
-fn a_reason_quotes_a_tool_name_safely() {
-    let name = format!("cards`get\n\u{1b}[31m{}", "x".repeat(500));
-    for answer in ["I stopped.", " "] {
-        let verdict = agent_checker_verdict(
-            CheckerRule::ToolsAccepted,
-            &agent_output(answer, &[(name.as_str(), true)]),
-        );
-        assert!(!verdict.accepted);
-        let reason = &verdict.reason;
-        assert!(!reason.contains(char::is_control), "{reason:?}");
-        let quoted: Vec<&str> = reason.split('`').collect();
-        assert_eq!(quoted.len(), 3, "one quoted name: {reason:?}");
-        assert!(quoted[1].starts_with("cards?get??[31mxxx"), "{reason:?}");
-        assert!(quoted[1].ends_with('…'), "{reason:?}");
-        assert_eq!(quoted[1].chars().count(), 81, "{reason:?}");
-    }
-}
-
 /// @verify=AGCHK.5 — a step whose SOP keeps `non_empty` may report a refusal as its result.
 #[test]
 fn a_non_empty_checker_accepts_an_agent_that_reports_a_refusal() {

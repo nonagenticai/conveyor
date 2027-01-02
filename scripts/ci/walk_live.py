@@ -17,7 +17,9 @@ Subcommands (each one step of that workflow):
   check    The same rule, just before the corpus runs (exit 3 when it fails).
   after    After the corpus the live version must still, steadily, contain the commit the corpus
            started on. Stamps both versions and this workflow run into the evidence record's
-           `target`. A newer version is no failure, but then this run gives no verdict (`moved`).
+           `target`, and `moved` when the deployed version changed during the corpus.
+  moved    A moved deploy tested neither version whole: exit 1 and say no verdict was given because
+           the deployed version moved, naming every failed scenario row the evidence recorded.
   verdict  Every corpus scenario has a job-backed `passed` row, or exit 1 naming each that has not.
   report   Keep ONE GitHub issue (label `walk-live-red`): created or reopened and updated while the
            live corpus is red, closed by the next complete pass. It lists the merged pull requests
@@ -33,9 +35,9 @@ Subcommands (each one step of that workflow):
 The app runs in more than one pod, so one answer says what one pod runs. "Steadily" is READINGS
 consecutive answers, READING_GAP seconds apart.
 
-Exit codes: 0 done, 1 the live corpus is red (`verdict`), not proven (`proof`) or without a verdict
-(`overdue`), 2 usage/unreadable input, 3 the deploy did not arrive (or was rolled back), 4 the image
-was not built, 5 a GitHub call failed.
+Exit codes: 0 done, 1 the live corpus is red (`verdict`), a moved deploy gave no verdict (`moved`),
+not proven (`proof`) or without a verdict (`overdue`), 2 usage/unreadable input, 3 the deploy did not
+arrive (or was rolled back), 4 the image was not built, 5 a GitHub call failed.
 """
 
 from __future__ import annotations
@@ -634,6 +636,30 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def moved_shas(record: dict[str, Any] | None, fallback: str) -> tuple[str, str]:
+    """The deployed version before and after the corpus, from the record `after` stamped."""
+    target = (record or {}).get("target") if isinstance(record, dict) else None
+    target = target if isinstance(target, dict) else {}
+    start = target.get("deployed_sha") or fallback
+    end = target.get("deployed_sha_after") or fallback
+    return str(start), str(end)
+
+
+def moved_message(record: dict[str, Any] | None, before: str, after: str) -> str:
+    """Why a moved deploy gives no verdict, naming every failed scenario row the record has."""
+    failing = failing_rows(record)
+    span = f" ({before} -> {after})" if before and after and before != after else " (version unknown)"
+    text = (f"the deployed version moved during the corpus{span}; "
+            "no verdict was given because the deployed version moved")
+    if failing:
+        named = "; ".join(
+            f"{' '.join(redact(name).split())} ({result}): {' '.join(redact(why).split())[:MAX_DETAIL]}"
+            for name, result, why in failing
+        )
+        text += f"; {len(failing)} failed scenario(s): {named}"
+    return text
+
+
 def cmd_after(args: argparse.Namespace) -> int:
     record = read_record(args.evidence)
     if record is None:
@@ -652,10 +678,21 @@ def cmd_after(args: argparse.Namespace) -> int:
     moved = live != args.sha
     output(moved=str(moved).lower())
     if moved:
-        say("a newer version went live during the corpus",
-            f"it started on {args.sha} and ended on {live}: neither is tested whole, so this run gives "
-            "no verdict; the run of the newer version does", "warning")
+        say("the deployed version moved during the corpus",
+            f"it started on {args.sha} and ended on {live}: neither is tested whole, so no verdict was "
+            "given because the deployed version moved; the newer version's own run gives it", "warning")
     return 0
+
+
+def cmd_moved(args: argparse.Namespace) -> int:
+    """The deployed version moved mid-corpus: no verdict, and the run is not green."""
+    record = read_record(args.evidence)
+    if record is None:
+        print(f"walk_live: no evidence record at {args.evidence}", file=sys.stderr)
+        return 2
+    before, after = moved_shas(record, args.sha)
+    say("no verdict: the deployed version moved", moved_message(record, before, after))
+    return 1
 
 
 def cmd_verdict(args: argparse.Namespace) -> int:
@@ -690,19 +727,22 @@ def outcome_of(
 ) -> tuple[str | None, str]:
     """(`red` | `green` | None, the failed stage) from the jobs' results.
 
-    None: a newer run replaced this one, a newer version went live during the corpus and has its own
-    run, or nothing was deployed. Neither is a verdict. A job that
-    was cancelled with no newer run (a person, a job limit, a lost runner) was replaced by nothing.
+    A moved deploy is judged first: the corpus ran on two versions and tested neither whole. It is
+    no verdict when a newer run tests the newer version, and red without one. Otherwise a failed
+    stage is red and a complete chain is green. None: a newer run replaced this one, a newer
+    version went live during the corpus and has its own run, or nothing was deployed. Neither is a
+    verdict. A job that was cancelled with no newer run (a person, a job limit, a lost runner) was
+    replaced by nothing.
     """
+    if moved:
+        if replaced():
+            return None, ""
+        return "red", "a newer version went live during the corpus and no newer run tests it"
     for job, text in STAGES:
         if results.get(job) == "failure":
             if job == "deploy" and deploy_state == "image-not-built":
                 text = "ci did not build the image, so there was no deploy to test"
             return "red", text
-    if moved:
-        if replaced():
-            return None, ""
-        return "red", "a newer version went live during the corpus and no newer run tests it"
     if all(results.get(job) == "success" for job, _ in STAGES):
         return "green", ""
     if "cancelled" in results.values():
@@ -718,22 +758,26 @@ def outcome_of(
 
 def cmd_report(args: argparse.Namespace) -> int:
     results = {job: os.environ.get(f"{job.upper()}_RESULT", "") for job, _ in STAGES}
-    outcome, stage = outcome_of(
-        results,
-        os.environ.get("DEPLOY_STATE", ""),
-        lambda: replaced_by_newer_run(args.repo, os.environ.get("GITHUB_RUN_ID", "")),
-        os.environ.get("CORPUS_MOVED") == "true",
-    )
-    if outcome is None:
-        print(f"walk_live: no verdict to report ({results})")
-        return 0
-    # Until the deploy arrived, the live version is not the one under test.
-    sha = args.live_sha if os.environ.get("DEPLOY_STATE") == "arrived" and args.live_sha else args.sha
     try:
         record = read_record(args.evidence)
     except ValueError as error:
         print(f"walk_live: unreadable evidence: {error}", file=sys.stderr)
         record = None
+    moved = os.environ.get("CORPUS_MOVED") == "true"
+    outcome, stage = outcome_of(
+        results,
+        os.environ.get("DEPLOY_STATE", ""),
+        lambda: replaced_by_newer_run(args.repo, os.environ.get("GITHUB_RUN_ID", "")),
+        moved,
+    )
+    if moved:
+        before, after = moved_shas(record, args.live_sha or args.sha)
+        say("no verdict: the deployed version moved", moved_message(record, before, after))
+    if outcome is None:
+        print(f"walk_live: no verdict to report ({results})")
+        return 0
+    # Until the deploy arrived, the live version is not the one under test.
+    sha = args.live_sha if os.environ.get("DEPLOY_STATE") == "arrived" and args.live_sha else args.sha
     body = ""
     if outcome == "red":
         body = red_body(stage, sha, args.live_sha or None, args.run_url, record, unproven_lines(args.repo, sha))
@@ -821,6 +865,7 @@ def main(argv: list[str] | None = None) -> int:
         "wait": (cmd_wait, ("repo", "sha", "version-url")),
         "check": (cmd_check, ("sha", "version-url")),
         "after": (cmd_after, ("sha", "version-url", "evidence")),
+        "moved": (cmd_moved, ("sha", "evidence")),
         "verdict": (cmd_verdict, ("sha", "evidence")),
         "report": (cmd_report, ("repo", "sha", "run-url")),
         "proof": (cmd_proof, ("repo", "sha")),
