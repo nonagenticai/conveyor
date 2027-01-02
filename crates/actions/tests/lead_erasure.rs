@@ -975,12 +975,38 @@ async fn work_in_progress_refuses_the_erasure() {
     )
     .await;
     let mail = json!({"to": address(MARK), "subject": "Hello", "body": "Again"});
-    let (sent, _refused) = tokio::join!(world.call("email.send", OWNER, mail), async {
-        graph.arrived.notified().await;
-        busy_refusal(&world, card, &plan, approval, "a mail being sent").await;
-        graph.release.notify_one();
+    let base = world.running.base();
+    let send = tokio::spawn(async move {
+        let client = reqwest::Client::new();
+        let response = client
+            .post(format!("{base}/api/actions/email.send/invocations"))
+            .header("authorization", format!("Bearer {OWNER}"))
+            .json(&json!({"input": mail}))
+            .send()
+            .await
+            .expect("post email.send");
+        let status = response.status().as_u16();
+        let body: Value = response.json().await.unwrap_or(Value::Null);
+        (status, body)
     });
-    let (status, body) = sent;
+    let arrived =
+        tokio::time::timeout(std::time::Duration::from_secs(30), graph.arrived.notified()).await;
+    if arrived.is_err() {
+        graph.release.notify_one();
+        let outcome = tokio::time::timeout(std::time::Duration::from_secs(15), send).await;
+        panic!("email.send never reached the provider: {outcome:?}");
+    }
+    let refusal = tokio::time::timeout(
+        std::time::Duration::from_secs(30),
+        busy_refusal(&world, card, &plan, approval, "a mail being sent"),
+    )
+    .await;
+    graph.release.notify_one();
+    refusal.expect("the erasure busy check answers while the mail is under way");
+    let (status, body) = tokio::time::timeout(std::time::Duration::from_secs(30), send)
+        .await
+        .expect("email.send completes")
+        .expect("the send task");
     assert_eq!(status, 201, "the mail was sent: {body}");
     // The send wrote an email_send row, so the plan is previewed and approved again.
     (plan, approval) = world.approved(card).await;
