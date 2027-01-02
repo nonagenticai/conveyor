@@ -166,7 +166,7 @@ async fn freezable_database(db: &common::TestDb) -> (String, watch::Sender<bool>
     (format!("{credentials}@{addr}/{database}"), freeze)
 }
 
-/// WSTOP.1 — the signal arrives while a round is under way; the round must not go on to claim.
+/// @verify=WSTOP.1 — the signal arrives while a round is under way; the round must not go on to claim.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_signal_during_a_round_is_noticed() {
     let db = common::TestDb::fresh().await;
@@ -201,7 +201,7 @@ async fn a_signal_during_a_round_is_noticed() {
     );
 }
 
-/// WSTOP.2 — a handler that is done before the drain limit is finished, not dropped.
+/// @verify=WSTOP.2 — a handler that is done before the drain limit is finished, not dropped.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_running_job_may_finish() {
     let db = common::TestDb::fresh().await;
@@ -230,7 +230,7 @@ async fn a_running_job_may_finish() {
     assert_eq!(calls.load(Ordering::SeqCst), 1, "the handler ran once");
 }
 
-/// WSTOP.3 — a handler that needs longer is dropped and its job is free at once.
+/// @verify=WSTOP.3 — a handler that needs longer is dropped and its job is free at once.
 ///
 /// The lease is ten minutes, so the next worker can only get the job through a hand-back, and the
 /// job is on its last attempt, so a hand-back that spent one would leave it dead.
@@ -276,7 +276,7 @@ async fn a_job_that_takes_too_long_is_handed_back() {
     );
 }
 
-/// WSTOP.4 — with a job under way and a database that no longer answers, the worker still ends.
+/// @verify=WSTOP.4 — with a job under way and a database that no longer answers, the worker still ends.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_worker_ends_when_the_database_does_not_answer() {
     let db = common::TestDb::fresh().await;
