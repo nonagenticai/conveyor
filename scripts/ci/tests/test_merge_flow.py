@@ -113,8 +113,12 @@ if args[:1] == ["pr"]:
         record({"op": "view", "pr": n, "fields": fields})
         if fields == "comments":
             print(json.dumps({"comments": [{"body": b} for b in st["comments"].get(n, [])]}))
-        elif fields == "id":
-            print(json.dumps({"id": st.get("node_to_pr", {}).get(n, "PR_" + n)}))
+        elif set(fields.split(",")) <= {"id", "labels"}:
+            # The labels as they are now; `list` serves them as they were at list time.
+            out = {"id": st.get("node_to_pr", {}).get(n, "PR_" + n)}
+            if "labels" in fields:
+                out.update(st.get("labels_now", {}).get(n, {"labels": []}))
+            print(json.dumps(out))
         else:
             print(json.dumps(st["pr_view"][n]))
         sys.exit(0)
@@ -304,7 +308,8 @@ def build_git(tmp: Path) -> dict:
 
 def prl(n: int, sha: str, ref: str, base: str = "main") -> dict:
     return {"number": n, "headRefOid": sha, "headRefName": ref, "baseRefName": base,
-            "isDraft": False, "isCrossRepository": False, "mergeable": "MERGEABLE"}
+            "isDraft": False, "isCrossRepository": False, "mergeable": "MERGEABLE",
+            "labels": []}
 
 
 def pr_view(sha: str, ref: str, mergeable: str = "MERGEABLE") -> dict:
