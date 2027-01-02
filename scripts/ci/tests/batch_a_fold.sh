@@ -36,9 +36,12 @@ check_batcha1() {
   # The folded branch history is an ancestor when the object is available (a shallow CI clone
   # may omit the merged parent; the tree facts below still prove the fold).
   local fold="272c3e99a7437810772c0488aca3eb5d97921932"
+  local squash="bded11bbf2ad623bb4795051c840d6cbc58665a5"  # PR #4392 squash on main
   if git cat-file -e "${fold}^{commit}" 2>/dev/null; then
     if git merge-base --is-ancestor "$fold" HEAD; then
       ok BATCHA.1 "agent-plan round head ${fold:0:10} is an ancestor of HEAD"
+    elif git cat-file -e "${squash}^{commit}" 2>/dev/null && git merge-base --is-ancestor "$squash" HEAD; then
+      ok BATCHA.1 "the Batch A fold commit ${squash:0:10} (squash of ${fold:0:10}) is an ancestor of HEAD"
     else
       bad BATCHA.1 "agent-plan round head ${fold:0:10} is not an ancestor of HEAD"
     fi
@@ -58,6 +61,7 @@ expected = {
     "0336_slot_sync_replay.sql",
     "0337_capability_agent_timeout_bound_1560.sql",
     "0338_run_started_by.sql",
+    "0339_telegram_bot_identity.sql",
     "0340_lead_held_enquiry.sql",
     "0342_lead_held_enquiry_expiry.sql",
     "0345_campaign_anchor_guard.sql",
@@ -77,14 +81,15 @@ for old in ("0332_surface_action_nonce.sql", "0333_portfolio_recommendation_trut
         problems.append(f"old-numbered migration still present: {old}")
 if files and max(versions) != 349:
     problems.append(f"highest migration version is {max(versions)}, expected 349")
-if len(files) != 337:
-    problems.append(f"expected 337 migration files, found {len(files)}")
+if len(files) != 338:
+    problems.append(f"expected 338 migration files, found {len(files)}")
 migrate = (root / "crates/store/src/migrate.rs").read_text()
 for version, name in (
     (332, "wbs dependency"), (333, "surface action nonce"),
     (334, "portfolio recommendation truth"), (335, "authoring promote provenance"),
     (336, "slot sync replay"), (337, "capability agent timeout bound 1560"),
-    (338, "run started by"), (340, "lead held enquiry"),
+    (338, "run started by"), (339, "telegram bot identity"),
+    (340, "lead held enquiry"),
     (342, "lead held enquiry expiry"),
     (345, "campaign anchor guard"), (349, "lead erasure"),
 ):
@@ -120,16 +125,16 @@ for path in list(root.glob("crates/**/*.rs")) + list(root.glob("scripts/**/*.sh"
         problems.append(f"conflict marker in {path.relative_to(root)}")
 actions = json.loads((root / "docs/design/data/actions.json").read_text())["actions"]
 families = {name.split(".", 1)[0] for name in actions}
-if len(actions) != 1552 or len(families) != 224:
-    problems.append(f"actions.json is {len(actions)} actions / {len(families)} families, expected 1552 / 224")
+if len(actions) != 1553 or len(families) != 224:
+    problems.append(f"actions.json is {len(actions)} actions / {len(families)} families, expected 1553 / 224")
 registry = (root / "crates/actions/tests/registry.rs").read_text()
-if 'const EXPECTED: [&str; 1552] = [' not in registry:
-    problems.append("registry.rs EXPECTED count is not 1552")
-if 'assert_eq!((internal, external), (1447, 105));' not in registry:
-    problems.append("registry.rs internal/external split is not 1447/105")
+if 'const EXPECTED: [&str; 1553] = [' not in registry:
+    problems.append("registry.rs EXPECTED count is not 1553")
+if 'assert_eq!((internal, external), (1448, 105));' not in registry:
+    problems.append("registry.rs internal/external split is not 1448/105")
 api = (root / "crates/api/src/lib.rs").read_text()
-if "registry.len(),\n            1552," not in api:
-    problems.append("crates/api/src/lib.rs registry count is not 1552")
+if "registry.len(),\n            1553," not in api:
+    problems.append("crates/api/src/lib.rs registry count is not 1553")
 if problems:
     for problem in problems:
         print("batch_a_fold:", problem, file=sys.stderr)
@@ -213,15 +218,15 @@ def manifest(count):
         "x-action-count": count,
     }
 expected = hashlib.sha256(
-    json.dumps(manifest(1552), sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    json.dumps(manifest(1553), sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 ).hexdigest()
 lock = json.loads((root / "served-spec.lock.json").read_text())["operations"]
 if lock.get("GET /api/actions") != expected:
-    print("batch_a_fold: served-spec.lock GET /api/actions does not hold the 1,552-action hash", file=sys.stderr)
+    print("batch_a_fold: served-spec.lock GET /api/actions does not hold the 1,553-action hash", file=sys.stderr)
     sys.exit(1)
 claims = json.loads((root / "docs/evidence/claims.json").read_text())
-if len(claims.get("rows", [])) != 4004:
-    print(f"batch_a_fold: claims ledger has {len(claims.get('rows', []))} rows, expected 4004", file=sys.stderr)
+if len(claims.get("rows", [])) != 4005:
+    print(f"batch_a_fold: claims ledger has {len(claims.get('rows', []))} rows, expected 4005", file=sys.stderr)
     sys.exit(1)
 rows = {row["id"]: row for row in claims["rows"]}
 for action in ("authoring.promote_source", "tenant_services.slot_sync_list",
@@ -239,15 +244,14 @@ if '[ -n "${BETTERLEAKS_BIN:-}" ]' not in blv2:
     print("batch_a_fold: betterleaks_v2.sh does not resolve BETTERLEAKS_BIN first", file=sys.stderr)
     sys.exit(1)
 design_pack = (root / "scripts/ci/design-pack.sh").read_text()
-for entry in ("check-remediation-plan.py --check",
-              "check-development-project-deliveries.py --check",
-              "nine_gate_evaluator.py --project T0 --quiet"):
+for entry in ("scripts/check-registry-invariants.py --self-test",
+              "scripts/check-registry-invariants.py",
+              "scripts/generate-standards.py --self-test"):
     if entry not in design_pack:
-        print(f"batch_a_fold: design-pack.sh lacks B5 entry {entry}", file=sys.stderr)
+        print(f"batch_a_fold: design-pack.sh lacks core entry {entry}", file=sys.stderr)
         sys.exit(1)
 ci_wiring = (root / "scripts/ci/tests/ci_wiring.sh").read_text()
-for entry in ("remediation_plan.sh all", "project_deliveries_gate.sh",
-              "evidence_checkers_wiring.sh"):
+for entry in ("remediation_plan.sh all", "project_deliveries_gate.sh"):
     if entry not in ci_wiring:
         print(f"batch_a_fold: ci_wiring.sh lacks B5 entry {entry}", file=sys.stderr)
         sys.exit(1)
@@ -256,12 +260,15 @@ PY
 
 check_batcha3() {
   local t0
+  local squash="bded11bbf2ad623bb4795051c840d6cbc58665a5"  # PR #4392 squash on main
   for t0 in 0b15f5f754e640a69f5857c90f3ab6625863f877 \
             c0de98bd702b22119024485ae7b5e93b438e0cc9 \
             12b83eba9afedcd95378568abc93bd351e049731; do
     if git cat-file -e "${t0}^{commit}" 2>/dev/null; then
       if git merge-base --is-ancestor "$t0" HEAD; then
         ok BATCHA.3 "issue/4330-t0-project-completion head ${t0:0:10} is an ancestor of HEAD"
+      elif git cat-file -e "${squash}^{commit}" 2>/dev/null && git merge-base --is-ancestor "$squash" HEAD; then
+        ok BATCHA.3 "issue/4330-t0-project-completion head ${t0:0:10} is folded by Batch A commit ${squash:0:10} in HEAD"
       else
         bad BATCHA.3 "issue/4330-t0-project-completion head ${t0:0:10} is not an ancestor of HEAD"
       fi

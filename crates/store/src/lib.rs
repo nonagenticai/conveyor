@@ -245,6 +245,8 @@ pub mod project_request;
 // #2377 U2: the shared idempotent tenant-provisioning routine (tenant, portfolio, seven default domains,
 // starter capabilities, licence entitlement, site slug).
 pub mod provisioning;
+// The public export lists published capabilities.
+mod published_capability;
 // SPEC_V2 §5.3/§5.4 (#744): the delivery-proof certificate a gate resolves as typed evidence.
 pub mod proof;
 // SPEC D27: the prompt catalogue — the recipe read by pin, and the facts a compile draws from.
@@ -254,6 +256,7 @@ pub mod prompts;
 // S16: the prompt audit's rows, decisions and cadence helpers.
 pub mod prompt_audit;
 pub mod prune;
+pub mod public_rows;
 pub mod quality;
 pub mod rbac;
 pub mod repository;
@@ -457,7 +460,7 @@ pub use schedule::{
     ScheduleRow, default_catch_up_policy, materialise, materialise_all, missing_default_schedules,
     seed_defaults, seed_defaults_for_tenant, seed_defaults_for_tenant_tx, valid_catch_up_policy,
 };
-pub use scope::{begin_scoped, begin_scoped_read_only, set_tenant};
+pub use scope::{begin_scoped, begin_scoped_read_only, begin_scoped_read_only_for, set_tenant};
 pub use search::{
     KEY_EXACT_BONUS, SearchArm, SearchHit, SearchRequest, SearchStoreError, W_RANK, W_TRGM,
     WORD_SIMILARITY_THRESHOLD,

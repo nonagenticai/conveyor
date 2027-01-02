@@ -1330,7 +1330,7 @@ elif tag == "ADMC.5":
         error("conceptual_data must not invent an organisation-context entry (ADM-C-GAP-06)")
     for path, needle in (
         ("docs/plans/architecture/data-architecture-review.md", "427 tables in 13 bounded contexts"),
-        ("docs/plans/architecture/data-architecture-review.md", "337 migration files"),
+        ("docs/plans/architecture/data-architecture-review.md", "338 migration files"),
         ("docs/plans/architecture/data-architecture-review.md", "2040 glossary terms"),
         ("docs/design/architecture/data-entities.json", "external_stores"),
         ("crates/store/src/migrate.rs", '"locale catalog"'),

@@ -28,12 +28,12 @@ CLEAN, FAILED, BLOCKED or DEADLINE plus the first error.
 
 It is read-only (GET calls only) and fetches classic protection plus the ruleset — never
 hard-code the required set. Live `gh api repos/nonagenticai/conveyor/rulesets/27178695`
-(live-verified 2026-12-27) has **only** the `merge_queue` rule (`SQUASH`, `HEADGREEN`,
+(live-verified 2026-12-30) has **only** the `merge_queue` rule (`SQUASH`, `HEADGREEN`,
 `max_entries_to_build: 1`, `min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
-`max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`); the eight required contexts
+`max_entries_to_merge: 1`, `check_response_timeout_minutes: 300`); the eight required contexts
 come from classic protection on `main`. The ruleset was moved to **HEADGREEN** with
-`max_entries_to_build: 1` (one validation per group head) on 2026-12-27 (owner decision
-ADR-0043-5); ALLGREEN with `max_entries_to_build: 3` is the recorded rollback. It prints state,
+`max_entries_to_build: 1` on 2026-12-27 (owner decision ADR-0043-5) and puts one PR on
+`main` per push, after **one validation** each; ALLGREEN with `max_entries_to_build: 3` is the recorded rollback. It prints state,
 `mergeStateStatus`, `mergeable`,
 auto-merge, the GraphQL `mergeQueueEntry`, every required context's latest conclusion on the head
 with `ABSENT` marked, any `code_scanning` tool state a ruleset declares, and
@@ -111,7 +111,8 @@ gh pr merge <n> --auto
 
 ## Batched queue entries and red attribution
 
-The merge queue groups entries (`min_entries_to_merge` in ruleset 27178695). The queue ref
+The queue puts one PR on `main` per push (`max_entries_to_merge: 1` in ruleset 27178695), but the commit
+under test can still contain earlier entries. The queue ref
 `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the **last** PR of the group and `<sha>` is the
 group's base commit — never assume the named PR is the culprit. `scripts/ci/queue_alarm.py`
 resolves all entries from the merge-group squash chain (`compare(base...head)`; each squash subject

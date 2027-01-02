@@ -104,7 +104,7 @@ two are not conflated: `closed` 49, `active` 21, `draft` 2, `paused` 2, `archive
 
 The capability model names 17 business services across 17 capabilities
 (`docs/plans/architecture/capability-model.md` §5). A service is counted here as **served** only
-when its action family is present in the 1548-action census (`docs/design/data/actions.json`); the
+when its action family is present in the 1553-action census (`docs/design/data/actions.json`); the
 proof that it runs live is the coverage record's: sixteen projects are `built` (`S05`, `S06`,
 `S06c`, `S15`, `S18`, `S19`, `S21`, `T13`, `T14`, `T15`, `T16`, `T17`, `T19F`, `T3`, `T6`, `T7`;
 19 rows are `PROVEN`), while `S08` and `S10` are `unproven`.
@@ -175,7 +175,7 @@ its Rust side is `crates/walk-world` through the `crates/*` glob.
 
 ### 3.2 Action families served
 
-`docs/design/data/actions.json` (version 1, a build output) contains **1548 actions** across **224 distinct family prefixes**. The largest measured families include: `research.*` 119, `architecture.*` 45, `erp.*` 39, `blog.*` 38, `github.*` 37,
+`docs/design/data/actions.json` (version 1, a build output) contains **1553 actions** across **224 distinct family prefixes**. The largest measured families include: `research.*` 119, `architecture.*` 45, `erp.*` 39, `blog.*` 38, `github.*` 37,
 `media.*` 31, `compliance.*` 29, `campaign.*` 27, `projects.*` 24, `storyboards.*` 24, `studio.*` 24, `benefits.*` 23,
 `content.*` 23, `ops.*` 22, `produce.*` 22, `book.*` 21, `strategy.*` 21, `cards.*` 20, `coding_workspaces.*` 20,
 `data.*` 20, `analyse.*` 18, `gtm.*` 18, `documents.*` 17.
@@ -231,7 +231,7 @@ The spec also names reused-not-created rows: `programme`, `project`, `card`, `ru
 are **computed, never stored** (§10.3, §4.7).
 
 Measured footprint (2026-12-31, HEAD `cebf31bb62`; `python3 -I scripts/check-data-architecture.py --root . --check` and
-`ls migrations/*.sql | wc -l`): **337 migration files** under `migrations/` through `0349_lead_erasure.sql` (main's `0267`–`0279` keep their numbers; the research lane's block is `0290`–`0328`; the lane's block is `0280`–`0289` with `0330_sales_acceptance_invoice_bridge.sql`, `0331_tranche_reopen.sql` and `0332_wbs_dependency.sql` renumbered at the 2026-12-26 merges over main's `0329_turn_client_key.sql`, and `0333_surface_action_nonce.sql`–`0338_run_started_by.sql` renumbered above 0332 at the 2026-12-28 Batch A fold; `0289_produce_qc_result.sql` adds the direct `produce.qc` result read model, `0330_sales_acceptance_invoice_bridge.sql` links `erp_invoice` to `sales_contract_acceptance`, `0331_tranche_reopen.sql` adds `programme_tranche.authorisation_approval_id`, `0332_wbs_dependency.sql` adds the typed WBS dependency table, `0333_surface_action_nonce.sql` adds the surface action nonce table, `0334_portfolio_recommendation_truth.sql` adds recommendation truth, `0335_authoring_promote_provenance.sql` adds promotion provenance, `0336_slot_sync_replay.sql` adds slot-sync replay history and `0338_run_started_by.sql` raises the capability agent timeout bound); the catalogue
+`ls migrations/*.sql | wc -l`): **338 migration files** under `migrations/` through `0349_lead_erasure.sql` (main's `0267`–`0279` keep their numbers; the research lane's block is `0290`–`0328`; the lane's block is `0280`–`0289` with `0330_sales_acceptance_invoice_bridge.sql`, `0331_tranche_reopen.sql` and `0332_wbs_dependency.sql` renumbered at the 2026-12-26 merges over main's `0329_turn_client_key.sql`, and `0333_surface_action_nonce.sql`–`0338_run_started_by.sql` renumbered above 0332 at the 2026-12-28 Batch A fold; `0289_produce_qc_result.sql` adds the direct `produce.qc` result read model, `0330_sales_acceptance_invoice_bridge.sql` links `erp_invoice` to `sales_contract_acceptance`, `0331_tranche_reopen.sql` adds `programme_tranche.authorisation_approval_id`, `0332_wbs_dependency.sql` adds the typed WBS dependency table, `0333_surface_action_nonce.sql` adds the surface action nonce table, `0334_portfolio_recommendation_truth.sql` adds recommendation truth, `0335_authoring_promote_provenance.sql` adds promotion provenance, `0336_slot_sync_replay.sql` adds slot-sync replay history and `0338_run_started_by.sql` raises the capability agent timeout bound); the catalogue
 `docs/design/architecture/data-entities.json` derives **427 tables in 13 bounded contexts**, 28 core entities, **414 force-RLS tables and 13 globally allowlisted tables** (`app_user`,
 `commercial_price`, `data_classification_class`, `data_retention_class`, `dependency_registry`,
 `gate_kind`, `host_registry`, `master_entity`, `platform_admin`, `signup_approvals`,
@@ -406,7 +406,7 @@ state.
 **50 of 82 rows are `unproven`** by the coverage record's live-probe rule and **14 are `planned`**;
 **16 are `built`** (S05, S06, S06c, S15, S18, S19, S21, T13, T14, T15, T16, T17, T19F, T3, T6, T7),
 **1 is `standing`** (PLATFORM) and **1 is `archived`** (S06a). The served surface is broad
-(1548 actions) while the proven surface is narrow. The as-is baseline is therefore
+(1553 actions) while the proven surface is narrow. The as-is baseline is therefore
 **code-present, proof-thin**, and every statement of "live" beyond the recorded deployment
 measurement in §5.3 is `to measure`.
 
@@ -439,15 +439,15 @@ measurement in §5.3 is `to measure`.
    fresh live probe by this document remains `to measure`.
 2. Which seeded jobs are bound to a published immutable release, and which of the 21 `active` jobs
    have live runs.
-3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 427 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-28; `427 tables in 13 bounded contexts; 5343 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over the tree — (427 tables; 337 migrations) — the `6b56c67aa7` baseline held 269; migrations through `0349_lead_erasure.sql`), while the **live** table count remains to measure.
-4. Whether the 1548 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
+3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 427 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-28; `427 tables in 13 bounded contexts; 5343 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over the tree — (427 tables; 338 migrations) — the `6b56c67aa7` baseline held 269; migrations through `0349_lead_erasure.sql`), while the **live** table count remains to measure.
+4. Whether the 1553 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
 7. `apps/billing-shim`, `apps/inference-router` and `apps/licenses` internal persistence and
    retention.
 8. ~~The §10.3 table-name-to-migration mapping~~ — enumerated at HEAD: every catalogued
    table carries its `created_in` migration in `docs/design/architecture/data-entities.json`
-   (427 tables; 337 migrations through `0349_lead_erasure.sql`; 269 at `6b56c67aa7`).
+   (427 tables; 338 migrations through `0349_lead_erasure.sql`; 269 at `6b56c67aa7`).
 9. The measured architecture maturity score (the capability model's column is a target, not a
    measured value). The recorded baseline assessment exists — 2026-11-19, nine dimensions,
    `docs/plans/architecture/preliminary/architecture-maturity-model.md` §3 and

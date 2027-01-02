@@ -36,6 +36,28 @@ pub async fn id_by_slug(pool: &PgPool, slug: &str) -> Result<Option<TenantId>, s
         .transpose()
 }
 
+/// [`id_by_slug`] that the database ends after `limit`.
+pub async fn id_by_slug_for(
+    pool: &PgPool,
+    slug: &str,
+    limit: std::time::Duration,
+) -> Result<Option<TenantId>, sqlx::Error> {
+    let mut tx = pool.begin_with("BEGIN READ ONLY").await?;
+    crate::scope::set_guc(
+        &mut tx,
+        "transaction_timeout",
+        &limit.as_millis().to_string(),
+    )
+    .await?;
+    let id: Option<Uuid> = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = $1")
+        .bind(slug)
+        .fetch_optional(&mut *tx)
+        .await?;
+    tx.rollback().await?;
+    id.map(|id| TenantId::from_uuid(id).map_err(|e: IdError| sqlx::Error::Decode(Box::new(e))))
+        .transpose()
+}
+
 /// One tenant slug by id (`None` when absent).
 ///
 /// `tenant` is the one table with no `tenant_id` and no RLS, so this read needs no scope. The

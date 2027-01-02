@@ -15,14 +15,18 @@
 # --data-only writes the database-derived halves as a bundle directory (BUNDLE_DIR, default a
 # fresh temp dir): the snapshot's data files, its generated docs/ pages, and their manifest.json
 # (the pages are named `../docs/…`). Both halves come from the same snapshot, so the publisher
-# installs them together. It never reads or writes the homepage checkout. It prints the
-# staging-ref push, the publisher dispatch, and a ready-to-commit snapshot-refresh pin block
+# installs them together. It never reads or writes the homepage checkout. It prints the one command
+# that makes the bundle public, docs/design/scripts/push-pack-data.sh, which checks the bundle,
+# pushes it and prints the publisher dispatch and the snapshot-refresh pin block
 # (docs/evidence/design-pack-snapshot-pin.json, schema design-pack-snapshot-pin/v1: the immutable
 # bundle commit, its manifest sha256, the staging bundle_ref, generated_at, the output count and
 # the issue); the live ref is still written only by that one leased writer, never by this script.
 #
-# Snapshot-refresh flow: build the bundle here (`--data-only`) -> push the bundle commit to the
-# staging ref refs/heads/design-pack-data -> commit the printed pin block at
+# Every mode compares the new pack with the published one (scripts/ci/check-pack-publication.py,
+# #4737) before it writes outside its temporary directory, and stops when that check stops.
+#
+# Snapshot-refresh flow: build the bundle here (`--data-only`) -> push-pack-data.sh checks it and
+# pushes it to the staging ref refs/heads/design-pack-data -> commit the printed pin block at
 # docs/evidence/design-pack-snapshot-pin.json in the refresh PR -> the PR's gates resolve that
 # immutable pin commit and validate the branch's regenerated records against the exact bundle
 # they were built from -> after merge the publisher installs staging and tags the merge sha
@@ -99,6 +103,20 @@ if [ -n "${GENERATED_AT:-}" ]; then
   snapshot_args+=(--generated-at "$GENERATED_AT")
 fi
 "$conveyor" "${snapshot_args[@]}"
+
+# 1-check. The new pack is compared with the published pack and scanned before anything is written
+#     outside "$tmp" (#4737). The output has kinds and numbers; rows and matches are private.
+check_pack() {
+  local report
+  report="$(mktemp -d "${TMPDIR:-/tmp}/publish-data-check.XXXXXX")/private-report.txt"
+  if ! python3 -I "$root/scripts/ci/check-pack-publication.py" --new "dir:$tmp" \
+    --names "${PUBLIC_PACK_NAMES_FILE:-$HOME/.config/nonagentic/public-pack-private-names.txt}" \
+    --private-report "$report"; then
+    echo "publish-data: stopped; nothing was written. Private report, not for sharing: $report" >&2
+    exit 1
+  fi
+}
+check_pack
 
 # 1a. `--data-only`: the database-derived halves as a verified bundle, offline and homepage-free.
 #     The live ref stays the one writer's (the publisher); this path writes a directory carrying
@@ -223,44 +241,8 @@ PY
 
   echo "publish-data: design-pack bundle (data + docs) written to $bundle (the homepage was not read)"
   echo "publish-data: the staging ref below is PUBLISHER INPUT ONLY. PR gates never read it: they install the immutable refs/tags/design-pack-data-at/<main-sha> tag that publish-pack.yml writes after a green fence, so this push cannot change another PR's snapshot."
-  echo "publish-data: push the bundle to its staging ref (never the live ref; the publisher owns that):"
-  echo "  git -C \"$root\" push origin \"$commit:refs/heads/design-pack-data\""
-  echo "publish-data: a staging ref that already exists needs --force-with-lease=<its sha from git ls-remote origin refs/heads/design-pack-data>"
-  echo "publish-data: dispatch the one leased writer with the bundle:"
-  echo "  gh workflow run publish-pack.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data"
-  # The snapshot-refresh pin: the immutable bundle commit and its manifest sha256, ready to commit
-  # at docs/evidence/design-pack-snapshot-pin.json so the refresh PR's gates validate the derived
-  # records against this exact bundle (resolve-design-pack-data.sh reads the pin before any base
-  # tag; a concurrent publish cannot change an immutable commit).
-  pin_json="$(python3 -I - "$bundle/docs/design/data/manifest.json" "$bundle/docs/design/docs" "$commit" <<'PY'
-import hashlib
-import json
-import os
-import sys
-from pathlib import Path
-
-manifest_path = Path(sys.argv[1])
-docs = Path(sys.argv[2])
-commit = sys.argv[3]
-raw = manifest_path.read_bytes()
-manifest = json.loads(raw.decode("utf-8"))
-pin = {
-    "schema": "design-pack-snapshot-pin/v1",
-    "bundle_commit": commit,
-    "bundle_manifest_sha256": hashlib.sha256(raw).hexdigest(),
-    "bundle_ref": "refs/heads/design-pack-data",
-    "generated_at": manifest.get("generated_at", ""),
-    "outputs": len(list(docs.glob("output-*.html"))),
-}
-issue = os.environ.get("CONVEYOR_PIN_ISSUE", "").strip()
-if issue:
-    pin["issue"] = issue
-print(json.dumps(pin, indent=2, ensure_ascii=False))
-PY
-)"
-  echo "publish-data: commit this snapshot-refresh pin at docs/evidence/design-pack-snapshot-pin.json in the refresh PR (set CONVEYOR_PIN_ISSUE=#<n> to record the issue):"
-  printf '%s\n' "$pin_json"
-  echo "publish-data: refresh flow: build the bundle (this script) -> push staging (above) -> commit the pin file -> merge; the publisher then installs staging and tags the merge sha as design-pack-data-at/<main-sha>"
+  echo "publish-data: that branch is public. One step checks the bundle and pushes it; it then prints the publisher dispatch and the snapshot-refresh pin:"
+  echo "  $root/docs/design/scripts/push-pack-data.sh $commit"
   exit 0
 fi
 
@@ -328,6 +310,10 @@ fi
 # 3b-2. The delivery record carries the unit corpus (#1579 P1.2).
 python3 "$root/scripts/proof/merge-delivery-corpus.py" \
   --data "$tmp/data" --evidence "$root/docs/evidence/units"
+
+# 3c. The final snapshot can have text that the first one had not (the choice documents, the
+#     corpus), so it is checked again before the first write into the pack.
+check_pack
 
 # 3d. Pass 2 of the standards generator writes the published artefact record and one page per
 #     artefact. It runs only after the strict gate, so the register it names is the one the gate
@@ -443,9 +429,9 @@ echo "publish-data: now run (cd $homepage && make verify), review the diff, and 
 # push from a branch (measured 2026-12-06) force-updated the live ref and poisoned every open PR.
 # Dispatch the publisher rather than pushing a working tree (#1675). This default path ships its
 # snapshot through the homepage PR; the ref's database-derived half refreshes only through the
-# sanctioned install: run this script with --data-only, push the bundle to
-# refs/heads/design-pack-data, then dispatch the publisher (with optional data_ref) — or let the
+# sanctioned install: run this script with --data-only, push the bundle with
+# push-pack-data.sh, then dispatch the publisher (with optional data_ref) — or let the
 # next main push/schedule install that ref by default (#2964). Never hand-push the live ref.
 echo "publish-data: the rolling ref is written only by the publisher; dispatch it after the source is on main:"
 echo "  gh workflow run publish-pack.yml -R nonagenticai/conveyor --ref main"
-echo "publish-data: this run's data/ ships via the homepage PR; to refresh the ref's database-derived half, rerun with --data-only, push the staging ref (publisher input only), and let the publisher tag the published snapshot as design-pack-data-at/<main-sha>"
+echo "publish-data: this run's data/ ships via the homepage PR; to refresh the ref's database-derived half, rerun with --data-only, push the bundle with push-pack-data.sh, and let the publisher tag the published snapshot as design-pack-data-at/<main-sha>"

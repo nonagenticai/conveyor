@@ -231,7 +231,8 @@ pub async fn start_published_tx(
     // carrying `capability_id: None`. A run that names no executor declares no capability (an
     // `agent.run` node then carries its whole config, CONTRACT §17), so there is nothing to
     // check. A child run is a step already executing inside a started process, which passed
-    // readiness itself; re-checking there would break a live run when a pack changes.
+    // readiness itself; re-checking the packs there would break a live run when a pack changes.
+    // The child is still new work: the insert refuses it when its capability is no longer active.
     let (capability_id, bound_agents) = match capability_agent_id {
         Some(agent_id) => {
             let agent = store::capability::get_agent_tx(&mut *tx, ctx.tenant, agent_id)

@@ -2,7 +2,7 @@
 //!
 //! `apps/web/tests/fixtures/action_inputs.json` carries every action's `actions.describe` input
 //! schema (schemars 1.2.3) so the host-side `conveyor-web` unit tests can exercise the schema
-//! normaliser and the Records inspector selector derivation over all 1,552 registered actions
+//! normaliser and the Records inspector selector derivation over all 1,553 registered actions
 //! without a server. This test keeps the fixture honest: an action added, removed or with a
 //! changed input schema fails here until the fixture is regenerated (`conveyor --print-openapi`,
 //! see the fixture's `source` block).
@@ -55,5 +55,5 @@ fn web_schema_fixture_matches_compiled_registry() {
         mismatches.len(),
         mismatches.join("\n  ")
     );
-    assert_eq!(registered.len(), 1552, "the compiled registry action count");
+    assert_eq!(registered.len(), 1553, "the compiled registry action count");
 }

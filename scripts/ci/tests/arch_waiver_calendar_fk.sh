@@ -19,8 +19,8 @@
 #                 backfill), 0280 is unedited, and the catalogue records the composite FK.
 #                 The negative fixture (old single-column FK) is refused.
 # @verify=WFK.2 crates/store/src/migrate.rs records (283, "waiver review calendar tenant fk"),
-#                 `python3 scripts/check-migration-ledger.py --check` exits 0 over the 277
-#                 committed migrations and 0290 is the highest recorded migration.
+#                 `python3 scripts/check-migration-ledger.py --check` exits 0 over the 334
+#                 committed migrations and 0339 is the highest recorded migration.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -119,8 +119,8 @@ elif tag == "WFK.2":
     )
     if code.returncode != 0:
         error("check-migration-ledger.py --check failed: " + (code.stdout + code.stderr).strip()[:400])
-    if "337 migrations match the ledger" not in (code.stdout + code.stderr):
-        error("ledger check did not report 337 migrations: " + (code.stdout + code.stderr).strip()[:200])
+    if "338 migrations match the ledger" not in (code.stdout + code.stderr):
+        error("ledger check did not report 338 migrations: " + (code.stdout + code.stderr).strip()[:200])
 
 else:
     print(f"FAIL: {tag} unknown scenario")
