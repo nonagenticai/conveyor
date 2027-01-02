@@ -1236,7 +1236,7 @@ gh pr create --base main --head issue/N-<slug> \
   group; `merge_proven.py` remains strict, accepting only a successful `merge_group` run at the
   exact SHA. The queue ref `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the
   LAST entry and `sha` is the PREVIOUS entry's commit, so the whole group is
-  `compare(<base branch>...head)` and the `ci` and `walk` classifiers diff from the base
+  `compare(<base branch>...head)` and the `ci` classifier diffs from the base
   branch merge-base — never `base_sha..head`, which sees only the last entry. The `web`
   and `walk` classifiers judge a queue entry from the last green push run of `main` (#4848), so neither
   an earlier entry's change nor a red or replaced push below it can be missed. `queue_alarm.py` resolves every entry from
