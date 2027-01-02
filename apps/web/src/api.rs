@@ -95,6 +95,8 @@ pub enum ApiError {
         status: u16,
         detail: String,
         request_id: Option<String>,
+        /// The RFC 9457 problem `type` slug the server sent, when present.
+        kind: Option<String>,
     },
     /// The server answered 2xx, but the body did not match the client's wire model (a field
     /// was renamed or removed, or a value changed type). This is a contract/response mismatch,
@@ -120,6 +122,20 @@ impl ApiError {
     /// Whether this failure is a contract/response mismatch rather than a transport failure.
     pub fn is_schema(&self) -> bool {
         matches!(self, Self::Schema { .. })
+    }
+
+    /// The problem document's machine `type` slug, when the server sent one.
+    pub fn problem_kind(&self) -> Option<&str> {
+        match self {
+            Self::Server { kind, .. } => kind.as_deref(),
+            _ => None,
+        }
+    }
+
+    /// Whether the issue registry answered `issue-registry-not-loaded`: the list is not loaded
+    /// yet, a neutral notice rather than an error.
+    pub fn is_issue_registry_not_loaded(&self) -> bool {
+        self.problem_kind() == Some("issue-registry-not-loaded")
     }
 }
 
@@ -151,6 +167,7 @@ impl std::fmt::Display for ApiError {
                 status,
                 detail,
                 request_id,
+                ..
             } => match request_id {
                 Some(id) => write!(f, "server {status}: {detail} (request {id})"),
                 None => write!(f, "server {status}: {detail}"),
@@ -527,6 +544,7 @@ impl Client {
                 status: raw.status,
                 detail,
                 request_id: problem.request_id,
+                kind: problem.kind,
             });
         }
         if raw.text.trim().is_empty() {
@@ -763,6 +781,7 @@ pub fn problem(status: u16, text: &str) -> ApiError {
             status,
             detail,
             request_id: problem.request_id,
+            kind: problem.kind,
         },
     }
 }
