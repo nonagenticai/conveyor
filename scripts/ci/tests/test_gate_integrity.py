@@ -191,7 +191,12 @@ class IgnoredMappedTests(unittest.TestCase):
 
 
 class ReceiptBinding(unittest.TestCase):
-    SCENARIOS = ("T0-GATE.2",)
+    SCENARIOS = (
+        "T0-GATE.2",
+        "gate-digest-req.1",
+        "gate-digest-req.2",
+        "gate-digest-req.3",
+    )
 
     def setUp(self) -> None:
         self.lib = load_module("gate_evidence_receipt", EVIDENCE_LIB)
@@ -320,6 +325,50 @@ class ReceiptBinding(unittest.TestCase):
             row = self.valid_row()
             row["content"] = broken
             self.assertTrue(self.check_row(row), f"missing {field} was not refused")
+
+    def test_gate_digest_req_1_row_without_recorded_output_is_refused(self) -> None:
+        """@verify=gate-digest-req.1 — a digest no output was recorded for cannot be falsified."""
+        fabricated = "sha256:" + "a" * 64
+        row = self.valid_row(
+            content={**self.valid_row()["content"], "output_digest": fabricated}
+        )
+        del row["stdout"]
+        del row["stderr"]
+        problems = self.check_row(row)
+        self.assertTrue(
+            problems, "a fabricated digest on a row with no recorded output was accepted"
+        )
+        self.assertTrue(
+            any("stdout/stderr" in problem for problem in problems),
+            f"the refusal does not name the missing recorded output: {problems}",
+        )
+
+    def test_gate_digest_req_2_recorded_output_is_compared_not_excused(self) -> None:
+        """@verify=gate-digest-req.2 — the mismatch refusal survives the new absence rule."""
+        fabricated = "sha256:" + "a" * 64
+        row = self.valid_row(
+            stdout="recorded output\n",
+            content={**self.valid_row()["content"], "output_digest": fabricated},
+        )
+        problems = self.check_row(row)
+        self.assertTrue(problems, "a fabricated digest was accepted")
+        self.assertTrue(
+            any("does not match the recorded command output" in problem for problem in problems),
+            f"the refusal names a mismatch, not a missing output: {problems}",
+        )
+        self.assertFalse(
+            any("stdout/stderr" in problem for problem in problems),
+            f"recorded output was reported as missing: {problems}",
+        )
+
+    def test_gate_digest_req_3_a_genuinely_recorded_row_still_validates(self) -> None:
+        """@verify=gate-digest-req.3 — the strengthened check breaks no genuine receipt."""
+        self.assertEqual(self.check_row(self.valid_row()), [])
+        self.assertEqual(
+            self.check_row(self.valid_row(stdout="", stderr="")),
+            [],
+            "a genuinely silent command (both keys present, digest of the empty output) was refused",
+        )
 
     def test_snapshot_freshness_refuses_older_or_different_snapshot(self) -> None:
         snapshot_dir = self.root / "snapshot" / "data"
