@@ -2120,6 +2120,8 @@
         "tranches.retire",
         "tranches.review",
         "tranches.review_list",
+        "tranches.standing_project_list",
+        "tranches.standing_project_set",
         "tranches.update"
       ]
     },
