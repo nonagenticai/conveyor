@@ -88,12 +88,13 @@
     },
     {
       "id": "REMED.10",
-      "status": "passed",
-      "exit": 0,
+      "status": "failed",
+      "exit": 1,
       "command": "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.10",
       "scenario_keys": [
         "REMED.10"
-      ]
+      ],
+      "detail": "FAIL: REMED.10 scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.4 exited 1: FAIL: W2BEH.4 verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)"
     },
     {
       "id": "REMED.11",
@@ -103,12 +104,608 @@
       "scenario_keys": [
         "REMED.11"
       ]
+    },
+    {
+      "id": "REMED-BRANCH.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_remed_lineage.py RemedLineage.test_a_branch_resolves_to_its_level_and_others_are_refused",
+      "scenario_keys": [
+        "REMED-BRANCH.1"
+      ]
+    },
+    {
+      "id": "REMED-LINEAGE.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_remed_lineage.py RemedLineage.test_one_pull_request_delivers_a_package",
+      "scenario_keys": [
+        "REMED-LINEAGE.1"
+      ]
+    },
+    {
+      "id": "REMED-BOARD.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_remed_lineage.py RemedLineage.test_a_project_has_one_board_with_its_packages_and_their_states",
+      "scenario_keys": [
+        "REMED-BOARD.1"
+      ]
+    },
+    {
+      "id": "REMED-TITLES.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_remed_lineage.py RemedLineage.test_an_anchor_title_names_tranche_project_package_and_id",
+      "scenario_keys": [
+        "REMED-TITLES.1"
+      ]
+    },
+    {
+      "id": "REMED-QUEUE.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_remed_lineage.py RemedLineage.test_no_queue_run_is_cancelled_without_a_proven_ruleset",
+      "scenario_keys": [
+        "REMED-QUEUE.1"
+      ]
+    },
+    {
+      "id": "REMED-PLAN.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_remed_lineage.py RemedLineage.test_a_package_is_ready_when_every_need_is_accepted",
+      "scenario_keys": [
+        "REMED-PLAN.1"
+      ]
+    },
+    {
+      "id": "REMED-DECISIONS.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_remed_record.py RemedRecord.test_the_recorder_writes_only_on_the_owners_published_acceptance",
+      "scenario_keys": [
+        "REMED-DECISIONS.1"
+      ]
+    },
+    {
+      "id": "REMED-SEED.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_remed_record.py RemedRecord.test_a_seed_that_departs_from_the_plan_is_refused",
+      "scenario_keys": [
+        "REMED-SEED.1"
+      ]
+    },
+    {
+      "id": "REMED-WAVE2.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_remed_record.py RemedReceipts.test_a_receipt_that_is_not_of_this_tree_is_refused",
+      "scenario_keys": [
+        "REMED-WAVE2.1"
+      ]
+    },
+    {
+      "id": "REMED-REAUDIT.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh REMED-REAUDIT.1",
+      "scenario_keys": [
+        "REMED-REAUDIT.1"
+      ]
+    },
+    {
+      "id": "T0C.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_remed_record.py RemedReceipts.test_the_run_record_says_what_each_scenario_really_did",
+      "scenario_keys": [
+        "T0C.1"
+      ]
+    },
+    {
+      "id": "T0C.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_remed_record.py RemedReceipts.test_scope_is_covered_only_by_scenarios_that_passed",
+      "scenario_keys": [
+        "T0C.2"
+      ]
+    },
+    {
+      "id": "STALECLOSE.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh STALECLOSE.1",
+      "scenario_keys": [
+        "STALECLOSE.1"
+      ]
+    },
+    {
+      "id": "CLOSEFACT.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh CLOSEFACT.1",
+      "scenario_keys": [
+        "CLOSEFACT.1"
+      ]
+    },
+    {
+      "id": "TRREV.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh TRREV.1",
+      "scenario_keys": [
+        "TRREV.1"
+      ]
+    },
+    {
+      "id": "PERSON.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh PERSON.2",
+      "scenario_keys": [
+        "PERSON.2"
+      ]
+    },
+    {
+      "id": "PERSON.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh PERSON.4",
+      "scenario_keys": [
+        "PERSON.4"
+      ]
+    },
+    {
+      "id": "PERSON.8",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh PERSON.8",
+      "scenario_keys": [
+        "PERSON.8"
+      ]
+    },
+    {
+      "id": "SYNCTO.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh SYNCTO.1",
+      "scenario_keys": [
+        "SYNCTO.1"
+      ]
+    },
+    {
+      "id": "SYNCTO.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh SYNCTO.2",
+      "scenario_keys": [
+        "SYNCTO.2"
+      ]
+    },
+    {
+      "id": "KRDUR.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_decide_gates.py DecideGatesTests.test_main_single_gate_cli_writes_decision_receipt",
+      "scenario_keys": [
+        "KRDUR.1"
+      ]
+    },
+    {
+      "id": "KRDUR.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_decide_gates.py DecideGatesTests.test_live_client_tenant_header_and_helpers",
+      "scenario_keys": [
+        "KRDUR.2"
+      ]
+    },
+    {
+      "id": "REGPAGE.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh REGPAGE.1",
+      "scenario_keys": [
+        "REGPAGE.1"
+      ]
+    },
+    {
+      "id": "DODEV.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_remed_record.py RemedNineGates.test_a_cited_run_counts_only_when_an_executor_ran_the_scenario",
+      "scenario_keys": [
+        "DODEV.1"
+      ]
+    },
+    {
+      "id": "DODEV.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_remed_record.py RemedNineGates.test_a_cited_step_counts_only_when_it_is_that_execution",
+      "scenario_keys": [
+        "DODEV.2"
+      ]
+    },
+    {
+      "id": "SHACC.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_shared_acceptance_rules.py LargeSolutionStandard",
+      "scenario_keys": [
+        "SHACC.1"
+      ]
+    },
+    {
+      "id": "SHACC.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh SHACC.2",
+      "scenario_keys": [
+        "SHACC.2"
+      ]
+    },
+    {
+      "id": "SHACC.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_shared_acceptance_rules.py LoginOwnsOneDatabase",
+      "scenario_keys": [
+        "SHACC.4"
+      ]
+    },
+    {
+      "id": "TRESET.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh TRESET.1",
+      "scenario_keys": [
+        "TRESET.1"
+      ]
+    },
+    {
+      "id": "TRESET.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh TRESET.3",
+      "scenario_keys": [
+        "TRESET.3"
+      ]
+    },
+    {
+      "id": "UNLOCK.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh UNLOCK.1",
+      "scenario_keys": [
+        "UNLOCK.1"
+      ]
+    },
+    {
+      "id": "UNLOCK.5",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh UNLOCK.5",
+      "scenario_keys": [
+        "UNLOCK.5"
+      ]
+    },
+    {
+      "id": "CLOSEGATE.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh CLOSEGATE.2",
+      "scenario_keys": [
+        "CLOSEGATE.2"
+      ]
+    },
+    {
+      "id": "CLOSEGATE.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh CLOSEGATE.3",
+      "scenario_keys": [
+        "CLOSEGATE.3"
+      ]
+    },
+    {
+      "id": "CLOSEGATE.10",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh CLOSEGATE.10",
+      "scenario_keys": [
+        "CLOSEGATE.10"
+      ]
+    },
+    {
+      "id": "EXITENG.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh EXITENG.1",
+      "scenario_keys": [
+        "EXITENG.1"
+      ]
+    },
+    {
+      "id": "EXITENG.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh EXITENG.2",
+      "scenario_keys": [
+        "EXITENG.2"
+      ]
+    },
+    {
+      "id": "EXITENG.8",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh EXITENG.8",
+      "scenario_keys": [
+        "EXITENG.8"
+      ]
+    },
+    {
+      "id": "AUTONOMY.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh AUTONOMY.1",
+      "scenario_keys": [
+        "AUTONOMY.1"
+      ]
+    },
+    {
+      "id": "AUTONOMY.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh AUTONOMY.2",
+      "scenario_keys": [
+        "AUTONOMY.2"
+      ]
+    },
+    {
+      "id": "AUTONOMY.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh AUTONOMY.3",
+      "scenario_keys": [
+        "AUTONOMY.3"
+      ]
+    },
+    {
+      "id": "EXITCALL.5",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_nine_gate_project_closing.py ProjectClosing.test_g6_follows_the_engine_rule",
+      "scenario_keys": [
+        "EXITCALL.5"
+      ]
+    },
+    {
+      "id": "PKGMEAS.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_pkg_measured.py PkgMeasured.test_project_without_packages_does_not_pass",
+      "scenario_keys": [
+        "PKGMEAS.1"
+      ]
+    },
+    {
+      "id": "PKGMEAS.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_pkg_measured.py PkgMeasured.test_unapproved_baseline_does_not_pass",
+      "scenario_keys": [
+        "PKGMEAS.4"
+      ]
+    },
+    {
+      "id": "PROJREQ.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_project_requirements.py ProjectRequirements.test_packages_have_own_story_and_scenarios",
+      "scenario_keys": [
+        "PROJREQ.1"
+      ]
+    },
+    {
+      "id": "PROJREQ.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_project_requirements.py ProjectRequirements.test_unreadable_packages_fail",
+      "scenario_keys": [
+        "PROJREQ.2"
+      ]
+    },
+    {
+      "id": "PROJREQ.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_project_requirements.py ProjectRequirements.test_closed_phase_mandatory_documents_approved",
+      "scenario_keys": [
+        "PROJREQ.3"
+      ]
+    },
+    {
+      "id": "PROJREQ.7",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_project_requirements.py ProjectRequirements.test_missing_open_repairs_list_is_error",
+      "scenario_keys": [
+        "PROJREQ.7"
+      ]
+    },
+    {
+      "id": "ATTREAD.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_coverage_attest.py CoverageAttest.test_scenario_covered_when_test_ran_on_checked_commit",
+      "scenario_keys": [
+        "ATTREAD.1"
+      ]
+    },
+    {
+      "id": "ATTREAD.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_coverage_attest.py CoverageAttest.test_missing_test_record_is_error",
+      "scenario_keys": [
+        "ATTREAD.3"
+      ]
+    },
+    {
+      "id": "READFAIL.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh READFAIL.1",
+      "scenario_keys": [
+        "READFAIL.1"
+      ]
+    },
+    {
+      "id": "READFAIL.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh READFAIL.3",
+      "scenario_keys": [
+        "READFAIL.3"
+      ]
+    },
+    {
+      "id": "WPID.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh WPID.1",
+      "scenario_keys": [
+        "WPID.1"
+      ]
+    },
+    {
+      "id": "WPID.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh WPID.2",
+      "scenario_keys": [
+        "WPID.2"
+      ]
+    },
+    {
+      "id": "WPID.7",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_remed_lineage.py RemedLineage.test_the_ci_check_links_by_the_full_id_as_the_engine_does",
+      "scenario_keys": [
+        "WPID.7"
+      ]
+    },
+    {
+      "id": "OWNEFFECT.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh OWNEFFECT.1",
+      "scenario_keys": [
+        "OWNEFFECT.1"
+      ]
+    },
+    {
+      "id": "OWNEFFECT.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh OWNEFFECT.2",
+      "scenario_keys": [
+        "OWNEFFECT.2"
+      ]
+    },
+    {
+      "id": "LONGLIST.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_remed_long_diff.py LongDiff.test_the_claims_checks_run_in_a_long_diff",
+      "scenario_keys": [
+        "LONGLIST.2"
+      ]
+    },
+    {
+      "id": "LONGLIST.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_remed_long_diff.py LongDiff.test_a_skill_change_is_found_in_a_long_diff",
+      "scenario_keys": [
+        "LONGLIST.4"
+      ]
+    },
+    {
+      "id": "DEPREAL.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_dependency_reasons.py DependencyReasons.test_every_link_names_what_is_used",
+      "scenario_keys": [
+        "DEPREAL.1"
+      ]
+    },
+    {
+      "id": "DEPREAL.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh DEPREAL.2",
+      "scenario_keys": [
+        "DEPREAL.2"
+      ]
+    },
+    {
+      "id": "PARPROG.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh PARPROG.1",
+      "scenario_keys": [
+        "PARPROG.1"
+      ]
+    },
+    {
+      "id": "DECIDE.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh DECIDE.1",
+      "scenario_keys": [
+        "DECIDE.1"
+      ]
+    },
+    {
+      "id": "DECIDE.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh DECIDE.2",
+      "scenario_keys": [
+        "DECIDE.2"
+      ]
+    },
+    {
+      "id": "DECIDE.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_rust_tests.sh DECIDE.3",
+      "scenario_keys": [
+        "DECIDE.3"
+      ]
     }
   ],
-  "recorded_at": "2027-01-01T04:12:26Z",
-  "source_sha": "063f2e315420d76521a1c6d69a0b952ada036955",
+  "recorded_at": "2027-01-02T20:58:26Z",
+  "source_sha": "fde83ae8134892a17c6b2c65bbdc38c215e311f4",
   "scenario_files": {
-    "acceptance/programme/REMED.toml": "sha256:08914b316bff9390555527d10ee8fd21a319aaecbd6f412174fa73b63f0e7b22",
-    "scripts/ci/tests/remed_acceptance_proof.sh": "sha256:2ae3e4fd2d25b5f5c46c167c0beebd5b53c04f249ae58951775679556e3d1e5e"
+    "acceptance/programme/REMED.toml": "sha256:b235a48a570fab9aeb2282881ad82cd932aa279c5abd94acbac2ed4f485757a4",
+    "scripts/ci/tests/remed_acceptance_proof.sh": "sha256:fb93bbe3121d0f79712bec7f2623513db55897d50e5aa19f1e4157c6b8993c25",
+    "scripts/ci/tests/test_remed_lineage.py": "sha256:0837a31beebdbe67d113c07429752264717c667795180435c096c436fa462f47",
+    "scripts/ci/tests/test_remed_record.py": "sha256:75e4c09974bbcd1775919b465801ba8503cff696becbdd75d13033b2b90a23b8",
+    "scripts/ci/tests/remed_rust_tests.sh": "sha256:106ede606bdae2f9ebc157671e3f13b8dd084c4d2d32eb8f4434f9fa90c28aa6",
+    "scripts/ci/tests/test_decide_gates.py": "sha256:a29e6e2c25f7c4d44f753282526f6e93ffa14052056259baddd0d0960ad3f4e7",
+    "scripts/ci/tests/test_shared_acceptance_rules.py": "sha256:d08ee1793013597e650815c04b97f75218d061ef2dfcf15333cebd2a1fc53257",
+    "scripts/ci/tests/test_nine_gate_project_closing.py": "sha256:84bf5b15c24a16f3908d58998c15cc1e1b241130473c2c820f3fb75e7a092c02",
+    "scripts/ci/tests/test_pkg_measured.py": "sha256:d09d3e2608c966d3b31a0ed218d9f0ee2b6d801afdbe3665de034bc501ababd6",
+    "scripts/ci/tests/test_project_requirements.py": "sha256:a077cf0e09fb23bb221aa93bb8832c266a16173bcf2a98988fe73551d7ed53cb",
+    "scripts/ci/tests/test_coverage_attest.py": "sha256:6a54c2dad661d92cccdd24f2248692e214d43a1637fb670c06f96015ae86b1af",
+    "scripts/ci/tests/test_remed_long_diff.py": "sha256:b7146c3542a18dd950ba50776347a91999f22088e2c11ef375e132730c1d91ef",
+    "scripts/ci/tests/test_dependency_reasons.py": "sha256:43b1ea00661e07a8c6f1cc649898e9cadd047ca4bb4621661df31d27546c20a3"
   }
 }
