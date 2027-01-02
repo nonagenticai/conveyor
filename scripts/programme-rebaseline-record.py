@@ -27,22 +27,37 @@ Modes:
     row first, skips what is already done, writes only through `scripts/programme-record.py`
     with its read-back, and reports blocked acts with no doomed write.
 
-The action surface gaps measured against `origin/main@b8db0b8b0d` and PR #3780 are reported
-precisely (see `--dry-run` `gaps` and `docs/plans/procedures/programme-rebaseline-record.md`):
+The A4 full-fidelity record (owner decision D2, 2026-12-29) is reproducible through this runner:
 
-  * `tranches.reopen` is not registered on main (PR #3780 / issue #3728);
-  * after the U2 reset a `planned` genesis tranche cannot be authorised — `reopen_tranche_tx`
-    accepts only `closed`/`authorised` and `tranches.authorise` needs a `continue` review of
-    tranche -1;
+  * an `authorised` tranche 0 is accepted as well as a `planned` one (preflight);
+  * charter gates: `projects.charter` per project and a delegated rule decision by the distinct
+    approver (`--delegate-ref`, actor conveyor-approver) where no approved charter gate exists;
+  * cards + `card_id`: one card per plan `work_package` (`cards.create` on the project board's
+    intake lane), cited as the node's `card_id` (`wbs.create`);
+  * WBS per plan: the plan's phases, work packages and deliverable are created with `wbs.create`
+    (parents first, WSJF inputs) where absent; the reconciliation rule matches a live node to a
+    plan node by (project, kind, title) — a live node not in the plan is history and is never
+    accepted as a plan work package; a plan node absent live is created, never duplicated;
+  * needs edges: every source node's outgoing plan `needs` edges are recorded with
+    `wbs.dependencies_set` (the plan's 3,155 edges) and read back with `wbs.dependencies_list`;
+  * change requests: where a project holds an approved scope baseline, the WBS mutations and
+    edges cite an approved change (`changes.request` + delegated `approvals.decide` naming the
+    baseline);
+  * scope baselines: taken with `projects.baseline` over the recorded plan WBS (`wbs: []` after
+    the nodes and edges exist) where no approved scope baseline exists, and approved by the
+    distinct approver under `--delegate-ref`;
+  * `--project-map FILE` resolves a plan project id whose live row was created after the plan
+    was measured (REMED).
+
+The remaining surface gaps are reported precisely (see `--dry-run` `gaps` and
+`docs/plans/procedures/programme-rebaseline-record.md`):
+
   * `projects.archive` accepts only `closed`, so an active untranched row cannot be archived;
-  * no governed action creates WBS-to-WBS `needs` edges (the 3,155 skeleton edges);
   * no governed action records the 4 programme-definition `jobs` (seed-only);
-  * `projects.baseline` needs an approved `charter` gate per project and a `card_id` on every
-    work_package (294 nodes carry none in the A3 skeleton);
-  * a baseline / architecture contract gate is approved only by a distinct approver;
   * the programme management/governance/boundary baselines are an external precondition
     (`programmes.baseline` / `programmes.baseline_approve` by a distinct approver); the recorder
-    never calls those actions, it only reads the approved baseline in preflight.
+    never calls those actions, it only reads the approved baseline in preflight;
+  * architecture contracts are requested, never approved by the recorder.
 
 The owner acceptance document must be published, active, category `decision`, and its
 title/body/meta must name CR-A4-01 or (2026-12-26 and re-baseline/rebaseline); any other
@@ -110,7 +125,44 @@ REQUIRED_ACTIONS = [
     "architecture.contracts_request",
     "projects.baseline",
     "approvals.request",
+    "approvals.decide",
+    "projects.charter",
+    "cards.create",
+    "wbs.list",
+    "wbs.create",
+    "wbs.update",
+    "wbs.dependencies_set",
+    "wbs.dependencies_list",
+    "changes.request",
+    "registers.list",
+    "boards.get",
+    "pm.get",
+    "baselines.list",
 ]
+# The distinct approver the owner designated (conveyor-approver). A delegated rule decision is
+# recorded with this actor under `--delegate-ref`; the recorder never invents a delegation.
+APPROVER_ACTOR = "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+# WSJF defaults per node kind (the same values the ARCH closure driver used).
+WSJF_DEFAULTS = {
+    "phase": (5, 3, 2, 8),
+    "milestone": (6, 4, 3, 5),
+    "work_package": (8, 6, 5, 5),
+    "deliverable": (8, 6, 5, 3),
+}
+CARD_TYPE_CODE = "development_feature_new"
+# The A4 full-fidelity reconciliation rule (owner decision D2, 2026-12-29): the A3 plan's node
+# set is authoritative; live nodes are matched to plan nodes by (project, kind, title); a plan
+# node absent live is created (wbs.create with a card_id for a work_package); a live node not
+# in the plan is left as recorded history and is never accepted as a plan work package; where an
+# approved scope baseline exists the WBS mutation and its edges cite an approved change request.
+RECONCILIATION_RULE = (
+    "plan node identity is (project, kind, title): a live node with the same (kind, title) in "
+    "the project is the plan node (never duplicated); a plan node absent live is created with "
+    "wbs.create (work_package with a card_id); a live node not in the plan is history and is "
+    "never accepted as a plan work package; WBS mutations and edges on a project with an "
+    "approved scope baseline cite an approved change request (changes.request + delegated "
+    "approve); needs edges are recorded with wbs.dependencies_set"
+)
 AUTHORISE_REASON = (
     "2026-12-26 re-baseline accepted by the owner: authorise the re-baselined tranche 0 on the "
     "accepted baseline (A4)"
@@ -209,6 +261,7 @@ def harness_write(
     read_id_from_output: str | None = None,
     if_match: int | None = None,
     approval_id: str | None = None,
+    actor_id: str | None = None,
 ) -> Any:
     """One write through `programme-record.py`, with its read-back; returns the write output."""
     command = [
@@ -230,6 +283,8 @@ def harness_write(
         command += ["--if-match", str(if_match)]
     if approval_id:
         command += ["--approval-id", approval_id]
+    if actor_id:
+        command += ["--actor-id", actor_id]
     completed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     if completed.returncode != 0:
         detail = (completed.stderr or completed.stdout).strip()[:600]
@@ -503,6 +558,105 @@ def build_plan(
         "dependency_kinds": sorted({str(d.get("kind")) for d in wbs_dependencies}),
     }
 
+    # Charter gates: one charter per project, approved through the project `charter` gate by a
+    # distinct approver under the delegated rule route (the recorder never invents a decision).
+    nodes_by_project_key: dict[str, list[dict]] = {}
+    for node in nodes:
+        nodes_by_project_key.setdefault(str(node.get("project_key")), []).append(node)
+    charters = []
+    for project in sorted(projects, key=lambda p: str(p.get("key"))):
+        key = str(project.get("key"))
+        project_nodes = nodes_by_project_key.get(key, [])
+        wps = sorted(
+            (n for n in project_nodes if n.get("kind") == "work_package"),
+            key=lambda n: (n.get("position") or 0, str(n.get("title"))),
+        )
+        deliverable = next((n for n in project_nodes if n.get("kind") == "deliverable"), None)
+        contract = project.get("architecture_contract") or {}
+        lines = [
+            f"# Charter — {project.get('name')} ({key})",
+            "",
+            f"**Programme:** conveyor (`{DEFAULT_PROGRAMME}`) · **Tranche:** {project.get('tranche')} · "
+            f"**Capability:** {project.get('capability')} — {project.get('capability_name')}",
+            "**Baseline of record:** A3 remediation plan "
+            "(`docs/plans/architecture/a3-remediation-plan.json`), CR-A4-01 owner acceptance "
+            "2026-12-26; owner decision D2 (A4 full fidelity, 2026-12-29).",
+            "",
+            "## Outcome",
+            str(project.get("outcome") or ""),
+            "",
+            "## Boundary",
+            str(project.get("boundary") or ""),
+            "",
+            "## Deliverable",
+            str(deliverable.get("title")) if deliverable else "—",
+            "",
+            "## Work packages",
+            *[f"- {n.get('title')}" for n in wps],
+            "",
+            "## Requirements",
+            ", ".join(str(r) for r in (project.get("requirements") or [])) or "—",
+            "",
+            "## Governance",
+            "The charter is approved through the project `charter` gate (policy: rule, distinct "
+            "approver) and authorises planning: the A3 plan WBS (phases, work packages, "
+            "deliverable), the scope baseline and the typed `needs` dependency edges are recorded "
+            f"against this charter (ADM phase {contract.get('adm_phase')}).",
+            "",
+        ]
+        charters.append(
+            {
+                "action": "projects.charter",
+                "project_key": key,
+                "project_id": project.get("id"),
+                "title": f"Charter — {project.get('name')}",
+                "charter": "\n".join(lines),
+            }
+        )
+
+    # Cards: one card per plan work_package (created before the node so wbs.create can cite it).
+    cards = [
+        {
+            "action": "cards.create",
+            "plan_node_id": node.get("id"),
+            "project_key": node.get("project_key"),
+            "project_id": node.get("project_id"),
+            "title": node.get("title"),
+            "wp8": str(node.get("id") or "")[:8],
+        }
+        for node in sorted(
+            (n for n in nodes if n.get("kind") == "work_package"),
+            key=lambda n: (str(n.get("project_key")), n.get("position") or 0, str(n.get("title"))),
+        )
+    ]
+
+    # Typed needs edges grouped by source node (wbs.dependencies_set replaces one node's edges).
+    node_by_id = {str(n.get("id")): n for n in nodes}
+    edges_by_source: dict[str, list[dict]] = {}
+    for dep in wbs_dependencies:
+        if dep.get("kind") != "needs":
+            continue
+        source = str(dep.get("from"))
+        edges_by_source.setdefault(source, []).append(
+            {"to": dep.get("to"), "kind": "needs"}
+        )
+    wbs_edge_sources = []
+    for source in sorted(
+        edges_by_source,
+        key=lambda s: (str(node_by_id.get(s, {}).get("project_key")), s),
+    ):
+        node = node_by_id.get(source) or {}
+        wbs_edge_sources.append(
+            {
+                "action": "wbs.dependencies_set",
+                "plan_node_id": source,
+                "project_key": node.get("project_key"),
+                "project_id": node.get("project_id"),
+                "title": node.get("title"),
+                "edges": edges_by_source[source],
+            }
+        )
+
     # Benefits: profile relabels and link delta from the A3 benefit schedule + trace matrix.
     trace_benefits = trace.get("benefits") if isinstance(trace, dict) else {}
     trace_benefits = trace_benefits if isinstance(trace_benefits, dict) else {}
@@ -749,44 +903,34 @@ def build_plan(
             ),
         },
         {
-            "id": "surface-wbs-dependency",
-            "kind": "engine_surface",
-            "acts": ["wbs-skeleton-dependencies"],
-            "detail": (
-                f"no governed action creates WBS-to-WBS needs edges (project_dependencies.create "
-                f"is project-level only; wbs.create/wbs.update/projects.baseline take nodes "
-                f"only); the {wbs_skeleton['dependency_edges']} WBS dependency edges cannot be "
-                f"recorded through the action surface"
-            ),
-        },
-        {
             "id": "prerequisite-charter-gate",
             "kind": "prerequisite",
-            "acts": ["scope-baselines"],
+            "acts": ["charters"],
             "detail": (
-                "projects.baseline requires an approved charter gate per project (409 "
-                "charter_not_approved); the apply step reads pm.get per project and reports a "
-                "blocked project with no write"
+                "projects.charter opens a `charter` gate per project; the apply step reads "
+                "pm.get, opens the charter where no gate exists and decides it under --delegate-ref "
+                "with the distinct approver (policy approver_kind=rule)"
             ),
         },
         {
             "id": "prerequisite-work-package-card",
             "kind": "prerequisite",
-            "acts": ["scope-baselines"],
+            "acts": ["cards"],
             "detail": (
                 f"{work_packages} work_package nodes of the WBS skeleton carry no card_id; "
                 "wbs.create and projects.baseline require a card_id on every work_package "
-                "(v1-p5-5); pass --cards FILE mapping node id to card id once cards exist"
+                "(v1-p5-5); the apply step creates one card per plan work_package (cards.create "
+                "on the project board's intake lane) and cites it as card_id"
             ),
         },
         {
             "id": "prerequisite-approval-distinct",
             "kind": "prerequisite",
-            "acts": ["architecture-contracts", "scope-baselines"],
+            "acts": ["architecture-contracts", "charters", "changes", "scope-baselines"],
             "detail": (
-                "architecture.contracts_approve (board decision + delegation_ref) and the "
-                "baseline gate opened by projects.baseline are decided only by a distinct "
-                "approver; the recorder requests contracts and opens baselines, never approves"
+                "charter, change and baseline gates are decided by a distinct approver under a "
+                "published delegation (--delegate-ref, actor conveyor-approver); architecture "
+                "contracts are requested and never approved by the recorder"
             ),
         },
         {
@@ -894,6 +1038,9 @@ def build_plan(
             "archive_rows": len(archive_rows),
             "owner_decisions_pending": len(plan.get("owner_decisions") or []),
             "authorise_tranche_0": 1,
+            "charters": len(charters),
+            "cards": len(cards),
+            "wbs_edge_sources": len(wbs_edge_sources),
             "gaps": len(gaps),
         },
         "acts": {
@@ -919,6 +1066,14 @@ def build_plan(
             "scope_baselines": scope_baselines,
             "archive_rows": archive_rows,
             "authorise_tranche_0": authorise_zero,
+            "charters": charters,
+            "cards": cards,
+            "wbs_edge_sources": wbs_edge_sources,
+            "reconciliation": {
+                "rule": RECONCILIATION_RULE,
+                "match": ["project", "kind", "title"],
+                "historical_nodes": "left as recorded history; never accepted as a plan work package",
+            },
         },
         "gaps": gaps,
         "owner_decisions": [
@@ -1007,6 +1162,73 @@ def live_programme_baselines(programme_id: str) -> list[dict]:
     if not isinstance(rows, list):
         raise Stop("programmes.baselines_list returned no items")
     return [row for row in rows if isinstance(row, dict)]
+
+
+def plan_nodes_by_project(plan_doc: dict) -> dict[str, list[dict]]:
+    """Plan WBS nodes grouped by project key (the plan's own project identity)."""
+    grouped: dict[str, list[dict]] = {}
+    for node in plan_doc["acts"].get("wbs_nodes") or []:
+        if isinstance(node, dict):
+            grouped.setdefault(str(node.get("project_key")), []).append(node)
+    return grouped
+
+
+def live_wbs_nodes(project_id: str) -> list[dict] | None:
+    """The project's live WBS nodes, or None when the project has no live row."""
+    payload = harness_read_optional("wbs.list", {"project_id": project_id})
+    if not isinstance(payload, dict):
+        return None
+    items = payload.get("items")
+    return [row for row in items if isinstance(row, dict)] if isinstance(items, list) else None
+
+
+def match_live_node(plan_node: dict, live_nodes: list[dict]) -> dict | None:
+    """The reconciliation rule's identity: a live node of the same (kind, title)."""
+    for row in live_nodes:
+        if row.get("kind") == plan_node.get("kind") and row.get("title") == plan_node.get("title"):
+            return row
+    return None
+
+
+def live_record_summary(plan_doc: dict, project_map: dict[str, str] | None = None) -> dict[str, Any]:
+    """Read-only fidelity of the live record against the plan (non-blocking preflight summary)."""
+    project_map = project_map or {}
+    grouped = plan_nodes_by_project(plan_doc)
+    projects = [p for p in plan_doc["acts"].get("projects") or [] if isinstance(p, dict)]
+    summary = {
+        "projects": len(projects),
+        "projects_read": 0,
+        "plan_nodes": sum(len(v) for v in grouped.values()),
+        "nodes_missing": 0,
+        "work_packages": 0,
+        "wp_with_card": 0,
+        "edge_sources": len(plan_doc["acts"].get("wbs_edge_sources") or []),
+        "edge_sources_present": 0,
+    }
+    live_by_key: dict[str, list[dict] | None] = {}
+    for project in projects:
+        key = str(project.get("key"))
+        pid = str(project_map.get(str(project.get("id"))) or project.get("id"))
+        live = live_wbs_nodes(pid)
+        live_by_key[key] = live
+        if live is not None:
+            summary["projects_read"] += 1
+        for node in grouped.get(key, []):
+            if node.get("kind") == "work_package":
+                summary["work_packages"] += 1
+            matched = match_live_node(node, live) if live else None
+            if matched is None:
+                summary["nodes_missing"] += 1
+            elif node.get("kind") == "work_package" and matched.get("card_id"):
+                summary["wp_with_card"] += 1
+    for source in plan_doc["acts"].get("wbs_edge_sources") or []:
+        key = str(source.get("project_key"))
+        node = next(
+            (n for n in grouped.get(key, []) if n.get("id") == source.get("plan_node_id")), None
+        )
+        if node and match_live_node(node, live_by_key.get(key) or []):
+            summary["edge_sources_present"] += 1
+    return summary
 
 
 def parse_timestamp(value: Any) -> datetime | None:
@@ -1128,7 +1350,13 @@ def acceptance_document_gaps(document: dict | None, decision_ref: str) -> list[s
     return []
 
 
-def preflight(plan_doc: dict, *, decision_ref: str, programme_id: str) -> dict[str, Any]:
+def preflight(
+    plan_doc: dict,
+    *,
+    decision_ref: str,
+    programme_id: str,
+    project_map: dict[str, str] | None = None,
+) -> dict[str, Any]:
     """Check the surface, the owner acceptance and the gates BEFORE any write."""
     missing: list[str] = []
     warnings: list[str] = []
@@ -1174,11 +1402,14 @@ def preflight(plan_doc: dict, *, decision_ref: str, programme_id: str) -> dict[s
             entry.update(
                 {"id": row.get("id"), "state": row.get("state"), "version": row.get("version")}
             )
-            if row.get("state") != "planned":
+            # Owner decision D2 (2026-12-29): an authorised tranche 0 is accepted as well as a
+            # planned one — the tranche-0 authorisation landed before the WBS record, so the
+            # record runs against `authorised` tranche 0 and `planned` tranches 1-13.
+            if row.get("state") not in ("planned", "authorised"):
                 missing.append(
-                    f"tranche {number} is {row.get('state')!r}, not 'planned'; A4 records the "
-                    "re-baselined tranche plan from planned (the U2 reset must return it to "
-                    "planned first)"
+                    f"tranche {number} is {row.get('state')!r}, not 'planned' or 'authorised'; "
+                    "A4 records the re-baselined tranche plan from planned (or an authorised "
+                    "tranche 0)"
                 )
         tranche_states[str(number)] = entry
 
@@ -1216,13 +1447,27 @@ def preflight(plan_doc: dict, *, decision_ref: str, programme_id: str) -> dict[s
             "(surface gap: planned-genesis authorisation)"
         )
     warnings.append(
-        f"{plan_doc['counts']['wbs_work_packages']} WBS work_package nodes carry no card_id; "
-        "projects.baseline blocks each project until --cards maps every work_package to a card"
+        f"{plan_doc['counts']['wbs_work_packages']} plan work_package nodes: the apply step "
+        "creates one card per plan work_package (cards.create) and cites it as card_id; "
+        "wbs.create and projects.baseline refuse a work_package with no card_id"
     )
     warnings.append(
         f"{len(plan_doc['acts']['archive_rows'])} active untranched rows cannot be archived "
         "(projects.archive accepts only closed)"
     )
+    # Live fidelity summary (read-only, non-blocking): how much of the plan WBS is recorded.
+    try:
+        summary = live_record_summary(plan_doc, project_map=project_map)
+        warnings.append(
+            "live WBS fidelity: "
+            f"{summary['projects_read']}/{summary['projects']} plan projects read; "
+            f"{summary['plan_nodes'] - summary['nodes_missing']}/{summary['plan_nodes']} plan "
+            f"nodes matched; {summary['wp_with_card']}/{summary['work_packages']} plan work "
+            f"packages carry a card_id; {summary['edge_sources_present']}/"
+            f"{summary['edge_sources']} edge sources carry their plan needs edges"
+        )
+    except Stop as error:
+        warnings.append(f"live WBS fidelity unreadable: {error}")
     return {
         "schema": PREFLIGHT_SCHEMA,
         "decision_ref": decision_ref,
@@ -1434,6 +1679,64 @@ def request_gates(
 # ── apply ─────────────────────────────────────────────────────────────────────────────────
 
 
+def resolve_project_id(plan_id: str, project_map: dict[str, str]) -> str:
+    """The live project id: the plan's id, or the --project-map override for a row created
+    after the plan was measured (REMED)."""
+    return str(project_map.get(str(plan_id)) or plan_id)
+
+
+def board_and_intake(project_id: str) -> tuple[str, str] | None:
+    """The project's first board and its intake lane (the card target)."""
+    view = harness_read_optional("projects.get", {"id": project_id})
+    if not isinstance(view, dict):
+        return None
+    boards = view.get("boards") if isinstance(view.get("boards"), list) else []
+    for board in boards:
+        if not isinstance(board, dict) or not board.get("id"):
+            continue
+        detail = harness_read_optional("boards.get", {"id": board["id"]})
+        lists = detail.get("lists") if isinstance(detail, dict) else None
+        for row in lists or []:
+            lane = row.get("list") if isinstance(row, dict) and isinstance(row.get("list"), dict) else row
+            if isinstance(lane, dict) and lane.get("kind") == "intake" and lane.get("id"):
+                return str(board["id"]), str(lane["id"])
+    return None
+
+
+def decide_gate_delegated(
+    evidence: str,
+    delegate_ref: str | None,
+    *,
+    approval_id: str,
+    project_id: str,
+    note: str,
+) -> Any:
+    """Decide a gate through the delegated rule route as the distinct approver.
+
+    Never invents a delegation: without --delegate-ref the caller reports blocked and writes
+    nothing. The decision names the distinct approver actor; the read-back is the approved
+    approval row.
+    """
+    if not delegate_ref:
+        raise Stop(
+            "a gate decision needs --delegate-ref (the recorder never invents a delegation)"
+        )
+    return harness_write(
+        "approvals.decide",
+        {
+            "approval_id": approval_id,
+            "decision": "approve",
+            "delegation_ref": delegate_ref,
+            "note": note,
+        },
+        evidence,
+        read_action="approvals.list",
+        read_input={"project_id": project_id, "status": "approved", "limit": 200},
+        read_match=[f"id={approval_id}", "status=approved"],
+        actor_id=APPROVER_ACTOR,
+    )
+
+
 def apply_plan(
     plan_doc: dict,
     gates: dict[str, Any],
@@ -1443,6 +1746,8 @@ def apply_plan(
     programme_id: str,
     change_ref: str | None,
     cards: dict[str, str],
+    delegate_ref: str | None = None,
+    project_map: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     acts: list[dict[str, Any]] = []
 
@@ -1487,24 +1792,34 @@ def apply_plan(
 
     # 2. project programme meta (tranche, adm_phase, output_class, depends_on)
     for project in plan_doc["acts"]["projects"]:
-        current = live_project(str(project["id"]))
+        pid = resolve_project_id(str(project["id"]), project_map)
+        view = harness_read_optional("projects.get", {"id": pid})
+        current = (view.get("project") if isinstance(view, dict) else None)
+        if not isinstance(current, dict):
+            record(
+                "projects.programme_meta",
+                project["key"],
+                "blocked",
+                "project_absent: no live project row (pass --project-map for a row created after the plan)",
+            )
+            continue
         live_meta = current.get("meta") if isinstance(current.get("meta"), dict) else {}
         desired = project["meta"]
         changed = {key: value for key, value in desired.items() if live_meta.get(key) != value}
         if not changed:
             record("projects.programme_meta", project["key"], "skipped", "meta already current")
             continue
-        payload = {"id": project["id"], "meta": changed}
+        payload = {"id": pid, "meta": changed}
         version = current.get("version")
         harness_write(
             "projects.programme_meta",
             payload,
             evidence,
             read_action="projects.get",
-            read_input={"id": project["id"]},
+            read_input={"id": pid},
             if_match=version if isinstance(version, int) else None,
         )
-        after = live_project(str(project["id"]))
+        after = live_project(pid)
         after_meta = after.get("meta") if isinstance(after.get("meta"), dict) else {}
         stale = [key for key, value in changed.items() if after_meta.get(key) != value]
         if stale:
@@ -1521,11 +1836,13 @@ def apply_plan(
 
     # 3. typed project dependency edges (kind needs)
     for edge in plan_doc["acts"]["project_dependencies"]:
-        existing = harness_read("project_dependencies.list", {"project_id": edge["from_id"]})
+        from_id = resolve_project_id(str(edge["from_id"]), project_map)
+        to_id = resolve_project_id(str(edge["to_id"]), project_map)
+        existing = harness_read("project_dependencies.list", {"project_id": from_id})
         rows = existing.get("items") if isinstance(existing, dict) else []
         already = any(
             isinstance(row, dict)
-            and str(row.get("to_project")) == str(edge["to_id"])
+            and str(row.get("to_project")) == str(to_id)
             and row.get("kind") == "needs"
             for row in rows or []
         )
@@ -1544,8 +1861,8 @@ def apply_plan(
         # the dependency is already recorded and no parallel `needs` row is attempted.
         inverse = any(
             isinstance(row, dict)
-            and str(row.get("from_project")) == str(edge["to_id"])
-            and str(row.get("to_project")) == str(edge["from_id"])
+            and str(row.get("from_project")) == str(to_id)
+            and str(row.get("to_project")) == str(from_id)
             and row.get("kind") == "blocks"
             for row in rows or []
         )
@@ -1560,8 +1877,8 @@ def apply_plan(
             continue
         payload = {
             "programme_id": programme_id,
-            "from_project": edge["from_id"],
-            "to_project": edge["to_id"],
+            "from_project": from_id,
+            "to_project": to_id,
             "kind": "needs",
             "meta": {"source": "A3 remediation plan (conveyor-remediation-plan/v1)"},
         }
@@ -1570,8 +1887,8 @@ def apply_plan(
             payload,
             evidence,
             read_action="project_dependencies.list",
-            read_input={"project_id": edge["from_id"]},
-            read_match=[f"to_project={edge['to_id']}", "kind=needs"],
+            read_input={"project_id": from_id},
+            read_match=[f"to_project={to_id}", "kind=needs"],
         )
         record(
             "project_dependencies.create",
@@ -1664,7 +1981,8 @@ def apply_plan(
 
     # 6. architecture contract requests (approval by a distinct approver; never approved here)
     for contract in plan_doc["acts"]["architecture_contracts"]:
-        existing = harness_read("architecture.contracts_list", {"project_id": contract["project_id"]})
+        contract_pid = resolve_project_id(str(contract["project_id"]), project_map)
+        existing = harness_read("architecture.contracts_list", {"project_id": contract_pid})
         rows = existing.get("items") if isinstance(existing, dict) else []
         present = any(
             isinstance(row, dict)
@@ -1682,7 +2000,7 @@ def apply_plan(
             )
             continue
         payload = {
-            "project_id": contract["project_id"],
+            "project_id": contract_pid,
             "kind": contract["kind"],
             "phase_code": contract["phase_code"],
             "title": contract["title"],
@@ -1706,95 +2024,422 @@ def apply_plan(
             "approver pending",
         )
 
-    # 7. WBS skeleton and scope baselines via projects.baseline (needs charter + cards)
-    for baseline in plan_doc["acts"]["scope_baselines"]:
-        key = str(baseline["project_key"])
-        project_id = str(baseline["project_id"])
-        pm = harness_read("pm.get", {"project_id": project_id})
-        gates_list = pm.get("gates") if isinstance(pm, dict) else []
-        charter = next(
-            (
-                g
-                for g in gates_list or []
-                if isinstance(g, dict) and g.get("gate") == "charter"
+    # 7. charter gates, cards, WBS per plan, needs edges, scope baselines (reconciliation rule)
+    grouped = plan_nodes_by_project(plan_doc)
+    live_ids: dict[str, str] = {}          # plan node id -> live node id
+    change_by_key: dict[str, str | None] = {}
+    scope_by_key: dict[str, str | None] = {}
+    project_ids_by_key: dict[str, str] = {}
+    project_map = project_map or {}
+
+    def ensure_card(project_id: str, key: str, node: dict) -> str | None:
+        lane = board_and_intake(project_id)
+        if lane is None:
+            return None
+        board_id, list_id = lane
+        plan_id = str(node.get("id"))
+        out = harness_write(
+            "cards.create",
+            {
+                "board_id": board_id,
+                "list_id": list_id,
+                "name": node.get("title"),
+                "card_type_code": CARD_TYPE_CODE,
+                "description": (
+                    f"Work package for {key} from the A3 remediation plan (CR-A4-01). "
+                    f"Plan node {plan_id}."
+                ),
+                "meta": {"plan_wbs_node_id": plan_id, "unit_key": key, "wp8": plan_id[:8]},
+            },
+            evidence,
+            read_action="cards.get",
+            read_id_from_output="id",
+        )
+        return str((out or {}).get("id") or "")
+
+    def ensure_change(key: str, project_id: str, baseline_id: str) -> str | None:
+        regs = harness_read("registers.list", {"project_id": project_id, "kind": "change"})
+        rows = regs.get("items") if isinstance(regs, dict) else []
+        for row in rows or []:
+            if (
+                isinstance(row, dict)
+                and row.get("kind") == "change"
+                and row.get("status") == "approved"
+                and str(row.get("baseline_ref")) == baseline_id
+            ):
+                record("changes.request", key, "skipped", f"approved change {row.get('id')} exists")
+                return str(row.get("id"))
+        title = (
+            f"A4 full fidelity: record the A3 plan WBS and needs edges for {key} over the "
+            "approved scope baseline"
+        )
+        body = (
+            f"The A3 remediation plan (CR-A4-01; owner decision D2, 2026-12-29) records the {key} "
+            "WBS as its phases, plan work packages and deliverable, and the plan's typed `needs` "
+            f"dependency edges. The project holds an approved scope baseline ({baseline_id}); "
+            "this change names it and authorises the plan WBS nodes and dependency edges. No "
+            "scope beyond the plan is added; historical nodes not in the plan stay as recorded "
+            "history and are never accepted as plan work packages."
+        )
+        impact = {
+            "scope": (
+                f"Record the A3 plan WBS nodes and typed needs edges for {key} against the "
+                f"approved scope baseline {baseline_id}."
             ),
-            None,
+            "schedule": "no schedule change; the plan is the baseline of record (CR-A4-01)",
+            "cost": "no cost change",
+            "risk": "reduces delivery risk: the live WBS and dependencies match the plan of record",
+        }
+        out = harness_write(
+            "changes.request",
+            {
+                "project_id": project_id,
+                "baseline_id": baseline_id,
+                "title": title,
+                "body": body,
+                "impact": impact,
+            },
+            evidence,
+            read_action="registers.list",
+            read_input={"project_id": project_id, "kind": "change"},
+            read_id_from_output="change_id",
         )
-        if not (charter and charter.get("status") == "approved"):
+        change_id = str((out or {}).get("change_id") or "")
+        approval_id = str((out or {}).get("approval_id") or "")
+        if not change_id or not approval_id:
+            record("changes.request", key, "blocked", "changes.request returned no change/gate id")
+            return None
+        if not delegate_ref:
             record(
-                "projects.baseline",
+                "changes.request",
                 key,
                 "blocked",
-                "charter_gate_not_approved (projects.baseline requires an approved charter gate)",
+                f"change {change_id} opened; no --delegate-ref to decide its gate {approval_id}",
             )
+            return None
+        decide_gate_delegated(
+            evidence,
+            delegate_ref,
+            approval_id=approval_id,
+            project_id=project_id,
+            note=(
+                f"Change gate for {key} approved by the distinct approver "
+                f"({APPROVER_ACTOR}) under the published delegation {delegate_ref}: {title}"
+            ),
+        )
+        after = harness_read("registers.list", {"project_id": project_id, "kind": "change"})
+        approved = any(
+            isinstance(row, dict)
+            and str(row.get("id")) == change_id
+            and row.get("status") == "approved"
+            for row in (after.get("items") if isinstance(after, dict) else []) or []
+        )
+        if not approved:
+            record("changes.request", key, "blocked", f"change {change_id} not approved after decide")
+            return None
+        record("changes.request", key, "applied", f"change {change_id} approved")
+        return change_id
+
+    # 7a. charter gates: projects.charter + delegated decision by the distinct approver
+    for charter in plan_doc["acts"].get("charters") or []:
+        key = str(charter["project_key"])
+        project_id = resolve_project_id(str(charter["project_id"]), project_map)
+        pm = harness_read_optional("pm.get", {"project_id": project_id})
+        if not isinstance(pm, dict):
+            record("projects.charter", key, "blocked", "project_absent: no live project row")
             continue
-        missing_cards = [wp for wp in baseline["work_packages"] if not cards.get(str(wp))]
-        if missing_cards:
+        gates_list = pm.get("gates") if isinstance(pm.get("gates"), list) else []
+        charter_gates = [
+            g for g in gates_list if isinstance(g, dict) and g.get("gate") == "charter"
+        ]
+        if any(g.get("status") == "approved" for g in charter_gates):
+            record("projects.charter", key, "skipped", "charter gate already approved")
+            continue
+        pending = [g for g in charter_gates if g.get("status") == "pending"]
+        if pending:
+            approval_id = str(pending[-1].get("id") or "")
+            record("projects.charter", key, "skipped", f"charter gate pending ({approval_id})")
+        else:
+            out = harness_write(
+                "projects.charter",
+                {
+                    "project_id": project_id,
+                    "title": charter["title"],
+                    "charter": charter["charter"],
+                },
+                evidence,
+                read_action="pm.get",
+                read_input={"project_id": project_id},
+            )
+            approval_id = str((out or {}).get("approval_id") or "")
+            if not approval_id:
+                record("projects.charter", key, "blocked", "projects.charter returned no gate id")
+                continue
+            record("projects.charter", key, "applied", f"charter gate {approval_id} opened")
+        if not delegate_ref:
             record(
-                "projects.baseline",
-                key,
+                "approvals.decide",
+                f"charter {key}",
                 "blocked",
-                f"work_package_card_missing: {len(missing_cards)} work_package node(s) carry "
-                "no card_id (projects.baseline requires one per work_package)",
+                "no --delegate-ref: the charter gate is not decided",
             )
             continue
-        existing_baselines = harness_read("baselines.list", {"project_id": project_id})
-        baseline_rows = (
-            existing_baselines.get("items") if isinstance(existing_baselines, dict) else []
+        decide_gate_delegated(
+            evidence,
+            delegate_ref,
+            approval_id=approval_id,
+            project_id=project_id,
+            note=(
+                f"Charter gate for {key} approved by the distinct approver ({APPROVER_ACTOR}) "
+                f"under the published delegation {delegate_ref}: the charter records the A3 "
+                "remediation plan project definition (CR-A4-01; owner decision D2, 2026-12-29)."
+            ),
         )
-        if any(
-            isinstance(row, dict) and str(row.get("kind") or "scope") == "scope"
-            for row in baseline_rows or []
-        ):
-            record("projects.baseline", key, "skipped", "a scope baseline already exists")
-            continue
-        nodes = plan_doc["acts"].get("wbs_nodes") or []
-        project_nodes = [n for n in nodes if str(n.get("project_id")) == project_id]
-        phases = sorted(
-            (n for n in project_nodes if n.get("kind") == "phase"),
-            key=lambda n: (n.get("position") if n.get("position") is not None else 0, str(n.get("title"))),
-        )
-        children = [n for n in project_nodes if n.get("kind") != "phase"]
-        wbs_payload = []
-        phase_index = {}
-        for phase in phases:
-            phase_index[str(phase.get("id"))] = len(wbs_payload)
-            wbs_payload.append({"kind": "phase", "title": phase.get("title")})
-        for node in sorted(
-            children,
+        record("approvals.decide", f"charter {key}", "applied", "delegated rule decision (approve)")
+
+    # 7b. WBS per plan (reconciliation rule), cards, needs edges, scope baselines
+    for project in plan_doc["acts"]["projects"]:
+        key = str(project.get("key"))
+        project_id = resolve_project_id(str(project.get("id")), project_map)
+        project_ids_by_key[key] = project_id
+        plan_nodes = sorted(
+            grouped.get(key, []),
             key=lambda n: (
-                0 if n.get("kind") == "work_package" else 1,
+                0 if n.get("parent_id") is None else 1,
                 n.get("position") if n.get("position") is not None else 0,
                 str(n.get("title")),
             ),
-        ):
-            parent_index = phase_index.get(str(node.get("parent_id")))
-            item = {
+        )
+        if not plan_nodes:
+            continue
+        if harness_read_optional("projects.get", {"id": project_id}) is None:
+            record("wbs.create", key, "blocked", "project_absent: no live project row")
+            continue
+        live = live_wbs_nodes(project_id)
+        if live is None:
+            record("wbs.create", key, "blocked", "project_absent: no live project row")
+            continue
+        # an approved scope baseline means WBS mutations and edges cite an approved change
+        bl_payload = harness_read_optional("baselines.list", {"project_id": project_id}) or {}
+        baseline_rows = bl_payload.get("items") if isinstance(bl_payload, dict) else []
+        approved_scope = [
+            row
+            for row in baseline_rows or []
+            if isinstance(row, dict)
+            and str(row.get("kind") or "scope") == "scope"
+            and row.get("approved_by")
+        ]
+        approved_scope.sort(key=lambda row: str(row.get("taken_at") or ""))
+        scope_baseline = approved_scope[-1] if approved_scope else None
+        scope_by_key[key] = str(scope_baseline["id"]) if scope_baseline is not None else None
+        pending_nodes = [n for n in plan_nodes if match_live_node(n, live) is None]
+        pending_cards = [
+            n
+            for n in plan_nodes
+            if n.get("kind") == "work_package"
+            and (m := match_live_node(n, live)) is not None
+            and not m.get("card_id")
+        ]
+        change_id: str | None = None
+        if scope_baseline is not None and (pending_nodes or pending_cards):
+            change_id = ensure_change(key, project_id, str(scope_baseline["id"]))
+            if change_id is None:
+                change_by_key[key] = None
+                continue
+        change_by_key[key] = change_id
+        for node in plan_nodes:
+            plan_id = str(node.get("id"))
+            matched = match_live_node(node, live)
+            if matched is not None:
+                live_ids[plan_id] = str(matched["id"])
+                if node.get("kind") == "work_package" and not matched.get("card_id"):
+                    card_id = ensure_card(project_id, key, node)
+                    if card_id is None:
+                        record("cards.create", key, "blocked", "no board/intake lane for the card")
+                        continue
+                    payload = {"id": matched["id"], "card_id": card_id}
+                    if change_id:
+                        payload["change_id"] = change_id
+                    harness_write(
+                        "wbs.update",
+                        payload,
+                        evidence,
+                        read_action="wbs.get",
+                        read_input={"id": matched["id"]},
+                        if_match=matched.get("version"),
+                    )
+                    record("wbs.update", f"{key} card {str(node.get('title'))[:40]}", "applied", "card_id linked")
+                continue
+            if plan_id in live_ids:
+                continue
+            parent_live = (
+                live_ids.get(str(node.get("parent_id"))) if node.get("parent_id") else None
+            )
+            if node.get("parent_id") and not parent_live:
+                record(
+                    "wbs.create",
+                    f"{key} {str(node.get('title'))[:40]}",
+                    "blocked",
+                    "parent node not recorded live",
+                )
+                continue
+            bv, tc, rr, js = WSJF_DEFAULTS.get(str(node.get("kind")), (5, 3, 2, 5))
+            payload = {
+                "project_id": project_id,
+                "parent_id": parent_live,
+                "position": node.get("position"),
                 "kind": node.get("kind"),
                 "title": node.get("title"),
-                "parent_index": parent_index,
+                "body": (
+                    f"{key} {str(node.get('kind')).replace('_', ' ')} recorded from the A3 "
+                    "remediation plan (CR-A4-01; owner decision D2, 2026-12-29)."
+                ),
+                "business_value": bv,
+                "time_criticality": tc,
+                "risk_reduction": rr,
+                "job_size": js,
             }
+            if change_id:
+                payload["change_id"] = change_id
             if node.get("kind") == "work_package":
-                item["card_id"] = cards.get(str(node.get("id")))
-            wbs_payload.append(item)
+                card_id = ensure_card(project_id, key, node)
+                if card_id is None:
+                    record(
+                        "wbs.create",
+                        f"{key} {str(node.get('title'))[:40]}",
+                        "blocked",
+                        "no board/intake lane to create the work-package card",
+                    )
+                    continue
+                payload["card_id"] = card_id
+            out = harness_write("wbs.create", payload, evidence)
+            node_id = str((out or {}).get("id") or "")
+            if not node_id:
+                record("wbs.create", f"{key} {str(node.get('title'))[:40]}", "blocked", "no id returned")
+                continue
+            live_ids[plan_id] = node_id
+            record(
+                "wbs.create",
+                f"{key} {node.get('kind')} {str(node.get('title'))[:40]}",
+                "applied",
+                node_id,
+            )
+    # needs edges: one wbs.dependencies_set per source node with outgoing plan edges
+    for source in plan_doc["acts"].get("wbs_edge_sources") or []:
+        key = str(source.get("project_key"))
+        live_src = live_ids.get(str(source.get("plan_node_id")))
+        label = f"{key} {str(source.get('title'))[:40]}"
+        if not live_src:
+            record("wbs.dependencies_set", label, "blocked", "source node not recorded live")
+            continue
+        targets: list[dict[str, str]] = []
+        unresolved = []
+        for edge in source.get("edges") or []:
+            target = live_ids.get(str(edge.get("to")))
+            if not target:
+                unresolved.append(str(edge.get("to")))
+            else:
+                targets.append({"to": target, "kind": str(edge.get("kind") or "needs")})
+        if unresolved:
+            record(
+                "wbs.dependencies_set",
+                label,
+                "blocked",
+                f"{len(unresolved)} target node(s) not recorded live",
+            )
+            continue
+        current = harness_read("wbs.dependencies_list", {"id": live_src})
+        rows = current.get("items") if isinstance(current, dict) else []
+        cur_out = {
+            (str(r.get("to_node")), str(r.get("kind")))
+            for r in rows or []
+            if isinstance(r, dict) and str(r.get("from_node")) == live_src
+        }
+        want = {(t["to"], t["kind"]) for t in targets}
+        if cur_out == want:
+            record("wbs.dependencies_set", label, "skipped", "needs edges already recorded")
+            continue
+        payload = {"id": live_src, "edges": targets}
+        change_id = change_by_key.get(key)
+        if change_id is None and scope_by_key.get(key) and key not in change_by_key:
+            change_id = ensure_change(key, project_ids_by_key.get(key, ""), str(scope_by_key[key]))
+            change_by_key[key] = change_id
+            if change_id is None:
+                record(
+                    "wbs.dependencies_set",
+                    label,
+                    "blocked",
+                    "no approved change request for the edge mutation over the scope baseline",
+                )
+                continue
+        if change_id:
+            payload["change_id"] = change_id
         harness_write(
+            "wbs.dependencies_set",
+            payload,
+            evidence,
+            read_action="wbs.dependencies_list",
+            read_input={"id": live_src},
+        )
+        after = harness_read("wbs.dependencies_list", {"id": live_src})
+        rows_after = after.get("items") if isinstance(after, dict) else []
+        got = {
+            (str(r.get("to_node")), str(r.get("kind")))
+            for r in rows_after or []
+            if isinstance(r, dict) and str(r.get("from_node")) == live_src
+        }
+        if got != want:
+            raise Stop(
+                f"wbs.dependencies_set {label} read back {len(got)} of {len(want)} edges"
+            )
+        record("wbs.dependencies_set", label, "applied", f"{len(targets)} needs edges")
+
+    # scope baseline: taken AFTER the plan nodes and needs edges exist, so the snapshot holds
+    # them and the edge mutation needs no change request; skipped where one is already approved.
+    for project in plan_doc["acts"]["projects"]:
+        key = str(project.get("key"))
+        project_id = project_ids_by_key.get(key) or resolve_project_id(
+            str(project.get("id")), project_map
+        )
+        if key not in scope_by_key:
+            continue
+        if scope_by_key.get(key) is not None:
+            record("projects.baseline", key, "skipped", "an approved scope baseline already exists")
+            continue
+        out = harness_write(
             "projects.baseline",
-            {
-                "project_id": project_id,
-                "wbs": wbs_payload,
-                "baseline_kind": "scope",
-            },
+            {"project_id": project_id, "wbs": [], "baseline_kind": "scope"},
             evidence,
             read_action="baselines.get",
             read_id_from_output="baseline_id",
         )
-        record(
-            "projects.baseline",
-            key,
-            "applied",
-            f"scope baseline from {len(wbs_payload)} WBS nodes; baseline gate opened for a "
-            "distinct approver",
-        )
+        approval_id = str((out or {}).get("approval_id") or "")
+        if approval_id and delegate_ref:
+            decide_gate_delegated(
+                evidence,
+                delegate_ref,
+                approval_id=approval_id,
+                project_id=project_id,
+                note=(
+                    f"Scope baseline gate for {key} approved by the distinct approver "
+                    f"({APPROVER_ACTOR}) under the published delegation {delegate_ref}: the "
+                    "baseline snapshots the recorded A3 plan WBS (CR-A4-01; D2)."
+                ),
+            )
+            record(
+                "projects.baseline",
+                key,
+                "applied",
+                "scope baseline over the recorded plan WBS; baseline gate approved (delegated)",
+            )
+        else:
+            record(
+                "projects.baseline",
+                key,
+                "blocked",
+                f"scope baseline gate {approval_id or 'unknown'} not decided (no --delegate-ref)",
+            )
+
 
     # 8. benefit links: unlink legacy/unmatched rows, create the schedule links
     programme_id_str = str(programme_id)
@@ -1838,32 +2483,34 @@ def apply_plan(
             unlink["reason"][:80],
         )
     for link in plan_doc["acts"]["programme_definition"]["benefit_links_create"]:
+        # The plan's output_ref is a plan node id; benefits.link needs the live wbs_node id the
+        # reconciliation rule resolved (matched or created) for that plan node.
+        resolved_ref = live_ids.get(str(link["output_ref"])) or str(link["output_ref"])
         already = any(
             str(row.get("benefit_id")) == str(link["benefit_id"])
-            and str(row.get("output_ref")) == str(link["output_ref"])
+            and str(row.get("output_ref")) == str(resolved_ref)
             for row in live_links
         )
         if already:
-            record("benefits.link", f"{link['benefit']} {link['output_ref'][:8]}", "skipped", "link exists")
+            record("benefits.link", f"{link['benefit']} {resolved_ref[:8]}", "skipped", "link exists")
             continue
-        # benefits.link requires output_ref to name a live wbs_node of the programme; the A3
-        # skeleton nodes are recorded only through projects.baseline (blocked on approved
-        # charter gates and work_package cards), so an unrecorded node is reported blocked
-        # with no doomed write.
-        if harness_read_optional("wbs.get", {"id": link["output_ref"]}) is None:
+        # benefits.link requires output_ref to name a live wbs_node of the programme; an
+        # unrecorded node is reported blocked with no doomed write.
+        if live_ids.get(str(link["output_ref"])) is None or harness_read_optional(
+            "wbs.get", {"id": resolved_ref}
+        ) is None:
             record(
                 "benefits.link",
-                f"{link['benefit']} {link['output_ref'][:8]}",
+                f"{link['benefit']} {resolved_ref[:8]}",
                 "blocked",
-                "output_ref names no wbs_node of this programme: the A3 WBS skeleton is not "
-                "recorded (projects.baseline blocked on charter gates and work_package cards; "
-                "gaps prerequisite-charter-gate, prerequisite-work-package-card)",
+                "output_ref names no wbs_node of this programme: the plan deliverable node is "
+                "not recorded live (project outside the recorded set)",
             )
             continue
         payload = {
             "programme_id": programme_id_str,
             "benefit_id": link["benefit_id"],
-            "output_ref": link["output_ref"],
+            "output_ref": resolved_ref,
             "capability_ref": link["capability_ref"],
             "operational_outcome": link["operational_outcome"],
             "strategic_objective": link["strategic_objective"],
@@ -1875,11 +2522,11 @@ def apply_plan(
             evidence,
             read_action="benefits.link_list",
             read_input={"programme_id": programme_id_str},
-            read_match=[f"benefit_id={link['benefit_id']}", f"output_ref={link['output_ref']}"],
+            read_match=[f"benefit_id={link['benefit_id']}", f"output_ref={resolved_ref}"],
         )
         record(
             "benefits.link",
-            f"{link['benefit']} {link['output_ref'][:8]}",
+            f"{link['benefit']} {resolved_ref[:8]}",
             "applied",
             f"source {link['source']}",
         )
@@ -1945,6 +2592,15 @@ def load_cards(path: str | None) -> dict[str, str]:
     return {str(k): str(v) for k, v in raw.items()}
 
 
+def load_project_map(path: str | None) -> dict[str, str]:
+    if not path:
+        return {}
+    raw = load_json(Path(path), "--project-map")
+    if not isinstance(raw, dict):
+        raise Stop("--project-map FILE must be a JSON object mapping plan project id to live id")
+    return {str(k): str(v) for k, v in raw.items()}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Plan, preflight, request gates and apply the A4 re-baseline recording.",
@@ -1956,6 +2612,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--decision-ref", help="owner acceptance decision document UUID")
     parser.add_argument("--change-ref", help="approved change register item UUID for baseline_ref")
     parser.add_argument("--cards", help="JSON mapping work_package node id to card id")
+    parser.add_argument(
+        "--delegate-ref",
+        help="published delegation UUID: decide charter/change/baseline gates as the distinct "
+        "approver (rule route); without it gates are left pending",
+    )
+    parser.add_argument(
+        "--project-map",
+        help="JSON mapping plan project id to live project id (a row created after the plan "
+        "was measured, e.g. REMED)",
+    )
     parser.add_argument("--evidence", help="evidence path for writes (must exist)")
     parser.add_argument("--dry-run", action="store_true", help="print the plan; invoke nothing")
     parser.add_argument("--preflight", action="store_true", help="check live surface and gates")
@@ -1978,11 +2644,14 @@ def main(argv: list[str] | None = None) -> int:
             fail("--evidence PATH is required for --request-gates/--apply", 2)
         if not Path(args.evidence).is_file():
             fail(f"evidence path does not exist: {args.evidence}", 2)
+    if args.delegate_ref and not is_uuid(args.delegate_ref):
+        fail(f"--delegate-ref {args.delegate_ref!r} is not a UUID", 2)
 
     plan_path = Path(args.plan)
     root = Path(args.root)
     try:
         plan_doc = build_plan(plan_path, root=root, trace_matrix_arg=args.trace_matrix)
+        project_map = load_project_map(args.project_map)
     except Stop as error:
         fail(str(error))
 
@@ -1991,7 +2660,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.apply:
             gates = preflight(
-                plan_doc, decision_ref=args.decision_ref, programme_id=args.programme_id
+                plan_doc, decision_ref=args.decision_ref, programme_id=args.programme_id,
+                project_map=project_map,
             )
             if gates["missing"]:
                 raise Stop(
@@ -2005,6 +2675,8 @@ def main(argv: list[str] | None = None) -> int:
                 programme_id=args.programme_id,
                 change_ref=args.change_ref,
                 cards=load_cards(args.cards),
+                delegate_ref=args.delegate_ref,
+                project_map=project_map,
             )
             result = {
                 "schema": APPLY_SCHEMA,
@@ -2024,7 +2696,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         elif args.preflight:
             gates = preflight(
-                plan_doc, decision_ref=args.decision_ref, programme_id=args.programme_id
+                plan_doc, decision_ref=args.decision_ref, programme_id=args.programme_id,
+                project_map=project_map,
             )
             result = {"schema": PREFLIGHT_SCHEMA, "source": plan_doc["source"], **gates}
             if gates["missing"]:
