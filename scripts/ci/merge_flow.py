@@ -115,7 +115,12 @@ ENQUEUE_REFUSAL_MARKERS = (
     "not in a mergeable state",
     "does not have the required permissions",
     "protected branch",
+    "no merge queue",
 )
+
+# GraphQL refusal text when the base branch's ruleset carries no active merge_queue rule (the
+# main ruleset is disabled): not a transient refusal, the PR is merged directly instead.
+NO_MERGE_QUEUE_MARKER = "no merge queue"
 
 
 def run(cmd: list[str], *, cwd: str | None = None, timeout: int = 120,
@@ -421,6 +426,20 @@ def enqueue_pr(repo: str, n: int) -> tuple[bool, str]:
     return False, "enqueue returned but mergeQueueEntry is null"
 
 
+def enqueue_refused_decision(base: str, exc: EnqueueRefused) -> tuple[str, str]:
+    """A GitHub enqueue refusal is a PR decision, never an instrument failure.
+
+    When the base's merge queue is disabled or absent (no merge_queue rule active), the sweep
+    reports `no-queue` so the PR can be merged directly once its required contexts pass.
+    """
+    if NO_MERGE_QUEUE_MARKER in str(exc).lower():
+        return "no-queue", (
+            f"base {base} has no merge queue right now: merge this PR directly once its "
+            "required contexts pass"
+        )
+    return "blocked", f"enqueue refused: {exc}"
+
+
 def sweep_one(pr: dict, repo: str, base: str, base_ref: str, cwd: str,
               apply: bool) -> tuple[str, str]:
     n = pr.get("number")
@@ -493,7 +512,7 @@ def sweep_one(pr: dict, repo: str, base: str, base_ref: str, cwd: str,
             try:
                 ok, queued = enqueue_pr(repo, n)
             except EnqueueRefused as exc:
-                return "blocked", f"enqueue refused: {exc}"
+                return enqueue_refused_decision(base, exc)
             if not ok:
                 raise FlowError(f"PR #{n}: enqueue not verified: {queued}")
             decision = "queued" if was_queued else "enqueued"
@@ -508,7 +527,7 @@ def sweep_one(pr: dict, repo: str, base: str, base_ref: str, cwd: str,
         try:
             ok, detail = enqueue_pr(repo, n)
         except EnqueueRefused as exc:
-            return "blocked", f"enqueue refused: {exc}"
+            return enqueue_refused_decision(base, exc)
         if not ok:
             raise FlowError(f"PR #{n}: enqueue not verified: {detail}")
         return "enqueued", f"required contexts PASS; merge-queue {detail}"
