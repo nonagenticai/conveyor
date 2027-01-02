@@ -8,7 +8,7 @@
       "reason": "Runs scripts/check-master-data.py --check as a process on the committed register and asserts exit 0 and no message, then on a temporary copy with a second row that gives job_release the table run. Asserts exit 1 and exactly one refusal line that names job_release, 'registered twice' and both tables.",
       "never_skips": true,
       "sha256": "7d1efba631ba46bb1a7c337b0589c1c8693cfd90eb6df011e5928e419896000e",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "apps/server/tests/organisation_gate.rs::run_on_a_retired_binding_is_refused_409_before_the_insert": {
@@ -18,7 +18,7 @@
       "reason": "Runs runs.create and job_bindings.retire through conveyor_actions::invoke on a migrated Postgres. A run on the active binding answers 201 with the pin stored; after the retirement the same call is refused with status 409, code job_binding_stale and the pinned hash in the detail, and the tenant still has exactly the one earlier run.",
       "never_skips": true,
       "sha256": "9c8ac418917e677372253efab540119e33fe3a4006fc812f9ca22a3c5f7c5bf7",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/store/tests/organisation.rs::release_hash_is_deterministic_and_publish_is_idempotent": {
@@ -28,7 +28,7 @@
       "reason": "Calls job_release_publish_tx twice on an unchanged active job in a migrated Postgres, as the runtime role. Asserts that both calls return the same release id, that its code is the hash of the compiled content, and that the job has exactly one job_release row.",
       "never_skips": true,
       "sha256": "eb68dd313c0a6d2b83e3d00bac9771342e550a6c5c58ab892a0c764ffa119671",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/store/tests/organisation.rs::third_executor_kind_registers_without_editing_the_run_path": {
@@ -38,7 +38,7 @@
       "reason": "Registers a test-only executor kind `third` in the product registry, creates a binding with job_binding_create_tx and a run with insert_run_tx on a migrated Postgres. Asserts that the stored run row has that binding and kind, and that the built-in registry refuses the same binding with UnknownKind(third). The refusal is at binding creation; the run is stored, not executed.",
       "never_skips": true,
       "sha256": "eb68dd313c0a6d2b83e3d00bac9771342e550a6c5c58ab892a0c764ffa119671",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/actions/tests/named_verbs.rs::a_job_is_created_once_as_a_draft": {
@@ -48,7 +48,7 @@
       "reason": "Calls jobs.create twice over HTTP with the same key and department and another title. Asserts 200 and draft for the first, 409 for the second, and by SQL that exactly one job with the first id and title, status draft and that department is stored.",
       "never_skips": true,
       "sha256": "be2fba3c3e83056bdcd51b9024a7f087a76f67e244f238528a1c9fffe80f3f9a",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/actions/tests/named_verbs.rs::only_an_active_job_is_published_as_a_fixed_version": {
@@ -58,7 +58,7 @@
       "reason": "Calls jobs.release over HTTP on a draft and asserts 409 job_not_live and no stored version. After activation through its approval gate, asserts a published version whose code is release_hash of its snapshot, that a later rename leaves it equal, and that republishing adds a second version with another code.",
       "never_skips": true,
       "sha256": "be2fba3c3e83056bdcd51b9024a7f087a76f67e244f238528a1c9fffe80f3f9a",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/actions/tests/executor_runtime.rs::a_retired_binding_refuses_before_any_model_call": {
@@ -68,7 +68,7 @@
       "reason": "Creates a run over HTTP on an active binding, retires the binding, asserts that the run is still queued, then calls the product's execute_run. Asserts status failed with error class job_binding_stale and zero run_step, inference_call and tool_call rows for the run; the product writes its model and tool calls to those tables.",
       "never_skips": true,
       "sha256": "cbf853929dd0c982f369471d2900f35aeebdd6fe147a0b15d21a4f6385e9d657",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http": {
@@ -78,7 +78,7 @@
       "reason": "Calls the twelve actions (projects create/get/close, boards.get, lists create/update/move, cards create/get/update/archive/unarchive) over HTTP on a migrated Postgres. Asserts each status and the returned fields, the created card with its ETag, position and board, the 409 and 412 refusals, and the four card events in order.",
       "never_skips": true,
       "sha256": "901d1bd5a8f71b770d4ddae6052ebc8320fad54a63ec1853a1c45cb1f2996335",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/actions/tests/card_done_gate.rs::a_spec_missing_the_delivery_item_shape_is_refused_by_type": {
@@ -88,7 +88,7 @@
       "reason": "Calls cards.spec_put through the action engine six times, each with one part missing (persona, action, benefit, scenarios, one tag, one definition-of-ready item). Asserts 422 with that part's own code and that no spec is stored each time, then that the complete spec is accepted.",
       "never_skips": true,
       "sha256": "4ef241fe384b4cfb59be020fe2b3b4b330fec4b359287b79fc2ee0d15eedb424",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/actions/tests/card_done_gate.rs::a_work_package_without_evidence_is_refused_and_not_done": {
@@ -98,7 +98,7 @@
       "reason": "Calls cards.move to done for a delivery card with a stored spec: without a gate it asserts 409 card_done_criteria_unmet, with an approved gate whose evidence is empty 409 work_package_evidence_unmet. After each refusal it reads the card row and asserts the same lane and version.",
       "never_skips": true,
       "sha256": "4ef241fe384b4cfb59be020fe2b3b4b330fec4b359287b79fc2ee0d15eedb424",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/actions/tests/runs.rs::the_run_carries_its_executor_and_binding_pin": {
@@ -108,7 +108,7 @@
       "reason": "Creates a run for a card with a job binding through runs.create over HTTP. Asserts executor_kind internal_agent, the binding id and the release hash in the create answer, in runs.get and in the runs.list row.",
       "never_skips": true,
       "sha256": "0a922bdad5786eb772cf628ba73e157a2f5ee953a809c745144ff20c54a1b7dd",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/actions/tests/approval_standalone.rs::a_standalone_gate_authorises_the_call_it_names": {
@@ -118,7 +118,7 @@
       "reason": "Requests and decides a gate for one ops.k8s_scale call through the action engine. Asserts that the call is refused while the gate is pending, that after two approvals another input is refused 403 approval_wrong_target and another action 403 approval_wrong_action, and that the named call then runs. That call is a dry run: no cluster is reached.",
       "never_skips": true,
       "sha256": "62a9edfc226b46b32138b8c7fe3be381ae17286b002dac15f8d75e6506aac036",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/actions/tests/approval_standalone.rs::a_second_principal_decides_a_gate_the_first_requested": {
@@ -128,7 +128,7 @@
       "reason": "Requests a gate as one principal and decides it through approvals.decide in the action engine. Asserts that the requester's own decision is refused 409 'the requester cannot decide their own gate', and that a second principal's decision then approves the gate.",
       "never_skips": true,
       "sha256": "62a9edfc226b46b32138b8c7fe3be381ae17286b002dac15f8d75e6506aac036",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     }
   },
@@ -139,7 +139,7 @@
       "no_swallowed_error": true,
       "no_weakened_assertion": true,
       "sha256": "c932d4eeff40461e43c41cc10a773a5d0376afde8a5a5a660eedbe8a836f2293",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/actions/tests/support/lesson.rs": {
@@ -148,7 +148,7 @@
       "no_swallowed_error": true,
       "no_weakened_assertion": true,
       "sha256": "94c1bc87a8741b1c79b0e58bf75b67811a7c26fcee22801fd8dd6edf734a3df8",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/actions/tests/support/redis.rs": {
@@ -157,7 +157,7 @@
       "no_swallowed_error": true,
       "no_weakened_assertion": true,
       "sha256": "703b15bd01dfbd7920795cd25a0440b1aa3e7b7b40c61d676bfb1425ebbd2877",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "apps/server/tests/common/mod.rs": {
@@ -166,7 +166,7 @@
       "no_swallowed_error": true,
       "no_weakened_assertion": true,
       "sha256": "7ba5e3a54daf98a866bc4610ea01ff6f51a7e369e8dd822aaa6f1ed178c343b7",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "apps/server/tests/common/coach_fixture.rs": {
@@ -175,7 +175,7 @@
       "no_swallowed_error": true,
       "no_weakened_assertion": true,
       "sha256": "33a0099d47cbaf20806cb951ebf2b607f0344b9007f27374c92077a1f08a1d57",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "apps/server/tests/common/process_fixture.rs": {
@@ -184,7 +184,7 @@
       "no_swallowed_error": true,
       "no_weakened_assertion": true,
       "sha256": "2f72686fc2ed23b2976cc077cbbe6a37f809f7a4da4c0b9f4e4803592fc5e185",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/store/tests/support/mod.rs": {
@@ -193,7 +193,7 @@
       "no_swallowed_error": true,
       "no_weakened_assertion": true,
       "sha256": "e3041edb633990fbc052d892e647facb1f4db533f77f4c110d1fecf10e5c95e9",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/actions/tests/support/proof.rs": {
@@ -202,7 +202,7 @@
       "no_swallowed_error": true,
       "no_weakened_assertion": true,
       "sha256": "ee6205a4074a84ddf83373b1f858857fc8b5d1210144af312aacc74bae411d8c",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/actions/tests/support/work_package.rs": {
@@ -211,7 +211,7 @@
       "no_swallowed_error": true,
       "no_weakened_assertion": true,
       "sha256": "5dfc7f0cfca699d2081b984d4616e893aca7c3fad5720fd84cbe7c11d15345ca",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/actions/tests/support/close.rs": {
@@ -220,7 +220,7 @@
       "no_swallowed_error": true,
       "no_weakened_assertion": true,
       "sha256": "783c03670721d8d0828c07113da0f91df5499ca36e7ad7172b7e89d94f8e08a4",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
     "crates/actions/tests/support/mod.rs": {
@@ -229,7 +229,7 @@
       "no_swallowed_error": true,
       "no_weakened_assertion": true,
       "sha256": "22c046122eb947482cf3cd2cb59b1b651e86843b819f338969eea4a9fd63315c",
-      "reviewed_by": "Claude reviewer agent (independent of the test author)",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     }
   }
