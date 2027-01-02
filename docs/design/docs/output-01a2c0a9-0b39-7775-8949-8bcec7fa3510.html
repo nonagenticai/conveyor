@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-DATA — Project Brief · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="bb85ae8bce1ac4bb95403690d38e6fc6f681d740ce48decbae32d1d9f791988a" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0ac-6e1b-7b07-a8c9-6b3a6c300633" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>bb85ae8bce1ac4bb95403690d38e6fc6f681d740ce48decbae32d1d9f791988a</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0ac-6e1b-7b07-a8c9-6b3a6c300633</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>ARCH-DATA — Capability catalogue, data truth &amp; portfolio: project brief</h1>
+<p>ARCH-DATA delivers the <strong>C-22 Data architecture and ownership</strong> capability at ADM phase c / plateau hld. Live
+project row <code>01a29282-637c-76e6-8ce2-c2f8c39a71f4</code> — key <code>ARCH-DATA</code>, status <code>active</code>, version 4, tranche 0,
+<code>meta.adm_phase = c</code>, <code>meta.measured_status = proposed</code>; programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>,
+portfolio <code>01a2377d-6a8b-7035-a6e1-2ffd1524c337</code>, owner user <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>.</p>
+<h2>Outcome</h2>
+<p>The live project row states the desired outcome verbatim: "The capability catalogue is the authoritative
+tenant-scoped planning and reporting surface; strategy/campaign anchors are enforced, the retired duplicate
+table is dropped and the architecture lives in the database."</p>
+<p>The project carries <strong>CON-05</strong> (Tenant provisioning outside conveyor), <strong>CON-07</strong> (One service = one database
+= one database user), <strong>RQ-10</strong> (Tenant policy rows over code) and <strong>RQ-14</strong> (Tenant isolation structural),
+and one mandatory Phase-C artefact type, <code>data_entity_catalog</code> (<code>01a2ab4b-8eed-7063-910e-c3a939ed7148</code>,
+approved 2026-12-25).</p>
+<p>The measured business problem: capability definitions and their data architecture are split between legacy tables,
+seed import and static drafts, and campaigns are not anchored to strategy sets. The full-scope data architecture
+review (<code>docs/plans/architecture/data-architecture-review.md</code>, baseline <code>main@cb09be41de</code>, re-measured at the
+merged lane tree 2026-12-26) measures 419 tables in 13 bounded contexts, 326 migration files, 28 core entities, 4
+external service databases (24 migration files, 88 <code>CREATE TABLE</code> statements), the <code>strata</code> knowledge store, MinIO
+object storage, the served record snapshot and the execution surfaces; findings <code>DA-R01</code>–<code>DA-R10</code> record the gaps.</p>
+<h2>Boundary</h2>
+<p><strong>In:</strong> the data architecture review and roadmap; the capability catalogue and the 9→7 domain vocabulary
+(<code>0288_capability_domain_vocabulary.sql</code>); the database-is-the-truth refactor; strategy/campaign join anchors
+and strict <code>campaign.create</code>; the retirement of <code>business_capability</code>; tenant provisioning (tenant, first user,
+one-time licence token); data governance rows and the governance coverage read model; structural tenant
+isolation.</p>
+<p><strong>Out, deliberately:</strong> application-service, component, interface and data-subject ownership — the re-baselined
+boundary in <code>docs/plans/architecture/a3-remediation-plan.json</code> is "capability-level delivery of C-22 (Data
+architecture and ownership); owns no application-service, component, interface or data subject". The project
+does not replace the record database and does not invent a second store.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li><code>docs/design/architecture/data-architecture.md</code> — the Phase-C data architecture reference; catalogue gate <code>python3 -I scripts/check-data-architecture.py --check</code>.</li>
+<li><code>docs/design/architecture/data-entities.json</code> (<code>data-entities/v2</code>) — 419 entities, 13 contexts, 13 allowlist tables, 7 external stores, 28 core, 0 entities missing owner/classification/retention; lifecycle 262 mutable / 146 append-only / 11 configuration; tenancy 406 force-RLS / 13 none.</li>
+<li><code>docs/design/architecture/data-governance.json</code> — 4 classifications, 5 retention classes, 16 ownership scopes, 5 classification assignments, 12 retention policies; migration <code>0210_data_governance.sql</code>.</li>
+<li><code>docs/design/architecture/master-data.json</code> — 19 entities, 11 source-of-truth rows, 3 crosswalk rows; <code>docs/design/architecture/data-lineage-gaps.json</code> — 4 gaps.</li>
+<li><code>docs/plans/architecture/data-architecture-review.md</code> and <code>data-maturity-roadmap.md</code> — the measured landscape, findings <code>DA-R01</code>–<code>DA-R10</code> and the H0–H3 maturity order; migrations <code>0210_data_governance.sql</code>, <code>0250_improvement_baseline.sql</code>, <code>0288_capability_domain_vocabulary.sql</code>.</li>
+</ul>
+<h2>Inception units</h2>
+<p>The analysis and architecture claims the project starts from:</p>
+<ul>
+<li><code>docs/plans/ARCH-DATA/inception-analysis.md</code> — the measured current state, reuse sources and gaps;
+<code>architecture-analysis.md</code> — C-22, the four requirements and the contract profile
+(<code>docs/plans/architecture/a3-remediation-plan.json</code>, measured 2026-12-27); <code>architecture-design.md</code> —
+decisions <code>D-AD1</code>–<code>D-AD7</code> and the data design.</li>
+<li>The four approved Phase-C architecture artefacts: <code>data_entity_catalog</code> <code>01a2ab4b-8eed-7063-910e-c3a939ed7148</code>,
+Logical Data Diagram <code>01a2ab4b-27c4-7afa-960a-12ba0952b854</code>, Data Dissemination Diagram
+<code>01a2ab4a-be73-7b34-a93d-b22f40e467ea</code>, Conceptual Data Diagram <code>01a2ab4a-5699-7fa4-8dfc-f8917ac20810</code>
+(all <code>approved</code>, <code>artifact_version: 1</code>, c/hld, reviewed 2026-12-25).</li>
+<li>The 21 active catalogue capabilities <code>C-01…C-10</code>, <code>C-12…C-22</code> are tenant-scoped <code>capability</code> rows, not a
+seed import; the seven default capability domains come from migration <code>0288_capability_domain_vocabulary.sql</code>.</li>
+</ul>
+<h2>Dependencies</h2>
+<ul>
+<li>Typed WBS dependency recorded live: <code>P3.M2.1</code> (#3159, node <code>01a29285-e0cc-769d-b293-afe50696f170</code>) is
+blocked-by #3148, #3147 and #3151, related #3100 and #3117. The A3 plan records typed <code>needs</code> edges; no live
+WBS dependency row existed at the 2026-12-28 read (A4 recording-plan gap <code>surface-wbs-dependency</code>).</li>
+<li>Programme-level: tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> was <code>planned</code> at the 2026-12-28 read;
+it was authorised on 2026-12-29T06:45:07Z (state <code>authorised</code>, version 6) under the approved
+<code>tranche.reopen</code> gate <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>, and the dependency row <code>ARCH-DATA-D1</code>
+(<code>01a2c08d-6fb2-7464-9825-0ab1bf7d5b5d</code>) is recorded. Related projects tracing C-22 and the four
+requirements: T11, C2, S03, T9.</li>
+<li>Governance chain now live: charter asset <code>01a2bbb4-cb86-7d8a-b0c0-78854340dc06</code> (gate <code>01a2bbb4-cca0-7cc7-bd83-a88b28cb8b97</code>, approved); scope baseline <code>01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2</code>, schedule <code>01a2bbb5-24e4-764a-a875-81902e24433f</code>, cost <code>01a2bbb5-388a-7802-b4f5-0a801d5c84bd</code>; delivery contract <code>01a2bdce-8687-7886-86ef-08d6220d688d</code> (v2) approved by Board decision <code>01a2bdce-948c-74ac-b72a-ee6975a8f48f</code>; Phase-G review <code>01a2bdce-bfbb-7091-8a3b-33a792a6b840</code>, level <code>consistent</code>.</li>
+</ul>
+<h2>Acceptance</h2>
+<p>Manifest: <code>acceptance/programme/ARCH-DATA.toml</code> — 5 behavioural scenarios (<code>ARCHDATA.1</code>–<code>ARCHDATA.5</code>), 12
+checks (<code>ARCH-DATA-project</code>, <code>-baseline</code>, <code>-contract</code>, <code>-review</code>, <code>-waivers</code>, <code>-pi-cadence</code>, <code>-wsjf</code>,
+<code>-demo-credits</code>, <code>-product</code>, <code>-artefact-standard</code>, <code>-rework</code>, <code>-scope-coverage</code>). The gate sentence: "the data
+architecture review and governance cover every governed table, tenant provisioning creates the tenant, first
+user and licence token once, and a new tenant table carries RLS ENABLE+FORCE with a tenant_isolation policy".</p>
+<table><thead><tr><th>Scenario</th><th>Proves</th><th>Harness (<code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh &lt;id&gt;</code>)</th></tr></thead><tbody>
+<tr><td><code>ARCHDATA.1</code></td><td>the full-scope data architecture review names the measured landscape</td><td><code>data_architecture_review.sh DATA-REV.1</code></td></tr>
+<tr><td><code>ARCHDATA.2</code></td><td>every governed catalogued table carries owner, classification and retention; gaps are named</td><td><code>data_governance.sh DATA-GOV.1</code></td></tr>
+<tr><td><code>ARCHDATA.3</code></td><td>the capability catalogue maps every legacy capability domain to its corrected new domain</td><td><code>arch_capability_catalogue.sh CU1.2</code></td></tr>
+<tr><td><code>ARCHDATA.4</code></td><td>an approved request provisions the tenant, the first user and the one-time licence token once</td><td><code>tenant_rollup.sh RUP-TENANT.4</code></td></tr>
+<tr><td><code>ARCHDATA.5</code></td><td>a new tenant table carries RLS ENABLE+FORCE and a <code>tenant_isolation</code> policy</td><td><code>c1_baseline_model_decision.sh C1BL.1</code></td></tr>
+</tbody></table>
+<p>Scope map: <code>CON-05</code> → <code>ARCHDATA.4</code>; <code>CON-07</code> → <code>ARCHDATA.3</code>, <code>ARCHDATA.4</code>; <code>RQ-10</code> → <code>ARCHDATA.2</code>; <code>RQ-14</code> →
+<code>ARCHDATA.1</code>, <code>ARCHDATA.5</code>; the deliverable <code>13af8357-c5cb-5701-b0c5-b7235a466da5</code> and all 18 declared outputs
+map to the five scenarios.</p>
+<p>The receipt <code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code> records all five scenarios passed, exit 0, at
+snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (source <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>). The
+2026-12-29 closure acts record the completed live state at the PR #4338 merge commit
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>: the four register rows (<code>ARCH-DATA-R1</code>, <code>-I1</code>, <code>-A1</code>, <code>-D1</code>),
+the approved change <code>01a2c08e-1233-7900-8dc6-98b7ef2357e7</code> (approval
+<code>01a2c08e-1327-705c-998c-c92695ac8721</code>) citing the scope baseline
+<code>01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2</code>, WSJF inputs on all 16 WBS nodes, the five work packages accepted
+with <code>work_package_acceptance/v1</code> evidence, the deliverable <code>01a2c09b-7ef4-761c-8ab0-9acbc552bcac</code>
+created and accepted with <code>deliverable_acceptance/v1</code> evidence, the demo credit on cadence
+<code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code>, and the mandatory profile artefacts
+(<code>requirements_catalog</code>, <code>driver_goal_objective</code>, <code>stakeholder_map</code>, <code>solution_concept</code>,
+<code>business_capability_map</code>).</p>
+<h2>Capabilities</h2>
+<p><strong>C-22 Data architecture and ownership</strong> — state <code>active</code>, domain <code>measurement_data</code>; canonical owner <code>C2</code>;
+model delivered by <code>C2, T11, T9</code>; primary projects <code>ARCH-DATA, C2, S03</code>; all delivering projects
+<code>ARCH-DATA, C2, S03, T11, T9</code>; objectives <code>GO-02</code>, <code>GO-12</code>, <code>GO-01</code>; owner seat <code>R-H05/R-H12</code>
+(<code>docs/plans/architecture/a2-trace-matrix.json</code>). The capability model
+(<code>docs/plans/architecture/capability-model.md</code>) defines C-22 as holding the canonical data entity catalogue,
+ownership, classification, retention, lineage, master-data identity and quality rules as one governed Phase-C
+model (maturity 4 — managed). Requirements: <code>CON-05</code> CLAIMED, <code>CON-07</code> CLAIMED, <code>RQ-10</code> BUILT, <code>RQ-14</code> BUILT.</p>
+<h2>Plan</h2>
+<ul>
+<li>Plan of record: <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code>. Re-baselined plan: <code>docs/plans/architecture/a3-remediation-plan.json</code> (measured 2026-12-27; disposition <code>re-baselined</code>, tranche 0, 18 declared outputs, 2 phases, 5 work packages, 1 deliverable <code>13af8357-c5cb-5701-b0c5-b7235a466da5</code>).</li>
+<li>Owner decision <code>OD-27</code> (2026-12-27) confirms the five ARCH-* projects in tranche 0 (<code>docs/plans/architecture/owner-decisions-2026-12-27.md</code>). Committed closure package: <code>docs/plans/ARCH-DATA/</code> (18 declared outputs); artefact register <code>docs/plans/ARCH-DATA/artifact-register.md</code>.</li>
+<li>Tracked work-package anchors: #3863 (WP0 architecture contract and scope baseline), #3864 (WP1 CON-05), #3865 (WP2 CON-07), #3866 (WP3 RQ-10), #3867 (WP4 RQ-14). The five live WBS work packages P3.M1.1–P3.M1.3, P3.M2.1 and P3.M2.2 are accepted at the PR #4338 merge commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>.</li>
+<li>Constraints: Postgres 19 forward-only migrations; every tenant table <code>ENABLE</code>/<code>FORCE ROW LEVEL SECURITY</code> with a <code>tenant_isolation</code> policy; one service = one database = one database user; tenant policy and governance are rows, not code constants; API routes unversioned (<code>/api/&lt;resource&gt;</code>); the database is the truth.</li>
+<li>Live closure state (2026-12-29): tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> is <code>authorised</code> (version 6, 2026-12-29T06:45:07Z, approval <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>); the closure gate approval and <code>projects.close</code> follow this publication.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-DATA — Capability catalogue, data truth &amp; portfolio · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

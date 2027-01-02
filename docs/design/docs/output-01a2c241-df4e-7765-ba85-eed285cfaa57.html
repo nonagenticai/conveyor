@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — T0 Model and contracts · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="ab9615b1c24c7f2d47db19411d40766279ae8fd2ec27196056997b970c89b776" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c242-3e04-7bef-9071-523ce3a21d5c" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ab9615b1c24c7f2d47db19411d40766279ae8fd2ec27196056997b970c89b776</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c242-3e04-7bef-9071-523ce3a21d5c</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Closure review — T0 Model and contracts</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The T0 acceptance manifest <code>acceptance/programme/T0.toml</code> declares 12 behavioural scenarios
+(svc-10.1..svc-12.4) bound to the Rust proofs in <code>scripts/ci/tests/t0_model_contracts_proof.sh</code>.
+Every scenario passes at the merge commit; the scope baseline covers RQ-01, RQ-05, RQ-11, B5 and
+the 18 declared outputs; the work package and deliverable are delivered by PR #4338 and PR #4423
+and accepted on the A3 plan (<code>docs/plans/architecture/a3-remediation-plan.json</code>).</p>
+<h2>Evidence</h2>
+<ul>
+<li>the nine-gate evidence for T0 (G1–G9), measured against the live record snapshot</li>
+<li>acceptance receipt <code>docs/evidence/rework/T0.json</code> (green at the installed snapshot pin)</li>
+<li>scenario-run receipt <code>docs/evidence/rework/T0/scenario-runs.json</code> (12/12 passing)</li>
+<li>CI-evidence pin <code>docs/evidence/rework/T0/ci-evidence.json</code> at merge sha 5271e6eaa0</li>
+<li>delivery PR #4338 (merge 5271e6eaa0) and PR #4423 (merge 3407a5ce)</li>
+<li>scope, schedule and cost baselines approved; charter, delivery contract and Phase-G review approved</li>
+<li>closure gate approved by the distinct approver conveyor-approver</li>
+</ul>
+<h2>Open items</h2>
+<p>None.</p>
+<h2>Decision</h2>
+<p>Close — T0 meets its acceptance on the measured evidence (nine-gate standard).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Model and contracts · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

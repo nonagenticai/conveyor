@@ -1,0 +1,3444 @@
+{
+  "agreement": {
+    "canonical_only": [
+      "std-delivery-acceptance-criteria-remed",
+      "std-delivery-definition-of-done-remed",
+      "std-delivery-definition-of-ready-remed",
+      "std-delivery-user-stories-remed",
+      "std-delivery-work-package-spec-01a2cc7c-9a88-7957-92b3-bc578572a964",
+      "std-delivery-work-package-spec-01a2cc7f-91a7-73b4-b83e-6592d5ff9257",
+      "std-delivery-work-package-spec-01a2cc80-675f-73f3-bc24-55b6a8082336",
+      "std-delivery-work-package-spec-01a2ccf1-54e7-7f42-90ad-062a4f46a3c3",
+      "std-delivery-work-package-spec-01a2ccf1-5f49-7d27-9b80-fa6e899a8814",
+      "std-delivery-work-package-spec-01a2cd11-d4b7-7ae6-b1c5-a450bb93f9fe",
+      "std-delivery-work-package-spec-01a2cd36-ee59-737d-8a6e-c136a891309b",
+      "std-delivery-work-package-spec-01a2d0fa-e650-707d-9a45-b4694b9301c6",
+      "std-delivery-work-package-spec-01a2d0ff-bb82-7a40-8442-97c3dda0a4c0",
+      "std-delivery-work-package-spec-01a2d0ff-dd3d-7bca-b2c7-f9430df2725e",
+      "std-delivery-work-package-spec-01a2d0ff-f856-7464-a6f4-47010d5f24d9",
+      "std-delivery-work-package-spec-01a2d100-1457-7da2-9ad6-dd25dc3093ab",
+      "std-delivery-work-package-spec-01a2d100-3baa-7ef4-b5fc-d09733b05b1b",
+      "std-delivery-work-package-spec-01a2d100-5c3c-7c64-9824-d1af5e53cc96",
+      "std-delivery-work-package-spec-01a2d176-bce3-7372-9a71-7317e2b15146",
+      "std-delivery-work-package-spec-01a2d1a3-13a3-73cd-ac7a-3690bb6db85c",
+      "std-delivery-work-package-spec-01a2d215-7758-772d-a814-020b8c236a03",
+      "std-delivery-work-package-spec-01a2d318-74a6-7878-ba75-b1c62619f308",
+      "std-delivery-work-package-spec-01a2d319-b6c9-7aba-b0c0-32c583fd1663",
+      "std-delivery-work-package-spec-01a2d319-ba77-747d-80f1-7500d63bf3cf",
+      "std-delivery-work-package-spec-01a2d319-be25-71d0-8575-0caa0c910b71",
+      "std-delivery-work-package-spec-01a2d333-e6bb-7250-b18a-d98f336f3c24",
+      "std-delivery-work-package-spec-01a2d334-686f-7018-ac17-25cfe84350ca",
+      "std-delivery-work-package-spec-01a2d334-a780-7ec1-af1a-0bf57f21eecb",
+      "std-delivery-work-package-spec-01a2d334-e970-70b6-bd8a-4bacfa12494a",
+      "std-delivery-work-package-spec-01a2d335-34bc-7e7c-aa31-2078d06a8343",
+      "std-delivery-work-package-spec-01a2d335-778a-7d51-b85e-868abde2a5f4",
+      "std-delivery-work-package-spec-01a2d335-b4eb-7038-88c1-e95eb1e184bf",
+      "std-delivery-work-package-spec-01a2d335-f205-730c-a130-5bf134b8bb71",
+      "std-delivery-work-package-spec-01a2d336-2ec5-71a6-ad8e-6f302657e57d",
+      "std-delivery-work-package-spec-01a2d336-6ccc-788c-b847-21f5cc358eb1",
+      "std-delivery-work-package-spec-01a2d336-c375-75b3-b4ad-b32c6246920c",
+      "std-pmp-change-control-remed",
+      "std-pmp-inception-analysis-remed",
+      "std-pmp-project-baseline-remed",
+      "std-pmp-project-brief-remed",
+      "std-pmp-project-registers-remed",
+      "std-pmp-project-wbs-remed",
+      "std-togaf-benefits-diagram-remed",
+      "std-togaf-candidate-solutions-remed",
+      "std-togaf-gap-analysis-remed",
+      "std-togaf-phase-e-remed-e",
+      "std-togaf-phase-f-remed-f",
+      "std-togaf-phase-h-remed-h",
+      "std-togaf-project-context-diagram-remed",
+      "std-togaf-request-for-architecture-work-remed"
+    ],
+    "fallback_count": 3680,
+    "fallback_only": [
+      "std-delivery-project-dossier-design-publish"
+    ],
+    "lag": 0,
+    "live_count": 3729,
+    "ok": true,
+    "reason": "ok: the canonical record leads the export by 49 artefacts",
+    "schema": "record-agreement/v1"
+  },
+  "branch": "main",
+  "check_counts": {
+    "cancelled": 0,
+    "failure": 2,
+    "in-progress": 44,
+    "skipped": 11,
+    "success": 12,
+    "unknown": 0
+  },
+  "claims": {
+    "branch_count": 140,
+    "branches": [
+      {
+        "head_sha": "ee1b4f039a43fd21a956245a6ca45c76ae710990",
+        "issue": 915,
+        "ref": "issue/915-release-profile"
+      },
+      {
+        "head_sha": "a9a04f3fcaab2fe37b3b11bb7c1da708730d91b4",
+        "issue": 1163,
+        "ref": "issue/1163-acceptance-reaudit"
+      },
+      {
+        "head_sha": "686699c6d4ec2c7f63ae5e06b9bff9e90666d3f1",
+        "issue": 1923,
+        "ref": "issue/1923-run-gherkin"
+      },
+      {
+        "head_sha": "e8926dcbb0e516a14860c575914206a1c0eeda35",
+        "issue": 2379,
+        "ref": "issue/2379-codet-4-5-reaudit"
+      },
+      {
+        "head_sha": "41dab583bbc76c3d4ccc3a372f909ca4b609f594",
+        "issue": 2410,
+        "ref": "issue/2410-codet-8-reaudit"
+      },
+      {
+        "head_sha": "c0e7898433e12188199e6b3f018fbac9fef5f5d2",
+        "issue": 2440,
+        "ref": "issue/2440-provisioning-lsr-reaudit"
+      },
+      {
+        "head_sha": "3e654222d0d2a43c7bbd046dd0834732e41d9711",
+        "issue": 2453,
+        "ref": "issue/2453-m3-sales-reaudit"
+      },
+      {
+        "head_sha": "c52c642129b17bfed6d1d2316e9aa797afb435ed",
+        "issue": 2509,
+        "ref": "issue/2509-reseed-governance-reaudit"
+      },
+      {
+        "head_sha": "e93add857e7e4536fd66bf930955c05c3e4aa136",
+        "issue": 2546,
+        "ref": "issue/2546-ci-shard-split-reaudit"
+      },
+      {
+        "head_sha": "4248aa422fdfe6ce83a482f4e20c5f3ad53ad172",
+        "issue": 2549,
+        "ref": "issue/2549-claim-r2-r4-reaudit"
+      },
+      {
+        "head_sha": "7d11e48f85da4091601bbf06dff079230133a5ab",
+        "issue": 2554,
+        "ref": "issue/2554-consistency-spec-reaudit"
+      },
+      {
+        "head_sha": "427dae3db8873da975c40d4ba32024700f6c24de",
+        "issue": 2917,
+        "ref": "issue/2917-ruleset-headgreen"
+      },
+      {
+        "head_sha": "1849e5326fee27cd09608d4797ffd7a86594c5c0",
+        "issue": 3182,
+        "ref": "issue/3182-pf1-v5-page-successor"
+      },
+      {
+        "head_sha": "f4f155e4da9cf8115a77dd34a90e50b4a31e31ad",
+        "issue": 3350,
+        "ref": "issue/3350-snapshot-refresh-2026-12-25"
+      },
+      {
+        "head_sha": "8414248311b12335006ce277ec037d537f11f8b2",
+        "issue": 3723,
+        "ref": "issue/3723-wave2-acceptance-truth"
+      },
+      {
+        "head_sha": "ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13",
+        "issue": 3736,
+        "ref": "issue/3736-sequencing-conformance-rules"
+      },
+      {
+        "head_sha": "5f655f734b0328e2341447002e62d5b6c64263ce",
+        "issue": 3766,
+        "ref": "issue/3766-agent-plan-round"
+      },
+      {
+        "head_sha": "18c71701b0d26bf80b9c9ac68f9a96fff42b95ee",
+        "issue": 3767,
+        "ref": "issue/3767-agui-reasoning"
+      },
+      {
+        "head_sha": "a3e7c847c20e7659f26814cc2d49b234e14d1545",
+        "issue": 3769,
+        "ref": "issue/3769-router-judge"
+      },
+      {
+        "head_sha": "377aed06f4450a7fbe0a35710d6fb86d2c00cb8c",
+        "issue": 3770,
+        "ref": "issue/3770-portfolio-truthful"
+      },
+      {
+        "head_sha": "5390b8a44ab8d29eefac5ec922a0c9f978357c20",
+        "issue": 3771,
+        "ref": "issue/3771-media-promotion"
+      },
+      {
+        "head_sha": "af75287bc393f19af49e4c9a1be1ff2db683c7ff",
+        "issue": 3772,
+        "ref": "issue/3772-slot-sync-replay"
+      },
+      {
+        "head_sha": "f493eae92145151a5b2e225a75bf50382e0e152a",
+        "issue": 3817,
+        "ref": "issue/3817-live-refresh-2026-12-26"
+      },
+      {
+        "head_sha": "5530f1539ca44e3b91cee4d701398f0a284deb36",
+        "issue": 3832,
+        "ref": "issue/3832-work-package-ci-budget"
+      },
+      {
+        "head_sha": "308aa7607f7a1d8dd38cc1536cf49b23f8a3ae20",
+        "issue": 3834,
+        "ref": "issue/3834-work-package-lineage"
+      },
+      {
+        "head_sha": "48cd3118c90e296ce9e6f71f1022f6bd0c4cd677",
+        "issue": 3835,
+        "ref": "issue/3835-work-package-lineage-record"
+      },
+      {
+        "head_sha": "5d363e9d89881d29b0b4e13a298ce82a400b955e",
+        "issue": 3840,
+        "ref": "issue/3840-u2-post-reset-ledgers"
+      },
+      {
+        "head_sha": "83cbea6fa138355cd8722aad78b42264ad1c3cdd",
+        "issue": 3843,
+        "ref": "issue/3843-b023-external-uncited-classifier"
+      },
+      {
+        "head_sha": "49b2da72a9ae87395dc7c400e1e54136c709801c",
+        "issue": 3844,
+        "ref": "issue/3844-b023-review-fixer-guard"
+      },
+      {
+        "head_sha": "747ea2caf9e1da4db068ce6198e945e2da2767e0",
+        "issue": 3848,
+        "ref": "issue/3848-wp-lineage-session-contract"
+      },
+      {
+        "head_sha": "13b452b25cb32e18a83aaf735058fbdea55beff7",
+        "issue": 3849,
+        "ref": "issue/3849-issue-structure-rework"
+      },
+      {
+        "head_sha": "b631f37c037b3e70913d88f40550be560cbf91e9",
+        "issue": 3850,
+        "ref": "issue/3850-wp-anchor-issues"
+      },
+      {
+        "head_sha": "74cd8336ce2eecddbc06d56710e2176757974242",
+        "issue": 3851,
+        "ref": "issue/3851-in-flight-pr-rework"
+      },
+      {
+        "head_sha": "253ef885bcc261e9528ff761bddaec54dbea849e",
+        "issue": 3852,
+        "ref": "issue/3852-in-flight-lineage-map"
+      },
+      {
+        "head_sha": "c9491467ab2cda4bec3e085c5e6bb57791d4f7c4",
+        "issue": 3896,
+        "ref": "issue/3896-content-wp0-contract-baseline"
+      },
+      {
+        "head_sha": "a235281a9c02f7553ecf14daf9e1d16df40d813e",
+        "issue": 3897,
+        "ref": "issue/3897-content-wp1-video-render-deferred"
+      },
+      {
+        "head_sha": "45246e13cb68c5040204c2184c8448a01bcf6894",
+        "issue": 3905,
+        "ref": "issue/3905-m0-wp0-contract-baseline"
+      },
+      {
+        "head_sha": "2810cdef084c984747b6e497eb52b2ef4ee7841c",
+        "issue": 3938,
+        "ref": "issue/3938-p0-programme-definition-delivery"
+      },
+      {
+        "head_sha": "252814bf18cdf0a4575e7b6dd580ea889f652883",
+        "issue": 4148,
+        "ref": "issue/4148-seed-a3-rebaseline"
+      },
+      {
+        "head_sha": "5f1e46b059d85f3c60fecc667aa5410a859b7a2b",
+        "issue": 4149,
+        "ref": "issue/4149-fetch-issues-cap"
+      },
+      {
+        "head_sha": "bec4bc883c4deeb346e8f344841c7087f79b517a",
+        "issue": 4155,
+        "ref": "issue/4155-project-board-token"
+      },
+      {
+        "head_sha": "efeab6628e0091fa277c1eb40f58aa16f842ca1e",
+        "issue": 4158,
+        "ref": "issue/4158-t20-scope-baseline"
+      },
+      {
+        "head_sha": "55beed7976432a8d3f79254a0937b179e8099ba8",
+        "issue": 4164,
+        "ref": "issue/4164-readable-wp-task-titles"
+      },
+      {
+        "head_sha": "3179599dca757d50631a75780fafff22221db682",
+        "issue": 4166,
+        "ref": "issue/4166-wp-hook-gate-wiring"
+      },
+      {
+        "head_sha": "1dc11ee63653608183bcbf2189e0cddf83b39763",
+        "issue": 4168,
+        "ref": "issue/4168-programme-surface-truth"
+      },
+      {
+        "head_sha": "8ebd854d068cc2985141a9b9336209d88bc7a4c9",
+        "issue": 4170,
+        "ref": "issue/4170-studio-programme-plan"
+      },
+      {
+        "head_sha": "b7afa715faac97e2d9897fffc0ad51dc7977b86e",
+        "issue": 4176,
+        "ref": "issue/4176-a4-rebaseline-recorder-live-fixes"
+      },
+      {
+        "head_sha": "65c0b3620932982df4382988c744da5d59b599b4",
+        "issue": 4184,
+        "ref": "issue/4184-hierarchical-branch-merge-ci"
+      },
+      {
+        "head_sha": "c2554a1eaec9986c898682b5fcd0858593353825",
+        "issue": 4186,
+        "ref": "issue/4186-claude-code-setup-outline"
+      },
+      {
+        "head_sha": "007ea0c7aba5396f3bfb5b03b97d8a3d39ce7bfc",
+        "issue": 4197,
+        "ref": "issue/4197-hierarchical-branch-ci-wiring"
+      },
+      {
+        "head_sha": "06d2745cfe920a1d9d6e1c048b6cb34120ba33b8",
+        "issue": 4209,
+        "ref": "issue/4209-board-status-projection"
+      },
+      {
+        "head_sha": "85b0428dcf057e027ec16a5031341eadd44d9133",
+        "issue": 4209,
+        "ref": "issue/4209-mega-batch-9"
+      },
+      {
+        "head_sha": "402e518ba105a6c00a74a4fa98a98deaf432a5b5",
+        "issue": 4210,
+        "ref": "issue/4210-ready-qa-agents"
+      },
+      {
+        "head_sha": "c232e8319028033f165343a4b3f75bdd75b715e8",
+        "issue": 4212,
+        "ref": "issue/4212-remediation-pr-board-map"
+      },
+      {
+        "head_sha": "9feb07cb9a7debc7b6dfcd2b29be88b9258e15d5",
+        "issue": 4213,
+        "ref": "issue/4213-records"
+      },
+      {
+        "head_sha": "f45002a7aebbd3a23688ddfc78c8ec7f5ab488ec",
+        "issue": 4218,
+        "ref": "issue/4218-branch-model"
+      },
+      {
+        "head_sha": "84354df7af8596a846ac91b05fbe9fce79da7eae",
+        "issue": 4229,
+        "ref": "issue/4229-remed-owner-decision"
+      },
+      {
+        "head_sha": "02bd990545903bba7ba1a0d6af39f45135cea5f6",
+        "issue": 4240,
+        "ref": "issue/4240-prompt-parts-acceptance-evidence"
+      },
+      {
+        "head_sha": "f85472825bf701906e622c7c3c2a86f17e781af8",
+        "issue": 4258,
+        "ref": "issue/4258-orphan-sweep-batch"
+      },
+      {
+        "head_sha": "8bedd1cda9594afc09d99fc1300e977c7052e874",
+        "issue": 4276,
+        "ref": "issue/4276-status-overview"
+      },
+      {
+        "head_sha": "a800349d69a12216a092938e99c7be21d1e11dad",
+        "issue": 4288,
+        "ref": "issue/4288-evidence-producers"
+      },
+      {
+        "head_sha": "b5ca283742412c14fd9c230d9980208846fa1dd9",
+        "issue": 4290,
+        "ref": "issue/4290-b6a-gate-repairs-python"
+      },
+      {
+        "head_sha": "96a2c2ed7e7dbd0fb0c7f4e3299a5f702ae5cfff",
+        "issue": 4295,
+        "ref": "issue/4295-b6b-gate-repairs-rust"
+      },
+      {
+        "head_sha": "fbbee4501e531015b18fa6668a7ea4dd55ed7cb6",
+        "issue": 4301,
+        "ref": "issue/4301-wp-card-backfill"
+      },
+      {
+        "head_sha": "48ef07e11fc2dfedefa77ed7cdec98d79c9f4233",
+        "issue": 4310,
+        "ref": "issue/4310-card-process-start"
+      },
+      {
+        "head_sha": "fbb93a7b8868caca65cce38956c4d0e64f02ee8c",
+        "issue": 4312,
+        "ref": "issue/4312-work-package-pr-actions"
+      },
+      {
+        "head_sha": "06b472f5899b45405c3327ced7defd89ec935a77",
+        "issue": 4313,
+        "ref": "issue/4313-archive-active-project"
+      },
+      {
+        "head_sha": "0b15f5f754e640a69f5857c90f3ab6625863f877",
+        "issue": 4316,
+        "ref": "issue/4316-all-open-batch"
+      },
+      {
+        "head_sha": "dc4892db27261cbc97e88c7df8d811a738d78ac8",
+        "issue": 4322,
+        "ref": "issue/4322-capability-24-align"
+      },
+      {
+        "head_sha": "3cfe4362fd4bb91826660e0e1601374e1d70c67b",
+        "issue": 4323,
+        "ref": "issue/4323-b023-review-loop-remainder"
+      },
+      {
+        "head_sha": "9a12f44f7dc1592942a09b583f1ba7b144dff8bf",
+        "issue": 4325,
+        "ref": "issue/4325-snapshot-refresh-20261228"
+      },
+      {
+        "head_sha": "7ad80d6933045b4e35c4aaeecef811162032c815",
+        "issue": 4328,
+        "ref": "issue/4328-t9-closure-batch"
+      },
+      {
+        "head_sha": "12b83eba9afedcd95378568abc93bd351e049731",
+        "issue": 4330,
+        "ref": "issue/4330-t0-project-completion"
+      },
+      {
+        "head_sha": "0d32af02f928f1b913fa95e3dd15a2f9f864cf56",
+        "issue": 4332,
+        "ref": "issue/4332-svc-closure-batch"
+      },
+      {
+        "head_sha": "17c16dab2f7b87e33e8fb0faf2644e2565576d6f",
+        "issue": 4334,
+        "ref": "issue/4334-mcp-output-schema"
+      },
+      {
+        "head_sha": "ba3b558846c1ba76613c2828f3f5705feb672d40",
+        "issue": 4338,
+        "ref": "issue/4338-issues-empty-cache"
+      },
+      {
+        "head_sha": "cd54c3f1ec6cde01d55b002e697e749d15002235",
+        "issue": 4339,
+        "ref": "issue/4339-blog-content-t0-delivery"
+      },
+      {
+        "head_sha": "a153bed73f3149e3f24672bc4936b14a87ce58a6",
+        "issue": 4346,
+        "ref": "issue/4346-web-error-contract-robustness"
+      },
+      {
+        "head_sha": "d71ba05df1341b7a4087d5ebf57c0862ceb74cc8",
+        "issue": 4347,
+        "ref": "issue/4347-ci-hygiene-audit"
+      },
+      {
+        "head_sha": "5f3f30ce9b49b01c010d3e75effdf9c16a185f2b",
+        "issue": 4348,
+        "ref": "issue/4348-web-schema-mismatch"
+      },
+      {
+        "head_sha": "926f99fead235e93ff8287da2a3098c7679391b1",
+        "issue": 4353,
+        "ref": "issue/4353-ci-dead-scaffolds"
+      },
+      {
+        "head_sha": "852d8b6d6671332f2833cf7b736d4924b61ab7fa",
+        "issue": 4366,
+        "ref": "issue/4366-studio-removal"
+      },
+      {
+        "head_sha": "1fb199a5cdfc58bcc749e4efdd916c75fd52cb08",
+        "issue": 4369,
+        "ref": "issue/4369-ci-theatre-phase4"
+      },
+      {
+        "head_sha": "4549445f4aff9405840e370021497f2b6f2f9464",
+        "issue": 4400,
+        "ref": "issue/4400-snapshot-refresh-20261229"
+      },
+      {
+        "head_sha": "a2c47b05741b51e56453c03f52e542387a2d970b",
+        "issue": 4400,
+        "ref": "issue/4400-snapshot-refresh-20261231"
+      },
+      {
+        "head_sha": "fa1134ca34a0d3092b57c29f9e08c84d19428510",
+        "issue": 4404,
+        "ref": "issue/4404-nine-gate-g7-g9-t0"
+      },
+      {
+        "head_sha": "c2eb7ee554d8575a12d5f5f9e58c060102344ec2",
+        "issue": 4416,
+        "ref": "issue/4416-walk-modes-parallel-dials"
+      },
+      {
+        "head_sha": "6621314de11ae2153c13b8174c961fb9ac40872e",
+        "issue": 4421,
+        "ref": "issue/4421-service-image-buildcache"
+      },
+      {
+        "head_sha": "d84a35b55546737daa3b10508f3eb51c35c53b94",
+        "issue": 4437,
+        "ref": "issue/4437-sync-github-concurrent-fetch"
+      },
+      {
+        "head_sha": "70fff491ce188eea2d494789e1311e91f918d487",
+        "issue": 4443,
+        "ref": "issue/4443-drop-renovate"
+      },
+      {
+        "head_sha": "1836218be844d13fcbe8c7987cf8504d77a3771d",
+        "issue": 4449,
+        "ref": "issue/4449-rust-1-101"
+      },
+      {
+        "head_sha": "c95cae677482774e6e3331cdf71055340e153c21",
+        "issue": 4451,
+        "ref": "issue/4451-t0-closeout"
+      },
+      {
+        "head_sha": "9ada5b48fdd22a81e1d553ea1399e31eb5063fc0",
+        "issue": 4524,
+        "ref": "issue/4524-tranche-review-void"
+      },
+      {
+        "head_sha": "a82b5f7d9f5be63ab2c87f07b22b569f06904da1",
+        "issue": 4578,
+        "ref": "issue/4578-unrequire-design-pack-verify-key"
+      },
+      {
+        "head_sha": "1fc02b40559ba598856981629880122a260955ed",
+        "issue": 4580,
+        "ref": "issue/4580-branch-push-scope"
+      },
+      {
+        "head_sha": "be68708b24bb7ce772eb62072cb691331b3cf57b",
+        "issue": 4581,
+        "ref": "issue/4581-kata-durable"
+      },
+      {
+        "head_sha": "d32f4680f3f601db6442f2c53823fdf1307ffcb2",
+        "issue": 4582,
+        "ref": "issue/4582-walk-mount-first"
+      },
+      {
+        "head_sha": "9b2a958349e6d378fb0ded0c1f9f9da2c1496ecb",
+        "issue": 4585,
+        "ref": "issue/4585-ci-batch-2-pre"
+      },
+      {
+        "head_sha": "d8b5bda5375c548b1676304d083aaeab4b1d71a0",
+        "issue": 4585,
+        "ref": "issue/4585-process-flow-probe-record"
+      },
+      {
+        "head_sha": "27fe53ea54d6bbf3af18a51a6464e62579d75274",
+        "issue": 4586,
+        "ref": "issue/4586-openplanner-demo-package"
+      },
+      {
+        "head_sha": "3c0e17f8dd34ea243cac62c614225cd94bdbb3a8",
+        "issue": 4587,
+        "ref": "issue/4587-openplanner-package-reissue"
+      },
+      {
+        "head_sha": "1c048374f42e79b32eb8821667f61890587dd77c",
+        "issue": 4588,
+        "ref": "issue/4588-mcp-delivery-gate"
+      },
+      {
+        "head_sha": "4947fd5452fea6862cf7bcd489cef374bdc9e110",
+        "issue": 4590,
+        "ref": "issue/4590-shared-acceptance"
+      },
+      {
+        "head_sha": "b634c6ce07036f064646605b2a9717a75671f230",
+        "issue": 4591,
+        "ref": "issue/4591-executed-evidence"
+      },
+      {
+        "head_sha": "3c479ff907fdef90270002271ca82b74c30e1edb",
+        "issue": 4591,
+        "ref": "issue/4591-run-evidence-executed"
+      },
+      {
+        "head_sha": "cfe22436f595ef720aac528ce296941c9990fab8",
+        "issue": 4592,
+        "ref": "issue/4592-toolless-agent-prompt"
+      },
+      {
+        "head_sha": "e15e4e5d9ded5023c32bd33fa32d18ef93606e44",
+        "issue": 4593,
+        "ref": "issue/4593-coach-handover"
+      },
+      {
+        "head_sha": "d46623ea0186e1b8c25a9583ad823133bf656063",
+        "issue": 4595,
+        "ref": "issue/4595-enquiry-limits"
+      },
+      {
+        "head_sha": "ddf69662fda48a88962761d653f85bb9fa74b6c1",
+        "issue": 4597,
+        "ref": "issue/4597-standing-project-exit"
+      },
+      {
+        "head_sha": "f52a8f1f26d1b76cc978b55c91be98342e47d62a",
+        "issue": 4598,
+        "ref": "issue/4598-scenario-attest-main"
+      },
+      {
+        "head_sha": "ec532ba53cefd2d066ad76c4821a3e2664d4941d",
+        "issue": 4599,
+        "ref": "issue/4599-public-projection-allow-list"
+      },
+      {
+        "head_sha": "cad212efdf70b8861b287981cf7b06e0f6f1a3a8",
+        "issue": 4600,
+        "ref": "issue/4600-design-view-refresh"
+      },
+      {
+        "head_sha": "904e85c3961eafa272c6d84a9385e433b0962777",
+        "issue": 4602,
+        "ref": "issue/4602-ci-batch-3-pre"
+      },
+      {
+        "head_sha": "3469db7be2fb5846f140cd015dbb515728158dab",
+        "issue": 4605,
+        "ref": "issue/4605-openapi-import-parameters"
+      },
+      {
+        "head_sha": "543b91e6da5b6373a7c087ef3fecc9d304010a30",
+        "issue": 4607,
+        "ref": "issue/4607-protected-path-merge"
+      },
+      {
+        "head_sha": "8c790e4ee50fa9c5d3c5bb78cac3b0b91c32755d",
+        "issue": 4610,
+        "ref": "issue/4610-lane-limit-100"
+      },
+      {
+        "head_sha": "3d1d34018eff70ba05821858fadd2dcb873b0e91",
+        "issue": 4615,
+        "ref": "issue/4615-lane-count-timeout"
+      },
+      {
+        "head_sha": "40a9d7205b909adb632ef519220b114d961072c9",
+        "issue": 4616,
+        "ref": "issue/4616-person-closure"
+      },
+      {
+        "head_sha": "784e8608710af4cbbe85d360ccfaa8f5b7cd5dbd",
+        "issue": 4616,
+        "ref": "issue/4616-person-decides"
+      },
+      {
+        "head_sha": "d6d8ed705632e5b254f2cce1f4967a27d520ed2f",
+        "issue": 4617,
+        "ref": "issue/4617-tranche-review-per-round"
+      },
+      {
+        "head_sha": "c1a088a70383963583690559400ee9ab2d480b84",
+        "issue": 4619,
+        "ref": "issue/4619-gate-on-host"
+      },
+      {
+        "head_sha": "14f0f3c60bac98dcc96f7a813c6b8d45a728d020",
+        "issue": 4619,
+        "ref": "issue/4619-gate-on-host-r1"
+      },
+      {
+        "head_sha": "4336bc76238751bc6bc19ecc0665303c7cf67a72",
+        "issue": 4622,
+        "ref": "issue/4622-rework-register-own-snapshot"
+      },
+      {
+        "head_sha": "20484e5425f6cc4e7d19584f985b81fb679ac072",
+        "issue": 4628,
+        "ref": "issue/4628-capability-status-follows-approval"
+      },
+      {
+        "head_sha": "9565abad609aeec5625e7a93c84590bb08e97ec2",
+        "issue": 4629,
+        "ref": "issue/4629-person-decision"
+      },
+      {
+        "head_sha": "f7c0bf192ec6838399e1ba21ff358472bc35926f",
+        "issue": 4634,
+        "ref": "issue/4634-architecture-output-class"
+      },
+      {
+        "head_sha": "52a8be479c6bfbabc01e1db77186f1fad7ee6999",
+        "issue": 4637,
+        "ref": "issue/4637-ci-restricted-key"
+      },
+      {
+        "head_sha": "fb0723ce1f0d96e7b59d8b60da5bdd31ce7f269d",
+        "issue": 4711,
+        "ref": "issue/4711-names-instead-of-ids"
+      },
+      {
+        "head_sha": "b07571f44b95a8ede8549414f1c20e4371fdd6ad",
+        "issue": 4713,
+        "ref": "issue/4713-delivery-authoring"
+      },
+      {
+        "head_sha": "a33ccc0ec1b656f2f0198525045ef37bd92210a3",
+        "issue": 4714,
+        "ref": "issue/4714-ask-type"
+      },
+      {
+        "head_sha": "bd70945dcb919c796435dbbab5f5fdbfe2d28838",
+        "issue": 4717,
+        "ref": "issue/4717-agent-autonomy"
+      },
+      {
+        "head_sha": "533ba60137da5ba6961583a8d3c43811c230c758",
+        "issue": 4756,
+        "ref": "issue/4756-mcp-version"
+      },
+      {
+        "head_sha": "9de514374a3440854312d90beb0a04d58225afc3",
+        "issue": 4770,
+        "ref": "issue/4770-mcp-session"
+      },
+      {
+        "head_sha": "6748126a28e644dd6ff43663a05ef0ec282c2a52",
+        "issue": 4777,
+        "ref": "issue/4777-test-dates"
+      },
+      {
+        "head_sha": "b34f50ed9fa71329df009b09ca52ab7db51d22dd",
+        "issue": 4781,
+        "ref": "issue/4781-toolkit-budget"
+      },
+      {
+        "head_sha": "8edcfbcc5aa61ff7181d46f2f2d70743ba414833",
+        "issue": 4790,
+        "ref": "issue/4790-walk-meetings-urgent"
+      },
+      {
+        "head_sha": "bca781e6d58789bc6bc9406d1fcaa623cdde65d9",
+        "issue": 4796,
+        "ref": "issue/4796-gemba-studio"
+      },
+      {
+        "head_sha": "79deccf570e204a05f1110750fcf4a73d7d7d0af",
+        "issue": 4809,
+        "ref": "issue/4809-outputs-agreement"
+      },
+      {
+        "head_sha": "7e431c4d3d8817b5582ede1013d9447199e0152e",
+        "issue": 4810,
+        "ref": "issue/4810-t2-eof"
+      },
+      {
+        "head_sha": "c4d0153a03e046939e5ea5ca45db2acb82c002a6",
+        "issue": 4817,
+        "ref": "issue/4817-gate-evidence-unfalsifiable-digest"
+      }
+    ],
+    "stale": [
+      {
+        "age_days": 8,
+        "issue": 3350,
+        "last_commit_at": "2026-12-25T10:13:20Z",
+        "ref": "issue/3350-snapshot-refresh-2026-12-25"
+      },
+      {
+        "age_days": 7,
+        "issue": 3736,
+        "last_commit_at": "2026-12-25T20:31:07Z",
+        "ref": "issue/3736-sequencing-conformance-rules"
+      },
+      {
+        "age_days": 7,
+        "issue": 3767,
+        "last_commit_at": "2026-12-26T16:46:27Z",
+        "ref": "issue/3767-agui-reasoning"
+      },
+      {
+        "age_days": 7,
+        "issue": 3769,
+        "last_commit_at": "2026-12-26T16:29:13Z",
+        "ref": "issue/3769-router-judge"
+      },
+      {
+        "age_days": 7,
+        "issue": 3770,
+        "last_commit_at": "2026-12-26T16:51:57Z",
+        "ref": "issue/3770-portfolio-truthful"
+      },
+      {
+        "age_days": 7,
+        "issue": 3771,
+        "last_commit_at": "2026-12-26T16:16:48Z",
+        "ref": "issue/3771-media-promotion"
+      },
+      {
+        "age_days": 7,
+        "issue": 3772,
+        "last_commit_at": "2026-12-26T16:49:03Z",
+        "ref": "issue/3772-slot-sync-replay"
+      },
+      {
+        "age_days": 7,
+        "issue": 3817,
+        "last_commit_at": "2026-12-26T16:16:32Z",
+        "ref": "issue/3817-live-refresh-2026-12-26"
+      }
+    ]
+  },
+  "coverage": {
+    "categories_total": 93,
+    "exemptions": {
+      "tranche-review": {
+        "owner": "#3350",
+        "reason": "tranche-review is due only for a closed tranche (seed due_states [closed]); the 2026-12-26 record reset returned all 18 tranches to planned, so the zero is the honest post-reset record",
+        "review_at": "2027-02-18"
+      }
+    },
+    "in_scope": 76,
+    "ok": true,
+    "schema": "standards-coverage/v1",
+    "zero": []
+  },
+  "errors": [
+    "merge queue rows: the merge queue is not enabled on this branch"
+  ],
+  "holds": [],
+  "measured_at": "2027-01-02T17:41:31Z",
+  "merge_latency": {
+    "median_open_to_merge_seconds": 20308,
+    "sample_size": 30,
+    "source": "created_at -> merged_at over the most recently updated merged pull requests"
+  },
+  "merge_queue": null,
+  "pull_requests": [
+    {
+      "checks": [
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165166837574,
+          "kind": "check",
+          "name": "Analyze (actions)",
+          "started_at": "2027-01-02T17:34:04Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165166837342,
+          "kind": "check",
+          "name": "Analyze (javascript-typescript)",
+          "started_at": "2027-01-02T17:34:03Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165166837645,
+          "kind": "check",
+          "name": "Analyze (python)",
+          "started_at": "2027-01-02T17:34:04Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165166837723,
+          "kind": "check",
+          "name": "Analyze (rust)",
+          "started_at": "2027-01-02T17:34:04Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2027-01-02T17:34:05Z",
+          "conclusion": "skipped",
+          "id": 165166847333,
+          "kind": "check",
+          "name": "branch-model",
+          "started_at": "2027-01-02T17:34:05Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165166845156,
+          "kind": "check",
+          "name": "classify",
+          "started_at": "2027-01-02T17:34:05Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165166844796,
+          "kind": "check",
+          "name": "pr-contract",
+          "started_at": "2027-01-02T17:34:05Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165166845241,
+          "kind": "check",
+          "name": "pr-static",
+          "started_at": "2027-01-02T17:34:05Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2027-01-02T17:23:17Z",
+          "conclusion": "success",
+          "id": 165159446214,
+          "kind": "check",
+          "name": "preflight / preflight",
+          "started_at": "2027-01-02T17:15:29Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165166844761,
+          "kind": "check",
+          "name": "walk-gate",
+          "started_at": "2027-01-02T17:38:40Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165166844604,
+          "kind": "check",
+          "name": "web-gate",
+          "started_at": "2027-01-02T17:34:05Z",
+          "status": "queued"
+        }
+      ],
+      "counts": {
+        "cancelled": 0,
+        "failure": 0,
+        "in-progress": 9,
+        "skipped": 1,
+        "success": 1,
+        "unknown": 0
+      },
+      "created_at": "2027-01-02T17:34:01Z",
+      "draft": false,
+      "head": "issue/4790-walk-meetings-urgent",
+      "head_sha": "8edcfbcc5aa61ff7181d46f2f2d70743ba414833",
+      "hold": false,
+      "labels": [],
+      "number": 4840,
+      "state": "in-progress",
+      "title": "fix: the walk's /meetings scenarios stop timing out at the 30 s ceiling"
+    },
+    {
+      "checks": [
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168778905,
+          "kind": "check",
+          "name": "Analyze (actions)",
+          "started_at": "2027-01-02T17:39:10Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168778697,
+          "kind": "check",
+          "name": "Analyze (javascript-typescript)",
+          "started_at": "2027-01-02T17:39:10Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168778849,
+          "kind": "check",
+          "name": "Analyze (python)",
+          "started_at": "2027-01-02T17:39:10Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168778909,
+          "kind": "check",
+          "name": "Analyze (rust)",
+          "started_at": "2027-01-02T17:39:10Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168784608,
+          "kind": "check",
+          "name": "pr-static",
+          "started_at": "2027-01-02T17:39:11Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168819410,
+          "kind": "check",
+          "name": "preflight / preflight",
+          "started_at": "2027-01-02T17:39:16Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168845581,
+          "kind": "check",
+          "name": "walk-gate",
+          "started_at": "2027-01-02T17:39:20Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168790688,
+          "kind": "check",
+          "name": "web-gate",
+          "started_at": "2027-01-02T17:39:12Z",
+          "status": "queued"
+        }
+      ],
+      "counts": {
+        "cancelled": 0,
+        "failure": 0,
+        "in-progress": 8,
+        "skipped": 0,
+        "success": 0,
+        "unknown": 0
+      },
+      "created_at": "2027-01-02T13:18:51Z",
+      "draft": false,
+      "head": "issue/4756-mcp-version",
+      "head_sha": "533ba60137da5ba6961583a8d3c43811c230c758",
+      "hold": false,
+      "labels": [],
+      "number": 4834,
+      "state": "in-progress",
+      "title": "#4756 fix: MCP tools declare the version they require, and an unusable version is refused clearly"
+    },
+    {
+      "checks": [
+        {
+          "bucket": "success",
+          "completed_at": "2027-01-02T17:41:20Z",
+          "conclusion": "success",
+          "id": 165165951210,
+          "kind": "check",
+          "name": "Analyze (actions)",
+          "started_at": "2027-01-02T17:40:25Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165165951257,
+          "kind": "check",
+          "name": "Analyze (javascript-typescript)",
+          "started_at": "2027-01-02T17:40:17Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165165951265,
+          "kind": "check",
+          "name": "Analyze (python)",
+          "started_at": "2027-01-02T17:41:07Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165165950875,
+          "kind": "check",
+          "name": "Analyze (rust)",
+          "started_at": "2027-01-02T17:38:47Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2027-01-02T17:41:12Z",
+          "conclusion": "neutral",
+          "id": 165169534423,
+          "kind": "check",
+          "name": "CodeQL",
+          "started_at": "2027-01-02T17:41:10Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2027-01-02T17:39:49Z",
+          "conclusion": "skipped",
+          "id": 165169021092,
+          "kind": "check",
+          "name": "branch-model",
+          "started_at": "2027-01-02T17:39:49Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165169019632,
+          "kind": "check",
+          "name": "classify",
+          "started_at": "2027-01-02T17:39:49Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2027-01-02T17:31:58Z",
+          "conclusion": "skipped",
+          "id": 165166015286,
+          "kind": "check",
+          "name": "gate-evidence-walk",
+          "started_at": "2027-01-02T17:31:58Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165169019410,
+          "kind": "check",
+          "name": "pr-contract",
+          "started_at": "2027-01-02T17:39:49Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2027-01-02T17:41:07Z",
+          "conclusion": "success",
+          "id": 165165962048,
+          "kind": "check",
+          "name": "pr-static",
+          "started_at": "2027-01-02T17:39:49Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165165948893,
+          "kind": "check",
+          "name": "preflight / preflight",
+          "started_at": "2027-01-02T17:31:48Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2027-01-02T17:31:58Z",
+          "conclusion": "skipped",
+          "id": 165166015248,
+          "kind": "check",
+          "name": "rust-gates",
+          "started_at": "2027-01-02T17:31:58Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2027-01-02T17:40:15Z",
+          "conclusion": "success",
+          "id": 165165973106,
+          "kind": "check",
+          "name": "walk-gate",
+          "started_at": "2027-01-02T17:39:39Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2027-01-02T17:41:26Z",
+          "conclusion": "success",
+          "id": 165165960057,
+          "kind": "check",
+          "name": "web-gate",
+          "started_at": "2027-01-02T17:40:58Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165166013405,
+          "kind": "check",
+          "name": "work-package-tests",
+          "started_at": "2027-01-02T17:39:48Z",
+          "status": "in_progress"
+        }
+      ],
+      "counts": {
+        "cancelled": 0,
+        "failure": 0,
+        "in-progress": 7,
+        "skipped": 4,
+        "success": 4,
+        "unknown": 0
+      },
+      "created_at": "2027-01-02T12:14:23Z",
+      "draft": false,
+      "head": "issue/4809-outputs-agreement",
+      "head_sha": "79deccf570e204a05f1110750fcf4a73d7d7d0af",
+      "hold": false,
+      "labels": [],
+      "number": 4831,
+      "state": "in-progress",
+      "title": "#4809 export: the published outputs list agrees with the released rows"
+    },
+    {
+      "checks": [
+        {
+          "bucket": "success",
+          "completed_at": "2027-01-02T17:35:01Z",
+          "conclusion": "success",
+          "id": 165165161643,
+          "kind": "check",
+          "name": "Analyze (actions)",
+          "started_at": "2027-01-02T17:34:06Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2027-01-02T17:34:51Z",
+          "conclusion": "success",
+          "id": 165165161243,
+          "kind": "check",
+          "name": "Analyze (javascript-typescript)",
+          "started_at": "2027-01-02T17:33:41Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2027-01-02T17:37:59Z",
+          "conclusion": "success",
+          "id": 165165161694,
+          "kind": "check",
+          "name": "Analyze (python)",
+          "started_at": "2027-01-02T17:36:30Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165165161614,
+          "kind": "check",
+          "name": "Analyze (rust)",
+          "started_at": "2027-01-02T17:36:09Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2027-01-02T17:34:44Z",
+          "conclusion": "neutral",
+          "id": 165167085232,
+          "kind": "check",
+          "name": "CodeQL",
+          "started_at": "2027-01-02T17:34:41Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2027-01-02T17:37:10Z",
+          "conclusion": "success",
+          "id": 165165279116,
+          "kind": "check",
+          "name": "freshness",
+          "started_at": "2027-01-02T17:36:56Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2027-01-02T17:29:54Z",
+          "conclusion": "skipped",
+          "id": 165165190985,
+          "kind": "check",
+          "name": "gate-evidence-walk",
+          "started_at": "2027-01-02T17:29:55Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "failure",
+          "completed_at": "2027-01-02T17:36:51Z",
+          "conclusion": "failure",
+          "id": 165165162259,
+          "kind": "check",
+          "name": "pr-static",
+          "started_at": "2027-01-02T17:35:53Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165165156088,
+          "kind": "check",
+          "name": "preflight / preflight",
+          "started_at": "2027-01-02T17:34:45Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168039046,
+          "kind": "check",
+          "name": "proof",
+          "started_at": "2027-01-02T17:37:10Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165165189307,
+          "kind": "check",
+          "name": "rust-gates",
+          "started_at": "2027-01-02T17:34:51Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165165162204,
+          "kind": "check",
+          "name": "walk-gate",
+          "started_at": "2027-01-02T17:34:52Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2027-01-02T17:36:28Z",
+          "conclusion": "success",
+          "id": 165165162064,
+          "kind": "check",
+          "name": "web-gate",
+          "started_at": "2027-01-02T17:35:55Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2027-01-02T17:29:54Z",
+          "conclusion": "skipped",
+          "id": 165165191372,
+          "kind": "check",
+          "name": "work-package-tests",
+          "started_at": "2027-01-02T17:29:55Z",
+          "status": "completed"
+        }
+      ],
+      "counts": {
+        "cancelled": 0,
+        "failure": 1,
+        "in-progress": 5,
+        "skipped": 3,
+        "success": 5,
+        "unknown": 0
+      },
+      "created_at": "2027-01-02T11:06:30Z",
+      "draft": false,
+      "head": "issue/4593-coach-handover",
+      "head_sha": "e15e4e5d9ded5023c32bd33fa32d18ef93606e44",
+      "hold": false,
+      "labels": [],
+      "number": 4827,
+      "state": "failure",
+      "title": "#4593 fix: an escalated coach decision hands the interruption to a person"
+    },
+    {
+      "checks": [
+        {
+          "bucket": "success",
+          "completed_at": "2027-01-02T17:39:37Z",
+          "conclusion": "success",
+          "id": 165165929135,
+          "kind": "check",
+          "name": "Analyze (actions)",
+          "started_at": "2027-01-02T17:38:43Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2027-01-02T17:41:10Z",
+          "conclusion": "success",
+          "id": 165165929508,
+          "kind": "check",
+          "name": "Analyze (javascript-typescript)",
+          "started_at": "2027-01-02T17:39:58Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165165929545,
+          "kind": "check",
+          "name": "Analyze (python)",
+          "started_at": "2027-01-02T17:41:19Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165165929678,
+          "kind": "check",
+          "name": "Analyze (rust)",
+          "started_at": "2027-01-02T17:41:21Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2027-01-02T17:39:29Z",
+          "conclusion": "neutral",
+          "id": 165168885121,
+          "kind": "check",
+          "name": "CodeQL",
+          "started_at": "2027-01-02T17:39:27Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165166049006,
+          "kind": "check",
+          "name": "freshness",
+          "started_at": "2027-01-02T17:32:04Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2027-01-02T17:32:02Z",
+          "conclusion": "skipped",
+          "id": 165166042875,
+          "kind": "check",
+          "name": "gate-evidence-walk",
+          "started_at": "2027-01-02T17:32:03Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "failure",
+          "completed_at": "2027-01-02T17:39:55Z",
+          "conclusion": "failure",
+          "id": 165165927322,
+          "kind": "check",
+          "name": "pr-static",
+          "started_at": "2027-01-02T17:38:40Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165165916125,
+          "kind": "check",
+          "name": "preflight / preflight",
+          "started_at": "2027-01-02T17:41:09Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165166040891,
+          "kind": "check",
+          "name": "rust-gates",
+          "started_at": "2027-01-02T17:39:16Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165165927204,
+          "kind": "check",
+          "name": "walk-gate",
+          "started_at": "2027-01-02T17:37:51Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165167881057,
+          "kind": "check",
+          "name": "web-gate",
+          "started_at": "2027-01-02T17:36:46Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2027-01-02T17:32:02Z",
+          "conclusion": "skipped",
+          "id": 165166042422,
+          "kind": "check",
+          "name": "work-package-tests",
+          "started_at": "2027-01-02T17:32:02Z",
+          "status": "completed"
+        }
+      ],
+      "counts": {
+        "cancelled": 0,
+        "failure": 1,
+        "in-progress": 7,
+        "skipped": 3,
+        "success": 2,
+        "unknown": 0
+      },
+      "created_at": "2027-01-02T06:49:12Z",
+      "draft": false,
+      "head": "issue/4616-person-closure",
+      "head_sha": "40a9d7205b909adb632ef519220b114d961072c9",
+      "hold": false,
+      "labels": [],
+      "number": 4807,
+      "state": "failure",
+      "title": "#4616 #4717 fix: a person decides every closure, and a tenant may give a gate kind to an agent role"
+    },
+    {
+      "checks": [
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168553937,
+          "kind": "check",
+          "name": "Analyze (actions)",
+          "started_at": "2027-01-02T17:38:33Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168554168,
+          "kind": "check",
+          "name": "Analyze (javascript-typescript)",
+          "started_at": "2027-01-02T17:38:33Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168554119,
+          "kind": "check",
+          "name": "Analyze (python)",
+          "started_at": "2027-01-02T17:38:33Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168554153,
+          "kind": "check",
+          "name": "Analyze (rust)",
+          "started_at": "2027-01-02T17:38:33Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168658260,
+          "kind": "check",
+          "name": "freshness",
+          "started_at": "2027-01-02T17:38:50Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168564908,
+          "kind": "check",
+          "name": "pr-static",
+          "started_at": "2027-01-02T17:38:35Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168547177,
+          "kind": "check",
+          "name": "preflight / preflight",
+          "started_at": "2027-01-02T17:38:32Z",
+          "status": "queued"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 165168675315,
+          "kind": "check",
+          "name": "walk-gate",
+          "started_at": "2027-01-02T17:39:49Z",
+          "status": "in_progress"
+        }
+      ],
+      "counts": {
+        "cancelled": 0,
+        "failure": 0,
+        "in-progress": 8,
+        "skipped": 0,
+        "success": 0,
+        "unknown": 0
+      },
+      "created_at": "2027-01-01T04:18:45Z",
+      "draft": false,
+      "head": "issue/4591-executed-evidence",
+      "head_sha": "b634c6ce07036f064646605b2a9717a75671f230",
+      "hold": false,
+      "labels": [],
+      "number": 4768,
+      "state": "in-progress",
+      "title": "fix: only tests that really ran count as proof (#4591 #4596)"
+    }
+  ],
+  "repo": "nonagenticai/conveyor",
+  "schema": "conveyor-control/v1",
+  "source_sha": "c1d95ea68ab0aa5c45d62350e2efe711e557604d",
+  "stale_after_seconds": 21600,
+  "units": {
+    "by_status": {
+      "status:blocked": 18,
+      "status:claimed": 51,
+      "status:needs-human": 25,
+      "status:not-ready": 28,
+      "status:ready": 23,
+      "unlabelled": 9
+    },
+    "items": [
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 911,
+        "status": "status:not-ready",
+        "title": "ci: the code-gate suite partitions by the matrix size and runs four shards"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 915,
+        "status": "status:claimed",
+        "title": "ci: the image build is the merge-latency critical path at 19–25 min — cache the release compiles"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "GEMBA-WALK",
+          "status:not-ready"
+        ],
+        "number": 916,
+        "status": "status:not-ready",
+        "title": "fix(walk): the client retains ~7 KB/s on an idle stream session (the soak budget)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 1163,
+        "status": "status:claimed",
+        "title": "fix: the acceptance manifest declares the ruleset's design-pack and web-gate contexts"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "GEMBA-WALK",
+          "status:not-ready"
+        ],
+        "number": 1923,
+        "status": "status:claimed",
+        "title": "walk: WALK-GEMBA chunk — executed evidence, coverage and walk wave 8"
+      },
+      {
+        "labels": [
+          "bug",
+          "unit",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 1991,
+        "status": "status:not-ready",
+        "title": "fix: migration 0157 must carry a plain-http destination instead of aborting on it (and the store keeps the write rule)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "S18",
+          "T9"
+        ],
+        "number": 2069,
+        "status": "status:ready",
+        "title": "S18: GOVERNANCE-S18 chunk — live katas-tenant iteration and closure record"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "S14",
+          "T0"
+        ],
+        "number": 2094,
+        "status": "status:needs-human",
+        "title": "receipts: the V4 release, live acceptance and the outstanding proofs are recorded at the deployed revision"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T2",
+          "M5C"
+        ],
+        "number": 2120,
+        "status": "status:needs-human",
+        "title": "design family: web_design and web_design_v2 prove redesign → document end to end"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T15"
+        ],
+        "number": 2125,
+        "status": "status:needs-human",
+        "title": "S2: the capture connector — a prospect from the website onto the live CRM board, and a Helpdesk ticket"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T10",
+          "wp:3915f934-b4a0-538c-893a-b4b962886635"
+        ],
+        "number": 2166,
+        "status": "status:needs-human",
+        "title": "T4 - Enterprise architecture and governance - T10 - SAFe cadence and MSP tranches - WP3 - Benefit profile six field groups (RQ-03) - IS0 - benefits: the four benefit-gate tests (LIFE.1–LIFE.4, split of #2090) - 3915f934"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T13"
+        ],
+        "number": 2169,
+        "status": "status:needs-human",
+        "title": "measure: the toolkit catalogue, v1 ledger and census divergence are proved (#2092 slice A)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 2202,
+        "status": "status:needs-human",
+        "title": "ci: the walk job installs Chromium on a Playwright-supported runner image so walk-gate is not blocked by an apt failure"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T2",
+          "M5A"
+        ],
+        "number": 2417,
+        "status": "status:ready",
+        "title": "runs: lineage, checkpoint editing and restart-plan preview"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T2",
+          "M5A"
+        ],
+        "number": 2442,
+        "status": "status:needs-human",
+        "title": "publish: the live YouTube proof — private upload, verify and retract"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 2505,
+        "status": "status:needs-human",
+        "title": "docs: bring four slice plans inside their prose caps and close the stale approval.eval_id CCR note"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 2575,
+        "status": "status:not-ready",
+        "title": "Merge queue: compile once, fan the test phase across shards"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 2596,
+        "status": "status:needs-human",
+        "title": "actions: the 213 residual action claims close against their named owners"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T13"
+        ],
+        "number": 2679,
+        "status": "status:ready",
+        "title": "work package: one work package completes end to end through six role agents"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 2682,
+        "status": "status:needs-human",
+        "title": "record: re-seed the claims and closure ledgers for the live T17/T19F closure reviews"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 2827,
+        "status": "status:needs-human",
+        "title": "claims: re-record the ledger to the 2026-12-15 published outputs index"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 2828,
+        "status": "status:needs-human",
+        "title": "web: reconcile the plan workspace tabs after #2794 and #2699 (main image and web-gate red)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T15",
+          "programme"
+        ],
+        "number": 2944,
+        "status": "status:ready",
+        "title": "content: WP4 — delivery adapters and governance (website, delivery lane, newsletter, video hand-off)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T15",
+          "programme"
+        ],
+        "number": 2945,
+        "status": "status:blocked",
+        "title": "content: WP5 — orchestration, roles, UI and end-to-end proof"
+      },
+      {
+        "labels": [
+          "unit",
+          "T2",
+          "status:not-ready",
+          "M5A"
+        ],
+        "number": 2960,
+        "status": "status:not-ready",
+        "title": "media: virtual-time page recordings honour bypass_csp and hide_css"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0"
+        ],
+        "number": 2997,
+        "status": "status:ready",
+        "title": "claims: the residual non-PROVEN action and screen claims stay owned by an open unit"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "S16",
+          "wp:9ad92de0-d2db-5dc9-94bd-b964b8ab6893"
+        ],
+        "number": 3023,
+        "status": "status:needs-human",
+        "title": "T7 - MCP tasks, knowledge and inference - S16 - Inference ledger and prompt audit - WP1 - Every model call ledgered and budgeted (RQ-08) - IS0 - feat(inference-router): preserve four model identifiers and tenant/app/licence attribution on usage records - 9ad92de0"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T4"
+        ],
+        "number": 3064,
+        "status": "status:ready",
+        "title": "closure: T10 governance gates own the five P1 findings v1-p83-1..5"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T2"
+        ],
+        "number": 3065,
+        "status": "status:ready",
+        "title": "closure: T2 decision ladder owns the two P1 findings v1-t2-3 and v1-t2-6"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T4"
+        ],
+        "number": 3066,
+        "status": "status:ready",
+        "title": "closure: T4 systemic and kata owns the three P1 findings v1-p6-2, v1-p6-4 and v1-p6-5"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T17"
+        ],
+        "number": 3067,
+        "status": "status:ready",
+        "title": "closure: T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T4",
+          "S07"
+        ],
+        "number": 3068,
+        "status": "status:ready",
+        "title": "closure: S07 artefact standard owns the two P1 findings"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0"
+        ],
+        "number": 3069,
+        "status": "status:ready",
+        "title": "closure: remaining open closure-review items have one open catch-all owner unit"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T17",
+          "status:not-ready"
+        ],
+        "number": 3111,
+        "status": "status:blocked",
+        "title": "arch: adopt the Phase B Business layer in C-U9/C-U6 with new roles, RACI and bound views (P-BA-01/02/03/04/08)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T4"
+        ],
+        "number": 3164,
+        "status": "status:ready",
+        "title": "arch: C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T17",
+          "status:not-ready"
+        ],
+        "number": 3185,
+        "status": "status:claimed",
+        "title": "arch: close the Phase-G compliance-review coverage gap — review live contracts without a compliance review and close projects without a live contract (G-07, PT-2)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T17"
+        ],
+        "number": 3186,
+        "status": "status:needs-human",
+        "title": "arch: measure the unmeasured benefit baselines BL-01…BL-05 or record the owner's disposition (G-06, PT-1)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T6",
+          "status:not-ready"
+        ],
+        "number": 3326,
+        "status": "status:not-ready",
+        "title": "feat: arm the development gate set — accept the deploy-gate policy and persist the repository gate set"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 3350,
+        "status": "status:claimed",
+        "title": "record: publish fresh design-pack-data snapshot (2,209 outputs) and rebuild claims, study and progress"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0",
+          "GEMBA-WALK"
+        ],
+        "number": 3364,
+        "status": "status:needs-human",
+        "title": "closure follow-up: record the #916 walk job, deployed suite and shell-byte evidence (closed #916)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human"
+        ],
+        "number": 3366,
+        "status": "status:needs-human",
+        "title": "closure follow-up: the #972 fresh arm's five cases are ok at the 1200 s bound (closed #972)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T9"
+        ],
+        "number": 3367,
+        "status": "status:needs-human",
+        "title": "closure follow-up: run and evidence the #1213 governance-log fixpoint (closed #1213)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T13",
+          "kata"
+        ],
+        "number": 3368,
+        "status": "status:needs-human",
+        "title": "closure follow-up: measure the #1215 design-pack adoption window and record the owner's decision (closed #1215)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 3371,
+        "status": "status:needs-human",
+        "title": "closure follow-up: record gate-affected.sh exit 0 at the #2505 head (closed #2505)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 3424,
+        "status": "status:needs-human",
+        "title": "package: closure evidence A — S17 receipts, audit reconciliation, CI timing, web acceptance, walk proof, deploy completion — #3360, #3361, #3362, #3363, #3364, #3365"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 3425,
+        "status": "status:needs-human",
+        "title": "package: closure evidence B — prompt bound, governance-log fixpoint, adoption window, merge_sha equality, publish check, gate exit — #3366, #3367, #3368, #3369, #3370, #3371"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T1",
+          "status:not-ready"
+        ],
+        "number": 3723,
+        "status": "status:claimed",
+        "title": "T1: publish the superseding closure review and record the wave-2 acceptance truth"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 3766,
+        "status": "status:claimed",
+        "title": "surface: cap emitted A2UI documents and validate surface action freshness and context"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 3767,
+        "status": "status:claimed",
+        "title": "copilot: AG-UI 1.0 conformance with deterministic message ids and terminal RUN_ERROR"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 3769,
+        "status": "status:claimed",
+        "title": "process: judge an inspection with the tenant inference-router model with Laya fallback"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 3770,
+        "status": "status:claimed",
+        "title": "portfolio: truthful recommendations — stale evidence refused, accepted_ref resolved, non-actionable suppressed"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 3771,
+        "status": "status:claimed",
+        "title": "authoring: promote a queued audio/video source to documents.ingest explicitly"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 3772,
+        "status": "status:claimed",
+        "title": "tenant-services: operator replay of failed slot_sync_outbox rows"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked"
+        ],
+        "number": 4168,
+        "status": "status:blocked",
+        "title": "docs: link the conveyor programme board from the entry points and record the truth-surface refresh path"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 4316,
+        "status": "status:claimed",
+        "title": "fix: live issue registry holds the cache lock across GitHub — public /design/data/issues.json hangs"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "status:not-ready",
+          "REMED",
+          "wp:01a2c1ae-9984-7adc-ae20-61fceedbe044"
+        ],
+        "number": 4400,
+        "status": "status:claimed",
+        "title": "study: re-measure §5 and refresh the derived records at the 2026-12-29T11:45Z live record (353 governed assets, 411 contracts)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 4404,
+        "status": "status:claimed",
+        "title": "nine-gate G7/G9 for the seven tranche-0 projects: CI-evidence pins and per-project benefit measurement"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4421,
+        "status": "unlabelled",
+        "title": "ci: cache the service-image publish compiles — dependency layer in Dockerfile.service and a per-row registry build cache"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 4437,
+        "status": "status:claimed",
+        "title": "fix: development_projects.sync_github completes within its timeout (concurrent GitHub fact fetch, 240 s)"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4443,
+        "status": "unlabelled",
+        "title": "ci: one dependency bot — drop renovate.json, keep dependabot.yml"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c53b-aa36-7aa9-95ac-8fdf748d015d"
+        ],
+        "number": 4451,
+        "status": "status:claimed",
+        "title": "tranche-0 closeout: Batch A acceptance (33 WPs), G7/G9 + G1/G2 for 20 projects, snapshot receipts and G5 repo-side fixes in one PR"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "wp:01a2c8a8-4d58-7308-9e2d-86db4e33b383"
+        ],
+        "number": 4581,
+        "status": "status:claimed",
+        "title": "kata D13 durable follow-up: tenant-scoped single-gate approve tool + committed kata driver evidence"
+      },
+      {
+        "labels": [
+          "unit",
+          "work-package",
+          "wp:01a2cd37-0480-7111-a201-8dd3f2af3888",
+          "2013-THE-RESEARCHER-TOOL-SCHEMAS"
+        ],
+        "number": 4583,
+        "status": "unlabelled",
+        "title": "2013: close the researcher tool schemas project (T0 non-A3 member) to FULLY DONE with manifest, proof harness and board-repair replay fix"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 4586,
+        "status": "status:claimed",
+        "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE: record the delivered demo package with a manifest and an offline proof"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2",
+          "wp:01a2c531-828f-7fbe-98bb-5cb00ae389ff",
+          "wp:01a2c531-9941-77b8-8c0b-4d982a89acda"
+        ],
+        "number": 4587,
+        "status": "status:claimed",
+        "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2: acceptance manifest and offline evidence for the re-issued demo package"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "work-package",
+          "REMED",
+          "wp:01a2c684-eee1-7477-bee9-56b2bbc4870f"
+        ],
+        "number": 4591,
+        "status": "status:claimed",
+        "title": "fix: a run cited as scenario evidence must have executed the scenario (SPEC_V2 §5.8)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "S21",
+          "wp:01a2c8c4-942f-7422-bdc3-0646d3639c2d"
+        ],
+        "number": 4592,
+        "status": "status:claimed",
+        "title": "fix: a tool-less agent step reads its empty action list as a missing permission and refuses to work"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c8c5-746c-7aab-b58a-5732f8280c8e"
+        ],
+        "number": 4593,
+        "status": "status:claimed",
+        "title": "fix: an escalated coach decision fails the coach run instead of handing the interruption to a human"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "WEBSITE-PROSPECTS",
+          "wp:01a26f29-1abb-77ad-a014-ea26e2530068"
+        ],
+        "number": 4595,
+        "status": "status:claimed",
+        "title": "fix: hold website enquiries over a limit for review instead of losing them"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c684-eee1-7477-bee9-56b2bbc4870f"
+        ],
+        "number": 4596,
+        "status": "status:claimed",
+        "title": "design: record a CI-executed scenario as an executed step on its card's run"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "REMED",
+          "wp:01a2ccf2-41ce-7c19-8ff3-d048eb619418"
+        ],
+        "number": 4597,
+        "status": "status:claimed",
+        "title": "gate: the engine tranche exit gate closes a tranche on record facts and a declared standing project by its delivered packages (E1)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c67a-7840-7e29-98a9-a046148adfe6"
+        ],
+        "number": 4599,
+        "status": "status:claimed",
+        "title": "fix: publish the public pack's card text by an allow-list of reviewed card types"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "DESIGN-PUBLISH",
+          "wp:01a2c67a-7840-7e29-98a9-a046148adfe6"
+        ],
+        "number": 4600,
+        "status": "status:claimed",
+        "title": "fix: serve the public design view from a background refresh, and drop withdrawn rows within 30 s"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T15",
+          "wp:01a2c8c9-d4ec-7276-84b6-c81fa1cbcd7e"
+        ],
+        "number": 4605,
+        "status": "status:claimed",
+        "title": "fix: an OpenAPI import carries path and query parameters or refuses the document by name"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED"
+        ],
+        "number": 4607,
+        "status": "status:claimed",
+        "title": "enforce: a merge that touches a protected path needs an independent approval of that head (409 dev_gate_protected)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4611,
+        "status": "status:claimed",
+        "title": "add: pr-contract judges every issue a PR closes"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4612,
+        "status": "status:claimed",
+        "title": "add: CI refuses a PR to main from a new issue branch, with a recorded urgent exception"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0",
+          "REMED"
+        ],
+        "number": 4613,
+        "status": "status:needs-human",
+        "title": "fix: a verify.command or media.run_gherkin job proves a scenario only with the package's own command and target (SPEC_V2 §5.8)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0",
+          "REMED"
+        ],
+        "number": 4614,
+        "status": "status:needs-human",
+        "title": "fix: wbs.update accepts a work package only after its card's card_done gate is approved (SPEC_V2 §5.8)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c661-4cde-7bef-b6ce-d78d771574e5"
+        ],
+        "number": 4616,
+        "status": "status:claimed",
+        "title": "feat: a person decides every project and tranche closure, and each approval records its decider"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4619,
+        "status": "status:claimed",
+        "title": "add: the full local gate runs on a configured build machine for an exact pushed commit"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T13",
+          "wp:01a2cab5-80b0-7429-816a-15043fa0b732"
+        ],
+        "number": 4621,
+        "status": "status:ready",
+        "title": "feat: the router's classifier gate uses fixed rules first, answerable questions and a control comparison"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c1ae-9984-7adc-ae20-61fceedbe044"
+        ],
+        "number": 4622,
+        "status": "status:claimed",
+        "title": "fix: a missing or foreign rework register is an error, never \"no open packages\", and every pack derives its own"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T15",
+          "wp:01a2c8c9-d4ec-7276-84b6-c81fa1cbcd7e"
+        ],
+        "number": 4624,
+        "status": "status:ready",
+        "title": "fix: a tool publication approval is bound to the content it was requested for"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0",
+          "REMED",
+          "wp:01a2c661-4cde-7bef-b6ce-d78d771574e5"
+        ],
+        "number": 4625,
+        "status": "status:needs-human",
+        "title": "fix: a delegation counts only when a person approved its publication"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "work-package",
+          "REMED",
+          "wp:01a2d336-c9b2-7d81-b8be-3bf3372fc457"
+        ],
+        "number": 4629,
+        "status": "status:claimed",
+        "title": "fix: a decision in a person's name is taken by that person, not by the copilot"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4631,
+        "status": "status:ready",
+        "title": "fix: a branch command in bash -c or eval keeps the lane guard's \"not counted\" message, and board.py names the limit of a hundred"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0",
+          "REMED",
+          "wp:01a2c8a8-cc7a-7bbc-b09d-3c4aa3bf018b"
+        ],
+        "number": 4632,
+        "status": "status:ready",
+        "title": "fix: the registry page-budget test no longer depends on the 5-second cold wait"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c1ae-9984-7adc-ae20-61fceedbe044"
+        ],
+        "number": 4634,
+        "status": "status:claimed",
+        "title": "add: an output class for projects on the architecture track"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 4642,
+        "status": "status:not-ready",
+        "title": "add: one operator command creates an author account for unattended agents, limited to documents"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4643,
+        "status": "unlabelled",
+        "title": "fix: merge-flow enqueues with the App token, and a queue entry without runs is reported"
+      },
+      {
+        "labels": [
+          "unit",
+          "wp:01a2caba-1b87-7464-9912-47b347a7eb28"
+        ],
+        "number": 4645,
+        "status": "unlabelled",
+        "title": "test: delivery.spec.ts board-reload race loses the arrow-key press at line 124"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "wp:01a2caba-92d0-790c-b086-f64f7414cc8f"
+        ],
+        "number": 4649,
+        "status": "status:claimed",
+        "title": "fix: console Portfolio view calls programmes.get without its required id and stays on Loading (422)"
+      },
+      {
+        "labels": [
+          "unit",
+          "T11",
+          "T13",
+          "wp:01a2cabe-8340-7620-a9d5-61c585b63565",
+          "wp:01a2cabe-85cb-7f9b-8673-da31e9b08e45"
+        ],
+        "number": 4651,
+        "status": "unlabelled",
+        "title": "feat: a separate 1B paid-only add-on for paid models on the Claude Code licence"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "status:not-ready",
+          "REMED",
+          "wp:01a2cacc-055c-711f-8a16-328943f5fdda"
+        ],
+        "number": 4672,
+        "status": "status:not-ready",
+        "title": "fix: a tranche returned to planned by the record reset can be reviewed and authorised again"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2cafc-1285-7035-8180-7daa38075680"
+        ],
+        "number": 4677,
+        "status": "status:claimed",
+        "title": "REMED — Work may start in every live tranche"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T9",
+          "T10",
+          "wp:01a2cb0a-ddc6-77a5-bba2-a86ac964af48",
+          "wp:01a2cb0d-e3ba-77d5-9793-95ee7dda5c51"
+        ],
+        "number": 4678,
+        "status": "status:blocked",
+        "title": "docs: correct the T9/T10/T19 contract citations, meeting-screen ownership and T9 kata wording"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:not-ready",
+          "P0"
+        ],
+        "number": 4694,
+        "status": "status:not-ready",
+        "title": "docs: refresh the benefits management documents from the 2026-12-16 snapshot to the live 44-profile record and close the B8 collision wording"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:not-ready",
+          "P0"
+        ],
+        "number": 4695,
+        "status": "status:not-ready",
+        "title": "benefits: take the post-transition measurements and record the transitions for B4 (DESIGN-PUBLISH) and B12 (A1), the two baselined benefits whose delivering project is built"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:not-ready",
+          "P0"
+        ],
+        "number": 4696,
+        "status": "status:not-ready",
+        "title": "benefits: make the realised state and delta evidence-honest for B2, B6, B-LOOP, B3 and B7 (same-unit post values, readiness and re-readings)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:not-ready",
+          "P0"
+        ],
+        "number": 4697,
+        "status": "status:not-ready",
+        "title": "benefits: bind a benefit profile to T1 and M4, the two tranche-0-2 projects with none (owner decisions D1/D6)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "P0"
+        ],
+        "number": 4698,
+        "status": "status:blocked",
+        "title": "benefits: name the post-closure measurement owner and schedule the benefit review dates for every seed-level benefit"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:not-ready"
+        ],
+        "number": 4699,
+        "status": "status:not-ready",
+        "title": "benefits: add a bound measurable B-<KEY> profile for the 40 active projects with none"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:not-ready"
+        ],
+        "number": 4700,
+        "status": "status:not-ready",
+        "title": "benefits: record the transition and post-transition measurement for the 32 baselined profiles"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:not-ready"
+        ],
+        "number": 4701,
+        "status": "status:not-ready",
+        "title": "benefits: approve and register-link the 31 new per-project benefit profiles"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:not-ready"
+        ],
+        "number": 4702,
+        "status": "status:not-ready",
+        "title": "benefits: replace the 25 per-project enabling-count benefit targets with outcome measures"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:not-ready"
+        ],
+        "number": 4703,
+        "status": "status:not-ready",
+        "title": "benefits: align the B8 (M3/M4) and B10 (M5A) benefit profiles with the measured PT-1 baselines and targets"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:not-ready"
+        ],
+        "number": 4704,
+        "status": "status:not-ready",
+        "title": "benefits: approve the four seed-level draft benefit profiles B9–B12 through the benefit_profile gate"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 4705,
+        "status": "status:not-ready",
+        "title": "benefits: apply the owner's D9 maintained-benefit rule to G9 so B5's maintained reading passes for T0"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:not-ready"
+        ],
+        "number": 4706,
+        "status": "status:not-ready",
+        "title": "benefits: remove the nine duplicate baseline readings and retire B7's stale token-unit baseline"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:not-ready"
+        ],
+        "number": 4707,
+        "status": "status:not-ready",
+        "title": "benefits: record the readiness assessment on the four benefit transitions with an empty readiness record"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:not-ready"
+        ],
+        "number": 4708,
+        "status": "status:not-ready",
+        "title": "benefits: re-baseline the five ARCH-* benefit profiles against the live WBS (D2/D15)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:not-ready",
+          "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2"
+        ],
+        "number": 4709,
+        "status": "status:not-ready",
+        "title": "programme: record the owner decision placing OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2 in a tranche and resolving the D14 non-A3 conflict"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:not-ready"
+        ],
+        "number": 4710,
+        "status": "status:not-ready",
+        "title": "acceptance: declare the benefit_measurement check in the 62 non-tranche-0 project acceptance manifests (D1)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T10"
+        ],
+        "number": 4711,
+        "status": "status:claimed",
+        "title": "fix: the project start forms offer names instead of asking for ids, keys and codes"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "CODING-DRILL",
+          "wp:01a26f28-82b1-7982-81f0-d1e438e83f94"
+        ],
+        "number": 4713,
+        "status": "status:claimed",
+        "title": "add: conveyor's own agent writes, tests and pushes one work package's change in the delivery run"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T2",
+          "wp:4280c919-aa09-5259-bea4-183a7b311489"
+        ],
+        "number": 4714,
+        "status": "status:claimed",
+        "title": "An unsure project or request type asks a person one plain question and continues"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 4718,
+        "status": "status:not-ready",
+        "title": "fix: the walk corpus runner retries a transient artefact download so one connection reset does not make a feature unavailable"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 4719,
+        "status": "status:not-ready",
+        "title": "proposal: the public projection refuses person-identifying stakeholder profiles and publishes member display names only for allow-listed accounts"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T2",
+          "wp:4280c919-aa09-5259-bea4-183a7b311489"
+        ],
+        "number": 4721,
+        "status": "status:blocked",
+        "title": "fix: a repeated start run stores a second analysis on the same card"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T0",
+          "REMED"
+        ],
+        "number": 4722,
+        "status": "status:blocked",
+        "title": "fix: an agent step that already wrote is run again after a judge's rejection or a retry"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T0"
+        ],
+        "number": 4731,
+        "status": "status:blocked",
+        "title": "fix: the record_snapshot read does not select json on every request and a slow full read is bounded"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T0",
+          "REMED"
+        ],
+        "number": 4741,
+        "status": "status:blocked",
+        "title": "feat: the owner's answer in chat approves the publication of a capability, confirmed in Telegram"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T0",
+          "work-package",
+          "REMED",
+          "wp:01a2d319-d823-7b11-bafe-459391f7ede1"
+        ],
+        "number": 4745,
+        "status": "status:blocked",
+        "title": "feat: an approval gate decides its own effect"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T0",
+          "work-package",
+          "REMED",
+          "wp:01a2d335-7e40-71f1-b88c-ffa8b4892169"
+        ],
+        "number": 4749,
+        "status": "status:blocked",
+        "title": "feat: only real dependencies hold work back"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T0",
+          "work-package",
+          "REMED",
+          "wp:01a2d335-bbf9-7bd6-84f2-14d3c35d1fc5"
+        ],
+        "number": 4750,
+        "status": "status:blocked",
+        "title": "feat: an enforced limit on the Doing list, then automatic starts in every live tranche"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T0",
+          "work-package",
+          "REMED",
+          "wp:01a2d335-f8c8-719a-beb5-a6eba10a94e7"
+        ],
+        "number": 4751,
+        "status": "status:blocked",
+        "title": "feat: several programmes at once under one portfolio, tested together"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T0",
+          "work-package",
+          "REMED",
+          "wp:01a2d336-7412-7a96-b6d0-eff6b4fdb23b"
+        ],
+        "number": 4755,
+        "status": "status:blocked",
+        "title": "feat: the acceptance result of a project that stays in service is stored in the record"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "PLATFORM",
+          "work-package",
+          "wp:01a2d335-3c01-7e3f-8d17-a4ae66be4120"
+        ],
+        "number": 4756,
+        "status": "status:claimed",
+        "title": "fix: MCP tools declare the version they require, and an unusable version is not reported as missing"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T0",
+          "REMED",
+          "wp:01a2d0fb-0878-7462-b132-a79a983218a4"
+        ],
+        "number": 4764,
+        "status": "status:blocked",
+        "title": "fix: the driver, the promotion script and check G6 follow the engine's closing rules (E2 of #4597)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T0",
+          "REMED"
+        ],
+        "number": 4765,
+        "status": "status:blocked",
+        "title": "feat: each part of a long Telegram question shows its number and the total"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "GEMBA-WALK",
+          "status:not-ready"
+        ],
+        "number": 4766,
+        "status": "status:not-ready",
+        "title": "fix: the game tells the player on the open screen that the session has expired"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T0",
+          "REMED"
+        ],
+        "number": 4767,
+        "status": "status:blocked",
+        "title": "docs: forms, skills, role texts and templates say that a compliance review lists its checks"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "PLATFORM",
+          "work-package",
+          "wp:01a2d334-f112-7c7d-9a3a-2aa24c8dd1f9"
+        ],
+        "number": 4770,
+        "status": "status:claimed",
+        "title": "fix: an MCP session keeps working whichever instance of the server answers"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T0",
+          "PLATFORM",
+          "work-package",
+          "wp:01a2d336-35b5-745b-99fd-c5f2e142fe6b"
+        ],
+        "number": 4771,
+        "status": "status:blocked",
+        "title": "fix: more write actions name the version they are based on"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "GEMBA-WALK",
+          "status:not-ready"
+        ],
+        "number": 4772,
+        "status": "status:not-ready",
+        "title": "fix: the game shows the real project's name, status and phase"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "PLATFORM",
+          "work-package",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4777,
+        "status": "status:claimed",
+        "title": "fix: architecture tests count their waiver dates from today"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "S13",
+          "T8",
+          "wp:01a2d216-0783-7c86-ac2e-b8b8e82141f4"
+        ],
+        "number": 4781,
+        "status": "status:needs-human",
+        "title": "fix: an agent with the whole coding toolkit fits its context budget and can start its step"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4786,
+        "status": "unlabelled",
+        "title": "fix: the gates still allow the PR ADR 0044 forbids — a work-package branch owns no PR"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "GEMBA-WALK",
+          "wp:01a21bf7-8178-7a3b-9c39-2fe7b43b2de6"
+        ],
+        "number": 4790,
+        "status": "status:claimed",
+        "title": "fix: the live walk's /meetings scenarios stop timing out at the 30 s ceiling"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4791,
+        "status": "status:claimed",
+        "title": "fix: the walk-live workflow pin normaliser follows the shell on continued lines"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "GEMBA-WALK",
+          "work-package",
+          "wp:01a21bf7-8178-7a3b-9c39-2fe7b43b2de6"
+        ],
+        "number": 4796,
+        "status": "status:claimed",
+        "title": "walk-game: the Bevy studio pass — Meridian guest demo, city and cast, workstation depth and session-scoped views"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0",
+          "GEMBA-WALK",
+          "work-package",
+          "wp:01a21bf7-4fd0-7a63-93cf-1e51974faa95"
+        ],
+        "number": 4800,
+        "status": "status:ready",
+        "title": "W0 — census and the serverless parity instrument"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0",
+          "GEMBA-WALK",
+          "work-package",
+          "wp:01a21bf7-56b1-70f2-9a07-882790325225"
+        ],
+        "number": 4801,
+        "status": "status:ready",
+        "title": "W1 — renderer and contract spike; ADR 0023"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0",
+          "GEMBA-WALK",
+          "work-package",
+          "wp:01a21bf7-5de0-7f01-a6b4-20c3321851cc"
+        ],
+        "number": 4802,
+        "status": "status:ready",
+        "title": "W1a — the walk-world ECS core"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0",
+          "GEMBA-WALK",
+          "work-package",
+          "wp:01a21bf7-64ef-78aa-b20a-a74ba8636f9f"
+        ],
+        "number": 4803,
+        "status": "status:ready",
+        "title": "W1b — the command path and the wasm boundary"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0",
+          "GEMBA-WALK",
+          "work-package",
+          "wp:01a21bf7-6be7-7d54-bb8b-65d43cfeb117"
+        ],
+        "number": 4804,
+        "status": "status:ready",
+        "title": "W1c — replay and determinism"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0",
+          "GEMBA-WALK",
+          "work-package",
+          "wp:01a21bf7-7314-7160-883f-0d234d0749f2"
+        ],
+        "number": 4805,
+        "status": "status:ready",
+        "title": "W1d — the FrameView adapter and canvas-2D"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0",
+          "GEMBA-WALK",
+          "work-package",
+          "wp:01a21bf7-7a28-72a7-a42e-8d63e1d6c1bb"
+        ],
+        "number": 4806,
+        "status": "status:ready",
+        "title": "W2a — serving and identity: the host dispatch, the router gate, the azp allowlist and conveyor-game"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 4809,
+        "status": "status:claimed",
+        "title": "export: the published outputs list agrees with the released rows"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4810,
+        "status": "status:claimed",
+        "title": "fix: T2 acceptance receipt ends with one newline so the main-to-tranche sync gate passes"
+      },
+      {
+        "labels": [
+          "unit",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4817,
+        "status": "unlabelled",
+        "title": "fix: a gate receipt with no recorded command output has an unfalsifiable output_digest"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "GEMBA-WALK",
+          "wp:01a21bf7-88ea-73b4-884c-b5990740879f",
+          "work-package"
+        ],
+        "number": 4820,
+        "status": "status:claimed",
+        "title": "W2c — tests and CI: the walk workflow, the deployed OIDC spec, the Dockerfile/wasm"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4841,
+        "status": "unlabelled",
+        "title": "fix: merge-flow reports a disabled merge queue as no-queue instead of failing main"
+      }
+    ],
+    "open": 154
+  },
+  "wip": {
+    "active_lanes": 134,
+    "cancelled_only_pull_requests": 0,
+    "cap": 100,
+    "claim_branches": 140,
+    "failing_pull_requests": 2,
+    "holds": 0,
+    "open_pull_requests": 6,
+    "open_units": 154,
+    "over_cap": true,
+    "queue_entries": null,
+    "stale_claims": {
+      "count": 8,
+      "items": [
+        {
+          "age_days": 8,
+          "issue": 3350,
+          "last_commit_at": "2026-12-25T10:13:20Z",
+          "ref": "issue/3350-snapshot-refresh-2026-12-25"
+        },
+        {
+          "age_days": 7,
+          "issue": 3736,
+          "last_commit_at": "2026-12-25T20:31:07Z",
+          "ref": "issue/3736-sequencing-conformance-rules"
+        },
+        {
+          "age_days": 7,
+          "issue": 3767,
+          "last_commit_at": "2026-12-26T16:46:27Z",
+          "ref": "issue/3767-agui-reasoning"
+        },
+        {
+          "age_days": 7,
+          "issue": 3769,
+          "last_commit_at": "2026-12-26T16:29:13Z",
+          "ref": "issue/3769-router-judge"
+        },
+        {
+          "age_days": 7,
+          "issue": 3770,
+          "last_commit_at": "2026-12-26T16:51:57Z",
+          "ref": "issue/3770-portfolio-truthful"
+        },
+        {
+          "age_days": 7,
+          "issue": 3771,
+          "last_commit_at": "2026-12-26T16:16:48Z",
+          "ref": "issue/3771-media-promotion"
+        },
+        {
+          "age_days": 7,
+          "issue": 3772,
+          "last_commit_at": "2026-12-26T16:49:03Z",
+          "ref": "issue/3772-slot-sync-replay"
+        },
+        {
+          "age_days": 7,
+          "issue": 3817,
+          "last_commit_at": "2026-12-26T16:16:32Z",
+          "ref": "issue/3817-live-refresh-2026-12-26"
+        }
+      ]
+    }
+  }
+}

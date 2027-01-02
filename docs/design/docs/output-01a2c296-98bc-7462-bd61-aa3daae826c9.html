@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Benefits Diagram — T13 Tool platform (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="benefits-diagram" data-provenance-version="1" data-provenance-hash="07653974de1a5433bb2a6040d0e1298e9c18350c2721c55272922b1499eaf8f6" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c296-bc93-7099-b4aa-967e44ab2655" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>benefits-diagram</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>07653974de1a5433bb2a6040d0e1298e9c18350c2721c55272922b1499eaf8f6</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c296-bc93-7099-b4aa-967e44ab2655</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Benefits Diagram — T13 Tool platform (Phase E)</h1>
+<h2>Goals and outcomes</h2>
+<p>The T13 goals are the driver_goal_objective rows <code>01a22224-22fb-7f4b-9e67-b1b1589ba11f</code>. The recorded benefit is <strong>B2 "Less bespoke tooling"</strong> (benefit_profile <code>01a1e9df-0308-7fdc-8492-32db1e582a2d</code>, status <code>active</code>): Every cluster service a job may call is a versioned, bound, audited toolkit with a ledger. The outcome is read against the gate evidence. The gate is SPEC_V2 §12 T13, carried by <code>acceptance/programme/T13.toml</code> and <code>scripts/check-t13-tool-platform-gate.py</code> (5 clauses, 16 named tests), with the real-S3 wire proof <code>docs/evidence/rework/T13/s3-wire-proof.json</code> (backend <code>rustfs</code>, SSE-S3 <code>AES256</code>, marker <code>S3_WIRE_PROVEN</code>, exit 0, commit <code>9eb8bdd4f66dd20ecd69a9a19363c58ad2549680</code>, recorded 2026-12-22T13:03:10Z). The recorded receipt <code>docs/evidence/rework/T13.json</code> is green (17 checks, 0 failures). The closure review <code>01a2a760-aae5-701a-9547-f572e7c90438</code> records no open items.</p>
+<h2>Measures</h2>
+<ul>
+<li><strong>Measure:</strong> <code>tool_call rows</code>; <strong>target:</strong> every service a job uses is a toolkit; a toolkit with no calls in a cycle is retired or justified; <strong>unit:</strong> tool_call rows.</li>
+<li><strong>Baseline (2026-11-22):</strong> 18.0 — baseline 18.0 tool_call rows at 2026-11-22.</li>
+<li><strong>Instrument:</strong> count tool_call rows; <strong>method:</strong> The tool_call ledger's per-toolkit counts, read at the tranche review; retirement is a decision.</li>
+<li><strong>Gate evidence:</strong> The gate is SPEC_V2 §12 T13, carried by <code>acceptance/programme/T13.toml</code> and <code>scripts/check-t13-tool-platform-gate.py</code> (5 clauses, 16 named tests), with the real-S3 wire proof <code>docs/evidence/rework/T13/s3-wire-proof.json</code> (backend <code>rustfs</code>, SSE-S3 <code>AES256</code>, marker <code>S3_WIRE_PROVEN</code>, exit 0, commit <code>9eb8bdd4f66dd20ecd69a9a19363c58ad2549680</code>, recorded 2026-12-22T13:03:10Z). The recorded receipt <code>docs/evidence/rework/T13.json</code> is green (17 checks, 0 failures). The closure review <code>01a2a760-aae5-701a-9547-f572e7c90438</code> records no open items.</li>
+<li><strong>Benefit profile:</strong> <code>01a1e9df-0308-7fdc-8492-32db1e582a2d</code> (B2 Less bespoke tooling, active)</li>
+</ul>
+<h2>Benefits and sub-benefits</h2>
+<ul>
+<li><strong>B2 Less bespoke tooling</strong> — <strong>G1 make tools.call the only path to a job backend</strong> → one governed call path for every conveyor-internal run: A bound development job calls coding through the broker, not the agent platform gateway; one destination hit and one tool_call row. (measure tool_call rows (baseline 18 at 2026-11-22); status <code>delivered</code>; benefit_profile <code>01a1e9df-0308-7fdc-8492-32db1e582a2d</code>).</li>
+<li><strong>B2 Less bespoke tooling</strong> — <strong>G2 refuse the second control plane and borrow only its shape</strong> → one repo, one schema, one queue: No handler calls a service directly; the eight V1 external actions migrate onto toolkit operations. (measure externals_declared guard; status <code>delivered</code>; benefit_profile <code>01a1e9df-0308-7fdc-8492-32db1e582a2d</code>).</li>
+<li><strong>B2 Less bespoke tooling</strong> — <strong>G3 inject the sealed credential only at the destination</strong> → no key, token or URL in the prompt or the tool_call row: The compiled prompt carries no access key, secret key or CONVEYOR_S3_ sentinel; the binding's sealed credential is sent at the destination. (measure the_compiled_prompt_carries_no_s3_key; status <code>delivered</code>; benefit_profile <code>01a1e9df-0308-7fdc-8492-32db1e582a2d</code>).</li>
+<li><strong>B2 Less bespoke tooling</strong> — <strong>G4 gate destructive calls on the tenant's configured approvals</strong> → 403 approval_required with zero destination hits: A destructive call without the tenant's configured approvals is refused; an authorised destructive tool executes under its gate. (measure a_destructive_call_without_approvals_is_refused; status <code>delivered</code>; benefit_profile <code>01a1e9df-0308-7fdc-8492-32db1e582a2d</code>).</li>
+<li><strong>B2 Less bespoke tooling</strong> — <strong>G5 refuse a closed-schema violation before egress</strong> → 422 tool_input_invalid with errors[] before any network call: Invalid input is refused before the backend call with zero stub hits. (measure a_closed_schema_refuses_before_the_call; status <code>delivered</code>; benefit_profile <code>01a1e9df-0308-7fdc-8492-32db1e582a2d</code>).</li>
+<li><strong>B2 Less bespoke tooling</strong> — <strong>G6 let the adapter build every tenant-prefixed key with a content hash</strong> → tenant/&lt;tenant_id&gt;/ addressing, sha256 verification: A job writes and reads a tenant-prefixed MinIO object; a wrong hash and a traversal are refused. (measure a_job_round_trips_a_tenant_prefixed_object; status <code>delivered</code>; benefit_profile <code>01a1e9df-0308-7fdc-8492-32db1e582a2d</code>).</li>
+<li><strong>B2 Less bespoke tooling</strong> — <strong>G7 record one tool_call row and one tool.called event per call</strong> → run, step, tool version, input hash, status, latency, bytes and cost visible per call: One call writes exactly one ledger row and one tool.called event. (measure one_call_is_one_ledger_row; status <code>delivered</code>; benefit_profile <code>01a1e9df-0308-7fdc-8492-32db1e582a2d</code>).</li>
+</ul>
+<p>Sources: driver_goal_objective <code>01a22224-22fb-7f4b-9e67-b1b1589ba11f</code>; business_capability_map <code>01a23b7f-50a5-7f19-84d9-5770ac5439be</code>; closure review <code>01a2a760-aae5-701a-9547-f572e7c90438</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool platform · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

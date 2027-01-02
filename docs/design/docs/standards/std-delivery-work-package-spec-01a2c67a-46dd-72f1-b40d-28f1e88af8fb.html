@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — DESIGN-PUBLISH — The public design pack publishes card text only for reviewed card types and stays available · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — DESIGN-PUBLISH — The public design pack publishes card text only for reviewed card types and stays available</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>DESIGN-PUBLISH — The public design pack publishes card text only for reviewed card types and stays available</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c67a-46dd-72f1-b40d-28f1e88af8fb:DESIGN-PUBLISH</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As programme owner whose programme record is public, I want the public design pack to publish card text only for reviewed card types, to drop a withdrawn document within a stated time and to answer without waiting for a rebuild, so that the public record can be used at any time and other work on a board never becomes public by accident.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 27 row(s)</p>
+<ul>
+<li>@verify=PUBPROJ.1 · PUBPROJ.1 a card type that is not on the list is withheld · Given a programme board with cards of a customer-relations type and of an unknown type · When the public snapshot is assembled · Then each such card is a structural row with withheld true and no name; a coach card raised on one of them is withheld too</li>
+<li>@verify=PUBPROJ.2 · PUBPROJ.2 programme cards are still published and counts hold (regression guard) · Given a programme board with a delivery card and withheld cards · When the public snapshot is assembled · Then the delivery card keeps its name; the number of card rows equals the number of cards on the board</li>
+<li>@verify=PUBPROJ.3 · PUBPROJ.3 standalone work is public unless it is a customer&#x27;s · Given an active standalone project with a delivery card · When the public snapshot is assembled · Then the card keeps its name; when the record ties the project to a customer, its card is a structural row</li>
+<li>@verify=PUBPROJ.4 · PUBPROJ.4 no rendered file carries withheld text · Given a tenant with withheld cards and an assignee who is not a tenant member · When the snapshot bundle is written to disk · Then no file of the bundle contains a withheld card&#x27;s text or the assignee&#x27;s name; the programme card&#x27;s name is in the bundle; a board decision about a withheld card has no metadata, and no decision has a note</li>
+<li>@verify=PUBPROJ.8 · PUBPROJ.8 a withheld card has no text in the plan · Given a plan node of a withheld card with nodes below it, and a node of a public card · When the public snapshot is assembled · Then the withheld nodes have no text in the plan, the hierarchy, the phases or a baseline; the node of the public card keeps its title</li>
+<li>@verify=PUBPROJ.9 · PUBPROJ.9 a person is named only when they are a tenant member · Given an approver, a comment author and a baseline taker with an account but no membership · When the public snapshot is assembled · Then each of their names reads non-member; the name of a member is published</li>
+<li>@verify=PUBPROJ.10 · PUBPROJ.10 withheld work is not served at its own address · Given a published output of a card, with an attachment, and one of a standalone project&#x27;s card · When the first card becomes a withheld one and the project becomes customer work · Then each output page and the attachment answer 404 on the next request; the Markdown export leaves both outputs out</li>
+<li>@verify=PUBPROJ.11 · PUBPROJ.11 a project that becomes customer work is withdrawn from the live view · Given a built live view that shows an active standalone project&#x27;s work · When the record ties the project to a customer in any way the rule follows · Then the withdrawal check counts it, so the view is discarded; work that was withheld when the view was built is not counted</li>
+<li>@verify=PUBPROJ.5 · PUBPROJ.5 an unreviewed column fails the check · Given the projection source with one extra selected column · When the public-projection check runs · Then it exits 1 and names the query and the column</li>
+<li>@verify=PUBPROJ.6 · PUBPROJ.6 a stored pack that does not follow the rule is refused · Given a filtered pack, and copies of it with one defect each · When the stored-pack check reads them · Then the filtered pack passes; a pack without the stamp or with withheld text exits 1; a pack with a missing or unreadable file exits 2</li>
+<li>@verify=PUBPROJ.7 · PUBPROJ.7 every publish path stops when the check fails · Given the two publisher workflows and the data publish script, run with stub commands · When the check fails · Then nothing is published; a check that is commented out, swallowed or never reached is noticed</li>
+<li>@verify=DVIEW.1 · DVIEW.1 concurrent cold requests cause one build · Given no view has been built · When many requests arrive together · Then one build runs and every request gets its view</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · No open blocked-by: neither issue names one, and both branches exist.</li>
+<li>negotiable · met · The outcomes in the scenarios are fixed; names, messages and refusal codes that no scenario states are settled at delivery.</li>
+<li>valuable · met · The so-that names the benefit: the public record can be used at any time and other work on a board never becomes public by accident.</li>
+<li>estimable · met · Baseline: branch head 96a1297ac6, which contains cad212efdf, compared with main on 2026-12-30. The main files are listed here; the full list is in #4599 and #4600.</li>
+<li>small · met · One outcome, two issues that change the same files, already merged into one branch, no migration, one pull request.</li>
+<li>testable · met · 27 scenarios, each with its own @verify id and a named test in #4599 and #4600.</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 27 row(s)</p>
+<ul>
+<li>pubproj-1-a-card-type-that-is-not-on-the-list-is-withheld · open · no evidence</li>
+<li>pubproj-2-programme-cards-are-still-published-and-counts-hold-regression-guard · open · no evidence</li>
+<li>pubproj-3-standalone-work-is-public-unless-it-is-a-customer-s · open · no evidence</li>
+<li>pubproj-4-no-rendered-file-carries-withheld-text · open · no evidence</li>
+<li>pubproj-8-a-withheld-card-has-no-text-in-the-plan · open · no evidence</li>
+<li>pubproj-9-a-person-is-named-only-when-they-are-a-tenant-member · open · no evidence</li>
+<li>pubproj-10-withheld-work-is-not-served-at-its-own-address · open · no evidence</li>
+<li>pubproj-11-a-project-that-becomes-customer-work-is-withdrawn-from-the-live-view · open · no evidence</li>
+<li>pubproj-5-an-unreviewed-column-fails-the-check · open · no evidence</li>
+<li>pubproj-6-a-stored-pack-that-does-not-follow-the-rule-is-refused · open · no evidence</li>
+<li>pubproj-7-every-publish-path-stops-when-the-check-fails · open · no evidence</li>
+<li>dview-1-concurrent-cold-requests-cause-one-build · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c67a-46dd-72f1-b40d-28f1e88af8fb:DESIGN-PUBLISH</code>).</p>
+    </main>
+  </body>
+</html>

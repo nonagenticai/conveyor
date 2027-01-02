@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Context Diagram — T16 SOP, RDF/OWL and process-document ingestion (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-context-diagram" data-provenance-version="1" data-provenance-hash="699aeaf960ead4e948a718034745fc801f0b7541d192ac74de8a15a0d8f96b27" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c2a4-c336-7c9b-97cd-d7779e7677df" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-context-diagram</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>699aeaf960ead4e948a718034745fc801f0b7541d192ac74de8a15a0d8f96b27</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c2a4-c336-7c9b-97cd-d7779e7677df</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Project Context Diagram — T16 SOP, RDF/OWL and process-document ingestion (Phase E)</h1>
+<h2>Context</h2>
+<p>T16 SOP, RDF/OWL and process-document ingestion (project <code>01a1d039-0d38-76fb-9394-b75934d16fcd</code>, key T16) is a V2 slice in tranche 4. Its boundary: T16 — SOP, RDF/OWL and process-document ingestion: sop_source intake, the converter seam (prose@1, bpmn@1), the PDDL draft (process, process_step), draft capability/organisation jobs, the review chain, the publication gate, binding validation and batch intake. The gate is docs/SPEC_V2.md §12 T16: a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds (Architecture Design — T16, <code>01a2757d-07ff-70d3-bef2-ab2503806ee9</code>; Inception Analysis — T16, <code>01a2757d-0833-766b-9a0e-df5c2abc3755</code>). The live delivery contract <code>01a27fd3-003b-7c66-a707-6c896cc1abf8</code> governs the project; the Phase-G review <code>01a27fd3-7b99-7932-9724-6093c5147f59</code> records the relationship <code>consistent</code>.</p>
+<h2>Affected organisation</h2>
+<ul>
+<li><strong>The Architecture Board</strong> — approves the contract and the Phase-G conformance (stakeholder_map 01a223ff-0582-7054-9a86-a15c5e834fe0).</li>
+<li><strong>The delivery teams</strong> — bind and run a reviewed procedure; rely on the stable ingestion and PDDL surface (stakeholder_map 01a223ff-0582-7054-9a86-a15c5e834fe0).</li>
+<li><strong>Operations / procedure owners</strong> — supply SOPs that become runnable procedures (stakeholder_map 01a223ff-0582-7054-9a86-a15c5e834fe0).</li>
+<li><strong>The procedure publishers</strong> — decide what is published (stakeholder_map 01a223ff-0582-7054-9a86-a15c5e834fe0).</li>
+<li><strong>The programme owner</strong> — owns the outcome governed procedure knowledge (stakeholder_map 01a223ff-0582-7054-9a86-a15c5e834fe0).</li>
+<li><strong>The tenants</strong> — own their rows and sources (stakeholder_map 01a223ff-0582-7054-9a86-a15c5e834fe0).</li>
+</ul>
+<h2>Affected systems</h2>
+<ul>
+<li><strong>Governed procedure ingestion</strong> — is the (solution_concept 01a23b93-2567-76b2-9679-6582021a7b4c).</li>
+<li><strong>The source intake (procedures.ingest_sop, ingest_rdf, ingest_process)</strong> — ingests (solution_concept 01a23b93-2567-76b2-9679-6582021a7b4c).</li>
+<li><strong>The procedures capability (draft rows)</strong> — drafts (solution_concept 01a23b93-2567-76b2-9679-6582021a7b4c).</li>
+<li><strong>The knowledge-pack binding (knowledge_pack_ref)</strong> — references (solution_concept 01a23b93-2567-76b2-9679-6582021a7b4c).</li>
+<li><strong>The publication gate (processes.publish)</strong> — publishes (solution_concept 01a23b93-2567-76b2-9679-6582021a7b4c).</li>
+<li><strong>The process engine (bound job)</strong> — runs (solution_concept 01a23b93-2567-76b2-9679-6582021a7b4c).</li>
+<li><strong>PostgreSQL 18</strong> — stores (solution_concept 01a23b93-2567-76b2-9679-6582021a7b4c).</li>
+<li><strong>strata_ingest</strong> — builds the knowledge pack (solution_concept 01a23b93-2567-76b2-9679-6582021a7b4c).</li>
+<li><strong>governed_asset (kind sop_source)</strong> — holds the untrusted bytes (data_entity_catalog 01a223ff-996d-78d6-88c9-c565ac9d45e6).</li>
+<li><strong>process and process_step (the PDDL draft)</strong> — records the draft (data_entity_catalog 01a223ff-996d-78d6-88c9-c565ac9d45e6).</li>
+<li><strong>The converter seam (prose@1, bpmn@1)</strong> — converts (crates/actions/src/integrations/convert.rs).</li>
+<li><strong>The tool_request card</strong> — requests (architecture-design 01a2757d-07ff-70d3-bef2-ab2503806ee9).</li>
+</ul>
+<p>Sources: stakeholder_map <code>01a223ff-0582-7054-9a86-a15c5e834fe0</code>; solution_concept <code>01a23b93-2567-76b2-9679-6582021a7b4c</code>; data_entity_catalog <code>01a223ff-996d-78d6-88c9-c565ac9d45e6</code>; technology_standards <code>01a223ff-b778-781a-8743-1b4c893932d3</code>; closure review <code>01a2a75f-f0a0-7419-9e11-5d1f7edb3817</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SOP, RDF/OWL and process-document ingestion · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

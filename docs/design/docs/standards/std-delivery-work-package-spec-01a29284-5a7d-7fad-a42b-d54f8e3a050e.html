@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — P3.M1.1 — C-U1 domain vocabulary 9→7 and DB-truth 21-capability catalogue (0232) (#3147) · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — P3.M1.1 — C-U1 domain vocabulary 9→7 and DB-truth 21-capability catalogue (0232) (#3147)</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>P3.M1.1 — C-U1 domain vocabulary 9→7 and DB-truth 21-capability catalogue (0232) (#3147)</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a29284-5a7d-7fad-a42b-d54f8e3a050e:ARCH-DATA</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As the ARCH-DATA delivery team, I want P3.M1.1 — C-U1 domain vocabulary 9→7 and DB-truth 21-capability catalogue (0232) (#3147), so that Migration `0232` seeds the seven tenant-editable default capability domains and remaps the nine legacy codes; the database is the truth — the 21 active catalogue capabilities (`C-01…C-10`, `C-12…C-22`; catalogue defines 22, `C-11` DEFERRED) are tenant-scoped `capability` rows created and published through the existing `capabilities.*` actions with no repository seed file or importer — and `capabil.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 12 row(s)</p>
+<ul>
+<li>@verify=CU1.1 · migration-0232-seeds-the-seven-tenant-editab-1 · Given the ARCH-DATA project record and the work package 01a29285-c3d5-7bb4-bd5c-80ade6d877a4 · When the work package is delivered · Then Migration `0232` seeds the seven tenant-editable default capability domains and remaps the nine legacy codes; the database is the truth — the 21 active catalogue capabilities (`C-01…C-10`, `C-12…C-22`; catalogue defines 22, `C-11` DEFERRED) are tenant-scoped `capability` rows created and published through the existing `capabilities.*` actions with no repository seed file or importer — and `capabilities.portfolio` reads the catalogue as the planning and reporting unit.</li>
+<li>@verify=CU1.2 · issue-3147-is-delivered-as-one-pr-that-close-2 · Given the ARCH-DATA project record and the work package 01a29285-c3d5-7bb4-bd5c-80ade6d877a4 · When the work package is delivered · Then Issue #3147 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU1.1, CU1.2, CU1.3, CU1.4, CU1.5, CU1.6, CU1.7, CU1.8, CU1.9, CU1.10, CU1.11, CU1.12) and its per-scenario Definition of Done table evidenced</li>
+<li>@verify=CU1.3 · cu1-3-bash-scripts-ci-tests-arch-capabil-i3 · Given the ARCH-DATA project record and the work package 01a29285-c3d5-7bb4-bd5c-80ade6d877a4 · When the work package is delivered · Then the check CU1.3 passes (bash scripts/ci/tests/arch_capability_catalogue.sh CU1.3)</li>
+<li>@verify=CU1.4 · cu1-4-bash-scripts-ci-tests-arch-capabil-i4 · Given the ARCH-DATA project record and the work package 01a29285-c3d5-7bb4-bd5c-80ade6d877a4 · When the work package is delivered · Then the check CU1.4 passes (bash scripts/ci/tests/arch_capability_catalogue.sh CU1.4)</li>
+<li>@verify=CU1.5 · cu1-5-bash-scripts-ci-tests-arch-capabil-i5 · Given the ARCH-DATA project record and the work package 01a29285-c3d5-7bb4-bd5c-80ade6d877a4 · When the work package is delivered · Then the check CU1.5 passes (bash scripts/ci/tests/arch_capability_catalogue.sh CU1.5)</li>
+<li>@verify=CU1.6 · cu1-6-bash-scripts-ci-tests-arch-capabil-i6 · Given the ARCH-DATA project record and the work package 01a29285-c3d5-7bb4-bd5c-80ade6d877a4 · When the work package is delivered · Then the check CU1.6 passes (bash scripts/ci/tests/arch_capability_catalogue.sh CU1.6)</li>
+<li>@verify=CU1.7 · cu1-7-bash-scripts-ci-tests-arch-capabil-i7 · Given the ARCH-DATA project record and the work package 01a29285-c3d5-7bb4-bd5c-80ade6d877a4 · When the work package is delivered · Then the check CU1.7 passes (bash scripts/ci/tests/arch_capability_catalogue.sh CU1.7)</li>
+<li>@verify=CU1.8 · cu1-8-bash-scripts-ci-tests-arch-capabil-i8 · Given the ARCH-DATA project record and the work package 01a29285-c3d5-7bb4-bd5c-80ade6d877a4 · When the work package is delivered · Then the check CU1.8 passes (bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8)</li>
+<li>@verify=CU1.9 · cu1-9-bash-scripts-ci-tests-arch-capabil-i9 · Given the ARCH-DATA project record and the work package 01a29285-c3d5-7bb4-bd5c-80ade6d877a4 · When the work package is delivered · Then the check CU1.9 passes (bash scripts/ci/tests/arch_capability_catalogue.sh CU1.9)</li>
+<li>@verify=CU1.10 · cu1-10-bash-scripts-ci-tests-arch-capabi-i10 · Given the ARCH-DATA project record and the work package 01a29285-c3d5-7bb4-bd5c-80ade6d877a4 · When the work package is delivered · Then the check CU1.10 passes (bash scripts/ci/tests/arch_capability_catalogue.sh CU1.10)</li>
+<li>@verify=CU1.11 · cu1-11-bash-scripts-ci-tests-arch-capabi-i11 · Given the ARCH-DATA project record and the work package 01a29285-c3d5-7bb4-bd5c-80ade6d877a4 · When the work package is delivered · Then the check CU1.11 passes (bash scripts/ci/tests/arch_capability_catalogue.sh CU1.11)</li>
+<li>@verify=CU1.12 · cu1-12-bash-scripts-ci-tests-arch-capabi-i12 · Given the ARCH-DATA project record and the work package 01a29285-c3d5-7bb4-bd5c-80ade6d877a4 · When the work package is delivered · Then the check CU1.12 passes (bash scripts/ci/tests/arch_capability_catalogue.sh CU1.12)</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · the WBS node 01a29285-c3d5-7bb4-bd5c-80ade6d877a4 carries no blocked-by dependency in the snapshot (0 open blocked-by: none)</li>
+<li>negotiable · met · the outcome is fixed by the WBS node 01a29285-c3d5-7bb4-bd5c-80ade6d877a4; the implementation settles at delivery</li>
+<li>valuable · met · the story&#x27;s so-that names the benefit: Migration `0232` seeds the seven tenant-editable default capability domains and remaps the nine legacy codes; the database is the truth — the 21 active catalogue capabilities (`C-01…C-10`, `C-12…C-22`; catalogue defines 22, `C-11` DEFERRED)</li>
+<li>estimable · met · baseline main@8098254717; files: the work package card 01a29284-5a7d-7fad-a42b-d54f8e3a050e and WBS node 01a29285-c3d5-7bb4-bd5c-80ade6d877a4 in the repository record</li>
+<li>small · met · one work package, one card 01a29284-5a7d-7fad-a42b-d54f8e3a050e, one delivery PR</li>
+<li>testable · met · every scenario carries @verify (12 scenario(s) from the WBS acceptance / issue readiness)</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 12 row(s)</p>
+<ul>
+<li>migration-0232-seeds-the-seven-tenant-editab-1 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-962e-7557-88f1-45e7b46c135a&#x27;, &#x27;scenario&#x27;: &#x27;migration-0232-seeds-the-seven-tenant-editab-1&#x27;}</li>
+<li>issue-3147-is-delivered-as-one-pr-that-close-2 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-962e-7557-88f1-45e7b46c135a&#x27;, &#x27;scenario&#x27;: &#x27;issue-3147-is-delivered-as-one-pr-that-close-2&#x27;}</li>
+<li>cu1-3-bash-scripts-ci-tests-arch-capabil-i3 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-962e-7557-88f1-45e7b46c135a&#x27;, &#x27;scenario&#x27;: &#x27;cu1-3-bash-scripts-ci-tests-arch-capabil-i3&#x27;}</li>
+<li>cu1-4-bash-scripts-ci-tests-arch-capabil-i4 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-962e-7557-88f1-45e7b46c135a&#x27;, &#x27;scenario&#x27;: &#x27;cu1-4-bash-scripts-ci-tests-arch-capabil-i4&#x27;}</li>
+<li>cu1-5-bash-scripts-ci-tests-arch-capabil-i5 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-962e-7557-88f1-45e7b46c135a&#x27;, &#x27;scenario&#x27;: &#x27;cu1-5-bash-scripts-ci-tests-arch-capabil-i5&#x27;}</li>
+<li>cu1-6-bash-scripts-ci-tests-arch-capabil-i6 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-962e-7557-88f1-45e7b46c135a&#x27;, &#x27;scenario&#x27;: &#x27;cu1-6-bash-scripts-ci-tests-arch-capabil-i6&#x27;}</li>
+<li>cu1-7-bash-scripts-ci-tests-arch-capabil-i7 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-962e-7557-88f1-45e7b46c135a&#x27;, &#x27;scenario&#x27;: &#x27;cu1-7-bash-scripts-ci-tests-arch-capabil-i7&#x27;}</li>
+<li>cu1-8-bash-scripts-ci-tests-arch-capabil-i8 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-962e-7557-88f1-45e7b46c135a&#x27;, &#x27;scenario&#x27;: &#x27;cu1-8-bash-scripts-ci-tests-arch-capabil-i8&#x27;}</li>
+<li>cu1-9-bash-scripts-ci-tests-arch-capabil-i9 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-962e-7557-88f1-45e7b46c135a&#x27;, &#x27;scenario&#x27;: &#x27;cu1-9-bash-scripts-ci-tests-arch-capabil-i9&#x27;}</li>
+<li>cu1-10-bash-scripts-ci-tests-arch-capabi-i10 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-962e-7557-88f1-45e7b46c135a&#x27;, &#x27;scenario&#x27;: &#x27;cu1-10-bash-scripts-ci-tests-arch-capabi-i10&#x27;}</li>
+<li>cu1-11-bash-scripts-ci-tests-arch-capabi-i11 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-962e-7557-88f1-45e7b46c135a&#x27;, &#x27;scenario&#x27;: &#x27;cu1-11-bash-scripts-ci-tests-arch-capabi-i11&#x27;}</li>
+<li>cu1-12-bash-scripts-ci-tests-arch-capabi-i12 · verified · {&#x27;run_id&#x27;: &#x27;01a2c2aa-962e-7557-88f1-45e7b46c135a&#x27;, &#x27;scenario&#x27;: &#x27;cu1-12-bash-scripts-ci-tests-arch-capabi-i12&#x27;}</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a29284-5a7d-7fad-a42b-d54f8e3a050e:ARCH-DATA</code>).</p>
+    </main>
+  </body>
+</html>

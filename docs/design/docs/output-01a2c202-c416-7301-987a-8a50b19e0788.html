@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — w2v cutover and decommission · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="ac67789be51abef6349be6ee850a20bbf6728c0fcce1e77e7159c359dc6ba41d" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-d7b8-7fe3-b0ae-23f964c15ab9" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ac67789be51abef6349be6ee850a20bbf6728c0fcce1e77e7159c359dc6ba41d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-d7b8-7fe3-b0ae-23f964c15ab9</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Acceptance criteria — M7 w2v cutover and decommission</h1>
+<h2>Scenarios</h2>
+<p>The declared gate: the old applications are retired and the drop register is signed with live probes passing</p>
+<ul>
+<li><code>M7-project</code> (P0): M7's live project row is recorded with the measured snapshot status (draft); it closes only when the measured acceptance is green.</li>
+<li><code>M7-brief</code> (P0): docs/plans/merqi/M0/briefs/M7-cutover-decommission.md carries its Gherkin acceptance scenarios and Verify lines.</li>
+<li><code>M7.1</code> (P0): a retired w2v service has measured capability parity: docs/plans/merqi/M7/retirement-parity.md.</li>
+<li><code>M7.2</code> (P0): the old sales, marketing, growth and Twenty applications are untouched: docs/plans/merqi/M7/untouched-evidence.md.</li>
+<li><code>M7.3</code> (P0): a retired service has a release receipt and a live probe: docs/plans/merqi/M7/release-receipt.md.</li>
+<li><code>M7-baseline</code> (P0): the scope baseline is approved; the close gate reads the approved row.</li>
+<li><code>M7-contract</code> (P0): a live board-approved delivery contract exists.</li>
+<li><code>M7-review</code> (P0): the Phase-G review cites a published standing delegation.</li>
+<li><code>M7-waivers</code> (P0): no active waiver is expired or owned by its reviewer.</li>
+<li><code>M7-pi-cadence</code> (P0): the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><code>M7-wsjf</code> (P0): every WBS deliverable of the project carries the four typed WSJF inputs.</li>
+<li><code>M7-demo-credits</code> (P0): every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><code>M7-product</code> (P0): no open P0 product finding remains for the project.</li>
+<li><code>M7-artefact-standard</code> (P1): every mandatory standard artefact this project owns is evidenced.</li>
+<li><code>M7-rework</code> (P0): no unresolved P0/P1 rework package remains for the project.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project M7</code> (manifest <code>acceptance/programme/M7.toml</code>, gate_checks: M7-project, M7-brief, M7.1, M7.2, M7.3, M7-baseline, M7-contract, M7-review, M7-waivers, M7-pi-cadence, M7-wsjf, M7-demo-credits, M7-product, M7-artefact-standard, M7-rework).</li>
+<li><code>M7-brief</code>: docs/plans/merqi/M0/briefs/M7-cutover-decommission.md carries its Gherkin acceptance scenarios and Verify lines</li>
+<li><code>M7.1</code>: a retired w2v service has measured capability parity: docs/plans/merqi/M7/retirement-parity.md</li>
+<li><code>M7.2</code>: the old sales, marketing, growth and Twenty applications are untouched: docs/plans/merqi/M7/untouched-evidence.md</li>
+<li><code>M7.3</code>: a retired service has a release receipt and a live probe: docs/plans/merqi/M7/release-receipt.md</li>
+</ul>
+<h2>Results</h2>
+<ul>
+<li>Receipt <code>docs/evidence/rework/M7.json</code>: verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:50:08.738714+00:00): 3 pass, 15 fail.</li>
+<li>fail: M7-baseline (P0): no project baseline</li>
+<li>fail: M7-contract (P0): no live board-approved delivery contract</li>
+<li>fail: M7-review (P0): no Phase-G compliance review for the project's live contract</li>
+<li>fail: M7-wsjf (P0): WBS nodes without WSJF inputs: 01a2b633-d731-71d9-95b4-e9cc2578c2f3: every value input is zero, 01a27f48-b18e-7e18-a79a-85cd23088ef4: every value input is zero, 01a2b633-d74b-7667-9893-53f72a585c3c: every value input is zero, 01a2b633-d765-7385-b406-33b41d3dca1e: every value input is zero, 01a2b633-d77e-7546-894b-7e8000ad4602: every value input is zero, 01a2b633-d798-79da-8329-430de0465d79: every value input is zero, 01a2b633-d7b1-7287-a31f-8cf63652d6b6: every value input is zero, 01a2b633-d7ca-71a0-9054-b45a56ec6d87: every value input is zero, 01a2b633-d7e2-792d-ba54-fc9784e39307: every value input is zero, 01a2b633-d801-702a-a26c-fd3b799dab29: every value input is zero</li>
+<li>fail: M7-demo-credits (P0): no accepted deliverable to demo</li>
+<li>fail: M7-product (P0): 2 open P0 package(s): std-pmp-change-control-m7:M7, std-pmp-project-baseline-m7:M7</li>
+<li>fail: M7-artefact-standard (P1): 14 mandatory artefact package(s) open: std-pmp-change-control-m7:M7, std-pmp-project-baseline-m7:M7, std-pmp-closure-review-m7:M7, std-pmp-project-registers-m7:M7, mandatory_artefacts:M7, std-togaf-delivery-contract-m7:M7, unpublished_declared_output:M7, project_class_outputs:M7, +6 more</li>
+<li>fail: M7-rework (P0): 6 unresolved P0/P1 package(s): std-pmp-change-control-m7:M7 (P0), std-pmp-project-baseline-m7:M7 (P0), std-pmp-closure-review-m7:M7 (P1), std-pmp-project-registers-m7:M7 (P1), mandatory_artefacts:M7 (P1), std-togaf-delivery-contract-m7:M7 (P1)</li>
+<li>fail: paperwork (P0): gate check(s) M7-brief, M7.1, M7.2, M7.3 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = "document" for a document-only deliverable or replace them with behavioural evidence</li>
+<li>fail: M7-brief (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>fail: M7.1 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>fail: M7.2 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>... and 3 further failure(s).</li>
+</ul>
+<h2>Status</h2>
+<p>not met — the recorded receipt verdict is <code>red</code> (15 failing check(s)).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>w2v cutover and decommission · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>WEBSITE-PROSPECTS — project brief · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="2" data-provenance-hash="829318892873e1bc01fe2975dbd416faaf44ecf780c7041616e346e5ae55e1a4" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c594-56c7-7fee-ae7d-6dd7f0b3f45b" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>829318892873e1bc01fe2975dbd416faaf44ecf780c7041616e346e5ae55e1a4</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c594-56c7-7fee-ae7d-6dd7f0b3f45b</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Project brief — WEBSITE-PROSPECTS</h1>
+<h2>Outcome</h2>
+<p>A prospect who arrives through the website is recorded as a lead on conveyor's own CRM board, with its source, and can be moved through qualification without anyone copying data by hand.</p>
+<h2>Boundary</h2>
+<p>The project covers the CRM board, the lead, contact and company card types, typed lead links and the machine write path. It does not own the website's form design, the Helpdesk product or the sales pipeline of project M3. The content of its cards is outside this document.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li><code>crates/actions/src/board/cards.rs</code> and <code>crates/actions/src/board/custom_fields.rs</code> — card and field actions.</li>
+<li><code>crates/actions/src/control/channels.rs</code> — the channel grant that limits what a connector may do.</li>
+<li><code>seed/processes/types/crm_lead.yaml</code> — the lead process with its four list stages.</li>
+<li>The capture connector in the separate MCP server repository (issue #2125).</li>
+</ul>
+<h2>Inception units</h2>
+<ul>
+<li>Decision record <code>docs/decisions/0039-website-prospects-decision-record.md</code> (accepted 2026-12-15).</li>
+<li>Acceptance manifest <code>acceptance/programme/WEBSITE-PROSPECTS.toml</code>.</li>
+<li>Seven approved architecture artefacts on the project row.</li>
+</ul>
+<h2>Dependencies</h2>
+<ul>
+<li>Related: #2125, the capture connector. It is deployed but the issue is open: it was reopened because its closure evidence was incomplete.</li>
+<li>Acceptance-blocking: the tranche 0 exit gate.</li>
+</ul>
+<h2>Acceptance</h2>
+<p>The gate in <code>acceptance/programme/WEBSITE-PROSPECTS.toml</code>: the CRM project holds its intake cards on its board; it publishes its prospect-pipeline epic; it carries its accepted decision record. Not yet accepted: no work package and no deliverable is accepted.</p>
+<h2>Capabilities</h2>
+<p>C-10 Marketing. Requirement RQ-13.</p>
+<h2>Plan</h2>
+<p>Two work packages from the A3 plan (<code>01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83</code>, <code>01a2c1ad-8ad7-7566-99c4-198230a9b20c</code>), one earlier work package (<code>01a26f29-1abb-77ad-a014-ea26e2530068</code>) and one deliverable (<code>01a2c1ad-9489-788e-9339-e521668cbcde</code>), all open. Scope, schedule and cost baselines are approved.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Website prospects · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

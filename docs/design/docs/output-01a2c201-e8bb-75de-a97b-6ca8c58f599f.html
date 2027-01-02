@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — Data governance and management (the data maturity roadmap) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="70837f5446fd8bd28c9b5d1f2181403e12ee4172ddbe3d6f54b2049cb9885b7d" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c201-fce7-7da1-a3bf-7b2d739a2b2c" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>70837f5446fd8bd28c9b5d1f2181403e12ee4172ddbe3d6f54b2049cb9885b7d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c201-fce7-7da1-a3bf-7b2d739a2b2c</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>User stories — C2 Data governance and management (the data maturity roadmap)</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The programme manager</strong> — reads the project's gate and acceptance manifest and tracks the record against the snapshot.</li>
+<li><strong>The delivery team</strong> — delivers the project's WBS work packages and deliverables.</li>
+<li><strong>The project owner</strong> — decides the project's gate and closure.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the programme manager, I want the project record <code>C2</code> (Data governance and management (the data maturity roadmap)) to carry its declared gate, so that every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios.</li>
+<li>As the delivery team, I want queries answer ancestors/descendants for a document, output page, card/run and strata pack: bash scripts/ci/tests/data_lineage.sh DATA-LIN.1, so that every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios.</li>
+<li>As the delivery team, I want an edge with no recorded target is refused as speculation: the gap is named and proven is false: bash scripts/ci/tests/data_lineage.sh DATA-LIN.2, so that every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios.</li>
+<li>As the delivery team, I want a record page resolves to its snapshot version, path, sha256 and cited documents: bash scripts/ci/tests/data_lineage.sh DATA-LIN.3, so that every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios.</li>
+<li>As the delivery team, I want the gap register closes or names each known gap: bash scripts/ci/tests/data_lineage.sh DATA-LIN.4, so that every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios.</li>
+<li>As the delivery team, I want the lineage query is a served data.* operation in the registry, OpenAPI lock and app surface: bash scripts/ci/tests/data_lineage.sh DATA-LIN.5, so that every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios.</li>
+<li>As the delivery team, I want fetched leaf ids are persisted per retrieval pack and exposed as knowledge evidence edges: bash scripts/ci/tests/data_lineage.sh DATA-LIN.6, so that every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios.</li>
+<li>As the delivery team, I want loose ledger references are closed honestly by typed FKs, shape checks and the typed reference registry: bash scripts/ci/tests/data_lineage.sh DATA-LIN.7, so that every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li><code>C2-project</code>: C2's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green.</li>
+<li><code>C2-plan</code>: docs/plans/maturity/C2-data-governance-and-management.md carries the five data-management deliverables and the acceptance section.</li>
+<li><code>C2-governance</code>: every catalogued table resolves to an owner, a classification and a retention class in the data governance gate.</li>
+<li><code>C2-architecture</code>: every column has a definition and the catalogue, contexts and lifecycle checks are clean.</li>
+<li><code>C2-artefacts</code>: the C2 typed architecture record and its data-managment determination pass model-artefacts.py --check.</li>
+<li><code>C2-baseline</code>: the scope baseline is approved; the close gate reads the approved row.</li>
+<li><code>C2-contract</code>: a live board-approved delivery contract exists.</li>
+<li><code>C2-review</code>: the Phase-G review cites a published standing delegation.</li>
+<li><code>C2-waivers</code>: no active waiver is expired or owned by its reviewer.</li>
+<li><code>C2-pi-cadence</code>: the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><code>C2-wsjf</code>: every WBS deliverable of the project carries the four typed WSJF inputs.</li>
+<li><code>C2-demo-credits</code>: every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><code>C2-product</code>: no open P0 product finding remains for the project.</li>
+<li><code>C2-artefact-standard</code>: every mandatory standard artefact this project owns is evidenced.</li>
+<li><code>C2-rework</code>: no unresolved P0/P1 rework package remains for the project.</li>
+<li><code>DATA-MAT</code>: data_maturity.sh DATA-MAT.1–3: the read-time data maturity model, the C1 improvement-baseline link and the external-store inventory: bash scripts/ci/tests/data_maturity.sh.</li>
+<li><code>DATA-LIN.1</code>: queries answer ancestors/descendants for a document, output page, card/run and strata pack: bash scripts/ci/tests/data_lineage.sh DATA-LIN.1.</li>
+<li><code>DATA-LIN.2</code>: an edge with no recorded target is refused as speculation: the gap is named and proven is false: bash scripts/ci/tests/data_lineage.sh DATA-LIN.2.</li>
+<li><code>DATA-LIN.3</code>: a record page resolves to its snapshot version, path, sha256 and cited documents: bash scripts/ci/tests/data_lineage.sh DATA-LIN.3.</li>
+<li><code>DATA-LIN.4</code>: the gap register closes or names each known gap: bash scripts/ci/tests/data_lineage.sh DATA-LIN.4.</li>
+<li><code>DATA-LIN.5</code>: the lineage query is a served data.* operation in the registry, OpenAPI lock and app surface: bash scripts/ci/tests/data_lineage.sh DATA-LIN.5.</li>
+<li><code>DATA-LIN.6</code>: fetched leaf ids are persisted per retrieval pack and exposed as knowledge evidence edges: bash scripts/ci/tests/data_lineage.sh DATA-LIN.6.</li>
+<li><code>DATA-LIN.7</code>: loose ledger references are closed honestly by typed FKs, shape checks and the typed reference registry: bash scripts/ci/tests/data_lineage.sh DATA-LIN.7.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project C2</code> runs <code>acceptance/programme/C2.toml</code> (23 checks: C2-project, C2-plan, C2-governance, C2-architecture, C2-artefacts, C2-baseline, C2-contract, C2-review, C2-waivers, C2-pi-cadence, C2-wsjf, C2-demo-credits, C2-product, C2-artefact-standard, C2-rework, DATA-MAT, DATA-LIN.1, DATA-LIN.2, DATA-LIN.3, DATA-LIN.4, DATA-LIN.5, DATA-LIN.6, DATA-LIN.7).</li>
+<li><code>C2-plan</code>: docs/plans/maturity/C2-data-governance-and-management.md carries the five data-management deliverables and the acceptance section</li>
+<li><code>C2-governance</code>: every catalogued table resolves to an owner, a classification and a retention class in the data governance gate</li>
+<li><code>C2-architecture</code>: every column has a definition and the catalogue, contexts and lifecycle checks are clean</li>
+<li><code>C2-artefacts</code>: the C2 typed architecture record and its data-managment determination pass model-artefacts.py --check</li>
+<li><code>DATA-MAT</code>: data_maturity.sh DATA-MAT.1–3: the read-time data maturity model, the C1 improvement-baseline link and the external-store inventory: bash scripts/ci/tests/data_maturity.sh</li>
+<li><code>DATA-LIN.1</code>: queries answer ancestors/descendants for a document, output page, card/run and strata pack: bash scripts/ci/tests/data_lineage.sh DATA-LIN.1</li>
+<li><code>DATA-LIN.2</code>: an edge with no recorded target is refused as speculation: the gap is named and proven is false: bash scripts/ci/tests/data_lineage.sh DATA-LIN.2</li>
+<li><code>DATA-LIN.3</code>: a record page resolves to its snapshot version, path, sha256 and cited documents: bash scripts/ci/tests/data_lineage.sh DATA-LIN.3</li>
+<li><code>DATA-LIN.4</code>: the gap register closes or names each known gap: bash scripts/ci/tests/data_lineage.sh DATA-LIN.4</li>
+<li><code>DATA-LIN.5</code>: the lineage query is a served data.* operation in the registry, OpenAPI lock and app surface: bash scripts/ci/tests/data_lineage.sh DATA-LIN.5</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Data governance and management (the data maturity roadmap) · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
