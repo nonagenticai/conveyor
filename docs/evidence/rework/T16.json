@@ -143,9 +143,8 @@
       "check": null,
       "command": "python3 -I scripts/check-t16-sop-gate.py --check",
       "content": {
-        "schema": "gate-content/v1",
         "check_id": "T16-sop-gate",
-        "script": "scripts/check-t16-sop-gate.py",
+        "exit": 0,
         "filters": [
           "crates/actions/tests/sop_ingestion.rs::a_pdf_sop_becomes_a_pddl_procedure_draft",
           "crates/actions/tests/sop_ingestion.rs::an_owl_file_becomes_a_knowledge_pack",
@@ -164,11 +163,12 @@
           "crates/actions/tests/sop_ingestion.rs::a_false_precondition_stops_the_run",
           "crates/actions/tests/sop_ingestion.rs::an_unreviewed_source_cannot_bind"
         ],
-        "test_files": {
-          "crates/actions/tests/procedure_bpmn.rs": "sha256:b817becca67299ac241daaf7793370f32e18edb2e283947158825952f64809d9",
-          "crates/actions/tests/procedure_versioning.rs": "sha256:aaeab40624e94ab2a9c2907327acefba42d5409962fa0c14b3d5c312966ce780",
-          "crates/actions/tests/sop_ingestion.rs": "sha256:48e06f836d8a0a8377ed4590e077d11da7dc23c02b1ed3abf983547e5ee3caa3",
-          "crates/actions/tests/support/mod.rs": "sha256:9f057aa50344d3e52e4189c19059451fded16ff23be46db34f42b0d56a0f3bb3"
+        "output_digest": "sha256:b1ba57c5bba61eb9026bb0ee37014fd8a6b41c3911c12921249a32c58e5ae771",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t16-sop-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {
           "crates/actions/src/capability/capabilities.rs": "sha256:802bc82cb83d6398c876b5c1e289b6da786baa20283abf97886bbacb1e7570b7",
@@ -193,7 +193,12 @@
           "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
           "crates/store/src/procedure.rs": "sha256:6749a977a5027301eb737910d8d0c3c1f54acdebe73107143672884ba3221f8d"
         },
-        "exit": 0,
+        "test_files": {
+          "crates/actions/tests/procedure_bpmn.rs": "sha256:b817becca67299ac241daaf7793370f32e18edb2e283947158825952f64809d9",
+          "crates/actions/tests/procedure_versioning.rs": "sha256:aaeab40624e94ab2a9c2907327acefba42d5409962fa0c14b3d5c312966ce780",
+          "crates/actions/tests/sop_ingestion.rs": "sha256:48e06f836d8a0a8377ed4590e077d11da7dc23c02b1ed3abf983547e5ee3caa3",
+          "crates/actions/tests/support/mod.rs": "sha256:9f057aa50344d3e52e4189c19059451fded16ff23be46db34f42b0d56a0f3bb3"
+        },
         "tests_passed": [
           "crates/actions/tests/sop_ingestion.rs::a_pdf_sop_becomes_a_pddl_procedure_draft",
           "crates/actions/tests/sop_ingestion.rs::an_owl_file_becomes_a_knowledge_pack",
@@ -211,12 +216,7 @@
           "crates/actions/tests/sop_ingestion.rs::a_bound_job_runs_the_pddl_steps",
           "crates/actions/tests/sop_ingestion.rs::a_false_precondition_stops_the_run",
           "crates/actions/tests/sop_ingestion.rs::an_unreviewed_source_cannot_bind"
-        ],
-        "output_digest": "sha256:fc81ce12893489dfa8b35997519e7a9d9c78e5f08fe6708e4fcf023f6aeec917",
-        "snapshot": {
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
-          "generated_at": "2026-12-27T08:55:44.640130+00:00"
-        }
+        ]
       },
       "description": "the named tests exercise the declared gate clause by clause: a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds",
       "detail": "exit 0",
@@ -226,7 +226,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t16-sop-gate: evidence at 3de2a19151d9ea6c989a84c30994d277635acb9c covers all 16 named tests\n"
+      "stdout": "t16-sop-gate: evidence at b58b1f8ff37dadc2dc763ae44425e98ff127dd8d covers all 16 named tests\n"
     },
     {
       "check": "scope_coverage",
