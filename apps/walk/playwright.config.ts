@@ -21,6 +21,9 @@ export default defineConfig({
   reporter: [
     ["list"],
     ["json", { outputFile: process.env.WALK_REPORT ?? "test-results/walk-report.json" }],
+    // The walk suite's JUnit is the `test:web` proof route for the `@verify` scenarios its
+    // specs carry (#4776); walk.yml uploads it under the head sha for scenario-attest.
+    ["junit", { outputFile: "test-results/junit.xml" }],
   ],
   use: {
     baseURL,
