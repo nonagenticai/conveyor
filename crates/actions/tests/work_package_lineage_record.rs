@@ -1003,7 +1003,7 @@ async fn a_pr_counts_for_the_work_package_it_names() {
     }
 }
 
-/// @verify=WPID.1 — an id in running text or in a quote is a mention, not a name.
+/// An id in running text or in a quote is a mention, not a name.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_pr_does_not_count_for_a_work_package_it_only_mentions() {
     let delivery = Delivery::start().await;
@@ -1030,7 +1030,8 @@ async fn a_pr_does_not_count_for_a_work_package_it_only_mentions() {
     assert_eq!(delivery.accept(&mentioned, &[SECOND]).await, PULL_REQUEST);
 }
 
-/// @verify=WPID.2 — a branch does not say which work package a PR delivers.
+/// @verify=WPID.2 — the full id is read from the body; a branch does not say which work package a
+/// PR delivers.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_pr_body_carries_the_full_id() {
     let delivery = Delivery::start().await;
@@ -1041,6 +1042,12 @@ async fn the_pr_body_carries_the_full_id() {
         delivery.accept(&wp, &[FIRST]).await,
         "acceptance_pr_id_missing"
     );
+
+    // The same branch with the full id in the body: the work package is accepted.
+    delivery
+        .merged(&delivery_body(&[&wp.0], &[FIRST]), &head)
+        .await;
+    assert_eq!(delivery.accept(&wp, &[FIRST]).await, PULL_REQUEST);
 }
 
 /// @verify=WPID.3 — an open PR holds back the work package it names, and one that names none
