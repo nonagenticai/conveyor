@@ -68,6 +68,13 @@ base="$(git -C "$tmp/repo" rev-parse HEAD)"
 echo "# index" > "$tmp/repo/CLAUDE.md"
 git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -qm claude-md
 if (cd "$tmp/repo" && bash scripts/skill_diff.sh "$base" HEAD); then ok "@verify=SK3 a CLAUDE.md index diff is a skill diff"; else bad "@verify=SK3 CLAUDE.md index diff"; fi
+# @verify=LONGLIST.4 — a long diff: the match comes first and thousands of paths follow it.
+base="$(git -C "$tmp/repo" rev-parse HEAD)"
+echo "more" >> "$tmp/repo/.claude/skills/x/SKILL.md"
+mkdir -p "$tmp/repo/zz-long/generated/path/that/fills/the/pipe"
+(cd "$tmp/repo/zz-long/generated/path/that/fills/the/pipe" && for i in $(seq 1 4000); do echo "$i" > "generated_file_$i.txt"; done)
+git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -qm long
+if (cd "$tmp/repo" && bash scripts/skill_diff.sh "$base" HEAD); then ok "LONGLIST.4 a skills change in a diff of 4,000 files is a skill diff"; else bad "LONGLIST.4 a skills change in a diff of 4,000 files is a skill diff"; fi
 # #3332 moved the check onto run_named (which records the check as failed and refuses the gate),
 # so the legacy `|| failed=1` suffix is gone; assert the check still runs under the gate's
 # failure-recording wrapper.
