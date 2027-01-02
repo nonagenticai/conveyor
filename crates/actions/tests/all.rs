@@ -511,6 +511,8 @@ mod governance_waiver;
 mod governed_assets;
 #[path = "harness_role_skills.rs"]
 mod harness_role_skills;
+#[path = "helper_reads.rs"]
+mod helper_reads;
 #[path = "idempotency.rs"]
 mod idempotency;
 #[path = "image_budgets.rs"]

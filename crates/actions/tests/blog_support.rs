@@ -333,12 +333,19 @@ pub fn app_credential_json() -> String {
     .to_string()
 }
 
-fn parse_body(bytes: &[u8]) -> Value {
+/// The JSON body of a request to a stub; a request without a body is `Value::Null`. A body that
+/// breaks off or is not JSON fails the request: the stub gives no answer to it.
+async fn read_json_body(method: &str, path: &str, body: axum::body::Body) -> Value {
+    let bytes = to_bytes(body, usize::MAX)
+        .await
+        .unwrap_or_else(|error| panic!("{method} {path}: the body could not be read: {error}"));
     if bytes.is_empty() {
-        Value::Null
-    } else {
-        serde_json::from_slice(bytes).unwrap_or(Value::Null)
+        return Value::Null;
     }
+    serde_json::from_slice(&bytes).unwrap_or_else(|error| {
+        let start: String = String::from_utf8_lossy(&bytes).chars().take(200).collect();
+        panic!("{method} {path}: the body is not JSON: {error}; it starts with {start:?}")
+    })
 }
 
 /// Every request header as `(lower-cased name, value)`.
@@ -359,10 +366,7 @@ async fn handler(State(stub): State<GitHubStub>, request: Request) -> Response {
     let method = request.method().as_str().to_owned();
     let path = request.uri().path().to_owned();
     let headers = request_headers(&request);
-    let body = to_bytes(request.into_body(), usize::MAX)
-        .await
-        .unwrap_or_default();
-    let parsed = parse_body(&body);
+    let parsed = read_json_body(&method, &path, request.into_body()).await;
     let mut state = stub.state.lock().expect("gh");
     state.calls.push(Call {
         method: method.clone(),
@@ -777,10 +781,7 @@ async fn site_handler(State(stub): State<SiteStub>, request: Request) -> Respons
     let method = request.method().as_str().to_owned();
     let path = request.uri().path().to_owned();
     let headers = request_headers(&request);
-    let body = to_bytes(request.into_body(), usize::MAX)
-        .await
-        .unwrap_or_default();
-    let parsed = parse_body(&body);
+    let parsed = read_json_body(&method, &path, request.into_body()).await;
     let mut state = stub.state.lock().expect("site");
     state.calls.push(Call {
         method: method.clone(),
