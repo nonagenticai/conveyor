@@ -306,5 +306,41 @@ class T2Acceptance(unittest.TestCase):
         )
 
 
+class T2EOFAcceptance(unittest.TestCase):
+    """@verify=T2EOF.1 and @verify=T2EOF.2 — the T2 receipt ends with one newline."""
+
+    def test_t2eof_1_t2_json_parses_and_ends_with_one_newline(self):
+        """@verify=T2EOF.1 the file parses as valid JSON and ends with exactly one newline."""
+        path = ROOT / "docs" / "evidence" / "rework" / "T2.json"
+        raw = path.read_bytes()
+        # The fix removed the trailing blank line; the file must end with exactly one newline.
+        self.assertTrue(
+            raw.endswith(b"}\n"),
+            "T2.json must end with }\\n (one newline, not two)",
+        )
+        self.assertFalse(
+            raw.endswith(b"}\n\n"),
+            "T2.json must not end with a blank line at EOF (the fix was not applied)",
+        )
+        # The parsed JSON content is unchanged: the same keys are present.
+        obj = json.loads(raw)
+        self.assertIn("verdict", obj, "T2.json must carry a verdict field")
+        self.assertIn("failures", obj, "T2.json must carry a failures field")
+        self.assertIn("gate", obj, "T2.json must carry a gate field")
+
+    def test_t2eof_2_no_blank_line_at_eof_so_gate_diff_check_is_clean(self):
+        """@verify=T2EOF.2 git diff --check reports nothing for T2.json at the branch head."""
+        # gate-affected.sh runs git diff --check; a trailing blank line would cause it to
+        # report "new blank line at EOF" and exit non-zero. Verify the file has no trailing
+        # blank line so the gate passes.
+        path = ROOT / "docs" / "evidence" / "rework" / "T2.json"
+        raw = path.read_bytes()
+        self.assertFalse(
+            raw.endswith(b"\n\n"),
+            "T2.json ends with a blank line at EOF; git diff --check would report "
+            "'new blank line at EOF' and gate-affected.sh would exit non-zero",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
