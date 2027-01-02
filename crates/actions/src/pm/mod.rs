@@ -1778,7 +1778,12 @@ async fn changes_request(
     // A change without a rationale cannot be judged by its gate: the body is the rationale, and
     // the refusal is the one SPEC_V2 §8.4 / T18's Plan contract names. Input is refused before
     // the PM binding is resolved.
-    let rationale = input.body.as_deref().map(str::trim).unwrap_or_default();
+    let rationale = input
+        .body
+        .as_deref()
+        .map(str::trim)
+        .unwrap_or_default()
+        .to_owned();
     if rationale.is_empty() {
         return Err(ActionError::new(
             422,
@@ -1840,6 +1845,8 @@ async fn changes_request(
         change_meta["covers_node_ids"] = json!(ids);
     }
     let covers = store::spine::change_requested_coverage(&change_meta);
+    // The change can be edited after its approval, so the gate keeps the text that was approved.
+    let change_text = format!("{}\n\n{rationale}", input.title);
     let change = store::spine::insert_register_tx(
         &mut *tx,
         ctx.tenant,
@@ -1892,6 +1899,7 @@ async fn changes_request(
         json!({
             "change_id": change.id.to_string(),
             "description": description,
+            "change_text": change_text,
             (store::spine::REQUESTED_COVERAGE): covers,
             "evidence": evidence,
         }),

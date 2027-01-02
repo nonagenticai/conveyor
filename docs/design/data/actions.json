@@ -303,6 +303,7 @@
     "channels.test",
     "channels.unbind",
     "channels.webhook_repair",
+    "ci.scenario_attestation",
     "coach.escalate",
     "coach.interrupt",
     "coach.list",

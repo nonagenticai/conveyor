@@ -711,6 +711,18 @@ async fn a_direct_change_request_authorises_a_post_baseline_wbs_acceptance() {
     let change = id_of(output(&body), "change_id");
     let gate = id_of(output(&body), "approval_id");
 
+    // The gate keeps the text its approver decides on: the change row can be edited later.
+    let kept: String =
+        sqlx::query_scalar("SELECT meta ->> 'change_text' FROM approval WHERE id = $1::uuid")
+            .bind(&gate)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the change's gate");
+    assert_eq!(
+        kept,
+        "Accept the delivered scope\n\nthe deliverable is accepted against the scope baseline"
+    );
+
     // The change row cites the baseline the WBS guard resolves.
     let (status, read) = running
         .invoke(

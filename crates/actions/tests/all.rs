@@ -260,6 +260,8 @@ mod card_meta;
 mod card_process_start;
 #[path = "channel_text.rs"]
 mod channel_text;
+#[path = "ci_scenario_attestation.rs"]
+mod ci_scenario_attestation;
 #[path = "claim_release.rs"]
 mod claim_release;
 #[path = "close_gate.rs"]

@@ -303,6 +303,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "ci.scenario_attestation": {
+      "class": "unclassified",
+      "reason": "new action (#4596), not merged and not served yet; its tests are crates/actions/tests/ci_scenario_attestation.rs",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "coding_workspaces.blob": {
       "class": "rejected",
       "reason": "input rejected (422): coding refused the call with 404 (configuration)",

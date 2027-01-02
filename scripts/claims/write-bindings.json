@@ -2543,7 +2543,7 @@
     },
     "verify.command": {
       "class": "write",
-      "target": "crates/actions/tests/executor_binding.rs::a_verify_command_attempt_derives_evidence_and_closes_the_card"
+      "target": "crates/actions/tests/executor_binding.rs::a_verify_command_attempt_alone_proves_no_scenario"
     },
     "view_connections.create": {
       "class": "write",

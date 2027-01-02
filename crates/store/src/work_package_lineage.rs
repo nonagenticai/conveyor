@@ -171,6 +171,10 @@ pub struct PullRequestFact {
     pub merged: bool,
     /// GitHub's merge commit SHA, when merged.
     pub merge_commit_sha: Option<String>,
+    /// The last commit of the head branch. GitHub keeps it as it was at the merge.
+    pub head_sha: String,
+    /// The branch it merges into.
+    pub base_ref: String,
 }
 
 /// Every synced pull-request fact for one PR number in the tenant (across repositories).
@@ -180,7 +184,7 @@ pub async fn pull_request_facts_by_number_tx(
     number: i64,
 ) -> Result<Vec<PullRequestFact>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT number, body, state, head_ref, merged, merge_commit_sha
+        "SELECT number, body, state, head_ref, merged, merge_commit_sha, head_sha, base_ref
            FROM github_pull_request_fact
           WHERE tenant_id = $1 AND number = $2
           ORDER BY repository_id, id",
@@ -191,13 +195,56 @@ pub async fn pull_request_facts_by_number_tx(
     .await
 }
 
+/// The merged pull requests of one repository whose text holds the work package's full id.
+///
+/// The first eight characters are not enough: two ids made close together share them.
+pub async fn merged_pull_requests_naming_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    repository_id: Uuid,
+    work_package_id: Uuid,
+) -> Result<Vec<PullRequestFact>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT number, body, state, head_ref, merged, merge_commit_sha, head_sha, base_ref
+           FROM github_pull_request_fact
+          WHERE tenant_id = $1 AND repository_id = $2 AND merged
+            AND position($3 IN lower(body)) > 0
+          ORDER BY number",
+    )
+    .bind(tenant.as_uuid())
+    .bind(repository_id)
+    .bind(work_package_id.to_string())
+    .fetch_all(&mut *conn)
+    .await
+}
+
+/// The merged pull requests of one repository whose head is one of `branches`.
+pub async fn merged_pull_requests_from_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    repository_id: Uuid,
+    branches: &[String],
+) -> Result<Vec<PullRequestFact>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT number, body, state, head_ref, merged, merge_commit_sha, head_sha, base_ref
+           FROM github_pull_request_fact
+          WHERE tenant_id = $1 AND repository_id = $2 AND merged AND head_ref = ANY($3)
+          ORDER BY number",
+    )
+    .bind(tenant.as_uuid())
+    .bind(repository_id)
+    .bind(branches)
+    .fetch_all(&mut *conn)
+    .await
+}
+
 /// Every synced open pull-request fact of the tenant (across repositories).
 pub async fn open_pull_request_facts_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<Vec<PullRequestFact>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT number, body, state, head_ref, merged, merge_commit_sha
+        "SELECT number, body, state, head_ref, merged, merge_commit_sha, head_sha, base_ref
            FROM github_pull_request_fact
           WHERE tenant_id = $1 AND merged = false AND lower(state) = 'open'
           ORDER BY number, repository_id, id",

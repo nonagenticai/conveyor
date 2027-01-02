@@ -122,8 +122,9 @@ pub async fn execute_node(
         .map_err(|error| NodeFailure::permanent(format!("workflow: {error}")))?;
     let bytes = serde_json::to_vec(&workflow.definition)
         .map_err(|error| NodeFailure::permanent(format!("workflow definition: {error}")))?;
-    let definition = Definition::decode(&bytes)
+    let mut definition = Definition::decode(&bytes)
         .map_err(|error| NodeFailure::permanent(format!("workflow definition: {error}")))?;
+    definition.bind_scenarios(&context.inputs);
     let rows = list_run_steps_tx(&mut tx, tenant, run_id)
         .await
         .map_err(retryable)?;
