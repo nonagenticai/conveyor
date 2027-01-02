@@ -537,6 +537,9 @@ pub async fn closed_member(pg: &Pg, seeded: &Seeded, programme: Uuid, tranche: U
 }
 
 /// Record that `sha` was merged into `base` of the fixture repository, linked to `project`.
+///
+/// The same merge may be recorded again, for another project; a second one of that commit with
+/// another base or time panics.
 pub async fn merge_commit(
     pg: &Pg,
     seeded: &Seeded,
@@ -580,6 +583,22 @@ pub async fn merge_commit(
     .execute(&pg.super_pool)
     .await
     .expect("insert the merge fact");
+    let as_asked: bool = sqlx::query_scalar(
+        "SELECT base_ref = $4 AND merged_at = $5::text::timestamptz FROM github_merge_fact
+          WHERE tenant_id = $1 AND repository_id = $2 AND merge_sha = $3",
+    )
+    .bind(seeded.tenant_id)
+    .bind(repository)
+    .bind(sha)
+    .bind(base)
+    .bind(merged_at)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the merge fact");
+    assert!(
+        as_asked,
+        "{sha} is already recorded with another base or time than {base} at {merged_at}"
+    );
 }
 
 /// Seed `dev-a`/`alice` (and optionally another tenant) exactly as `migrate --dev-seed`

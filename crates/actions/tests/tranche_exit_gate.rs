@@ -781,7 +781,31 @@ async fn close_review_passes_only_on_stored_member_facts() {
         &["MEMBER-B: the record holds no closure gate for it"],
     );
 
+    // Both are closed, and the first one has an open P0.
     w.close_project(second).await;
+    let card = w.open_p0(first, "MEMBER-A").await;
+    assert_refused(
+        &w.review(&input).await,
+        409,
+        "tranche_exit_gate_refused",
+        &["MEMBER-A: open P0 work: MEMBER-A-p0"],
+    );
+    w.finish_card(card).await;
+    // The gate refuses again when the review is recorded: a member reopened after the approval.
+    let reopened = async |tranche: Uuid, input: &Value, member: Uuid, named: &str| {
+        let gate = w.gate(TRANCHE_REVIEW_GATE, input).await;
+        w.set_project_status(member, "active").await;
+        assert_refused(
+            &w.under(TRANCHE_REVIEW_GATE, input, gate).await,
+            409,
+            "tranche_exit_gate_refused",
+            &[named],
+        );
+        assert!(w.reviews(tranche).await.is_empty());
+        w.set_project_status(member, "closed").await;
+    };
+    let named = "MEMBER-B: the project is active, not closed";
+    reopened(tranche, &input, second, named).await;
     assert_ended(&w.review(&input).await);
     let stored = w.reviews(tranche).await;
     assert_eq!(stored.len(), 1);
@@ -808,6 +832,8 @@ async fn close_review_passes_only_on_stored_member_facts() {
         &["MEMBER-C: the project is paused, not closed"],
     );
     w.close_project(open).await;
+    let named = "MEMBER-C: the project is active, not closed";
+    reopened(last, &input, open, named).await;
     assert_ended(&w.review(&input).await);
 }
 
@@ -926,6 +952,28 @@ async fn a_tranche_closes_when_its_recorded_dependencies_are_finished() {
         ],
     );
     w.delivered_package(service, "Build the service").await;
+
+    // An open P0 of a prerequisite project refuses, closed or standing. ROAD is needed through
+    // one package only, so its open P0 is not asked for.
+    w.open_p0(road, "ROAD").await;
+    for (project, owner, named) in [
+        (
+            bridge,
+            "BRIDGE",
+            "project BRIDGE has open P0 work: BRIDGE-p0",
+        ),
+        (
+            service,
+            "SERVICE",
+            "standing project SERVICE is unfinished: open P0 work: SERVICE-p0",
+        ),
+    ] {
+        let card = w.open_p0(project, owner).await;
+        let refused = w.review(&input).await;
+        assert_refused(&refused, 409, "tranche_dependency_open", &[named]);
+        assert!(!refused.1.to_string().contains("ROAD"), "{}", refused.1);
+        w.finish_card(card).await;
+    }
 
     // The lower-numbered tranche is still open, and that holds nothing back.
     assert_ended(&w.review(&input).await);
@@ -2464,6 +2512,26 @@ async fn exit_gate_is_judged_at_the_accepted_snapshots_commit() {
         &[],
     );
 
+    // An approval of this outcome at this commit, whose request the engine did not judge.
+    let unjudged = w
+        .raw_gate(
+            TRANCHE_REVIEW_GATE,
+            &format!(
+                "{} close at commit {}",
+                tranche_review_target(tranche),
+                support::SNAPSHOT_SHA
+            ),
+            reviewer,
+            "human",
+        )
+        .await;
+    assert_refused(
+        &w.under(TRANCHE_REVIEW_GATE, &close, unjudged).await,
+        409,
+        "tranche_review_request_not_judged",
+        &["request it again"],
+    );
+
     // A request that names no commit is refused when it is made.
     for decision in ["continue", "close"] {
         let mut unpinned = decided(decision);
@@ -2498,11 +2566,19 @@ async fn exit_gate_is_judged_at_the_accepted_snapshots_commit() {
         .as_str()
         .expect("a description")
         .to_owned();
+    let pull: i64 = sqlx::query_scalar(
+        "SELECT pull_number::bigint FROM github_merge_fact WHERE tenant_id = $1 AND merge_sha = $2",
+    )
+    .bind(w.seeded.tenant_id)
+    .bind(support::SNAPSHOT_SHA)
+    .fetch_one(&w.pg.super_pool)
+    .await
+    .expect("the pull request that merged the commit");
     assert!(
-        description.contains(
+        description.contains(&format!(
             "Judged at commit 0123456789, merged into main on 2100-01-01 00:00 UTC by pull \
-             request #"
-        ),
+             request #{pull}."
+        )),
         "{description}"
     );
 
