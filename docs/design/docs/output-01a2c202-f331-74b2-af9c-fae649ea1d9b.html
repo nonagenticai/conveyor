@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — Web presence · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="b9b75c9e480320bd1d284c3ce2fcadab58726fc846927a22f52f32a86a9c2671" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c203-085b-7376-94f9-f1b1aedd1452" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b9b75c9e480320bd1d284c3ce2fcadab58726fc846927a22f52f32a86a9c2671</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c203-085b-7376-94f9-f1b1aedd1452</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Acceptance criteria — W1 Web presence</h1>
+<h2>Scenarios</h2>
+<p>The declared gate: a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting</p>
+<ul>
+<li><code>W1-project</code> (P0): W1's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green.</li>
+<li><code>W1-plan</code> (P0): docs/plans/web-presence.md carries the eight W1 acceptance scenarios and the shared-harness gate.</li>
+<li><code>W1.1</code> (P0): a page spec records its tenant, domain and sections: crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec.</li>
+<li><code>W1.2</code> (P0): the inventory names every product application and its domain: crates/actions/tests/w1.rs::w1_inventory_names_every_product_site.</li>
+<li><code>W1.3</code> (P0): a brief and its assets draft a page spec: crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec.</li>
+<li><code>W1.4</code> (P0): an unreviewed page spec cannot publish: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned.</li>
+<li><code>W1.5</code> (P0): the author cannot approve its own page spec: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned.</li>
+<li><code>W1.6</code> (P0): a change is a new version: crates/actions/tests/w1.rs::w1_page_spec_survives_unrelated_update.</li>
+<li><code>W1.7</code> (P0): a reviewed page spec publishes: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned.</li>
+<li><code>W1.8</code> (P0): republishing needs no harness change: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned.</li>
+<li><code>W1-baseline</code> (P0): the scope baseline is approved; the close gate reads the approved row.</li>
+<li><code>W1-contract</code> (P0): a live board-approved delivery contract exists.</li>
+<li><code>W1-review</code> (P0): the Phase-G review cites a published standing delegation.</li>
+<li><code>W1-waivers</code> (P0): no active waiver is expired or owned by its reviewer.</li>
+<li><code>W1-pi-cadence</code> (P0): the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><code>W1-wsjf</code> (P0): every WBS deliverable of the project carries the four typed WSJF inputs.</li>
+<li><code>W1-demo-credits</code> (P0): every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><code>W1-product</code> (P0): no open P0 product finding remains for the project.</li>
+<li><code>W1-artefact-standard</code> (P1): every mandatory standard artefact this project owns is evidenced.</li>
+<li><code>W1-rework</code> (P0): no unresolved P0/P1 rework package remains for the project.</li>
+<li><code>WVE.5.1</code> (P0): site.plan accepts the eight merqi.nl locales ar, de, en, es, fr, he, nl and pl: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.1.</li>
+<li><code>WVE.5.2</code> (P0): migration 0257 defines i18n_locale, i18n_catalogue and i18n_catalogue_entry with key-complete gating: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.2.</li>
+<li><code>WVE.5.3</code> (P0): site.publish emits html lang plus dir=rtl for the rtl locales: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.3.</li>
+<li><code>WVE.5.4</code> (P0): site.plan and i18n.catalog_set refuse unknown and upper-case locales naming the supported set: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.4.</li>
+<li><code>WVE.6.1</code> (P0): U7 retirement is refused until all eight locales are re-authored: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.1.</li>
+<li><code>WVE.6.2</code> (P0): replacement-path live verify markers and a release receipt are required before retirement: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.2.</li>
+<li><code>WVE.6.3</code> (P0): archived merqi helpers stay archived and old apps stay untouched: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.3.</li>
+<li><code>WVE.6.4</code> (P0): no live retirement act is performed; the definition and parity stay live-pending: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.4.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project W1</code> (manifest <code>acceptance/programme/W1.toml</code>, gate_checks: W1-project, W1-plan, W1.1, W1.2, W1.3, W1.4, W1.5, W1.6, W1.7, W1.8, W1-baseline, W1-contract, W1-review, W1-waivers, W1-pi-cadence, W1-wsjf, W1-demo-credits, W1-product, W1-artefact-standard, W1-rework).</li>
+<li><code>W1-plan</code>: docs/plans/web-presence.md carries the eight W1 acceptance scenarios and the shared-harness gate</li>
+<li><code>W1.1</code>: a page spec records its tenant, domain and sections: crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec</li>
+<li><code>W1.2</code>: the inventory names every product application and its domain: crates/actions/tests/w1.rs::w1_inventory_names_every_product_site</li>
+<li><code>W1.3</code>: a brief and its assets draft a page spec: crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec</li>
+<li><code>W1.4</code>: an unreviewed page spec cannot publish: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned</li>
+<li><code>W1.5</code>: the author cannot approve its own page spec: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned</li>
+<li><code>W1.6</code>: a change is a new version: crates/actions/tests/w1.rs::w1_page_spec_survives_unrelated_update</li>
+<li><code>W1.7</code>: a reviewed page spec publishes: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned</li>
+<li><code>W1.8</code>: republishing needs no harness change: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned</li>
+<li><code>WVE.5.1</code>: site.plan accepts the eight merqi.nl locales ar, de, en, es, fr, he, nl and pl: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.1</li>
+<li><code>WVE.5.2</code>: migration 0257 defines i18n_locale, i18n_catalogue and i18n_catalogue_entry with key-complete gating: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.2</li>
+<li><code>WVE.5.3</code>: site.publish emits html lang plus dir=rtl for the rtl locales: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.3</li>
+<li><code>WVE.5.4</code>: site.plan and i18n.catalog_set refuse unknown and upper-case locales naming the supported set: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.4</li>
+<li><code>WVE.6.1</code>: U7 retirement is refused until all eight locales are re-authored: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.1</li>
+<li><code>WVE.6.2</code>: replacement-path live verify markers and a release receipt are required before retirement: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.2</li>
+<li><code>WVE.6.3</code>: archived merqi helpers stay archived and old apps stay untouched: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.3</li>
+<li><code>WVE.6.4</code>: no live retirement act is performed; the definition and parity stay live-pending: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.4</li>
+</ul>
+<h2>Results</h2>
+<ul>
+<li>Receipt <code>docs/evidence/rework/W1.json</code>: verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:55:34.791402+00:00): 11 pass, 20 fail.</li>
+<li>fail: W1.1 (P0): exit 1: W1.1 crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for W1</li>
+<li>fail: W1.2 (P0): exit 1: W1.2 crates/actions/tests/w1.rs::w1_inventory_names_every_product_site: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for W1</li>
+<li>fail: W1.3 (P0): exit 1: W1.3 crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for W1</li>
+<li>fail: W1.4 (P0): exit 1: W1.4 crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for W1</li>
+<li>fail: W1.5 (P0): exit 1: W1.5 crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for W1</li>
+<li>fail: W1.6 (P0): exit 1: W1.6 crates/actions/tests/w1.rs::w1_page_spec_survives_unrelated_update: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for W1</li>
+<li>fail: W1.7 (P0): exit 1: W1.7 crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for W1</li>
+<li>fail: W1.8 (P0): exit 1: W1.8 crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for W1</li>
+<li>fail: W1-baseline (P0): no project baseline</li>
+<li>fail: W1-contract (P0): no live board-approved delivery contract</li>
+<li>fail: W1-review (P0): no Phase-G compliance review for the project's live contract</li>
+<li>fail: W1-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-af8d-75d1-8da4-73c5c51f229e: every value input is zero, 01a27f48-1017-740c-b5ef-695f9b15d0fd: every value input is zero, 01a2b63a-afa6-74be-9c51-30666dd9b5da: every value input is zero, 01a27f48-300d-7b19-8c83-cd5a18647499: every value input is zero, 01a2b63a-afbf-7773-b54e-33ec8716376b: every value input is zero, 01a27f48-7583-7aad-bfd3-b32ce1c05385: every value input is zero, 01a2b63a-afd8-7cfa-acd0-98b95b6efe78: every value input is zero, 01a2b63a-aff2-742a-ae22-d11de953dc79: every value input is zero, 01a2b63a-b00b-75d1-a32e-7b0e647ed84a: every value input is zero, 01a2b63a-b024-7844-8be1-c3e635c13626: every value input is zero, 01a2b63a-b03d-780d-8aff-2d943ea3d0b9: every value input is zero, 01a2b63a-b056-788a-be89-155e022197aa: every value input is zero</li>
+<li>... and 8 further failure(s).</li>
+</ul>
+<h2>Status</h2>
+<p>not met — the recorded receipt verdict is <code>red</code> (20 failing check(s)).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Web presence · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

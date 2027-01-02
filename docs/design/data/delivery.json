@@ -1,0 +1,93 @@
+{
+  "generated_at": "2026-12-30T07:19:56.067332+00:00",
+  "schema": "design-snapshot/v1",
+  "units": [
+    {
+      "acceptance_command": "crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas",
+      "closure": "not recorded",
+      "created_at": "2026-12-11T14:18:31.737118+00:00",
+      "gate_set": [
+        "review",
+        "merge",
+        "deploy"
+      ],
+      "gates": [],
+      "id": "01a26578-4b57-7dff-8d5a-a3a0895e031c",
+      "issue_ref": "nonagenticai/conveyor#2013",
+      "lane": "issue/2013-research-tool-schemas",
+      "project_id": "01a26578-4af3-756e-92b3-71c0e0697bc3",
+      "project_key": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+      "repo": "nonagenticai/conveyor",
+      "status": "merged",
+      "steps": [
+        {
+          "evidence": {
+            "base": "main",
+            "name": "issue/2013-research-tool-schemas"
+          },
+          "recorded_at": "2026-12-11T14:18:37.841943+00:00",
+          "recorded_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "step": "branch"
+        },
+        {
+          "evidence": {
+            "head_sha": "a8db6d1d763ffc3324f84d0f532a4e0b43b07616",
+            "number": 2288,
+            "paths": [
+              "crates/actions/src/integrations/research_evidence.rs",
+              "crates/actions/tests/blog_evidence.rs",
+              "crates/domain/src/lib.rs",
+              "crates/domain/src/research_evidence.rs",
+              "crates/workflow/src/blog_research.rs"
+            ],
+            "url": "https://github.com/nonagenticai/conveyor/pull/2288"
+          },
+          "recorded_at": "2026-12-11T14:18:39.843276+00:00",
+          "recorded_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "step": "pull_request"
+        },
+        {
+          "evidence": {
+            "run_id": "48818786943",
+            "sha": "18924909bc89baee2170b268ac65cf8328934ce4",
+            "verdict": "green"
+          },
+          "recorded_at": "2026-12-11T16:43:22.122733+00:00",
+          "recorded_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "step": "ci"
+        },
+        {
+          "evidence": {
+            "merge_sha": "777a9f065f4467e3349810b55d01db95adcb129a"
+          },
+          "recorded_at": "2026-12-11T17:50:11.136444+00:00",
+          "recorded_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "step": "merge"
+        }
+      ],
+      "updated_at": "2026-12-11T17:50:11.136444+00:00",
+      "version": 5
+    },
+    {
+      "acceptance_command": "bash scripts/ci/gate.sh",
+      "closure": "not recorded",
+      "created_at": "2026-12-18T15:41:23.178588+00:00",
+      "gate_set": [
+        "review",
+        "merge",
+        "deploy"
+      ],
+      "gates": [],
+      "id": "01a289d0-ec17-7ccc-9bb7-f96afc6e739d",
+      "issue_ref": "nonagenticai/conveyor#80",
+      "lane": "issue/80-development-project",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "project_key": "T6",
+      "repo": "https://github.com/nonagenticai/conveyor",
+      "status": "chartered",
+      "steps": [],
+      "updated_at": "2026-12-18T15:41:23.178588+00:00",
+      "version": 1
+    }
+  ]
+}

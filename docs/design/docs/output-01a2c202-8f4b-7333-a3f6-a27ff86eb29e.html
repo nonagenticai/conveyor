@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — Content creation · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="9db847aad15dc3192ea55ad004e220d18bfc855a7e5c7360f1b4061c4fe23708" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-a35a-75ad-ab09-3058d6cc4485" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>9db847aad15dc3192ea55ad004e220d18bfc855a7e5c7360f1b4061c4fe23708</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-a35a-75ad-ab09-3058d6cc4485</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Acceptance criteria — M5A Content creation</h1>
+<h2>Scenarios</h2>
+<p>The declared gate: text, stills and audio content is authored through governed produce actions with review gates</p>
+<ul>
+<li><code>M5A-project</code> (P0): M5A's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green.</li>
+<li><code>M5A-brief</code> (P0): docs/plans/merqi/M0/briefs/M5A-content-creation.md carries its Gherkin acceptance scenarios and Verify lines.</li>
+<li><code>M5A.1</code> (P0): the still-image action is registered: crates/actions/tests/registry.rs (produce.still in the registry with a schema and declared effect).</li>
+<li><code>M5A.2</code> (P0): a text/document production procedure runs end to end: crates/produce/tests/ (every phase resolves to a registered action and the run stores its documents).</li>
+<li><code>M5A.3</code> (P0): the audio path produces its asset: docs/plans/merqi/M5A/acceptance/audio.md.</li>
+<li><code>M5A.4</code> (P0): the orchestrator's production procedures are database-resident: docs/plans/merqi/M5A/procedure-conversion.md.</li>
+<li><code>M5A.5</code> (P0): paid generation respects the programme budget: docs/plans/merqi/M5A/acceptance/budget.md.</li>
+<li><code>M5A-MVDOC2</code> (P0): merqi #3346: the M5A.3-.5, M5B and M5C verify documents exist, are grounded and mark live clauses live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2.</li>
+<li><code>M5A-baseline</code> (P0): the scope baseline is approved; the close gate reads the approved row.</li>
+<li><code>M5A-contract</code> (P0): a live board-approved delivery contract exists.</li>
+<li><code>M5A-review</code> (P0): the Phase-G review cites a published standing delegation.</li>
+<li><code>M5A-waivers</code> (P0): no active waiver is expired or owned by its reviewer.</li>
+<li><code>M5A-pi-cadence</code> (P0): the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><code>M5A-wsjf</code> (P0): every WBS deliverable of the project carries the four typed WSJF inputs.</li>
+<li><code>M5A-demo-credits</code> (P0): every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><code>M5A-product</code> (P0): no open P0 product finding remains for the project.</li>
+<li><code>M5A-artefact-standard</code> (P1): every mandatory standard artefact this project owns is evidenced.</li>
+<li><code>M5A-rework</code> (P0): no unresolved P0/P1 rework package remains for the project.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project M5A</code> (manifest <code>acceptance/programme/M5A.toml</code>, gate_checks: M5A-project, M5A-brief, M5A.1, M5A.2, M5A.3, M5A.4, M5A.5, M5A-baseline, M5A-contract, M5A-review, M5A-waivers, M5A-pi-cadence, M5A-wsjf, M5A-demo-credits, M5A-product, M5A-artefact-standard, M5A-rework).</li>
+<li><code>M5A-brief</code>: docs/plans/merqi/M0/briefs/M5A-content-creation.md carries its Gherkin acceptance scenarios and Verify lines</li>
+<li><code>M5A.1</code>: the still-image action is registered: crates/actions/tests/registry.rs (produce.still in the registry with a schema and declared effect)</li>
+<li><code>M5A.2</code>: a text/document production procedure runs end to end: crates/produce/tests/ (every phase resolves to a registered action and the run stores its documents)</li>
+<li><code>M5A.3</code>: the audio path produces its asset: docs/plans/merqi/M5A/acceptance/audio.md</li>
+<li><code>M5A.4</code>: the orchestrator's production procedures are database-resident: docs/plans/merqi/M5A/procedure-conversion.md</li>
+<li><code>M5A.5</code>: paid generation respects the programme budget: docs/plans/merqi/M5A/acceptance/budget.md</li>
+<li><code>M5A-MVDOC2</code>: merqi #3346: the M5A.3-.5, M5B and M5C verify documents exist, are grounded and mark live clauses live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2</li>
+</ul>
+<h2>Results</h2>
+<ul>
+<li>Receipt <code>docs/evidence/rework/M5A.json</code>: verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:49:51.069154+00:00): 4 pass, 17 fail.</li>
+<li>fail: M5A.1 (P0): exit 1: M5A.1 crates/actions/tests/registry.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A</li>
+<li>fail: M5A.2 (P0): exit 1: M5A.2 crates/produce/tests/: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A</li>
+<li>fail: M5A-baseline (P0): no project baseline</li>
+<li>fail: M5A-contract (P0): no live board-approved delivery contract</li>
+<li>fail: M5A-review (P0): no Phase-G compliance review for the project's live contract</li>
+<li>fail: M5A-wsjf (P0): WBS nodes without WSJF inputs: 01a2b633-1bbf-748d-93c3-5bc45f854565: every value input is zero, 01a27f48-3f2a-7e21-a1e8-dff48d8f2aa8: every value input is zero, 01a2b633-1bd9-7949-8eeb-ba33ae1d0e11: every value input is zero, 01a27f48-84d3-71be-834d-b5e919f04b58: every value input is zero, 01a2b633-1bf3-789a-855c-546e6f3d64ef: every value input is zero, 01a2b633-1c0d-7b51-b23f-f945b3dff4e6: every value input is zero, 01a2b633-1c27-7ec6-b0eb-ea8775dc72d0: every value input is zero, 01a2b633-1c41-77dd-ab35-de9eb73a99ab: every value input is zero, 01a2b633-1c5a-7ec8-afbd-5159a451d9e0: every value input is zero, 01a2b633-1c73-7ed6-836c-215ec595e433: every value input is zero, 01a2b633-1c8d-77b8-a528-c851ebe2d498: every value input is zero</li>
+<li>fail: M5A-demo-credits (P0): no accepted deliverable to demo</li>
+<li>fail: M5A-product (P0): 2 open P0 package(s): std-pmp-change-control-m5a:M5A, std-pmp-project-baseline-m5a:M5A</li>
+<li>fail: M5A-artefact-standard (P1): 16 mandatory artefact package(s) open: std-pmp-change-control-m5a:M5A, std-pmp-project-baseline-m5a:M5A, project_in_unauthorised_tranche:M5A, unpublished_declared_output:M5A, std-pmp-closure-review-m5a:M5A, std-safe-epic-m5a:M5A, mandatory_artefacts:M5A, std-togaf-delivery-contract-m5a:M5A, +8 more</li>
+<li>fail: M5A-rework (P0): 8 unresolved P0/P1 package(s): std-pmp-change-control-m5a:M5A (P0), std-pmp-project-baseline-m5a:M5A (P0), project_in_unauthorised_tranche:M5A (P1), unpublished_declared_output:M5A (P1), std-pmp-closure-review-m5a:M5A (P1), std-safe-epic-m5a:M5A (P1), mandatory_artefacts:M5A (P1), std-togaf-delivery-contract-m5a:M5A (P1)</li>
+<li>fail: paperwork (P0): gate check(s) M5A-brief, M5A.3, M5A.4, M5A.5 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = "document" for a document-only deliverable or replace them with behavioural evidence</li>
+<li>fail: M5A-brief (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>... and 5 further failure(s).</li>
+</ul>
+<h2>Status</h2>
+<p>not met — the recorded receipt verdict is <code>red</code> (17 failing check(s)).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Content creation · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

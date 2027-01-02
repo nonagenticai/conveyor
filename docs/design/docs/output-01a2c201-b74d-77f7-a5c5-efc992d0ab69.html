@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure Review — Strategy capability — the strategy and brand set · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="312f9702e9ee8ada11c11258021c21620c827292260444101d6d195b9f28ad74" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c201-cc56-7f54-98c7-6be630342a1c" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>312f9702e9ee8ada11c11258021c21620c827292260444101d6d195b9f28ad74</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c201-cc56-7f54-98c7-6be630342a1c</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Closure review — M8 Strategy capability — the strategy and brand set</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The declared gate: a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity</p>
+<p>Live project row <code>01a27f47-395f-77ae-96d6-4c2acfed80ca</code>: status <code>active</code>, measured_status <code>built</code>, tranche 3, phase a.</p>
+<p><code>acceptance/programme/M8.toml</code> binds gate_checks M8-project, M8-plan, M8-SET, M8-CLAIM-EVIDENCE, M8-CLAIM-APPROVAL, M8-BRAND-IDENTITY, M8-TENANT, M8-baseline, M8-contract, M8-review, M8-waivers, M8-pi-cadence, M8-wsjf, M8-demo-credits, M8-product, M8-artefact-standard, M8-rework (26 checks):</p>
+<table><thead><tr><th>Check</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>M8-project</code></td><td>M8's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green</td></tr>
+<tr><td><code>M8-plan</code></td><td>docs/plans/merqi/M8/strategy-capability.md carries the five M8 acceptance scenarios and their named tests</td></tr>
+<tr><td><code>M8-SET</code></td><td>a strategy set carries positioning, ICP, personas, claims, messaging and brand identity as governed versioned documents: crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements</td></tr>
+<tr><td><code>M8-CLAIM-EVIDENCE</code></td><td>a claim without a cited source is refused and a claim citing an approved source resolves it: crates/actions/tests/strategy_capability.rs::claim_requires_cited_source</td></tr>
+<tr><td><code>M8-CLAIM-APPROVAL</code></td><td>an unapproved claim and identity are refused at publish or use and an agent cannot self-approve: crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use</td></tr>
+<tr><td><code>M8-BRAND-IDENTITY</code></td><td>the brand identity is grounded in brand facts or recorded provenance and person-approved: crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved</td></tr>
+<tr><td><code>M8-TENANT</code></td><td>tenant A (conveyor) and tenant C (commonpractice) are isolated by RLS and the same actions author both: crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation</td></tr>
+<tr><td><code>MA.1</code></td><td>merqi #3337 M-A: the conveyor tenant-A strategy + brand content package covers positioning, ICP, personas, evidence-backed claims, messaging and brand identity with grounded claims: bash scripts/ci/te</td></tr>
+<tr><td><code>MA.2</code></td><td>merqi #3337 M-A: live tenant-A authoring and person approval of every claim and the brand identity remain live-pending with no approval or self-approval claimed: bash scripts/ci/tests/merqi_tenant_a_c</td></tr>
+<tr><td><code>RPUB.1</code></td><td>merqi #3341: documents.request_publish calls the publishability gate after load and before the request/event, refusing claim_unapproved and brand_identity_unapproved: bash scripts/ci/tests/merqi_reque</td></tr>
+<tr><td><code>RPUB.2</code></td><td>merqi #3341: documents.request_publish records the request once every claim and the brand identity are approved: bash scripts/ci/tests/merqi_request_publish_gate.sh RPUB.2</td></tr>
+<tr><td><code>M8-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td></tr>
+<tr><td><code>M8-contract</code></td><td>a live board-approved delivery contract exists</td></tr>
+<tr><td><code>M8-review</code></td><td>the Phase-G review cites a published standing delegation</td></tr>
+<tr><td><code>M8-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td></tr>
+<tr><td><code>M8-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td></tr>
+<tr><td><code>M8-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td></tr>
+<tr><td><code>M8-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td></tr>
+<tr><td><code>M8-product</code></td><td>no open P0 product finding remains for the project</td></tr>
+<tr><td><code>M8-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td></tr>
+<tr><td><code>M8-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td></tr>
+<tr><td><code>WVE.4.1</code></td><td>tenant B (raisemytickets) and tenant C (commonpractice) packages cover positioning, ICP, personas, messaging and brand identity: bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.1</td></tr>
+<tr><td><code>WVE.4.2</code></td><td>one tenant cannot read another tenant's campaign, lead or conversation rows (RLS ENABLE+FORCE tenant_isolation): bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.2</td></tr>
+<tr><td><code>WVE.4.3</code></td><td>commonpractice (tenant C) is the second strategy subject through the same strategy.* actions: bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.3</td></tr>
+<tr><td><code>WVE.4.4</code></td><td>no client-tenant campaign is claimed live before the tenant A proof; authoring and approval are live-pending: bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.4</td></tr>
+<tr><td><code>C3UI.3</code></td><td>the strategy-room console routes (BMC, operating model, go-to-market) call the served reads with four states: bash scripts/ci/tests/merqi_console_screens.sh C3UI.3</td></tr>
+</tbody></table>
+<p>The receipt <code>docs/evidence/rework/M8.json</code> records verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:50:13.622067+00:00): 12 pass, 17 fail.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Project row <code>01a27f47-395f-77ae-96d6-4c2acfed80ca</code> (key <code>M8</code>), status <code>active</code>, version 4.</li>
+<li>Baselines: no project baseline row is recorded for this project in the snapshot.</li>
+<li>Contracts: statement_of_architecture_work <code>01a2b65c-7c1b-7be1-8c8f-29cf99f201e4</code> (draft).</li>
+<li>Phase-G reviews: no Phase-G compliance review is recorded.</li>
+<li>WBS: 2 milestone, 9 phase.</li>
+<li>Published outputs: 0 documents across 0 categories.</li>
+<li>Snapshot: <code>8098254717528539a201b79e0de1bae95d448602</code> generated 2026-12-29T11:45:22.347708+00:00.</li>
+<li>Acceptance manifest: <code>acceptance/programme/M8.toml</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/M8.json</code> (verdict red).</li>
+</ul>
+<h2>Open items</h2>
+<ul>
+<li>audit gap <code>mandatory_artefacts</code> (P1): missing approved artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map</li>
+<li>audit gap <code>project_in_unauthorised_tranche</code> (P1): project is active in tranche 3 whose state is 'planned'</li>
+<li>audit gap <code>project_started_before_prerequisite_done</code> (P1): project is active: needs prerequisite M2 is not FULLY DONE (status 'paused'); needs prerequisite M4 is not FULLY DONE (status 'active')</li>
+<li>audit gap <code>unpublished_declared_output</code> (P1): declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-w</li>
+<li>audit gap <code>work_package_missing</code> (P1): no WBS work_package node is planned for the project</li>
+<li>audit gap <code>project_decision_record</code> (P2): no approved decision row names this project and no decision_record determination is recorded</li>
+<li>standards finding <code>std-pmp-change-control-m8</code> (P0, category change-control): missing Change requests, Impact, Decisions</li>
+<li>standards finding <code>std-pmp-project-baseline-m8</code> (P0, category project-baseline): missing Scope, Schedule, Cost, Approval</li>
+<li>standards finding <code>std-pmp-closure-review-m8</code> (P1, category closure-review): missing Outcome vs acceptance, Evidence, Open items, Decision</li>
+<li>standards finding <code>std-pmp-project-registers-m8</code> (P1, category project-registers): missing Risks, Issues, Assumptions, Dependencies, Benefits, Changes</li>
+<li>standards finding <code>std-safe-epic-m8</code> (P1, category epic): missing Epic, Features, Enablers, WSJF</li>
+<li>standards finding <code>std-togaf-delivery-contract-m8</code> (P1, category delivery-contract): missing Commitments, Compliance method, Approval</li>
+<li>standards finding <code>std-delivery-acceptance-criteria-m8</code> (P2, category acceptance-criteria): missing Scenarios, Verify commands, Results, Status</li>
+<li>standards finding <code>std-delivery-definition-of-done-m8</code> (P2, category definition-of-done): missing Acceptance criteria, Evidence at completion, Repo gate, Merge and closure</li>
+<li>standards finding <code>std-delivery-definition-of-ready-m8</code> (P2, category definition-of-ready): missing Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies</li>
+<li>standards finding <code>std-delivery-user-stories-m8</code> (P2, category user-stories): missing Personas, Stories, Scenarios, Verify</li>
+<li>standards finding <code>std-togaf-architecture-artifact-m8</code> (P2, category architecture-artifact): missing Metadata, Entries, Document</li>
+<li>standards finding <code>std-togaf-compliance-review-m8</code> (P2, category compliance-review): missing Relationship, Findings, Decision</li>
+<li>standards finding <code>std-togaf-phase-b-m8-b</code> (P2, category phase-b): missing Contract and gate</li>
+<li>standards finding <code>std-togaf-phase-c-m8-c</code> (P2, category phase-c): missing Contract and gate</li>
+<li>standards finding <code>std-togaf-phase-d-m8-d</code> (P2, category phase-d): missing Contract and gate</li>
+</ul>
+<h2>Decision</h2>
+<p>hold — the project row is <code>active</code> and the snapshot records 6 audit gap(s) (P1 5, P2 1) and 15 standards finding(s) (P0 2, P1 4, P2 9). The closure gate has not been approved and the project has not closed; the review recommends the project stays <code>active</code> until the open items are discharged.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Strategy capability — the strategy and brand set · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

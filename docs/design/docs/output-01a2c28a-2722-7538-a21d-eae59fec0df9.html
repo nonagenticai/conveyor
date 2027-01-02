@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Design — M7 w2v cutover and decommission · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="898b1bb03e4551b48735f399208c467b1e8cdfe90a28be67d3037a2d8210e6d3" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c28a-3dca-714b-923e-3edf84c866d3" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>898b1bb03e4551b48735f399208c467b1e8cdfe90a28be67d3037a2d8210e6d3</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c28a-3dca-714b-923e-3edf84c866d3</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Architecture design — M7 w2v cutover and decommission</h1>
+<h2>Context and boundary</h2>
+<ul>
+<li>Boundary: capability-level delivery of C-09 (Software delivery), non-render scope only (video/render deferred until M5V proves parity); owns no application-service, component, interface or data subject</li>
+<li>Tranche 3, ADM phase g, plateau not recorded.</li>
+<li>Description: Delivery project (plan: docs/plans/merqi/M0/briefs/M7-cutover-decommission.md).</li>
+</ul>
+<h2>Aggregates, tables and actions</h2>
+<ul>
+<li>artefact <code>01a2c254-4cd0-700a-b1a6-b362f618f0b9</code> 'M7 — driver goal objective' (catalog): 2 entry/entries</li>
+<li>artefact <code>01a2c254-5db4-7192-bfa4-d2d6d6c40fe4</code> 'M7 — requirements catalog' (catalog): 18 entry/entries</li>
+<li>artefact <code>01a2c254-6fb6-722b-9bc2-7a4c18ce4887</code> 'M7 — solution concept' (diagram): 2 entry/entries</li>
+<li>artefact <code>01a2c254-7ec6-7b39-be2a-8ba64a7f0950</code> 'M7 — stakeholder map' (matrix): 4 entry/entries</li>
+<li>artefact <code>01a2c254-251a-7295-93fb-edfe8d9cf814</code> 'M7 — business capability map' (diagram): 1 entry/entries</li>
+<li>artefact <code>01a2c254-3610-7406-80c9-5d6024f23f71</code> 'M7 — data entity catalog' (catalog): 9 entry/entries</li>
+<li>artefact <code>01a2c254-8ff0-704e-aeaf-be18ec60413e</code> 'M7 — technology standards' (catalog): 20 entry/entries</li>
+</ul>
+<h2>Decisions</h2>
+<p>the record names no recorded competing option for this project; the decision is the delivered scope and its gates</p>
+<h2>Acceptance</h2>
+<p>The declared gate: the old applications are retired and the drop register is signed with live probes passing. <code>acceptance/programme/M7.toml</code> binds 15 check(s): <code>M7-project</code>, <code>M7-brief</code>, <code>M7.1</code>, <code>M7.2</code>, <code>M7.3</code>, <code>M7-baseline</code>, <code>M7-contract</code>, <code>M7-review</code>, <code>M7-waivers</code>, <code>M7-pi-cadence</code>, <code>M7-wsjf</code>, <code>M7-demo-credits</code>, <code>M7-product</code>, <code>M7-artefact-standard</code>, <code>M7-rework</code>. Committed receipt <code>docs/evidence/rework/M7.json</code>: verdict <code>red</code> (3 pass, 15 fail).</p>
+<h2>Architecture artefacts</h2>
+<ul>
+<li><code>01a2c254-4cd0-700a-b1a6-b362f618f0b9</code> 'M7 — driver goal objective' (kind catalog, phase a, plateau psa, status approved)</li>
+<li><code>01a2c254-5db4-7192-bfa4-d2d6d6c40fe4</code> 'M7 — requirements catalog' (kind catalog, phase a, plateau psa, status approved)</li>
+<li><code>01a2c254-6fb6-722b-9bc2-7a4c18ce4887</code> 'M7 — solution concept' (kind diagram, phase a, plateau psa, status approved)</li>
+<li><code>01a2c254-7ec6-7b39-be2a-8ba64a7f0950</code> 'M7 — stakeholder map' (kind matrix, phase a, plateau psa, status approved)</li>
+<li><code>01a2c254-251a-7295-93fb-edfe8d9cf814</code> 'M7 — business capability map' (kind diagram, phase b, plateau hld, status approved)</li>
+<li><code>01a2c254-3610-7406-80c9-5d6024f23f71</code> 'M7 — data entity catalog' (kind catalog, phase c, plateau hld, status approved)</li>
+<li><code>01a2c254-8ff0-704e-aeaf-be18ec60413e</code> 'M7 — technology standards' (kind catalog, phase d, plateau hld, status approved)</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>w2v cutover and decommission · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
