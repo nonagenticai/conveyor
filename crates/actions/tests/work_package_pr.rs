@@ -144,12 +144,6 @@ impl GhStub {
         });
     }
 
-    fn label_pull(&self, number: u64, label: &str) {
-        let mut guard = self.state.lock().expect("stub state");
-        let pull = guard.pulls.iter_mut().find(|pull| pull.number == number);
-        pull.expect("the seeded pull").labels.push(label.to_owned());
-    }
-
     fn set_pull_state(&self, number: u64, state: &str) {
         let mut guard = self.state.lock().expect("stub state");
         if let Some(pull) = guard.pulls.iter_mut().find(|pull| pull.number == number) {
