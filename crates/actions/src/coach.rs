@@ -27,10 +27,19 @@
 //! `coach.remedy` writes its one row **after** the class's effect has succeeded, in the same
 //! transaction: `retry` starts the failed process again on the interrupted card, `repull`
 //! queues the board's `wip.pull`, `move` and `block` move the card through the registered
-//! `cards.move` handler, `ask` starts `ask_fr` and parks the human gate, and a systemic class
-//! opens `kata.open`. A failed effect rolls the remedy back, so an interruption is never
+//! `cards.move` handler, `ask` opens the one approval that carries the question, and a systemic
+//! class opens `kata.open`. A failed effect rolls the remedy back, so an interruption is never
 //! `remedied` by a write alone. The effect's run/job ids travel in the remedy's `detail`
 //! (`detail.effect`) and in the `coach.remedied` event.
+//!
+//! # Which reruns start by themselves (#4593)
+//!
+//! A remedy that sets the interrupted card's work in motion again is judged by the same reading of
+//! the process as an ask: a `retry`, a `move` whose lane starts the card type's own process, and a
+//! `repull` of a card that waits in intake. Listed harmless reads and listed internal work start by
+//! themselves. Anything else becomes the owner's ask, however sure the diagnosis is, and a remedy
+//! the caller named is refused with [`RERUN_NEEDS_PERSON`]. The version that is judged is the
+//! version that starts. Other cards that a pull takes from intake follow the board's own rules.
 //!
 //! # Policy, not constants
 //!
@@ -38,8 +47,27 @@
 //! `decision_policy` row of kind `coach.window` (decision Q3) — the T2 store, never a second
 //! one. An absent row is the safe default, never "no policy": 24 h, 0.7 and
 //! `conveyor_defect` systemic.
+//!
+//! # One question, one approval, and who answers it (#4593)
+//!
+//! An ask opens one approval on the interrupted card, or joins the one already open there; it
+//! starts no run, so a live run or an earlier ask on the card cannot refuse it. The gate names who
+//! may answer. [`ASK_GATE`] is for a card whose failed process can only do listed harmless reads
+//! ([`reads::INTERNAL_READS`]) or listed internal work: a tenant's `approval_policy` row may let an
+//! agent decide it, and the decision is recorded `decided_by_kind = 'agent'`. [`ASK_OWNER_GATE`] is for money, deletion, publishing and outside
+//! contact, and for everything the engine cannot classify: only a person decides it, whatever the
+//! policy says. An [`ASK_GATE`] nobody answers in time becomes an [`ASK_OWNER_GATE`]; the owner's
+//! gate does not expire, and the card starts no new run while either is open.
+//!
+//! # What the answer does (#4593)
+//!
+//! The question names one piece of work. A yes starts it once, in the decision's transaction, or
+//! asks a person again when the card or its process has changed since ([`answer`]). A no holds the
+//! card: no remedy, pull or automatic start begins its work. A person's own start lifts it, and so
+//! does a person's yes to a later question of the coach.
 
 use chrono::{DateTime, Duration, Utc};
+use conveyor_domain::ladder::{FailAction, Outcome};
 use conveyor_domain::{ListKind, RunStatus, TenantId};
 use conveyor_store as store;
 use rust_decimal::Decimal;
@@ -54,8 +82,13 @@ use crate::board::views::CardCreateIn;
 use crate::invoke::{ActionError, HandlerCtx, invoke};
 use crate::process::views::ProcessRunStartIn;
 use crate::registry::registry;
-use crate::spec::{HandlerOutput, HandlerRef};
+use crate::spec::{Effect, HandlerOutput, HandlerRef};
 use crate::views::{Page, PageIn};
+
+pub(crate) mod answer;
+pub mod reads;
+
+use reads::INTERNAL_READS;
 
 /// The decision-policy kind the coach reads its window, floor and systemic classes from.
 pub const COACH_POLICY_KIND: &str = "coach.window";
@@ -73,11 +106,35 @@ pub const DEFAULT_SYSTEMIC_CLASS: &str = "conveyor_defect";
 /// The escalation gate's name.
 pub const ESCALATION_GATE: &str = "coach.escalation";
 
-/// The low-confidence human gate's name.
-pub const ASK_GATE: &str = "coach.ask";
+/// The ask a tenant policy may let an agent decide.
+pub const ASK_GATE: &str = store::coach::ASK_GATE;
 
-/// The seeded human-question route an `ask` remedy starts (`ask_fr`).
-pub const ASK_FR_PROCESS: &str = "ask_fr";
+/// The ask only a person decides (`store::approval::record_decision_tx` refuses a machine).
+pub const ASK_OWNER_GATE: &str = store::coach::ASK_OWNER_GATE;
+
+/// How long an [`ASK_GATE`] waits before it goes to the owner, when the policy names no
+/// `ask_hours`.
+pub const DEFAULT_ASK_HOURS: i64 = 24;
+
+/// The write actions known to stay inside the conveyor's own cards and drafts. An action declared
+/// `write` and absent here is not presumed internal: `effect` alone does not say so
+/// (`youtube.upload` and `erp.invoice_pay` are declared `write`). `cards.move` is absent because
+/// a move can start work; [`move_reason_tx`] judges it by where it goes.
+const INTERNAL_WRITES: [&str; 7] = [
+    "cards.add_label",
+    "cards.comment",
+    "cards.create",
+    "cards.update",
+    "documents.compose",
+    "documents.create",
+    "documents.update",
+];
+
+/// The refusal of a remedy that would start a process only a person may start again.
+pub const RERUN_NEEDS_PERSON: &str = "coach.rerun_needs_person";
+
+/// The refusal of a start on a card whose question was answered no.
+const ANSWERED_NO: &str = "coach_answered_no";
 
 /// The gate a systemic class opens when the policy cannot name a kata instrument.
 pub const KATA_ESCALATION_GATE: &str = "coach.kata";
@@ -264,6 +321,8 @@ struct CoachPolicy {
     window: Duration,
     floor: f64,
     systemic: Vec<String>,
+    /// How long an ask waits before it goes to the owner.
+    ask_wait: Duration,
     /// The measured kata pin a systemic class opens (SPEC_V2 §6.3). Absent means the policy
     /// cannot name an instrument, and a systemic candidate escalates to a person instead.
     kata: Option<KataPin>,
@@ -330,6 +389,11 @@ async fn policy_tx(conn: &mut PgConnection, tenant: conveyor_domain::TenantId) -
         .and_then(Value::as_i64)
         .filter(|hours| *hours > 0)
         .unwrap_or(DEFAULT_WINDOW_HOURS);
+    let ask_hours = meta
+        .get("ask_hours")
+        .and_then(Value::as_i64)
+        .filter(|hours| *hours > 0)
+        .unwrap_or(DEFAULT_ASK_HOURS);
     let systemic: Vec<String> = meta
         .get("systemic_classes")
         .and_then(|value| serde_json::from_value(value.clone()).ok())
@@ -338,6 +402,7 @@ async fn policy_tx(conn: &mut PgConnection, tenant: conveyor_domain::TenantId) -
         window: Duration::hours(hours),
         floor,
         systemic,
+        ask_wait: Duration::hours(ask_hours),
         kata: kata_pin_of(&meta),
     }
 }
@@ -352,6 +417,13 @@ fn remedy_cannot_apply(error: &ActionError) -> bool {
             | "coach.no_process"
             | "coach.no_active_lane"
             | "coach.no_waiting_lane"
+            // An earlier ask holds the card: a retry waits for the same answer (#4593).
+            | "coach_ask_pending"
+            | "coach_blocked"
+            | ANSWERED_NO
+            | RERUN_NEEDS_PERSON
+            // The version that was judged is no longer the published one.
+            | "process.not_published"
             | crate::board::matrix::MOVE_REFUSED
     )
 }
@@ -380,7 +452,360 @@ async fn open_gate_tx(
         .map_err(|error| store_failure("coach: open the human gate", error))
 }
 
-/// Start a ROOT process run on the interrupted card, in the remedy's transaction.
+/// Why only the owner may decide an ask about a run that may call this action; `None` when the
+/// action is a listed harmless read or listed internal work.
+fn owner_reason(action: &str) -> Option<String> {
+    let Some(spec) = registry().get(action) else {
+        return Some(format!("the engine does not know what `{action}` does"));
+    };
+    let kind = match spec.effect {
+        Effect::Read if INTERNAL_READS.contains(&action) => return None,
+        Effect::Read => return Some(format!("`{action}` is not listed as a harmless read")),
+        Effect::Write if INTERNAL_WRITES.contains(&action) => return None,
+        Effect::Write => return Some(format!("`{action}` is not listed as internal work")),
+        Effect::Publish => "publishes",
+        Effect::Send => "contacts someone outside",
+        Effect::Spend => "spends money",
+        Effect::Destructive => "deletes or stops something",
+    };
+    Some(format!("`{action}` {kind}"))
+}
+
+/// Why a step that moves a card is the owner's, or `None` when the move starts nothing.
+///
+/// Only the seeded shape can be read beforehand: the run's own card, to a lane named by its kind.
+/// The interruption that a waiting or overfull lane raises is not counted. It is the coach's own
+/// work, and a question that comes out of it goes through this same check.
+async fn move_reason_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card: &store::card::CardRecord,
+    template: &Value,
+) -> Result<Option<String>, ActionError> {
+    let text = |member: &str| template.get(member).and_then(Value::as_str);
+    let known_members = template.as_object().is_some_and(|members| {
+        members
+            .keys()
+            .all(|member| matches!(member.as_str(), "id" | "list_id" | "_version"))
+    });
+    let lane = text("list_id")
+        .and_then(|raw| raw.strip_prefix("{{board.lists."))
+        .and_then(|raw| raw.strip_suffix("}}"))
+        .and_then(|kind| kind.parse::<ListKind>().ok());
+    match lane {
+        Some(lane) if known_members && text("id") == Some("{{card.id}}") => {
+            crate::board::delivery::started_by_move_tx(conn, tenant, card, lane).await
+        }
+        _ => Ok(Some(
+            "`cards.move` names a card or a lane that is not known beforehand".to_owned(),
+        )),
+    }
+}
+
+/// Why the owner must decide this interruption's ask, or `None` when an agent may.
+///
+/// The answer releases the card for its next run, so what that run may do is what the answer may
+/// set in motion. A run starts by process key, so the published version is read, not the one that
+/// failed. Anything that cannot be read is the owner's: no failed run, no published process, or a
+/// process [`process_reason_tx`] cannot classify.
+async fn owner_only_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    interruption: &store::coach::CoachInterruption,
+) -> Result<Option<String>, ActionError> {
+    let unknown = |what: &str| Ok(Some(what.to_owned()));
+    if store::coach::standing_no_tx(&mut *conn, tenant, interruption.interrupted_card_id)
+        .await
+        .map_err(|error| store_failure("coach: read the card's answers", error))?
+    {
+        return unknown("a person answered an earlier question about this card with no");
+    }
+    if store::coach::is_blocked_tx(&mut *conn, tenant, interruption.interrupted_card_id)
+        .await
+        .map_err(|error| store_failure("coach: read the card's block", error))?
+    {
+        return unknown("the coach blocks this card, and only a person lifts that");
+    }
+    let Some(run_id) = interruption.failed_run_id else {
+        return unknown("no failed run says what the card would do next");
+    };
+    let Some(process_key) = store::run::process_key_of_run_tx(&mut *conn, tenant, run_id)
+        .await
+        .map_err(|error| store_failure("coach: read the failed run's process", error))?
+    else {
+        return unknown("the failed run names no process");
+    };
+    let Some(process) = store::process::published_by_key_tx(&mut *conn, tenant, &process_key)
+        .await
+        .map_err(|error| store_failure("coach: read the published process", error))?
+    else {
+        return unknown("the failed process has no published version");
+    };
+    let Some(card) =
+        store::card::get_card_record_tx(&mut *conn, tenant, interruption.interrupted_card_id)
+            .await
+            .map_err(|error| store_failure("coach: read the interrupted card", error))?
+    else {
+        return unknown("the interrupted card cannot be read");
+    };
+    if let Some(reason) = intake_reason_tx(&mut *conn, tenant, &card).await? {
+        return Ok(Some(reason));
+    }
+    process_reason_tx(&mut *conn, tenant, &card, &process).await
+}
+
+/// Why a pull of the board is a person's to set off for this card, or `None` when the card does
+/// not wait in intake.
+///
+/// The pull runs later and hands the card to whatever its type or its job binding names by then,
+/// so nothing can be judged beforehand.
+async fn intake_reason_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card: &store::card::CardRecord,
+) -> Result<Option<String>, ActionError> {
+    let lane = store::list::get_list_tx(&mut *conn, tenant, card.card.list_id)
+        .await
+        .map_err(|error| store_failure("coach: read the card's lane", error))?
+        .ok_or_else(|| ActionError::resource_not_found("list"))?;
+    Ok((lane.kind == ListKind::Intake).then(|| {
+        "the card waits in intake, and the board's pull starts work on it that is not known \
+         beforehand"
+            .to_owned()
+    }))
+}
+
+/// Why a run of this process on this card is a person's to start, or `None` when every step only
+/// does listed harmless reads or listed internal work.
+///
+/// A step without an action, a step that starts another process and an unknown executor cannot be
+/// classified, so they are a person's too.
+async fn process_reason_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card: &store::card::CardRecord,
+    process: &store::process::ProcessRecord,
+) -> Result<Option<String>, ActionError> {
+    let unknown = |what: &str| Ok(Some(what.to_owned()));
+    let executor = crate::process::runs::resolve_start_context(
+        &mut *conn,
+        tenant,
+        card.card.card_type_id,
+        process,
+    )
+    .await?
+    .capability_agent_id();
+    let steps = store::process::list_steps_tx(&mut *conn, tenant, process.id)
+        .await
+        .map_err(|error| store_failure("coach: read the process's steps", error))?;
+    if steps.is_empty() {
+        return unknown("the process has no readable steps");
+    }
+    for step in steps {
+        let action = step
+            .action
+            .as_deref()
+            .map(str::trim)
+            .filter(|action| !action.is_empty());
+        let reason = match (step.kind.as_str(), action) {
+            // A wait step calls its action on every poll. A gate calls none and publishing
+            // refuses one; if a row carries one anyway, it is judged like any other.
+            ("computed" | "wait" | "gate", Some("cards.move")) => {
+                move_reason_tx(&mut *conn, tenant, card, &step.input_template).await?
+            }
+            ("computed" | "wait" | "gate", Some(action)) => owner_reason(action),
+            ("gate", None) => None,
+            ("computed" | "wait", None) => {
+                return unknown("a step of the process names no action");
+            }
+            ("agent", _) => {
+                let Some(agent_id) = step.process_agent_id.or(executor) else {
+                    return unknown("a step of the process names no agent");
+                };
+                match store::capability::get_agent_tx(&mut *conn, tenant, agent_id)
+                    .await
+                    .map_err(|error| store_failure("coach: read the step's agent", error))?
+                {
+                    Some(agent) => agent
+                        .allowed_actions
+                        .iter()
+                        .find_map(|action| owner_reason(action)),
+                    None => return unknown("the agent of the process cannot be read"),
+                }
+            }
+            _ => return unknown("the process starts another process"),
+        };
+        if reason.is_some() {
+            return Ok(reason);
+        }
+    }
+    Ok(None)
+}
+
+/// Refuse a machine's answer to an ask that has become the owner's since it was opened.
+///
+/// A process can be published again, and an agent can be granted more actions, while the ask
+/// waits. The refusal leaves the ask open: a person may answer it, and when nobody does its
+/// expiry hands it to the owner.
+async fn ensure_agent_may_answer_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<(), ActionError> {
+    let asked = store::coach::asked_interruptions_tx(&mut *conn, tenant, approval_id)
+        .await
+        .map_err(|error| store_failure("coach: read what the ask is about", error))?;
+    let mut reason = asked
+        .is_empty()
+        .then(|| "the ask names no interruption".to_owned());
+    for interruption in &asked {
+        if reason.is_none() {
+            reason = owner_only_tx(&mut *conn, tenant, interruption).await?;
+        }
+    }
+    match reason {
+        None => Ok(()),
+        Some(reason) => Err(ActionError::new(
+            403,
+            "human_only_gate",
+            format!("only a person may answer this ask now: {reason}"),
+        )),
+    }
+}
+
+/// Whether this caller may answer the approval, when it is a question of the coach.
+///
+/// The card is locked before the approval, in the order in which an ask is opened and joined. A
+/// model that works in a person's name does not answer for that person. What an ask may set in
+/// motion can change while it waits, so a machine's answer is checked against today's process.
+pub(crate) async fn ensure_may_answer_tx(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    approval_id: Uuid,
+    as_person: bool,
+) -> Result<(), ActionError> {
+    let Some(record) = store::approval::get_approval_tx(&mut *conn, ctx.tenant, approval_id)
+        .await
+        .map_err(|error| store_failure("coach: read the approval", error))?
+        .filter(|record| store::coach::is_ask_gate(&record.approval.gate))
+    else {
+        return Ok(());
+    };
+    if as_person && answer::is_by_model(ctx) {
+        return Err(ActionError::new(
+            403,
+            "human_only_gate",
+            "a person answers this question of the coach in their own name",
+        ));
+    }
+    if let Some(card_id) = record.approval.card_id {
+        store::card::lock_card_tx(&mut *conn, ctx.tenant, card_id)
+            .await
+            .map_err(|error| store_failure("coach: lock the card", error))?;
+    }
+    if !as_person && record.approval.gate == ASK_GATE {
+        ensure_agent_may_answer_tx(conn, ctx.tenant, approval_id).await?;
+    }
+    Ok(())
+}
+
+/// The approval an ask waits on.
+struct Ask {
+    approval_id: Uuid,
+    gate: String,
+    /// True when the card already had this approval open.
+    joined: bool,
+}
+
+/// Why the coach asks.
+struct AskReason<'a> {
+    /// The coach's own reason, in the question's words.
+    why: &'a str,
+    /// Why the remedy this ask replaces was a person's to decide, when it was.
+    owner_only: Option<String>,
+}
+
+/// Open the one approval that carries this interruption's question, or join the one already open
+/// on the card.
+///
+/// The card row is locked first, so two interruptions cannot both find no open ask. A question
+/// for the owner never joins an ask an agent may answer; the reverse is safe.
+async fn open_or_join_ask_tx(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    interruption: &store::coach::CoachInterruption,
+    card: &store::card::CardRecord,
+    project_id: Uuid,
+    reason: AskReason<'_>,
+    wait: Duration,
+) -> Result<Ask, ActionError> {
+    let why = reason.why;
+    let owner_only = match reason.owner_only {
+        Some(reason) => Some(reason),
+        None => owner_only_tx(&mut *conn, ctx.tenant, interruption).await?,
+    };
+    let class = interruption.triage_class.as_deref().unwrap_or("untriaged");
+    // Whoever asked may not answer. The remedy step runs as a service, so the agent that triaged
+    // asked too; a joined question keeps its own askers beside the first one's.
+    let asked_by: Vec<Uuid> = (ctx.actor_kind == "user")
+        .then_some(ctx.actor_id)
+        .into_iter()
+        .chain(interruption.triaged_by())
+        .collect();
+    let asked_for = answer::asked_for_tx(&mut *conn, ctx.tenant, interruption, card).await?;
+    let mut meta = json!({
+        "asked_by": asked_by,
+        "asked_for": asked_for,
+        "interruption_id": interruption.id,
+        "signature": interruption.signature,
+        "triage_class": class,
+        "confidence": interruption.confidence.map(|value| value.to_string()),
+        "narrative": interruption.narrative,
+        "why": why,
+    });
+    let open = store::coach::pending_ask_for_update_tx(
+        &mut *conn,
+        ctx.tenant,
+        interruption.interrupted_card_id,
+    )
+    .await
+    .map_err(|error| store_failure("coach.remedy: read the card's open ask", error))?;
+    if let Some((approval_id, gate)) = open
+        && (owner_only.is_none() || gate == ASK_OWNER_GATE)
+    {
+        store::coach::append_ask_meta_tx(&mut *conn, ctx.tenant, approval_id, "joined", &meta)
+            .await
+            .map_err(|error| store_failure("coach.remedy: join the open ask", error))?;
+        return Ok(Ask {
+            approval_id,
+            gate,
+            joined: true,
+        });
+    }
+    meta["requires_answer"] = json!(true);
+    meta["owner_only"] = json!(owner_only);
+    meta["description"] = json!(answer::question(interruption, &card.name, why, &asked_for));
+    let gate = if owner_only.is_some() {
+        ASK_OWNER_GATE
+    } else {
+        ASK_GATE
+    };
+    let mut approval = store::approval::NewApproval::new(gate, "human_approval");
+    approval.card_id = Some(interruption.interrupted_card_id);
+    approval.project_id = Some(project_id);
+    approval.requested_by = asked_by.first().copied();
+    approval.expires_at = (gate == ASK_GATE).then(|| Utc::now() + wait);
+    approval.meta = meta;
+    let approval = store::approval::insert_approval_tx(&mut *conn, ctx.tenant, &approval)
+        .await
+        .map_err(|error| store_failure("coach.remedy: open the ask", error))?;
+    Ok(Ask {
+        approval_id: approval.id,
+        gate: gate.to_owned(),
+        joined: false,
+    })
+}
+
 /// The project behind an interrupted card: the kata's project (a kata is a project type).
 async fn project_of_card_tx(
     conn: &mut PgConnection,
@@ -398,13 +823,28 @@ async fn project_of_card_tx(
     Ok(board.project_id)
 }
 
+/// The refusal of a remedy that would start a process only a person may start again.
+fn rerun_needs_person(work: &str, reason: &str) -> ActionError {
+    ActionError::new(
+        409,
+        RERUN_NEEDS_PERSON,
+        format!("a person decides whether `{work}` runs again: {reason}"),
+    )
+}
+
+/// Start a ROOT process run on the interrupted card, in the remedy's transaction.
+///
+/// The run names the version, not the key, so the version that was judged is the one that starts;
+/// a version that is no longer published is refused by the start itself.
 async fn start_process_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     card_id: Uuid,
-    process_key: &str,
+    process_id: Uuid,
     inputs: Value,
+    job: Option<(Uuid, String)>,
 ) -> Result<String, ActionError> {
+    let (job_binding_id, release_hash) = job.unzip();
     // A model-calling run declares its spend ceiling before it may start (D45). The coach's
     // machine-owned runs are one bounded turn each; the ceiling is explicit here rather than
     // inherited from a job release the coach does not have.
@@ -417,14 +857,14 @@ async fn start_process_tx(
         ctx.clone(),
         ProcessRunStartIn {
             card_id,
-            process_id: None,
-            process_key: Some(process_key.to_owned()),
+            process_id: Some(process_id),
+            process_key: None,
             inputs,
             parent_run_id: None,
             step_id: None,
             workflow_step_id: None,
-            job_binding_id: None,
-            release_hash: None,
+            job_binding_id,
+            release_hash,
         },
     )
     .await?;
@@ -470,8 +910,8 @@ async fn apply_effect_tx(
     ctx: &HandlerCtx,
     interruption: &store::coach::CoachInterruption,
     remedy_class: &str,
-    triage_class: &str,
-    confidence: f64,
+    reason: AskReason<'_>,
+    ask_wait: Duration,
 ) -> Result<Value, ActionError> {
     if remedy_class == "note" {
         return Ok(json!({ "kind": "note" }));
@@ -485,6 +925,16 @@ async fn apply_effect_tx(
         .await
         .map_err(|error| store_failure("coach.remedy: read the board", error))?
         .ok_or_else(|| ActionError::resource_not_found("board"))?;
+    // Naming a remedy is not a person starting the card, so a hold refuses these for everyone.
+    if matches!(remedy_class, "retry" | "repull" | "move") {
+        crate::process::runs::ensure_coach_admits_tx(
+            &mut *tx,
+            ctx.tenant,
+            card.card.id,
+            ctx.action,
+        )
+        .await?;
+    }
     match remedy_class {
         // The rerun guard is `process_runs.start`'s own `uq_run_live`: a retry while another
         // execution is live is refused, and the remedy is not written.
@@ -515,8 +965,16 @@ async fn apply_effect_tx(
                             "the failed run has no published process to rerun",
                         )
                     })?;
+            let process = store::process::published_by_key_tx(&mut *tx, ctx.tenant, &process_key)
+                .await
+                .map_err(|error| store_failure("coach.remedy: read the published process", error))?
+                .ok_or_else(|| rerun_needs_person(&process_key, "it has no published version"))?;
+            if let Some(reason) = process_reason_tx(&mut *tx, ctx.tenant, &card, &process).await? {
+                return Err(rerun_needs_person(&process_key, &reason));
+            }
             let run_id =
-                start_process_tx(&mut *tx, ctx, card.card.id, &process_key, failed.inputs).await?;
+                start_process_tx(&mut *tx, ctx, card.card.id, process.id, failed.inputs, None)
+                    .await?;
             Ok(json!({
                 "kind": "retry",
                 "run_id": run_id,
@@ -524,6 +982,9 @@ async fn apply_effect_tx(
             }))
         }
         "repull" => {
+            if let Some(reason) = intake_reason_tx(&mut *tx, ctx.tenant, &card).await? {
+                return Err(rerun_needs_person(&card.name, &reason));
+            }
             let job = store::jobs::enqueue_tx(
                 &mut *tx,
                 ctx.tenant,
@@ -553,6 +1014,10 @@ async fn apply_effect_tx(
                             "the board has no active lane to move the card to",
                         )
                     })?;
+            let before = store::run::live_run_for_card_tx(&mut *tx, ctx.tenant, card.card.id)
+                .await
+                .map_err(|error| store_failure("coach.remedy: read the card's live run", error))?
+                .map(|run| run.id);
             move_card_action_tx(
                 &mut *tx,
                 ctx,
@@ -561,6 +1026,38 @@ async fn apply_effect_tx(
                 card.card.version.get(),
             )
             .await?;
+            // The lane may have started the card type's own process: that is a rerun too, and the
+            // started run names the version to judge. A refusal rolls the move and the run back.
+            let started = store::run::live_run_for_card_tx(&mut *tx, ctx.tenant, card.card.id)
+                .await
+                .map_err(|error| store_failure("coach.remedy: read the started run", error))?
+                .map(|run| run.id)
+                .filter(|run| Some(*run) != before);
+            if let Some(run_id) = started {
+                let process_id = store::run::get_run_detail_tx(&mut *tx, ctx.tenant, run_id)
+                    .await
+                    .map_err(|error| store_failure("coach.remedy: read the started run", error))?
+                    .and_then(|run| run.process_id);
+                let process = match process_id {
+                    Some(id) => store::process::get_process_tx(&mut *tx, ctx.tenant, id)
+                        .await
+                        .map_err(|error| {
+                            store_failure("coach.remedy: read the started process", error)
+                        })?,
+                    None => None,
+                };
+                let Some(process) = process else {
+                    return Err(rerun_needs_person(
+                        &card.name,
+                        "the move starts a run that names no process",
+                    ));
+                };
+                if let Some(reason) =
+                    process_reason_tx(&mut *tx, ctx.tenant, &card, &process).await?
+                {
+                    return Err(rerun_needs_person(&process.key, &reason));
+                }
+            }
             Ok(json!({
                 "kind": "move",
                 "card_id": card.card.id,
@@ -594,34 +1091,24 @@ async fn apply_effect_tx(
             }))
         }
         "ask" => {
-            let run_id = start_process_tx(
+            let ask = open_or_join_ask_tx(
                 &mut *tx,
                 ctx,
-                card.card.id,
-                ASK_FR_PROCESS,
-                json!({ "interruption_id": interruption.id }),
-            )
-            .await?;
-            let approval_id = open_gate_tx(
-                &mut *tx,
-                ctx,
-                ASK_GATE,
-                interruption.interrupted_card_id,
+                interruption,
+                &card,
                 board.project_id,
-                json!({
-                    "interruption_id": interruption.id,
-                    "triage_class": triage_class,
-                    "confidence": confidence,
-                }),
+                reason,
+                ask_wait,
             )
             .await?;
-            store::coach::set_approval_tx(&mut *tx, ctx.tenant, interruption.id, approval_id)
+            store::coach::set_approval_tx(&mut *tx, ctx.tenant, interruption.id, ask.approval_id)
                 .await
                 .map_err(|error| store_failure("coach.remedy: record the ask gate", error))?;
             Ok(json!({
                 "kind": "ask",
-                "run_id": run_id,
-                "approval_id": approval_id,
+                "approval_id": ask.approval_id,
+                "gate": ask.gate,
+                "joined": ask.joined,
             }))
         }
         other => {
@@ -1278,6 +1765,57 @@ pub async fn open_flow_interruption(
     Ok(())
 }
 
+/// Hand an ask nobody answered to the owner, in the expiry sweep's transaction.
+///
+/// `false` when the expired gate is not an [`ASK_GATE`]; the caller then treats it as any other
+/// gate timeout. The owner's gate opens before the sweep commits, so silence never releases the
+/// card, and no new interruption is raised about the coach's own question.
+pub async fn hand_expired_ask_to_owner_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<bool, ActionError> {
+    let Some(expired) = store::approval::get_approval_tx(&mut *conn, tenant, approval_id)
+        .await
+        .map_err(|error| store_failure("coach: read the expired gate", error))?
+    else {
+        return Ok(false);
+    };
+    let Some(card_id) = expired
+        .approval
+        .card_id
+        .filter(|_| expired.approval.gate == ASK_GATE)
+    else {
+        return Ok(false);
+    };
+    let open = store::coach::pending_ask_for_update_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| store_failure("coach: read the card's open ask", error))?;
+    let owner_ask = if let Some((open_id, _)) = open {
+        // The owner already has a question about this card: one approval carries both.
+        store::coach::append_ask_meta_tx(&mut *conn, tenant, open_id, "joined", &expired.meta)
+            .await
+            .map_err(|error| store_failure("coach: join the owner's ask", error))?;
+        open_id
+    } else {
+        let mut approval = store::approval::NewApproval::new(ASK_OWNER_GATE, "human_approval");
+        approval.card_id = Some(card_id);
+        approval.project_id = expired.approval.project_id;
+        approval.requested_by = expired.requested_by;
+        approval.meta = expired.meta;
+        approval.meta["owner_only"] = json!("nobody answered the ask in time");
+        approval.meta["unanswered_approval_id"] = json!(approval_id);
+        store::approval::insert_approval_tx(&mut *conn, tenant, &approval)
+            .await
+            .map_err(|error| store_failure("coach: open the owner's ask", error))?
+            .id
+    };
+    store::coach::move_ask_tx(&mut *conn, tenant, approval_id, owner_ask)
+        .await
+        .map_err(|error| store_failure("coach: point the interruptions at the owner", error))?;
+    Ok(true)
+}
+
 /// Observe one flow input without endangering the mutation that produced it.
 ///
 /// A move must never fail because the coach's substrate is unconfigured — a tenant that has not
@@ -1371,6 +1909,15 @@ pub(crate) async fn flow_inputs_after_move(
     }
 }
 
+/// Whether the decision's policy hands it to a human: escalated, with `action = handover`.
+///
+/// CONTRACT §23: a handover parks, it does not fail. Any other outcome short of `accepted` is a
+/// refusal (#4593).
+fn handed_to_human(decision: &crate::decision_case::CaseDecision) -> bool {
+    decision.outcome == Outcome::Escalated.as_str()
+        && decision.action == FailAction::Handover.as_str()
+}
+
 // ── coach.triage ─────────────────────────────────────────────────────────────────────────
 
 /// Record the closed-set triage and the model's diagnosis narrative.
@@ -1438,11 +1985,16 @@ async fn coach_triage(
     .await?
     {
         Some(decision) => {
-            if !decision.accepted() {
+            let answer = decision.answer.trim().to_owned();
+            let known = store::coach::TRIAGE_CLASSES.contains(&answer.as_str());
+            // An escalated decision that names a class is recorded with its real confidence, and
+            // `coach.remedy` derives the human ask from it (#4593). An outage names no class, so
+            // there is nothing to record and it stays a refusal.
+            let handed_over = known && handed_to_human(&decision);
+            if !decision.accepted() && !handed_over {
                 return Err(crate::decision_case::refusal("coach.triage", &decision));
             }
-            let answer = decision.answer.trim().to_owned();
-            if !store::coach::TRIAGE_CLASSES.contains(&answer.as_str()) {
+            if !known {
                 return Err(ActionError::new(
                     503,
                     "gate_unavailable",
@@ -1451,7 +2003,15 @@ async fn coach_triage(
                     ),
                 ));
             }
-            (answer, decision.confidence.unwrap_or(0.0))
+            let confidence = decision.confidence.unwrap_or(0.0);
+            // The column keeps three decimals. Round an escalated confidence down, or 0.6998
+            // would be stored as 0.700 and read as having met a 0.7 threshold.
+            let confidence = if handed_over {
+                (confidence * 1000.0).floor() / 1000.0
+            } else {
+                confidence
+            };
+            (answer, confidence)
         }
         None => {
             if !(0.0..=1.0).contains(&input.confidence) {
@@ -1493,6 +2053,12 @@ async fn coach_triage(
         }
         other => store_failure("coach.triage: record", other),
     })?;
+    // Whoever triaged is who asks when the remedy is an ask, and may not answer it (#4593).
+    if matches!(ctx.actor_kind.as_str(), "agent" | "user") {
+        store::coach::set_triaged_by_tx(&mut *tx, ctx.tenant, interruption.id, ctx.actor_id)
+            .await
+            .map_err(|error| store_failure("coach.triage: record the caller", error))?;
+    }
     emit(
         &mut *tx,
         &ctx,
@@ -1518,7 +2084,7 @@ async fn coach_triage(
 /// The remedy is derived from the triage class and the confidence floor when the caller does not
 /// name one; the computed step never does. The class's effect runs through a real surface before
 /// the row is written (`retry` → `process_runs.start`, `repull` → a `wip.pull` job, `move` /
-/// `block` → `cards.move`, `ask` → `ask_fr` plus the human gate). A class the tenant policy marks
+/// `block` → `cards.move`, `ask` → the one approval with the question). A class the tenant policy marks
 /// systemic opens one `kata.open` run and records it as the interruption's `kata_candidate_id`.
 #[crate::action(
     name = "coach.remedy",
@@ -1601,21 +2167,50 @@ async fn coach_remedy(
         "confidence": confidence,
         "signature": interruption.signature,
     });
-    let decided_remedy = match crate::decision_case::decide(
-        &mut *tx,
-        &ctx,
-        crate::decision_case::CaseInput {
-            kind: "coach.remedy",
-            gate: None,
-            question: "Which remedy fits this interruption?",
-            facts: &remedy_facts,
-            project_id: None,
-            card_id: Some(interruption.coach_card_id),
-            meta: Some(json!({"interruption_id": interruption.id})),
-        },
-    )
-    .await?
-    {
+    // Below the floor there is nothing to decide: the coach asks a human. The floor is the
+    // higher of the coach's own and the triage policy's threshold, so a triage its policy
+    // escalated always reaches a person (#4593).
+    let triage_threshold =
+        store::ladder::effective_policy_tx(&mut *tx, ctx.tenant, "coach.triage", None)
+            .await
+            .map_err(|error| store_failure("coach.remedy: read the triage policy", error))?
+            .and_then(|policy| policy.threshold());
+    let floor = triage_threshold.map_or(policy.floor, |threshold| threshold.max(policy.floor));
+    let decision = if confidence < floor {
+        None
+    } else {
+        crate::decision_case::decide(
+            &mut *tx,
+            &ctx,
+            crate::decision_case::CaseInput {
+                kind: "coach.remedy",
+                gate: None,
+                question: "Which remedy fits this interruption?",
+                facts: &remedy_facts,
+                project_id: None,
+                card_id: Some(interruption.coach_card_id),
+                meta: Some(json!({"interruption_id": interruption.id})),
+            },
+        )
+        .await?
+    };
+    // Why the coach asks, for whoever answers. SPEC_V2 §7.3 gives this decision the open fail
+    // policy with `ask` as its action, so an unavailable decision asks too; it is named as an
+    // outage and never passed off as doubt.
+    let mut why = if confidence < floor {
+        "its triage is below the confidence its policy requires"
+    } else {
+        "that class of problem needs a decision"
+    };
+    let decided_remedy = match decision {
+        Some(decision) if handed_to_human(&decision) => {
+            why = if decision.answer == "unavailable" {
+                "the remedy decision was unavailable"
+            } else {
+                "its remedy is below the confidence its policy requires"
+            };
+            Some("ask".to_owned())
+        }
         Some(decision) => {
             if !decision.accepted() {
                 return Err(crate::decision_case::refusal("coach.remedy", &decision));
@@ -1642,7 +2237,7 @@ async fn coach_remedy(
         &triage_class,
         named,
         confidence,
-        policy.floor,
+        floor,
     )
     .map_err(|resolution| match resolution {
         store::coach::RemedyResolution::BelowFloor { floor } => ActionError::new(
@@ -1663,7 +2258,9 @@ async fn coach_remedy(
             ),
         ),
     })?;
-    let named_class = named.is_some();
+    // Only the caller's own choice is refused when it cannot apply. The engine's falls back to
+    // the ask, whether it came from the class or from the decision.
+    let named_class = decided_remedy.is_none() && named_input.is_some();
     let mut detail = input.detail.unwrap_or_else(|| json!({}));
     if !detail.is_object() {
         return Err(invalid(
@@ -1690,8 +2287,11 @@ async fn coach_remedy(
         &ctx,
         &interruption,
         remedy_class,
-        &triage_class,
-        confidence,
+        AskReason {
+            why,
+            owner_only: None,
+        },
+        policy.ask_wait,
     )
     .await;
     let mut effect = match attempt {
@@ -1721,13 +2321,31 @@ async fn coach_remedy(
                 );
             }
             remedy_class = "ask";
+            let reason = if error.code == RERUN_NEEDS_PERSON {
+                AskReason {
+                    why: "its work may act outside the board, or cannot be classified, so a \
+                          person decides whether it runs again",
+                    owner_only: Some(error.detail),
+                }
+            } else if error.code == ANSWERED_NO {
+                AskReason {
+                    why: "a person answered an earlier question about this card with no, and it \
+                          was interrupted for a reason that question did not cover",
+                    owner_only: None,
+                }
+            } else {
+                AskReason {
+                    why: "the remedy its diagnosis implies cannot be applied to this card",
+                    owner_only: None,
+                }
+            };
             apply_effect_tx(
                 &mut *tx,
                 &ctx,
                 &interruption,
                 remedy_class,
-                &triage_class,
-                confidence,
+                reason,
+                policy.ask_wait,
             )
             .await?
         }
@@ -1780,19 +2398,38 @@ async fn coach_remedy(
                 kata_id = Some(kata.to_string());
             }
             None => {
-                let approval = open_gate_tx(
-                    &mut *tx,
-                    &ctx,
-                    KATA_ESCALATION_GATE,
-                    interruption.interrupted_card_id,
-                    project_id,
-                    json!({
-                        "interruption_id": interruption.id,
-                        "signature": interruption.signature,
-                        "reason": "a systemic class needs a kata; the coach policy names no instrument",
-                    }),
-                )
-                .await?;
+                let candidate = json!({
+                    "interruption_id": interruption.id,
+                    "signature": interruption.signature,
+                    "reason": "a systemic class needs a kata; the coach policy names no instrument",
+                });
+                // One question, one approval: an ask opened for this interruption carries the
+                // candidate too (#4593).
+                let asked = effect["approval_id"]
+                    .as_str()
+                    .and_then(|raw| Uuid::parse_str(raw).ok());
+                let approval = if let Some(asked) = asked {
+                    store::coach::append_ask_meta_tx(
+                        &mut *tx,
+                        ctx.tenant,
+                        asked,
+                        "kata_candidates",
+                        &candidate,
+                    )
+                    .await
+                    .map_err(|error| store_failure("coach.remedy: name the candidate", error))?;
+                    asked
+                } else {
+                    open_gate_tx(
+                        &mut *tx,
+                        &ctx,
+                        KATA_ESCALATION_GATE,
+                        interruption.interrupted_card_id,
+                        project_id,
+                        candidate,
+                    )
+                    .await?
+                };
                 effect["kata_escalation"] = json!(approval);
             }
         }
@@ -1924,4 +2561,43 @@ async fn coach_escalate(
     Ok(HandlerOutput::ok(
         view_with_reason(&mut *tx, ctx.tenant, &escalated).await?,
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every listed write exists and is a plain write; what the engine cannot
+    /// show to be internal is the owner's.
+    #[test]
+    fn only_listed_internal_work_is_an_agents_to_decide() {
+        for action in INTERNAL_WRITES {
+            let spec = registry()
+                .get(action)
+                .unwrap_or_else(|| panic!("{action} is registered"));
+            assert_eq!(spec.effect, Effect::Write, "{action}");
+            assert_eq!(owner_reason(action), None);
+        }
+        for action in INTERNAL_READS {
+            assert_eq!(owner_reason(action), None, "{action}");
+        }
+        for action in reads::OWNER_READS {
+            assert!(owner_reason(action).is_some(), "{action} is the owner's");
+        }
+        for action in [
+            "erp.payment_create",
+            "erp.invoice_pay",
+            "documents.delete",
+            "documents.publish",
+            "blog.publish",
+            "youtube.upload",
+            "email.send",
+            "tools.call",
+            // An agent that may pick the lane may start work.
+            "cards.move",
+            "vendor.unknown",
+        ] {
+            assert!(owner_reason(action).is_some(), "{action} is the owner's");
+        }
+    }
 }

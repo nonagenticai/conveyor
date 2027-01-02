@@ -54,7 +54,7 @@ const ACTIVE_LANE_STAGE_KEY: &str = "DOING";
 /// `card_type_id` = the card's type. Only a lane of kind `active` is wired (the `doing` stage).
 /// A card whose type names no such published process selects `None`, so its move stays exactly
 /// as it was before this seam existed.
-async fn development_process_for_lane_tx(
+pub(crate) async fn development_process_for_lane_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
     record: &CardRecord,
@@ -138,6 +138,28 @@ pub(crate) async fn start_development_process_tx(
     Ok(Some(run_id))
 }
 
+/// What moving this card into a lane of `lane_kind` would start, or `None` when nothing starts.
+///
+/// The coach reads this before an agent may answer an ask (#4593). The process comes from the
+/// selection the move itself makes, so a lane wired there later is seen here too. An entry that
+/// makes the board pull starts work on whatever intake holds at that moment, which nobody can
+/// know beforehand.
+pub(crate) async fn started_by_move_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    record: &CardRecord,
+    lane_kind: ListKind,
+) -> Result<Option<String>, ActionError> {
+    if super::pull::lane_entry_pulls(lane_kind) {
+        return Ok(Some(format!(
+            "`cards.move` into the {lane_kind} lane also starts work on whatever cards wait in \
+             intake by then"
+        )));
+    }
+    let process = development_process_for_lane_tx(tx, tenant, record, lane_kind).await?;
+    Ok(process.map(|process| format!("`cards.move` starts the process `{}`", process.key)))
+}
+
 /// What handing one moved card to delivery did.
 #[derive(Clone, Debug)]
 pub enum DeliveryOutcome {
@@ -191,6 +213,13 @@ pub(crate) async fn handoff_delivery(
         .map_err(|error| run_error(error, action))?
     {
         record_started_tx(&mut tx, tenant, &record, live.id, action).await?;
+        crate::coach::answer::settle_pull_tx(
+            &mut tx,
+            tenant,
+            card_id,
+            &json!({ "state": "started", "run_id": live.id }),
+        )
+        .await?;
         tx.commit().await.map_err(|error| {
             tracing::error!(%error, "wip.pull: commit the live-run delivery handoff");
             ActionError::internal()
@@ -200,6 +229,13 @@ pub(crate) async fn handoff_delivery(
     match admit_run_tx(&mut tx, &ctx, &record, action).await {
         Ok(run_id) => {
             record_started_tx(&mut tx, tenant, &record, run_id, action).await?;
+            crate::coach::answer::settle_pull_tx(
+                &mut tx,
+                tenant,
+                card_id,
+                &json!({ "state": "started", "run_id": run_id }),
+            )
+            .await?;
             tx.commit().await.map_err(|error| {
                 tracing::error!(%error, "wip.pull: commit the started delivery handoff");
                 ActionError::internal()
@@ -233,7 +269,7 @@ pub(crate) async fn handoff_delivery(
 /// card. When the lookup fails (a database error, or no start card resolves) it logs and falls
 /// back to the card-type check, so the real start card can never be admitted by mistake while a
 /// second card of the same type still goes through delivery admission.
-async fn is_project_start_card_tx(
+pub(crate) async fn is_project_start_card_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
     record: &CardRecord,
@@ -319,6 +355,9 @@ async fn is_project_start_card_tx(
 
 /// Run the shared delivery admission for one card: the card's whole scenario plan and a bound
 /// root run through `create_bound_run_tx`.
+///
+/// A card the coach holds is not delivered until that is lifted, as at `process_runs.start`
+/// (#4593); the refusal is recorded as the card's pending reason.
 async fn admit_run_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -373,6 +412,13 @@ async fn record_pending_delivery(
         .map_err(|error| run_error(error, action))?
     {
         record_started_tx(&mut tx, tenant, &record, live.id, action).await?;
+        crate::coach::answer::settle_pull_tx(
+            &mut tx,
+            tenant,
+            card_id,
+            &json!({ "state": "started", "run_id": live.id }),
+        )
+        .await?;
         tx.commit().await.map_err(|error| {
             tracing::error!(%error, "wip.pull: commit the concurrent delivery run");
             ActionError::internal()
@@ -389,6 +435,13 @@ async fn record_pending_delivery(
             "detail": detail,
         }),
         action,
+    )
+    .await?;
+    crate::coach::answer::settle_pull_tx(
+        &mut tx,
+        tenant,
+        card_id,
+        &json!({ "state": DELIVERY_STATE_PENDING, "reason": reason, "detail": detail }),
     )
     .await?;
     tx.commit().await.map_err(|error| {

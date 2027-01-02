@@ -41,7 +41,7 @@ pub struct PullOutcome {
     pub limit: Option<i32>,
     /// Cards moved to active.
     pub moved: usize,
-    /// Cards the matrix refused (logged, never a job failure).
+    /// Cards the matrix refused (logged, never a job failure), and cards the coach holds in intake.
     pub skipped: usize,
     /// Moved non-start cards handed to a delivery run.
     pub started: usize,
@@ -49,12 +49,46 @@ pub struct PullOutcome {
     pub pending: usize,
 }
 
+/// Whether a card entering a lane of this kind makes the board pull (S13 §5.8).
+///
+/// The bus consumer pulls on it, and the coach reads it before an agent may answer an ask, so the
+/// two cannot disagree about which move sets other cards in motion (#4593).
+pub fn lane_entry_pulls(kind: ListKind) -> bool {
+    kind == ListKind::Active
+}
+
+/// How many intake cards one read of the selection takes.
+const INTAKE_PAGE: i64 = 200;
+
 /// Pull eligible intake cards into the active lane for one board.
 pub async fn wip_pull(
     pool: &PgPool,
     app_key: &str,
     tenant: TenantId,
     board_id: Uuid,
+) -> Result<PullOutcome, ActionError> {
+    pull(pool, app_key, tenant, board_id, None).await
+}
+
+/// Pull one intake card, the one a yes to the coach's question was about (#4593).
+///
+/// It takes a free slot or none: when the lane is full the card waits for the board's next pull.
+pub async fn wip_pull_card(
+    pool: &PgPool,
+    app_key: &str,
+    tenant: TenantId,
+    board_id: Uuid,
+    card_id: Uuid,
+) -> Result<PullOutcome, ActionError> {
+    pull(pool, app_key, tenant, board_id, Some(card_id)).await
+}
+
+async fn pull(
+    pool: &PgPool,
+    app_key: &str,
+    tenant: TenantId,
+    board_id: Uuid,
+    only: Option<Uuid>,
 ) -> Result<PullOutcome, ActionError> {
     let action = "wip.pull";
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
@@ -94,21 +128,44 @@ pub async fn wip_pull(
         WipSlots::Remaining(remaining) => i64::from(remaining),
     };
     let mut selected = Vec::new();
-    if slots > 0 {
+    let mut held = 0;
+    let wanted = usize::try_from(slots)
+        .unwrap_or(usize::MAX)
+        .min(only.map_or(usize::MAX, |_| 1));
+    let mut cursor = None;
+    // Held cards keep their place in front, so the read goes on past them to the free ones.
+    while selected.len() < wanted {
         let page = store::card::card_page_in_list_tx(
             &mut tx,
             tenant,
             board_id,
             Some(intake.list.id),
-            None,
-            slots.min(200),
+            cursor,
+            INTAKE_PAGE,
         )
         .await
         .map_err(|error| store_error(error, action))?;
-        selected = page
-            .into_iter()
-            .map(|record| (record.card.id, record.card.version.get(), record.position))
-            .collect::<Vec<_>>();
+        let Some(last) = page.last() else {
+            break;
+        };
+        cursor = Some((last.position, last.card.id));
+        for record in page {
+            if selected.len() >= wanted {
+                break;
+            }
+            if only.is_some_and(|only| only != record.card.id) {
+                continue;
+            }
+            // A card the coach holds keeps its place in intake and takes no slot; a pull after the
+            // hold is lifted finds it there (#4593).
+            match crate::coach::answer::admits_pull_tx(&mut tx, tenant, &record, action).await {
+                Ok(()) => {
+                    selected.push((record.card.id, record.card.version.get(), record.position));
+                }
+                Err(error) if error.status >= 500 => return Err(error),
+                Err(_) => held += 1,
+            }
+        }
     }
     tx.commit().await.map_err(|error| {
         tracing::error!(%error, "wip.pull: commit the selection");
@@ -118,6 +175,7 @@ pub async fn wip_pull(
     let mut outcome = PullOutcome {
         busy,
         limit,
+        skipped: held,
         ..PullOutcome::default()
     };
     let restore_lane = RestoreLane {
