@@ -2713,3 +2713,218 @@ async fn wip_pull_refuses_a_paused_project() {
         "the refused pull moved none of the intake cards"
     );
 }
+
+// ── #4745: an approval gate decides its own effect ───────────────────────────────────────
+
+/// An open change on the project's baseline.
+async fn open_change(pg: &support::Pg, tenant_id: Uuid, project: Uuid, baseline: Uuid) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO project_register_item
+             (tenant_id, project_id, kind, title, status, baseline_ref, meta)
+         VALUES ($1, $2, 'change', 'Move the scope', 'open', $3,
+                 '{\"impact\": {\"scope\": \"the scope moves\"}}'::jsonb)
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(project)
+    .bind(baseline)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the open change")
+}
+
+/// A pending gate that carries `meta`, requested by the seeded person.
+async fn pending_gate(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    project: Uuid,
+    gate: &str,
+    meta: Value,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by, meta)
+         VALUES ($1, $2, $3, 'pm', 'pending', $4, $5) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .bind(gate)
+    .bind(seeded.user_id)
+    .bind(meta)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the pending gate")
+}
+
+async fn decide(running: &support::Running, gate: Uuid, decision: &str) -> (u16, Value) {
+    running
+        .invoke(
+            "approvals.decide",
+            REVIEWER,
+            json!({"approval_id": gate, "decision": decision, "note": "read and decided"}),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+/// The status of an approval and the number of decisions stored on it.
+async fn gate_state(pg: &support::Pg, gate: Uuid) -> (String, i64) {
+    sqlx::query_as(
+        "SELECT status, (SELECT count(*) FROM approval_decision d WHERE d.approval_id = a.id)
+           FROM approval a WHERE id = $1",
+    )
+    .bind(gate)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the gate")
+}
+
+async fn change_status(pg: &support::Pg, change: Uuid) -> String {
+    sqlx::query_scalar("SELECT status FROM project_register_item WHERE id = $1")
+        .bind(change)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the change")
+}
+
+async fn baseline_approver(pg: &support::Pg, baseline: Uuid) -> Option<Uuid> {
+    sqlx::query_scalar("SELECT approved_by FROM project_baseline WHERE id = $1")
+        .bind(baseline)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the baseline")
+}
+
+/// The approval of a change is requested on the `change` gate of the project the change belongs
+/// to. Another gate, another project and an unknown change are refused and open no gate.
+///
+/// @verify=OWNEFFECT.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_change_is_requested_on_its_own_gate() {
+    let (pg, seeded) = fixture().await;
+    let own = project(&pg, seeded.tenant_id, None, json!({})).await;
+    let other = project(&pg, seeded.tenant_id, None, json!({})).await;
+    let baseline = approved_baseline(&pg, seeded.tenant_id, own, seeded.user_id).await;
+    let change = open_change(&pg, seeded.tenant_id, own, baseline).await;
+    let ask = |input: Value| {
+        invoke(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            request(seeded.user_id, "approvals.request", input),
+        )
+    };
+
+    for (input, field, code) in [
+        (
+            json!({"project_id": own, "gate": "baseline", "kind": "pm", "change_id": change}),
+            "gate",
+            "invalid_value",
+        ),
+        (
+            json!({"project_id": other, "gate": "change", "kind": "pm", "change_id": change}),
+            "project_id",
+            "change_project_mismatch",
+        ),
+        (
+            json!({"project_id": own, "gate": "change", "kind": "pm",
+                   "change_id": Uuid::now_v7()}),
+            "change_id",
+            "not_found",
+        ),
+    ] {
+        let error = ask(input).await.expect_err("the request is refused");
+        assert_eq!(error.status, 422, "{}", error.detail);
+        assert_eq!(error.errors[0].field, field, "{:?}", error.errors);
+        assert_eq!(error.errors[0].code, code, "{:?}", error.errors);
+    }
+    assert_eq!(
+        approval_count(&pg, seeded.tenant_id).await,
+        0,
+        "a refused request opens no gate"
+    );
+
+    // The request names the change only: its project follows from the change.
+    let outcome = ask(json!({"gate": "change", "kind": "pm", "change_id": change}))
+        .await
+        .expect("the change is requested");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let (gate, project_id, named, status): (String, Option<Uuid>, Option<String>, String) =
+        sqlx::query_as(
+            "SELECT gate, project_id, meta->>'change_id', status FROM approval
+              WHERE tenant_id = $1",
+        )
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the one gate");
+    assert_eq!(gate, "change");
+    assert_eq!(project_id, Some(own), "the gate of the change's project");
+    assert_eq!(named, Some(change.to_string()));
+    assert_eq!(status, "pending");
+}
+
+/// An approval applies the effect its gate is named for and nothing else. A decision that cannot
+/// apply that effect is refused and stores nothing, so the gate can still be rejected.
+///
+/// @verify=OWNEFFECT.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_decision_applies_the_effect_of_its_gate() {
+    let (pg, running, seeded) = running_fixture().await;
+    let own = project(&pg, seeded.tenant_id, None, json!({})).await;
+    let baseline = approved_baseline(&pg, seeded.tenant_id, own, seeded.user_id).await;
+    let change = open_change(&pg, seeded.tenant_id, own, baseline).await;
+    let next: Uuid = sqlx::query_scalar(
+        "INSERT INTO project_baseline (tenant_id, project_id, kind, snapshot, taken_by)
+         VALUES ($1, $2, 'scope', '{}'::jsonb, $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(own)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the baseline that waits for approval");
+
+    // The `change` gate approves the change, although the gate also carries a baseline.
+    let both = json!({"baseline_id": next, "change_id": change});
+    let change_gate = pending_gate(&pg, &seeded, own, "change", both).await;
+    let (status, body) = decide(&running, change_gate, "approve").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(change_status(&pg, change).await, "approved");
+    assert_eq!(
+        baseline_approver(&pg, next).await,
+        None,
+        "the baseline still waits"
+    );
+
+    // The `baseline` gate approves the baseline, although it names the change that caused it.
+    let second = open_change(&pg, seeded.tenant_id, own, baseline).await;
+    let both = json!({"baseline_id": next, "change_id": second});
+    let baseline_gate = pending_gate(&pg, &seeded, own, "baseline", both).await;
+    let (status, body) = decide(&running, baseline_gate, "approve").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        baseline_approver(&pg, next).await,
+        Some(support::reviewer_id(&pg).await)
+    );
+    assert_eq!(
+        change_status(&pg, second).await,
+        "open",
+        "only its own gate approves a change"
+    );
+
+    // A gate from before the rule may name a change of another project.
+    let other = project(&pg, seeded.tenant_id, None, json!({})).await;
+    let foreign = pending_gate(&pg, &seeded, other, "change", json!({"change_id": second})).await;
+    let (status, body) = decide(&running, foreign, "approve").await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "change_project_mismatch", "{body}");
+    assert_eq!(gate_state(&pg, foreign).await, ("pending".to_owned(), 0));
+    assert_eq!(change_status(&pg, second).await, "open");
+
+    let (status, body) = decide(&running, foreign, "reject").await;
+    assert_eq!(status, 200, "the gate is open to a rejection: {body}");
+    assert_eq!(gate_state(&pg, foreign).await, ("rejected".to_owned(), 1));
+    assert_eq!(change_status(&pg, second).await, "open");
+}

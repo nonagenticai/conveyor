@@ -643,6 +643,89 @@ async fn a_card_answered_no_stays_in_intake() {
     running.shutdown().await;
 }
 
+/// Conveyor's own pull fills Doing up to the limit that is set on the list, and takes no card more:
+/// with the list full every waiting card stays in intake, and one free place takes one card.
+///
+/// @verify=DOINGLIM.9
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pull_fills_doing_to_its_limit_and_no_further() {
+    let (pg, running, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let binding = seed_binding(&pg, seeded.tenant).await.to_string();
+    let (_project, board, intake, active) = project_board_and_lanes(&running).await;
+    let doing = create_card(&running, &board, &active, "delivery", Some(&binding)).await;
+    let first = create_card(&running, &board, &intake, "delivery", Some(&binding)).await;
+    let second = create_card(&running, &board, &intake, "delivery", Some(&binding)).await;
+    for card in [&first, &second] {
+        let (status, spec) = put_spec(&running, card, ready_dor()).await;
+        assert_eq!(status, 200, "{spec}");
+    }
+    // The project's own start card is not part of this board's count.
+    sqlx::query(
+        "UPDATE card SET archived_at = now()
+          WHERE tenant_id = $1 AND board_id = $2 AND NOT (id = ANY($3))",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&board).expect("board"))
+    .bind(
+        [&doing, &first, &second]
+            .map(|card| Uuid::parse_str(card).expect("card"))
+            .to_vec(),
+    )
+    .execute(&pg.super_pool)
+    .await
+    .expect("only these three cards are on the board");
+
+    set_limit(&pg, &running, seeded.tenant_id, &active, 1).await;
+    let outcome = wip_pull(&pg, seeded.tenant, &board).await;
+    assert_eq!(
+        (outcome.limit, outcome.busy, outcome.moved),
+        (Some(1), 1, 0),
+        "a full list takes no card: {outcome:?}"
+    );
+    assert_eq!(card_lane(&pg, seeded.tenant_id, &first).await, "intake");
+    assert_eq!(card_lane(&pg, seeded.tenant_id, &second).await, "intake");
+
+    set_limit(&pg, &running, seeded.tenant_id, &active, 2).await;
+    let outcome = wip_pull(&pg, seeded.tenant, &board).await;
+    assert_eq!(outcome.moved, 1, "one free place, one card: {outcome:?}");
+    assert_eq!(card_lane(&pg, seeded.tenant_id, &first).await, "active");
+    assert_eq!(card_lane(&pg, seeded.tenant_id, &second).await, "intake");
+
+    let outcome = wip_pull(&pg, seeded.tenant, &board).await;
+    assert_eq!(outcome.moved, 0, "the list is full again: {outcome:?}");
+    assert_eq!(card_lane(&pg, seeded.tenant_id, &second).await, "intake");
+    running.shutdown().await;
+}
+
+/// Set the limit of a list as a person does.
+async fn set_limit(
+    pg: &support::Pg,
+    running: &support::Running,
+    tenant_id: Uuid,
+    list: &str,
+    limit: i32,
+) {
+    let version: i64 =
+        sqlx::query_scalar("SELECT version FROM list WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant_id)
+            .bind(Uuid::parse_str(list).expect("the list"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the list's version");
+    let (status, body) = running
+        .invoke(
+            "lists.update",
+            TOKEN,
+            json!({"id": list, "wip_limit": limit}),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+}
+
 /// @verify=COACHHO.35 — every way to start a card's run follows the same rule. While a question is
 /// open nobody starts it, and the refusal shows the question. After a no only a person does.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

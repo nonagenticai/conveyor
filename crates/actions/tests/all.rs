@@ -511,6 +511,8 @@ mod governance_waiver;
 mod governed_assets;
 #[path = "harness_role_skills.rs"]
 mod harness_role_skills;
+#[path = "helper_reads.rs"]
+mod helper_reads;
 #[path = "idempotency.rs"]
 mod idempotency;
 #[path = "image_budgets.rs"]
@@ -697,6 +699,8 @@ mod ops_read;
 mod ops_toolkit;
 #[path = "ops_write.rs"]
 mod ops_write;
+#[path = "parallel_programmes.rs"]
+mod parallel_programmes;
 #[path = "parity_http_mcp.rs"]
 mod parity_http_mcp;
 #[path = "pi_plan_approval.rs"]

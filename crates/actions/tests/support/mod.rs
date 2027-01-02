@@ -1527,6 +1527,43 @@ pub fn config_with_licences(pg: &Pg, licences_base_url: &str) -> Config {
     .expect("test config")
 }
 
+// ── reading an answer ───────────────────────────────────────────────────────────────────
+
+/// The first part of an answer, for a failure message.
+fn answer_start(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes).chars().take(200).collect()
+}
+
+/// The whole body of an answer. An answer that breaks off fails the test.
+pub async fn read_answer(mut response: reqwest::Response, path: &str) -> Vec<u8> {
+    let status = response.status().as_u16();
+    let mut bytes = Vec::new();
+    loop {
+        match response.chunk().await {
+            Ok(Some(chunk)) => bytes.extend_from_slice(&chunk),
+            Ok(None) => return bytes,
+            Err(error) => panic!(
+                "HTTP {status} {path}: the answer could not be read: {error}; it starts with {:?}",
+                answer_start(&bytes)
+            ),
+        }
+    }
+}
+
+/// The JSON of an answer. An answer without a body (a `204`) is `Value::Null`; any other answer
+/// that is not JSON fails the test.
+pub fn json_answer(status: u16, path: &str, bytes: &[u8]) -> Value {
+    if bytes.is_empty() {
+        return Value::Null;
+    }
+    serde_json::from_slice(bytes).unwrap_or_else(|error| {
+        panic!(
+            "HTTP {status} {path}: the answer is not JSON: {error}; it starts with {:?}",
+            answer_start(bytes)
+        )
+    })
+}
+
 /// A served app.
 pub struct Running {
     pub addr: SocketAddr,
@@ -1603,11 +1640,11 @@ impl Running {
                 response_headers.insert(name.as_str().to_owned(), value.to_owned());
             }
         }
-        let bytes = response.bytes().await.unwrap_or_default();
+        let bytes = read_answer(response, path).await;
         if std::env::var("CONVEYOR_TEST_DEBUG").is_ok() {
             eprintln!("HTTP {status} {path}: {}", String::from_utf8_lossy(&bytes));
         }
-        let value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+        let value = json_answer(status, path, &bytes);
         (status, response_headers, value)
     }
 
@@ -2598,7 +2635,8 @@ impl Mcp {
             .and_then(|value| value.to_str().ok())
             .unwrap_or("")
             .to_owned();
-        let bytes = response.bytes().await.unwrap_or_default();
+        let status = response.status().as_u16();
+        let bytes = read_answer(response, "/mcp").await;
         // `json_response = true` on this service, but the transport may still answer the
         // handshake as one SSE frame; accept either rather than deciding from the status.
         let initialize: Value = if content_type.starts_with("text/event-stream") {
@@ -2607,9 +2645,15 @@ impl Mcp {
                 .filter_map(|line| line.strip_prefix("data:"))
                 .filter_map(|data| serde_json::from_str::<Value>(data.trim()).ok())
                 .find(|value| value.get("id").is_some())
-                .unwrap_or(Value::Null)
+                .unwrap_or_else(|| {
+                    panic!(
+                        "HTTP {status} /mcp: the stream holds no JSON-RPC answer; it starts with \
+                         {:?}",
+                        answer_start(&bytes)
+                    )
+                })
         } else {
-            serde_json::from_slice(&bytes).unwrap_or(Value::Null)
+            json_answer(status, "/mcp", &bytes)
         };
         let client_request = client
             .post(format!("{base}/mcp"))
@@ -2668,7 +2712,7 @@ impl Mcp {
             .and_then(|value| value.to_str().ok())
             .unwrap_or("")
             .to_owned();
-        let bytes = response.bytes().await.unwrap_or_default();
+        let bytes = read_answer(response, "/mcp").await;
         assert!(
             status.is_success(),
             "mcp {method} HTTP {status}: {}",
@@ -2686,8 +2730,7 @@ impl Mcp {
             }
             panic!("no JSON-RPC response in the SSE stream: {text}");
         }
-        serde_json::from_slice(&bytes)
-            .unwrap_or_else(|error| panic!("mcp {method} body is not JSON: {error}"))
+        json_answer(status.as_u16(), "/mcp", &bytes)
     }
 
     /// The whole JSON-RPC envelope (a protocol error has `error`, not `result`).
