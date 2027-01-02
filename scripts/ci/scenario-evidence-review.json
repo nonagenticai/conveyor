@@ -67,7 +67,7 @@
       ],
       "reason": "Runs scripts/programme-rebaseline-record.py against a stub record: a missing, unpublished or unrelated decision document gives a non-zero exit that names owner-acceptance and no listed write action; with the published acceptance --request-gates only calls approvals.request.",
       "never_skips": true,
-      "sha256": "75e4c09974bbcd1775919b465801ba8503cff696becbdd75d13033b2b90a23b8",
+      "sha256": "267e130c7f7070c97ba034d0461a6de67bf43826a70b33f011b095af63ca7cb1",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -77,7 +77,7 @@
       ],
       "reason": "Runs scripts/check-remediation-plan.py and scripts/check-architecture-trace.py on a copy of the repository's seed: the committed seed passes; another tranche, a missing project and a dropped needs edge each exit 1 and name the project.",
       "never_skips": true,
-      "sha256": "75e4c09974bbcd1775919b465801ba8503cff696becbdd75d13033b2b90a23b8",
+      "sha256": "267e130c7f7070c97ba034d0461a6de67bf43826a70b33f011b095af63ca7cb1",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -87,7 +87,7 @@
       ],
       "reason": "Runs the scenario_runs check of scripts/verify-project.py on a temporary project: the intact receipt passes; without source_sha, without scenario_files or after a scenario file changed it fails and names what is missing or changed.",
       "never_skips": true,
-      "sha256": "75e4c09974bbcd1775919b465801ba8503cff696becbdd75d13033b2b90a23b8",
+      "sha256": "267e130c7f7070c97ba034d0461a6de67bf43826a70b33f011b095af63ca7cb1",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -107,7 +107,7 @@
       ],
       "reason": "Runs scripts/ci/scenario_runs.py on a temporary repository with a passing, a failing and a silent harness: asserts each status and real exit code, both SHAs, every file digest, the named failures and exit 1; an empty, foreign or absent command exits 2 and leaves no receipt.",
       "never_skips": true,
-      "sha256": "75e4c09974bbcd1775919b465801ba8503cff696becbdd75d13033b2b90a23b8",
+      "sha256": "267e130c7f7070c97ba034d0461a6de67bf43826a70b33f011b095af63ca7cb1",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -117,7 +117,7 @@
       ],
       "reason": "Runs the scope_coverage check of scripts/verify-project.py: the complete receipt passes; a failed run, a scenario without a run, an unmapped output and an undeclared scenario each fail and are named.",
       "never_skips": true,
-      "sha256": "75e4c09974bbcd1775919b465801ba8503cff696becbdd75d13033b2b90a23b8",
+      "sha256": "267e130c7f7070c97ba034d0461a6de67bf43826a70b33f011b095af63ca7cb1",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -157,7 +157,7 @@
       ],
       "reason": "Fixes the product's list of closing gates and decides each over HTTP as an agent and a service account, with and without delegation and for approve and reject: 403 human_only_gate, still pending without a decision; a person's decision is accepted and stored as human.",
       "never_skips": true,
-      "sha256": "6a3d0c0414793f621c3d5cd134be517bef1712da6f8e5655caa565e47a8496ac",
+      "sha256": "ee66b139e069d259162da59a33b3fc36c16ef7aee7f66a11fa814d4d181ddf0b",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -167,7 +167,7 @@
       ],
       "reason": "Closes a project, registers the decider as an agent, runs migrate and the catalogue seed again and starts a second server: the whole project row and every stored decision row of the tenant are equal to before.",
       "never_skips": true,
-      "sha256": "6a3d0c0414793f621c3d5cd134be517bef1712da6f8e5655caa565e47a8496ac",
+      "sha256": "ee66b139e069d259162da59a33b3fc36c16ef7aee7f66a11fa814d4d181ddf0b",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -177,7 +177,7 @@
       ],
       "reason": "Closes with an unchanged closure review; in a second database edits the review after the decision: 409 closure_document_stale and the project stays active, then a new request and decision close it while the old decision row is unchanged.",
       "never_skips": true,
-      "sha256": "6a3d0c0414793f621c3d5cd134be517bef1712da6f8e5655caa565e47a8496ac",
+      "sha256": "ee66b139e069d259162da59a33b3fc36c16ef7aee7f66a11fa814d4d181ddf0b",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -225,9 +225,9 @@
       "ids": [
         "DODEV.1"
       ],
-      "reason": "Runs scripts/ci/nine_gate_evaluator.py as a program for a cited and an unknown run, and its G3 rule for each other case: two executors pass; no step, ten kinds of wrong step and four kinds of wrong run fail and name the run; each missing projection or executor list is UNKNOWN.",
+      "reason": "Runs scripts/ci/nine_gate_evaluator.py as a program for a cited and an unknown run, and its G3 rule for each other case: two executors pass; no step, eleven kinds of wrong step and four kinds of wrong run fail and name the run; each missing projection or executor list is UNKNOWN.",
       "never_skips": true,
-      "sha256": "75e4c09974bbcd1775919b465801ba8503cff696becbdd75d13033b2b90a23b8",
+      "sha256": "267e130c7f7070c97ba034d0461a6de67bf43826a70b33f011b095af63ca7cb1",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -237,7 +237,7 @@
       ],
       "reason": "Runs scripts/ci/nine_gate_evaluator.py as a program for a cited step and a proof id, and its G3 rule for the rest: wrong steps, a foreign run, paths and ids that are no UUID fail with their reason, and only verified true passes.",
       "never_skips": true,
-      "sha256": "75e4c09974bbcd1775919b465801ba8503cff696becbdd75d13033b2b90a23b8",
+      "sha256": "267e130c7f7070c97ba034d0461a6de67bf43826a70b33f011b095af63ca7cb1",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -298,16 +298,6 @@
       "reason": "Activates a project in each of tranches 0 to 13, planned and authorised, through projects.activate and asks the store's start check: all pass; in a retired, paused and stopped tranche both refuse with tranche_not_authorised.",
       "never_skips": true,
       "sha256": "00f3ab663a90a4621adf1e0ef37763672a638c80fc8477f70c854449d6bf63a1",
-      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
-      "reviewed_at": "2027-01-02"
-    },
-    "crates/actions/tests/programme_close.rs::g8_prerequisite_must_be_fully_done_in_the_engine": {
-      "ids": [
-        "UNLOCK.5"
-      ],
-      "reason": "Starts dependents through projects.execute: a prerequisite that is only closed or archived is refused 409 blocked_by with not FULLY DONE, and one that is closed with a clean published closure review lets the start answer 200.",
-      "never_skips": true,
-      "sha256": "255a29acd2c8faae6643c1c3e9c19c23ccd38d1815aff96870b9767f9016c582",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -437,7 +427,7 @@
       ],
       "reason": "Runs run_project() of scripts/verify-project.py with the package_stories check: a shared scenario is named with both packages and the package without a story is named; with own stories and scenarios it passes.",
       "never_skips": true,
-      "sha256": "a077cf0e09fb23bb221aa93bb8832c266a16173bcf2a98988fe73551d7ed53cb",
+      "sha256": "52c1fce55e5ce42c23377d6552605c8de105ac774aa29bc57114c49ed2e1e7b9",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -447,7 +437,7 @@
       ],
       "reason": "Runs the package_stories check of scripts/verify-project.py: no package, an unreadable or unnamed card, an unreadable spec and absent lists each fail with what could not be read, and the readable control passes.",
       "never_skips": true,
-      "sha256": "a077cf0e09fb23bb221aa93bb8832c266a16173bcf2a98988fe73551d7ed53cb",
+      "sha256": "52c1fce55e5ce42c23377d6552605c8de105ac774aa29bc57114c49ed2e1e7b9",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -457,7 +447,7 @@
       ],
       "reason": "Runs the phase_documents check of scripts/verify-project.py: a closed phase with a draft fails and names phase and document, also beside another project's approved one; approved passes, and an open phase is not judged.",
       "never_skips": true,
-      "sha256": "a077cf0e09fb23bb221aa93bb8832c266a16173bcf2a98988fe73551d7ed53cb",
+      "sha256": "52c1fce55e5ce42c23377d6552605c8de105ac774aa29bc57114c49ed2e1e7b9",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -465,9 +455,9 @@
       "ids": [
         "PROJREQ.7"
       ],
-      "reason": "Runs product_findings, artefact_standard and rework_resolution of scripts/verify-project.py without the list in three forms: each fails, says the list is missing and never says that nothing is open; an empty list passes and an open P0 fails.",
+      "reason": "Runs product_findings, artefact_standard and rework_resolution of scripts/verify-project.py without a register and with one that has no package list: each fails, says so and never says that nothing is open; a complete register without packages passes, and an open P0 in it fails and is named.",
       "never_skips": true,
-      "sha256": "a077cf0e09fb23bb221aa93bb8832c266a16173bcf2a98988fe73551d7ed53cb",
+      "sha256": "52c1fce55e5ce42c23377d6552605c8de105ac774aa29bc57114c49ed2e1e7b9",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -630,6 +620,36 @@
       "sha256": "d30e56067900ef4c19fa1815ef460dc4e76f3fc54af42ab6fa6010fa63cd80df",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
+    },
+    "crates/api/tests/issues.rs::the_measured_registry_page_counts_fit_the_budget": {
+      "ids": [
+        "REGPAGE.1"
+      ],
+      "reason": "Serves 39 issue and 19 pull pages from a GitHub stub and reads /api/issues of the served app until it answers 200, within REFRESH_TIMEOUT: source github, not stale, not partial and exactly 3,841 rows. Any other answer than 200 or a 503 with a retry time fails.",
+      "never_skips": true,
+      "sha256": "5b1d7d23ab29e19c0535a14c11e862f83a70edbcd98c3dd44cff0ecce217c846",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
+      "reviewed_at": "2027-01-02"
+    },
+    "scripts/ci/tests/test_dependency_reasons.py::DependencyReasons.test_every_link_names_what_is_used": {
+      "ids": [
+        "DEPREAL.1"
+      ],
+      "reason": "Runs scripts/check-remediation-plan.py --links as a program on temporary plans: with both results named it exits 0; an absent or blank result exits 1 and names exactly that project or package link; the plan file is byte for byte the same after every run.",
+      "never_skips": true,
+      "sha256": "43b1ea00661e07a8c6f1cc649898e9cadd047ca4bb4621661df31d27546c20a3",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
+      "reviewed_at": "2027-01-02"
+    },
+    "crates/actions/tests/card_done_gate.rs::a_run_without_an_executed_step_for_the_scenario_is_refused": {
+      "ids": [
+        "RUNEXEC.1"
+      ],
+      "reason": "Cites a succeeded run through approvals.request while its steps executed the other scenario, only repeat this one as an agent step, and failed at it: 422 gate_evidence_run_not_executed and no gate row; after one executed step for the scenario the same request answers 200.",
+      "never_skips": true,
+      "sha256": "3c5ba5ef27a558f3cb9e15a3030aaa3d09000cbc2aa62eacfb77d069103ad659",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
+      "reviewed_at": "2027-01-02"
     }
   },
   "helpers": {
@@ -692,7 +712,7 @@
       "no_silent_skip": true,
       "no_swallowed_error": true,
       "no_weakened_assertion": true,
-      "sha256": "5dfc7f0cfca699d2081b984d4616e893aca7c3fad5720fd84cbe7c11d15345ca",
+      "sha256": "3e9f08ae7023a1b3d744c8358e259ed1dab176a57595c3c81602916a886550c1",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -755,7 +775,7 @@
       "no_silent_skip": true,
       "no_swallowed_error": true,
       "no_weakened_assertion": true,
-      "sha256": "6f3e19e37ad749415e3c041d4c4bbbd5c509b8ff940e058ff0fcf4420b520953",
+      "sha256": "299d6a0f8aad80bc71f60e899dafb15f62f75555f1e9771af6f27c7869430e14",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     },
@@ -765,6 +785,42 @@
       "no_swallowed_error": true,
       "no_weakened_assertion": true,
       "sha256": "e1bb451fd8b46acdd5a3fe48420984c6100e77f4b13e3d061d6883a4eab50338",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
+      "reviewed_at": "2027-01-02"
+    },
+    "scripts/ci/tests/test_programme_rebaseline_record.py": {
+      "reason": "Builds small plans and runs the real recorder against a stub transport that logs every call; the stub exits with an error on input that is not JSON and on an action it does not know, and run_recorder returns exit code, both outputs and all calls.",
+      "no_silent_skip": true,
+      "no_swallowed_error": true,
+      "no_weakened_assertion": true,
+      "sha256": "5abc7d615e0d6ee2a6e27a2c6e79bfbc350c187a5a3afa5f436782036ecf05f0",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
+      "reviewed_at": "2027-01-02"
+    },
+    "crates/actions/tests/closure_gate.rs": {
+      "reason": "Drives the closure gate through the served actions; every status is asserted and every query ends in expect. A category without a template and a category that is no text panic, and a refusal without its list of missing outputs panics.",
+      "no_silent_skip": true,
+      "no_swallowed_error": true,
+      "no_weakened_assertion": true,
+      "sha256": "33d7d5f8a0a26a794e467c86328724b00cc6f166786710ae625d2c3d79af1585",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
+      "reviewed_at": "2027-01-02"
+    },
+    "crates/actions/tests/person_decides.rs": {
+      "reason": "Its shared functions register accounts, move decisions, store policy rows and read whole rows; changes that must hit one row assert it and every query ends in expect. A missing version panics and a missing content hash is stored as missing.",
+      "no_silent_skip": true,
+      "no_swallowed_error": true,
+      "no_weakened_assertion": true,
+      "sha256": "ee66b139e069d259162da59a33b3fc36c16ef7aee7f66a11fa814d4d181ddf0b",
+      "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
+      "reviewed_at": "2027-01-02"
+    },
+    "crates/api/tests/copilot/mod.rs": {
+      "reason": "Serves the real API beside a scripted model stub and holds turn and event-stream helpers. Calls beyond the script are counted for the test; a stream that ends or breaks off, and data that is not JSON, panic; only silence within the time limit reads as no frame.",
+      "no_silent_skip": true,
+      "no_swallowed_error": true,
+      "no_weakened_assertion": true,
+      "sha256": "f910c6e0d44d5e80ab331d19680b6cc2e4f1cb767257e3e8385eb51e88fc9675",
       "reviewed_by": "Claude reviewer agent, session 37b01ce6-1df2-42fb-9e51-8897bf39b6da (not the test's author)",
       "reviewed_at": "2027-01-02"
     }
