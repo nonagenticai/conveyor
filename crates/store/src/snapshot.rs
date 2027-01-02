@@ -291,8 +291,9 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    // Published capabilities, and the retired ones that stay on record. The rows that name a
-    // capability follow these lists in `published_capability::agree_tx`, once all are assembled.
+    // Published capabilities, and the retired ones that stay on record. Agents and processes
+    // follow their own release in the same way, and a step follows its process. The rows that name
+    // one of them follow these lists in `published_capability::agree_tx`, once all are assembled.
     let capabilities = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.code), '[]'::jsonb) FROM (
@@ -309,7 +310,7 @@ pub async fn snapshot_tx(
              SELECT id, capability_id, key, status, role, model_ref, prompt_ref, params,
                     allowed_actions, max_iterations, timeout_secs, version
                FROM capability_agent
-              WHERE tenant_id = $1
+              WHERE tenant_id = $1 AND status IN ('active', 'retired')
                 AND capability_id IN (SELECT c.id FROM capability c
                                        WHERE c.tenant_id = $1
                                          AND c.status IN ('active', 'retired'))
@@ -322,7 +323,8 @@ pub async fn snapshot_tx(
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.key, t.version), '[]'::jsonb) FROM (
              SELECT id, key, title, description, status, version, card_type_id, owner_user_id,
                     capability_id, list_kind, project_type_id, outputs, created_at, updated_at
-               FROM process WHERE tenant_id = $1
+               FROM process
+              WHERE tenant_id = $1 AND status IN ('published', 'retired')
          ) t",
         tenant_id,
     )
@@ -333,7 +335,11 @@ pub async fn snapshot_tx(
              SELECT id, process_id, position, action, input_template, gate_kind, on_result,
                     max_attempts, kind, actor, capability_id, process_agent_id, procedure_id,
                     child_process_key, created_at, updated_at
-               FROM process_step WHERE tenant_id = $1
+               FROM process_step
+              WHERE tenant_id = $1
+                AND process_id IN (SELECT p.id FROM process p
+                                    WHERE p.tenant_id = $1
+                                      AND p.status IN ('published', 'retired'))
          ) t",
         tenant_id,
     )
