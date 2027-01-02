@@ -27,7 +27,7 @@ pub struct AppState {
     pub signup: crate::routes::signup::SignupRuntime,
     /// The portal-admin service door for the tenant services admin API (closed when unset).
     pub tenant_services: crate::routes::tenant_services::TenantServicesRuntime,
-    /// The live public design view, built from Postgres and held for a few seconds.
+    /// The live public design view, built from Postgres by one background refresh.
     pub design: std::sync::Arc<crate::design::DesignCache>,
     /// The live issue registry: GitHub, held for 30 s, serving `/api/issues` and the pack's
     /// `design/data/issues.json` (served live from GitHub).
@@ -38,6 +38,8 @@ pub struct AppState {
     /// The readiness action-surface sweep, warmed at startup and refreshed off the probe path
     /// (#1918), so a slow sweep cannot time the 1 s readiness probe out of the load balancer.
     pub readiness: std::sync::Arc<crate::routes::health::ReadinessCache>,
+    /// Per-binding token buckets for `POST /api/channels/{binding_id}/inbound`.
+    pub channel_rate: Arc<crate::routes::channels::InboundRateLimiter>,
     pub metrics: Metrics,
 }
 
@@ -86,6 +88,7 @@ impl AppState {
             issues: std::sync::Arc::new(crate::issues::IssuesCache::new()),
             record: std::sync::Arc::new(crate::record::RecordCache::new()),
             readiness,
+            channel_rate: Arc::new(crate::routes::channels::InboundRateLimiter::new()),
             metrics: Metrics::install(),
         })
     }

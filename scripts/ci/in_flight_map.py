@@ -1685,7 +1685,7 @@ def build_map(plan: dict, snapshot: dict, plan_path: str = "", snapshot_path: st
     # ---- duplicate / overlap groups (list c)
     duplicate_groups: list[dict[str, Any]] = []
     active_items = [row for row in items if row["disposition"] != "superseded" and row["disposition"] != "non_programme"]
-    # exact work-package duplicates among active PRs (one PR per work package)
+    # exact work-package duplicates among active PRs (one PR delivers a work package)
     by_wp: dict[str, list[dict[str, Any]]] = {}
     for row in active_items:
         if row["kind"] == "pr" and row.get("work_package"):
@@ -1696,7 +1696,7 @@ def build_map(plan: dict, snapshot: dict, plan_path: str = "", snapshot_path: st
                 {
                     "kind": "duplicate_work_package_pr",
                     "work_package": wp_id,
-                    "summary": f"{len(rows)} active PRs name work package {wp_id} (one PR per work package is refused as duplicate_work_package_pr)",
+                    "summary": f"{len(rows)} active PRs name work package {wp_id} (refused as duplicate_work_package_pr)",
                     "members": [
                         {"key": r["key"], "kind": r["kind"], "number": r["number"], "branch": r["branch"], "disposition": r["disposition"]}
                         for r in sorted(rows, key=lambda r: r["key"])

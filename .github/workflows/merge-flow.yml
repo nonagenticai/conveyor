@@ -8,7 +8,7 @@
 #     merge ref cannot be built), so its required contexts read ABSENT rather than red and the PR
 #     looks pending forever (#3449, #3471, #3517 at head d4603cae9d). `scripts/ci/merge_flow.py`
 #     runs `git merge-tree` for every open PR against the PR's OWN base (`baseRefName`; ADR 0044:
-#     `project/<KEY>` for a work-package PR, `tranche/<n>-<slug>` for a project roll-up, `main`
+#     `tranche/<n>-<slug>` for a project PR, `main`
 #     for a tranche roll-up or a legacy issue PR), posts ONE comment per conflicted head naming
 #     the conflicted paths, and records a non-required `merge-conflict` check run (failure naming
 #     the conflict; success once the head is clean).
@@ -165,3 +165,15 @@ jobs:
           args=(--repo "$GITHUB_REPOSITORY")
           if [ "$DRY_RUN" != "true" ]; then args+=(--apply); fi
           python3 scripts/ci/issue_integrity.py --unproven-closures "${args[@]}"
+      - name: platform measurements that are too old are in one issue
+        # It stands here for the schedule and the issue permission of this job. Their age does not
+        # fail a pull request (scripts/ci/perf-budgets.py), so this step is what makes it visible.
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(--age-issue "$GITHUB_REPOSITORY")
+          if [ "$DRY_RUN" != "true" ]; then args+=(--apply); fi
+          python3 scripts/ci/perf-budgets.py "${args[@]}"

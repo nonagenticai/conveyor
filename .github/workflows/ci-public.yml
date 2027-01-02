@@ -49,7 +49,7 @@ on:
 # its own group via github.run_id; a pull_request keeps one shared group per ref with
 # cancel-in-progress so a newer commit supersedes the older suite. The `image` job carries its own
 # `image-deploy-main` lock so main deploys still serialise without holding the whole run.
-# ADR 0043 CI budget: one ci-public pull_request run per work-package PR (branch wp/** or the
+# ADR 0043 CI budget: one ci-public pull_request run per project PR (branch project/<KEY> or the
 # legacy issue/**) — a new push to the same PR/branch cancels the superseded in-progress run;
 # one merge_group validation and at most one fix run; push-to-main and merge_group runs are
 # never cancelled. The concurrency group is keyed by github.ref, which for every pull_request
@@ -121,6 +121,8 @@ jobs:
           EVENT_ACTION: ${{ github.event.action }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_HEAD: ${{ github.sha }}
           MQ_BASE: ${{ github.event.merge_group.base_sha }}
@@ -217,7 +219,13 @@ jobs:
             echo "lean_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py lean)"
             echo "service_image_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py service-image)"
           } >> "$GITHUB_OUTPUT"
+          # #4626: a PR to or from a project or tranche branch proves scenarios against the test
+          # results of the shards, so neither shortcut below may skip them.
+          hierarchy=false
+          case "${PR_HEAD_REF:-}" in project/*|tranche/*) hierarchy=true ;; esac
+          case "${PR_BASE_REF:-}" in project/*|tranche/*) hierarchy=true ;; esac
           generated_only=true
+          if [ "$hierarchy" = "true" ]; then generated_only=false; fi
           while IFS= read -r path; do
             if [ -z "$path" ]; then
               continue
@@ -266,7 +274,7 @@ jobs:
                 *) non_docs=1 ;;
               esac
             done <<< "$changed"
-            if [ "$non_docs" -eq 0 ]; then
+            if [ "$non_docs" -eq 0 ] && [ "$hierarchy" = "false" ]; then
               docs_only=true
             fi
           fi
@@ -560,6 +568,13 @@ jobs:
         run: |
           python3 scripts/ci/tests/rust_inputs.py
           bash scripts/ci/tests/mcp_gate.sh all
+      - name: every issue a PR closes is judged, and only allowed branches target main
+        run: |
+          python3 -I scripts/ci/tests/test_pr_every_issue.py
+          python3 -I scripts/ci/tests/test_pr_route.py
+          bash scripts/ci/tests/rollup_scenarios.sh
+          python3 scripts/ci/tests/test_sync_main.py
+          python3 -I scripts/ci/tests/test_tranche_commits.py
 
       - name: programme structure rules
         run: bash scripts/ci/tests/programme_structure_rules.sh
@@ -581,6 +596,9 @@ jobs:
 
       - name: ignored tests honesty
         run: bash scripts/ci/tests/ignored_tests_honesty.sh
+
+      - name: no secret on a child's command line (#4732)
+        run: bash scripts/ci/tests/secret_args.sh
 
       # The CI package's own cases, types and lint (conveyor#2468). One runner replaces the
       # per-script invocation pattern. The package targets Python 3.14.6+ (PEP 758
@@ -915,6 +933,7 @@ jobs:
           bash scripts/ci/tests/golden_bytes.sh
           bash scripts/ci/tests/record_ref.sh
           bash scripts/ci/tests/design_pack_data.sh
+          bash scripts/ci/tests/pack_publication.sh
           bash scripts/ci/tests/design_pack_pin.sh
           bash scripts/ci/tests/acceptance_contexts.sh
           bash scripts/ci/tests/acceptance_pages.sh
@@ -1175,7 +1194,9 @@ jobs:
       # read committed files only: no compile, no design pack, ~2 s together.
       - name: "lint: perf budgets + platform evidence"
         id: lint_budgets
-        run: python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json
+        run: |
+          python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json
+          python3 -I scripts/ci/tests/test_platform_evidence_age.py
       - name: "lint: migration ledger"
         id: lint_migration_ledger
         run: python3 scripts/check-migration-ledger.py --check
@@ -2559,8 +2580,19 @@ jobs:
           fi
           python3 "$script" --check-review "origin/$BASE_REF"
           bash scripts/ci/tests/scenario_attest_main.sh
+      - name: Materialise the programme snapshot (project and tranche PRs)
+        # The target check of a package PR reads it, at the same pin as branch-model.
+        if: ${{ startsWith(github.event.pull_request.base.ref, 'project/') || startsWith(github.event.pull_request.base.ref, 'tranche/') || startsWith(github.event.pull_request.head.ref, 'project/') || startsWith(github.event.pull_request.head.ref, 'tranche/') }}
+        env:
+          PACK_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/fetch-design-pack.sh
+          bash scripts/ci/install-design-pack-pin.sh
       - name: prove every DoD row against the executed tests
         env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
@@ -2569,37 +2601,60 @@ jobs:
           WORK: ${{ runner.temp }}
         run: |
           set -euo pipefail
-          gh pr view "$PR" --repo "$REPO" --json body --jq .body > "$WORK/pr.md"
-          # Every issue the PR closes is proven, not only the first (#4598).
-          gh pr view "$PR" --repo "$REPO" --json closingIssuesReferences \
-            --jq '.closingIssuesReferences[].url' > "$WORK/closes.txt"
-          if [ ! -s "$WORK/closes.txt" ]; then
-            echo "the PR closes no issue: the scenario attestation is not applicable"
-            exit 0
-          fi
-          # The script is the one at the PR head. One from before #4598 keeps only the last
-          # `--issue-body` and knows no `--anchor`, so it can judge a single issue and no more.
-          usage=$(python3 scripts/ci/scenario_attest.py --help)
-          several=no
-          if grep -q -- '--anchor' <<< "$usage"; then several=yes; fi
-          if [ "$several" = no ] && [ "$(wc -l < "$WORK/closes.txt")" -gt 1 ]; then
-            echo "::error::this branch can prove only one closed issue, and the PR closes several: merge main first"
-            exit 1
-          fi
-          args=(--pr-body "$WORK/pr.md" --head-sha "$HEAD_SHA")
-          count=0
-          while IFS= read -r url; do
-            count=$((count + 1))
-            gh issue view "$url" --json body --jq .body < /dev/null > "$WORK/issue-$count.md"
-            args+=(--issue-body "$WORK/issue-$count.md")
-            echo "closed issue $count: $url"
-            # An anchor may declare no scenario itself; any other issue beside it must (#4598).
-            labels=$(gh issue view "$url" --json labels --jq '.labels[].name' < /dev/null)
-            if [ "$several" = yes ] && grep -qx work-package <<< "$labels"; then
-              args+=(--anchor "$count")
+          # #4626: GitHub lists no closed issue for a PR below main, and a roll-up closes none. For
+          # both, `plan` finds the scenarios to prove or refuses; "not applicable" is no answer there.
+          hierarchy=false
+          case "$HEAD_REF" in project/*|tranche/*) hierarchy=true ;; esac
+          case "$BASE_REF" in project/*|tranche/*) hierarchy=true ;; esac
+          args=(--head-sha "$HEAD_SHA")
+          if [ "$hierarchy" = "true" ]; then
+            # A project or tranche PR reads its scope in the newest published record.
+            record=docs/design/data
+            case "$HEAD_REF" in
+              project/*|tranche/*)
+                record="$WORK/live-record"
+                python3 scripts/ci/live_record.py --repo "$REPO" --out "$record" ;;
+            esac
+            python3 scripts/ci/rollup_scenarios.py plan --repo "$REPO" --pr "$PR" \
+              --record "$record" --out "$WORK/plan"
+            if [ "$(jq -r .sync "$WORK/plan/plan.json")" = "true" ]; then
+              echo "only commits of main, which were proven there: no scenario to attest"
+              exit 0
             fi
-          done < "$WORK/closes.txt"
-          echo "proving the scenarios of $count closed issue(s)"
+            while IFS= read -r arg; do args+=("$arg"); done < "$WORK/plan/attest-args.txt"
+          else
+            gh pr view "$PR" --repo "$REPO" --json body --jq .body > "$WORK/pr.md"
+            # Every issue the PR closes is proven, not only the first (#4598).
+            gh pr view "$PR" --repo "$REPO" --json closingIssuesReferences \
+              --jq '.closingIssuesReferences[].url' > "$WORK/closes.txt"
+            if [ ! -s "$WORK/closes.txt" ]; then
+              echo "the PR closes no issue: the scenario attestation is not applicable"
+              exit 0
+            fi
+            # The script is the one at the PR head. One from before #4598 keeps only the last
+            # `--issue-body` and knows no `--anchor`, so it can judge a single issue and no more.
+            usage=$(python3 scripts/ci/scenario_attest.py --help)
+            several=no
+            if grep -q -- '--anchor' <<< "$usage"; then several=yes; fi
+            if [ "$several" = no ] && [ "$(wc -l < "$WORK/closes.txt")" -gt 1 ]; then
+              echo "::error::this branch can prove only one closed issue, and the PR closes several: merge main first"
+              exit 1
+            fi
+            args+=(--pr-body "$WORK/pr.md")
+            count=0
+            while IFS= read -r url; do
+              count=$((count + 1))
+              gh issue view "$url" --json body --jq .body < /dev/null > "$WORK/issue-$count.md"
+              args+=(--issue-body "$WORK/issue-$count.md")
+              echo "closed issue $count: $url"
+              # An anchor may declare no scenario itself; any other issue beside it must (#4598).
+              labels=$(gh issue view "$url" --json labels --jq '.labels[].name' < /dev/null)
+              if [ "$several" = yes ] && grep -qx work-package <<< "$labels"; then
+                args+=(--anchor "$count")
+              fi
+            done < "$WORK/closes.txt"
+            echo "proving the scenarios of $count closed issue(s)"
+          fi
           # The proof routes (#2512): `--run-exec` executes the declared harness and repository
           # script routes bounded from the checkout; the JUnit files below prove `test:rust` and
           # `test:web` rows. A `produced` row needs a record at this head from an allow-listed
@@ -2624,6 +2679,10 @@ jobs:
           # named with the head sha (producer: scenario-attest).
           args+=(--out "$WORK/unit-verification.json")
           python3 scripts/ci/scenario_attest.py "${args[@]}"
+          if [ "$hierarchy" = "true" ]; then
+            python3 scripts/ci/rollup_scenarios.py prove --plan "$WORK/plan/plan.json" \
+              --attested "$WORK/unit-verification.json"
+          fi
       - name: upload the unit-verification record for this head
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -2738,15 +2797,16 @@ jobs:
           fi
           echo "merge queue: the archive build, eight shards and doctests passed on the merged diff"
 
-  # THE HIERARCHICAL BRANCH/MERGE CONTRACT (ADR 0044, issue #4197). A work-package PR targets
-  # its project branch (project/<KEY>), a project roll-up targets its tranche branch
+  # THE HIERARCHICAL BRANCH/MERGE CONTRACT (ADR 0044, issue #4197). A project has one PR, into its
+  # tranche branch
   # (tranche/<n>-<slug>) and a tranche roll-up targets main. This job runs
   # `scripts/ci/branch_model.py` for every PR that touches the hierarchy — base project/** or
   # tranche/**, or head wp/**, project/** or tranche/** — and emits the `branch-model` context:
-  # `target` for a work-package (or wrong-target) PR and `rollup` (completeness + the
+  # `target` for a package PR from before 2026-12-31 (or a wrong target) and `rollup` (the list + the
   # `Rolls-up:` marker) for a project or tranche roll-up. `classify` and the shard plan are
-  # unchanged; the per-level CI plan is `branch_model.ci_plan` (design §5). The main branch's
-  # eight required contexts are unchanged; the project/** and tranche/** rulesets add this one.
+  # unchanged; the per-level CI plan is `branch_model.ci_plan` (design §5). No ruleset requires
+  # this context, and the merge queue does not run it. `checks`, which every level requires, needs it
+  # and refuses a project or tranche PR on which it did not run and pass (#4626).
   branch-model:
     # #3561: a PR body edit run skips every job except classify, pr-contract and checks.
     if: ${{ !github.event.repository.private && github.event_name == 'pull_request' && github.event.action != 'edited' && (startsWith(github.event.pull_request.base.ref, 'project/') || startsWith(github.event.pull_request.base.ref, 'tranche/') || startsWith(github.event.pull_request.head.ref, 'wp/') || startsWith(github.event.pull_request.head.ref, 'project/') || startsWith(github.event.pull_request.head.ref, 'tranche/')) }}
@@ -2754,6 +2814,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
       pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -2761,8 +2822,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Materialise the programme snapshot
-        # The target and roll-up checks read the programme record (tranches, projects, WBS
-        # nodes, baselines, needs edges) from the base-pinned snapshot, the same pin pr-contract
+        # The target check of a package PR reads the base-pinned snapshot, the same pin pr-contract
         # installs (#3463).
         env:
           PACK_BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -2776,6 +2836,7 @@ jobs:
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           set -euo pipefail
@@ -2786,13 +2847,31 @@ jobs:
           gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body > "$work/pr.md"
           case "$HEAD_REF" in
             project/*|tranche/*)
-              # A roll-up PR: target + project/tranche completeness + the Rolls-up: marker.
-              python3 scripts/ci/branch_model.py rollup --record docs/design/data \
-                --head "$HEAD_REF" --base "$BASE_REF" --body "$work/pr.md" ;;
-            *)
-              # A work-package PR (or a wrong-target PR): the target check (wp/ -> project/<KEY>).
+              # A project PR lists every package of its scope; a tranche needs each one accepted. Both
+              # read the newest published record: a branch can pin only an older one (#4626).
+              python3 scripts/ci/live_record.py --repo "$REPO" --out "$work/live-record"
+              python3 scripts/ci/branch_model.py rollup --record "$work/live-record" \
+                --head "$HEAD_REF" --base "$BASE_REF" --body "$work/pr.md"
+              if [ "${HEAD_REF%%/*}" = tranche ]; then
+                # Nothing but accepted work and main: a stray commit is refused by name.
+                git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+                python3 scripts/ci/tranche_commits.py --repo "$REPO" --tranche "$HEAD_REF" --head "$HEAD_SHA" \
+                  --main refs/remotes/origin/main --record "$work/live-record"
+              fi ;;
+            sync/*)
+              # Main into its tranche: no commit and no change of its own (#4626).
               python3 scripts/ci/branch_model.py target --record docs/design/data \
-                --head "$HEAD_REF" --base "$BASE_REF" ;;
+                --head "$HEAD_REF" --base "$BASE_REF"
+              git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main" \
+                "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
+              python3 -I scripts/ci/sync_main.py --base "refs/remotes/origin/$BASE_REF" \
+                --head "$HEAD_SHA" --main refs/remotes/origin/main ;;
+            *)
+              # A package PR from before the change of 2026-12-31, or a wrong target. A newer
+              # package PR is refused: a project has one PR (ADR 0044).
+              opened=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .created_at)
+              python3 scripts/ci/branch_model.py target --record docs/design/data \
+                --head "$HEAD_REF" --base "$BASE_REF" --created-at "$opened" ;;
           esac
 
   # The PR body carries the linked issue's four delivery artefacts (#1233 P2). `issue-dor.yml`
@@ -2881,93 +2960,38 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          # ADR 0044: the hierarchy target / roll-up check reads the PR's own head and base refs
-          # through env (never interpolated into the script: untrusted input).
-          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           set -euo pipefail
-          work="$RUNNER_TEMP/pr-contract"
-          mkdir -p "$work"
-          # The event payload's body is captured when the event fires and a rerun replays it.
-          # Read the current body instead, so an edited PR satisfies the contract on a rerun
-          # without a code push (#1434). The digest makes the run self-describing: a verdict on
-          # one body cannot be mistaken for a verdict on another (#1675).
-          gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body > "$work/pr.md"
-          body_sha=$(sha256sum "$work/pr.md" | cut -c1-12)
-          echo "pr-contract: live body ${body_sha} ($(wc -c < "$work/pr.md") bytes) from PR #${PR_NUMBER}"
-          # The contract is the unit issue named by the PR's closing reference. A small fix
-          # names none and is not applicable: the template allows that, and the parser says so.
-          issue=$(sed -nE 's/.*[Cc]loses[[:space:]]+#([0-9]+).*/\1/p' "$work/pr.md" | head -1 || true)
-          # The files this PR adds or modifies (#2054): a scenario's tagged test must be one of
-          # them unless the body cites a successful recorded run. Without this list the gate
-          # cannot tell this change's evidence from an unrelated tag elsewhere in the tree — it
-          # certified two DoD rows on PR #2050 that way. Fetched before the Closes check so a
-          # docs-only PR naming no issue is still refused `docs_only_pr` (owner directive
-          # 2026-12-28; the local hook `.claude/hooks/block-docs-only-pr.py` refuses it first).
-          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/files" --jq '.[].filename' \
-            > "$work/changed.txt"
-          if [ -z "$issue" ]; then
-            set +e
-            out=$(python3 scripts/ci/pr_contract.py \
-              --pr-body "$work/pr.md" \
-              --issue-body "$work/pr.md" \
-              --tree "$GITHUB_WORKSPACE" \
-              --changed-files "$work/changed.txt" \
-              --head-ref "$PR_HEAD_REF" 2>&1)
-            rc=$?
-            set -e
-            printf '%s\n' "$out"
-            if [ "$rc" -ne 0 ]; then
-              {
-                echo "### pr-contract: a docs-only PR is refused (docs_only_pr)"
-                echo ""
-                echo '```'
-                printf '%s\n' "$out"
-                echo '```'
-              } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
-              msg=$(printf '%s' "$out" | tr '\n' ' ' | cut -c1-900)
-              msg=${msg//'%'/%25}
-              echo "::error title=pr-contract::${msg}"
-              exit "$rc"
-            fi
-            echo "no Closes #N in the PR body: the PR contract covers unit work; not applicable"
-            exit 0
-          fi
-          gh api "repos/${REPO}/issues/${issue}" --jq .body > "$work/issue.md"
-          gh api "repos/${REPO}/issues/${issue}" --jq '[.labels[].name]' > "$work/issue-labels.json"
-          created=$(gh api "repos/${REPO}/issues/${issue}" --jq .created_at | cut -c1-10)
-          # Every commit the PR carries, so a DoD row that recorded its evidence at an earlier
-          # commit stays valid after a later push that did not change the tested code. The old
-          # head-only rule was the largest recurring red (measured 2026-12-07: 3 of 10 open PRs).
-          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" --jq '.[].sha' \
-            > "$work/commits.txt"
+          # The event payload's body is captured when the event fires and a rerun replays it, so
+          # the live pull request is read instead (#1434), and its body digest is printed: a
+          # verdict on one body cannot be mistaken for a verdict on another (#1675).
+          # Every issue a merge would close, every changed file and every commit, read once
+          # (owner decision 2026-12-30: CI reads every issue a PR closes). A fact GitHub does not
+          # give, or gives in part, stops the job here; it is never read as "none".
+          python3 scripts/ci/pr_facts.py --repo "$REPO" --pr "$PR_NUMBER" --out "$RUNNER_TEMP/pr-facts.json"
+          # A roll-up counts its packages in the newest published record, not in a pinned snapshot: a
+          # package is accepted after its PR merged (#4626).
+          case "$HEAD_REF" in
+            project/*|tranche/*) python3 scripts/ci/live_record.py --repo "$REPO" --out docs/design/data ;;
+          esac
           # The tree is the PR's checked-out code: every @verify id must bind a test this PR
           # changes, and every DoD row must name the command, a passing result and a SHA this PR
-          # carries.
+          # carries (any of its commits, not only the head).
           # #3561: keep the checker's output and its exit code, print it, and on a failure put
           # the gap list where the author looks — the job summary and an `::error::` annotation —
           # without swallowing the non-zero exit.
           set +e
           out=$(python3 scripts/ci/pr_contract.py \
-            --pr-body "$work/pr.md" \
-            --issue-body "$work/issue.md" \
-            --issue-number "$issue" \
-            --issue-created "$created" \
-            --issue-labels "$work/issue-labels.json" \
+            --facts "$RUNNER_TEMP/pr-facts.json" \
             --tree "$GITHUB_WORKSPACE" \
-            --changed-files "$work/changed.txt" \
-            --head-sha "${{ github.event.pull_request.head.sha }}" \
-            --commit-shas "$work/commits.txt" \
-            --head-ref "$PR_HEAD_REF" \
-            --base-ref "$PR_BASE_REF" \
             --record docs/design/data 2>&1)
           rc=$?
           set -e
           printf '%s\n' "$out"
           if [ "$rc" -ne 0 ]; then
             {
-              echo "### pr-contract: the PR body does not carry the issue's contract"
+              echo "### pr-contract: the PR does not carry the contract of every issue it closes"
               echo ""
               echo '```'
               printf '%s\n' "$out"
@@ -2993,6 +3017,15 @@ jobs:
             | jq -s . > "$RUNNER_TEMP/pr-commits.json"
           python3 scripts/ci/pr_admission.py \
             --pr "$RUNNER_TEMP/pr.json" --commits "$RUNNER_TEMP/pr-commits.json"
+      # #4612: the one place that decides which head branch may target main. It reads the live pull
+      # request, so a PR opened through an MCP tool meets it too. No facts file means no pass. The
+      # merge queue asks again, in `checks`.
+      - name: the PR's branch may target main
+        if: ${{ !cancelled() && steps.in_flight.outputs.redundant != 'true' }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/pr_route.py --facts "$RUNNER_TEMP/pr-facts.json" \
+            | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
   # The REQUIRED context (classic protection on main; ruleset 27178695 adds the queue). It runs
   # no tests of its own: its job is to name the verdict for the fast gate, the archive build,
@@ -3012,7 +3045,7 @@ jobs:
     # #4353: `secret-scan`, `image` and `service-image` are required contexts of their own, but an
     # `edited` run posts a newer `skipped` under those names, which GitHub accepts. `checks` reads
     # them so a body edit cannot hide their failure. On a pull request they end before the shards.
-    needs: [classify, checks-early, checks-fast, checks-lint, checks-build, checks-build-cache, checks-shard, checks-doc, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, pr-contract, lean-model, no-private-refs, secret-scan, image, service-image]
+    needs: [classify, checks-early, checks-fast, checks-lint, checks-build, checks-build-cache, checks-shard, checks-doc, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, pr-contract, branch-model, lean-model, no-private-refs, secret-scan, image, service-image]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -3024,6 +3057,9 @@ jobs:
       contents: read
       # The timing step reads this run's own created_at and its jobs' first start (#17 P4).
       actions: read
+      # The merge queue reads each queued PR and the issues it closes (#4612).
+      issues: read
+      pull-requests: read
     steps:
       # #2470: the policy job uploads its `conveyor.ci-report/1` record; the aggregate step
       # below reads it so one red names every failing gate. The checkout is only for
@@ -3078,11 +3114,9 @@ jobs:
           if [ "${EVENT_NAME}" = "push" ] && [ "${MERGE_PROVEN}" = "true" ]; then
             proven_push=true
           fi
-          # A needed job `cancelled` by concurrency supersession is NOT a verdict: a newer run on
-          # the same ref carries the real one, and GitHub reads the latest check per name. Only a
-          # `failure` is red here, so a superseded run never posts a false aggregate red (measured
-          # run 47846787609 logged evidence-ratchet 'cancelled'). (`skipped` keeps its own meaning
-          # below and is not folded into the tolerance.)
+          # #4626: only `success` counts, and `skipped` where this step says that the job is not needed.
+          # `cancelled` proved nothing. Concurrency cancels a PR's run for a newer push, whose own commit
+          # gets its own `checks`; a person or a time limit can cancel a job at the commit that would merge.
           # The policy job is checked before the docs-only short-circuit on purpose: a standard
           # change is docs/data-only, and that is exactly when policy must speak.
           # `checks-fast` now runs on `merge_group` (#2684); `lean-model` and `pr-contract` are
@@ -3116,20 +3150,20 @@ jobs:
               echo "::error::policy failed but its report declares no failing gate"
               exit 1
             fi
-          elif [ "${POLICY_RESULT}" != "success" ] && [ "${POLICY_RESULT}" != "cancelled" ]; then
+          elif [ "${POLICY_RESULT}" != "success" ]; then
             echo "::error::policy finished '${POLICY_RESULT}', not 'success' (lint, dco, static gates)"
             exit 1
           fi
           # The push-main cache-seeding job runs on non-docs, non-generated pushes to main only, so
           # `skipped` is the expected value on PRs, the queue and docs-only pushes; a failure reds
           # `checks` instead of silently leaving the merge queue cold (#3374).
-          if [ "${BUILD_CACHE_RESULT}" != "success" ] && [ "${BUILD_CACHE_RESULT}" != "skipped" ] && [ "${BUILD_CACHE_RESULT}" != "cancelled" ]; then
+          if [ "${BUILD_CACHE_RESULT}" != "success" ] && [ "${BUILD_CACHE_RESULT}" != "skipped" ]; then
             echo "::error::checks-build-cache finished '${BUILD_CACHE_RESULT}', not 'success'"
             exit 1
           fi
           # The game touch JUnit job is path-gated on game changes and skipped elsewhere, but a
           # failed touch suite must red the PR even when the issue has no `test:web` scenario.
-          if [ "${TOUCH_RESULT}" != "success" ] && [ "${TOUCH_RESULT}" != "skipped" ] && [ "${TOUCH_RESULT}" != "cancelled" ]; then
+          if [ "${TOUCH_RESULT}" != "success" ] && [ "${TOUCH_RESULT}" != "skipped" ]; then
             echo "::error::walk-game-touch finished '${TOUCH_RESULT}', not 'success'"
             exit 1
           fi
@@ -3146,19 +3180,19 @@ jobs:
                 *) echo "::error::${required%%=*} finished '${required#*=}' on a PR, not 'success'"; exit 1 ;;
               esac
             done
-          elif [ "${PR_CONTRACT_RESULT}" != "skipped" ] && [ "${PR_CONTRACT_RESULT}" != "success" ] && [ "${PR_CONTRACT_RESULT}" != "cancelled" ]; then
+          elif [ "${PR_CONTRACT_RESULT}" != "skipped" ] && [ "${PR_CONTRACT_RESULT}" != "success" ]; then
             echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on ${EVENT_NAME}; expected skipped"
             exit 1
           fi
           # The Lean model lives under docs/, so a docs-only PR can change it; this result is
           # read before the docs-only short-circuit for the same reason as the ratchet above.
-          if [ "${LEAN_RESULT}" != "success" ] && [ "${LEAN_RESULT}" != "cancelled" ] && [ "${LEAN_RESULT}" != "skipped" ]; then
+          if [ "${LEAN_RESULT}" != "success" ] && [ "${LEAN_RESULT}" != "skipped" ]; then
             echo "::error::lean-model finished '${LEAN_RESULT}', not 'success'"
             exit 1
           fi
           # #2804: the cheap fast-fail gate runs before the shards. Read before the docs-only /
           # generated-only short-circuit (those paths skip it by design, as does a proven push).
-          if [ "${EARLY_RESULT}" != "success" ] && [ "${EARLY_RESULT}" != "skipped" ] && [ "${EARLY_RESULT}" != "cancelled" ]; then
+          if [ "${EARLY_RESULT}" != "success" ] && [ "${EARLY_RESULT}" != "skipped" ]; then
             echo "::error::checks-early finished '${EARLY_RESULT}', not 'success'"
             exit 1
           fi
@@ -3245,7 +3279,7 @@ jobs:
             echo "generated-only change: the code gates were skipped by classify"
             exit 0
           fi
-          if [ "${FAST_RESULT}" != "success" ] && [ "${FAST_RESULT}" != "cancelled" ] && [ "${FAST_RESULT}" != "skipped" ]; then
+          if [ "${FAST_RESULT}" != "success" ] && [ "${FAST_RESULT}" != "skipped" ]; then
             echo "::error::checks-fast finished '${FAST_RESULT}', not 'success'"
             exit 1
           fi
@@ -3259,26 +3293,26 @@ jobs:
               echo "::error::checks-merge finished '${CHECKS_MERGE_RESULT}', not 'success'"
               exit 1
             fi
-            if [ "${BUILD_RESULT}" != "success" ] && [ "${BUILD_RESULT}" != "cancelled" ]; then
+            if [ "${BUILD_RESULT}" != "success" ]; then
               echo "::error::checks-build finished '${BUILD_RESULT}' on the merge queue, not 'success'"
               exit 1
             fi
-            if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
+            if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ]; then
               echo "::error::checks-shard finished '${SHARD_RESULT}' on the merge queue, not 'success'"
               exit 1
             fi
-            if [ "${DOC_RESULT}" != "success" ] && [ "${DOC_RESULT}" != "cancelled" ]; then
+            if [ "${DOC_RESULT}" != "success" ]; then
               echo "::error::checks-doc finished '${DOC_RESULT}' on the merge queue, not 'success'"
               exit 1
             fi
             # the attestation is a pull_request gate in the same way; skipped on the queue
-            if [ "${SCENARIO_RESULT}" != "skipped" ] && [ "${SCENARIO_RESULT}" != "success" ] && [ "${SCENARIO_RESULT}" != "cancelled" ]; then
+            if [ "${SCENARIO_RESULT}" != "skipped" ] && [ "${SCENARIO_RESULT}" != "success" ]; then
               echo "::error::scenario-attest finished '${SCENARIO_RESULT}' on the merge queue; expected skipped"
               exit 1
             fi
             # #2684: the fast static gate runs on the queue too and must pass (skipped only on
             # the generated-only path, which returned above).
-            if [ "${FAST_RESULT}" != "success" ] && [ "${FAST_RESULT}" != "cancelled" ]; then
+            if [ "${FAST_RESULT}" != "success" ]; then
               echo "::error::checks-fast finished '${FAST_RESULT}' on the merge queue, not 'success'"
               exit 1
             fi
@@ -3290,15 +3324,15 @@ jobs:
           # merge-queue run, and the other push-main gates (`checks-fast`, `policy`,
           # `image`, `service-image`) still have to pass here.
           if [ "${EVENT_NAME}" = "push" ]; then
-            if [ "${BUILD_RESULT}" != "skipped" ] && [ "${BUILD_RESULT}" != "success" ] && [ "${BUILD_RESULT}" != "cancelled" ]; then
+            if [ "${BUILD_RESULT}" != "skipped" ] && [ "${BUILD_RESULT}" != "success" ]; then
               echo "::error::checks-build finished '${BUILD_RESULT}' on a push, not 'skipped'"
               exit 1
             fi
-            if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
+            if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ]; then
               echo "::error::checks-shard finished '${SHARD_RESULT}' on a push, not 'skipped'"
               exit 1
             fi
-            if [ "${DOC_RESULT}" != "skipped" ] && [ "${DOC_RESULT}" != "success" ] && [ "${DOC_RESULT}" != "cancelled" ]; then
+            if [ "${DOC_RESULT}" != "skipped" ] && [ "${DOC_RESULT}" != "success" ]; then
               echo "::error::checks-doc finished '${DOC_RESULT}' on a push, not 'skipped'"
               exit 1
             fi
@@ -3318,7 +3352,7 @@ jobs:
                 exit 1
               fi
             fi
-            if [ "${BUILD_RESULT}" != "success" ] && [ "${BUILD_RESULT}" != "cancelled" ]; then
+            if [ "${BUILD_RESULT}" != "success" ]; then
               echo "::error::checks-build finished '${BUILD_RESULT}', not 'success'"
               exit 1
             fi
@@ -3330,11 +3364,11 @@ jobs:
               echo "::error::checks-shard did not run: an upstream gate finished (policy=${POLICY_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT}, checks-early=${EARLY_RESULT}, checks-build=${BUILD_RESULT})"
               exit 1
             fi
-            if [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
+            if [ "${SHARD_RESULT}" != "success" ]; then
               echo "::error::checks-shard finished '${SHARD_RESULT}', not 'success'"
               exit 1
             fi
-            if [ "${DOC_RESULT}" != "success" ] && [ "${DOC_RESULT}" != "cancelled" ]; then
+            if [ "${DOC_RESULT}" != "success" ]; then
               echo "::error::checks-doc finished '${DOC_RESULT}', not 'success'"
               exit 1
             fi
@@ -3342,15 +3376,29 @@ jobs:
           # The attestation is a pull_request gate; a push to main or a manual dispatch has no
           # PR body to attest, so skipped is legitimate there.
           if [ "${EVENT_NAME}" != "pull_request" ]; then
-            if [ "${SCENARIO_RESULT}" != "skipped" ] && [ "${SCENARIO_RESULT}" != "success" ] && [ "${SCENARIO_RESULT}" != "cancelled" ]; then
+            if [ "${SCENARIO_RESULT}" != "skipped" ] && [ "${SCENARIO_RESULT}" != "success" ]; then
               echo "::error::scenario-attest finished '${SCENARIO_RESULT}' on ${EVENT_NAME}; expected skipped"
               exit 1
             fi
-          elif [ "${SCENARIO_RESULT}" != "success" ] && [ "${SCENARIO_RESULT}" != "cancelled" ]; then
+          elif [ "${SCENARIO_RESULT}" != "success" ]; then
             echo "::error::scenario-attest finished '${SCENARIO_RESULT}', not 'success'"
             exit 1
           fi
           echo "every gate for ${EVENT_NAME} passed"
+
+      - name: every branch in this merge group may target main
+        # #4612: a queued PR may have been judged days ago, so the queue judges its branch again, by the
+        # time at this step. It is the last test before the merge and it covers every PR of the group.
+        if: ${{ github.event_name == 'merge_group' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          QUEUE_REF: ${{ github.event.merge_group.head_ref }}
+          QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+          python3 -I scripts/ci/pr_route.py --queue --repo "$REPO" --ref "$QUEUE_REF" --head "$QUEUE_HEAD" \
+            | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
       - name: the PR contract holds, and a body edit stands on a passed suite
         # #4353: `always()` so a red suite still names a contract gap. A body edited while the
@@ -3362,7 +3410,11 @@ jobs:
           REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RUN_ID: ${{ github.run_id }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
+          BRANCH_MODEL_RESULT: ${{ needs.branch-model.result }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
           EVENT_ACTION: ${{ github.event.action }}
         run: |
           set -euo pipefail
@@ -3370,8 +3422,23 @@ jobs:
           if [ "${EVENT_ACTION:-}" = "edited" ]; then
             mode=edited
           fi
-          python3 -I scripts/ci/pr_checks_verdict.py --mode "$mode" --repo "$REPO" \
-            --sha "$HEAD_SHA" --run-id "$RUN_ID" --contract-result "$PR_CONTRACT_RESULT" --wait 150
+          python3 -I scripts/ci/pr_checks_verdict.py --mode "$mode" --repo "$REPO" --pr "$PR_NUMBER" \
+            --sha "$HEAD_SHA" --run-id "$RUN_ID" --contract-result "$PR_CONTRACT_RESULT" \
+            --head-ref "$HEAD_REF" --base-ref "$BASE_REF" --branch-model-result "$BRANCH_MODEL_RESULT" --wait 150
+
+      - name: every PR in this merge group still holds its verdict
+        # #4626: the text of a PR can change after it was enqueued, and no job of a merge group reads it.
+        # Only a pr-contract that ended in success counts, and only the scenarios that were tested.
+        if: ${{ github.event_name == 'merge_group' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          QUEUE_REF: ${{ github.event.merge_group.head_ref }}
+          QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+          python3 -I scripts/ci/pr_checks_verdict.py --mode queue --repo "$REPO" --ref "$QUEUE_REF" --head "$QUEUE_HEAD" \
+            | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
       # #17 P4: the queue wait and the wall clock are READ from this run's own record — the
       # created_at and the first job start, never `run_started_at`, which equals created_at on

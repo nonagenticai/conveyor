@@ -130,7 +130,7 @@ fi
 tail -1 "$guard_log"; rm -f "$guard_log"
 
 # The CI speed budgets and platform evidence (#2097): one committed ledger, checked here. A
-# budget with no measurement, a stale evidence row, a non-19 database pin or a retired `rbuild`
+# budget with no measurement, a row without a valid date, a non-19 database pin or a retired `rbuild`
 # gate line fails the gate that claims to mirror CI.
 echo "==> platform perf budgets and evidence"
 python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json

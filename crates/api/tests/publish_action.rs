@@ -68,6 +68,73 @@ async fn a_target_without_a_token_is_not_publishable() {
     assert!(output(&latest)["job_id"].is_null());
 }
 
+/// `@verify=PACKGUARD.19`: a configured target is refused too, because the job has no check of the
+/// new pack. The answer says what happened, why, and who can make the pack in which way.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_publication_is_refused_with_the_way_forward() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, secret) = running
+        .invoke(
+            "secrets.create",
+            TOKEN,
+            json!({"name": "publish-example", "value": "not-a-real-credential"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{secret}");
+    let (status, repo) = running
+        .invoke(
+            "repositories.create",
+            TOKEN,
+            json!({
+                "url": "https://github.com/nonagenticai/conveyor",
+                "credential_secret_id": output(&secret)["id"],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{repo}");
+    let id = &output(&repo)["id"];
+
+    let (status, refused) = running
+        .invoke(
+            "publish.start",
+            TOKEN,
+            json!({"repository_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "publication_check_required", "{refused}");
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    for part in [
+        "Nothing was published.",
+        "checked for private data",
+        "Ask a maintainer of the repository",
+        "docs/design/scripts/push-pack-data.sh",
+    ] {
+        assert!(
+            detail.contains(part),
+            "the answer lacks {part:?}: {refused}"
+        );
+    }
+
+    let jobs: i64 = sqlx::query_scalar("SELECT count(*) FROM job WHERE kind = 'publish.design'")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the publish jobs");
+    assert_eq!(jobs, 0, "a refused publication enqueues no job");
+}
+
 async fn harness_ok(
     axum::Json(_bundle): axum::Json<Value>,
 ) -> (axum::http::StatusCode, axum::Json<Value>) {

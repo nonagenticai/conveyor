@@ -52,8 +52,9 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
   round added `0333_surface_action_nonce.sql`, `0334_portfolio_recommendation_truth.sql`,
   `0335_authoring_promote_provenance.sql`, `0336_slot_sync_replay.sql` and
   `0338_run_started_by.sql` (renumbered above 0332 at the 2026-12-28 Batch A
-  fold). At HEAD the highest migration id is `0338_run_started_by.sql`
-  (333 migrations), so the next free migration id is **0339**.
+  fold), and the Telegram hardening lane added `0339_telegram_bot_identity.sql`. At
+  HEAD the highest migration id is `0339_telegram_bot_identity.sql` (334 migrations),
+  so the next free migration id is **0340**.
 - **Not executed here:** the #3117 remainder did not drop the table (the drop is not dropped here;
   it lives in DU4 #3165's `migrations/0284_drop_business_capability.sql`, prepared locally and
   **live-pending** — no live migration, deploy or restore ran on this lane);
