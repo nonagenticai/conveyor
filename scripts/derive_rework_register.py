@@ -58,7 +58,9 @@ from rework_register import (  # noqa: E402
     RegisterError,
     announce,
     content_digest,
+    for_a_build,
     gaps_not_calculated,
+    is_not_calculated,
     load,
     not_calculated,
     read_register,
@@ -395,8 +397,38 @@ def gaps_match(register: dict[str, Any]) -> bool:
     )
 
 
-def ensure() -> str:
+def keep_installed() -> str | None:
+    """For the publisher: the bundle's own register stays as it was checked, or None without one.
+
+    `check-pack-publication.py` counts the register and compares each bundle with the published
+    pack. A register that the publisher derived again, because main had other rules or another seed,
+    would differ from the bundle's, and the next publish of the same bundle would stop. So the
+    register changes with a bundle only. Its gap report is no file of a bundle, so it is derived.
+    """
+    path = PACK / "rework.json"
+    try:
+        register = for_a_build(load(path), PACK, path)
+    except RegisterError:
+        return None
+    if is_not_calculated(register):
+        write(gaps_not_calculated(register), GAP_REPORT)
+        announce(register, "derive_rework_register")
+        what = "a register that is not calculated"
+    else:
+        if not gaps_match(register):
+            try:
+                write(derive(PACK)[1], GAP_REPORT)
+            except Exception as error:  # the rules stop no publication
+                write(gaps_not_calculated(not_calculated(PACK, public_reason(error))), GAP_REPORT)
+        what = describe(register)
+    write(register, LEDGER)
+    return f"kept with its bundle: {what}"
+
+
+def ensure(keep: bool = False) -> str:
     """The installed pack carries its own snapshot's register, and the ledger is its copy."""
+    if keep and (kept := keep_installed()):
+        return kept
     try:
         register = read_register(PACK)
         recorded = (register.get("derivation") or {}).get("inputs")
@@ -487,6 +519,8 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--out", type=Path)
     mode.add_argument("--ensure", action="store_true")
     mode.add_argument("--check", metavar="KEY")
+    parser.add_argument("--keep", action="store_true",
+                        help="with --ensure: a bundle's own register stays, also with other inputs")
     args = parser.parse_args(argv)
     if args.ensure and (args.snapshot != PACK or args.outputs_dir or args.issues):
         parser.error("--ensure works on the installed pack only")
@@ -495,7 +529,7 @@ def main(argv: list[str] | None = None) -> int:
         signal.alarm(SECONDS)
     try:
         if args.ensure:
-            print(f"derive_rework_register: {ensure()}")
+            print(f"derive_rework_register: {ensure(args.keep)}")
             return 0
         register, report, known = derive(args.snapshot, args.outputs_dir, issues=args.issues)
         if args.out:

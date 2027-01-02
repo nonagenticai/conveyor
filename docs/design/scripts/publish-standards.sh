@@ -201,10 +201,12 @@ fi
 # 0b. The register of the installed snapshot: kept when it is valid and its inputs are unchanged,
 #     derived when it is missing, broken, another snapshot's or from other inputs. It runs after
 #     the ADR carry, which changes a rule's input, and before the gap report is read, because a
-#     derivation writes both.
+#     derivation writes both. The publisher sets PACK_KEEP_REGISTER: it ships a bundle's own
+#     register as it was checked, and never a second one.
 if [ "$mode" = "" ] && [ "${PACK_CARRY_REGISTER:-}" = "1" ]; then
   stopped=""
-  python3 scripts/derive_rework_register.py --ensure || stopped="the producer stopped (exit $?)"
+  python3 scripts/derive_rework_register.py --ensure ${PACK_KEEP_REGISTER:+--keep} ||
+    stopped="the producer stopped (exit $?)"
   # Whatever the producer did, this build has a register it can ship.
   python3 scripts/rework_register.py --snapshot "$snapshot" --settle --reason "$stopped" \
     --gaps-at docs/evidence/conformance-gap-register.json

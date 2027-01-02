@@ -13,6 +13,7 @@
 @verify=RWR.12 no rule and no register can stop the image build or the release; both show the reason
 @verify=RWR.13 no rule and no register can stop a publication; the pack and the bundle show the reason
 @verify=RWR.14 "not calculated" is never read as "none open": it closes no project and clears no card
+@verify=RWR.18 the publisher ships a bundle's own register and never a second one
 @verify=RWR.15 the baseline checks of the archived audit report again, and stop nothing
 
 Offline: a small fixture snapshot and fixed ledgers, so that a finding or an expired waiver in the
@@ -395,7 +396,7 @@ class Producer(Fixture):
 
     INPUTS = {"repository": "r1", "snapshot": "s1"}
 
-    def ensure(self) -> tuple[str, mock.Mock]:
+    def ensure(self, keep: bool = False) -> tuple[str, mock.Mock]:
         fresh = sealed(
             register(packages=[package("fresh", "RED")], summary={"packages": 1}), self.INPUTS
         )
@@ -406,7 +407,7 @@ class Producer(Fixture):
             GAP_REPORT=self.base / "gaps.json", derive=derive,
             input_digests=lambda *_: self.INPUTS,
         ):
-            return self.producer.ensure(), derive
+            return self.producer.ensure(keep), derive
 
     def installed(self) -> str:
         pack = json.loads((self.data / "rework.json").read_text())
@@ -451,6 +452,47 @@ class Producer(Fixture):
                 self.assertTrue(outcome.startswith("derived"), outcome)
                 self.assertEqual(self.installed(), "fresh")
                 self.assertTrue(self.ensure()[0].startswith("kept"))
+
+    def test_rwr18_the_publisher_keeps_the_register_of_a_bundle(self) -> None:
+        """Other rules, another seed or other carried rows change nothing that was checked."""
+        gaps = {"gaps": [], "snapshot": SNAPSHOT}
+        for label, inputs in (("other inputs", {"repository": "r0", "snapshot": "s0"}),
+                              ("no inputs recorded", None)):
+            for report in (gaps, None):
+                with self.subTest(f"{label}, gap report {report}"):
+                    self.write(self.data / "rework.json", sealed(register(), inputs))
+                    (self.base / "gaps.json").unlink(missing_ok=True)
+                    if report:
+                        self.write(self.base / "gaps.json", report)
+                    before = (self.data / "rework.json").read_bytes()
+                    self.assertTrue(self.ensure(keep=True)[0].startswith("kept with its bundle"))
+                    self.assertEqual((self.data / "rework.json").read_bytes(), before)
+                    self.assertEqual(self.installed(), "mandatory_artefacts:RED")
+                    self.assertEqual(json.loads((self.base / "gaps.json").read_text()), gaps)
+
+    def test_rwr18_the_publisher_keeps_a_register_that_is_not_calculated(self) -> None:
+        kept = READER.not_calculated(self.data, "a rule failed")
+        self.write(self.data / "rework.json", kept)
+        self.assertTrue(self.ensure(keep=True)[0].startswith("kept with its bundle"))
+        self.assertEqual(json.loads((self.data / "rework.json").read_text()), kept)
+        self.assertEqual(json.loads((self.base / "gaps.json").read_text())["state"], "not_calculated")
+
+    def test_rwr18_the_publisher_keeps_no_broken_register(self) -> None:
+        for label, (document, _) in BROKEN.items():
+            if label == "not calculated":
+                continue
+            with self.subTest(label):
+                (self.data / "rework.json").unlink(missing_ok=True)
+                self.ledger.unlink(missing_ok=True)
+                if document is not None:
+                    self.write(self.data / "rework.json", document)
+                self.assertTrue(self.ensure(keep=True)[0].startswith("derived"))
+                self.assertEqual(self.installed(), "fresh")
+
+    def test_rwr18_the_publisher_asks_to_keep(self) -> None:
+        workflow = (ROOT / ".github/workflows/publish-pack.yml").read_text()
+        build = workflow.index("design-pack.sh --build")
+        self.assertIn('PACK_KEEP_REGISTER: "1"', workflow[:build])
 
     def test_rwr4_a_listed_register_is_replaced_with_its_manifest_entry(self) -> None:
         entry = {"path": "rework.json", "bytes": 1, "sha256": "0" * 64}
@@ -795,6 +837,7 @@ def copy_repository(root: Path, inputs: tuple[str, ...]) -> None:
     for pattern in (
         *inputs, "scripts/*.py", "scripts/ci/*.py", "scripts/ci/*.sh", "scripts/templates/*",
         "scripts/ci/tests/test_rework_register.py", "docs/design/scripts/*",
+        ".github/workflows/publish-pack.yml",
     ):
         for source in ROOT.glob(pattern):
             target = root / source.relative_to(ROOT)
