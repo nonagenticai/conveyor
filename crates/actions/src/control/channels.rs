@@ -29,6 +29,8 @@ use uuid::Uuid;
 
 use crate::channel::{command, connectors};
 use crate::invoke::{ActionError, HandlerCtx};
+use crate::service_endpoint::destination;
+use crate::service_endpoint::probe::{ClientError, guarded_client};
 use crate::spec::{ActionKind, HandlerOutput};
 
 use super::invalid;
@@ -58,6 +60,9 @@ pub const TELEGRAM_SEND_ATTEMPTS: usize = 3;
 /// The largest `retry_after` the send will sleep through; a longer one is returned as a
 /// retryable failure so the delivery's own backoff retries it later.
 pub const TELEGRAM_MAX_RETRY_AFTER_SECS: u64 = 30;
+
+/// How long the public-route check of `channels.webhook_repair` may take, both requests together.
+const WEBHOOK_ROUTE_TIMEOUT: Duration = Duration::from_secs(5);
 
 // ── kinds ───────────────────────────────────────────────────────────────────────────────
 
@@ -421,8 +426,9 @@ async fn channels_test(
 /// Register a Telegram binding's webhook and report its health.
 ///
 /// The token is validated with `getMe` (and the bot id recorded as `external_id`), the binding's
-/// public inbound URL is registered with `setWebhook` using the incoming secret as Telegram's
-/// `secret_token`, and `getWebhookInfo` reports what Telegram actually holds.
+/// public webhook URL is proved to reach this binding and registered with `setWebhook` using the
+/// incoming secret as Telegram's `secret_token`, and `getWebhookInfo` reports what Telegram
+/// actually holds.
 #[crate::action(
     name = "channels.webhook_repair",
     version = 1,
@@ -557,7 +563,10 @@ async fn channels_webhook_repair(
             format!("{action}: {reason}"),
         )
     })?;
-    let webhook_url = format!("{public_base}{}", inbound_url(updated.id));
+    let webhook_path = telegram_webhook_path(updated.id);
+    let webhook_url = format!("{public_base}{webhook_path}");
+    let route_url = format!("{}{webhook_path}", route_base(&public_base, api_base));
+    verify_webhook_route(action, &route_url, &incoming_secret).await?;
     telegram_set_webhook(api_base, &token, &webhook_url, &incoming_secret)
         .await
         .map_err(|error| telegram_error(action, "telegram_webhook_invalid", error))?;
@@ -580,6 +589,100 @@ async fn channels_webhook_repair(
             healthy,
         },
     })
+}
+
+/// Prove that the public webhook URL reaches this binding before Telegram is pointed at it.
+///
+/// The channel ingress acknowledges a binding it has no route for with `200` and drops the update,
+/// so an unrouted webhook would look healthy while every message is lost. An empty update (a no-op
+/// for the inbound route, with no `update_id` to de-duplicate) is posted twice: unsigned, which a
+/// routed binding refuses with `401`, then with the binding's incoming secret, which only this
+/// binding's inbound route accepts with `200`. The secret is sent only after the unsigned refusal,
+/// and to the URL Telegram would send it to. Every other answer, a redirect, a transport failure
+/// or a timeout refuses the repair.
+async fn verify_webhook_route(action: &str, url: &str, secret: &str) -> Result<(), ActionError> {
+    let check = async {
+        let client = guarded_client(url, Some(WEBHOOK_ROUTE_TIMEOUT))
+            .await
+            .map_err(|error| match error {
+                ClientError::Refused(refusal) => {
+                    format!("{}: {}", refusal.reason_code, refusal.detail)
+                }
+                ClientError::Unreachable(detail) => detail,
+            })?;
+        let unsigned = post_empty_update(&client, url, None).await?;
+        if unsigned != 401 {
+            return Ok::<(u16, Option<u16>), String>((unsigned, None));
+        }
+        let signed = post_empty_update(&client, url, Some(secret)).await?;
+        Ok((unsigned, Some(signed)))
+    };
+    let answers = tokio::time::timeout(WEBHOOK_ROUTE_TIMEOUT, check)
+        .await
+        .unwrap_or_else(|_| Err(format!("no answer within {WEBHOOK_ROUTE_TIMEOUT:?}")));
+    let unrouted = |reason: &str| {
+        ActionError::new(
+            409,
+            "channel_webhook_unrouted",
+            format!(
+                "{action}: {reason}; add this binding's route to the channel ingress, then \
+                 repair again. The webhook was not changed"
+            ),
+        )
+    };
+    let unverified = |reason: String| {
+        ActionError::new(
+            503,
+            "channel_webhook_unverified",
+            format!(
+                "{action}: the public webhook URL could not be verified ({reason}). The webhook \
+                 was not changed"
+            ),
+        )
+    };
+    match answers {
+        Ok((401, Some(200))) => Ok(()),
+        Ok((200, _)) => Err(unrouted(
+            "the public webhook URL acknowledges updates without delivering them to this binding",
+        )),
+        Ok((401, Some(401))) => Err(unrouted(
+            "the public webhook URL refuses this binding's incoming secret, so it reaches \
+             something else",
+        )),
+        Ok((unsigned, signed)) => Err(unverified(format!(
+            "it answered {}",
+            signed.unwrap_or(unsigned)
+        ))),
+        Err(reason) => Err(unverified(reason)),
+    }
+}
+
+/// POST one empty update, with the secret-token header when `secret` is given; the answer's status.
+async fn post_empty_update(
+    client: &reqwest::Client,
+    url: &str,
+    secret: Option<&str>,
+) -> Result<u16, String> {
+    let mut request = client.post(url).json(&json!({}));
+    if let Some(secret) = secret {
+        request = request.header(connectors::telegram::SECRET_TOKEN_HEADER, secret);
+    }
+    request
+        .send()
+        .await
+        .map(|response| response.status().as_u16())
+        .map_err(|error| format!("the request failed: {}", error.without_url()))
+}
+
+/// The origin the route check calls: the public origin being registered. Only a test or debug build
+/// with the loopback hatch open, whose Bot API is itself a loopback stub, asks that stub instead,
+/// so no test calls a real public host.
+fn route_base<'a>(public_base: &'a str, api_base: &'a str) -> &'a str {
+    if destination::loopback_hatch_enabled() && api_base.starts_with("http://127.0.0.1:") {
+        api_base.trim_end_matches('/')
+    } else {
+        public_base
+    }
 }
 
 /// Telegram's `secret_token` must be 16–256 characters from `[A-Za-z0-9_-]`.
@@ -608,7 +711,7 @@ fn validate_webhook_secret(secret: &str) -> Result<(), String> {
 
 /// A Telegram binding's public base URL must be an `https` origin only: no userinfo, path,
 /// query or fragment, and no loopback or in-cluster host. The webhook URL is built by
-/// concatenating the origin with `/api/channels/{id}/inbound`, so anything else would produce a
+/// concatenating the origin with `/api/telegram/webhook/{id}`, so anything else would produce a
 /// malformed or unreachable webhook.
 fn validate_public_base_url(raw: &str) -> Result<String, String> {
     let trimmed = raw.trim();
@@ -685,6 +788,11 @@ async fn binding_admin_out(
 /// The generic inbound path the UI shows the operator.
 pub fn inbound_url(binding_id: Uuid) -> String {
     format!("/api/channels/{binding_id}/inbound")
+}
+
+/// The path Telegram calls on the shared channel ingress, which forwards it to [`inbound_url`].
+fn telegram_webhook_path(binding_id: Uuid) -> String {
+    format!("/api/telegram/webhook/{binding_id}")
 }
 
 // ── the grant matrix ────────────────────────────────────────────────────────────────────
@@ -1435,6 +1543,20 @@ mod tests {
     fn the_inbound_path_names_the_binding() {
         let id = Uuid::now_v7();
         assert_eq!(inbound_url(id), format!("/api/channels/{id}/inbound"));
+        assert_eq!(
+            telegram_webhook_path(id),
+            format!("/api/telegram/webhook/{id}")
+        );
+    }
+
+    #[test]
+    fn the_route_check_calls_the_public_origin_for_a_real_bot_api() {
+        for api_base in [DEFAULT_TELEGRAM_API_BASE, "https://telegram.example.test"] {
+            assert_eq!(
+                route_base("https://channels.example.test", api_base),
+                "https://channels.example.test"
+            );
+        }
     }
 
     #[tokio::test]
