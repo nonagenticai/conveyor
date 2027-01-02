@@ -7,18 +7,50 @@
 name: parity
 
 on:
-  pull_request:
-    paths:
-      - 'parity/**'
-      - 'scripts/check-parity.py'
-      - '.github/workflows/parity.yml'
+  # No pull request runs it (owner decision 2027-01-02, #4848), and no `paths:` filter: GitHub reads
+  # only the first 300 files of a push for one, and it cannot compare with the last green run.
+  push:
+    branches: [main]
   workflow_dispatch:
+
+# A run on main is never cancelled.
+concurrency:
+  group: parity-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
+  # The suite runs on a push to main when its source changed since the last green push run, and on a
+  # dispatch (`scripts/ci/suite_scope.py`, #4848).
+  parity-scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          run="$(python3 scripts/ci/suite_scope.py --suite parity)"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
   parity:
+    needs: parity-scope
+    if: ${{ needs.parity-scope.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

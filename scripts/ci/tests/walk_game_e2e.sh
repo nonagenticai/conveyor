@@ -67,11 +67,16 @@ if [ -z "$job" ]; then
 fi
 
 if [ "$CASE" = "all" ] || [ "$CASE" = "GE.1" ]; then
-  # A walk-game change must reach the suite: the workflow's own path filter covers the crate.
-  if grep -qF -- '- "crates/walk-game/**"' "$WF"; then
-    ok "a walk-game change triggers the workflow (crates/walk-game/**)"
+  # A walk-game change must reach the suite: every push to main is judged, and the crate is a source
+  # of the suite (scripts/ci/suite_scope.py, #4848).
+  if grep -qF 'scripts/ci/suite_scope.py --suite bevy' "$WF" && python3 -I -c '
+import sys
+sys.path.insert(0, "scripts/ci")
+import suite_scope
+sys.exit(not suite_scope.is_source(suite_scope.SUITES["bevy"], "crates/walk-game/src/main.rs"))'; then
+    ok "a walk-game change on main runs the workflow (crates/walk-game/)"
   else
-    bad "the workflow's paths do not name crates/walk-game/**"
+    bad "the workflow does not run for a change of crates/walk-game/"
   fi
   has_not "the e2e job runs unconditionally (no job-level if:)" "$job" '^    if:'
   has "the e2e job consumes the wasm artefact (needs: wasm)" "$job" "needs: wasm"

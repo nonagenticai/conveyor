@@ -390,13 +390,13 @@ PY
     inside && /^  [a-zA-Z0-9_-]+:$/ { exit }
     inside { print }
   ' .github/workflows/ci-public.yml)
-  if printf '%s\n' "$scenario_job" | grep -q 'gh run list --repo "$REPO" --workflow web.yml' &&
-    printf '%s\n' "$scenario_job" | grep -q -- '--event pull_request --commit "$HEAD_SHA"' &&
-    printf '%s\n' "$scenario_job" | grep -q 'gh run view "$run_id" --repo "$REPO"' &&
-    ! printf '%s\n' "$scenario_job" | grep -q 'seq 1 12'; then
-    ok "PROD.3a3 the scenario-attest workflow resolves the web run for the head and waits for completion, not a fixed artifact poll"
+  if printf '%s\n' "$scenario_job" | grep -qF 'for suite in web walk bevy; do' &&
+    printf '%s\n' "$scenario_job" | grep -qF 'gh run list --repo "$REPO" --workflow "$suite.yml"' &&
+    printf '%s\n' "$scenario_job" | grep -qF -- '--event workflow_dispatch --commit "$HEAD_SHA"' &&
+    printf '%s\n' "$scenario_job" | grep -qF 'gh run view "$run_id" --repo "$REPO"'; then
+    ok "PROD.3a3 the scenario-attest workflow reads the browser run dispatched at this head and waits for its end (#4848)"
   else
-    bad "PROD.3a3 the scenario-attest workflow does not wait on the web run for the head"
+    bad "PROD.3a3 the scenario-attest workflow does not read the browser run dispatched at this head"
   fi
   rc=0
   out=$(python3 scripts/ci/scenario_attest.py --issue-body "$tmp/web-issue-gated.md" \

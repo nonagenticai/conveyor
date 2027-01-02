@@ -700,9 +700,8 @@ for spec in "code-change:full" "unowned-path:full" "ci-path:full" "empty-range:f
 done
 echo "ok: CI-LATENCY.1 docs-only merge_group uses the real queued diff and emits the docs-only marker; code/unowned/CI/unreadable diffs keep the full eight-shard plan"
 
-# The same HEADGREEN range rule applies to the walk classifier: a multi-entry group whose last
-# entry touches neither apps/walk must still run the gate when an EARLIER entry changed that
-# tree. (The web classifier's identical change is deferred while its base suite fails.)
+# The same HEADGREEN range rule applies to the walk and web classifiers: a multi-entry group whose
+# last entry does not touch the app must still run the gate when an EARLIER entry changed it.
 step_script() { # <workflow> <step-id> <outfile> -> the step's run: | block, dedented
   python3 - "$1" "$2" "$3" <<'PYSTEP'
 import sys
@@ -732,8 +731,9 @@ Path(out).write_text(bodies[0])
 PYSTEP
 }
 
-gate_fixture() { # <workflow> <dir> <code-path> <out-key>
-  local wf="$1" dir="$2" code="$3" key="$4"
+# #4848: both gates ask scripts/ci/suite_scope.py, so the fixture carries the script under test.
+gate_fixture() { # <workflow> <dir> <code-path> <scope-script>
+  local wf="$1" dir="$2" code="$3" scope="$4"
   mkdir -p "$dir"
   step_script "$wf" changed "$dir/classify.sh" || return 1
   rm -rf "$dir/repo"
@@ -754,35 +754,37 @@ gate_fixture() { # <workflow> <dir> <code-path> <out-key>
     C2="$(git rev-parse HEAD)"
     git update-ref refs/remotes/origin/main "$M"
     : > "$dir/out.txt"
-    env -i "${clean_env[@]}" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
+    mkdir -p scripts/ci
+    cp "$scope" scripts/ci/suite_scope.py
+    env -i "${clean_env[@]}" EVENT_NAME=merge_group MQ_BASE="$C1" HEAD_SHA="$C2" \
       MQ_BASE_REF=refs/heads/main GITHUB_OUTPUT="$dir/out.txt" \
       bash "$dir/classify.sh"
   ) || return 1
   cat "$dir/out.txt"
 }
 
-for spec in "walk.yml:apps/walk/src/app.js:walk"; do
+python3 - "$tmpd/scope-mutant.py" <<'PYMUT'
+import sys
+from pathlib import Path
+text = Path("scripts/ci/suite_scope.py").read_text()
+old = '_run("git", "merge-base", f"origin/{branch}", head).strip()'
+if old not in text:
+    raise SystemExit("mutation anchor not found")
+Path(sys.argv[1]).write_text(text.replace(old, 'env["MQ_BASE"]'))
+PYMUT
+for spec in "walk.yml:apps/walk/src/app.js:walk" "web.yml:apps/web/src/app.rs:ui"; do
   wname="${spec%%:*}"; rest="${spec#*:}"; code="${rest%:*}"; key="${rest##*:}"
   gate_wf=".github/workflows/$wname"
-  g_real="$(gate_fixture "$gate_wf" "$tmpd/gate-$key" "$code" "$key")" \
+  g_real="$(gate_fixture "$gate_wf" "$tmpd/gate-$key" "$code" "$PWD/scripts/ci/suite_scope.py")" \
     || { echo "FAIL: $wname classify fixture did not run"; fail=1; }
   grep -qx "$key=true" <<<"$g_real" \
     || { echo "FAIL: $wname classify missed an earlier entry's change in a chained stack: $g_real"; fail=1; }
-  python3 - "$gate_wf" "$tmpd/old-$key.yml" <<'PYMUT'
-import sys
-from pathlib import Path
-text = Path(sys.argv[1]).read_text()
-old = 'mb="$(git merge-base "origin/$mq_base" "$MQ_HEAD" 2>/dev/null)"'
-if old not in text:
-    raise SystemExit("mutation anchor not found")
-Path(sys.argv[2]).write_text(text.replace(old, 'mb="$MQ_BASE"'))
-PYMUT
-  g_mut="$(gate_fixture "$tmpd/old-$key.yml" "$tmpd/gate-mut-$key" "$code" "$key")" \
+  g_mut="$(gate_fixture "$gate_wf" "$tmpd/gate-mut-$key" "$code" "$tmpd/scope-mutant.py")" \
     || { echo "FAIL: $wname mutant fixture did not run"; fail=1; }
   grep -qx "$key=true" <<<"$g_mut" \
     && { echo "FAIL: $wname mutation control did not reproduce the single-entry classification: $g_mut"; fail=1; }
 done
-echo "ok: ci-flow.queue-batch.6 walk classifies the whole HEADGREEN stack too"
+echo "ok: ci-flow.queue-batch.6 walk and web classify the whole HEADGREEN stack too"
 
 # ---- #2510 follow-up: the cheap invariants refuse before the later gate checks ---------------
 # A 0.045 s static check refused `checks-merge` at minute 73 (run 49120702549) because the block
@@ -1361,7 +1363,7 @@ def classify_output_keys(text: str) -> set[str]:
 
 EXPECTED_CLASSIFY_OUTPUTS = {
     "merge_proven", "docs_only", "generated_only", "static_only", "image_needed",
-    "service_image_needed", "lean_needed", "game_touch",
+    "service_image_needed", "lean_needed",
     "service_matrix", "shard_plan", "shard_of", "shard_matrix",
     "shard_plan_matrix",
 }
@@ -1824,7 +1826,7 @@ def folded_web_gaps(text: str) -> list[str]:
         ("id: changed", "web-gate no longer classifies in the job"),
         ("id: mergeproven", "web-gate lost the merge_proven classifier step"),
         ("id: suite", "web-gate lost the Playwright suite step"),
-        ("if: ${{ always() }}", "web-gate decision step is not always-reporting"),
+        ("if: ${{ always() && github.event_name != 'pull_request' }}", "web-gate decision step is not always-reporting"),
         ("run: bash scripts/ci/web-gate-decision.sh", "web-gate decision script missing"),
     ):
         if needle not in body:
@@ -1859,7 +1861,7 @@ def folded_walk_gaps(text: str) -> list[str]:
         ("id: census_parity", "walk-gate lost the census parity step"),
         ("id: census_grounding", "walk-gate lost the census grounding step"),
         ("id: walk_suite", "walk-gate lost the walk suite step"),
-        ("if: ${{ always() }}", "walk-gate decision step is not always-reporting"),
+        ("if: ${{ always() && github.event_name != 'pull_request' }}", "walk-gate decision step is not always-reporting"),
         ("run: bash scripts/ci/walk-gate-decision.sh", "walk-gate decision script missing"),
     ):
         if needle not in gate:

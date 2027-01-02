@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ci_static_pr.sh — acceptance harness for #4833 (static-only PR path).
+# ci_static_pr.sh — acceptance harness for #4833 (static-only PR path) and #4848 (the suites).
 #
 # @verify=CISTATIC.1 any pull request including a project-branch base runs pr-static.yml fast
 # @verify=CISTATIC.2 pr-static runs shell/python syntax, JSON/TOML/YAML, actionlint, signoff, contract, route and inventory checks
@@ -8,8 +8,13 @@
 # @verify=CISTATIC.5 project-branch PRs use only pr-static and the live eight required contexts stay unchanged
 # @verify=CISTATIC.6 an edited run is deferred while the suite runs and a failed contract is still refused
 # @verify=CISTATIC.7 workflow inventory and branch_model CI plan describe the static path
+# @verify=CISTATIC.8 no pull request starts a browser, game, proof or parity suite
+# @verify=CISTATIC.9 web-gate and walk-gate report on a pull request and claim no result
+# @verify=CISTATIC.10 only a change of real source is a reason to run a suite
+# @verify=CISTATIC.11 a push is compared with the last green push run, and an unreadable range runs the suite
+# @verify=CISTATIC.12 every push to main is judged, no suite is cancelled there, and the proof routes stay
 #
-# Usage: bash scripts/ci/tests/ci_static_pr.sh CISTATIC.1|..|CISTATIC.7|all
+# Usage: bash scripts/ci/tests/ci_static_pr.sh CISTATIC.1|..|CISTATIC.12|all
 # Offline; reads the committed workflow/scripts/tests. No compile, no network.
 set -uo pipefail
 
@@ -21,8 +26,8 @@ cd "$ROOT" || exit 2
 
 ID="${1:-all}"
 case "$ID" in
-  all|CISTATIC.1|CISTATIC.2|CISTATIC.3|CISTATIC.4|CISTATIC.5|CISTATIC.6|CISTATIC.7) ;;
-  *) echo "usage: $0 CISTATIC.1|CISTATIC.2|CISTATIC.3|CISTATIC.4|CISTATIC.5|CISTATIC.6|CISTATIC.7|all" >&2; exit 2 ;;
+  all|CISTATIC.1|CISTATIC.2|CISTATIC.3|CISTATIC.4|CISTATIC.5|CISTATIC.6|CISTATIC.7|CISTATIC.8|CISTATIC.9|CISTATIC.10|CISTATIC.11|CISTATIC.12) ;;
+  *) echo "usage: $0 CISTATIC.1|CISTATIC.2|CISTATIC.3|CISTATIC.4|CISTATIC.5|CISTATIC.6|CISTATIC.7|CISTATIC.8|CISTATIC.9|CISTATIC.10|CISTATIC.11|CISTATIC.12|all" >&2; exit 2 ;;
 esac
 
 want() { [ "$ID" = "all" ] || [ "$ID" = "$1" ]; }
@@ -135,7 +140,6 @@ def eval_if(expr, ctx):
         "image_needed": "true",
         "service_image_needed": "true",
         "lean_needed": "true",
-        "game_touch": "true",
         "service_matrix": '{"include":[]}',
         "shard_plan": "full",
         "shard_of": "8",
@@ -145,7 +149,7 @@ def eval_if(expr, ctx):
         "pr-contract": "success", "checks-early": "success", "checks-fast": "success",
         "checks-lint": "success", "checks-build": "success", "checks-build-cache": "skipped",
         "checks-shard": "success", "checks-doc": "success", "shard-plan": "success",
-        "walk-game-touch": "skipped", "scenario-attest": "skipped", "checks-merge": "skipped",
+        "scenario-attest": "skipped", "checks-merge": "skipped",
         "branch-model": "skipped", "lean-model": "skipped", "image": "success",
         "service-image": "success", "classify": "success",
     }, **ctx.get("results", {}))
@@ -227,13 +231,13 @@ if wanted("CISTATIC.3"):
         "results": {
             "checks-early": "skipped", "checks-fast": "skipped", "checks-lint": "skipped",
             "checks-build": "skipped", "checks-shard": "skipped", "checks-doc": "skipped",
-            "walk-game-touch": "skipped", "image": "skipped", "service-image": "skipped",
+            "image": "skipped", "service-image": "skipped",
             "lean-model": "skipped", "scenario-attest": "skipped", "shard-plan": "success",
             "branch-model": "skipped", "checks-merge": "skipped", "checks-build-cache": "skipped",
         },
     }
     skipped_jobs = ("checks-build", "checks-shard", "checks-doc", "checks-lint", "checks-fast",
-                    "checks-early", "image", "service-image", "walk-game-touch", "scenario-attest")
+                    "checks-early", "image", "service-image", "scenario-attest")
     for job in skipped_jobs:
         block = job_block(ci_public, job)
         check(f"CISTATIC.3 {job} condition exists", bool(job_if(block)), job)
@@ -266,7 +270,7 @@ if wanted("CISTATIC.3"):
             "LEAN_RESULT": "skipped", "EARLY_RESULT": "skipped", "LINT_RESULT": "skipped",
             "FAST_RESULT": "skipped", "BUILD_RESULT": "skipped", "SHARD_RESULT": "skipped",
             "DOC_RESULT": "skipped", "SHARD_PLAN": "full", "SHARD_OF": "8",
-            "SHARD_PLAN_RESULT": "success", "TOUCH_RESULT": "skipped",
+            "SHARD_PLAN_RESULT": "success",
             "BUILD_CACHE_RESULT": "skipped", "SCENARIO_RESULT": "skipped",
             "CHECKS_MERGE_RESULT": "skipped", "PR_CONTRACT_RESULT": "success",
         }
@@ -388,6 +392,262 @@ if wanted("CISTATIC.7"):
           main_push)
     if not failures:
         print("ok: CISTATIC.7 workflow inventory and branch_model CI plan describe the static path")
+
+# ── #4848: the suites run on no pull request, and on main only for a reason ──────────────────
+SUITE_JOBS = {
+    "proof": ("proof",), "parity": ("parity",),
+    "bevy": ("native", "wasm", "e2e", "walk-game-touch"),
+}
+GATES = {"web": ("web-gate", "ui"), "walk": ("walk-gate", "walk")}
+suites = {name: read(f".github/workflows/{name}.yml") for name in (*SUITE_JOBS, *GATES)}
+
+
+def steps_of(block):
+    """The steps of a job, each as its text."""
+    body = block.split("\n    steps:\n", 1)[1]
+    return [step for step in re.split(r"(?m)^(?=      - )", body) if step.startswith("      - ")]
+
+
+def step_if(step):
+    m = re.search(r"(?m)^(?:      - |        )if:\s*(.+?)\s*$", step)
+    return m.group(1) if m else ""
+
+
+def step_runs(step, event, outputs):
+    """Does GitHub start this step? A step output that no earlier step wrote is ''."""
+    expr = re.sub(r"steps\.([a-z_]+)\.outputs\.([a-z_]+)",
+                  lambda m: repr(outputs.get(m.group(1), {}).get(m.group(2), "")), step_if(step) or "True")
+    return eval_if(expr, {"event": event, "ref": "refs/heads/main" if event == "push" else "refs/pull/1/merge"})
+
+
+def run_script(step):
+    m = re.search(r"(?ms)^        run: \|\n(.*)\Z", step)
+    return "\n".join(line[10:] for line in m.group(1).splitlines()) + "\n" if m else ""
+
+
+if wanted("CISTATIC.8"):
+    for name, jobs in SUITE_JOBS.items():
+        for event in ("pull_request", "pull_request_target", "merge_group"):
+            check(f"CISTATIC.8 {name}.yml has no {event} trigger", not trigger_block(suites[name], event))
+        for job in jobs:
+            check(f"CISTATIC.8 {name}.yml has the job {job}", bool(job_block(suites[name], job)))
+    for name, (job, output) in GATES.items():
+        check(f"CISTATIC.8 {name}.yml starts on every pull request: {job} is a required context",
+              bool(trigger_block(suites[name], "pull_request"))
+              and "paths" not in trigger_block(suites[name], "pull_request"))
+        steps = steps_of(job_block(suites[name], job))
+        started = [step for step in steps if step_runs(step, "pull_request", {})]
+        check(f"CISTATIC.8 {job} starts one step on a pull request", len(started) == 1, [s[:80] for s in started])
+        check(f"CISTATIC.8 {job} checks nothing out there", all("uses:" not in step for step in started))
+        on_push = [s for s in steps if step_runs(s, "push", {"changed": {output: "true"}, "mergeproven": {"merge_proven": "false"}})]
+        check(f"CISTATIC.8 {job} runs the browser suite on a push that changed its source",
+              any("npx playwright test" in step for step in on_push))
+        idle = [s for s in steps if step_runs(s, "push", {"changed": {output: "false"}, "mergeproven": {"merge_proven": "false"}})]
+        check(f"CISTATIC.8 {job} runs no suite on a push that did not",
+              not any(re.search(r"playwright|cargo |docker", step) for step in idle), [s[:80] for s in idle])
+    check("CISTATIC.8 ci-public.yml runs no game suite", "playwright" not in strip_comments(ci_public).lower().replace(
+        "junit of the browser", ""), "")
+    if not failures:
+        print("ok: CISTATIC.8 no pull request starts a browser, game, proof or parity suite")
+
+if wanted("CISTATIC.9"):
+    for name, (job, _) in GATES.items():
+        first = [s for s in steps_of(job_block(suites[name], job)) if step_runs(s, "pull_request", {})][0]
+        done = subprocess.run(["bash", "-c", run_script(first)], env={"PATH": "/usr/bin:/bin"},
+                              capture_output=True, text=True)
+        said = done.stdout.lower()
+        check(f"CISTATIC.9 {job} reports success at once", done.returncode == 0, done.stderr)
+        check(f"CISTATIC.9 {job} says that the suite is not run", "is not run on a pull request" in said, said)
+        check(f"CISTATIC.9 {job} says that it has no result", "no result for the " + name in said, said)
+        check(f"CISTATIC.9 {job} claims no pass", not re.search(r"\bpass(ed|es)?\b|\bgreen\b|\bok\b", said), said)
+        # Off a pull request the decision script still refuses a suite that did not pass.
+        key = "CLASSIFY_UI" if name == "web" else "CLASSIFY_WALK"
+        result = "WEB_RESULT" if name == "web" else "WALK_RESULT"
+        for value, want in (("success", 0), ("skipped", 1), ("failure", 1), ("cancelled", 1)):
+            ran = subprocess.run(["bash", f"scripts/ci/{name}-gate-decision.sh"], capture_output=True, text=True,
+                                 env={"PATH": os.environ["PATH"], "CLASSIFY_RESULT": "success", key: "true",
+                                      "CENSUS_RESULT": "success", result: value})
+            check(f"CISTATIC.9 {job} decides a suite that ended {value}", ran.returncode == want, ran.stdout)
+    if not failures:
+        print("ok: CISTATIC.9 web-gate and walk-gate report on a pull request and claim no result")
+
+if wanted("CISTATIC.10") or wanted("CISTATIC.11"):
+    import tempfile
+    sys.path.insert(0, "scripts/ci")
+    import suite_scope as scope  # noqa: E402
+
+    def lock(**versions):
+        """A lockfile: both apps use `shared`, only the web app uses `leptos`, the server uses `redis`."""
+        row = lambda name, deps, extra="": (
+            f'[[package]]\nname = "{name}"\nversion = "{versions.get(name.replace("-", "_"), "1.0.0")}"\n{extra}'
+            f'dependencies = {json.dumps(deps)}\n')
+        reg = 'source = "registry+https://x"\nchecksum = "c"\n'
+        return "\n".join((
+            "version = 4", row("conveyor-web", ["leptos"]), row("walk-world", ["shared"]), row("walk-game", ["shared"]),
+            row("conveyor-spec-ir", ["conveyor-proof-core", "shared"]), row("conveyor-proof-core", []),
+            row("conveyor-server", ["redis"]), row("leptos", ["shared", "windows-sys"], reg), row("shared", [], reg),
+            row("redis", [], reg), row("windows-sys", [], reg)))
+
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp) / "repo"
+        repo.mkdir()
+        here = os.getcwd()
+
+        def git(*argv):
+            return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c",
+                                   "commit.gpgsign=false", *argv], cwd=repo, check=True, capture_output=True,
+                                  text=True).stdout.strip()
+
+        def commit(files, parent=None):
+            if parent:
+                git("checkout", "-q", "--detach", parent)
+            for name, text in files.items():
+                path = repo / name
+                if text is None:
+                    path.unlink()
+                    continue
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+            git("add", "-A")
+            git("commit", "-qm", "x", "--allow-empty")
+            return git("rev-parse", "HEAD")
+
+        git("init", "-q")
+        base = commit({"Cargo.lock": lock(), "apps/web/src/moved.rs": "fn moved() {}\n", "readme": "x"})
+        os.chdir(repo)
+        try:
+            if wanted("CISTATIC.10"):
+                every = set(scope.SUITES)
+                table = (
+                    ("apps/web/src/app.rs", {"web"}), ("apps/web/e2e/login.spec.ts", {"web"}),
+                    ("apps/web/Cargo.toml", {"web"}), ("apps/web/playwright.config.ts", {"web"}),
+                    ("apps/web/tests/fixtures/action_inputs.json", set()), ("apps/web/README.md", set()),
+                    ("docs/contracts/tenant-services/v1/catalogue.json", {"web"}),
+                    ("apps/walk/src/main.js", {"walk"}), ("apps/walk/data/world.json", set()),
+                    ("crates/walk-world/src/lib.rs", {"walk", "bevy"}), ("crates/api/src/web.rs", {"walk"}),
+                    ("crates/actions/src/coach.rs", set()), ("docs/evidence/walk-census.json", set()),
+                    ("crates/walk-game/src/main.rs", {"bevy"}), ("web/assets/look/manifest.json", {"bevy"}),
+                    ("web/assets/look/LICENSES.md", set()),
+                    ("crates/proof-core/src/board.rs", {"proof"}), ("proof/lean/Conveyor.lean", {"proof"}),
+                    ("proof/verifier/record.json", set()), ("proof/README.md", set()),
+                    ("crates/store/src/approval.rs", set()), ("scripts/ci/issue_contract.py", set()),
+                    ("parity/parity.yaml", {"parity"}), ("parity/SUMMARY.md", {"parity"}),
+                    ("Cargo.toml", set()), ("docs/plans/x.md", set()), ("crates/store/src/lib.rs", set()),
+                )
+                for path, want in table:
+                    head = commit({path: "changed\n"}, base)
+                    got = {name for name in every if scope.reason_between(scope.SUITES[name], base, head)}
+                    check(f"CISTATIC.10 {path}", got == want, f"got {sorted(got)}, want {sorted(want)}")
+                for name in every:
+                    head = commit({f".github/workflows/{name}.yml": "x\n"}, base)
+                    check(f"CISTATIC.10 {name}.yml itself", bool(scope.reason_between(scope.SUITES[name], base, head)))
+                git("checkout", "-q", "--detach", base)
+                git("mv", "apps/web/src/moved.rs", "elsewhere.rs")
+                git("commit", "-qm", "move")
+                check("CISTATIC.10 a file that leaves the web app counts",
+                      bool(scope.reason_between(scope.SUITES["web"], base, git("rev-parse", "HEAD"))))
+                for versions, want in (
+                    ({"redis": "2.0.0"}, set()), ({"windows_sys": "2.0.0"}, set()),
+                    ({"leptos": "2.0.0"}, {"web"}), ({"shared": "2.0.0"}, {"web", "walk", "bevy", "proof"}),
+                    ({"conveyor_server": "2.0.0"}, set()),
+                ):
+                    head = commit({"Cargo.lock": lock(**versions)}, base)
+                    got = {name for name in every if scope.reason_between(scope.SUITES[name], base, head)}
+                    check(f"CISTATIC.10 a lockfile with {versions}", got == want, f"got {sorted(got)}, want {sorted(want)}")
+                broken = commit({"Cargo.lock": "not a lockfile"}, base)
+                try:
+                    scope.reason_between(scope.SUITES["web"], base, broken)
+                    check("CISTATIC.10 a broken lockfile is unreadable", False)
+                except scope.Unreadable:
+                    pass
+                if not failures:
+                    print("ok: CISTATIC.10 only a change of real source is a reason to run a suite")
+
+            if wanted("CISTATIC.11"):
+                green = base
+                changed = commit({"apps/web/src/app.rs": "x\n"}, green)      # its run was replaced or red
+                later = commit({"crates/store/src/lib.rs": "x\n"}, changed)  # does not touch the web app
+                aside = commit({"readme": "aside"}, green)                   # not in the history of `later`
+                fixed = commit({"readme": "y"}, later)
+                fake = Path(tmp) / "bin"
+                fake.mkdir()
+                (fake / "gh").write_text('#!/usr/bin/env bash\n[ -z "${GH_FAIL:-}" ] || exit 1\nprintf "%s" "$GH_RUNS"\n')
+                (fake / "gh").chmod(0o755)
+                script = Path(here) / "scripts/ci/suite_scope.py"
+
+                def ask(head, runs, event="push", suite="web", **extra):
+                    rows = [{"head_sha": sha, "event": "push", "head_branch": "main", "conclusion": end} for sha, end in runs]
+                    done = subprocess.run(
+                        [sys.executable, "-I", str(script), "--suite", suite], capture_output=True, text=True,
+                        env={"PATH": f"{fake}:{os.environ['PATH']}", "HOME": tmp, "EVENT_NAME": event, "REPO": "o/r",
+                             "HEAD_SHA": head, "GH_RUNS": json.dumps({"workflow_runs": rows}), **extra})
+                    check(f"CISTATIC.11 the script answers for {event}", done.returncode == 0, done.stderr)
+                    return done.stdout.strip()
+
+                for label, got, want in (
+                    ("a later push still runs the suite of a replaced or red push", ask(later, [(green, "success")]), "true"),
+                    ("a red run is no base", ask(later, [(changed, "failure"), (green, "success")]), "true"),
+                    ("after a green run nothing is left to prove", ask(fixed, [(changed, "success"), (green, "success")]), "false"),
+                    ("a green commit outside this history is no base", ask(later, [(aside, "success"), (green, "success")]), "true"),
+                    ("a rerun of a green commit tests it again", ask(changed, [(changed, "success"), (green, "success")]), "true"),
+                    ("no green run yet", ask(fixed, []), "true"),
+                    ("GitHub gives no answer", ask(fixed, [], GH_FAIL="1"), "true"),
+                    ("GitHub gives a broken answer", ask(fixed, [], GH_RUNS="{}"), "true"),
+                    ("a commit that is not here", ask("f" * 40, [(green, "success")]), "true"),
+                    ("a dispatch", ask(later, [], event="workflow_dispatch"), "true"),
+                    ("a pull request", ask(later, [], event="pull_request"), "false"),
+                ):
+                    check(f"CISTATIC.11 {label}", got == want, f"got {got!r}, want {want!r}")
+                git("update-ref", "refs/remotes/origin/main", green)
+                queue = {"event": "merge_group", "MQ_BASE_REF": "refs/heads/main"}
+                check("CISTATIC.11 the queue sees an earlier entry of its group", ask(later, [], **queue) == "true")
+                check("CISTATIC.11 the queue skips a suite without a reason", ask(later, [], suite="proof", **queue) == "false")
+                check("CISTATIC.11 a queue without a base runs the suite",
+                      ask(later, [], event="merge_group", suite="proof", MQ_BASE_REF="refs/heads/none") == "true")
+                if not failures:
+                    print("ok: CISTATIC.11 a push is compared with the last green push run, and an unreadable range runs the suite")
+        finally:
+            os.chdir(here)
+
+if wanted("CISTATIC.12"):
+    sys.path.insert(0, "scripts/ci")
+    import suite_scope as scope  # noqa: E402
+
+    check("CISTATIC.12 every suite has its workflow", {s.workflow for s in scope.SUITES.values()} == {f"{n}.yml" for n in suites})
+    for name, text in suites.items():
+        active = strip_comments(text)
+        push = strip_comments(trigger_block(text, "push"))
+        check(f"CISTATIC.12 {name}.yml judges every push to main", "branches: [main]" in push and "paths" not in push, push)
+        check(f"CISTATIC.12 {name}.yml can be dispatched", bool(trigger_block(text, "workflow_dispatch")))
+        check(f"CISTATIC.12 {name}.yml asks suite_scope.py", f"scripts/ci/suite_scope.py --suite {name}" in active)
+        check(f"CISTATIC.12 {name}.yml reads the whole history for it", "fetch-depth: 0" in active)
+        check(f"CISTATIC.12 {name}.yml may read its own runs", "actions: read" in active)
+        m = re.search(r"(?m)^concurrency:\n  group: (.+)\n(?:  #.*\n)*  cancel-in-progress: (.+)$", text)
+        check(f"CISTATIC.12 {name}.yml has a concurrency rule", bool(m))
+        if m:
+            group, cancel = m.groups()
+            check(f"CISTATIC.12 {name}.yml: pushes to main share one group",
+                  "github.ref" in group and "run_id" not in group and "sha" not in group, group)
+            stops = cancel == "true" or (cancel != "false" and eval_if(cancel, {"event": "push", "ref": "refs/heads/main"}))
+            check(f"CISTATIC.12 {name}.yml cancels no run on main", not stops, cancel)
+    for name, jobs in SUITE_JOBS.items():
+        for job in jobs:
+            block = job_block(suites[name], job)
+            needs = re.search(r"(?m)^    needs: (.+)$", block)
+            check(f"CISTATIC.12 {name}.yml: {job} waits for the scope", bool(needs) and needs.group(1) in (f"{name}-scope", "wasm"))
+            if needs and needs.group(1) == f"{name}-scope":
+                check(f"CISTATIC.12 {name}.yml: {job} runs only for a reason",
+                      job_if(block) == f"${{{{ needs.{name}-scope.outputs.run == 'true' }}}}", job_if(block))
+    # A `test:web` scenario of a pull request is proven by a run dispatched at its exact head.
+    attest = job_block(ci_public, "scenario-attest")
+    check("CISTATIC.12 the attestation reads the three browser suites", "for suite in web walk bevy; do" in attest)
+    check("CISTATIC.12 only a run dispatched at this head counts",
+          '--event workflow_dispatch --commit "$HEAD_SHA"' in attest and "--event pull_request" not in attest)
+    for name in ("web", "walk", "bevy"):
+        check(f"CISTATIC.12 {name}.yml names its JUnit with the commit",
+              f"name: {name}-junit-${{{{ github.sha }}}}" in suites[name])
+    if not failures:
+        print("ok: CISTATIC.12 every push to main is judged, no suite is cancelled there, and the proof routes stay")
 
 if failures:
     for item in failures:

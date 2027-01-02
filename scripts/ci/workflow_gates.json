@@ -7,8 +7,8 @@
       "required_contexts": []
     },
     "bevy.yml": {
-      "class": "pr-path-non-required",
-      "reason": "Runs on a game-input path-filtered pull_request and workflow_dispatch only; no merge_group trigger and no required context.",
+      "class": "non-pr-event",
+      "reason": "Main push that changed the source of the game, and workflow_dispatch; no PR trigger, no merge_group trigger and no required context.",
       "required_contexts": []
     },
     "ci-public.yml": {
@@ -53,8 +53,8 @@
       "required_contexts": []
     },
     "parity.yml": {
-      "class": "pr-path-non-required",
-      "reason": "Runs on a path-filtered pull_request for parity/** and workflow_dispatch; produces no required status context.",
+      "class": "non-pr-event",
+      "reason": "Main push that changed the parity contract, and workflow_dispatch; no PR trigger and no required context.",
       "required_contexts": []
     },
     "preflight.yml": {
@@ -63,8 +63,8 @@
       "required_contexts": []
     },
     "proof.yml": {
-      "class": "pr-path-non-required",
-      "reason": "Path-filtered pull_request and workflow_dispatch proof checks only; produces no required status context.",
+      "class": "non-pr-event",
+      "reason": "Main push that changed the source of the proof, and workflow_dispatch; no PR trigger and no required context.",
       "required_contexts": []
     },
     "publish-record.yml": {
@@ -84,14 +84,14 @@
     },
     "walk.yml": {
       "class": "required-gate",
-      "reason": "PR, merge_group and main push validation workflow providing the required walk-gate status context.",
+      "reason": "Provides the required walk-gate status context. The walk suite runs in the merge_group and on a main push when its source changed; on a PR the gate only reports that the suite is not run.",
       "required_contexts": [
         "walk-gate"
       ]
     },
     "web.yml": {
       "class": "required-gate",
-      "reason": "PR, merge_group and main push web build/test workflow providing the required web-gate status context.",
+      "reason": "Provides the required web-gate status context. The web suite runs in the merge_group and on a main push when its source changed; on a PR the gate only reports that the suite is not run.",
       "required_contexts": [
         "web-gate"
       ]

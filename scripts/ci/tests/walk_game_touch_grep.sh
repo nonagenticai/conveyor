@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# #3488/#3495: the PR `walk-game-touch` job runs the game's shell specs that prove the touch
+# #3488/#3495: the `walk-game-touch` job of bevy.yml (#4848) runs the game's shell specs that prove the touch
 # HUD, the Campus guide heading and the building-map landmark walk — not only the
 # `@verify=GEMBA-TOUCH.*` titles. The map-landmark test carries no @verify tag, so a grep of
-# GEMBA-TOUCH alone never ran it pre-merge.
+# GEMBA-TOUCH alone never ran it.
 #
 # @verify=GATEFIX.16.1 walk-game-touch E2E_GREP selects the GEMBA-TOUCH specs and the building-map shell specs
 #
@@ -23,10 +23,10 @@ import sys
 from pathlib import Path
 
 problems: list[str] = []
-text = Path(".github/workflows/ci-public.yml").read_text(encoding="utf-8")
+text = Path(".github/workflows/bevy.yml").read_text(encoding="utf-8")
 job = re.search(r"(?ms)^  walk-game-touch:\n(.*?)(?=^  \S|\Z)", text)
 if job is None:
-    print("FAIL: ci-public.yml has no walk-game-touch job")
+    print("FAIL: bevy.yml has no walk-game-touch job")
     sys.exit(1)
 block = job.group(1)
 if "persist-credentials: false" not in block:

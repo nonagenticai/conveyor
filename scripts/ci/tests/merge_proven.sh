@@ -352,11 +352,12 @@ web_gaps() {
   if ! grep -qF 'MQ_BASE_REF: ${{ github.event.merge_group.base_ref }}' "$wf"; then
     out+="classify does not read merge_group.base_ref; "
   fi
-  if ! grep -qF 'git merge-base "origin/$mq_base" "$MQ_HEAD"' "$wf"; then
-    out+="merge_group classify is not diffed from the base branch merge-base; "
+  # The behaviour of the range is CISTATIC.11 and ci-flow.queue-batch.6.
+  if ! grep -qF 'scripts/ci/suite_scope.py --suite web' <<<"$gate"; then
+    out+="web-gate does not ask suite_scope.py; "
   fi
-  if grep -qF 'diff_range="${MQ_BASE}..${MQ_HEAD}"' "$wf"; then
-    out+="merge_group classify still diffs MQ_BASE..MQ_HEAD; "
+  if ! grep -qF '"merge-base", f"origin/{branch}", head' scripts/ci/suite_scope.py; then
+    out+="merge_group classify is not diffed from the base branch merge-base; "
   fi
   printf '%s' "$out"
 }

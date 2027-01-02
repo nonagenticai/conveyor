@@ -32,7 +32,8 @@ are live, and the #2917 superseded-generation sweep is restored (`queue-alarm.ym
 | `checks` | `pull_request`, `merge_group` and `push: main` (with `always()`) | the required aggregate naming the verdict of the early/fast gates, shards/doctests/merge aggregate, policy, contract and attestation; a docs-only `merge_group` reports without shards only with the valid docs-only marker |
 | `policy` | all events (skipped by design on a proven push to `main`) | one job carrying lint, `dco` (step `id: dco`), evidence-ratchet and delivery-governance; `dco` reaches the required `checks` context through `policy`, not as a standalone required context |
 | design-pack core invariants | `bash scripts/ci/design-pack.sh --core` | the PR-path design-pack data jobs were removed in conveyor#4578; the offline core invariants (coverage schema, standards generation, action registry consistency) stay runnable with `--core`, and `build_pack` still materialises the pack for the image/release path |
-| `web` (`web-gate`), `walk` (`walk-gate`) | path-gated sibling workflows | one always-reporting gate job per workflow now folds classify (and walk census) with the suite; the gate outputs (`ui`/`walk`, `merge_proven`) and required context names are preserved; both suites skip on a proven push to `main` and the gate cites the same-SHA proof (#2852, U5) |
+| `web` (`web-gate`), `walk` (`walk-gate`) | `push: main` and `merge_group` when their source changed, and dispatch; on a pull request the required context only reports that the suite is not run (#4848) | one gate job per workflow holds classify (and walk census) with the suite; the gate outputs (`ui`/`walk`, `merge_proven`) and required context names are preserved; both suites skip on a proven push to `main` and the gate cites the same-SHA proof (#2852, U5) |
+| `bevy`, `proof`, `parity` | `push: main` when their source changed, and dispatch; no pull request | not required. `scripts/ci/suite_scope.py` names the source of all five suites and compares a push with the last green push run of the workflow |
 | `board.yml`, `delivery.yml`, `queue-alarm.yml` | non-required workflows | their `pull_request` triggers carry `paths:` filters; required-context workflows are never path-filtered so a required job always reports |
 | `lean-model` | path-gated on `lean_needed` | advisory |
 | `pr-contract`, `scenario-attest` | `pull_request` | body contract and per-scenario execution proof; skipped on `merge_group` |
@@ -95,8 +96,8 @@ in-flight `pull_request` run through the per-PR concurrency group (`cancel-in-pr
 `push` to `main` and `merge_group` runs keep per-run groups with `cancel-in-progress: false` and
 are never cancelled. A `pull_request` `edited` body-edit run keeps its own per-run group (never
 cancels the code suite) and skips its `pr-contract` steps only when an in-flight non-edited code
-run at the same head has not started its `pr-contract` job; a superseded `web` `pull_request` run
-skips the Playwright suite via the head-freshness guard. Offline proof:
+run at the same head has not started its `pr-contract` job. No pull
+request runs the `web`, `walk`, `bevy`, `proof` or `parity` suite (#4848). Offline proof:
 `bash scripts/ci/tests/work_package_ci_budget.sh all` (WPCB.1–WPCB.6), invoked by
 `scripts/ci/tests/ci_wiring.sh`.
 

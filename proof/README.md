@@ -339,9 +339,8 @@ cargo run -p conveyor-spec-ir -- build --check
 cargo run -p conveyor-spec-ir -- emit-lean --check
 ```
 
-`proof.yml` re-runs both on a change to the spec inputs (`proof/features/**`,
-`proof/vocabulary.toml`, `crates/spec-ir/**`, `scripts/proof/**`, `Cargo.toml`,
-`Cargo.lock`), then runs `git diff --exit-code proof/generated`. A change that
+`proof.yml` re-runs both on a push to `main` that changed the source of the proof
+(`scripts/ci/suite_scope.py`; no pull request runs it), then runs `git diff --exit-code proof/generated`. A change that
 alters `spec.ir.json`, `Spec.lean` or `manifest.json` without regenerating them
 fails the job.
 

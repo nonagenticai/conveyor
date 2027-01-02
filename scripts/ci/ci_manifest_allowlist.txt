@@ -39,7 +39,7 @@ scripts/ci/tests/issue_list_screens.sh  # #4779 issue-list screens acceptance ha
 # manifest check); each is run directly from its issue's Verify command, not wired in a list.
 scripts/ci/tests/acceptance_manifest_1163.sh  # conveyor#1163 acceptance-manifest re-audit contract (R1163.1-P4)
 scripts/ci/tests/branch_model_batch.sh  # #4218 branch-model batch conformance fixture (BMB.1-3)
-scripts/ci/tests/ci_static_pr.sh  # #4833 static-only PR path acceptance harness (CISTATIC.1-7), run from the issue Verify commands
+scripts/ci/tests/ci_static_pr.sh  # #4833/#4848 static pull requests and the suites on main (CISTATIC.1-12), run from the issue Verify commands
 scripts/ci/tests/ci_hygiene_audit.sh  # conveyor#4347 CI/tooling/data-hygiene fixture (cihyg.1-3)
 scripts/ci/tests/open_pr_board_map.sh  # issue #4212 open-PR board map harness
 scripts/ci/tests/project_deliveries_gate.sh  # conveyor#4295 development-project deliveries checker fixture (B6B.4-5)
@@ -55,6 +55,9 @@ scripts/ci/tests/work_package_ci_budget.sh  # ADR 0043 issue #3832 work-package 
 scripts/ci/issue_wp_assignment_part2.py  # second half of the issue_wp_assignment.py operator tool (run with a registry fixture)
 scripts/ci/tests/u2_record_ledger.sh  # conveyor#3840 U2 record ledger acceptance harness (run from its issue Verify command)
 scripts/ci/tests/batch_a_fold.sh  # Batch A fold acceptance harness for #4392: asserts carrier ancestry at fold time; squash on main rewrites that ancestry, so it is not a CI harness
+
+# The proof.yml job runs the three commands of this harness as steps of its own.
+scripts/ci/tests/proof_audit.sh  # conveyor#2581 conformance audit scenarios (AUDIT-*), run from the issue Verify commands
 
 # Scenario sources bound by a machine-read record, run on demand by acceptance or the plan checker
 # (#4578 removed the design data list that also ran them).
