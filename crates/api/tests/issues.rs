@@ -3,7 +3,7 @@
 //! `cargo test -p conveyor-api --test issues`.
 //!
 //! A stub GitHub serves the lists; the signed-in route matches its counts and its merged map;
-//! no token serves the committed file marked stale; a signed-out caller is refused; a title is
+//! a signed-out caller is refused; a title is
 //! redacted on both doors (the signed-in route and the signed-out pack path).
 
 use crate::support;
@@ -65,6 +65,39 @@ async fn seeded_tenant(pg: &support::Pg) -> support::Seeded {
     )
     .await;
     seeded
+}
+
+/// Insert a stored copy of one repository's issue list in the database (#4779).
+async fn write_stored_copy(
+    pg: &support::Pg,
+    tenant: conveyor_domain::TenantId,
+    slug: &str,
+    rows: Value,
+    loaded_ago_secs: i64,
+) {
+    let repository_id: uuid::Uuid =
+        sqlx::query_scalar("SELECT id FROM repository WHERE tenant_id = $1 AND url = $2")
+            .bind(tenant.as_uuid())
+            .bind(format!("https://github.com/{slug}.git"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("repository id");
+    sqlx::query(
+        "INSERT INTO issue_registry_snapshot \
+         (tenant_id, repository_id, issues, loaded_at, confirmed_at, written_at) \
+         VALUES ($1, $2, $3, now() - make_interval(secs => $4), \
+                 now() - make_interval(secs => $4), now() - make_interval(secs => $4)) \
+         ON CONFLICT (tenant_id, repository_id) DO UPDATE \
+         SET issues = EXCLUDED.issues, loaded_at = EXCLUDED.loaded_at, \
+             confirmed_at = EXCLUDED.confirmed_at, written_at = EXCLUDED.written_at",
+    )
+    .bind(tenant.as_uuid())
+    .bind(repository_id)
+    .bind(rows.to_string())
+    .bind(loaded_ago_secs as f64)
+    .execute(&pg.super_pool)
+    .await
+    .expect("write the stored copy");
 }
 
 /// A multi-repository GitHub stub: routes every `/repos/{owner}/{repo}` path and records which
@@ -798,38 +831,6 @@ async fn a_repository_without_credential_refuses() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn public_route_falls_back_to_committed_file_without_binding() {
-    let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
-    let web_root = std::env::temp_dir().join(format!("conveyor-998-{}", uuid::Uuid::new_v4()));
-    let design = web_root.join("design/data");
-    std::fs::create_dir_all(&design).expect("temp root");
-    std::fs::write(
-        design.join("issues.json"),
-        serde_json::to_vec(&json!({
-            "schema": "issue-registry/v1",
-            "issues": [issue(7, "from the committed file", "open")],
-        }))
-        .expect("fixture"),
-    )
-    .expect("write the fixture");
-    let running =
-        support::Running::start_with_config(config(&pg, None, None, web_root.to_str())).await;
-
-    let response = anonymous_get(&running, "/design/data/issues.json").await;
-    assert_eq!(response.status(), 200);
-    let body: Value = response.json().await.expect("json");
-    assert_eq!(
-        body["source"], "file",
-        "no binding means the committed file"
-    );
-    assert_eq!(body["stale"], true, "and it says so");
-    assert!(body["age_seconds"].is_u64(), "with its age");
-    assert_eq!(body["issues"].as_array().expect("rows").len(), 1);
-    let _ = std::fs::remove_dir_all(&web_root);
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn redacts_titles_on_both_paths() {
     let pg = support::Pg::fresh().await;
     seeded_tenant(&pg).await;
@@ -1273,35 +1274,45 @@ async fn truncated_refresh_refuses_instead_of_serving_a_short_map() {
     let response = signed_in_get(&running, "/api/issues").await;
     assert_eq!(
         response.status(),
-        502,
-        "a truncated sweep must not be served as a github snapshot"
+        503,
+        "a truncated sweep is an explicit refusal, never a silently short map"
+    );
+    assert_eq!(
+        response
+            .headers()
+            .get(reqwest::header::RETRY_AFTER)
+            .and_then(|value| value.to_str().ok()),
+        Some("5"),
+        "the not-loaded refusal asks for a retry"
     );
     let body: Value = response.json().await.expect("json");
-    assert_eq!(body["type"], "issue-registry-unavailable");
+    assert_eq!(body["type"], "issue-registry-not-loaded");
     assert!(
         body.get("issues").is_none(),
         "no shortened issue list is served"
     );
 }
 
-/// A slow GitHub refresh holds the single refresh slot without blocking any reader: the first
-/// cold reader is answered from the committed file immediately, the refresh runs in the
-/// background, and a concurrent reader also gets the committed file without fanning out.
+/// A slow GitHub refresh holds the single refresh slot without blocking any reader: a fresh
+/// process answers from the stored copy immediately, the refresh runs in the background, and a
+/// concurrent reader also gets the stored copy without fanning out.
 // @verify=REGLOCK.1 — a slow refresh does not block a concurrent reader.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_slow_refresh_does_not_block_a_concurrent_reader() {
     let pg = support::Pg::fresh().await;
-    seeded_tenant(&pg).await;
-    let web_root = std::env::temp_dir().join(format!("conveyor-reglock-{}", uuid::Uuid::new_v4()));
-    write_committed_registry(&web_root, 7, "from the committed file");
-    let (base, stub) = start_slow_stub(json!([issue(1, "from github", "open")])).await;
-    let running = support::Running::start_with_config(config(
+    let seeded = seeded_tenant(&pg).await;
+    write_stored_copy(
         &pg,
-        Some("read-token"),
-        Some(&base),
-        web_root.to_str(),
-    ))
+        seeded.tenant,
+        "nonagenticai/conveyor",
+        json!([issue(7, "from the stored copy", "open")]),
+        120,
+    )
     .await;
+    let (base, stub) = start_slow_stub(json!([issue(1, "from github", "open")])).await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
 
     let first = tokio::time::timeout(
         Duration::from_secs(5),
@@ -1311,11 +1322,13 @@ async fn a_slow_refresh_does_not_block_a_concurrent_reader() {
     .expect("the cold reader is not blocked by the slow refresh");
     assert_eq!(first.status(), 200);
     let first_body: Value = first.json().await.expect("json");
-    assert_eq!(
-        first_body["source"], "file",
-        "the cold reader gets the committed file"
-    );
+    assert_eq!(first_body["source"], "github");
     assert_eq!(first_body["stale"], true);
+    assert_eq!(first_body["issues"][0]["number"], 7);
+    assert!(
+        first_body["age_seconds"].as_u64().unwrap_or(0) >= 120,
+        "the stored copy carries its real age: {first_body}"
+    );
 
     tokio::time::timeout(Duration::from_secs(10), stub.started.notified())
         .await
@@ -1334,11 +1347,8 @@ async fn a_slow_refresh_does_not_block_a_concurrent_reader() {
     .expect("a concurrent reader is not blocked by the slow refresh");
     assert_eq!(response.status(), 200);
     let body: Value = response.json().await.expect("json");
-    assert_eq!(
-        body["source"], "file",
-        "the concurrent reader gets the committed file"
-    );
     assert_eq!(body["stale"], true);
+    assert_eq!(body["issues"][0]["number"], 7);
     assert_eq!(
         stub.hits.load(Ordering::SeqCst),
         1,
@@ -1353,7 +1363,7 @@ async fn a_slow_refresh_does_not_block_a_concurrent_reader() {
                 .json()
                 .await
                 .expect("json");
-            if body["source"] == "github" {
+            if body["source"] == "github" && body["stale"] == false {
                 break body;
             }
             tokio::time::sleep(Duration::from_millis(20)).await;
@@ -1361,40 +1371,38 @@ async fn a_slow_refresh_does_not_block_a_concurrent_reader() {
     })
     .await
     .expect("the background refresh stores the fresh snapshot");
-    assert_eq!(refreshed["stale"], false);
     assert_eq!(refreshed["issues"][0]["number"], 1);
-
-    let _ = std::fs::remove_dir_all(&web_root);
 }
 
 /// Concurrent readers never fan out to GitHub: while one refresh is in flight every other
-/// reader answers from the committed file and the stub sees only the single issues request.
+/// reader answers from the stored copy and the stub sees only the single issues request.
 // @verify=REGLOCK.2 — concurrent readers do not fan out to GitHub while a refresh is in flight.
 #[tokio::test(flavor = "multi_thread")]
 async fn concurrent_readers_do_not_fan_out_to_github_while_a_refresh_is_in_flight() {
     let pg = support::Pg::fresh().await;
-    seeded_tenant(&pg).await;
-    let web_root =
-        std::env::temp_dir().join(format!("conveyor-reglock-fanout-{}", uuid::Uuid::new_v4()));
-    write_committed_registry(&web_root, 7, "from the committed file");
-    let (base, stub) = start_slow_stub(json!([issue(1, "from github", "open")])).await;
-    let running = support::Running::start_with_config(config(
+    let seeded = seeded_tenant(&pg).await;
+    write_stored_copy(
         &pg,
-        Some("read-token"),
-        Some(&base),
-        web_root.to_str(),
-    ))
+        seeded.tenant,
+        "nonagenticai/conveyor",
+        json!([issue(7, "from the stored copy", "open")]),
+        120,
+    )
     .await;
+    let (base, stub) = start_slow_stub(json!([issue(1, "from github", "open")])).await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
 
     let first = tokio::time::timeout(
         Duration::from_secs(5),
         anonymous_get(&running, "/design/data/issues.json"),
     )
     .await
-    .expect("the cold reader answers from the committed file");
+    .expect("the cold reader answers from the stored copy");
     assert_eq!(first.status(), 200);
     let first_body: Value = first.json().await.expect("json");
-    assert_eq!(first_body["source"], "file");
+    assert_eq!(first_body["stale"], true);
     tokio::time::timeout(Duration::from_secs(10), stub.started.notified())
         .await
         .expect("the background refresh reaches GitHub");
@@ -1423,8 +1431,8 @@ async fn concurrent_readers_do_not_fan_out_to_github_while_a_refresh_is_in_fligh
     for response in responses {
         assert_eq!(response.status(), 200);
         let body: Value = response.json().await.expect("json");
-        assert_eq!(body["source"], "file");
         assert_eq!(body["stale"], true);
+        assert_eq!(body["issues"][0]["number"], 7);
     }
     assert_eq!(
         stub.hits.load(Ordering::SeqCst),
@@ -1433,7 +1441,6 @@ async fn concurrent_readers_do_not_fan_out_to_github_while_a_refresh_is_in_fligh
     );
 
     stub.release.notify_one();
-    let _ = std::fs::remove_dir_all(&web_root);
 }
 
 /// Measured live 2026-12-27: `/issues?state=all` returns 3,841 objects (1,942 issues + 1,899
@@ -1641,92 +1648,6 @@ async fn open_pulls_carry_merge_state() {
         public["issues"][0].get("prs").is_some(),
         "the public rows still carry their PR identity for the tree"
     );
-}
-
-/// A cold in-memory cache with the committed registry serves the file immediately (`source:
-/// "file"`, `stale: true`, `age_seconds` from the file mtime) while the GitHub refresh runs in
-/// the background; the next read after the refresh gets the live snapshot.
-// @verify=IRSWEEP.5 — an empty cache serves the committed file fast while the refresh is in flight.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_cold_signed_in_cache_serves_the_committed_file_while_the_refresh_runs() {
-    let pg = support::Pg::fresh().await;
-    seeded_tenant(&pg).await;
-    let web_root =
-        std::env::temp_dir().join(format!("conveyor-cold-file-{}", uuid::Uuid::new_v4()));
-    write_committed_registry(&web_root, 7, "from the committed file");
-    let file = std::fs::File::options()
-        .write(true)
-        .open(web_root.join("design/data/issues.json"))
-        .expect("open the committed registry");
-    file.set_modified(std::time::SystemTime::now() - Duration::from_secs(120))
-        .expect("age the committed registry");
-    drop(file);
-    let (base, stub) = start_slow_stub(json!([issue(1, "from github", "open")])).await;
-    let running = support::Running::start_with_config(config(
-        &pg,
-        Some("read-token"),
-        Some(&base),
-        web_root.to_str(),
-    ))
-    .await;
-
-    let response = tokio::time::timeout(
-        Duration::from_secs(2),
-        signed_in_get(&running, "/api/issues"),
-    )
-    .await
-    .expect("the cold request does not wait for the slow GitHub sweep");
-    assert_eq!(
-        response.status(),
-        200,
-        "a cold cache with committed data never 502s"
-    );
-    let body: Value = response.json().await.expect("json");
-    assert_eq!(body["source"], "file");
-    assert_eq!(body["stale"], true);
-    assert_eq!(body["provenance"]["source"], "committed-file");
-    assert!(
-        body["age_seconds"].as_u64().expect("age") >= 120,
-        "the age comes from the file mtime: {body}"
-    );
-    let rows = body["issues"].as_array().expect("rows");
-    assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0]["number"], 7);
-    assert_eq!(rows[0]["title"], "from the committed file");
-
-    // The background refresh started and hit GitHub without fanning out.
-    let hits = tokio::time::timeout(Duration::from_secs(5), async {
-        loop {
-            let hits = stub.hits.load(Ordering::SeqCst);
-            if hits >= 1 {
-                break hits;
-            }
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    })
-    .await
-    .expect("the background refresh reaches GitHub");
-    assert_eq!(hits, 1, "one background sweep starts from the cold read");
-
-    stub.release.notify_one();
-    let refreshed = tokio::time::timeout(Duration::from_secs(5), async {
-        loop {
-            let body: Value = signed_in_get(&running, "/api/issues")
-                .await
-                .json()
-                .await
-                .expect("json");
-            if body["source"] == "github" {
-                break body;
-            }
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-    })
-    .await
-    .expect("the background refresh warms the cache");
-    assert_eq!(refreshed["stale"], false);
-    assert_eq!(refreshed["issues"][0]["number"], 1);
-    let _ = std::fs::remove_dir_all(&web_root);
 }
 
 /// A paged GitHub stub that injects bounded or permanent page failures as a 200 HTML body (the
@@ -1984,23 +1905,8 @@ async fn a_page_that_keeps_failing_leaves_a_usable_partial_sweep() {
     assert_eq!(again["issues"].as_array().expect("rows").len(), 101);
 }
 
-/// Write one committed registry fixture under `root/design/data/issues.json`.
-fn write_committed_registry(root: &std::path::Path, number: u64, title: &str) {
-    let design = root.join("design/data");
-    std::fs::create_dir_all(&design).expect("temp root");
-    std::fs::write(
-        design.join("issues.json"),
-        serde_json::to_vec(&json!({
-            "schema": "issue-registry/v1",
-            "issues": [issue(number, title, "open")],
-        }))
-        .expect("fixture"),
-    )
-    .expect("write the fixture");
-}
-
 /// @verify=DATAISSUES.1 — a public tenant with two registered repositories uses the explicitly
-/// configured public repository and refreshes from its GitHub API rather than the file fallback.
+/// configured public repository and refreshes from its GitHub API.
 #[tokio::test(flavor = "multi_thread")]
 async fn public_tenant_resolves_configured_repository_with_two_bindings() {
     let pg = support::Pg::fresh().await;
@@ -2052,7 +1958,7 @@ async fn public_tenant_resolves_configured_repository_with_two_bindings() {
     let body: Value = response.json().await.expect("json");
     assert_eq!(
         body["source"], "github",
-        "the configured repository refreshes live instead of returning the file fallback: {body}"
+        "the configured repository refreshes live: {body}"
     );
     assert_eq!(body["stale"], false);
     assert_eq!(body["provenance"]["source"], "github:nonagenticai/conveyor");
@@ -2075,11 +1981,10 @@ async fn public_tenant_resolves_configured_repository_with_two_bindings() {
     );
 }
 
-/// @verify=DATAISSUES.2 — an ambiguous public tenant binding with no configured repository is
-/// surfaced as a payload warning and the fallback is explicitly marked stale; no repository is
-/// guessed.
+/// A public tenant with several registered repositories and none chosen answers the generic
+/// `issue-registry-unconfigured` refusal, never another repository and never a file.
 #[tokio::test(flavor = "multi_thread")]
-async fn public_tenant_ambiguous_binding_is_surfaced() {
+async fn public_tenant_ambiguous_binding_is_unconfigured() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "public", "alice", "Alice").await;
     register_repository(
@@ -2098,55 +2003,49 @@ async fn public_tenant_ambiguous_binding_is_surfaced() {
         "home-token",
     )
     .await;
-    let web_root = std::env::temp_dir().join(format!("conveyor-3373-amb-{}", uuid::Uuid::new_v4()));
-    write_committed_registry(&web_root, 7, "from the committed file");
     let (base, stub) = start_scoped_stub(HashMap::new()).await;
     let running = support::Running::start_with_config(config_with(
         &pg,
         Some("platform-token"),
         Some(&base),
-        web_root.to_str(),
         None,
-        Some("/nonexistent-design-pack-root-for-3373"),
+        None,
+        None,
     ))
     .await;
 
     let response = anonymous_get(&running, "/design/data/issues.json").await;
+    assert_eq!(response.status(), 503);
+    assert!(
+        response
+            .headers()
+            .get(reqwest::header::RETRY_AFTER)
+            .is_none(),
+        "an unconfigured public tenant does not ask for a retry"
+    );
     assert_eq!(
-        response.status(),
-        200,
-        "an ambiguous binding still answers the stale fallback"
+        response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok()),
+        Some("application/problem+json")
     );
     let body: Value = response.json().await.expect("json");
-    assert_eq!(body["source"], "file");
-    assert_eq!(
-        body["stale"], true,
-        "the fallback is explicitly marked stale: {body}"
-    );
-    assert_eq!(body["issues"][0]["number"], 7);
-    let warning = body["warning"]
-        .as_str()
-        .expect("the ambiguity is surfaced in a payload warning");
-    assert!(
-        warning.contains("issue-registry-repository-ambiguous"),
-        "{warning}"
-    );
-    assert!(
-        warning.contains('2'),
-        "the warning names the count: {warning}"
-    );
+    assert_eq!(body["type"], "issue-registry-unconfigured");
+    assert_eq!(body["status"], 503);
+    assert_eq!(body["detail"], "no usable repository is set up");
+    assert!(body.get("issues").is_none(), "no empty issue list: {body}");
     assert_eq!(
         stub.total_hits(),
         0,
         "no repository is guessed and no GitHub request is made"
     );
-    let _ = std::fs::remove_dir_all(&web_root);
 }
 
-/// #3373 review: the public fallback warning is a stable generic code and tenant slug; an
-/// unconfigured binding's raw credential/store detail stays in the server log.
+/// An unusable public binding answers the same generic `issue-registry-unconfigured` refusal;
+/// the raw credential/store detail stays in the server log.
 #[tokio::test(flavor = "multi_thread")]
-async fn public_tenant_unresolved_binding_warning_is_generic() {
+async fn public_tenant_unresolved_binding_is_generic() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "public", "alice", "Alice").await;
     let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
@@ -2166,106 +2065,28 @@ async fn public_tenant_unresolved_binding_warning_is_generic() {
     .await
     .expect("register the repository without a credential");
     tx.commit().await.expect("commit the repository fixture");
-    let web_root =
-        std::env::temp_dir().join(format!("conveyor-3373-unresolved-{}", uuid::Uuid::new_v4()));
-    write_committed_registry(&web_root, 7, "from the committed file");
     let (base, stub) = start_scoped_stub(HashMap::new()).await;
     let running = support::Running::start_with_config(config_with(
         &pg,
         Some("platform-token"),
         Some(&base),
-        web_root.to_str(),
         None,
-        Some("/nonexistent-design-pack-root-for-3373-unresolved"),
-    ))
-    .await;
-
-    let response = anonymous_get(&running, "/design/data/issues.json").await;
-    assert_eq!(response.status(), 200);
-    let body: Value = response.json().await.expect("json");
-    assert_eq!(body["source"], "file");
-    assert_eq!(body["stale"], true);
-    assert_eq!(body["issues"][0]["number"], 7);
-    let warning = body["warning"]
-        .as_str()
-        .expect("the unresolved binding is surfaced in a payload warning");
-    assert_eq!(
-        warning,
-        "issue-registry-repository-unresolved: tenant public; repository binding could not be resolved",
-        "the public warning carries no raw store or credential detail"
-    );
-    assert_eq!(stub.total_hits(), 0, "no GitHub request is made");
-    let _ = std::fs::remove_dir_all(&web_root);
-}
-
-/// @verify=DATAISSUES.3 — the committed-file fallback serves the design-pack root's rows when
-/// both the design-pack root and the image web root carry issues.json.
-#[tokio::test(flavor = "multi_thread")]
-async fn fallback_prefers_design_pack_root_over_image() {
-    let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
-    let base_dir =
-        std::env::temp_dir().join(format!("conveyor-3373-live-{}", uuid::Uuid::new_v4()));
-    let image = base_dir.join("image");
-    let live = base_dir.join("live");
-    write_committed_registry(&image, 3275, "from the image root");
-    write_committed_registry(&live, 3348, "from the design-pack root");
-    let running = support::Running::start_with_config(config_with(
-        &pg,
-        None,
-        None,
-        image.to_str(),
-        None,
-        live.to_str(),
-    ))
-    .await;
-
-    let response = anonymous_get(&running, "/design/data/issues.json").await;
-    assert_eq!(response.status(), 200);
-    let body: Value = response.json().await.expect("json");
-    assert_eq!(body["source"], "file");
-    assert_eq!(body["stale"], true);
-    let rows = body["issues"].as_array().expect("rows");
-    assert_eq!(rows.len(), 1, "{body}");
-    assert_eq!(
-        rows[0]["number"], 3348,
-        "the design-pack root's rows win over the image root's: {body}"
-    );
-    assert_eq!(rows[0]["title"], "from the design-pack root");
-    let _ = std::fs::remove_dir_all(&base_dir);
-}
-
-/// @verify=DATAISSUES.4 — with no CONVEYOR_DESIGN_PACK_ROOT the image web root's issues.json is
-/// served unchanged.
-#[tokio::test(flavor = "multi_thread")]
-async fn fallback_uses_image_root_when_design_pack_root_unset() {
-    let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
-    let web_root =
-        std::env::temp_dir().join(format!("conveyor-3373-image-{}", uuid::Uuid::new_v4()));
-    write_committed_registry(&web_root, 7, "from the image root");
-    let running = support::Running::start_with_config(config_with(
-        &pg,
-        None,
-        None,
-        web_root.to_str(),
         None,
         None,
     ))
     .await;
 
     let response = anonymous_get(&running, "/design/data/issues.json").await;
-    assert_eq!(response.status(), 200);
-    let body: Value = response.json().await.expect("json");
-    assert_eq!(body["source"], "file");
-    assert_eq!(body["stale"], true);
-    let rows = body["issues"].as_array().expect("rows");
-    assert_eq!(rows.len(), 1, "{body}");
-    assert_eq!(rows[0]["number"], 7);
-    assert_eq!(rows[0]["title"], "from the image root");
+    assert_eq!(response.status(), 503);
     assert!(
-        body.get("warning").is_none(),
-        "an unset design-pack root carries no ambiguity warning: {body}"
+        response
+            .headers()
+            .get(reqwest::header::RETRY_AFTER)
+            .is_none()
     );
-    let _ = std::fs::remove_dir_all(&web_root);
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(body["type"], "issue-registry-unconfigured");
+    assert_eq!(body["detail"], "no usable repository is set up");
+    assert!(body.get("issues").is_none(), "no empty issue list: {body}");
+    assert_eq!(stub.total_hits(), 0, "no GitHub request is made");
 }
