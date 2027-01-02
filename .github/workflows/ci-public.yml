@@ -106,8 +106,6 @@ jobs:
       service_image_needed: ${{ steps.classify.outputs.service_image_needed }}
       # #2470: the heavy conditional job runs only when its inputs changed (or on main).
       lean_needed: ${{ steps.classify.outputs.lean_needed }}
-      # The game touch Playwright JUnit `test:web` scenarios need at a walk change.
-      game_touch: ${{ steps.classify.outputs.game_touch }}
       # #1201: the publish-service-images matrix for this push, one line of JSON.
       service_matrix: ${{ steps.classify.outputs.service_matrix }}
       # #1893: the compile-once plan. Every code run uses the eight archive-consuming shards.
@@ -167,9 +165,6 @@ jobs:
             # #2470 fail safe: an unreadable or empty diff keeps the heavy job. A gate that
             # cannot see the diff has not seen that the paths are untouched.
             echo "lean_needed=true"
-            # Fail safe: an unreadable or empty diff runs the game touch JUnit job, so its
-            # `test:web` scenarios cannot be skipped by a failed diff read.
-            echo "game_touch=true"
             # Fail safe: every service image, until the changed-path list says otherwise. A
             # workflow_dispatch (a manual republish) and an unreadable or empty diff keep it.
             echo "service_matrix=$(python3 scripts/ci/service-images-affected.py --all)"
@@ -226,19 +221,6 @@ jobs:
             esac
           done <<< "$changed"
           echo "image_needed=$image_needed" >> "$GITHUB_OUTPUT"
-          # The walk-game touch JUnit job (scenario `test:web` proof) is path-gated on game
-          # changes; a docs-only or unrelated PR skips it and the attestation still guards its
-          # own scenarios.
-          game_touch=false
-          while IFS= read -r path; do
-            if [ -z "$path" ]; then
-              continue
-            fi
-            case "$path" in
-              crates/walk-game/*|crates/walk-world/*|web/*) game_touch=true ;;
-            esac
-          done <<< "$changed"
-          echo "game_touch=$game_touch" >> "$GITHUB_OUTPUT"
           # #2470: one tested predicate decides the two conditional heavy jobs. It is fail-safe
           # on its own input and its `--self-test` carries the mutation control.
           {
@@ -2385,105 +2367,16 @@ jobs:
       - name: cargo test --doc
         run: cargo test --doc --locked
 
-  # THE WALK-GAME TOUCH JUNIT (`GEMBA-TOUCH.*` and the building-map shell specs). The game's
-  # Playwright interaction specs are `test:web` scenarios, and scenario-attest reads the
-  # Playwright JUnit at this PR head. The service image builds the same release wasm
-  # (CR-WALK-005 flags); the full game suite stays in bevy.yml (dispatch/issue pushes), while
-  # this path-gated job runs only the tagged touch specs and the building-map shell tests
-  # against the static game host and uploads `junit-touch` for the attestation. A non-game PR
-  # skips it; a game PR that fails the build or a spec uploads no passing cases, so the
-  # attestation refuses rather than skipping the scenarios.
-  # #3488/#3495: the map-landmark walk test ("the building map walks to the lift and the andon
-  # cord from its landmarks") carries no @verify tag, so `E2E_GREP: GEMBA-TOUCH` alone never ran
-  # it pre-merge; the grep also matches "the building map" (the map previews spec and the new
-  # landmark walk). The Campus guide heading is asserted inside `@verify=GEMBA-TOUCH.3`, which
-  # the GEMBA-TOUCH alternative already selects.
-  walk-game-touch:
-    needs: classify
-    if: ${{ !github.event.repository.private && github.event_name == 'pull_request' && needs.classify.outputs.static_only != 'true' && needs.classify.outputs.game_touch == 'true' && github.event.action != 'edited' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          # The JUnit artefact is attested at this exact head, never the synthetic merge.
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - name: Rust toolchain follows rust-toolchain.toml
-        run: |
-          set -euo pipefail
-          rustup show
-          rustc --version
-          rustup target add wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          prefix-key: v1-bevy-wasm
-          shared-key: walk-game
-          cache-all-crates: "false"
-          cache-on-failure: "false"
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          env-vars: CARGO_PROFILE_DEV_DEBUG
-      - name: build the game wasm
-        run: |
-          set -euo pipefail
-          # Verbatim bevy.yml / the image build (CR-WALK-005 measured flags).
-          RUSTFLAGS="-C opt-level=s -C codegen-units=1" \
-            cargo build --release --locked -p walk-game --target wasm32-unknown-unknown
-          mkdir -p web/pkg
-          tools="$RUNNER_TEMP/tools"
-          mkdir -p "$tools"
-          curl --retry 5 --retry-all-errors -fsSL \
-            -o "$RUNNER_TEMP/wasm-bindgen.tgz" \
-            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz"
-          echo "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  $RUNNER_TEMP/wasm-bindgen.tgz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/wasm-bindgen.tgz" -C "$RUNNER_TEMP"
-          install -m 0755 "$RUNNER_TEMP/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen" "$tools/wasm-bindgen"
-          "$tools/wasm-bindgen" --version
-          "$tools/wasm-bindgen" --target web --no-typescript \
-            --out-dir web/pkg --out-name walk_game \
-            target/wasm32-unknown-unknown/release/walk_game.wasm
-          python3 scripts/ci/strip-wasm.py web/pkg/walk_game_bg.wasm
-      - name: install the e2e dependencies and browser
-        run: |
-          set -euo pipefail
-          cd crates/walk-game/e2e
-          npm ci
-          npx playwright install --with-deps chromium
-      - name: the GEMBA-TOUCH Playwright scenarios
-        env:
-          PLAYWRIGHT_CHANNEL: chromium
-          E2E_PROFILE: full
-          E2E_PROJECT: interaction
-          # #3488/#3495: GEMBA-TOUCH covers the tagged touch/HUD specs (including the Campus
-          # guide heading assertion in GEMBA-TOUCH.3); the building-map alternative runs the
-          # untagged map shell specs (landmark walk and floor preview).
-          E2E_GREP: "GEMBA-TOUCH|the building map"
-          E2E_TIMEOUT_SCALE: "20"
-        run: |
-          set -euo pipefail
-          cd crates/walk-game/e2e
-          # A game PR whose tree carries no tagged touch spec yet is not a red build; the
-          # attestation still refuses any `test:web` scenario with no passing JUnit case.
-          npm run e2e -- --pass-with-no-tests
-      - name: upload the Playwright JUnit for scenario attestation
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: junit-touch
-          path: crates/walk-game/e2e/test-results/junit-touch.xml
-          if-no-files-found: ignore
-          retention-days: 1
-
   # THE SCENARIO ATTESTATION (#2472). The DoD's evidence was prose: `pr_contract.py` matched a
   # backtick as a "command" and `pass` as a "result". This job proves each scenario's `@verify` id
-  # against the test that actually ran: the eight shards publish Rust JUnit, `walk-game-touch`
-  # publishes the Playwright JUnit for `test:web`, and `scenario_attest.py` refuses an id whose
-  # test is absent, skipped or failed.
+  # against the test that actually ran: the eight shards publish Rust JUnit, and `scenario_attest.py`
+  # refuses an id whose test is absent, skipped or failed. No browser suite runs on a pull request
+  # (#4848), so a `test:web` scenario is proven by a run that somebody dispatched at this head.
   # Like `checks-shard`, a `merge_group` run is skipped by design (the queue proves the merged
   # diff once in `checks-merge`); `checks` accepts that skip on exactly that event.
   scenario-attest:
     name: Scenario attestation
-    needs: [classify, checks-shard, walk-game-touch]
+    needs: [classify, checks-shard]
     # `always()` + explicit need results: a `pull_request` job without a status function gets
     # GitHub's implicit `success()`, which skipped this job whenever an ancestor need was
     # skipped — measured on run 49275520252: all four original shards succeeded, a path-gated
@@ -2492,8 +2385,7 @@ jobs:
     # and push/merge_group skip it, and `checks` already accepts those skips on those paths.
     if: ${{ always() && !github.event.repository.private && github.event_name == 'pull_request' && needs.classify.result == 'success' && needs.checks-shard.result == 'success' && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
-    # Covers the wait for web.yml's concurrent run: its job timeout is 50 minutes, plus the
-    # short run-discovery / upload-lag retries and the attestation itself.
+    # Covers the wait for a browser run that was dispatched at this head, plus the attestation itself.
     timeout-minutes: 60
     permissions:
       contents: read
@@ -2527,16 +2419,13 @@ jobs:
         with:
           pattern: junit-*
           path: ${{ runner.temp }}/junit
-      # conveyor#2539 P2: the web suite's Playwright JUnit is the `test:web` proof route. It is
-      # written by web.yml as an artifact named with the head sha. web.yml runs concurrently with
-      # this workflow (a separate pull_request workflow, job timeout 50 minutes) and uploads its
-      # artifact at the end of its job, even on failure — so a fixed 120 s artifact poll lost a
-      # real run (50924515939: the artifact appeared ~46 s after the poll gave up). Resolve the
-      # web run for this head, wait (bounded) for it to complete, then download the artifact with
-      # a short bounded retry for upload lag. A failed/cancelled web run never fails this step:
-      # its JUnit is still evidence and `web-gate` owns the suite's verdict. No web run or no
-      # artifact leaves the web rows deferred (naming the missing web run), never passed.
-      - name: fetch the web run's JUnit for the head
+      # The Playwright JUnit of web.yml, walk.yml and bevy.yml is the `test:web` proof route
+      # (conveyor#2539, #4776). Those suites run on no pull request (#4848). A pull request that carries
+      # such a scenario gets its proof from a run dispatched at this exact head:
+      #   gh workflow run web.yml --ref <branch>
+      # and then a rerun of this job. Without that run the row is refused, never passed. A run that is
+      # still working is waited for (bounded); a red one still gives its JUnit as evidence.
+      - name: fetch the JUnit of the browser runs dispatched at this head
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -2544,138 +2433,36 @@ jobs:
           WORK: ${{ runner.temp }}
         run: |
           set -euo pipefail
-          mkdir -p "$WORK/web-junit"
-          # Resolve the latest `web.yml` pull_request run for this head; a run may not exist the
-          # instant this job starts, so retry briefly. web.yml's concurrency cancels a superseded
-          # PR run, so the newest created run for this head is the live one.
-          run_id=""
-          discover_deadline=$(( $(date +%s) + 120 ))
-          while :; do
-            run_id=$(gh run list --repo "$REPO" --workflow web.yml \
-              --event pull_request --commit "$HEAD_SHA" --limit 20 \
+          deadline=$(( $(date +%s) + 50 * 60 ))
+          for suite in web walk bevy; do
+            mkdir -p "$WORK/$suite-junit"
+            run_id=$(gh run list --repo "$REPO" --workflow "$suite.yml" \
+              --event workflow_dispatch --commit "$HEAD_SHA" --limit 20 \
               --json databaseId,createdAt \
               --jq 'sort_by(.createdAt) | last | .databaseId // empty' 2>/dev/null || true)
-            if [ -n "$run_id" ]; then break; fi
-            if [ "$(date +%s)" -ge "$discover_deadline" ]; then break; fi
-            sleep 10
-          done
-          if [ -z "$run_id" ]; then
-            echo "no web.yml pull_request run found for $HEAD_SHA; web rows stay deferred"
-          else
-            # Wait for the run to reach completed, bounded at the web job's 50-minute timeout
-            # plus two minutes for status propagation; the 60-minute job budget keeps checkout
-            # and attestation room. Capture status/conclusion for the log; never fail on red.
-            wait_deadline=$(( $(date +%s) + 52 * 60 ))
-            poll_errors=0
-            while :; do
-              state=$(gh run view "$run_id" --repo "$REPO" \
-                --json status,conclusion \
-                --jq '[.status, (.conclusion // "")] | join(" ")' 2>/dev/null || true)
-              status="${state%% *}"
-              conclusion="${state#* }"
-              if [ -z "$status" ]; then
-                poll_errors=$((poll_errors + 1))
-                if [ "$poll_errors" -ge 3 ]; then
-                  echo "web run $run_id: status API failed $poll_errors times; continuing without waiting"
-                  break
-                fi
-              else
-                poll_errors=0
-              fi
-              if [ "$status" = "completed" ]; then
-                echo "web run $run_id completed (conclusion: ${conclusion:-unknown})"
-                break
-              fi
-              if [ "$(date +%s)" -ge "$wait_deadline" ]; then
-                echo "web run $run_id did not complete within the wait (status: ${status:-unknown})"
-                break
-              fi
+            if [ -z "$run_id" ]; then
+              echo "no $suite.yml run was dispatched at $HEAD_SHA; a test:web scenario of that suite is not proven here"
+              continue
+            fi
+            status=""
+            while [ "$(date +%s)" -lt "$deadline" ]; do
+              status=$(gh run view "$run_id" --repo "$REPO" --json status --jq .status 2>/dev/null || true)
+              if [ "$status" = "completed" ]; then break; fi
               sleep 15
             done
-            # The upload is the last step of the web job; allow only a short bounded lag after
-            # the run completes before treating the artifact as absent (a non-UI PR uploads
-            # nothing, so this must not stall the job).
-            id=""
+            echo "$suite run $run_id: ${status:-unknown}"
             for attempt in 1 2 3; do
-              id=$(gh api "repos/$REPO/actions/artifacts?name=web-junit-$HEAD_SHA&per_page=10" \
+              id=$(gh api "repos/$REPO/actions/runs/$run_id/artifacts?name=$suite-junit-$HEAD_SHA&per_page=10" \
                 --jq '[.artifacts[] | select(.expired == false)][0].id // empty' 2>/dev/null || true)
               if [ -n "$id" ]; then
-                gh api "repos/$REPO/actions/artifacts/$id/zip" > "$WORK/web-junit.zip"
-                unzip -q -o "$WORK/web-junit.zip" -d "$WORK/web-junit"
+                gh api "repos/$REPO/actions/artifacts/$id/zip" > "$WORK/$suite-junit.zip"
+                unzip -q -o "$WORK/$suite-junit.zip" -d "$WORK/$suite-junit"
                 break
               fi
-              if [ "$attempt" = "3" ]; then break; fi
-              sleep 5
+              if [ "$attempt" != "3" ]; then sleep 5; fi
             done
-          fi
-          find "$WORK/web-junit" -name '*.xml' -print || true
-      # conveyor#4776: the walk suite's Playwright JUnit is the `test:web` proof route for the
-      # scenarios whose spec lives under apps/walk/e2e. Resolve the latest walk.yml pull_request
-      # run for this head, wait bounded for it, then download its head-named artifact.
-      - name: fetch the walk run's JUnit for the head
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          WORK: ${{ runner.temp }}
-        run: |
-          set -euo pipefail
-          mkdir -p "$WORK/walk-junit"
-          run_id=""
-          discover_deadline=$(( $(date +%s) + 120 ))
-          while :; do
-            run_id=$(gh run list --repo "$REPO" --workflow walk.yml \
-              --event pull_request --commit "$HEAD_SHA" --limit 20 \
-              --json databaseId,createdAt \
-              --jq 'sort_by(.createdAt) | last | .databaseId // empty' 2>/dev/null || true)
-            if [ -n "$run_id" ]; then break; fi
-            if [ "$(date +%s)" -ge "$discover_deadline" ]; then break; fi
-            sleep 10
+            find "$WORK/$suite-junit" -name '*.xml' -print
           done
-          if [ -z "$run_id" ]; then
-            echo "no walk.yml pull_request run found for $HEAD_SHA; walk rows stay deferred"
-          else
-            wait_deadline=$(( $(date +%s) + 52 * 60 ))
-            poll_errors=0
-            while :; do
-              state=$(gh run view "$run_id" --repo "$REPO" \
-                --json status,conclusion \
-                --jq '[.status, (.conclusion // "")] | join(" ")' 2>/dev/null || true)
-              status="${state%% *}"
-              conclusion="${state#* }"
-              if [ -z "$status" ]; then
-                poll_errors=$((poll_errors + 1))
-                if [ "$poll_errors" -ge 3 ]; then
-                  echo "walk run $run_id: status API failed $poll_errors times; continuing without waiting"
-                  break
-                fi
-              else
-                poll_errors=0
-              fi
-              if [ "$status" = "completed" ]; then
-                echo "walk run $run_id completed (conclusion: ${conclusion:-unknown})"
-                break
-              fi
-              if [ "$(date +%s)" -ge "$wait_deadline" ]; then
-                echo "walk run $run_id did not complete within the wait (status: ${status:-unknown})"
-                break
-              fi
-              sleep 15
-            done
-            id=""
-            for attempt in 1 2 3; do
-              id=$(gh api "repos/$REPO/actions/artifacts?name=walk-junit-$HEAD_SHA&per_page=10" \
-                --jq '[.artifacts[] | select(.expired == false)][0].id // empty' 2>/dev/null || true)
-              if [ -n "$id" ]; then
-                gh api "repos/$REPO/actions/artifacts/$id/zip" > "$WORK/walk-junit.zip"
-                unzip -q -o "$WORK/walk-junit.zip" -d "$WORK/walk-junit"
-                break
-              fi
-              if [ "$attempt" = "3" ]; then break; fi
-              sleep 5
-            done
-          fi
-          find "$WORK/walk-junit" -name '*.xml' -print || true
       - name: check the record's review list and rules (#4598)
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -2791,8 +2578,8 @@ jobs:
             fi
           done
           # conveyor#4776: the walk suite's Playwright JUnit proves `test:web` rows whose spec
-          # lives under apps/walk/e2e.
-          for file in "$WORK"/walk-junit/*.xml "$WORK"/walk-junit/*/*.xml; do
+          # lives under apps/walk/e2e, and the touch JUnit of bevy.yml those of the game.
+          for file in "$WORK"/walk-junit/*.xml "$WORK"/bevy-junit/*.xml; do
             if [ -e "$file" ]; then
               args+=(--junit "$file")
             fi
@@ -3167,7 +2954,7 @@ jobs:
     # #4353: `secret-scan`, `image` and `service-image` are required contexts of their own, but an
     # `edited` run posts a newer `skipped` under those names, which GitHub accepts. `checks` reads
     # them so a body edit cannot hide their failure. On a pull request they end before the shards.
-    needs: [classify, checks-early, checks-fast, checks-lint, checks-build, checks-build-cache, checks-shard, checks-doc, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, pr-contract, branch-model, lean-model, no-private-refs, secret-scan, image, service-image]
+    needs: [classify, checks-early, checks-fast, checks-lint, checks-build, checks-build-cache, checks-shard, checks-doc, shard-plan, scenario-attest, checks-merge, policy, pr-contract, branch-model, lean-model, no-private-refs, secret-scan, image, service-image]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -3217,7 +3004,6 @@ jobs:
           SHARD_PLAN: ${{ needs.classify.outputs.shard_plan }}
           SHARD_OF: ${{ needs.classify.outputs.shard_of }}
           SCENARIO_RESULT: ${{ needs.scenario-attest.result }}
-          TOUCH_RESULT: ${{ needs.walk-game-touch.result }}
           CHECKS_MERGE_RESULT: ${{ needs.checks-merge.result }}
           POLICY_RESULT: ${{ needs.policy.result }}
           PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
@@ -3282,12 +3068,6 @@ jobs:
           # `checks` instead of silently leaving the merge queue cold (#3374).
           if [ "${BUILD_CACHE_RESULT}" != "success" ] && [ "${BUILD_CACHE_RESULT}" != "skipped" ]; then
             echo "::error::checks-build-cache finished '${BUILD_CACHE_RESULT}', not 'success'"
-            exit 1
-          fi
-          # The game touch JUnit job is path-gated on game changes and skipped elsewhere, but a
-          # failed touch suite must red the PR even when the issue has no `test:web` scenario.
-          if [ "${TOUCH_RESULT}" != "success" ] && [ "${TOUCH_RESULT}" != "skipped" ]; then
-            echo "::error::walk-game-touch finished '${TOUCH_RESULT}', not 'success'"
             exit 1
           fi
           # The PR contract is read before the docs-only/generated short-circuit on purpose: a

@@ -1,13 +1,13 @@
 # The Gemba Walk's browser verdict: the instrument, the wasm crate, and the Playwright suite
 # against the real server through the walk's dev origin.
 #
-# The required context is `walk-gate`: it passes immediately for a non-walk change and passes only
-# after the suite for a walk change. The paths filter alone could not be required (a required
-# context that never reports blocks merges), and without the gate a red walk suite merged unseen —
-# measured 2026-12-02, #1257/PR #1300. #3281 folds `classify`, census and the walk suite into the
-# single always-reporting `walk-gate` job (one hosted slot); the `push` filter stays path-scoped
-# so a non-walk push to main starts nothing. The `merge_group` trigger is what makes the gate
-# report in the queue.
+# `walk-gate` is a REQUIRED context, so the workflow starts on every pull request; there the job only
+# says that the suite was not run (owner decision 2027-01-02, #4848). The suite runs on a push to main
+# and in the merge queue when the source of the walk changed (`scripts/ci/suite_scope.py`), and on a
+# dispatch. Without a gate a red walk suite merged unseen (2026-12-02, #1257/PR #1300). #3281 folds
+# `classify`, census and the walk suite into that one job. The push has no `paths:` filter: GitHub
+# reads only the first 300 files of a push for one, and it cannot compare with the last green run. A
+# change of the server that breaks the walk is found after each deploy by walk-live.yml.
 name: walk
 
 on:
@@ -15,16 +15,6 @@ on:
   merge_group:
   push:
     branches: [main]
-    paths:
-      - "apps/walk/**"
-      - "crates/walk-world/**"
-      - "apps/web/src/app.rs"
-      - "crates/actions/src/**"
-      - "scripts/build-v2-coverage.py"
-      - "docs/evidence/walk-*"
-      - "scripts/build-walk-ref.sh"
-      - "scripts/walk-local.sh"
-      - ".github/workflows/walk.yml"
   workflow_dispatch:
 
 concurrency:
@@ -74,87 +64,31 @@ jobs:
       DATABASE_LISTEN_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
       REDIS_URL: redis://127.0.0.1:56379/
     steps:
+      # #4848: the suite runs on no pull request (owner decision 2027-01-02). The context is required
+      # there, so this step reports at once and every step below is skipped.
+      - name: the walk suite is not run on a pull request
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          echo "::notice title=the walk suite is not run on a pull request::This check has no result for the walk suite. The suite runs on the push to main when its source changed, in the merge queue and on a dispatch."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: ${{ github.event_name != 'pull_request' }}
         with:
           fetch-depth: 0
           persist-credentials: false
-      # #3332: a push that superseded an in-flight pull_request run is cancelled by the
-      # workflow concurrency above; this guard also skips the expensive steps when the
-      # runner starts after the PR head has already moved (fail-open: any lookup error is fresh).
-      - name: superseded pull_request head guard
-        id: freshness
-        if: ${{ github.event_name == 'pull_request' }}
+      # `scripts/ci/suite_scope.py` names the source of the suite. A push and a queue entry are compared
+      # with the last green push run of this workflow, so the entries below it in the queue (#2674) and a
+      # red or replaced push are in the range.
+      - id: changed
+        if: ${{ github.event_name != 'pull_request' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          if [ "$(bash scripts/ci/head-freshness.sh)" = "superseded" ]; then
-            echo "superseded=true" >> "$GITHUB_OUTPUT"
-            echo "walk: pull_request head moved past ${HEAD_SHA}; this run is superseded"
-          else
-            echo "superseded=false" >> "$GITHUB_OUTPUT"
-          fi
-      - id: changed
-        env:
           EVENT_NAME: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
-          PUSH_BEFORE: ${{ github.event.before }}
-          PUSH_HEAD: ${{ github.sha }}
-          MQ_BASE: ${{ github.event.merge_group.base_sha }}
-          MQ_BASE_REF: ${{ github.event.merge_group.base_ref }}
-          MQ_HEAD: ${{ github.event.merge_group.head_sha }}
-          SUPERSEDED: ${{ steps.freshness.outputs.superseded }}
+          HEAD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          echo "walk=false" >> "$GITHUB_OUTPUT"
-          if [ "${SUPERSEDED:-}" = "true" ]; then
-            echo "superseded by a newer pull_request head; walk=false for this old commit"
-            exit 0
-          fi
-          case "$EVENT_NAME" in
-            pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
-            push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;
-            # #2674: HEADGREEN chains the queue commits (each entry on the previous entry), so
-            # base_sha..head sees only the last entry. Diff the whole stack from the base branch
-            # merge-base; an unreadable range falls through to the fail-safe gate=true branch.
-            merge_group)
-              mq_base="${MQ_BASE_REF#refs/heads/}"
-              if [ -n "$mq_base" ] && mb="$(git merge-base "origin/$mq_base" "$MQ_HEAD" 2>/dev/null)"; then
-                diff_range="${mb}..${MQ_HEAD}"
-              else
-                diff_range=""
-              fi
-              ;;
-            workflow_dispatch) echo "walk=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
-            *)            exit 0 ;;
-          esac
-          # An unusable range (a first push, a malformed SHA, an all-zero `before`) is NOT a
-          # licence to skip the suite: classify the change as walk so the gate still waits for it.
-          if [ -z "$diff_range" ] || [[ "$diff_range" == ".."* ]] || [[ "$diff_range" =~ 0{40} ]]; then
-            echo "walk=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if ! changed="$(git diff --name-only "$diff_range")"; then
-            echo "the diff could not be read; treating the change as walk so the suite is the gate"
-            echo "walk=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # Every path this workflow's filters cover, plus the subtrees whose change feeds the
-          # walk (the census reads the route table and the action registry — measured #1024).
-          # #1675 re-audit: proposal D (narrow the walk trigger to dependency-free changes) is
-          # reverted. A manifest/lock/Dockerfile change can alter the walk build, so it runs the
-          # suite; gate integrity beats the 49-minute cost. Do not re-narrow those lines.
-          # #3332: crates/actions is narrowed to crates/actions/src/ — its tests/ tree is not
-          # compiled into conveyor-server and never changes the walk build or runtime, yet it
-          # triggered the 50-minute Playwright suite on every actions test edit (45 long runs,
-          # 11.6 h/day). Same narrowing on the push paths filter below.
-          if grep -qE '^(apps/walk/|crates/walk-world/|apps/web/src/app\.rs$|crates/actions/src/|scripts/build-v2-coverage\.py$|docs/evidence/walk-|crates/auth/|crates/api/src/web\.rs$|crates/api/src/config\.rs$|crates/api/src/lib\.rs$|crates/api/tests/web_hosts\.rs$|Cargo\.toml$|Cargo\.lock$|Dockerfile$|scripts/build-walk-coverage\.py$|scripts/ci/run-walk-gherkin\.py$|scripts/ci/require-walk-verified\.py$|scripts/ci/tests/walk_coverage\.sh$|scripts/ci/tests/walk_grounding\.sh$|scripts/ci/tests/walk_rollup\.sh$|scripts/ci/walk-grounding-check\.py$|scripts/walk-local\.sh$|scripts/build-walk-ref\.sh$|\.github/workflows/walk\.yml$)' <<< "$changed"; then
-            echo "walk=true" >> "$GITHUB_OUTPUT"
-          fi
+          walk="$(python3 scripts/ci/suite_scope.py --suite walk)"
+          echo "walk=$walk" >> "$GITHUB_OUTPUT"
       # #2852: on a push to main, ask whether the merge queue proved this exact SHA. Fail safe:
       # any lookup error or non-true answer writes false, so the census and suite still run.
       - id: mergeproven
@@ -233,7 +167,13 @@ jobs:
         run: |
           set -euo pipefail
           rustup target add wasm32-unknown-unknown
-          cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          # The release binary that web.yml pins, so no run compiles the tool (#4848).
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 \
+            -o "$RUNNER_TEMP/wasm-bindgen.tgz" \
+            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz"
+          echo "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  $RUNNER_TEMP/wasm-bindgen.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/wasm-bindgen.tgz" -C "$RUNNER_TEMP"
+          install -m 0755 "$RUNNER_TEMP/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen" "$HOME/.cargo/bin/wasm-bindgen"
           cargo build --release --locked -p walk-world --features wasm \
             --target wasm32-unknown-unknown
           wasm-bindgen --target web --no-typescript \
@@ -335,7 +275,7 @@ jobs:
         if: ${{ always() && steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: walk-junit-${{ github.event.pull_request.head.sha || github.sha }}
+          name: walk-junit-${{ github.sha }}
           path: apps/walk/test-results/junit.xml
           if-no-files-found: ignore
 
@@ -372,7 +312,7 @@ jobs:
           tail -n 200 /tmp/walk-worker.log || true
 
       - name: the suite is the gate only when the change can touch the walk
-        if: ${{ always() }}
+        if: ${{ always() && github.event_name != 'pull_request' }}
         env:
           CLASSIFY_RESULT: ${{ steps.changed.outcome == 'success' && 'success' || 'failure' }}
           CLASSIFY_WALK: ${{ steps.changed.outputs.walk }}

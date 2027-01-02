@@ -4,18 +4,18 @@
 #   2. the checks-build/checks-shard/checks-doc runner-disk reclaim skips when free space is
 #      above threshold or paths are absent, removes independent paths in parallel, never walks
 #      the tree twice (`du`) and never deletes the cargo cache;
-#   3. superseded pull_request runs are guarded: web/walk/ci-public concurrency keeps the
-#      merge_group/push-main protections, walk-gate and proof carry the head-freshness skip;
-#   4. walk.yml narrows crates/actions/** to crates/actions/src/** (test-only edits no longer
-#      pay the 50-minute Playwright suite) while keeping the manifest/Dockerfile build triggers;
-#   5. proof.yml keeps its required Cargo.toml/Cargo.lock triggers and one pinned rust-cache;
+#   3. no pull request runs the walk or proof suite (#4848), so there is no superseded one to guard;
+#      their concurrency keeps the merge_group/push-main protections;
+#   4. a test-only, server-only or evidence-only change starts no walk suite; the lockfile starts a
+#      suite only through a package it is built from (behaviour: ci_static_pr.sh CISTATIC.10);
+#   5. proof.yml keeps one pinned rust-cache;
 #   7. the automated issue-registry refresh PR is exempt from the four closure carrier checks;
 #   8. the ci nextest profile inherits default and checks-shard runs the runtime-balanced shard plan.
 #
 # @verify=GATEFIX.12.1 preflight.yml is lint/compile only and manual workflow_dispatch only (no push trigger, test_after_lint, test_command or service images)
 # @verify=GATEFIX.12.2 runner-disk reclaim skips when free space is high or paths are absent, runs paths in parallel, never walks with du and never deletes the cargo cache
-# @verify=GATEFIX.12.3 superseded pull_request runs are guarded: head-freshness skip and concurrency keeping the main/merge_group protections
-# @verify=GATEFIX.12.4 walk/proof filters, registry-PR exemption and the runtime-balanced shard plan
+# @verify=GATEFIX.12.3 no pull request runs a suite that a newer push would waste, and concurrency keeps the main/merge_group protections
+# @verify=GATEFIX.12.4 walk/proof source lists, registry-PR exemption and the runtime-balanced shard plan
 #
 # Reads workflows/scripts; no network, no compile, seconds.
 set -euo pipefail
@@ -30,40 +30,8 @@ done
 
 fail=0
 
-# ── helper behaviour: head-freshness is fail-open and detects a moved PR head ────────────────
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/ci-waste-guards.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
-fakebin="$tmp/bin"
-mkdir -p "$fakebin"
-cat >"$fakebin/gh" <<'SH'
-#!/usr/bin/env bash
-# Fake pulls API: print the sha in FAKE_GH_SHA; fail when FAKE_GH_FAIL is set.
-if [ -n "${FAKE_GH_FAIL:-}" ]; then exit 1; fi
-printf '%s\n' "${FAKE_GH_SHA:-}"
-SH
-chmod +x "$fakebin/gh"
-
-run_fresh() { # env assignments...
-  env -u HEAD_SHA PATH="$fakebin:$PATH" REPO=nonagenticai/conveyor PR_NUMBER=1 HEAD_SHA=aaaa "$@" \
-    bash scripts/ci/head-freshness.sh
-}
-
-head_ok=1
-if [ "$(run_fresh FAKE_GH_SHA=aaaa)" != "fresh" ]; then
-  echo "FAIL: head-freshness did not report fresh for the current sha"; head_ok=0; fail=1
-fi
-if [ "$(run_fresh FAKE_GH_SHA=bbbb)" != "superseded" ]; then
-  echo "FAIL: head-freshness did not report superseded for a moved head"; head_ok=0; fail=1
-fi
-if [ "$(run_fresh FAKE_GH_FAIL=1)" != "fresh" ]; then
-  echo "FAIL: head-freshness is not fail-open on API failure"; head_ok=0; fail=1
-fi
-if [ "$(env -u PR_NUMBER -u HEAD_SHA -u REPO PATH="$fakebin:$PATH" bash scripts/ci/head-freshness.sh)" != "fresh" ]; then
-  echo "FAIL: head-freshness is not fail-open on missing inputs"; head_ok=0; fail=1
-fi
-if [ "$head_ok" -eq 1 ]; then
-  echo "ok: head-freshness detects a superseded PR head and fails open on lookup errors"
-fi
 
 # ── helper behaviour: registry-pr-exempt matches only automation/issue-registry-* ───────────
 exempt_ok=1
@@ -200,43 +168,30 @@ proof = read(".github/workflows/proof.yml")
 check(G3, "group: walk-${{ github.ref }}" in walk, "walk concurrency group changed")
 check(G3, "cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.event_name != 'merge_group' }}" in walk,
       "walk concurrency lost its main/merge_group no-cancel guard")
-check(G3, "id: freshness" in walk and "if: ${{ github.event_name == 'pull_request' }}" in walk,
-      "walk.yml lacks the pull_request head-freshness step")
-check(G3, "SUPERSEDED: ${{ steps.freshness.outputs.superseded }}" in walk,
-      "walk classify step does not consume the freshness output")
-check(G3, "is superseded" in walk and "walk=false for this old commit" in walk,
-      "walk freshness guard does not short-circuit the suite")
-check(G3, "github.event_name == 'pull_request'" in proof,
-      "proof concurrency does not restrict cancellation to pull_request (and non-main push)")
-check(G3, "github.ref != 'refs/heads/main'" in proof,
-      "proof concurrency lacks the push-main no-cancel guard")
-check(G3, "  freshness:\n" in proof and "if: ${{ github.event_name == 'pull_request' }}" in job_block(proof, "freshness", G3),
-      "proof.yml lacks the pull_request freshness job")
-check(G3, "needs: [freshness]" in job_block(proof, "proof", G3)
-      and "needs.freshness.outputs.superseded != 'true'" in job_block(proof, "proof", G3),
-      "proof job does not depend on the freshness guard")
+for name, text in (("walk", walk), ("proof", proof)):
+    check(G3, "superseded" not in active(text), f"{name}.yml still guards a superseded pull_request suite")
+check(G3, "  pull_request:" not in active(proof), "proof.yml starts on a pull request")
+check(G3, "github.ref != 'refs/heads/main'" in proof, "proof concurrency lacks the push-main no-cancel guard")
 check(G3, re.search(r"(?m)^\s*cancel-in-progress:\s*true\s*$", active(proof)) is None,
       "proof.yml uses unconditional cancel-in-progress")
-check(G3, "head-freshness.sh" in walk and "head-freshness.sh" in proof,
-      "freshness workflows do not call scripts/ci/head-freshness.sh")
 
 # ── 4. walk path scope ───────────────────────────────────────────────────────────────────────
 G4 = "GATEFIX.12.4"
-check(G4, '- "crates/actions/**"' not in walk, "walk push filter still matches all of crates/actions/**")
-check(G4, '- "crates/actions/src/**"' in walk, "walk push filter lost crates/actions/src/**")
-check(G4, "crates/actions/src/" in walk and "|crates/actions/|" not in walk,
-      "walk classify still matches all of crates/actions/")
-for path in ("apps/walk/**", "crates/walk-world/**", "apps/web/src/app.rs", "scripts/walk-local.sh"):
-    check(G4, f'- "{path}"' in walk, f"walk push filter lost {path}")
-check(G4, "Cargo\\.toml$" in walk and "Cargo\\.lock$" in walk and "Dockerfile$" in walk,
-      "walk classify lost the manifest/Dockerfile build triggers (PRE.4 / #1675)")
+sys.path.insert(0, "scripts/ci")
+import suite_scope  # noqa: E402
+
+walk_suite, proof_suite = suite_scope.SUITES["walk"], suite_scope.SUITES["proof"]
+for path in ("crates/actions/src/coach.rs", "crates/actions/tests/all.rs", "docs/evidence/walk-census.json"):
+    check(G4, not suite_scope.is_source(walk_suite, path), f"the walk suite still runs for {path}")
+for path in ("apps/walk/src/main.js", "crates/walk-world/src/lib.rs", "crates/api/src/web.rs"):
+    check(G4, suite_scope.is_source(walk_suite, path), f"the walk suite no longer runs for {path}")
 
 # ── 5. proof triggers/cache ──────────────────────────────────────────────────────────────────
 proof_active = active(proof)
 check(G4, proof_active.count("Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0") == 1,
       "proof.yml must carry exactly one pinned rust-cache step")
-check(G4, "Cargo.toml', 'Cargo.lock'" in proof,
-      "proof.yml lost Cargo.toml/Cargo.lock triggers although its cargo builds depend on them")
+check(G4, proof_suite.crates == ("conveyor-spec-ir", "conveyor-proof-core"),
+      "the proof no longer follows the lockfile of the crates it builds")
 
 # ── 7. registry PR exemption ─────────────────────────────────────────────────────────────────
 for script in (
@@ -280,11 +235,11 @@ else fail=1; fi
 if [ "$g12_2" -eq 1 ]; then
   echo "ok: GATEFIX.12.2 runner-disk reclaim skips on high free space and absent paths, removes paths in parallel, never walks with du and never deletes the cargo cache"
 else fail=1; fi
-if [ "$g12_3" -eq 1 ] && [ "$head_ok" -eq 1 ]; then
-  echo "ok: GATEFIX.12.3 superseded pull_request runs are guarded: head-freshness skips a moved head and concurrency keeps the main/merge_group protections"
+if [ "$g12_3" -eq 1 ]; then
+  echo "ok: GATEFIX.12.3 no pull request runs a suite that a newer push would waste, and concurrency keeps the main/merge_group protections"
 else fail=1; fi
 if [ "$g12_4" -eq 1 ] && [ "$exempt_ok" -eq 1 ]; then
-  echo "ok: GATEFIX.12.4 walk/proof filters, issue-registry throttle and registry-PR exemption, and the runtime-balanced shard plan"
+  echo "ok: GATEFIX.12.4 walk/proof source lists, issue-registry throttle and registry-PR exemption, and the runtime-balanced shard plan"
   echo "ok: ciflow.refresh.3 issue-registry hard-age supersede wiring and the scoped token guards are intact"
 else fail=1; fi
 

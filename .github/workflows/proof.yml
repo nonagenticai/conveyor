@@ -8,8 +8,8 @@
 # must turn the proof red, and the spec negative control must downgrade a scenario and break the
 # build.
 #
-# Path-filtered pull_request and workflow_dispatch only (#4580): no branch push triggers it, it is
-# not on any PR's critical path and it is not a required context.
+# It runs on a push to main that changed its source and on workflow_dispatch: on no pull request
+# (#4848) and on no other branch push (#4580). It is not a required context.
 # A fork PR can edit `runs-on`, so — like ci-public.yml — the job runs only on GitHub-hosted
 # standard runners. Measured 2026-11-12: 4 vCPU, 86 GB free on /, no queue wait. That disk is
 # what makes this job possible at all: mathlib's cache does not fit in a developer's 36.6 GB
@@ -18,57 +18,50 @@ name: proof
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/domain/src/board.rs', 'crates/domain/src/approval.rs', 'crates/store/src/approval.rs', 'crates/actions/tests/proof_bridge_witnesses.rs', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/verify_route_rules.py', 'scripts/ci/issue_contract.py', 'scripts/ci/tests/proof_audit.sh', 'scripts/ci/tests/proof_bridge.sh', 'scripts/ci/tests/proof_rules.sh', 'scripts/ci/tests/proof_policy.sh', 'scripts/ci/tests/acceptance_routes.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
+  # No pull request runs it (owner decision 2027-01-02, #4848), and no `paths:` filter: GitHub reads
+  # only the first 300 files of a push for one, and it cannot compare with the last green run.
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
   group: 'proof-${{ github.ref }}'
-  # #3332: pull_request runs are superseded per PR branch; a push to main or a merge_group run
-  # is never cancelled (proof has no push/main/merge_group trigger today, and the expression
-  # keeps that guarantee if one is added).
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/main') }}
+  # A run on main is never cancelled: one works and one newer push waits. Only a repeated dispatch on
+  # another branch replaces the one before it.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  # #3332: a superseded pull_request run exits before paying the 90-minute Lean/Toolchain proof.
-  # Fail-open: any lookup error reports fresh. Non-PR triggers skip this job and run proof.
-  freshness:
-    if: ${{ github.event_name == 'pull_request' }}
+  # The suite runs on a push to main when its source changed since the last green push run, and on a
+  # dispatch (`scripts/ci/suite_scope.py`, #4848).
+  proof-scope:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
-      pull-requests: read
+      actions: read
     outputs:
-      superseded: ${{ steps.check.outputs.superseded }}
+      run: ${{ steps.scope.outputs.run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: is this pull_request head still current?
-        id: check
+      - id: scope
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          if [ "$(bash scripts/ci/head-freshness.sh)" = "superseded" ]; then
-            echo "superseded=true" >> "$GITHUB_OUTPUT"
-            echo "proof: pull_request head moved past ${HEAD_SHA}; this run is superseded"
-          else
-            echo "superseded=false" >> "$GITHUB_OUTPUT"
-          fi
+          run="$(python3 scripts/ci/suite_scope.py --suite proof)"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
 
   proof:
-    needs: [freshness]
-    # A skipped freshness job (push/workflow_dispatch) lets proof run; only a superseded
-    # pull_request head skips it. !cancelled() overrides the default success() so a skipped
-    # dependency does not skip proof, while an actually cancelled run still stops.
-    if: ${{ !cancelled() && needs.freshness.outputs.superseded != 'true' }}
+    needs: proof-scope
+    if: ${{ needs.proof-scope.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     services:
@@ -94,15 +87,14 @@ jobs:
           persist-credentials: false
 
       # The proof runs cargo for spec-ir, proof-core and the actions probes. Reuse the pinned
-      # rust-cache action/settings ci-public.yml uses (same prefix and crate-cache policy); a
-      # non-fork PR may save its own entry, while a fork PR never writes the base repository cache.
+      # rust-cache action/settings ci-public.yml uses (same prefix and crate-cache policy).
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
           shared-key: proof
           cache-all-crates: "false"
           cache-on-failure: "false"
-          save-if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+          save-if: ${{ github.event_name == 'push' }}
 
       - name: the committed spec IR must be re-derived, not hand edited
         run: cargo run --locked -p conveyor-spec-ir -- build --check

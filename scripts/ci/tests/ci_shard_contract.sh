@@ -950,7 +950,6 @@ BASE=(
   SHARD_RESULT=skipped
   DOC_RESULT=success
   SCENARIO_RESULT=success
-  TOUCH_RESULT=skipped
   CHECKS_MERGE_RESULT=skipped
   POLICY_RESULT=success
   PR_CONTRACT_RESULT=success
@@ -992,12 +991,6 @@ run_case 1 "a failed checks-build-cache is red and named" "checks-build-cache" \
 # only where the event does not run it (the merge queue, a push to main).
 run_case 1 "a PR whose scenario attestation failed is red" "scenario-attest" \
   "${BASE[@]}" SHARD_RESULT=success SCENARIO_RESULT=failure
-# The walk-game touch JUnit job is path-gated: a skip is legitimate on a non-game PR, a
-# failure is red even when the issue carries no `test:web` scenario.
-run_case 1 "a PR whose walk-game touch job failed is red" "walk-game-touch" \
-  "${BASE[@]}" SHARD_RESULT=success TOUCH_RESULT=failure
-run_case 0 "a skipped walk-game touch job is legitimate on a non-game PR" "" \
-  "${BASE[@]}" SHARD_RESULT=success
 run_case 0 "a docs-only PR still passes on the classify short-circuit" "" \
   "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped EARLY_RESULT=skipped
 run_case 0 "a generated-only PR still passes on the classify short-circuit" "" \
@@ -1109,7 +1102,7 @@ for job in SHARD:checks-shard SCENARIO:scenario-attest; do
   done
 done
 for job in POLICY:policy EARLY:checks-early FAST:checks-fast BUILD:checks-build DOC:checks-doc \
-  LEAN:lean-model TOUCH:walk-game-touch BUILD_CACHE:checks-build-cache; do
+  LEAN:lean-model BUILD_CACHE:checks-build-cache; do
   run_case 1 "a PR whose ${job#*:} was cancelled is red and named" "${job#*:} finished 'cancelled'" \
     "${BASE[@]}" SHARD_RESULT=success "${job%%:*}_RESULT=cancelled"
 done

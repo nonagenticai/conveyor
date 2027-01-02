@@ -159,8 +159,9 @@ a second baseline.
     the accepted command. A produced acceptance is a pipeline output, not a typed row: only the
     allow-listed producers (`scenario-attest`, `lean-model`, `web`, `acceptance`, `release`) may
     write a `unit-verification/v1` record at the head, `scenario-attest` uploads its record named
-    with the head sha, a `test:web` row is proven by the web job's Playwright JUnit for the same
-    head (absent or unfinished → deferred only with a declared `acceptance-blocked-by` gate,
+    with the head sha, a `test:web` row is proven by the Playwright JUnit of a `web.yml`, `walk.yml`
+    or `bevy.yml` run that was dispatched at the same head, because no pull request starts those
+    suites (#4848) (absent or unfinished → deferred only with a declared `acceptance-blocked-by` gate,
     never passed), and the scheduled post-merge acceptance producer examines every unit merged in
     a bounded lookback window, writes the `acceptance` producer row at main's sha only when the
     named gate actually ran (a merged closing PR with a recorded successful acceptance result,

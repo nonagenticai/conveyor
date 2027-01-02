@@ -349,14 +349,9 @@ web_gaps() {
   if ! grep -qF 'run: bash scripts/ci/web-gate-decision.sh' <<<"$gate"; then
     out+="web-gate does not run the gate decision script; "
   fi
-  if ! grep -qF 'MQ_BASE_REF: ${{ github.event.merge_group.base_ref }}' "$wf"; then
-    out+="classify does not read merge_group.base_ref; "
-  fi
-  if ! grep -qF 'git merge-base "origin/$mq_base" "$MQ_HEAD"' "$wf"; then
-    out+="merge_group classify is not diffed from the base branch merge-base; "
-  fi
-  if grep -qF 'diff_range="${MQ_BASE}..${MQ_HEAD}"' "$wf"; then
-    out+="merge_group classify still diffs MQ_BASE..MQ_HEAD; "
+  # The behaviour of the range is CISTATIC.11 and ci-flow.queue-batch.6.
+  if ! grep -qF 'scripts/ci/suite_scope.py --suite web' <<<"$gate"; then
+    out+="web-gate does not ask suite_scope.py; "
   fi
   printf '%s' "$out"
 }
@@ -400,8 +395,8 @@ doc_gaps() {
   if ! grep -qF 'same-SHA merge-group proof' <<<"$flat"; then
     out+="CI budget does not state the web/walk gates pass on the same-SHA merge-group proof; "
   fi
-  if ! grep -qF 'The `web` classifier also diffs the whole queue group from the base branch merge-base' <<<"$flat"; then
-    out+="CI budget does not state the web classifier diffs the whole queue group; "
+  if ! grep -qF 'The `web` and `walk` classifiers judge a queue entry from the last green push run of `main`' <<<"$flat"; then
+    out+="CI budget does not state the web classifier judges a queue entry from the last green push run; "
   fi
   if grep -qF "classifier's identical change is deferred" "$doc"; then
     out+="the stale deferred web-classifier line is back; "
@@ -414,7 +409,7 @@ if [ -n "$web_missing" ]; then
   echo "FAIL: ci-flow.sibling-proven.1 $web_missing" >&2
   exit 1
 fi
-echo "ok: ci-flow.sibling-proven.1 web.yml looks up merge_proven on push main, skips web when proven and diffs merge_group from the merge-base"
+echo "ok: ci-flow.sibling-proven.1 web.yml looks up merge_proven on push main, skips web when proven and asks suite_scope.py for the range"
 
 walk_missing="$(walk_gaps)"
 if [ -n "$walk_missing" ]; then

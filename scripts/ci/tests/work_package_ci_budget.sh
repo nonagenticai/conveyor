@@ -441,47 +441,11 @@ SH
 fi
 
 if want WPCB.5; then
-  extract_step .github/workflows/web.yml 'name: superseded pull_request head guard' "$TMP/web-fresh.sh"
-  fresh_gaps="$(python3 -I - <<'PY'
-from pathlib import Path
-s = Path(".github/workflows/web.yml").read_text(encoding="utf-8")
-gaps = []
-for needle in (
-    "SUPERSEDED: ${{ steps.freshness.outputs.superseded }}",
-    "superseded by a newer pull_request head; ui=false for this old commit",
-    "steps.changed.outputs.ui == 'true'",
-):
-    if needle not in s:
-        gaps.append(f"web.yml lacks {needle!r}")
-print("; ".join(gaps), end="")
-PY
-)"
-  if [ -n "$fresh_gaps" ]; then
-    bad "WPCB.5 $fresh_gaps"
+  # #4848: no pull request runs the web suite, so a superseded one cannot waste a runner.
+  if out="$(bash scripts/ci/tests/ci_static_pr.sh CISTATIC.8 2>&1)"; then
+    pass "WPCB.5 a pull_request run starts no web suite, superseded or not"
   else
-    fakebin="$TMP/fake-gh-web"
-    mkdir -p "$fakebin"
-    cat >"$fakebin/gh" <<'SH'
-#!/usr/bin/env bash
-if [ -n "${FAKE_GH_FAIL:-}" ]; then exit 1; fi
-printf '%s\n' "${FAKE_CURRENT_SHA:-}"
-SH
-    chmod +x "$fakebin/gh"
-    run_fresh() { # env assignments...
-      : >"$TMP/out"
-      env REPO=o/r PR_NUMBER=1 HEAD_SHA=aaa GH_TOKEN=x GITHUB_OUTPUT="$TMP/out" \
-        PATH="$fakebin:$PATH" "$@" bash "$TMP/web-fresh.sh" >/dev/null 2>&1
-      sed -n 's/^superseded=//p' "$TMP/out" | tail -1
-    }
-    ok5=1
-    [ "$(run_fresh FAKE_CURRENT_SHA=aaa)" = "false" ] || { echo "FAIL: WPCB.5 current head not fresh" >&2; ok5=0; }
-    [ "$(run_fresh FAKE_CURRENT_SHA=bbb)" = "true" ] || { echo "FAIL: WPCB.5 moved head not superseded" >&2; ok5=0; }
-    [ "$(run_fresh FAKE_GH_FAIL=1)" = "false" ] || { echo "FAIL: WPCB.5 lookup error not fail-open" >&2; ok5=0; }
-    if [ "$ok5" -eq 1 ]; then
-      pass "WPCB.5 superseded web pull_request run reports superseded and keeps the suite off; lookup errors fail open"
-    else
-      bad "WPCB.5 web freshness guard behaviour failed"
-    fi
+    bad "WPCB.5 $out"
   fi
 fi
 

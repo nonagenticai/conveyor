@@ -106,7 +106,7 @@ is tiered: `classify` computes the path gates; `checks-fast` runs the cheap stat
 and queue; four package-partitioned `checks-shard` legs run the Rust suite on integration PR
 and queue;
 `checks-merge` is the queue-only aggregate; `checks` is the required aggregate; `policy` carries
-lint, `dco`, the static gates and the design pack's core invariants; `web`/`walk` and `lean-model` are path-gated; `image` and `service-image` skip on `merge_group` by
+lint, `dco`, the static gates and the design pack's core invariants; `lean-model` is path-gated; the `web`, `walk`, `bevy`, `proof` and `parity` suites run on no pull request but on `main` when their source changed (`scripts/ci/suite_scope.py`); `image` and `service-image` skip on `merge_group` by
 design. The manual-dispatch compile/lint loop `preflight.yml` is separate and is not a required
 status.
 

@@ -872,7 +872,7 @@ a verdict in a comment alone is advice.
 | `scripts/ci/tests/programme_governance_decisions.sh` | `ci-public.yml` runs `GOVDEC.1`; `GOVDEC.2` is an on-demand status report | GOVDEC.1: the dated decision record must name #3398, every D1–D5 decision, its owner and the exact live-app operator act (five mutations must fail). GOVDEC.2 reads the current snapshot: exits 3 with `pending-live` naming unobserved decisions, exits 0 only when all five are observed, exits 2 when the snapshot is unreadable; fixture snapshots pin both directions. GOVDEC.2 is not a CI gate while its honest verdict is `pending-live` (exit 3) | 1 GOVDEC.1, 3 pending-live (GOVDEC.2), 2 unreadable |
 | `pr_contract.py` | the PR (`pr-contract` job, a need of `checks`) | `unit_dor_unmet` — the linked unit's DoR still has gaps at the PR head; `unit_scenario_rewritten` — the PR's DoD `Verify` is not the command the issue declared (units created on/after 2026-12-15). It judges **every issue the PR closes**: GitHub's own list, the body's keywords and the commit messages'. The output names each refused issue. `closes_other_repository` — an issue it cannot judge; `pr_fact_unreadable` — a read that failed or came back short | 1 gaps, 2 unreadable |
 | `pr_route.py` | the PR (`pr-contract` job) and every PR of a merge group (`checks` job) | `tranche_route_only`, `tranche_fork_forbidden`, `fix_branch_reserved`, `automation_head_forbidden`; `pr_fact_unreadable` in the queue (§ Which branch may target main) | 1 refused, 2 unreadable |
-| `scenario_attest.py` | the PR (`scenario-attest` job, a need of `checks`) | `unit_scenario_unverified` — a `@verify` id whose proof route produced no passing result at the head: `test:rust`/`test:web` absent, skipped or failed in the JUnit; `harness`/`script` not executed, non-zero or timed out; a `harness` route whose harness is classified `source-seam` or `receipt-read` (`scripts/ci/harness_kinds.py`, overrides in `scripts/ci/harness-kinds.json`) refused for a UI (`test:web`/e2e-tagged) or `live:`/`produced:` scenario unless an executed web JUnit case carrying the tag at the head or an allow-listed produced record at the head attests it (`offline-behavioural` and `executed` harnesses keep proving scenarios); `produced` at another commit, with no allow-listed producer (`scenario-attest`, `lean-model`, `web`, `acceptance`, `release`), with no open `acceptance-blocked-by` gate (a DoR gap on units created on/after 2026-12-16), or missing without one; a `test:web` row with no web JUnit at the same head (then `deferred`, counted, never passed, and allowed only when the issue declares an `acceptance-blocked-by` gate; otherwise `unit_scenario_unverified`); the job uploads its `unit-verification/v1` record named with the head sha, `producer: scenario-attest` | 1 unverified |
+| `scenario_attest.py` | the PR (`scenario-attest` job, a need of `checks`) | `unit_scenario_unverified` — a `@verify` id whose proof route produced no passing result at the head: `test:rust`/`test:web` absent, skipped or failed in the JUnit; `harness`/`script` not executed, non-zero or timed out; a `harness` route whose harness is classified `source-seam` or `receipt-read` (`scripts/ci/harness_kinds.py`, overrides in `scripts/ci/harness-kinds.json`) refused for a UI (`test:web`/e2e-tagged) or `live:`/`produced:` scenario unless an executed web JUnit case carrying the tag at the head or an allow-listed produced record at the head attests it (`offline-behavioural` and `executed` harnesses keep proving scenarios); `produced` at another commit, with no allow-listed producer (`scenario-attest`, `lean-model`, `web`, `acceptance`, `release`), with no open `acceptance-blocked-by` gate (a DoR gap on units created on/after 2026-12-16), or missing without one; a `test:web` row with no Playwright JUnit of a `web.yml`, `walk.yml` or `bevy.yml` run dispatched at the same head (`gh workflow run web.yml --ref <branch>`, then rerun the job; no pull request starts those suites, #4848) (then `deferred`, counted, never passed, and allowed only when the issue declares an `acceptance-blocked-by` gate; otherwise `unit_scenario_unverified`); the job uploads its `unit-verification/v1` record named with the head sha, `producer: scenario-attest` | 1 unverified |
 | `scripts/ci/check-ignored-tests.py` + `scripts/ci/tests/ignored_tests_honesty.sh` | CI gate and any session | a new `#[ignore]` in a Rust test with no linked issue/unit reference (`#N`, `issue/N`, `unit N`) and no owner/marker declaration in `scripts/ci/ignored-tests.json`; reports all 41 current occurrences in 14 files (32 attributes, 9 doc-comment mentions) with file/owner and makes `proof_bridge_witnesses.rs` (12) and `search_eval.rs` (1) explicit | 1 unreferenced |
 | `scripts/ci/tests/web_no_fixture.sh` | every destination-screen check and `scripts/ci/tests/evidence_honesty.sh` | a destination screen rendering a lowercase fixture binding, a static/const dataset, a `data-fixture=` attribute, a fixture include payload, or a row-shaped `json!` literal | 1 fixture |
 | `scripts/ci/tests/test_closure_live_receipts.sh` + `scripts/ci/receipt_status.py` | `ci-public.yml` closure live receipts | a receipt line recording GATED/NOT-RUN/UNPROVEN/NEEDS-LIVE as proof of a scenario (a later measured row for the same id supersedes an earlier GATED row; an exercised receipt passes) | 1 GATED/missing; a GATED row passes only when its id is listed in `docs/evidence/gated-receipt-waivers.json` with an issue OPEN in the embedded issue registry of `docs/design/data/programme.json`; closed/unknown/unreadable/unwaived fails closed | 1 GATED/missing |
@@ -1104,7 +1104,7 @@ gh pr create --base main --head issue/N-<slug> \
   invariants run through `scripts/ci/design-pack.sh --core` (the policy job runs it inside
   `ci_theatre_phase3.sh`, and gate-affected check 1b runs it locally). `publish-pack.yml`, a
   main-only non-required workflow, writes the pack ref the production pods sync; the folded
-  `web-gate`/`walk-gate` jobs own their classifiers and suites; and
+  `web-gate`/`walk-gate` jobs own their classifiers and suites (see the next point); and
   `lean-model` runs on `lean_needed`. `image` and `service-image` skip at job level on `merge_group`
   by design, accepted by the `merge_proven.py` proof since #2844/#2846 (#2844 closed); the #2803
   service-image PR path gate is live (landed, U3). No local Rust compilation: `preflight.yml`
@@ -1114,6 +1114,20 @@ gh pr create --base main --head issue/N-<slug> \
   and runs no test; full compile/lint/tests belong to ci-public at project/tranche integration,
   merge_group and main. `scripts/ci/preflight-affected-tests.sh` is a standalone harness neither
   of them invokes.
+- **The browser, game, proof and parity suites run on no pull request (owner decision 2027-01-02,
+  #4848).** That includes the roll-ups into `tranche/**` and `main`. `web.yml`, `walk.yml`,
+  `bevy.yml`, `proof.yml` and `parity.yml` run on a push to `main` and on a dispatch; `web` and `walk`
+  also in the merge queue. `web-gate` and `walk-gate` are required contexts, so on a pull request they
+  report in seconds and say that the suite was not run.
+  - *A suite needs a reason.* `scripts/ci/suite_scope.py` lists the source of each one. Markdown,
+    evidence, fixtures and generated files are no reason. `Cargo.lock` is one only when a third-party
+    package changed that the crates of the suite are built from.
+  - *A push is compared with the last commit of `main` whose run of that workflow was green*, not with
+    the push before it, and so is a queue entry. So a change stays in the range while its run was replaced, cancelled or red,
+    and the suite runs again until it is green. When the range cannot be read, the suite runs.
+  - *Pushes take turns:* one run works, one newer push waits, and no running suite is cancelled.
+  - *A red suite makes `main` red* under its own check on that commit. It is found after the merge,
+    so the repair is a new pull request.
 - **Landed CI units U1–U6 (live):** #2804 U1 `checks-early`; #2844/#2846 U2 designed
   merge-group skip accepted by `merge_proven.py` (#2844 closed); #2803 U3 service-image PR path
   gate; #2805 U4 affected-package shard selection; #2852 U5 web/walk proven-push skip and
@@ -1173,8 +1187,7 @@ gh pr create --base main --head issue/N-<slug> \
   groups with `cancel-in-progress: false` and are never cancelled. A `pull_request` `edited`
   body-edit run keeps its own per-run group (never cancels the code suite) and skips its
   `pr-contract` steps when an in-flight non-edited code run for the same PR head has not started
-  its `pr-contract` job, because that run reads the live PR body. A superseded `web` pull_request
-  run skips the Playwright suite through the head-freshness guard. Preflight dispatches are the
+  its `pr-contract` job, because that run reads the live PR body. Preflight dispatches are the
   compile loop and are not counted. Every run is a verdict, never a probe. The merge-queue
   ruleset (live ALLGREEN/build 3; target HEADGREEN/build 1) is unchanged by this budget text.
 - **One validation per merged tree (#2684).** On a push to `main`, `classify` runs
@@ -1223,10 +1236,10 @@ gh pr create --base main --head issue/N-<slug> \
   group; `merge_proven.py` remains strict, accepting only a successful `merge_group` run at the
   exact SHA. The queue ref `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the
   LAST entry and `sha` is the PREVIOUS entry's commit, so the whole group is
-  `compare(<base branch>...head)` and the `ci` and `walk` classifiers diff from the base
+  `compare(<base branch>...head)` and the `ci` classifier diffs from the base
   branch merge-base — never `base_sha..head`, which sees only the last entry. The `web`
-  classifier also diffs the whole queue group from the base branch merge-base, like `ci` and
-  `walk`, so an earlier entry's UI change cannot be missed. `queue_alarm.py` resolves every entry from
+  and `walk` classifiers judge a queue entry from the last green push run of `main` (#4848), so neither
+  an earlier entry's change nor a red or replaced push below it can be missed. `queue_alarm.py` resolves every entry from
   that chain (subjects `(#<pr>)`) and labels `queue-red` only on the single implicated PR whose
   current head matches the queued content; ambiguous or unreadable groups comment without a
   label, and `queue_heal.py` refuses to push unless exactly one entry is implicated and verified.

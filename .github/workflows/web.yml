@@ -1,15 +1,14 @@
 # The browser suite, and the required gate that holds it.
 #
 # Owner ruling 2026-11-19: run the Playwright suite only when the change contains updated/new UI
-# code. Owner decision 2026-11-29 (#1011): the suite is a REQUIRED merge context, so the workflow
-# always starts on a pull request and classification decides whether the suite runs. #3281 folds
-# that classifier into the single always-reporting `web-gate` job (one hosted slot instead of
-# separate classify + gate jobs): it passes immediately for a non-UI change and passes only after
-# the suite for a UI change, which is what the paths filter could not do (a required context that
-# never reports blocks merges). The `push` filter is unchanged, so a non-UI push to main still
-# starts nothing. #2852: on a push to main, the job also asks whether the merge queue proved
-# this exact SHA; a proven push skips the heavy `web` suite and `web-gate` passes citing that
-# same-SHA merge-group proof.
+# code. Owner decision 2027-01-02 (#4848): run it on no pull request. It runs on a push to main and in
+# the merge queue when the source of the web app changed (`scripts/ci/suite_scope.py`), and on a
+# dispatch. `web-gate` is a REQUIRED context (#1011), so the workflow still starts on a pull request;
+# there the job only says that the suite was not run. #3281 keeps classification and suite in that one
+# job. The push has no `paths:` filter: GitHub reads only the first 300 files of a push for one, and it
+# cannot compare with the last green run. #2852: on a push to main, the job also asks whether the merge
+# queue proved this exact SHA; a proven push skips the heavy `web` suite and `web-gate` passes citing
+# that same-SHA merge-group proof.
 #
 # This is deliberately a second workflow rather than a job in ci-public.yml: self-contained
 # (public repository, GitHub-hosted runner, no secrets) — it cannot call the estate's private
@@ -21,9 +20,6 @@ on:
   merge_group:
   push:
     branches: [main]
-    paths:
-      - "apps/web/**"
-      - ".github/workflows/web.yml"
   workflow_dispatch:
 
 concurrency:
@@ -37,9 +33,8 @@ permissions:
 
 jobs:
 
-  # The REQUIRED context `web-gate` now also owns classification: the former separate
-  # `classify` job is folded in here, so a non-UI PR pays one small checkout instead of two
-  # hosted jobs, while a UI change runs the suite in this same always-reporting job. The job
+  # The REQUIRED context `web-gate` owns classification and the suite in one job (#3281). On a pull
+  # request it takes a few seconds and runs nothing (#4848). The job
   # outputs (`ui`, `merge_proven`) and the required context name are preserved.
   web-gate:
     if: ${{ !github.event.repository.private }}
@@ -89,82 +84,31 @@ jobs:
       DATABASE_LISTEN_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
       REDIS_URL: redis://127.0.0.1:56379/
     steps:
+      # #4848: the suite runs on no pull request (owner decision 2027-01-02). The context is required
+      # there, so this step reports at once and every step below is skipped.
+      - name: the web suite is not run on a pull request
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          echo "::notice title=the web suite is not run on a pull request::This check has no result for the web suite. The suite runs on the push to main when its source changed, in the merge queue and on a dispatch."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: ${{ github.event_name != 'pull_request' }}
         with:
           fetch-depth: 0
           persist-credentials: false
-      # #3332 (same guard as walk.yml): a push that superseded an in-flight pull_request run is
-      # cancelled by the workflow concurrency above; this guard also skips the expensive suite
-      # when the runner starts after the PR head has already moved (fail-open: any lookup error
-      # is fresh). A superseded run sets ui=false so the gate passes without the browser suite.
-      - name: superseded pull_request head guard
-        id: freshness
-        if: ${{ github.event_name == 'pull_request' }}
+      # `scripts/ci/suite_scope.py` names the source of the suite. A push and a queue entry are compared
+      # with the last green push run of this workflow, so the entries below it in the queue (#2674) and a
+      # red or replaced push are in the range.
+      - id: changed
+        if: ${{ github.event_name != 'pull_request' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          if [ "$(bash scripts/ci/head-freshness.sh)" = "superseded" ]; then
-            echo "superseded=true" >> "$GITHUB_OUTPUT"
-            echo "web: pull_request head moved past ${HEAD_SHA}; this run is superseded"
-          else
-            echo "superseded=false" >> "$GITHUB_OUTPUT"
-          fi
-      - id: changed
-        env:
           EVENT_NAME: ${{ github.event_name }}
-          SUPERSEDED: ${{ steps.freshness.outputs.superseded }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
-          PUSH_BEFORE: ${{ github.event.before }}
-          PUSH_HEAD: ${{ github.sha }}
-          MQ_BASE: ${{ github.event.merge_group.base_sha }}
-          MQ_BASE_REF: ${{ github.event.merge_group.base_ref }}
-          MQ_HEAD: ${{ github.event.merge_group.head_sha }}
+          HEAD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          echo "ui=false" >> "$GITHUB_OUTPUT"
-          if [ "${SUPERSEDED:-}" = "true" ]; then
-            echo "superseded by a newer pull_request head; ui=false for this old commit"
-            exit 0
-          fi
-          case "$EVENT_NAME" in
-            pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
-            push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;
-            # #2852: HEADGREEN chains the queue commits (each entry on the previous entry), so
-            # base_sha..head sees only the last entry. Diff the whole stack from the base branch
-            # merge-base; an unreadable range falls through to the fail-safe ui=true branch.
-            merge_group)
-              mq_base="${MQ_BASE_REF#refs/heads/}"
-              if [ -n "$mq_base" ] && mb="$(git merge-base "origin/$mq_base" "$MQ_HEAD" 2>/dev/null)"; then
-                diff_range="${mb}..${MQ_HEAD}"
-              else
-                diff_range=""
-              fi
-              ;;
-            workflow_dispatch) echo "ui=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
-            *)            exit 0 ;;
-          esac
-          # An unusable range (a first push, a malformed SHA, an all-zero `before`) is NOT a
-          # licence to skip the suite: classify the change as UI so the gate still waits for it.
-          # An unreadable diff is treated the same way — the safe direction is running the suite.
-          if [ -z "$diff_range" ] || [[ "$diff_range" == ".."* ]] || [[ "$diff_range" =~ 0{40} ]]; then
-            echo "ui=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if ! changed="$(git diff --name-only "$diff_range")"; then
-            echo "the diff could not be read; treating the change as UI so the suite is the gate"
-            echo "ui=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # A here-string, not `printf | grep -q`: under `pipefail` grep -q can exit before the
-          # writer does, and the writer's SIGPIPE would red the step (SC2337).
-          if grep -qE '^(apps/web/|\.github/workflows/web\.yml$)' <<<"$changed"; then
-            echo "ui=true" >> "$GITHUB_OUTPUT"
-          fi
+          ui="$(python3 scripts/ci/suite_scope.py --suite web)"
+          echo "ui=$ui" >> "$GITHUB_OUTPUT"
       # #2852: on a push to main, ask whether the merge queue proved this exact SHA. Fail safe:
       # any lookup error or non-true answer writes false, so the suite still runs.
       - id: mergeproven
@@ -233,7 +177,15 @@ jobs:
         run: |
           set -euo pipefail
           rustup target add wasm32-unknown-unknown
-          cargo install cargo-leptos --version 0.3.11 --locked
+          # The release binary, pinned by version and sha256: compiling it took 9 min of every run
+          # (run 53349848815). The Dockerfile builds the same version.
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 \
+            -o "$RUNNER_TEMP/cargo-leptos.tgz" \
+            "https://github.com/leptos-rs/cargo-leptos/releases/download/v0.3.11/cargo-leptos-x86_64-unknown-linux-musl.tar.gz"
+          echo "149b88535fd8f44321da0d667fecc445c15af35f62931b2091687445297cc9e0  $RUNNER_TEMP/cargo-leptos.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/cargo-leptos.tgz" -C "$RUNNER_TEMP"
+          install -m 0755 "$RUNNER_TEMP/cargo-leptos-x86_64-unknown-linux-musl/cargo-leptos" "$HOME/.cargo/bin/cargo-leptos"
+          cargo leptos --version
 
       - name: clippy the wasm UI (wasm32)
         if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
@@ -468,19 +420,19 @@ jobs:
         if: ${{ always() && (steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true')) }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: web-junit-${{ github.event.pull_request.head.sha || github.sha }}
+          name: web-junit-${{ github.sha }}
           path: apps/web/test-results/junit.xml
           if-no-files-found: ignore
 
-  # The required context. It reports on every pull request and merge-group commit: success without
-  # the suite for a non-UI change, success only after the suite for a UI change, and success
+  # The decision on a push to main, a merge-group commit and a dispatch: success without the suite
+  # when no source of the web app changed, success only after the suite when it did, and success
   # citing the same-SHA merge-group proof on a proven push to main (#2852).
   #
   # `always()` is load-bearing: without a status function the implicit `success()` applies, and a
   # skipped `web` (non-UI) or a failed one (red suite) would SKIP this job — and a skipped required
   # check does not block a merge. The gate must run in every case and decide in the script.
       - name: the suite is the gate only when the change can touch the UI
-        if: ${{ always() }}
+        if: ${{ always() && github.event_name != 'pull_request' }}
         env:
           CLASSIFY_RESULT: ${{ steps.changed.outcome == 'success' && 'success' || 'failure' }}
           CLASSIFY_UI: ${{ steps.changed.outputs.ui }}
