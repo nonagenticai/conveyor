@@ -687,6 +687,30 @@ command = "bash scripts/ci/tests/remed_rust_tests.sh DECIDE.3"
 test = "crates/api/tests/copilot_person_decision.rs::the_person_decides_on_the_card"
 wp = "01a2d336-c9b2-7d81-b8be-3bf3372fc457"
 
+[[scenario]]
+id = "DI-4"
+surface = "code"
+description = "A run that executed nothing is not evidence"
+command = "bash scripts/ci/tests/remed_rust_tests.sh DI-4"
+test = "crates/actions/tests/card_done_gate.rs::a_run_that_executed_nothing_is_not_evidence"
+wp = "01a2c684-eee1-7477-bee9-56b2bbc4870f"
+
+[[scenario]]
+id = "RUNEXEC.1"
+surface = "code"
+description = "A run whose steps did not execute the scenario is refused"
+command = "bash scripts/ci/tests/remed_rust_tests.sh RUNEXEC.1"
+test = "crates/actions/tests/card_done_gate.rs::a_run_without_an_executed_step_for_the_scenario_is_refused"
+wp = "01a2c684-eee1-7477-bee9-56b2bbc4870f"
+
+[[scenario]]
+id = "CIATT.2"
+surface = "code"
+description = "An executed scenario is recorded and cited"
+command = "bash scripts/ci/tests/remed_rust_tests.sh CIATT.2"
+test = "crates/actions/tests/ci_scenario_attestation.rs::an_executed_scenario_is_recorded_and_cited"
+wp = "01a2c684-eee1-7477-bee9-56b2bbc4870f"
+
 [[scope]]
 kind = "requirement"
 id = "RQ-01"

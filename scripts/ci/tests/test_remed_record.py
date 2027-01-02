@@ -278,6 +278,7 @@ PACKAGE = {
 }
 #: Steps that are no registered executor's succeeded run of the scenario.
 NOT_EXECUTED = {
+    "a command its caller chose": {"action": "verify.command"},
     **{name: {"action": name} for name in ("gate", "start", "end", "wait", "condition")},
     "no action": {"action": None},
     "agent": {"action": "agent.run"},
@@ -306,7 +307,7 @@ class RemedNineGates(Scratch):
             }],
             "run_steps": [{
                 "id": uid("step"), "run_id": uid("run"), "status": "succeeded",
-                "action": "verify.command", "scenario_keys": ["scenario"], **(step or {}),
+                "action": "ci.scenario_attestation", "scenario_keys": ["scenario"], **(step or {}),
             }] if steps else [],
         }
 
@@ -348,7 +349,7 @@ class RemedNineGates(Scratch):
 
         cited = {"run_id": uid("run")}
         named = f"cites run {uid('run')!r} "
-        for action in ("verify.command", "media.run_gherkin"):
+        for action in ("ci.scenario_attestation", "media.run_gherkin"):
             self.assertEqual(self.gate(cited, step={"action": action}), ("PASS", ""))
         self.refuses(named + "that executed nothing", cited, steps=False)
         for name, step in NOT_EXECUTED.items():

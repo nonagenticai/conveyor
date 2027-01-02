@@ -439,7 +439,7 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "id": "00000000-0000-4000-8000-000000000002",
                 "run_id": RUN_ID,
                 "status": "succeeded",
-                "action": "verify.command",
+                "action": "ci.scenario_attestation",
                 "scenario_keys": ["FIX.1"],
             }
         ]
