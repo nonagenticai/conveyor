@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Design — M3 Sales capability · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="e78b0cd14fa7bea7b6327d9d8fcc78d38f8e6cc3746aebe1b6fc231d7faa629d" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c287-3dc5-7d0c-b0af-3c5fbb882fd2" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e78b0cd14fa7bea7b6327d9d8fcc78d38f8e6cc3746aebe1b6fc231d7faa629d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c287-3dc5-7d0c-b0af-3c5fbb882fd2</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Architecture design — M3 Sales capability</h1>
+<h2>Context and boundary</h2>
+<ul>
+<li>Boundary: owns AS-33, BS-11</li>
+<li>Tranche 2, ADM phase a, plateau not recorded.</li>
+<li>Description: Delivery project (plan: docs/plans/merqi/M0/briefs/M3-sales-capability.md).</li>
+</ul>
+<h2>Aggregates, tables and actions</h2>
+<ul>
+<li>artefact <code>01a2c251-bd53-77f2-9183-75e8fb644cc5</code> 'M3 — driver goal objective' (catalog): 6 entry/entries</li>
+<li>artefact <code>01a2c251-d103-7c00-ab85-f0c9be63ccfe</code> 'M3 — requirements catalog' (catalog): 27 entry/entries</li>
+<li>artefact <code>01a2c251-ed33-7462-b0d2-3c0213ab0437</code> 'M3 — solution concept' (diagram): 7 entry/entries</li>
+<li>artefact <code>01a2c252-079a-7184-ba04-2d21bc3d9f91</code> 'M3 — stakeholder map' (matrix): 5 entry/entries</li>
+</ul>
+<h2>Decisions</h2>
+<p>the record names no recorded competing option for this project; the decision is the delivered scope and its gates</p>
+<h2>Acceptance</h2>
+<p>The declared gate: a lead is a typed card with linked contact/company cards and a sales procedure runs end to end. <code>acceptance/programme/M3.toml</code> binds 33 check(s): <code>M3-project</code>, <code>M3-brief</code>, <code>M3.1</code>, <code>M3.2</code>, <code>M3.3</code>, <code>M3.4</code>, <code>M3-baseline</code>, <code>M3-contract</code>, <code>M3-review</code>, <code>M3-waivers</code>, <code>M3-pi-cadence</code>, <code>M3-wsjf</code>, <code>M3-demo-credits</code>, <code>M3-product</code>, <code>M3-artefact-standard</code>, <code>M3-rework</code>, <code>WVE.2.1</code>, <code>WVE.2.2</code>, <code>WVE.2.3</code>, <code>WVE.2.4</code>, <code>WVE.2.5</code>, <code>WVE.2.6</code>, <code>WVE.2.7</code>, <code>WVE.2.8</code>, <code>WVE.2.9</code>, <code>WVE.3.1</code>, <code>WVE.3.2</code>, <code>WVE.3.3</code>, <code>CRML.1</code>, <code>CRML.2</code>, <code>D3POL.1</code>, <code>D3POL.2</code>, <code>C3UI.1</code>. Committed receipt <code>docs/evidence/rework/M3.json</code>: verdict <code>red</code> (20 pass, 17 fail).</p>
+<h2>Architecture artefacts</h2>
+<ul>
+<li><code>01a2c251-bd53-77f2-9183-75e8fb644cc5</code> 'M3 — driver goal objective' (kind catalog, phase a, plateau psa, status approved)</li>
+<li><code>01a2c251-d103-7c00-ab85-f0c9be63ccfe</code> 'M3 — requirements catalog' (kind catalog, phase a, plateau psa, status approved)</li>
+<li><code>01a2c251-ed33-7462-b0d2-3c0213ab0437</code> 'M3 — solution concept' (kind diagram, phase a, plateau psa, status approved)</li>
+<li><code>01a2c252-079a-7184-ba04-2d21bc3d9f91</code> 'M3 — stakeholder map' (kind matrix, phase a, plateau psa, status approved)</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Sales capability · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

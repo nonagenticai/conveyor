@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Context Diagram — T15 Tool authoring and BYO (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-context-diagram" data-provenance-version="1" data-provenance-hash="3919c12d01c6ce4a2aa6febb13912844c070949e67315350f45fb88118fc6faa" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c29c-a062-7e06-b5b2-d75569dfd84a" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-context-diagram</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>3919c12d01c6ce4a2aa6febb13912844c070949e67315350f45fb88118fc6faa</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c29c-a062-7e06-b5b2-d75569dfd84a</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Project Context Diagram — T15 Tool authoring and BYO (Phase E)</h1>
+<h2>Context</h2>
+<p>T15 Tool authoring and BYO (project <code>01a1d039-0d37-7f20-9959-979c31daeb5e</code>, key T15) is a V2 slice in tranche 12. Its boundary: T15 — Tool authoring and BYO: the draft lifecycle (OpenAPI import, service-scaffold registration, remote MCP binding), tenant binding and narrowing, the human-default publication gate, promotion, and the effect ceiling. The gate is docs/SPEC_V2.md §12 T15: a tool generated from a spec is published and called by a job; publication approval defaults to a human and is tenant-configurable; a BYO MCP server is bound, narrowed and audited; a tenant cannot exceed its effect ceiling (Architecture Design — T15, <code>01a2757d-4154-7159-8f6f-230b5a506bd1</code>; Inception Analysis — T15, <code>01a2757d-3fb4-7594-96f8-c7a171de16b8</code>). The live delivery contract <code>01a27ff8-0a4a-701d-83a9-f336f713abbf</code> governs the project; the Phase-G review <code>01a27ff9-512e-7e19-9133-fc8df3449af2</code> records the relationship <code>compliant</code>.</p>
+<h2>Affected organisation</h2>
+<ul>
+<li><strong>The sponsoring group</strong> — authorises tranche 12 and the close decision (stakeholder_map 01a22c6c-0fd3-7b6c-a556-1dfceed519ac).</li>
+<li><strong>The tenant admin</strong> — binds tenant tools and sets the approval policy that publishes them (stakeholder_map 01a22c6c-0fd3-7b6c-a556-1dfceed519ac).</li>
+<li><strong>The job author</strong> — imports a spec, binds a toolkit and calls it from a job (stakeholder_map 01a22c6c-0fd3-7b6c-a556-1dfceed519ac).</li>
+<li><strong>Platform security</strong> — reviews egress, credential aliases, effect class and the BYO subset (stakeholder_map 01a22c6c-0fd3-7b6c-a556-1dfceed519ac).</li>
+<li><strong>The development job</strong> — consumes a promoted toolkit and calls it (stakeholder_map 01a22c6c-0fd3-7b6c-a556-1dfceed519ac).</li>
+<li><strong>Operations</strong> — owns the published versions and the retirement path (stakeholder_map 01a22c6c-0fd3-7b6c-a556-1dfceed519ac).</li>
+<li><strong>The Architecture Board</strong> — approves the contract and the Phase-G compliance review (stakeholder_map 01a22c6c-0fd3-7b6c-a556-1dfceed519ac).</li>
+</ul>
+<h2>Affected systems</h2>
+<ul>
+<li><strong>The tool authoring front door</strong> — is the (solution_concept 01a23b8b-f98a-7502-90fd-bd31a6288828).</li>
+<li><strong>The authoring front door (toolkits.<em>, tool_authoring.</em>, tools.publish)</strong> — serves (solution_concept 01a23b8b-f98a-7502-90fd-bd31a6288828).</li>
+<li><strong>toolkits.import_openapi | import_mcp</strong> — imports (solution_concept 01a23b8b-f98a-7502-90fd-bd31a6288828).</li>
+<li><strong>tool_authoring.draft | validate | test | review</strong> — validates (solution_concept 01a23b8b-f98a-7502-90fd-bd31a6288828).</li>
+<li><strong>tools.publish | retire over approval_policy</strong> — publishes (solution_concept 01a23b8b-f98a-7502-90fd-bd31a6288828).</li>
+<li><strong>tool_bindings.create | update | retire</strong> — binds (solution_concept 01a23b8b-f98a-7502-90fd-bd31a6288828).</li>
+<li><strong>The T13 broker and tools.call</strong> — dispatches (solution_concept 01a23b8b-f98a-7502-90fd-bd31a6288828).</li>
+<li><strong>toolkits.promote</strong> — requests (solution_concept 01a23b8b-f98a-7502-90fd-bd31a6288828).</li>
+<li><strong>The OpenAPI source (a document or the T6 scaffold)</strong> — feeds (solution_concept 01a23b8b-f98a-7502-90fd-bd31a6288828).</li>
+<li><strong>The kata/development request path</strong> — receives (solution_concept 01a23b8b-f98a-7502-90fd-bd31a6288828).</li>
+<li><strong>Postgres 18 with forced RLS</strong> — stores (solution_concept 01a23b8b-f98a-7502-90fd-bd31a6288828).</li>
+<li><strong>The alias-only secret store</strong> — seals credentials (solution_concept 01a23b8b-f98a-7502-90fd-bd31a6288828).</li>
+<li><strong>The tenant's remote MCP server</strong> — is bound (solution_concept 01a23b8b-f98a-7502-90fd-bd31a6288828).</li>
+</ul>
+<p>Sources: stakeholder_map <code>01a22c6c-0fd3-7b6c-a556-1dfceed519ac</code>; solution_concept <code>01a23b8b-f98a-7502-90fd-bd31a6288828</code>; data_entity_catalog <code>01a22c6d-0e34-7980-b980-bb2ae105ff6e</code>; technology_standards <code>01a22c6d-405c-710e-8a30-4fa5a9e2d864</code>; closure review <code>01a2a33f-123f-7147-a70c-e6eea8b1eba4</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool authoring and BYO · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

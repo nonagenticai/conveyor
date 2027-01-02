@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — T15 — A tool is imported whole and published as it was approved · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — T15 — A tool is imported whole and published as it was approved</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>T15 — A tool is imported whole and published as it was approved</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c8c9-8ead-74c9-a1e0-e3961caa7e1c:T15</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As tool author, I want a tool document to import completely or be refused by name, and its publication to follow the content that was approved, so that a published tool does exactly what its approver saw.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 34 row(s)</p>
+<ul>
+<li>@verify=OAPAR.1 · OAPAR.1 a document with path and query parameters imports whole and its values are placed · Given an OpenAPI document with path, query, optional and referenced parameters beside a JSON body · When it is imported, published through the approval gate and called · Then the published input schema names every parameter with its type, description and required flag, and the destination receives each value in its declared place</li>
+<li>@verify=OAPAR.2 · OAPAR.2 a missing or null required parameter sends nothing · Given a published tool with required parameters · When it is called without one, or with null for one · Then the call is refused with 422 and the destination receives no request, while an absent or null optional parameter is left out</li>
+<li>@verify=OAPAR.3 · OAPAR.3 a tool without parameters is unchanged · Given a document that declares no parameters · When it is imported, published and called · Then its draft hash, its stored destination and the request on the wire are what main produced before this change</li>
+<li>@verify=OAPAR.4 · OAPAR.4 a hostile value never leaves its place · Given a published tool with a path and a query parameter · When it is called with traversal, encoded traversal, query, fragment, ampersand, CR/LF, backslash and absolute-URL values · Then each value is either refused before any request or arrives percent-encoded in its own place, with the host, path structure, other query parameters and server-set headers unchanged</li>
+<li>@verify=OAPAR.5 · OAPAR.5 a redirect does not carry the call to another origin · Given a destination that answers with a redirect to another origin · When the tool is called · Then the other origin receives no request and the call fails, while a redirect inside the same origin is still followed</li>
+<li>@verify=OAPAR.6 · OAPAR.6 a value reaches no log line, error or ledger row · Given a published tool whose destination does not answer · When it is called with a sensitive query value, and with a value that makes the URL too long · Then neither the log, the answer, the tool_call row nor the event holds the value, and the over-long call is refused before sending</li>
+<li>@verify=OAPAR.7 · OAPAR.7 what is still not carried is refused by name · Given documents that use a construct the import does not carry · When each is imported · Then the import is refused with a code that names the construct, and no draft is written</li>
+<li>@verify=OAPAR.8 · OAPAR.8 a document expands within a fixed bound or is refused · Given a document whose references expand past the bound, and the same shape within it · When each is imported · Then the first is refused with openapi_too_large and leaves no draft, and the second imports</li>
+<li>@verify=OAPAR.9 · OAPAR.9 a long chain of references is answered · Given a document with a chain of fifty thousand references · When it is parsed on a thread with a small stack · Then the parser answers with a named refusal</li>
+<li>@verify=OAPAR.10 · OAPAR.10 a path item keeps its members beside a reference or is refused · Given OpenAPI 3.0 and 3.1 documents with parameters, an operation or an effect class beside a path item&#x27;s or operation&#x27;s reference · When each is imported · Then each is refused with openapi_ref_sibling, while a summary beside the reference still imports</li>
+<li>@verify=OAPAR.11 · OAPAR.11 a path begins with a slash before it can be published · Given an imported, a drafted and a stored path without a leading slash · When they are imported, drafted and published · Then each step refuses the path by name</li>
+<li>@verify=OAPAR.12 · OAPAR.12 the called address stays on the registered origin · Given published tools with and without parameters whose stored path does not extend the registered URL · When they are called · Then the call is refused and no other origin receives a request</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · No open blocked-by: the issue lists only related issues, and the branch exists.</li>
+<li>negotiable · met · The outcomes in the scenarios are fixed; names, messages and refusal codes that no scenario states are settled at delivery.</li>
+<li>valuable · met · The so-that names the benefit: a published tool does exactly what its approver saw.</li>
+<li>estimable · met · Baseline: branch issue/4605-openapi-import-parameters at 3469db7be2, compared with main on 2026-12-30. The main files are listed here; the full list is the branch&#x27;s difference from main.</li>
+<li>small · met · One module, two issues on one branch, one pull request.</li>
+<li>testable · met · 34 scenarios, each with its own @verify id and a named test in #4605 and #4624.</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 34 row(s)</p>
+<ul>
+<li>oapar-1-a-document-with-path-and-query-parameters-imports-whole-and-its-values-are-placed · open · no evidence</li>
+<li>oapar-2-a-missing-or-null-required-parameter-sends-nothing · open · no evidence</li>
+<li>oapar-3-a-tool-without-parameters-is-unchanged · open · no evidence</li>
+<li>oapar-4-a-hostile-value-never-leaves-its-place · open · no evidence</li>
+<li>oapar-5-a-redirect-does-not-carry-the-call-to-another-origin · open · no evidence</li>
+<li>oapar-6-a-value-reaches-no-log-line-error-or-ledger-row · open · no evidence</li>
+<li>oapar-7-what-is-still-not-carried-is-refused-by-name · open · no evidence</li>
+<li>oapar-8-a-document-expands-within-a-fixed-bound-or-is-refused · open · no evidence</li>
+<li>oapar-9-a-long-chain-of-references-is-answered · open · no evidence</li>
+<li>oapar-10-a-path-item-keeps-its-members-beside-a-reference-or-is-refused · open · no evidence</li>
+<li>oapar-11-a-path-begins-with-a-slash-before-it-can-be-published · open · no evidence</li>
+<li>oapar-12-the-called-address-stays-on-the-registered-origin · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c8c9-8ead-74c9-a1e0-e3961caa7e1c:T15</code>).</p>
+    </main>
+  </body>
+</html>

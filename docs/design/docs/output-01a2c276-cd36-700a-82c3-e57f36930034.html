@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Candidate Solutions — T0 Model and contracts (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="candidate-solutions" data-provenance-version="1" data-provenance-hash="17e9a6a969cd41271140bc7d50a1f454fbeefa3b04db84253dba317dbada88e9" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c276-fdba-7933-bf19-0aa9475de0f0" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>candidate-solutions</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>17e9a6a969cd41271140bc7d50a1f454fbeefa3b04db84253dba317dbada88e9</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c276-fdba-7933-bf19-0aa9475de0f0</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Candidate Solutions — T0 Model and contracts (Phase E)</h1>
+<h2>Candidates</h2>
+<ul>
+<li><strong>OPT-01 The conveyor-owned organisation spine.</strong> T0 installs <code>industry</code>, ordered <code>department</code>, <code>job_catalogue</code>, the immutable <code>job_release</code> and the tenant-scoped <code>job_binding</code> as conveyor rows, joined by pinned reference and never imported from a manifest (requirements_catalog <code>01a2b157-2b7f-7a0c-9854-8e48bff3e94d</code> R1, R4; driver_goal_objective <code>01a2bc57-38c0-7a9c-826e-43124e45ba79</code> D1/G1, D3/G3). Delivered by work package <code>T0 — architecture contract and scope baseline</code> (a3_wp_id <code>1d8b9fcb-babc-533b-b370-ffabcb19f89f</code>; WBS <code>01a2c138-0f51-7c38-88b0-54434917efd8</code>; output T0:architecture-design; PR #4338 and PR #4423).</li>
+<li><strong>OPT-02 One internal Executor contract with two live kinds.</strong> <code>procedure</code> and <code>internal_agent</code> implement one <code>Executor</code> trait; <code>executor_kind</code> is an open slug, so a test-only third kind registers without editing the run path (R5; D4/G4, D61). Same work package <code>1d8b9fcb-babc-533b-b370-ffabcb19f89f</code>.</li>
+<li><strong>OPT-03 Decision-ladder types defined in T0 and evaluated in T2.</strong> T0 defines the decision-ladder types; T2 builds the decision tables and the laya client (architecture-design; T0 scope boundary). Delivered by work package <code>T0 — Decision ladder enforcement (RQ-05)</code> (a3_wp_id <code>a0d47bc5-79da-55a7-a946-82b2b3162c85</code>; WBS <code>01a2c138-34c9-75e7-b2d2-f13b77736a88</code>; output T0:evidence).</li>
+<li><strong>OPT-04 Pinned served action contracts and tenant configuration.</strong> One <code>ActionSpec</code> per action serves HTTP, MCP, OpenAPI and the generated client; <code>served-spec.lock.json</code> version 1 pins 650 operations by resolved sha256; every policy is a versioned tenant-scoped row (R6, R7, R8; technology_standards <code>01a2bc57-76f1-753d-90a5-712675d120a2</code> S1–S7). Same work package <code>1d8b9fcb-babc-533b-b370-ffabcb19f89f</code>.</li>
+</ul>
+<h2>Criteria</h2>
+<p>The candidates are judged against the T0 gate in <code>acceptance/programme/T0.toml</code> and the requirements catalog <code>01a2b157-2b7f-7a0c-9854-8e48bff3e94d</code>:</p>
+<ul>
+<li><strong>one record per fact</strong> — R4 / AP-11: no concept has two stores; OPT-01 and OPT-04 pass, OPT-REJ-01 fails.</li>
+<li><strong>a job, an immutable release and a pinned binding</strong> — R1–R3: a release hash is pinned by the binding and a retired or mismatched binding refuses <code>409 job_binding_stale</code>; OPT-01 passes.</li>
+<li><strong>extensible executor kind</strong> — R5 / D61: a test-only third kind registers without editing the run path; OPT-02 passes, OPT-REJ-02 fails.</li>
+<li><strong>pinned contracts and fail-closed policy</strong> — R6–R8 / S2, S6, S7: <code>served-spec.lock.json</code> pins the operations, refusals name the class, policy is tenant data; OPT-04 passes.</li>
+<li><strong>spine-first order</strong> — §12's chain: T0 before T1, T2, T3 and T13; OPT-REJ-04 fails.</li>
+</ul>
+<p>Every accepted candidate is proved by the 12/12 behavioural scenarios svc-10.1..svc-12.4 (<code>scripts/ci/tests/t0_model_contracts_proof.sh</code>) and the closure review <code>01a2c241-df4e-7765-ba85-eed285cfaa57</code>.</p>
+<h2>Options rejected</h2>
+<ul>
+<li><strong>OPT-REJ-01 Import the agent platform's manifest at runtime.</strong> Lost on one record per fact (AP-11/D33): a manifest import is a second store and the conveyor would not own its organisation spine (D1/G1). It would reopen only if the ownership matrix assigned the organisation facts to another system of record.</li>
+<li><strong>OPT-REJ-02 Branch the run path per executor kind.</strong> Lost on the executor seam (D4/D61): a branch would make <code>executor_kind</code> a closed enum and edit the run loop. It would reopen only if a second contract could prove the same third-kind registration without editing the run path.</li>
+<li><strong>OPT-REJ-03 An external runtime for T0.</strong> Lost on scope: the four conditions for an external runtime do not hold — a generic work-packet ingress returning per-step evidence the conveyor can verify, governance at the boundary, separate owners and roadmaps, and beating the internal agent on the conveyor's own benchmark. It would reopen when all four hold.</li>
+<li><strong>OPT-REJ-04 Feature-first delivery before the model.</strong> Lost on the dependency order: every later V2 slice T1–T17 binds to T0's catalogue/release/binding model, the decision-ladder types and the <code>Executor</code> contract. It would reopen only on a change to §12's chain.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Model and contracts · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

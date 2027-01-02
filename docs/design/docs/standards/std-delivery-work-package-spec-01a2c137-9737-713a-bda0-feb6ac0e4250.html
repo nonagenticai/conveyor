@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — P0 — Campaign is a regular MSP programme with SAFe projects (RQ-13) · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — P0 — Campaign is a regular MSP programme with SAFe projects (RQ-13)</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>P0 — Campaign is a regular MSP programme with SAFe projects (RQ-13)</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c137-9737-713a-bda0-feb6ac0e4250:P0</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As programme manager, I want deliver the work package P0 — Campaign is a regular MSP programme with SAFe projects (RQ-13) publishing the declared output P0:blueprint and confirm scenarios P0.1–P0.3 pass through python3 scripts/ci/tests/test_audit_p0.py, so that the declared output P0:blueprint is published with gate, commit and owner provenance and the P0 programme definition set is accepted at the PR #4423 merge commit.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 3 row(s)</p>
+<ul>
+<li>@verify=P0.1 · the declared gate is discharged by an executable capability check · Given the P0 project 01a1dcb8-d24b-76de-b901-56fd56e001bc and the work package 01a2c137-a0c0-7e90-8a22-788a03886020 delivering the declared output P0:blueprint · When python3 scripts/ci/tests/test_audit_p0.py runs the P0 acceptance check against acceptance/programme/P0.toml · Then the declared P0 gate is discharged and the scenario P0.1 check exits 0</li>
+<li>@verify=P0.2 · every closure output names its real gate and commit · Given the declared output P0:blueprint of the work package 01a2c137-a0c0-7e90-8a22-788a03886020 · When the output provenance is read for the T0 delivery PR #4423 at merge commit 3407a5cecb46c41dc4dd5ccb7fa6ea174c2a50e3 · Then the output names its real gate, commit and owner provenance</li>
+<li>@verify=P0.3 · the live status is corrected to the measured state · Given the live project record 01a1dcb8-d24b-76de-b901-56fd56e001bc after the T0 delivery · When the measured acceptance state of P0 is compared with the recorded project status · Then the live status matches the measured state and the P0.3 check exits 0</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · the WBS node 01a2c137-a0c0-7e90-8a22-788a03886020 carries no open blocked-by: unblocked with no dependency in the approved scope baseline 01a1fbb1-b05c-76b6-a5ac-7186fb859dcc</li>
+<li>negotiable · met · the outcome is fixed by the WBS node 01a2c137-a0c0-7e90-8a22-788a03886020 and its declared output P0:blueprint; the delivery approach settles at implementation</li>
+<li>valuable · met · the story&#x27;s so-that names the benefit: the declared output P0:blueprint is published with gate, commit and owner provenance and the P0 programme definition set is accepted</li>
+<li>estimable · met · baseline main@0233ef455d; files acceptance/programme/P0.toml, scripts/ci/tests/test_audit_p0.py and docs/evidence/rework/P0.json</li>
+<li>small · met · one work package, one card 01a2c137-9737-713a-bda0-feb6ac0e4250, one delivery PR #4423</li>
+<li>testable · met · three scenarios P0.1, P0.2 and P0.3 each carry a unique @verify id and run through python3 scripts/ci/tests/test_audit_p0.py</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 3 row(s)</p>
+<ul>
+<li>the-declared-gate-is-discharged-by-an-executable-capability-check · open · no evidence</li>
+<li>every-closure-output-names-its-real-gate-and-commit · open · no evidence</li>
+<li>the-live-status-is-corrected-to-the-measured-state · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c137-9737-713a-bda0-feb6ac0e4250:P0</code>).</p>
+    </main>
+  </body>
+</html>
