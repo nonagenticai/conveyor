@@ -1433,8 +1433,8 @@ async fn the_snapshot_does_not_name_who_approved_an_asset_or_an_artefact() {
     }
 }
 
-/// A decision taken through the admin command is published with that route. The member it was
-/// taken for stays in the decision's own route on the record and is not in the published one.
+/// A decision taken through the admin command is published as one. The route, which names the
+/// member it was taken for, and the member's id stay on the record.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_snapshot_does_not_name_the_member_in_a_decisions_route() {
     let (db, f) = fixture().await;
@@ -1478,9 +1478,9 @@ async fn the_snapshot_does_not_name_the_member_in_a_decisions_route() {
     assert_eq!(
         shown(member),
         json!({
-            "channel": "internal", "admin_command": true, "route": "through the admin command",
-            "closure_document": review,
-        })
+            "channel": "internal", "admin_command": true, "closure_document": review,
+        }),
+        "the route and the member stay in the record"
     );
     assert_eq!(shown(other), on_the_web);
     let stored: Value = sqlx::query_scalar(
@@ -1566,6 +1566,10 @@ async fn the_snapshot_does_not_carry_the_content_hash_of_a_judged_review() {
             .find(|row| row["approver_id"] == json!(approver))
             .expect("the decision is published");
         assert_eq!(&row["via"], shown);
+        assert!(
+            !row.to_string().contains("c0ffee5eed"),
+            "the content hash stays in the record: {row}"
+        );
         let kept: Value = sqlx::query_scalar(
             "SELECT via FROM approval_decision WHERE approval_id = $1 AND approver_id = $2",
         )

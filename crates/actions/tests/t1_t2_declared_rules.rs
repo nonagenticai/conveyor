@@ -1214,3 +1214,211 @@ async fn a_low_confidence_or_unavailable_decision_applies_the_fail_policy() {
     assert!(laya_config_version.unwrap_or(0) >= 1);
     running.shutdown().await;
 }
+
+// ── #4593 — an escalated coach decision is handed to a human ─────────────────────────────
+
+/// The shipped processes, the seeded policies, a laya stub answering `answer`, and one open
+/// flow interruption on a fresh card.
+async fn coach_decision_fixture(
+    answer: Value,
+) -> (
+    support::Pg,
+    support::Seeded,
+    support::Running,
+    support::LayaStub,
+    Uuid,
+) {
+    let (pg, seeded, running) = full_fixture().await;
+    store::process_seed::apply_all(&pg.runtime, seeded.tenant)
+        .await
+        .expect("apply the shipped processes");
+    store::seed_ladder::seed_decision_policies(&pg.owner, Some("dev-a"))
+        .await
+        .expect("seed the default decision policies");
+    seal_laya_token(&pg, seeded.tenant).await;
+    let stub = support::LayaStub::start(answer).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
+        .await;
+    let (_project_id, board_id, active, _intake) = project_and_lanes(&running).await;
+    let card = create_card(&running, &board_id, &active, "feature").await;
+    let interruption: Uuid = sqlx::query_scalar(
+        "INSERT INTO coach_interruption
+             (tenant_id, coach_card_id, interrupted_card_id, trigger_kind,
+              signature, signature_parts, window_ends_at)
+         VALUES ($1, $2, $2, 'board_event', $3, '{}'::jsonb, now() + interval '1 hour')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&card).expect("card id"))
+    .bind(format!("sig-{}", Uuid::now_v7().simple()))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed the coach interruption");
+    (pg, seeded, running, stub, interruption)
+}
+
+async fn coach_triage(running: &support::Running, interruption: Uuid) -> (u16, Value) {
+    running
+        .invoke(
+            "coach.triage",
+            TOKEN,
+            json!({
+                "interruption_id": interruption,
+                "triage_class": "transient",
+                "confidence": 0.95,
+                "narrative": "the job failed at its first step",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+async fn coach_remedy(running: &support::Running, interruption: Uuid) -> (u16, Value) {
+    running
+        .invoke(
+            "coach.remedy",
+            TOKEN,
+            json!({ "interruption_id": interruption }),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+/// The open asks that name this interruption. It has no failed run, so the owner answers.
+async fn open_asks(pg: &support::Pg, tenant: Uuid, interruption: Uuid) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM approval a
+           JOIN coach_interruption i ON i.tenant_id = a.tenant_id AND i.approval_id = a.id
+          WHERE i.tenant_id = $1 AND i.id = $2
+            AND a.gate = 'coach.ask_owner' AND a.status = 'pending'",
+    )
+    .bind(tenant)
+    .bind(interruption)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the ask gate")
+}
+
+/// @verify=COACHHO.1 — the triage keeps the decision's class and its real confidence, and the
+/// remedy is the human ask without a second model decision.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_escalated_triage_is_handed_to_a_human() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running, stub, interruption) =
+        coach_decision_fixture(laya_choice_with_confidence("job_defect", 0.35)).await;
+
+    let (status, triaged) = coach_triage(&running, interruption).await;
+    assert_eq!(status, 200, "{triaged}");
+    let (class, confidence): (String, f64) = sqlx::query_as(
+        "SELECT triage_class, confidence::float8 FROM coach_interruption
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(interruption)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the recorded triage");
+    assert_eq!(
+        class, "job_defect",
+        "the decision's class, not the caller's"
+    );
+    assert!(
+        (confidence - 0.35).abs() < 0.002,
+        "the decision's confidence is recorded unraised: {confidence}"
+    );
+    let row = decision_row(&pg, seeded.tenant_id, "coach.triage").await;
+    assert_eq!(row.2, "escalated", "the decision stays escalated");
+
+    let calls = stub.calls();
+    let (status, remedied) = coach_remedy(&running, interruption).await;
+    assert_eq!(status, 201, "{remedied}");
+    assert_eq!(output(&remedied)["remedy_class"], json!("ask"));
+    assert_eq!(stub.calls(), calls, "no remedy decision is requested");
+    assert_eq!(open_asks(&pg, seeded.tenant_id, interruption).await, 1);
+    running.shutdown().await;
+}
+
+/// @verify=COACHHO.2 — a confident triage whose remedy decision is escalated asks a human.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_escalated_remedy_is_handed_to_a_human() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running, stub, interruption) =
+        coach_decision_fixture(laya_choice("job_defect")).await;
+    let (status, triaged) = coach_triage(&running, interruption).await;
+    assert_eq!(status, 200, "{triaged}");
+
+    stub.set(laya_choice_with_confidence("repull", 0.3));
+    let (status, remedied) = coach_remedy(&running, interruption).await;
+    assert_eq!(status, 201, "{remedied}");
+    assert_eq!(output(&remedied)["remedy_class"], json!("ask"));
+    let row = decision_row(&pg, seeded.tenant_id, "coach.remedy").await;
+    assert_eq!(
+        row.2, "escalated",
+        "the remedy decision was asked and escalated"
+    );
+    assert_eq!(open_asks(&pg, seeded.tenant_id, interruption).await, 1);
+    running.shutdown().await;
+}
+
+/// @verify=COACHHO.3 — a policy that blocks still refuses, and records nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_blocked_triage_decision_still_refuses() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running, _stub, interruption) =
+        coach_decision_fixture(laya_choice_with_confidence("job_defect", 0.35)).await;
+    sqlx::query(
+        "UPDATE decision_policy SET action = 'block'
+          WHERE tenant_id = $1 AND kind = 'coach.triage'",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("block below the threshold");
+
+    let (status, refused) = coach_triage(&running, interruption).await;
+    assert_eq!(status, 503, "{refused}");
+    assert_eq!(refused["type"], "gate_unavailable", "{refused}");
+    let class: Option<String> = sqlx::query_scalar(
+        "SELECT triage_class FROM coach_interruption WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(interruption)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the interruption");
+    assert_eq!(class, None, "a refused triage records nothing");
+    running.shutdown().await;
+}
+
+/// @verify=COACHHO.9 — SPEC_V2 §7.3 gives the remedy decision the open fail policy with `ask` as
+/// its action: when that decision cannot be made the coach asks, and the question says so.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unavailable_remedy_decision_asks_and_says_so() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running, stub, interruption) =
+        coach_decision_fixture(laya_choice("job_defect")).await;
+    let (status, triaged) = coach_triage(&running, interruption).await;
+    assert_eq!(status, 200, "{triaged}");
+
+    stub.set(json!({"unexpected": true}));
+    let (status, remedied) = coach_remedy(&running, interruption).await;
+    assert_eq!(status, 201, "{remedied}");
+    assert_eq!(output(&remedied)["remedy_class"], json!("ask"));
+    assert_eq!(open_asks(&pg, seeded.tenant_id, interruption).await, 1);
+    let why: String = sqlx::query_scalar(
+        "SELECT a.meta->>'why' FROM approval a
+           JOIN coach_interruption i ON i.tenant_id = a.tenant_id AND i.approval_id = a.id
+          WHERE i.tenant_id = $1 AND i.id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(interruption)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("why the coach asks");
+    assert_eq!(why, "the remedy decision was unavailable");
+    running.shutdown().await;
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Tests of scripts/ci/scenario_attest_main.py and of the all-issues PR check (#4598).
+"""Tests of scripts/ci/scenario_attest_main.py and of the all-issues PR check (#4598, #4596).
 
-One class per scenario; `scenario_attest_main.sh ATMAIN.<n>` runs `ATMAIN_<n>`. Offline: GitHub is
+One class per scenario; `scenario_attest_main.sh <ID>.<n>` runs `<ID>_<n>`. Offline: GitHub is
 a stub that serves real zip files, and the repository under test is a small throwaway tree.
 """
 
@@ -22,6 +22,7 @@ import tomllib
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.dont_write_bytecode = True
@@ -177,9 +178,12 @@ class Stub:
     def json(self, path: str) -> dict:
         if path == "":
             return self.facts
-        found = re.match(r"/actions/workflows/([\w.-]+)/runs\?", path)
+        found = re.match(r"/actions/workflows/([\w.-]+)/runs\?event=(\w+)&", path)
         if found:
-            return {"workflow_runs": copy.deepcopy(self.runs[found.group(1)])}
+            # GitHub filters by event. A run of any other event is answered too, so a refusal is tested.
+            rows = [run for run in self.runs[found.group(1)]
+                    if run["event"] == found.group(2) or run["event"] not in main.TEST_EVENTS]
+            return {"workflow_runs": copy.deepcopy(rows)}
         found = re.match(r"/actions/runs/(\d+)/artifacts\?per_page=100&page=(\d+)", path)
         if found:
             page = int(found.group(2))
@@ -273,7 +277,7 @@ class Case(unittest.TestCase):
 class ATMAIN_1(Case):
     """A test that ran and passed is recorded as executed."""
 
-    def test_rust_browser_python_and_script(self) -> None:
+    def test_rust_browser_and_python(self) -> None:
         self.manifest(
             {
                 "R.1": f"{RUST}::moves_a_card",
@@ -281,7 +285,6 @@ class ATMAIN_1(Case):
                 "W.1": WEB,
                 "P.1": "scripts/ci/tests/test_rule.py::Rule",
                 "P.2": "scripts/ci/tests/test_rule.py::Rule.test_a_good_record_passes",
-                "H.1": "scripts/ci/tests/feature.sh::H.1",
             }
         )
         api = Stub(
@@ -319,7 +322,7 @@ class ATMAIN_1(Case):
 
 
 class ATMAIN_2(Case):
-    """Only the successful merge-queue run of the same commit is read."""
+    """Only the successful queue run, or the full push run on main, of the same commit is read."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -359,12 +362,45 @@ class ATMAIN_2(Case):
         good = Stub.run(100, main.CI_WORKFLOW)
         main.check_run(good, main.CI_WORKFLOW, COMMIT, 7)
         for change, words in (
-            ({"head_sha": "b" * 40}, "its commit is"), ({"event": "push"}, "its event is"),
+            ({"head_sha": "b" * 40}, "its commit is"), ({"event": "workflow_dispatch"}, "its event is"),
             ({"path": main.WEB_WORKFLOW}, "its workflow is"), ({"repository": {"id": 8}}, "its repository is"),
             ({"head_repository": {"id": 8}}, "its head repository is"), ({"head_branch": "x"}, "merge-queue branch"),
         ):
             with self.subTest(words), self.assertRaisesRegex(main.Refused, words):
                 main.check_run({**good, **change}, main.CI_WORKFLOW, COMMIT, 7)
+
+    def push_api(self, shards=range(1, 9), **change) -> Stub:
+        """GitHub when the queue did not test the commit and the push run on main did."""
+        api = Stub(case("board::moves_a_card"))
+        api.runs["ci-public.yml"] = [
+            {**Stub.run(100, main.CI_WORKFLOW), "event": "push", "head_branch": "main", **change}]
+        api.files[100] = []
+        for shard in shards:
+            tests = case("board::moves_a_card") if shard == 1 else case(f"board::other_{shard}")
+            api.put(100, shard, f"junit-{shard}", zipped(f"<testsuites>{tests}</testsuites>"))
+        return api
+
+    def test_a_full_push_run_on_main_counts(self) -> None:
+        self.assertEqual(self.build(self.push_api()), self.build(self.api))
+
+    def test_a_push_run_that_is_not_the_full_suite_on_main_does_not_count(self) -> None:
+        for shards in ((), (1,), range(1, 8)):
+            with self.subTest(shards=shards), self.assertRaises(main.NoRecord):
+                self.build(self.push_api(shards))
+        for change in ({"conclusion": "failure"}, {"conclusion": "cancelled"},
+                       {"status": "in_progress", "conclusion": None}):
+            with self.subTest(change), self.assertRaises(main.NoRecord):
+                self.build(self.push_api(**change))
+        for change in ({"head_branch": "issue/1-x"}, {"head_branch": "gh-readonly-queue/main/pr-1-abc"},
+                       {"head_sha": "b" * 40}, {"head_repository": {"id": 8}}, {"repository": {"id": 8}}):
+            with self.subTest(change), self.assertRaises(main.Refused):
+                self.build(self.push_api(**change))
+
+    def test_a_push_run_never_replaces_a_failed_queue_run(self) -> None:
+        api = self.push_api()
+        api.runs["ci-public.yml"].append({**Stub.run(101, main.CI_WORKFLOW), "conclusion": "failure"})
+        with self.assertRaisesRegex(main.NoRecord, "merge-queue run 101"):
+            self.build(api)
 
     def test_another_repository_or_default_branch_is_refused(self) -> None:
         for change in ({"full_name": "acme/fork"}, {"default_branch": "develop"}):
@@ -495,20 +531,13 @@ class ATMAIN_4(Case):
         skipped = case("@verify=W.1 x", "<skipped/>", "board.spec.ts")
         self.assertRefused(self.build(Stub(rust, skipped))["W.1"], "not-run", "skipped")
 
-    def test_python_and_script_results(self) -> None:
+    def test_python_results(self) -> None:
         words = {
             "P.Broken": "test_two failed", "P.Skipped": "was skipped", "P.Half": "test_two skipped",
             "P.Expected": "failed as expected", "P.Empty": "ran no test", "P.Partial": "test_one failed",
-            "P.Missing": "has no valid entry", "H.2": "exited 1 without a clean",
-            "H.3": "exited 0 without a clean", "H.4": "exited 0 without a clean",
+            "P.Missing": "has no valid entry",
         }
-        self.manifest(
-            {
-                name: f"scripts/ci/tests/test_rule.py::{name[2:]}" if name[0] == "P"
-                else f"scripts/ci/tests/feature.sh::{name}"
-                for name in words
-            }
-        )
+        self.manifest({name: f"scripts/ci/tests/test_rule.py::{name[2:]}" for name in words})
         for row in self.build(Stub(case("x"))).values():
             with self.subTest(row["id"]):
                 self.assertFalse(row["passed"], row)
@@ -549,11 +578,19 @@ class ATMAIN_5(Case):
         self.manifest({"X": ""}, command="bash scripts/ci/tests/greps.sh X", wp=None)
         self.assertRefused(self.build(Stub(case("x")))["X"], "source-seam", "names no `test`")
 
-    def test_a_reviewed_script_rewritten_to_only_print_ok_stops_counting(self) -> None:
+    def test_a_reviewed_python_test_rewritten_to_test_nothing_stops_counting(self) -> None:
+        self.manifest({"P.1": "scripts/ci/tests/test_rule.py::Rule"})
+        self.assertTrue(self.build(Stub(case("x")))["P.1"]["passed"])
+        self.write(
+            "scripts/ci/tests/test_rule.py",
+            "import unittest\nclass Rule(unittest.TestCase):\n    def test_one(self):\n        pass\n",
+        )
+        self.assertRefused(self.build(Stub(case("x")))["P.1"], "unreviewed", "has no valid entry")
+
+    def test_a_script_never_proves_a_scenario(self) -> None:
+        """What a script prints can come from the code it tests, so a clean `ok: <id>` is no proof."""
         self.manifest({"H.1": "scripts/ci/tests/feature.sh::H.1"})
-        self.assertTrue(self.build(Stub(case("x")))["H.1"]["passed"])
-        self.write("scripts/ci/tests/feature.sh", 'echo "ok: $1"\n')
-        self.assertRefused(self.build(Stub(case("x")))["H.1"], "unreviewed", "has no valid entry")
+        self.assertRefused(self.build(Stub(case("x")))["H.1"], "not-run", "prints its own result")
 
     def test_an_incomplete_entry_never_counts(self) -> None:
         self.manifest({"R.1": MOVES})
@@ -670,16 +707,15 @@ class ATMAIN_13(Case):
             with self.subTest(body):
                 self.assertEqual(self.build(Stub(case("board::attack")))["R.1"]["passed"], not found)
 
-    def test_a_script_or_python_test_that_says_so_is_refused(self) -> None:
+    def test_a_python_test_that_says_so_is_refused(self) -> None:
         for target in ("", " >&2"):
-            self.write("scripts/ci/tests/quiet.sh", f'echo "skipped: no database"{target}\necho "ok: $1"\n')
             stream = "sys.stderr" if target else "sys.stdout"
             self.write(
                 "scripts/ci/tests/test_quiet.py",
                 "import sys, unittest\nclass Quiet(unittest.TestCase):\n    def test_one(self):\n"
                 f"        print('skipped: no database', file={stream})\n",
             )
-            names = {"H.7": "scripts/ci/tests/quiet.sh::H.7", "P.7": "scripts/ci/tests/test_quiet.py::Quiet"}
+            names = {"P.7": "scripts/ci/tests/test_quiet.py::Quiet"}
             self.review({name: {"reason": "runs it"} for name in names.values()})
             self.manifest(names)
             for row in self.build(Stub(case("x"))).values():
@@ -1103,6 +1139,26 @@ class ATMAIN_11(InGit):
                 self.assertEqual(done.returncode, code, done.stdout + done.stderr)
                 self.assertEqual("DEMO.toml::R.1: " in done.stdout, bool(code), done.stdout)
 
+    def test_a_test_shared_by_two_packages_fails(self) -> None:
+        self.reviewed = REVIEW
+        self.manifest({"R.1": MOVES}, wp=json.dumps([LIVE, ATMAIN_12.OTHER]))
+        self.commit()
+        done = self.check()
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn(f"{MOVES} is the proof of 2 work packages", done.stdout)
+        # One test under two ids, in two manifests.
+        self.manifest({"R.1": MOVES})
+        self.manifest({"S.1": MOVES}, key="OTHER", wp=f'"{ATMAIN_12.OTHER}"')
+        self.commit()
+        done = self.check()
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn(f"{MOVES} is the proof of 2 work packages", done.stdout)
+        # One package may use its test for two scenarios.
+        self.manifest({"S.1": MOVES}, key="OTHER")
+        self.commit()
+        done = self.check()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_an_unknown_base_is_refused(self) -> None:
         self.assertEqual(self.check("nowhere").returncode, 1)
 
@@ -1360,10 +1416,14 @@ class ATMAIN_17(Case):
         self.assertEqual(given[0], 10)
         self.assertLess(given[1], 9.9)
 
-    def test_a_script_that_leaves_a_process_behind_is_stopped_in_time(self) -> None:
-        self.write("scripts/ci/tests/hang.sh", 'sleep 30 &\nsleep 30\necho "ok: $1"\n')
-        self.review({"scripts/ci/tests/hang.sh::S.1": {"reason": "hangs"}})
-        self.manifest({"S.1": "scripts/ci/tests/hang.sh::S.1"})
+    def test_a_test_that_leaves_a_process_behind_is_stopped_in_time(self) -> None:
+        self.write(
+            "scripts/ci/tests/test_hang.py",
+            "import subprocess, time, unittest\nclass Hang(unittest.TestCase):\n    def test_one(self):\n"
+            "        subprocess.Popen(['sleep', '30'])\n        time.sleep(30)\n",
+        )
+        self.review({"scripts/ci/tests/test_hang.py::Hang": {"reason": "hangs", "ids": ["S.1"]}})
+        self.manifest({"S.1": "scripts/ci/tests/test_hang.py::Hang"})
         for limit in ("EXEC_TIMEOUT", "EXEC_BUDGET"):
             with self.subTest(limit):
                 self.limited("EXEC_TIMEOUT", 120)
@@ -1375,7 +1435,7 @@ class ATMAIN_17(Case):
 
     def test_nothing_starts_after_the_budget(self) -> None:
         self.limited("EXEC_BUDGET", 0)
-        self.manifest({"H.1": "scripts/ci/tests/feature.sh::H.1", "P.1": "scripts/ci/tests/test_rule.py::Rule"})
+        self.manifest({"P.1": "scripts/ci/tests/test_rule.py::Rule"})
         for row in self.build(Stub(case("x"))).values():
             self.assertRefused(row, "not-run", "was used up")
 
@@ -1612,6 +1672,47 @@ class ATMAIN_18(AllIssues):
         done = self.step(True)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("not applicable", done.stdout)
+
+
+class CIATT_1(Case):
+    """#4596: one record keeps a test that ran apart from a script that only searched source text."""
+
+    def test_the_record_of_a_push_separates_the_two(self) -> None:
+        self.manifest({"RAN.1": MOVES}, key="RAN")
+        self.manifest({"X": ""}, key="GREP", command="bash scripts/ci/tests/greps.sh X")
+        git = ["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+               "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+        subprocess.run([*git, "init", "-q"], check=True)
+        subprocess.run([*git, "add", "-A"], check=True)
+        subprocess.run([*git, "commit", "-q", "-m", "x"], check=True)
+        pushed = subprocess.run(
+            [*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+        ).stdout.strip()
+        # The script itself succeeds, so only its class can keep it from counting.
+        grep = subprocess.run(
+            ["bash", "scripts/ci/tests/greps.sh", "X"], cwd=self.root, capture_output=True, text=True, check=False
+        )
+        self.assertEqual((grep.returncode, grep.stdout), (0, "ok: X\n"))
+        out = self.root / "record.json"
+        env = {**os.environ, "GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/heads/main", "GITHUB_SHA": pushed}
+        env.pop("GITHUB_STEP_SUMMARY", None)
+        argv = ["scenario_attest_main.py", "--repo", REPO, "--commit", pushed, "--root", str(self.root),
+                "--out", str(out)]
+        with mock.patch.dict(globals(), COMMIT=pushed):
+            api = Stub(case("board::moves_a_card"))
+        with (
+            mock.patch.object(main, "GitHub", lambda repo: api),
+            mock.patch.object(sys, "argv", argv),
+            mock.patch.dict(os.environ, env, clear=True),
+        ):
+            self.assertEqual(main.main(), 0)
+        record = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(record["commit"], pushed)
+        self.assertEqual([source["run_id"] for source in record["sources"]], [100])
+        self.assertEqual(
+            {row["id"]: (row["evidence_class"], row["passed"]) for row in record["scenarios"]},
+            {"RAN.1": ("executed", True), "X": ("source-seam", False)},
+        )
 
 
 if __name__ == "__main__":

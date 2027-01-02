@@ -38,7 +38,10 @@
 #                     carries no doctest step
 # @verify=CI-COST.2 — checks-shard consumes the archive with its balanced shard filter list and
 #                     never compiles the workspace or selects package args
-# @verify=CI-COST.3 — a push to main skips checks-shard, the other push-main gates still run,
+# @verify=MAINPUSH.1 — a push to main selects the plan, build, shards and doctests unless the queue proved it
+# @verify=MAINPUSH.2 — checks refuses an unproven push whose plan, build, shards, doctests or static gates did not pass
+# @verify=MAINPUSH.3 — pushes to main take turns in checks-build and checks-doc without cancelling a running job
+# @verify=CI-COST.3 — a proven push to main skips checks-shard, the other push-main gates still run,
 #                     and the checks aggregate is green when they pass
 # @verify=CI-COST.4 — a merge_group runs the eight checks-shard legs and checks-merge is red
 #                     unless the archive build, all eight shards and doctests succeed
@@ -134,6 +137,7 @@ def job_condition(job: str, *, require_if: bool = True) -> tuple[str | None, int
 
 
 shard_condition, shard_end = job_condition("checks-shard")
+plan_condition, _ = job_condition("shard-plan")
 build_condition, _ = job_condition("checks-build")
 build_cache_condition, _ = job_condition("checks-build-cache")
 doc_condition, doc_end = job_condition("checks-doc")
@@ -437,15 +441,16 @@ CASES = [
         "pull_request",
         False,
     ),
-    # #2635: a push to main skips the shard suite: the merge queue already proved it on
-    # the merged tree, and merge-verdict verifies the push against that queue run.
-    ("checks-shard", "a push skips checks-shard", False, "false", "false", "push", False),
-    ("checks-shard", "a generated-only push skips checks-shard too", False, "false", "true", "push", False),
+    # #4845: this table models an unproven push (merge_proven false): nothing else tested the commit,
+    # so it runs the suite, generated data included. The proven push is checked below.
+    ("checks-shard", "an unproven push selects checks-shard", False, "false", "false", "push", True),
+    ("checks-shard", "an unproven generated-only push selects checks-shard", False, "false", "true", "push", True),
     # #1893: checks-build and checks-doc select the same code events as checks-shard.
     ("checks-build", "a code pull request selects checks-build", False, "false", "false", "pull_request", True),
     ("checks-build", "a docs-only pull request skips checks-build", False, "true", "false", "pull_request", False),
     ("checks-build", "a generated-only pull request skips checks-build", False, "false", "true", "pull_request", False),
-    ("checks-build", "a push skips checks-build", False, "false", "false", "push", False),
+    ("checks-build", "an unproven push selects checks-build", False, "false", "false", "push", True),
+    ("checks-build", "an unproven generated-only push selects checks-build", False, "false", "true", "push", True),
     ("checks-build", "a merge_group selects checks-build", False, "false", "false", "merge_group", True),
     ("checks-build", "a generated-only merge_group skips checks-build", False, "false", "true", "merge_group", False),
     ("checks-build", "a workflow_dispatch selects checks-build", False, "false", "false", "workflow_dispatch", True),
@@ -454,7 +459,8 @@ CASES = [
     ("checks-doc", "a docs-only pull request skips checks-doc", False, "true", "false", "pull_request", False),
     ("checks-doc", "a docs-only merge_group skips checks-doc", False, "true", "false", "merge_group", False),
     ("checks-doc", "a generated-only pull request skips checks-doc", False, "false", "true", "pull_request", False),
-    ("checks-doc", "a push skips checks-doc", False, "false", "false", "push", False),
+    ("checks-doc", "an unproven push selects checks-doc", False, "false", "false", "push", True),
+    ("checks-doc", "an unproven generated-only push selects checks-doc", False, "false", "true", "push", True),
     ("checks-doc", "a merge_group selects checks-doc", False, "false", "false", "merge_group", True),
     ("checks-doc", "a generated-only merge_group skips checks-doc", False, "false", "true", "merge_group", False),
     ("checks-doc", "a workflow_dispatch selects checks-doc", False, "false", "false", "workflow_dispatch", True),
@@ -631,6 +637,7 @@ CASES = [
     ("checks-build-cache", "a private repository skips checks-build-cache", True, "false", "false", "push", False),
 ]
 conditions = {
+    "shard-plan": plan_condition,
     "checks-shard": shard_condition,
     "checks-build": build_condition,
     "checks-build-cache": build_cache_condition,
@@ -748,6 +755,28 @@ for job in ("checks-early", "checks-fast", "checks-lint", "policy", "secret-scan
         problems += 1
     else:
         print(f"ok: a proven push skips {job}; an unproven push runs it")
+# #4845 MAINPUSH.1: the suite runs on a push unless the queue proved it. Only an exact `true` skips it,
+# so an empty or unreadable lookup runs the tests.
+for job in ("shard-plan", "checks-build", "checks-shard", "checks-doc"):
+    got = {value: evaluate(conditions[job], base_case(**{"needs.classify.outputs.merge_proven": value}))
+           for value in ("true", "false", "")}
+    queued = evaluate(conditions[job], base_case(event="merge_group"))
+    if got != {"true": False, "false": True, "": True} or queued is not True:
+        print(f"FAIL: MAINPUSH.1 {job}: by merge_proven {got}, merge_group {queued}")
+        problems += 1
+    else:
+        print(f"ok: MAINPUSH.1 {job} runs on an unproven push and on the queue, and skips a proven push")
+# #4845 MAINPUSH.3: one waiting turn per test job for pushes to main; every other run has its own group.
+for job, short in (("checks-build", "build"), ("checks-doc", "doc")):
+    body = re.split(r"\n  [A-Za-z0-9_-]+:\n", workflow_text.split(f"\n  {job}:\n", 1)[1], maxsplit=1)[0]
+    want = ("    concurrency:\n"
+            f"      group: ci-main-tests-{short}-${{{{ github.event_name == 'push' && github.ref || github.run_id }}}}\n"
+            "      cancel-in-progress: false\n")
+    if want not in body:
+        print(f"FAIL: MAINPUSH.3 {job} has no turn-taking group for pushes to main")
+        problems += 1
+    else:
+        print(f"ok: MAINPUSH.3 {job}: pushes share one group, other runs have their own, nothing running is cancelled")
 lean_proven = evaluate(conditions["lean-model"],
                        base_case(**{"needs.classify.outputs.merge_proven": "true"}))
 if lean_proven is not True:
@@ -1000,30 +1029,43 @@ run_case 0 "a generated-only merge_group with checks-fast skipped is green" "gen
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped GENERATED_ONLY=true FAST_RESULT=skipped SHARD_RESULT=skipped
 run_case 1 "a merge_group whose attestation ran and failed is red" "scenario-attest" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=failure
-# #2635 CI-COST.3: a push to main skips checks-shard; checks is green when the other gates pass
-# and still red when any of them fails. The merge queue already proved the merged tree.
-run_case 0 "a push whose shards were skipped is green (the merge queue proved them)" \
-  "push: checks-shard skipped" \
-  "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped
-run_case 0 "a push whose build and doctest jobs were skipped is green" \
-  "push: checks-shard skipped" \
-  "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped \
-  BUILD_RESULT=skipped DOC_RESULT=skipped
+# #4845 MAINPUSH.2: on a push that no merge-queue run proved, this run is the only test of the commit.
+PUSH=("${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped SHARD_RESULT=success)
+run_case 0 "MAINPUSH.2 an unproven push whose suite passed is green" "eight shards and doctests passed here" "${PUSH[@]}"
+for job in EARLY:checks-early FAST:checks-fast BUILD:checks-build SHARD:checks-shard DOC:checks-doc SHARD_PLAN:shard-plan; do
+  for result in skipped cancelled failure ""; do
+    run_case 1 "MAINPUSH.2 an unproven push whose ${job#*:} ended as '${result}' is red and named" \
+      "${job#*:} finished '${result}'" "${PUSH[@]}" "${job%%:*}_RESULT=${result}"
+  done
+done
+run_case 1 "MAINPUSH.2 an unreadable proof counts as unproven" "checks-shard finished 'skipped'" \
+  "${PUSH[@]}" MERGE_PROVEN= SHARD_RESULT=skipped
+# #2635 CI-COST.3: a push that the merge queue proved skips the suite; checks is green when the other
+# gates pass and still red when any of them fails.
+run_case 0 "a proven push whose shards were skipped is green (the merge queue proved them)" \
+  "merge_proven=true" "${PUSH[@]}" MERGE_PROVEN=true SHARD_RESULT=skipped
+run_case 0 "a proven push whose plan, build and doctest jobs were skipped is green" "merge_proven=true" \
+  "${PUSH[@]}" MERGE_PROVEN=true SHARD_RESULT=skipped SHARD_PLAN_RESULT=skipped BUILD_RESULT=skipped DOC_RESULT=skipped
+for job in BUILD:checks-build SHARD:checks-shard DOC:checks-doc; do
+  run_case 1 "a proven push whose ${job#*:} ran and failed is red" "${job#*:} finished 'failure'" \
+    "${PUSH[@]}" MERGE_PROVEN=true "${job%%:*}_RESULT=failure"
+done
 run_case 0 "a workflow_dispatch with scenario-attest skipped is green" "" \
   "${BASE[@]}" EVENT_NAME=workflow_dispatch SHARD_RESULT=success \
   PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped
 run_case 1 "a workflow_dispatch with a failed scenario-attest is red" "scenario-attest" \
   "${BASE[@]}" EVENT_NAME=workflow_dispatch SHARD_RESULT=success \
   PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=failure
-run_case 0 "a generated-only push whose shards were skipped is green" \
-  "push: checks-shard skipped" \
-  "${BASE[@]}" EVENT_NAME=push GENERATED_ONLY=true PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped
+run_case 1 "an unproven generated-only push whose shards were skipped is red" "checks-shard finished 'skipped'" \
+  "${PUSH[@]}" GENERATED_ONLY=true SHARD_RESULT=skipped
+run_case 0 "an unproven generated-only push whose suite passed is green" "eight shards and doctests passed here" \
+  "${PUSH[@]}" GENERATED_ONLY=true
 run_case 1 "a push whose shards failed is red" "checks-shard" \
   "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped SHARD_RESULT=failure
 run_case 1 "a push whose checks-fast failed is red" "checks-fast" \
-  "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped FAST_RESULT=failure
+  "${PUSH[@]}" FAST_RESULT=failure
 run_case 1 "a push whose policy failed is red" "policy" \
-  "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped POLICY_RESULT=failure
+  "${PUSH[@]}" POLICY_RESULT=failure
 # #2684 P2: a merge-proven push accepts the skipped gate jobs and names merge-verdict; a red
 # policy still reds; an unproven push with a skipped policy is red.
 run_case 0 "a proven push with the gate jobs skipped is green and names the proof" "merge_proven=true" \
@@ -1077,7 +1119,7 @@ for job in POLICY:policy FAST:checks-fast BUILD:checks-build DOC:checks-doc SHAR
     "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped \
     SHARD_RESULT=success SCENARIO_RESULT=skipped "${job%%:*}_RESULT=cancelled"
   run_case 1 "a push whose ${job#*:} was cancelled is red and named" "${job#*:} finished 'cancelled'" \
-    "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped "${job%%:*}_RESULT=cancelled"
+    "${PUSH[@]}" "${job%%:*}_RESULT=cancelled"
 done
 
 # #1893: the required aggregate requires the plan marker on non-push events; a full plan with
@@ -1111,9 +1153,9 @@ run_case 1 "a merge_group whose archive build failed is red and named" "checks-b
 run_case 1 "a merge_group whose doctest job failed is red and named" "checks-doc" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped DOC_RESULT=failure SHARD_RESULT=success
 run_case 1 "a push whose archive build failed is red and named" "checks-build" \
-  "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped BUILD_RESULT=failure
+  "${PUSH[@]}" BUILD_RESULT=failure
 run_case 1 "a push whose doctest job failed is red and named" "checks-doc" \
-  "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped DOC_RESULT=failure
+  "${PUSH[@]}" DOC_RESULT=failure
 
 # CI-LATENCY.1 / CI-LATENCY.5: docs-only merge_group and checks-doc on the required aggregate.
 run_case 0 "a docs-only merge_group with valid docs-only marker and skipped shards/docs is green" "docs-only merge queue" \
@@ -1137,8 +1179,6 @@ run_case 1 "a merge_group code run with a failed checks-doc is red and named" "c
   SHARD_RESULT=success DOC_RESULT=failure SHARD_PLAN=full SHARD_PLAN_RESULT=success SHARD_OF=8
 run_case 1 "a PR code run with a failed checks-doc is red and named" "checks-doc" \
   "${BASE[@]}" SHARD_RESULT=success DOC_RESULT=failure
-run_case 0 "a push with checks-doc skipped is green" "push: checks-shard skipped" \
-  "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped DOC_RESULT=skipped
 
 # #1893: the queue's thin aggregate requires the archive build, all eight shards and the
 # doctest job to pass. #2635 CI-COST.4: the eight matrix legs (full plan) run on the merged
@@ -1714,7 +1754,8 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 echo "ok: CI-COST.2 checks-shard consumes the archive with its balanced shard filter list and never compiles or selects package args"
-echo "ok: CI-COST.3 a push to main skips checks-shard; checks-fast, policy and image still run, service-image runs when no publish row is selected, and checks is green"
+echo "ok: MAINPUSH.1 MAINPUSH.2 MAINPUSH.3 an unproven push runs and judges the suite, and pushes take turns"
+echo "ok: CI-COST.3 a proven push to main skips checks-shard; checks-fast, policy and image still run, service-image runs when no publish row is selected, and checks is green"
 echo "ok: CI-COST.4 a merge_group runs the eight checks-shard legs plus checks-build and checks-doc, and checks-merge is red unless all succeed"
 if [ "$fail" -eq 0 ]; then
   echo "ok: ci-flow.push-proof.3 a proven push skips the gate jobs and checks names merge-verdict"

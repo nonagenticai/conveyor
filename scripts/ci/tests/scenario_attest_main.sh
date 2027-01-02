@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# scenario_attest_main.sh — the scenarios of #4598, each run by its unittest class.
+# scenario_attest_main.sh — the scenarios of #4598 and CIATT.1 of #4596, each run by its unittest class.
 #
 # @verify=ATMAIN.1 a test that ran and passed is recorded as executed
-# @verify=ATMAIN.2 only the successful merge-queue run of the same commit is read
+# @verify=ATMAIN.2 only the successful queue run, or full push run on main, of the same commit is read
 # @verify=ATMAIN.3 missing, expired or altered results write no record
 # @verify=ATMAIN.4 a test that did not cleanly pass is not a pass
 # @verify=ATMAIN.5 a test without a valid review entry is refused
@@ -19,12 +19,13 @@
 # @verify=ATMAIN.16 an issue without scenarios and an id with two texts are refused
 # @verify=ATMAIN.17 every time limit fits inside the job and stops what a test started
 # @verify=ATMAIN.18 a branch from before #4598 is judged on its one issue or told to merge main
+# @verify=CIATT.1 one record keeps an executed test apart from a script that only searches source text
 #
-# Usage: bash scripts/ci/tests/scenario_attest_main.sh [ATMAIN.<n>]
+# Usage: bash scripts/ci/tests/scenario_attest_main.sh [ATMAIN.<n>|CIATT.1]
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
 
-ids=(ATMAIN.{1..18})
+ids=(ATMAIN.{1..18} CIATT.1)
 if [ $# -gt 0 ]; then
   case " ${ids[*]} " in
     *" $1 "*) ids=("$1") ;;

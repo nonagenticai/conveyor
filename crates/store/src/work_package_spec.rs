@@ -552,34 +552,35 @@ fn dod_rows_for_card(
 pub struct SucceededStep {
     /// The step row (`run_step.id`).
     pub step_id: Uuid,
+    /// The run the step belongs to (`run_step.run_id`).
+    pub run_id: Uuid,
     /// The action the step executed (`run_step.action`).
     pub action: String,
     /// The step's recorded output, when it has one.
     pub output: Option<Value>,
     /// The scenario keys the step declared it verifies.
     pub scenario_keys: Vec<String>,
-    /// The executor kind pinned on the step's run, when the run executed under a binding.
-    pub run_executor_kind: Option<String>,
-    /// The job binding the step's run executed under, when bound.
-    pub run_job_binding_id: Option<Uuid>,
+    /// The step row's version (`run_step.version`): 1 until `runs.checkpoints_edit` replaces the
+    /// recorded output, so any other value means the output is not what the step wrote.
+    pub version: i64,
+    /// The hash of the output the step wrote (`run_step.output_hash`). An edit does not move it.
+    pub output_hash: Option<String>,
 }
 
 /// The succeeded steps of the card's runs at the card's **current** spec version.
 ///
 /// The predicates mirror [`evidence_on_card_tx`]: the step and its run succeeded, and the run's
 /// pinned spec version equals the card's current one. A queued, running, failed or stale run
-/// proves nothing; the caller decides how a step's declaration becomes evidence (a registered
-/// scenario executor's runner attempt is `executed`; a bound `internal_agent` step's recorded
-/// keys are `asserted`, SPEC_V2 §5.8 owner amendment 2026-12-15).
+/// proves nothing; the caller decides whether a step's declaration is evidence (only a registered
+/// scenario executor's runner attempt is, SPEC_V2 §5.8, owner ruling 2026-12-30).
 pub async fn succeeded_steps_for_card_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     card_id: Uuid,
 ) -> Result<Vec<SucceededStep>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT s.id AS step_id, s.action, s.output, s.scenario_keys,
-                r.executor_kind AS run_executor_kind,
-                r.job_binding_id AS run_job_binding_id
+        "SELECT s.id AS step_id, s.run_id, s.action, s.output, s.scenario_keys, s.version,
+                s.output_hash
            FROM run_step s
            JOIN run r ON r.tenant_id = s.tenant_id AND r.id = s.run_id
           WHERE s.tenant_id = $1 AND r.card_id = $2
@@ -734,7 +735,7 @@ pub(crate) async fn work_package_progress_batch_tx(
 
 /// The scenario key an evidence object names, in `scenario` or `scenario_id`; a non-string names
 /// nothing.
-fn evidence_scenario(item: &Value) -> Option<&str> {
+pub fn evidence_scenario(item: &Value) -> Option<&str> {
     let object = item.as_object()?;
     ["scenario", "scenario_id"]
         .iter()
@@ -743,7 +744,7 @@ fn evidence_scenario(item: &Value) -> Option<&str> {
 
 /// The `run_id`, `step_id` and `proof_id` an evidence object carries, parsed as row ids. A
 /// numeric or malformed id cannot own anything and so is never evidence.
-fn evidence_verification(item: &Value) -> (Option<Uuid>, Option<Uuid>, Option<Uuid>) {
+pub fn evidence_verification(item: &Value) -> (Option<Uuid>, Option<Uuid>, Option<Uuid>) {
     let object = item.as_object();
     let id = |field: &str| {
         object

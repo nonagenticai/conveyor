@@ -119,6 +119,8 @@ TESTS: tuple[str, ...] = tuple(name for names in CLAUSES.values() for name in na
 #: the tested source files (coach, kata, board pull, process step and handlers).
 SOURCE_FILES: tuple[str, ...] = (
     "crates/actions/src/coach.rs",
+    "crates/actions/src/coach/answer.rs",
+    "crates/actions/src/coach/reads.rs",
     "crates/actions/src/kata.rs",
     "crates/actions/src/board/pull.rs",
     "crates/actions/src/process/step.rs",

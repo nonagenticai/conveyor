@@ -67,7 +67,7 @@ use conveyor_bus::{
     Batch, Bus, Envelope, GROUP_PROCESS, MAX_DELIVERIES, Poison, TOPIC_WORK_REQUESTED, stream_for,
 };
 use conveyor_domain::quality::{self, QualityScore, RubricInput};
-use conveyor_domain::{Delivery, ListKind, RunStatus, TenantId};
+use conveyor_domain::{Delivery, RunStatus, TenantId};
 use conveyor_store as store;
 use conveyor_store::Job;
 use conveyor_store::governance::GovernanceStoreError;
@@ -2020,8 +2020,8 @@ async fn workflow_start(
 
 /// `wip.pull` — the old R346 WIP pull, as a platform job.
 ///
-/// The payload names the board; the selection and every move live in
-/// [`conveyor_actions::board::pull::wip_pull`], because a move must go through the action (the
+/// The payload names the board, and one card when only that card may be pulled; the selection and
+/// every move live in [`conveyor_actions::board::pull`], because a move must go through the action (the
 /// matrix, the position and the event), not through a second writer.
 async fn wip_pull(
     pool: &PgPool,
@@ -2029,16 +2029,24 @@ async fn wip_pull(
     tenant: TenantId,
     payload: &Value,
 ) -> Result<(), JobFailure> {
+    use conveyor_actions::board::pull;
+
     let board_id = want_uuid(payload, "board_id", "wip.pull")?;
-    let outcome = conveyor_actions::board::pull::wip_pull(pool, &config.app_key, tenant, board_id)
-        .await
-        .map_err(|error| {
-            if error.status >= 500 {
-                JobFailure::retryable(error.to_string())
-            } else {
-                JobFailure::permanent(error.to_string())
-            }
-        })?;
+    let app_key = &config.app_key;
+    // A yes to the coach's question names its one card (#4593).
+    let pulled = if payload.get("card_id").is_some() {
+        let card_id = want_uuid(payload, "card_id", "wip.pull")?;
+        pull::wip_pull_card(pool, app_key, tenant, board_id, card_id).await
+    } else {
+        pull::wip_pull(pool, app_key, tenant, board_id).await
+    };
+    let outcome = pulled.map_err(|error| {
+        if error.status >= 500 {
+            JobFailure::retryable(error.to_string())
+        } else {
+            JobFailure::permanent(error.to_string())
+        }
+    })?;
     tracing::info!(
         %board_id,
         busy = outcome.busy,
@@ -2249,6 +2257,9 @@ async fn card_claim(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<
 /// are written in the same transaction as the writes.
 async fn approval_expire(pool: &PgPool, tenant: TenantId, app_key: &str) -> Result<(), JobFailure> {
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
+    store::coach::lock_cards_of_due_asks_tx(&mut tx, tenant)
+        .await
+        .map_err(retryable)?;
     let expired = store::approval::expire_due_ids_tx(&mut tx, tenant)
         .await
         .map_err(retryable)?;
@@ -2256,7 +2267,17 @@ async fn approval_expire(pool: &PgPool, tenant: TenantId, app_key: &str) -> Resu
     // shares this transaction. A project-scoped gate carries no card to coach.
     let mut timed_out: Vec<(Uuid, Uuid)> = Vec::new();
     for (approval_id, run_id, card_id) in expired {
-        if let Some(card_id) = card_id {
+        // #4593: an unanswered coach ask goes to the owner instead of raising a new interruption
+        // about the coach's own question.
+        let handed_over =
+            conveyor_actions::coach::hand_expired_ask_to_owner_tx(&mut tx, tenant, approval_id)
+                .await
+                .map_err(|error| {
+                    JobFailure::retryable(format!("{}: {}", error.code, error.detail))
+                })?;
+        if let Some(card_id) = card_id
+            && !handed_over
+        {
             timed_out.push((approval_id, card_id));
         }
         emit_event(
@@ -4013,7 +4034,7 @@ async fn follow_card_move(
         );
         return Ok(Disposition::Ack);
     };
-    if lane.list.kind != ListKind::Active {
+    if !conveyor_actions::board::pull::lane_entry_pulls(lane.list.kind) {
         return Ok(Disposition::Ack);
     }
 

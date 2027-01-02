@@ -175,7 +175,7 @@ harness BM.7 asserts it.
 | Sync of main | `pull_request` `sync/<n>-main` → `tranche/<n>-<slug>` | `ci-public.yml` `pull_request` suite + `branch-model` with `sync_main.py` | nine; `checks` holds `branch-model` | 1 PR run | **merge commit**; no merge queue; strict up-to-date |
 | Tranche roll-up | `pull_request` `tranche/<n>-<slug>` → `main` | `ci-public.yml` `pull_request` suite + `branch-model` roll-up check + tranche exit gate | nine; `checks` holds `branch-model` | **1 PR run + at most 1 fix run** | main merge queue (HEADGREEN/build-1 target), squash |
 | Tranche merge | `merge_group` on `main` | one `merge_group` validation of the queued tree | the nine (queue-effective five) | **1 merge_group run** | queue squash onto `main` |
-| Main | `push: main` | existing main validation with proven-push skip | the nine | 1 push run | — |
+| Main | `push: main` | existing main validation with proven-push skip; an unproven push runs the full suite (#4845) | the nine | 1 push run | — |
 | `project/**`, `tranche/**` | push | **none** | — | 0 | — |
 
 **Why this removes waiting and repeated full suites.**

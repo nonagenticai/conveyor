@@ -763,8 +763,8 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
             }
             declared
         }
-        // `verify.command` writes the same per-scenario report for a non-browser command; the
-        // kind is registered in `crate::scenario_executor` as the second executor (conveyor#1693).
+        // `verify.command` writes the same per-scenario report for a command its caller chose. It
+        // is no evidence for the close gate (`crate::scenario_executor`).
         crate::verify::VERIFY_COMMAND => vec![Declared {
             name: crate::verify::VERIFY_REPORT.to_owned(),
             content_type: "application/json",

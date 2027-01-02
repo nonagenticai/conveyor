@@ -23,8 +23,8 @@ use uuid::Uuid;
 
 use crate::board::views::{
     BoardOut, DeliverableCreateIn, DeliverableOut, DeliverableUpdateIn, ProjectCloneIn,
-    ProjectCreateIn, ProjectFromIntentIn, ProjectOut, ProjectReorderChildrenIn, ProjectSetParentIn,
-    ProjectView, board_out, project_out,
+    ProjectCreateIn, ProjectDetailOut, ProjectFromIntentIn, ProjectOut, ProjectReorderChildrenIn,
+    ProjectSetParentIn, ProjectView, RepositoryLinkOut, board_out, project_out,
 };
 use crate::board::{invalid, list_error, parent_error, store_error};
 use crate::control::run_error;
@@ -882,22 +882,36 @@ pub(crate) async fn start_project_tx(
     // with no ceiling. A project override in `meta.limits.cost_budget_usd` is validated; an
     // invalid stored value is a typed 422 refusal, never silently defaulted.
     let inputs = project_start_inputs(&mut *tx, ctx.tenant, project_id, &project.meta).await?;
-    let started = crate::process::runs::process_runs_start(
-        &mut *tx,
-        ctx.clone(),
-        ProcessRunStartIn {
-            card_id,
-            process_id: None,
-            process_key: Some(START_PROCESS_KEY.to_owned()),
-            inputs,
-            parent_run_id: None,
-            step_id: None,
-            workflow_step_id: None,
-            job_binding_id: None,
-            release_hash: None,
-        },
-    )
-    .await;
+    // #4593: a handoff follows from something else a person or the engine did, so it never lifts
+    // the hold of the coach's question; only an explicit execute may.
+    let held = match mode {
+        StartProjectMode::Handoff => {
+            crate::process::runs::ensure_coach_admits_tx(&mut *tx, ctx.tenant, card_id, action)
+                .await
+        }
+        StartProjectMode::Execute => Ok(()),
+    };
+    let started = match held {
+        Err(error) => Err(error),
+        Ok(()) => {
+            crate::process::runs::process_runs_start(
+                &mut *tx,
+                ctx.clone(),
+                ProcessRunStartIn {
+                    card_id,
+                    process_id: None,
+                    process_key: Some(START_PROCESS_KEY.to_owned()),
+                    inputs,
+                    parent_run_id: None,
+                    step_id: None,
+                    workflow_step_id: None,
+                    job_binding_id: None,
+                    release_hash: None,
+                },
+            )
+            .await
+        }
+    };
     match started {
         Ok(output) => {
             let run_id = Uuid::parse_str(&output.value.id).map_err(|error| {
@@ -970,9 +984,10 @@ async fn missing_start_card(
 }
 
 /// The only start refusals a handoff may hold as a pending start: the tenant's start content is
-/// missing or not ready, or the project/tranche is not startable yet. A card-type mismatch, an
-/// open dependency, an unpublished inception output, an engaged andon cord, a coach block and
-/// every other 4xx are real refusals and are surfaced to the caller.
+/// missing or not ready, the project/tranche is not startable yet, or the coach holds the start
+/// card (#4593: one held card must not stop the pull of the whole board). A card-type mismatch, an
+/// open dependency, an unpublished inception output, an engaged andon cord and every other 4xx are
+/// real refusals and are surfaced to the caller.
 fn is_pending_prerequisite(error: &ActionError) -> bool {
     error.status == 409
         && matches!(
@@ -981,6 +996,9 @@ fn is_pending_prerequisite(error: &ActionError) -> bool {
                 | "capability_not_ready"
                 | "project_not_active"
                 | "tranche_not_authorised"
+                | "coach_blocked"
+                | "coach_ask_pending"
+                | "coach_answered_no"
         )
 }
 
@@ -1251,7 +1269,7 @@ pub(crate) async fn insert_board_from_template(
     Ok(())
 }
 
-/// One project with its boards.
+/// One project with its boards and repository links.
 #[crate::action(
     name = "projects.get",
     version = 1,
@@ -1267,7 +1285,7 @@ async fn projects_get(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
     input: IdIn,
-) -> Result<ProjectView, ActionError> {
+) -> Result<ProjectDetailOut, ActionError> {
     let mut project = load_project(tx, ctx.tenant, input.id).await?;
     let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, project.id)
         .await
@@ -1295,7 +1313,24 @@ async fn projects_get(
             map.insert("effective_config".to_owned(), effective);
         }
     }
-    Ok(project_view(&project, &boards))
+    let repository_links = store::repository::project_links_tx(&mut *tx, ctx.tenant, project.id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "projects.get: read the repository links");
+            ActionError::internal()
+        })?
+        .into_iter()
+        .map(|link| RepositoryLinkOut {
+            repository_id: link.repository_id.to_string(),
+            url: link.url,
+            role: link.role,
+            linked_at: link.linked_at,
+        })
+        .collect();
+    Ok(ProjectDetailOut {
+        view: project_view(&project, &boards),
+        repository_links,
+    })
 }
 
 /// `projects.close`'s approval target: what the gate authorises, computed from the input alone.
