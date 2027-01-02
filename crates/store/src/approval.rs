@@ -205,6 +205,10 @@ pub enum ApprovalStoreError {
     /// decided only through `approvals.decide`.
     #[error("a development gate is decided through approvals.decide, not a meeting")]
     DevelopmentGateMeetingUnsupported,
+    /// A meeting tried to resolve a question of the coach; it is answered only through
+    /// `approvals.decide`.
+    #[error("a coach question is answered through approvals.decide, not a meeting")]
+    CoachAskMeetingUnsupported,
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -3149,14 +3153,23 @@ async fn recorded_maker_tx(
         .into_iter()
         .filter_map(|(maker, project)| Some((maker?, project)))
         .collect();
-    let of_the_subject = subject_makers_tx(
-        &mut *conn,
-        tenant,
-        &judged.gate,
-        judged.project_id,
-        &judged.meta,
-    )
-    .await?;
+    let of_the_subject = if judged.gate == crate::coach::ASK_GATE {
+        Some(
+            of_the_card
+                .iter()
+                .map(|(maker, _)| *maker)
+                .collect::<Vec<Uuid>>(),
+        )
+    } else {
+        subject_makers_tx(
+            &mut *conn,
+            tenant,
+            &judged.gate,
+            judged.project_id,
+            &judged.meta,
+        )
+        .await?
+    };
     if of_the_card.iter().any(|(maker, _)| *maker == account)
         || of_the_subject
             .as_ref()
@@ -3374,7 +3387,9 @@ pub async fn record_decision_tx(
     // on every run, not only a development one, whichever action made the run, and as a maker the
     // record names. For everybody else the starter is the one of a run that `runs.create`,
     // `cards.assign` or the delivery admission made ([`created_run_starter_tx`]).
-    let requester_is_approver = requested_by == Some(decision.approver_id);
+    // #4593: one coach ask carries every question about its card, so each asker is a requester.
+    let requester_is_approver = requested_by == Some(decision.approver_id)
+        || crate::coach::asked_by_tx(&mut *conn, tenant, approval_id, decision.approver_id).await?;
     let starter_is_approver = match row.run_id {
         Some(run_id) if agent_setting.is_some() => {
             is_run_starter_tx(&mut *conn, tenant, Some(run_id), &[], decision.approver_id).await?
@@ -3588,6 +3603,7 @@ pub async fn record_decision_tx(
     // R2/R3 of the research capability (conveyor#3423): protocol lock, observation/claim
     // acceptance and supersession, screening completion, output publish and sign-off are
     // person-only acts too — a machine proposes, a person accepts.
+    // #4593: an ask about money, deletion, publishing or outside contact is the owner's;
     // conveyor#4717: payments, erasing for good, the autonomy setting itself and what becomes
     // visible outside join them. The one list is `approval_policy::always_person`.
     if approval_policy::always_person(&gate) && decision.decided_by_kind != DeciderKind::Human {
@@ -3805,6 +3821,10 @@ pub async fn record_meeting_decisions_tx(
     // `approvals.decide` is the only one.
     if row.kind == "development" {
         return Err(ApprovalStoreError::DevelopmentGateMeetingUnsupported);
+    }
+    // #4593: who may answer a question of the coach is checked in `approvals.decide`.
+    if crate::coach::is_ask_gate(&row.gate) {
+        return Err(ApprovalStoreError::CoachAskMeetingUnsupported);
     }
     // A seat recorded as a human's decision must be a person's account (account kind and the
     // agent-operated registration, not the label alone). A closing gate and an always-a-person

@@ -311,6 +311,10 @@ def scenario_2():
         data = bundle(issue=issue(labels=("unit", wp)), issues={str(n): rows[n] for n in issues})
         other = {**copy.deepcopy(data["pull_request"]), "number": 60, "body": "Closes #7\nCloses #8",
                  "head": {"ref": "issue/7-y", "sha": "b" * 40}}
+        # #4833: plain issue/ lanes are exempt from duplicate_work_package_pr on shared wp labels;
+        # explicit work-package anchors still own the work package's one PR.
+        data["pull_request"]["labels"] = [{"name": "work-package"}]
+        other["labels"] = [{"name": "work-package"}]
         data["pull_request"]["created_at"] = created
         data["open_pull_requests"] = [data["pull_request"], other]
         return data

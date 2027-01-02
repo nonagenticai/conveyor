@@ -77,6 +77,9 @@ fn is_gate_policy(name: &str) -> bool {
         || name == crate::development::REVIEW_GATE
         || name == crate::development::MERGE_GATE
         || name == crate::development::DEPLOY_GATE
+        // #4593: names who may answer the coach's internal asks. The owner's gate is absent: only
+        // a person decides it.
+        || name == crate::coach::ASK_GATE
 }
 
 /// The publication gates of a procedure, a process and a capability. Their action checks the gate

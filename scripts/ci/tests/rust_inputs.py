@@ -198,7 +198,8 @@ def runs(job: str, event: str, docs: str, generated: str) -> bool:
     if not expression:
         return True
     text = re.sub(r"!(?!=)", " not ", expression.group(1).replace("&&", " and ").replace("||", " or "))
-    values = {"docs_only": docs, "generated_only": generated, "merge_proven": "false"}
+    values = {"docs_only": docs, "generated_only": generated, "static_only": "false",
+              "merge_proven": "false"}
     text = re.sub(r"needs\.classify\.outputs\.(\w+)", lambda match: repr(values[match.group(1)]), text)
     text = re.sub(r"needs\.[\w-]+\.result", "'success'", text)
     for name, value in (("always()", "True"), ("github.event.repository.private", "False"),

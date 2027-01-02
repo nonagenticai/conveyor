@@ -1360,7 +1360,7 @@ def classify_output_keys(text: str) -> set[str]:
 
 
 EXPECTED_CLASSIFY_OUTPUTS = {
-    "merge_proven", "docs_only", "generated_only", "image_needed",
+    "merge_proven", "docs_only", "generated_only", "static_only", "image_needed",
     "service_image_needed", "lean_needed", "game_touch",
     "service_matrix", "shard_plan", "shard_of", "shard_matrix",
     "shard_plan_matrix",

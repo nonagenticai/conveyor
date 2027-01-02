@@ -145,6 +145,9 @@ pub(crate) async fn create_bound_run_tx(
     run: BoundRun,
     action: &str,
 ) -> Result<(RunRecord, RunOut), ActionError> {
+    // #4593: `runs.create`, `cards.assign` and the board's pull start a held card no sooner than
+    // `process_runs.start` does.
+    crate::process::runs::ensure_coach_admits_start_tx(&mut *tx, ctx, card.id, action).await?;
     // SPEC_V2 §5.8 (D69): a work package starts only from an INVEST-ready spec. The gate lives
     // here, not in `runs.create`, because this is the one path both it and `cards.assign` take:
     // a handoff must not be able to start a run the explicit entry point would refuse. It sits

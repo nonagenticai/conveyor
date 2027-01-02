@@ -108,7 +108,7 @@ async fn process_capability_tx(
     Ok(row.and_then(|(capability_id,)| capability_id))
 }
 
-async fn resolve_start_context(
+pub(crate) async fn resolve_start_context(
     tx: &mut PgConnection,
     tenant: TenantId,
     card_type_id: Uuid,
@@ -267,6 +267,106 @@ fn capability_error(error: conveyor_store::capability::CapabilityStoreError) -> 
     }
 }
 
+/// Refuse to start or pull a card the coach blocks, whose question is open, or whose question was
+/// answered no.
+pub(crate) async fn ensure_coach_admits_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    action: &str,
+) -> Result<(), ActionError> {
+    let refusal = store::coach::dispatch_refusal_tx(&mut *tx, tenant, card_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(error = %error, action, "coach remedy: enforce");
+            ActionError::internal()
+        })?;
+    match refusal {
+        Some(store::coach::RemedyEffect::Blocked) => Err(ActionError::new(
+            409,
+            "coach_blocked",
+            "the coach blocks this card; it starts when a person starts it or answers the coach's \
+             next question with yes",
+        )),
+        Some(store::coach::RemedyEffect::AskPending) => {
+            Err(ask_pending(&mut *tx, tenant, card_id, action).await?)
+        }
+        Some(store::coach::RemedyEffect::AskRefused) => Err(ActionError::new(
+            409,
+            "coach_answered_no",
+            "a person answered the coach's question about this card with no; it starts when a \
+             person starts it or answers a later question with yes",
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// The refusal that shows the open question, so whoever wanted the start can answer it instead.
+async fn ask_pending(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    action: &str,
+) -> Result<ActionError, ActionError> {
+    let question = store::coach::open_question_tx(tx, tenant, card_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(error = %error, action, "coach remedy: read the open question");
+            ActionError::internal()
+        })?;
+    Ok(ActionError::new(
+        409,
+        "coach_ask_pending",
+        match question {
+            Some((id, text)) => format!(
+                "the coach asked about this card and approval {id} must be answered before the \
+                 next run: {text}"
+            ),
+            None => "the card's coach remedy asks a human; the gate must approve before the next \
+                     run"
+            .to_owned(),
+        },
+    ))
+}
+
+/// [`ensure_coach_admits_tx`] for a new root run, which also knows who starts it.
+///
+/// A person's own start lifts an earlier no and a block, because both hold the card for a person;
+/// a model that works for that person lifts neither
+/// ([`crate::coach::answer::is_persons_start`]). An open question is answered, never started past. The engine carrying out a yes
+/// ([`crate::coach::answer::ACTION`]) has made its own check of the card's questions.
+pub(crate) async fn ensure_coach_admits_start_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    card_id: Uuid,
+    action: &str,
+) -> Result<(), ActionError> {
+    let refused = match ensure_coach_admits_tx(&mut *tx, ctx.tenant, card_id, action).await {
+        Ok(()) => return Ok(()),
+        Err(error) => error,
+    };
+    match refused.code {
+        "coach_ask_pending" if ctx.action == crate::coach::answer::ACTION => Ok(()),
+        "coach_answered_no" | "coach_blocked" if crate::coach::answer::is_persons_start(ctx) => {
+            let failed = |error: String| {
+                tracing::error!(error, action, "coach remedy: lift the hold");
+                ActionError::internal()
+            };
+            store::card::lock_card_tx(&mut *tx, ctx.tenant, card_id)
+                .await
+                .map_err(|error| failed(error.to_string()))?;
+            let by = serde_json::json!({ "by": ctx.actor_id, "action": action });
+            store::coach::lift_block_tx(&mut *tx, ctx.tenant, card_id, &by)
+                .await
+                .map_err(|error| failed(error.to_string()))?;
+            store::coach::release_refused_asks_tx(tx, ctx.tenant, card_id, None, &by)
+                .await
+                .map_err(|error| failed(error.to_string()))
+        }
+        _ => Err(refused),
+    }
+}
+
 /// The pre-run readiness guard (D22 / CONTRACT §17).
 ///
 /// The version a caller named is not published, so it cannot run.
@@ -288,6 +388,37 @@ fn card_type_mismatch(process: &ProcessRecord) -> ActionError {
             process.key, process.version
         ),
     )
+}
+
+/// Whether the engine starts this run as a step of a run that is already going.
+///
+/// Such a child is part of work that was admitted when its root started. A start that only names a
+/// parent, by any other caller or for a process that step does not call, is a start of its own.
+async fn is_engines_child_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    input: &ProcessRunStartIn,
+    process_id: Uuid,
+) -> Result<bool, ActionError> {
+    let Some(parent) = input.parent_run_id else {
+        return Ok(false);
+    };
+    let engine = ctx.actor_kind == "service"
+        && ctx.channel.is_none()
+        && !crate::coach::answer::is_by_model(ctx);
+    if !engine {
+        return Ok(false);
+    }
+    store::process::running_step_calls_tx(
+        &mut *tx,
+        ctx.tenant,
+        parent,
+        input.step_id,
+        input.workflow_step_id,
+        process_id,
+    )
+    .await
+    .map_err(|error| process_error(error, ACTION))
 }
 
 /// Start a run of a published process on a card.
@@ -378,34 +509,15 @@ pub(crate) async fn process_runs_start(
             ACTION,
         )
         .await?;
-        // v1-p6-1: the coach's remedy was applied when it was recorded; the dispatch enforces
-        // it. A block and a pending ask refuse the run.
-        let refusal = store::coach::dispatch_refusal_tx(&mut *tx, ctx.tenant, input.card_id)
-            .await
-            .map_err(|error| {
-                tracing::error!(error = %error, action = ACTION, "coach remedy: enforce");
-                ActionError::internal()
-            })?;
-        match refusal {
-            Some(store::coach::RemedyEffect::Blocked) => {
-                return Err(ActionError::new(
-                    409,
-                    "coach_blocked",
-                    "the card's coach remedy blocks the next run; a retry remedy lifts it",
-                ));
-            }
-            Some(store::coach::RemedyEffect::AskPending) => {
-                return Err(ActionError::new(
-                    409,
-                    "coach_ask_pending",
-                    "the card's coach remedy asks a human; the gate must approve before the next run",
-                ));
-            }
-            _ => {}
-        }
     }
 
     let process = resolve_version(&mut *tx, ctx.tenant, &input).await?;
+
+    // v1-p6-1: the coach's remedy was applied when it was recorded; the dispatch enforces it. A
+    // block, a pending ask and a standing no refuse the run.
+    if !is_engines_child_tx(&mut *tx, &ctx, &input, process.id).await? {
+        ensure_coach_admits_start_tx(&mut *tx, &ctx, input.card_id, ACTION).await?;
+    }
 
     if let Some(card_type_id) = process.card_type_id
         && card.card_type_id != card_type_id
