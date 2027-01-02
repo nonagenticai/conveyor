@@ -221,9 +221,6 @@ pub struct PullStatus {
     /// GitHub's mergeability verdict; `null` while it is still being computed.
     #[serde(default)]
     pub mergeable: Option<bool>,
-    /// The body, when GitHub carries one.
-    #[serde(default)]
-    pub body: Option<String>,
     /// The head branch and its SHA.
     #[serde(default)]
     pub head: PullHead,

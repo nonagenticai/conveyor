@@ -639,7 +639,7 @@ fn branch_identity(branch: &str, project_key: &str, id: Uuid, named: bool) -> bo
 /// The refusal for a PR body that lacks a delivery heading or a closing anchor/task reference.
 fn body_gaps(
     body: &str,
-    id: Uuid,
+    _id: Uuid,
     anchor_issue: u64,
     task_issues: &[u64],
 ) -> Result<(), (&'static str, String)> {
