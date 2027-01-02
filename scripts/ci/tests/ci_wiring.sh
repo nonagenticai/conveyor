@@ -57,6 +57,10 @@ bash scripts/ci/tests/walk_game_touch_grep.sh || fail=1
 bash scripts/ci/tests/nine_gate_evaluator.sh || fail=1
 # #4543: the evaluator's G3 accepts a DoD row only when it cites a recorded run that executed.
 bash scripts/ci/tests/dod_evidence_shape.sh || fail=1
+# REMED: the Python acceptance tests of the remediation work packages, one test per package scenario.
+python3 -I scripts/ci/tests/test_remed_lineage.py || fail=1
+python3 -I scripts/ci/tests/test_remed_record.py || fail=1
+python3 -I scripts/ci/tests/test_remed_long_diff.py || fail=1
 # #4515: the owner decisions of 2026-12-29 record and its offline harness (ODR29.1–ODR29.4).
 bash scripts/ci/tests/owner_decisions_2026_12_29.sh || fail=1
 bash scripts/ci/tests/process_flow_probe.sh || fail=1

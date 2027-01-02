@@ -390,36 +390,6 @@ long_ran LONGLIST.2 claims verify-claims.py ci/tests/test_verify_claims.py ci/ch
 long_ran LONGLIST.3 reauthor ci/tests/test_reauthor_outputs.py ci/tests/test_decide_gates.py \
   ci/tests/test_publish_reauth.py
 
-# The same in a diff of 4,000 files, and the claim and reauthor checks still see their sources.
-# Each stub prints its own name, so the case proves that the check ran.
-# @verify=LONGLIST.1
-# @verify=LONGLIST.2
-# @verify=LONGLIST.3
-mkdir -p "$REPO/docs/evidence" "$REPO/scripts/claims" "$REPO/zz-long/generated/path/that/fills/the/pipe"
-for f in verify-claims.py reauthor-outputs.py claims/action-residuals.py ci/check-claims-feed.py \
-  ci/tests/test_verify_claims.py ci/tests/test_claims_feed.py ci/tests/test_action_residuals.py \
-  ci/tests/test_reauthor_outputs.py ci/tests/test_decide_gates.py ci/tests/test_publish_reauth.py; do
-  printf 'print("ran %s")\n' "$f" > "$REPO/scripts/$f"
-done
-(cd "$REPO/zz-long/generated/path/that/fills/the/pipe" && for i in $(seq 1 4000); do echo "$i" > "generated_file_$i.txt"; done)
-git -C "$REPO" add -A
-git -C "$REPO" commit -q -m "a long diff"
-rm -f "$stamp"
-if ! run_gate "demo-pkg" && [ ! -e "$stamp" ] \
-  && grep -q 'REFUSED check 1: this branch changes .github/workflows/preflight.yml' "$SB/out.log"; then
-  ok "LONGLIST.1 preflight.yml in a diff of 4,000 files is refused"; else
-  bad "LONGLIST.1 preflight.yml in a diff of 4,000 files must refuse"; tail -5 "$SB/out.log"; fi
-long_ran() { # id, what, script... — the gate ran every named script
-  local id="$1" what="$2" missing="" f; shift 2
-  for f in "$@"; do grep -qx "ran $f" "$SB/out.log" || missing="$missing $f"; done
-  if [ -z "$missing" ]; then ok "$id a long diff runs the $what checks"; else
-    bad "$id a long diff must run the $what checks; not run:$missing"; fi
-}
-long_ran LONGLIST.2 claims verify-claims.py ci/tests/test_verify_claims.py ci/check-claims-feed.py \
-  ci/tests/test_claims_feed.py claims/action-residuals.py ci/tests/test_action_residuals.py
-long_ran LONGLIST.3 reauthor ci/tests/test_reauthor_outputs.py ci/tests/test_decide_gates.py \
-  ci/tests/test_publish_reauth.py
-
 # A Rust file moved under docs/ is a Rust change: both paths of the move count.
 git -C "$REPO" checkout -q -b moved-source main
 git -C "$REPO" mv crates/demo/tests/s07_schema.rs docs/s07_schema.rs
