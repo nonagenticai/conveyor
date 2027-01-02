@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T4",
   "gate": "coach",
-  "commit": "013bb43013f640cea995aa1552b642ee364d754a",
+  "commit": "3de2a19151d9ea6c989a84c30994d277635acb9c",
   "commands": [
     [
       "cargo",
@@ -57,7 +57,7 @@
     "a_transient_class_opens_no_kata"
   ],
   "test_files": {
-    "crates/actions/tests/coach.rs": "sha256:fe6944bc16a70c42586d65a3d60bb497814043be6fa89e58839b9dbb8500fff1",
+    "crates/actions/tests/coach.rs": "sha256:eb825fa8f01a2e7c3ae14714cbf09a28f2af955bbb4ee492fbe752158446834c",
     "crates/actions/tests/support/mod.rs": "sha256:9f057aa50344d3e52e4189c19059451fded16ff23be46db34f42b0d56a0f3bb3"
   },
   "source_files": {
@@ -72,6 +72,6 @@
     "crates/store/src/coach.rs": "sha256:6303f3003ae42215bd8f764afe4c949d8c3fbb617cfafe3c99d76befabae9a7f",
     "crates/store/src/kata.rs": "sha256:15058c87361bae41e971e4a8eb8401485ae234d2793081064077ff4e6927b4be"
   },
-  "output_digest": "sha256:a617fb0de2f09d73965541c777407fa106cd47d7a1297545896994e87461037b",
-  "ran_at": "2027-01-02T18:18:46.617615+00:00"
+  "output_digest": "sha256:d6cbf0576db8de01705396b686f182f5e5850ceb99dcbdfe12f84692949dfe91",
+  "ran_at": "2027-01-02T18:37:14.687250+00:00"
 }

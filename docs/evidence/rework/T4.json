@@ -188,7 +188,7 @@
           "crates/actions/tests/coach.rs::a_transient_class_opens_no_kata"
         ],
         "test_files": {
-          "crates/actions/tests/coach.rs": "sha256:fe6944bc16a70c42586d65a3d60bb497814043be6fa89e58839b9dbb8500fff1",
+          "crates/actions/tests/coach.rs": "sha256:eb825fa8f01a2e7c3ae14714cbf09a28f2af955bbb4ee492fbe752158446834c",
           "crates/actions/tests/support/mod.rs": "sha256:9f057aa50344d3e52e4189c19059451fded16ff23be46db34f42b0d56a0f3bb3"
         },
         "source_files": {
@@ -218,7 +218,7 @@
           "crates/actions/tests/coach.rs::a_systemic_class_without_a_pinned_instrument_escalates",
           "crates/actions/tests/coach.rs::a_transient_class_opens_no_kata"
         ],
-        "output_digest": "sha256:a74ec297c59f4a4ac4707f98c70b97e442d9041e89b5169f2eae30e1a20db4ad",
+        "output_digest": "sha256:967df442a8f4b566a32525f380bbc647ac53e340a7470dbf67070d20f017b87b",
         "snapshot": {
           "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
           "generated_at": "2026-12-27T08:55:44.640130+00:00"
@@ -232,7 +232,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t4-coach-gate: evidence at 013bb43013f640cea995aa1552b642ee364d754a covers all 12 named tests\n"
+      "stdout": "t4-coach-gate: evidence at 3de2a19151d9ea6c989a84c30994d277635acb9c covers all 12 named tests\n"
     },
     {
       "check": null,
