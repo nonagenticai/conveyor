@@ -3,10 +3,12 @@
 //! @verify=SHACC.2 `the_large_solution_level_has_no_table_or_action`
 //!
 //! `framework_targets.rs` proves that a claim in the output standard resolves; it says nothing
-//! about a solution-train table or action nobody claimed. This test reads the tables and views
-//! `migrations/` creates and the live action registry, and refuses a name of an excluded concept.
+//! about a solution-train table or action nobody claimed. This test reads the tables and views of
+//! a migrated database and the live action registry, and refuses a name of an excluded concept.
 
-use std::path::Path;
+use crate::support;
+
+use sqlx::PgConnection;
 
 const EXCLUDED: [[&str; 2]; 3] = [
     ["solution", "train"],
@@ -38,71 +40,43 @@ fn large_solution_names<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<&'a
         .collect()
 }
 
-/// Every table and view the SQL creates, and every name an object is renamed to. Comments are
-/// dropped first, so prose about the exclusion is not a finding.
-fn created_relations(sql: &str) -> Vec<String> {
-    let code: String = sql
-        .lines()
-        .map(|line| line.split("--").next().unwrap_or(""))
-        .collect::<Vec<_>>()
-        .join("\n")
-        .to_lowercase()
-        .replace('(', " ( ");
-    let tokens: Vec<&str> = code.split_whitespace().collect();
-    let mut names = Vec::new();
-    for (index, token) in tokens.iter().enumerate() {
-        let rest = &tokens[index + 1..];
-        let name = match *token {
-            // `create [or replace] [temp|unlogged|materialized] table|view [if not exists] <name>`
-            "create" => rest
-                .iter()
-                .take(4)
-                .position(|word| matches!(*word, "table" | "view"))
-                .and_then(|at| {
-                    rest[at + 1..]
-                        .iter()
-                        .find(|word| !matches!(**word, "if" | "not" | "exists"))
-                }),
-            "rename" if rest.first() == Some(&"to") => rest.get(1),
-            _ => None,
-        };
-        if let Some(name) = name {
-            names.push(name.trim_end_matches(';').replace('"', ""));
-        }
-    }
-    names
-}
-
-fn migrations_sql() -> String {
-    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../migrations");
-    let mut sql = String::new();
-    for entry in std::fs::read_dir(&directory).expect("read migrations/") {
-        let path = entry.expect("read a migrations entry").path();
-        if path.extension().is_some_and(|extension| extension == "sql") {
-            sql.push_str(&std::fs::read_to_string(&path).expect("read a migration"));
-            sql.push('\n');
-        }
-    }
-    sql
+/// Every table and view the database holds, in every schema but PostgreSQL's own.
+async fn relations(conn: &mut PgConnection) -> Vec<String> {
+    sqlx::query_scalar(
+        "SELECT c.relname::text
+           FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f')
+            AND n.nspname <> 'information_schema' AND n.nspname NOT LIKE 'pg\\_%'
+          ORDER BY n.nspname, c.relname",
+    )
+    .fetch_all(conn)
+    .await
+    .expect("read the tables and views")
 }
 
 // @verify=SHACC.2
-#[test]
-fn the_large_solution_level_has_no_table_or_action() {
-    let sql = migrations_sql();
-    let relations = created_relations(&sql);
-    // The parser must see the schema: an empty reading would pass everything.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_large_solution_level_has_no_table_or_action() {
+    let pg = support::Pg::fresh().await;
+    let mut conn = pg
+        .super_pool
+        .acquire()
+        .await
+        .expect("connect to the migrated database");
+    let migrated = relations(&mut conn).await;
+    // The reader must see the schema: an empty reading would pass everything.
     for known in ["programme", "project", "trace_link", "programme_cadence"] {
         assert!(
-            relations.iter().any(|name| name == known),
-            "the migration reader does not see table {known}"
+            migrated.iter().any(|name| name == known),
+            "the migrated database shows no table {known}"
         );
     }
     assert_eq!(
-        large_solution_names(relations.iter().map(String::as_str)),
+        large_solution_names(migrated.iter().map(String::as_str)),
         Vec::<&str>::new(),
         "a migration creates a Large Solution relation; D79 excludes the level"
     );
+    drop(conn);
 
     let actions: Vec<String> = conveyor_actions::registry()
         .iter()
@@ -118,42 +92,54 @@ fn the_large_solution_level_has_no_table_or_action() {
         "the registry carries a Large Solution action; D79 excludes the level"
     );
 
-    // Negative controls: the same readers name each way the level could enter the product.
+    // Negative controls: added to this database, each relation is named by the same reader.
     for (statement, name) in [
-        ("CREATE TABLE solution_train (id uuid);", "solution_train"),
+        ("CREATE TABLE solution_train (id uuid)", "solution_train"),
         (
-            "CREATE UNLOGGED TABLE IF NOT EXISTS public.\"solution_intents\"(id uuid);",
-            "public.solution_intents",
+            "CREATE UNLOGGED TABLE IF NOT EXISTS public.\"solution_intents\"(id uuid)",
+            "solution_intents",
         ),
         (
-            "CREATE OR REPLACE VIEW supplier_coordination AS SELECT 1;",
+            "CREATE OR REPLACE VIEW supplier_coordination AS SELECT 1 AS one",
             "supplier_coordination",
         ),
         (
-            "ALTER TABLE train RENAME TO solution_trains;",
+            "CREATE MATERIALIZED VIEW solution_intent AS SELECT 1 AS one",
+            "solution_intent",
+        ),
+        (
+            "ALTER TABLE programme_cadence RENAME TO solution_trains",
             "solution_trains",
         ),
     ] {
-        let relations = created_relations(&format!("{sql}\n{statement}"));
+        let mut tx = pg.super_pool.begin().await.expect("open a transaction");
+        sqlx::query(statement)
+            .execute(&mut *tx)
+            .await
+            .unwrap_or_else(|error| panic!("{statement}: {error}"));
+        let changed = relations(&mut tx).await;
         assert_eq!(
-            large_solution_names(relations.iter().map(String::as_str)),
+            large_solution_names(changed.iter().map(String::as_str)),
             vec![name],
             "{statement} went unnoticed"
         );
+        tx.rollback().await.expect("undo the statement");
     }
-    assert!(created_relations("-- CREATE TABLE solution_train (id uuid);").is_empty());
+    // And each action, added to the registry's own names.
+    for added in [
+        "solution_trains.create",
+        "solution_intent.get",
+        "supplier.coordination_list",
+    ] {
+        let names = actions.iter().map(String::as_str).chain([added]);
+        assert_eq!(
+            large_solution_names(names),
+            vec![added],
+            "{added} went unnoticed"
+        );
+    }
     assert_eq!(
-        large_solution_names([
-            "solution_trains.create",
-            "solution_intent.get",
-            "supplier.coordination_list",
-            "training.start",
-            "candidate_solutions.list",
-        ]),
-        vec![
-            "solution_trains.create",
-            "solution_intent.get",
-            "supplier.coordination_list"
-        ]
+        large_solution_names(["training.start", "candidate_solutions.list"]),
+        Vec::<&str>::new()
     );
 }
