@@ -694,6 +694,7 @@ impl World {
             IntegrationSources {
                 github_read_token: Some("test-github-read-token".to_owned()),
                 github_api_base: base,
+                ..Default::default()
             },
         )
         .await
