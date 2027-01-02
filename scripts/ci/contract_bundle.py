@@ -8,7 +8,8 @@ Objects are GitHub's own, unchanged, so MCP tool output can be pasted in:
    "issue": <issue>,                      github_issues_get
    "open_units": [<issue>, ...],          github_issues_list (open, label `unit`), every page
    "open_units_complete": true,           set only after the last page was read
-   "issues": {"<n>": <issue>},            each blocker, and each issue an open PR closes
+   "issues": {"<n>": <issue>},            each blocker, each issue an open PR closes,
+                                          and a Package anchor that is not in open_units
    "pull_request": <pull request>,        github_pulls_get
    "changed_files": ["path", ...],        as many as `pull_request.changed_files` counts
    "commits": ["<sha>", ...],             as many as `pull_request.commits` counts

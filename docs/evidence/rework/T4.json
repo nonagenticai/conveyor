@@ -188,19 +188,17 @@
           "crates/actions/tests/coach.rs::a_transient_class_opens_no_kata"
         ],
         "test_files": {
-          "crates/actions/tests/coach.rs": "sha256:fe6944bc16a70c42586d65a3d60bb497814043be6fa89e58839b9dbb8500fff1",
+          "crates/actions/tests/coach.rs": "sha256:a5fdaf4b654c5e104cf1e279a02a90d98fe8b0f56b8a35c087d46fac717f1d00",
           "crates/actions/tests/support/mod.rs": "sha256:020e6570b41f7d6b466d452c9aabf56c18e7529b31db0b8923f6833b6546d3f2"
         },
         "source_files": {
-          "crates/actions/src/board/pull.rs": "sha256:26988fe3d72ce3a71e2ad04a5b6b6a57d63b5794dc20696f1b199b0e21ee2d27",
-          "crates/actions/src/coach.rs": "sha256:026dad5e5bfa758893ed528e538972bb47a5e9e59abec8d287b13337d2851bf8",
-          "crates/actions/src/coach/answer.rs": "sha256:7ba80d80cb0fe93b6cd3286c77d1348ea6363b1e2e95b5e465c5cef857a4ecbd",
-          "crates/actions/src/coach/reads.rs": "sha256:94d77349a5c54fe27a00572c6384ca44f0fc548fbba0406b5c18124e7147cfaf",
-          "crates/actions/src/invoke.rs": "sha256:8daeec06b8060308181b1af0249a7464533feade283c2999ec200e1987fa7035",
+          "crates/actions/src/board/pull.rs": "sha256:452dfaceb06f28fa3541fc985acf90d027afa765f2c5900eca037c87003845dc",
+          "crates/actions/src/coach.rs": "sha256:b73267cc8457bf35a75b87b27e85760c39e9d4489d6d0d178b40a04c762d1332",
+          "crates/actions/src/invoke.rs": "sha256:ec02b2d4376621cee0263b0c06d00eddef124f8b6ff3e047a695a15ada6ab11d",
           "crates/actions/src/kata.rs": "sha256:9711ec76e377f2113728bdcba02693e79adb1cd15841d2343112f91833459b54",
           "crates/actions/src/process/step.rs": "sha256:ab65112e5a8854bf98bd16b5941d4f8e3e2b265ec5c6f744c965386eff409246",
           "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
-          "crates/store/src/coach.rs": "sha256:6303f3003ae42215bd8f764afe4c949d8c3fbb617cfafe3c99d76befabae9a7f",
+          "crates/store/src/coach.rs": "sha256:d907e4e7decfa4e57466b2673388d36793e36315a0086b63322cbc5e4f3bd732",
           "crates/store/src/kata.rs": "sha256:15058c87361bae41e971e4a8eb8401485ae234d2793081064077ff4e6927b4be"
         },
         "exit": 0,
@@ -218,7 +216,7 @@
           "crates/actions/tests/coach.rs::a_systemic_class_without_a_pinned_instrument_escalates",
           "crates/actions/tests/coach.rs::a_transient_class_opens_no_kata"
         ],
-        "output_digest": "sha256:70fac9244cfdc30ff50be04427315977356d3b361fa37b49b635df009515bb86",
+        "output_digest": "sha256:1a514f58ae42e18931ebffdfbe8ed993edeebc3898d3a551ef6b2fac350dae90",
         "snapshot": {
           "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
           "generated_at": "2026-12-27T08:55:44.640130+00:00"
@@ -232,7 +230,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t4-coach-gate: evidence at e3ec03e76dbc9e080670cb551493de7cbca8d807 covers all 12 named tests\n"
+      "stdout": "t4-coach-gate: evidence at 737ad91e22170a608dd99f838b3a54e10881de2d covers all 12 named tests\n"
     },
     {
       "check": null,
@@ -245,7 +243,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: svc-22.1 an interruption yields one coach card, one triage and one remedy — crates/actions/tests/coach.rs::an_interruption_yields_one_coach_card_one_triage_and_one_remedy is defined and un-ignored\nt4_svc_proof: svc-22.1 ok\n"
+      "stdout": "ok: svc-22.1 an interruption yields one coach card, one triage and one remedy \u2014 crates/actions/tests/coach.rs::an_interruption_yields_one_coach_card_one_triage_and_one_remedy is defined and un-ignored\nt4_svc_proof: svc-22.1 ok\n"
     },
     {
       "check": null,
@@ -258,7 +256,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: svc-22.2 a low-confidence triage routes to ask and opens a human gate — crates/actions/tests/coach.rs::a_low_confidence_triage_routes_to_ask is defined and un-ignored\nt4_svc_proof: svc-22.2 ok\n"
+      "stdout": "ok: svc-22.2 a low-confidence triage routes to ask and opens a human gate \u2014 crates/actions/tests/coach.rs::a_low_confidence_triage_routes_to_ask is defined and un-ignored\nt4_svc_proof: svc-22.2 ok\n"
     },
     {
       "check": null,
@@ -271,7 +269,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: svc-22.3 a repeat signature escalates instead of opening a second card — crates/actions/tests/coach.rs::a_repeat_signature_escalates_instead_of_a_second_card is defined and un-ignored\nt4_svc_proof: svc-22.3 ok\n"
+      "stdout": "ok: svc-22.3 a repeat signature escalates instead of opening a second card \u2014 crates/actions/tests/coach.rs::a_repeat_signature_escalates_instead_of_a_second_card is defined and un-ignored\nt4_svc_proof: svc-22.3 ok\n"
     },
     {
       "check": null,
@@ -284,7 +282,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: svc-22.4 a systemic class opens one measured kata — crates/actions/tests/coach.rs::a_systemic_class_opens_one_measured_kata is defined and un-ignored\nt4_svc_proof: svc-22.4 ok\n"
+      "stdout": "ok: svc-22.4 a systemic class opens one measured kata \u2014 crates/actions/tests/coach.rs::a_systemic_class_opens_one_measured_kata is defined and un-ignored\nt4_svc_proof: svc-22.4 ok\n"
     },
     {
       "check": null,
