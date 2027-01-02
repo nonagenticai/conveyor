@@ -23,6 +23,7 @@ use conveyor_domain::TenantId;
 pub use conveyor_render::markdown::render_markdown;
 use conveyor_store as store;
 use conveyor_store::document::DocumentRecord;
+use conveyor_store::published_capability::Unlisted;
 use serde::Serialize;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -199,6 +200,7 @@ pub async fn write_outputs(
         &inputs.projects,
         &inputs.attachments,
         &inputs.names,
+        &inputs.unlisted,
         generated_at,
         rendered_commit().as_deref(),
     )?;
@@ -218,6 +220,8 @@ pub struct OutputsInputs {
     pub attachments: Vec<store::document::DocumentRecord>,
     /// Author display names, by user id.
     pub names: HashMap<Uuid, String>,
+    /// What the export's lists leave out; the outputs follow the same agreement.
+    pub unlisted: Unlisted,
 }
 
 /// Read the published-output rows and their lookups in one read-only transaction.
@@ -233,12 +237,14 @@ pub async fn read_outputs_inputs(
     let projects = store::project::list_projects_tx(&mut tx, tenant, None, 1000).await?;
     let attachments = store::document::list_published_attachments_tx(&mut tx, tenant).await?;
     let names = author_names(&mut tx, &records).await?;
+    let unlisted = Unlisted::read_tx(&mut tx, tenant).await?;
     tx.rollback().await?;
     Ok(OutputsInputs {
         records,
         projects,
         attachments,
         names,
+        unlisted,
     })
 }
 
@@ -295,10 +301,11 @@ pub fn render_outputs(
     projects: &[Project],
     attachments: &[DocumentRecord],
     names: &HashMap<Uuid, String>,
+    unlisted: &Unlisted,
     generated_at: &str,
     commit: Option<&str>,
 ) -> Result<(String, HashMap<Uuid, String>), PublishOutputsError> {
-    let context = RenderContext::new(projects, attachments, names);
+    let context = RenderContext::new(projects, attachments, names, unlisted);
     let mut entries = Vec::with_capacity(records.len());
     let mut pages = HashMap::with_capacity(records.len());
     for record in records {
@@ -322,10 +329,11 @@ pub fn render_output_index(
     projects: &[Project],
     attachments: &[DocumentRecord],
     names: &HashMap<Uuid, String>,
+    unlisted: &Unlisted,
     generated_at: &str,
     commit: Option<&str>,
 ) -> Result<String, PublishOutputsError> {
-    let context = RenderContext::new(projects, attachments, names);
+    let context = RenderContext::new(projects, attachments, names, unlisted);
     let mut entries = Vec::with_capacity(records.len());
     for record in records {
         if let Some(entry) = entry_of(record, &context, commit) {
@@ -346,10 +354,11 @@ pub fn render_output_page(
     projects: &[Project],
     attachments: &[DocumentRecord],
     names: &HashMap<Uuid, String>,
+    unlisted: &Unlisted,
     generated_at: &str,
     commit: Option<&str>,
 ) -> Result<Option<String>, PublishOutputsError> {
-    let context = RenderContext::new(projects, attachments, names);
+    let context = RenderContext::new(projects, attachments, names, unlisted);
     let Some(entry) = entry_of(record, &context, commit) else {
         return Ok(None);
     };
@@ -362,6 +371,7 @@ struct RenderContext<'a> {
     projects: HashMap<Uuid, (String, String)>,
     by_parent: HashMap<Uuid, Vec<&'a DocumentRecord>>,
     names: &'a HashMap<Uuid, String>,
+    unlisted: &'a Unlisted,
 }
 
 impl<'a> RenderContext<'a> {
@@ -369,6 +379,7 @@ impl<'a> RenderContext<'a> {
         projects: &[Project],
         attachments: &'a [DocumentRecord],
         names: &'a HashMap<Uuid, String>,
+        unlisted: &'a Unlisted,
     ) -> Self {
         // The programme boundary, by the same predicate `live::site_view` publishes: a record or
         // attachment whose project is outside the programme is a session fixture and is not public
@@ -402,6 +413,7 @@ impl<'a> RenderContext<'a> {
             projects,
             by_parent,
             names,
+            unlisted,
         }
     }
 }
@@ -424,10 +436,12 @@ fn entry_of(
         .and_then(|id| context.projects.get(&id).cloned())
         .map_or((None, None), |(key, name)| (Some(key), Some(name)));
     // The author display name is free text (an email is a common choice) and leaves the tenant
-    // with the page, so it is redacted exactly like the title and the body.
+    // with the page, so it is redacted exactly like the title and the body. A name an unlisted
+    // agent acts under is emptied, by the same whole-value rule the export uses.
     let author = record
         .created_by
         .and_then(|id| context.names.get(&id))
+        .filter(|name| !context.unlisted.has_name(name))
         .map(|name| redact_text(name));
     let attachment_entries: Vec<AttachmentEntry> = {
         let mut rows: Vec<AttachmentEntry> = context
@@ -478,7 +492,16 @@ fn entry_of(
         }
         rows
     };
-    let provenance = Provenance::of(record, author.as_deref(), commit);
+    let mut provenance = Provenance::of(record, author.as_deref(), commit);
+    // A gate naming an approval the export leaves out is emptied, as the export empties a
+    // reference to any id its lists do not carry.
+    if provenance
+        .gate
+        .as_deref()
+        .is_some_and(|gate| context.unlisted.has_id_text(gate))
+    {
+        provenance.gate = None;
+    }
     let title = redact_text(&record.title);
     Some(OutputEntry {
         id: record.id.to_string(),
@@ -1068,6 +1091,7 @@ mod tests {
             &projects,
             &attachments,
             &names,
+            &Unlisted::default(),
             generated_at,
             commit,
         )
@@ -1085,6 +1109,7 @@ mod tests {
             &projects,
             &attachments,
             &names,
+            &Unlisted::default(),
             generated_at,
             commit,
         )
@@ -1107,6 +1132,7 @@ mod tests {
                 &projects,
                 &attachments,
                 &names,
+                &Unlisted::default(),
                 generated_at,
                 commit,
             )
