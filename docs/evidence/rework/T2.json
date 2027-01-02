@@ -189,7 +189,7 @@
           "crates/actions/src/documents/mod.rs": "sha256:d56023ba26ef7234650a8c0058eadfa5278b605c17cc5d902d2c20412f63ceff",
           "crates/actions/src/executor/internal_agent.rs": "sha256:ef80a13644a6bbc394c995c2dd5d4f997ef91ed9d3ec1e310a7a2592bb253aca",
           "crates/actions/src/governance/requests.rs": "sha256:8ccaa3e1624263dd7966c098e99c688a2441bba17220bede7885c338dbcf258a",
-          "crates/actions/src/invoke.rs": "sha256:a368f57b67d9009ebf21b3ddb748d0c60988ec9038b724d1bcdcbebd9b5882d8",
+          "crates/actions/src/invoke.rs": "sha256:f61569990c80fa1d333d5ba29492cfabf7a95b81d1bc4b1f165f6f6c1957b924",
           "crates/actions/src/kata.rs": "sha256:9711ec76e377f2113728bdcba02693e79adb1cd15841d2343112f91833459b54",
           "crates/actions/src/ladder/laya.rs": "sha256:ef8e50b0b2e0348a0fe62c37782bb87e70afb5fcb50239d280088b8cc13e221a",
           "crates/actions/src/ladder/mod.rs": "sha256:28d7314a5444871515af367a96b3dd7ea740692c5a1712a49e07023ae71532bf",
@@ -223,7 +223,7 @@
           "crates/actions/tests/documents_compose_gate.rs::a_declared_generated_draft_cannot_attach_a_card",
           "crates/actions/tests/documents_compose_gate.rs::a_person_authored_output_may_attach"
         ],
-        "output_digest": "sha256:c9640cde29a36c465747f59562b4410edd465c35f26ca32c945574efe310a166",
+        "output_digest": "sha256:9255a16140e339aa832f9b76ebe29a0ef18f62352f1b22afbf50c5be59ff9040",
         "snapshot": {
           "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
           "generated_at": "2026-12-27T08:55:44.640130+00:00"
@@ -237,7 +237,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t2-decision-ladder-gate: evidence at 261e980dfb5ef709a28cb6423707f860a27b1f68 covers all 22 named tests\n"
+      "stdout": "t2-decision-ladder-gate: evidence at f50c374f779fbfbcf4b614dbbed751b340404fc1 covers all 22 named tests\n"
     },
     {
       "check": "benefit_baseline",
