@@ -316,7 +316,9 @@ async fn the_snapshot_carries_the_cadence_credits_lessons_and_audit_fields() {
     assert_eq!(credits.len(), 1, "{credits:?}");
     assert_eq!(credits[0]["cadence_id"], cadence.to_string());
     assert_eq!(credits[0]["deliverable_id"], deliverable.to_string());
-    assert_eq!(credits[0]["evidence"][0]["ref"], "docs/example/demo.md");
+    // The credit names no programme project, contract, board or described card: its origin is
+    // not shown, so the file name in its evidence is withheld (APPMETA.14).
+    assert_eq!(credits[0]["evidence"][0]["ref"], "withheld");
     assert!(credits[0]["credited_at"].is_string(), "{}", credits[0]);
 
     let lessons = data.msp["lessons"].as_array().expect("lessons");

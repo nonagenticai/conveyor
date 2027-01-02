@@ -179,19 +179,53 @@ async fn named_rows(f: &Fixture, capability: &Capability, tag: &str) -> Named {
     .fetch_one(pool)
     .await
     .expect("insert the benefit link");
-    // The agent's own principal, whose display name is the agent's key.
+    // The agent's own principal, whose display name is the agent's key. A capability agent is a
+    // member so `assignee_name` can carry its name; the capability's publication decides whether
+    // it stays. The card's author is a human member and its type is public, so the pack describes
+    // the card and only the capability rule empties what an unpublished capability owns.
+    sqlx::query(
+        "INSERT INTO membership (tenant_id, user_id, role)
+         SELECT $1::uuid, u.id, 'member' FROM app_user u
+          WHERE u.oidc_subject = 'agent:' || $1::uuid::text || ':' || $2::text
+         ON CONFLICT (tenant_id, user_id) DO NOTHING",
+    )
+    .bind(f.seeded.tenant)
+    .bind(capability.agent_key)
+    .execute(pool)
+    .await
+    .expect("make the capability agent a member");
+    sqlx::query(
+        "INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'member')
+         ON CONFLICT (tenant_id, user_id) DO NOTHING",
+    )
+    .bind(f.seeded.tenant)
+    .bind(f.seeded.user)
+    .execute(pool)
+    .await
+    .expect("make the card author a member");
+    let public_type: Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'development_chore', 'Chore')
+         ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label RETURNING id",
+    )
+    .bind(f.seeded.tenant)
+    .fetch_one(pool)
+    .await
+    .expect("upsert the public card type");
     let card: Uuid = sqlx::query_scalar(
-        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position, assignee_id)
-         SELECT $1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::text, 2048, u.id FROM app_user u
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position,
+                           assignee_id, created_by)
+         SELECT $1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::text, 2048, u.id, $7::uuid
+           FROM app_user u
           WHERE u.oidc_subject = 'agent:' || $1::uuid::text || ':' || $6::text
          RETURNING id",
     )
     .bind(f.seeded.tenant)
     .bind(f.seeded.board)
     .bind(f.seeded.list)
-    .bind(f.seeded.card_type)
+    .bind(public_type)
     .bind(format!("Card {tag}"))
     .bind(capability.agent_key)
+    .bind(f.seeded.user)
     .fetch_one(pool)
     .await
     .expect("insert the assigned card");
