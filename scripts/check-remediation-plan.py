@@ -16,6 +16,7 @@ Reads the committed A3 artefacts and the A2 trace matrix / seed they derive from
 CLI:
     python3 -I scripts/check-remediation-plan.py --check
     python3 -I scripts/check-remediation-plan.py --self-test
+    python3 -I scripts/check-remediation-plan.py --links
     python3 -I scripts/check-remediation-plan.py --root <repo-root>
 
 Exit codes: 0 clean, 1 gaps (named), 2 unreadable input / usage.
@@ -1013,6 +1014,29 @@ def recompute_before(snapshot: dict, seed: dict, a2: dict) -> dict:
     }
 
 
+def unnamed_links(plan: dict) -> tuple[list[str], int]:
+    """(each link that does not name the result it uses, the number of links).
+
+    A link names that result in `uses`. A link without one is only reported: it stays in the plan
+    and every order and cycle check still counts it, until somebody decides on it (#4749).
+    """
+    titles = {
+        node.get("id"): f"{node.get('title') or node.get('name')} ({node.get('id')})"
+        for node in plan.get("wbs_nodes") or []
+    }
+    links = [
+        *(("project", edge) for edge in (plan.get("dependencies") or {}).get("edges") or []),
+        *(("work package", edge) for edge in plan.get("wbs_dependencies") or []),
+    ]
+    unnamed = [
+        f"{level} link: {titles.get(edge.get('from'), edge.get('from'))} needs "
+        f"{titles.get(edge.get('to'), edge.get('to'))}"
+        for level, edge in links
+        if not (isinstance(edge.get("uses"), str) and edge["uses"].strip())
+    ]
+    return unnamed, len(links)
+
+
 def load_all(root: Path):
     plan = read_json(root / PLAN)
     snapshot = read_json(root / SNAPSHOT)
@@ -1189,11 +1213,20 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check the A3 re-derived plan and WBS skeleton")
     parser.add_argument("--check", action="store_true", help="validate the committed artefacts (default)")
     parser.add_argument("--self-test", action="store_true", help="run the negative fixtures")
+    parser.add_argument(
+        "--links", action="store_true", help="list each link that does not name the result it uses"
+    )
     parser.add_argument("--root", default=str(ROOT), help="repository root")
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
     root = Path(args.root).resolve()
+    if args.links:
+        unnamed, total = unnamed_links(read_json(root / PLAN))
+        for link in unnamed:
+            print(f"  - {link}: names no result; it stays in force until it is decided")
+        print(f"{len(unnamed)} of {total} link(s) name no result")
+        return 1 if unnamed or not total else 0
     plan, snapshot, a2, seed = load_all(root)
     gaps = check_plan(plan, snapshot, a2, seed, root)
     not_proven = sorted(
