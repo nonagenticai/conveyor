@@ -51,6 +51,15 @@ import types
 from pathlib import Path
 from typing import Any, Iterable
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rework_register import (  # noqa: E402
+    RegisterError,
+    announce,
+    for_a_build,
+    is_not_calculated,
+    load as load_document,
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 STANDARD_PATH = ROOT / "seed" / "output-standard.json"
 PROGRAMME_SEED_PATH = ROOT / "seed" / "programme.json"
@@ -134,15 +143,20 @@ class GenerationError(Exception):
 
 # --- the snapshot --------------------------------------------------------------------------
 
-def load_gap_keys(path: Path) -> set[str]:
+def load_gap_keys(path: Path) -> tuple[set[str], str]:
+    """The gaps the rules found, or why that is unknown: no list of gaps is not "no gap"."""
     if not path.is_file():
-        return set()
-    document = json.loads(path.read_text(encoding="utf-8"))
+        return set(), "the gap report is missing"
+    try:
+        document = load_document(path)
+    except RegisterError:
+        return set(), "the gap report is unreadable"
+    gaps = document.get("gaps")
+    if is_not_calculated(document) or not isinstance(gaps, list):
+        return set(), str(document.get("reason") or "the gap report has no list of gaps")
     return {
-        f"{gap.get('rule')}:{gap.get('subject')}"
-        for gap in document.get("gaps") or []
-        if isinstance(gap, dict)
-    }
+        f"{gap.get('rule')}:{gap.get('subject')}" for gap in gaps if isinstance(gap, dict)
+    }, ""
 
 
 def load_snapshot(directory: Path) -> dict[str, Any]:
@@ -3280,6 +3294,18 @@ def render_index(instances: list[dict[str, Any]], generated_at: str, git_sha: st
 """
 
 
+def with_register_note(page: str, reason: str) -> str:
+    """Every page names or counts rework packages, so every page says when they are unknown."""
+    if not reason:
+        return page
+    note = (
+        '<p style="border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed">'
+        f"Rework register: not calculated. Which rework packages are open is unknown. "
+        f"Reason: {escape(reason)}</p>"
+    )
+    return page.replace("</h1>", f"</h1>\n      {note}", 1)
+
+
 # --- the document --------------------------------------------------------------------------
 
 def build_document(
@@ -3288,7 +3314,9 @@ def build_document(
     instances: list[dict[str, Any]],
     findings: list[dict[str, Any]],
     html_out: Path | None,
+    not_calculated: str = "",
 ) -> dict[str, Any]:
+    """The record and its pages; `not_calculated` is why the rework register has no packages."""
     manifest = snapshot.get("manifest") or {}
     generated_at = str(manifest.get("generated_at") or "1970-01-01T00:00:00Z")
     git_sha = str(manifest.get("git_sha") or "")
@@ -3300,6 +3328,7 @@ def build_document(
         page = render_page(
             artefact, generated_at, git_sha, skeletons.get(artefact["category"])
         )
+        page = with_register_note(page, not_calculated)
         artefact["document"] = {
             "path": f"docs/standards/{artefact['id']}.html",
             "sha256": sha256_text(page),
@@ -3309,7 +3338,8 @@ def build_document(
             (html_out / f"{artefact['id']}.html").write_text(page, encoding="utf-8")
     if html_out is not None:
         html_out.mkdir(parents=True, exist_ok=True)
-        (html_out / "index.html").write_text(render_index(instances, generated_at, git_sha), encoding="utf-8")
+        index = with_register_note(render_index(instances, generated_at, git_sha), not_calculated)
+        (html_out / "index.html").write_text(index, encoding="utf-8")
     due = [item for item in instances if item.get("due_state") == "due"]
     required = [item for item in due if item["mandatory"]]
     optional = [item for item in due if not item["mandatory"]]
@@ -3357,6 +3387,8 @@ def build_document(
         "by_standard": by_standard,
         "artefacts": instances,
     }
+    if not_calculated:
+        document["rework_register"] = {"state": "not_calculated", "reason": not_calculated}
     canonical = json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     document["payload_sha256"] = sha256_text(canonical)
     return document
@@ -3377,11 +3409,13 @@ def load_register(snapshot_dir: Path) -> dict[str, Any] | None:
 
     A live publish writes `rework.json` beside the snapshot; the committed pack writes the same
     document as `rework.js`. `--check` must use it, or every artefact renders without
-    `package_published` and a reproducible record can never be verified.
+    `package_published` and a reproducible record can never be verified. A register of another
+    snapshot, or one changed after it was derived, raises `RegisterError`: the record would name
+    packages that are not this snapshot's. One that is not calculated is used, and shown.
     """
     json_path = snapshot_dir / "rework.json"
     if json_path.is_file():
-        return json.loads(json_path.read_text(encoding="utf-8"))
+        return read_checked_register(json_path, snapshot_dir)
     js_path = snapshot_dir / "rework.js"
     if not js_path.is_file():
         return None
@@ -3392,7 +3426,12 @@ def load_register(snapshot_dir: Path) -> dict[str, Any] | None:
     payload = text[match.end():].strip()
     if payload.endswith(";"):
         payload = payload[:-1]
-    return json.loads(payload)
+    register = json.loads(payload)
+    return for_a_build(register, snapshot_dir, js_path)
+
+
+def read_checked_register(path: Path, snapshot_dir: Path) -> dict[str, Any]:
+    return for_a_build(load_document(path), snapshot_dir, path)
 
 
 def write_outputs(
@@ -3430,6 +3469,7 @@ def generate(
     html_out: Path | None = None,
     covered_keys: set[str] | None = None,
     declared_phases: dict[str, str] | None = None,
+    gaps_unknown: str = "",
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     defects = pointer_defects(std, snapshot)
     defect_categories = {defect["category"] for defect in defects}
@@ -3448,6 +3488,9 @@ def generate(
         for artefact in instances:
             if artefact["status"] == "evidenced":
                 artefact.pop("package_published", None)
+                continue
+            if is_not_calculated(register):
+                artefact["package_published"] = None  # unknown, which is not "none"
                 continue
             expected_rule = (
                 artefact.get("covered_key") if artefact["status"] == "absent" else ""
@@ -3479,7 +3522,8 @@ def generate(
                 artefact["package_published"] = False
     # Render only after the register has been resolved: the page and its hash must name the
     # published package, not the pre-register fallback.
-    document = build_document(std, snapshot, instances, findings, html_out)
+    note = str(register["reason"]) if is_not_calculated(register) else gaps_unknown
+    document = build_document(std, snapshot, instances, findings, html_out, note)
     findings_doc = findings_document(findings, snapshot)
     return document, findings_doc
 
@@ -3494,6 +3538,7 @@ def check(
     covered_keys: set[str],
     declared_phases: dict[str, str] | None = None,
     findings_path: Path | None = None,
+    gaps_unknown: str = "",
 ) -> int:
     findings_path = findings_path or FINDINGS_PATH
     # The record names a package for every mandatory artefact that is not evidenced, so a
@@ -3501,9 +3546,9 @@ def check(
     # publish writes `rework.json`; the committed pack writes `rework.js`.
     try:
         register = load_register(snapshot_dir)
-    except (OSError, ValueError, json.JSONDecodeError) as error:
+    except (OSError, ValueError, RegisterError) as error:
         print(
-            f"generate-standards: the register beside {snapshot_dir} does not parse: {error}",
+            f"generate-standards: the register beside {snapshot_dir} cannot be used: {error}",
             file=sys.stderr,
         )
         return 1
@@ -3514,6 +3559,7 @@ def check(
         register,
         covered_keys=covered_keys,
         declared_phases=declared_phases,
+        gaps_unknown=gaps_unknown,
     )
     problems: list[str] = pointer_problems(std, snapshot)
     if findings_path.is_file():
@@ -5313,17 +5359,28 @@ def main() -> int:
     for problem in pointer_problems(std, snapshot):
         print(f"generate-standards: WARNING broken source: {problem}", file=sys.stderr)
     gap_path = args.gaps or (ROOT / "docs" / "evidence" / "conformance-gap-register.json")
-    covered_keys = load_gap_keys(gap_path) if gap_path.is_file() else set()
+    covered_keys, gaps_unknown = load_gap_keys(gap_path)
+    if not (args.gaps or gap_path.is_file()):
+        gaps_unknown = ""  # nobody named a report: a record without one never claimed to use it
     if args.check:
         return check(
             std, snapshot, args.snapshot, args.outputs_dir, covered_keys, declared_phases,
-            findings_path=args.findings_out or FINDINGS_PATH,
+            findings_path=args.findings_out or FINDINGS_PATH, gaps_unknown=gaps_unknown,
         )
     register = None
     if args.register:
-        register = json.loads(args.register.read_text(encoding="utf-8"))
+        try:
+            register = read_checked_register(args.register, args.snapshot)
+        except RegisterError as error:
+            print(f"generate-standards: --register: {error}", file=sys.stderr)
+            return 1
+        if is_not_calculated(register):
+            announce(register, "generate-standards")
+    if gaps_unknown and not is_not_calculated(register):
+        announce({"reason": gaps_unknown}, "generate-standards")
     document, findings = generate(
-        std, snapshot, args.outputs_dir, register, args.html_out, covered_keys, declared_phases
+        std, snapshot, args.outputs_dir, register, args.html_out, covered_keys, declared_phases,
+        gaps_unknown,
     )
     if args.data_out:
         write_outputs(

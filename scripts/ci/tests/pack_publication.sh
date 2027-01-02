@@ -501,6 +501,10 @@ def every_mode(box):
     (home / "design").mkdir(parents=True)
     source = box.home / "pack.json"
     source.write_text(json.dumps(with_text(HITS["e-mail address"])))
+    # The publish derives the rework register before the check. Here its rules fail, so the register
+    # says "not calculated"; test_rework_register.py and design_pack_data.sh prove the rest.
+    shutil.copy2(ROOT / "scripts/rework_register.py", box.dir / "scripts/rework_register.py")
+    (box.dir / "scripts/derive_rework_register.py").write_text("raise SystemExit('no rules here')\n")
     bundle, before = box.home / "bundle", box.git("status", "--porcelain", "--ignored")
     env = {"CONVEYOR_BIN": str(stub), "FIXTURE_PACK": str(source), "HOMEPAGE": str(home),
            "BUNDLE_DIR": str(bundle), "PUBLIC_PACK_NAMES_FILE": str(box.names),

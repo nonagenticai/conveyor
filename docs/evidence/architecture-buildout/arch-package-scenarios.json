@@ -1,0 +1,1542 @@
+{
+ "schema": "arch-package-scenarios/v1",
+ "measured": "2027-01-02",
+ "ruling": "owner 2027-01-02: each accepted package is proven by its own executed scenario; no exemption",
+ "note": "`status: written` means added on this branch. A scenario counts as proven only when CI ran its test on main and the record names it. `missing_behaviour` is delivered text that the product or the live record does not fulfil.",
+ "packages": [
+  {
+   "project": "ARCH-BIZ",
+   "wbs": "01a29286-336b-7d6a-871e-dc2119aa6e84",
+   "card": "01a29284-f7e9-76fb-b2a4-d8dca6c11d22",
+   "issue": 3111,
+   "title": "P5.M1.1 Phase B business layer",
+   "claim": "The business layer (catalogues, capability by stage matrix, RACI) is in the model, roles and RACI are assigned for the programme, a migration creates three artefact types, and the four remaining views are bound.",
+   "scenarios": [
+    {
+     "id": "ARCHPK.6",
+     "name": "Each capability is realized by one service and one function",
+     "given": "the delivered business model, loaded through the model actions",
+     "when": "its stored relationships are read and it is validated",
+     "then": "each capability C-01 to C-24 has exactly one business service and one business function, without validation errors",
+     "test": "crates/actions/tests/arch_delivered_models.rs::the_delivered_business_model_covers_every_active_capability",
+     "status": "exists",
+     "class_reason": "starts the server on a migrated test database and uses the served actions; removing one link leaves C-01 uncovered"
+    },
+    {
+     "id": "ARCHPK.15",
+     "name": "The four remaining business views are bound",
+     "given": "the delivered business model",
+     "when": "its four remaining views are drawn, rendered and bound to artefacts",
+     "then": "each view has its own picture and an approved artefact bound to the published model",
+     "test": "crates/actions/tests/arch_package_content.rs::the_four_remaining_business_views_render_and_bind_their_artefacts",
+     "status": "exists",
+     "class_reason": "starts the server on a migrated test database and uses the served actions"
+    },
+    {
+     "id": "ARCHPK.30",
+     "name": "The delivered RACI can be assigned and is complete",
+     "given": "the 24 delivered RACI rows, with a vacant seat for every role they name",
+     "when": "each letter is assigned through the product",
+     "then": "the product reports all 24 capabilities as complete, refuses a second accountable seat, and reports C-08 as incomplete once its responsible seat is revoked",
+     "test": "crates/actions/tests/arch_biz_packages.rs::the_delivered_accountability_matrix_is_assignable_and_complete",
+     "status": "written",
+     "class_reason": "starts the server on a migrated test database and uses the served actions (positions, capabilities, raci)"
+    },
+    {
+     "id": "ARCHPK.31",
+     "name": "The model holds the whole business catalogue and the stage matrix",
+     "given": "the six catalogues on the business architecture page and the delivered capability by stage matrix",
+     "when": "the delivered model is stored and read back",
+     "then": "the stored elements are exactly the 132 catalogue entries, each of its own kind, and the stages of all 24 capabilities equal the matrix",
+     "test": "crates/actions/tests/arch_biz_packages.rs::the_stored_model_holds_the_business_catalogue_and_the_stage_matrix",
+     "status": "written",
+     "class_reason": "starts the server on a migrated test database and uses the served actions; removing BS-20 is detected"
+    },
+    {
+     "id": "ARCHPK.35",
+     "name": "The migration gives an existing tenant the three types",
+     "given": "a tenant without artefact types",
+     "when": "migration 0282 runs twice",
+     "then": "business_footprint, functional_decomposition and value_stream_stages exist once each as optional phase B diagrams",
+     "test": "crates/actions/tests/arch_biz_packages.rs::the_migration_gives_an_existing_tenant_the_three_business_types",
+     "status": "written",
+     "class_reason": "runs the shipped migration on a real database"
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "RACI assigned for the conveyor development programme",
+     "evidence": "Not done on the live record at the last read, 2026-12-29: no live capability C-01 to C-24, 13 roles without a seat, 10 accountable/responsible pairs with the same holder, which the product refuses (docs/evidence/architecture-buildout/arch-governance-reopen-2026-12-29/3111/raci-blocker.txt). business_layer_raci.json still says live-pending. Issue #3111 is open. ARCHPK.30 proves the matrix can be assigned with vacant seats, not that it is assigned."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "\"Delivered as one PR\" with its scenario ids",
+     "why": "delivery process, not behaviour of the product"
+    }
+   ]
+  },
+  {
+   "project": "ARCH-BIZ",
+   "wbs": "01a29286-604c-7f58-9cf3-b108d442465a",
+   "card": "01a29285-36ce-77f8-9bbb-04b1f37bc3e1",
+   "issue": 3137,
+   "title": "P5.M2.1 ADM phase gate and Preliminary approval",
+   "claim": "Phase progress and the Preliminary approval follow the rule of the gate: nothing the gate refuses is reported as evidenced or approved.",
+   "scenarios": [
+    {
+     "id": "ADMP1.1",
+     "name": "Phase progress reports only what the gate accepts",
+     "given": "projects with a live contract but no approved plan, or with approved artefacts but no live statement of architecture work",
+     "when": "the snapshot computes phase progress",
+     "then": "those cells are not evidenced and name the refusal, and the cells that satisfy the gate stay evidenced",
+     "test": "crates/store/tests/snapshot_measure.rs::phase_progress_marks_only_cells_the_gate_would_accept",
+     "status": "exists",
+     "class_reason": "runs the production snapshot query on a migrated database"
+    },
+    {
+     "id": "ADMP2.1",
+     "name": "Profile and principles need a board decision about themselves",
+     "given": "an adopted profile and a principles catalogue",
+     "when": "the catalogue is approved without a decision, with its own decision, and with a decision about another catalogue",
+     "then": "only the approval with its own decision succeeds, and the adopted profile cites a decision that names it",
+     "test": "crates/actions/tests/togaf_profile_gates.rs::adopted_profile_and_principles_catalog_cite_subject_bound_board_decisions",
+     "status": "exists",
+     "class_reason": "starts the server on a migrated test database and uses the served actions"
+    },
+    {
+     "id": "ADMP3.2",
+     "name": "A phase advances only through its gate",
+     "given": "an architecture project with its Preliminary artefacts approved",
+     "when": "the phase is advanced without and then with the approved gate",
+     "then": "the first call is refused; the second accepts the phase with its evidence and leaves phase A as the next open one",
+     "test": "crates/actions/tests/architecture_phase_review.rs::phase_advance_requires_approval_and_records_the_accepted_node",
+     "status": "exists",
+     "class_reason": "starts the server on a migrated test database and uses the served actions"
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "no maturity claim is reported while the gate refuses it",
+     "evidence": "No such rule was found: maturity assessments are not part of the phase gate. The existing test (crates/store/tests/snapshot_measure.rs::maturity_plan_milestones_are_reported_by_the_snapshot) shows only that the snapshot reports a plan."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "the programme's projects walk the gate on the live record",
+     "why": "a fact of the live record. The evidence folder arch-governance-reopen-2026-12-29 reports the stub board retired and both catalogues decided on 2026-12-29; it also says one identity requested and decided those decisions. I did not read the live record again."
+    },
+    {
+     "clause": "\"Delivered as one PR\" with its scenario ids",
+     "why": "delivery process, not behaviour of the product"
+    }
+   ]
+  },
+  {
+   "project": "ARCH-BIZ",
+   "wbs": "01a29286-3c13-7663-ad8c-d8e7940a02df",
+   "card": "01a29285-0216-7266-a56f-c98e997da186",
+   "issue": 3115,
+   "title": "P5.M1.2 Plateau kind and migration elements",
+   "claim": "The ArchiMate profile has the plateau kind and the implementation and migration elements, and the plateaus are modelled with them.",
+   "scenarios": [
+    {
+     "id": "PLAT.1",
+     "name": "The profile carries the implementation and migration layer",
+     "given": "the ArchiMate 3.2 profile",
+     "when": "its element kinds are read",
+     "then": "the layer holds work package, deliverable, implementation event, plateau and gap",
+     "test": "crates/domain/src/profile/mod.rs::tests::archimate_profile_carries_the_implementation_and_migration_layer",
+     "status": "exists",
+     "class_reason": "calls the profile lookup that the validator uses; it checks a list, so ARCHPK.5 is the stronger proof"
+    },
+    {
+     "id": "ARCHPK.5",
+     "name": "The delivered plateau model is legal",
+     "given": "the delivered plateau model, which uses all five kinds, loaded through the model actions",
+     "when": "it is validated",
+     "then": "there is no error, each of the 17 tranche plateaus has one trigger and one parent, and a plateau that aggregates a work package is reported as illegal",
+     "test": "crates/actions/tests/arch_delivered_models.rs::the_delivered_plateau_model_is_legal_under_the_profile",
+     "status": "exists",
+     "class_reason": "starts the server on a migrated test database and uses the served actions"
+    }
+   ],
+   "missing_behaviour": [],
+   "not_testable": [
+    {
+     "clause": "\"Delivered as one PR\" with its scenario ids",
+     "why": "delivery process, not behaviour of the product"
+    }
+   ]
+  },
+  {
+   "project": "ARCH-BIZ",
+   "wbs": "01a29286-690d-7b02-a1cf-599eed95b1bd",
+   "card": "01a29285-41aa-7080-9431-53b9c096bf1f",
+   "issue": 3067,
+   "title": "P5.M2.2 Four T9 board and contract findings",
+   "claim": "The four P1 findings are fixed: a board without a charter, untyped or unowned artefacts and links across projects, adoption on any id, and replacing a contract of another project.",
+   "scenarios": [
+    {
+     "id": "CLOWN.T9.1",
+     "name": "A board without a charter cannot convene (v1-p81-4)",
+     "given": "a draft board without a charter",
+     "when": "the board tries to approve itself",
+     "then": "the decision is refused, the refusal names the charter, and the board stays a draft",
+     "test": "crates/api/tests/togaf_architecture_phases.rs::a_draft_board_refuses_an_empty_charter",
+     "status": "exists",
+     "class_reason": "starts the server on a migrated test database and uses the served actions"
+    },
+    {
+     "id": "CLOWN.T9.2",
+     "name": "An artefact needs a project (v1-p81-5)",
+     "given": "an artefact without a project",
+     "when": "it is created",
+     "then": "it is refused by field and no row is written",
+     "test": "crates/actions/tests/togaf_artifact_requirements.rs::an_artefact_without_a_project_is_refused",
+     "status": "exists",
+     "class_reason": "starts the server on a migrated test database and uses the served actions"
+    },
+    {
+     "id": "ARCHPK.36",
+     "name": "An artefact needs a type (v1-p81-5)",
+     "given": "an artefact without a type",
+     "when": "it is created",
+     "then": "it is refused by field",
+     "test": "crates/actions/tests/togaf_artifact_requirements.rs::an_artefact_without_its_type_is_refused",
+     "status": "exists",
+     "class_reason": "starts the server on a migrated test database and uses the served actions"
+    },
+    {
+     "id": "ARCHPK.37",
+     "name": "Artefacts of two projects cannot be linked (v1-p81-5)",
+     "given": "two artefacts of different projects",
+     "when": "they are linked",
+     "then": "the link is refused and no row is written",
+     "test": "crates/api/tests/architecture_artifacts.rs::a_link_across_projects_is_refused",
+     "status": "exists",
+     "class_reason": "starts the server on a migrated test database and uses the served actions"
+    },
+    {
+     "id": "CLOWN.T9.3",
+     "name": "A profile is adopted only on its own approved decision (v1-w2a-3)",
+     "given": "a draft profile",
+     "when": "it is adopted with a random id, a decision about another profile, a rejected decision, and its own approved decision",
+     "then": "only the last one adopts it",
+     "test": "crates/actions/tests/togaf_profile_gates.rs::adoption_requires_an_approved_decision_about_this_profile",
+     "status": "exists",
+     "class_reason": "starts the server on a migrated test database and uses the served actions"
+    },
+    {
+     "id": "CLOWN.T9.4",
+     "name": "A contract cannot replace one of another project (v1-w2a-4)",
+     "given": "a contract of one project",
+     "when": "a contract of another project names it as replaced",
+     "then": "the request is refused and neither contract changes",
+     "test": "crates/store/tests/architecture_board.rs::a_supersede_across_projects_is_refused_and_writes_neither_row",
+     "status": "exists",
+     "class_reason": "calls the production store function on a migrated database"
+    },
+    {
+     "id": "ARCHPK.38",
+     "name": "A contract cannot replace one of another kind or phase (v1-w2a-4)",
+     "given": "a delivery contract for phase F",
+     "when": "a contract of another kind or phase names it as replaced",
+     "then": "the request is refused and the old contract does not change",
+     "test": "crates/store/tests/architecture_board.rs::a_supersede_across_kinds_or_phases_is_refused_and_writes_neither_row",
+     "status": "exists",
+     "class_reason": "calls the production store function on a migrated database"
+    }
+   ],
+   "missing_behaviour": [],
+   "not_testable": [
+    {
+     "clause": "owned by one open T9 unit, so the review items do not sit on a former carrier",
+     "why": "bookkeeping, and no longer true as written: docs/evidence/closure-open-items.json now lists the four findings as delivered (historical) instead of owned by an open issue"
+    },
+    {
+     "clause": "\"Delivered as one PR\" with its scenario ids",
+     "why": "delivery process, not behaviour of the product"
+    }
+   ]
+  },
+  {
+   "project": "ARCH-BIZ",
+   "wbs": "01a29286-451c-77cd-b3bb-10eb831f1d1d",
+   "card": "01a29285-0c77-7a8a-a94c-dcf1c59edef1",
+   "issue": 3116,
+   "title": "P5.M1.3 Adopted strategy artefacts",
+   "claim": "The adopted strategy concepts are authored as strategy artefacts: canvas by horizon, three horizons, SWOT and scorecard, workshop sequence, Enterprise Continuum and industry templates.",
+   "scenarios": [
+    {
+     "id": "ARCHPK.32",
+     "name": "The planning artefacts are recorded with their delivered structure",
+     "given": "the delivered canvas, three-horizon plan, and SWOT and scorecard templates",
+     "when": "each is recorded as a strategy artefact and read back",
+     "then": "nine canvas blocks, three horizons, and four SWOT and four scorecard fields are stored, marked as not yet filled, and the product names a section that is left out",
+     "test": "crates/actions/tests/arch_biz_packages.rs::the_planning_artefacts_are_recorded_with_their_delivered_structure",
+     "status": "written",
+     "class_reason": "starts the server on a migrated test database and uses the served actions (strategy.artefact_set, strategy.artefact_get, documents.preview)"
+    },
+    {
+     "id": "ARCHPK.33",
+     "name": "The workshop sequence and the reference artefact are recorded",
+     "given": "the delivered workshop sequence and Enterprise Continuum templates",
+     "when": "each is recorded as a strategy artefact and read back",
+     "then": "the inputs and the items of three workshops, the three continuum levels, the three modelling approaches and both industry libraries are stored, and the product names a section that is left out",
+     "test": "crates/actions/tests/arch_biz_packages.rs::the_workshop_sequence_and_the_reference_artefact_are_recorded",
+     "status": "written",
+     "class_reason": "starts the server on a migrated test database and uses the served actions (strategy.artefact_set, strategy.artefact_get, documents.preview)"
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "authored as strategy artefacts",
+     "evidence": "What exists is structure without content: every canvas block, horizon cell, SWOT field and scorecard perspective reads GAP (STRATEGY-ARTEFACTS.md, TC-GAP-01, 03 and 04). The page calls itself a draft and says it is not a published artefact (TC-GAP-09). The industry templates are two names; no template content was taken over (TC-GAP-08)."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "\"Delivered as one PR\" with its scenario ids",
+     "why": "delivery process, not behaviour of the product"
+    }
+   ]
+  },
+  {
+   "project": "ARCH-BIZ",
+   "wbs": "01a29286-4e4f-78a0-ba00-63b54840e628",
+   "card": "01a29285-1597-7dbb-a91a-95664a2d0e0f",
+   "issue": 3119,
+   "title": "P5.M1.4 Outcome catalogue and edge pass",
+   "claim": "The outcome catalogue comes from the sources, OUT-04 keeps both goals, and the edge pass connects only pairs a source states.",
+   "scenarios": [
+    {
+     "id": "ARCHPK.4",
+     "name": "OUT-04 keeps both goals",
+     "given": "the delivered target model, loaded through the model actions",
+     "when": "the impact of OUT-04 is read",
+     "then": "GO-01 and GO-04 are its only direct goals, and removing one edge removes that goal",
+     "test": "crates/actions/tests/arch_delivered_models.rs::the_delivered_outcome_keeps_both_goal_edges",
+     "status": "exists",
+     "class_reason": "starts the server on a migrated test database and uses the served actions"
+    },
+    {
+     "id": "ARCHPK.16",
+     "name": "The model holds the confirmed outcomes",
+     "given": "the delivered outcome catalogue and target model",
+     "when": "the outcomes and their goals are read from the stored model",
+     "then": "they are exactly the four confirmed ones",
+     "test": "crates/actions/tests/arch_package_content.rs::the_model_holds_exactly_the_confirmed_outcomes_and_goals",
+     "status": "exists",
+     "class_reason": "starts the server on a migrated test database and uses the served actions"
+    },
+    {
+     "id": "ARCHPK.34",
+     "name": "The edge pass adds only stated pairs",
+     "given": "the delivered target model and the resource matrix it cites",
+     "when": "the stored edges and the gap report of the product are read",
+     "then": "every edge cites an existing file, the 78 resource edges equal the stated pairs, and the 13 elements without a source are reported as disconnected",
+     "test": "crates/actions/tests/arch_biz_packages.rs::the_edge_pass_connects_stated_pairs_and_leaves_the_rest_disconnected",
+     "status": "written",
+     "class_reason": "starts the server on a migrated test database and uses the served actions; an invented edge changes both results"
+    }
+   ],
+   "missing_behaviour": [],
+   "not_testable": [
+    {
+     "clause": "no invented pairs, for the 192 edges that are not resource edges",
+     "why": "their sources are prose. ARCHPK.34 checks that the cited file exists, not that its text states the pair; that needs a reader."
+    },
+    {
+     "clause": "\"Delivered as one PR\" with its scenario ids",
+     "why": "delivery process, not behaviour of the product"
+    }
+   ]
+  },
+  {
+   "project": "ARCH-BIZ",
+   "wbs": "01a29286-57bf-7520-8eb0-175910c847dc",
+   "card": "01a29285-1f86-7f4c-ae8e-de79ccb19972",
+   "issue": 3121,
+   "title": "P5.M1.5 KPI set, heat-map criteria and goal/service view",
+   "claim": "The architecture KPI set, the capability heat-map criteria and the goal/objective/service view are authored without invented targets.",
+   "scenarios": [
+    {
+     "id": "ARCHPK.7",
+     "name": "The goal/service view follows from the model",
+     "given": "the delivered business model, loaded through the model actions",
+     "when": "the goal to service links are derived from the stored model",
+     "then": "they equal the delivered matrix for all twelve goals, and removing one realization breaks the equality",
+     "test": "crates/actions/tests/arch_delivered_models.rs::the_goal_service_view_matches_the_delivered_model",
+     "status": "exists",
+     "class_reason": "starts the server on a migrated test database and uses the served actions; the derivation rule is in the test, because the product has no such view"
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "the architecture KPI set",
+     "evidence": "Only a table in KPI-HEATMAP-VIEW.md. None of the seven KPIs has a frequency, method or target (KPI-GAP-01 and 02), although the issue asks for those fields. I found no record in the product that holds these KPIs."
+    },
+    {
+     "clause": "the capability heat-map criteria",
+     "evidence": "Only prose in the same file. The page itself says that no heat map, colour scale or artefact exists (KPI-GAP-06) and that cost data and goal weights are missing (KPI-GAP-03 and 04)."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "the KPI set and the heat-map criteria",
+     "why": "nothing in the product reads them, so a test could only search the document text"
+    },
+    {
+     "clause": "\"Delivered as one PR\" with its scenario ids",
+     "why": "delivery process, not behaviour of the product"
+    }
+   ]
+  },
+  {
+   "project": "ARCH-PRINCIPLES",
+   "wbs": "01a29285-a3a2-75b5-9ef4-319f28a55b44",
+   "card": "01a29284-2cc6-7472-b4c4-5850250afeae",
+   "issue": 3146,
+   "title": "P2.M1.1 Principles catalogue AP-01 to AP-33",
+   "claim": "One catalogue AP-01 to AP-33 replaces the older series: governed artefact, equal to the snapshot and the specification, with a crosswalk and re-keyed citations.",
+   "scenarios": [
+    {
+     "id": "ARCHPK.40",
+     "name": "The new catalogue replaces the old one and every retired id resolves",
+     "given": "an approved old catalogue P1 to P10 that the gate refuses",
+     "when": "the delivered catalogue is approved and the old one is retired against it",
+     "then": "the 33 stored principles equal the snapshot and the table in the specification, every id of the four retired series leads to one of them, the old entries are unchanged, and the gate accepts the new catalogue",
+     "test": "crates/actions/tests/arch_principles_packages.rs::the_new_catalogue_replaces_the_old_one_and_every_retired_id_resolves",
+     "status": "written",
+     "class_reason": "starts the server on a migrated test database and uses the served actions; the old texts are stand-ins"
+    }
+   ],
+   "missing_behaviour": [],
+   "not_testable": [
+    {
+     "clause": "the re-issue receipt",
+     "why": "a saved record of live acts; reading it would be a receipt-read"
+    },
+    {
+     "clause": "legacy citations re-keyed, with a citation lint",
+     "why": "scripts/ci/check-principles.py exists and passed here on 2027-01-02, but only a shell script runs it, and a shell script never counts. A unittest class that feeds the lint a retired citation would prove it; that file was outside my task."
+    },
+    {
+     "clause": "\"Delivered as one PR\" with its scenario ids",
+     "why": "delivery process, not behaviour of the product"
+    }
+   ]
+  },
+  {
+   "project": "ARCH-PRINCIPLES",
+   "wbs": "01a29285-ba79-71f6-bf67-2b16f1f39799",
+   "card": "01a29284-484b-7baa-b074-d83481e7cca7",
+   "issue": 3161,
+   "title": "P2.M2.1 Derivation, realization and the Preliminary gate",
+   "claim": "Every principle has a derivation and an existing realization, the Preliminary gate refuses a catalogue with other keys, count or hash, and the evidence names real generators.",
+   "scenarios": [
+    {
+     "id": "ARCHPK.11",
+     "name": "Every principle is derived and realized",
+     "given": "the delivered principle model, loaded through the model actions",
+     "when": "its relations and the delivered realizations are read",
+     "then": "each of the 33 principles influences a goal, is realized by an element, and names at least one evidence path that exists",
+     "test": "crates/actions/tests/arch_package_content.rs::every_principle_has_a_derivation_and_an_existing_realization",
+     "status": "exists",
+     "class_reason": "starts the server on a migrated test database and uses the served actions; the paths come from the delivered file"
+    },
+    {
+     "id": "ARCHPK.41",
+     "name": "The gate refuses a catalogue with other keys, count or hash",
+     "given": "architecture projects whose approved catalogue has a wrong key, 32 entries or a wrong snapshot hash",
+     "when": "the Preliminary phase is advanced",
+     "then": "each is refused with the defect named and the phase stays open, and the delivered catalogue passes",
+     "test": "crates/actions/tests/arch_principles_packages.rs::the_preliminary_gate_refuses_a_catalogue_with_other_keys_count_or_hash",
+     "status": "written",
+     "class_reason": "starts the server on a migrated test database and uses the served actions"
+    },
+    {
+     "id": "ARCHPK.20",
+     "name": "The data catalogue equals the database",
+     "given": "a migrated database and the served data catalogue",
+     "when": "their tables and columns are compared",
+     "then": "both hold the same columns and the retired table is in neither",
+     "test": "crates/actions/tests/arch_package_content.rs::the_data_catalogue_equals_the_migrated_database",
+     "status": "exists",
+     "class_reason": "starts the server on a migrated test database and uses the served actions"
+    },
+    {
+     "id": "ARCHPK.21",
+     "name": "Both principle views draw every principle",
+     "given": "the delivered principle model, loaded and published",
+     "when": "its two views and the gap report are read",
+     "then": "each view draws all 33 principles and no element is undrawn",
+     "test": "crates/actions/tests/arch_package_content.rs::both_principle_views_draw_every_principle",
+     "status": "exists",
+     "class_reason": "starts the server on a migrated test database and uses the served actions"
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "a realization path that exists at HEAD",
+     "evidence": "Holds for at least one path per principle. Issue #4602 records that 2 of the 67 delivered paths no longer exist (one each for AP-16 and AP-29)."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "retired programme-seed evidence is re-pointed, coverage.json is stated as a build product",
+     "why": "wording in documents; a test could only search text"
+    },
+    {
+     "clause": "\"Delivered as one PR\" with its scenario ids",
+     "why": "delivery process, not behaviour of the product"
+    }
+   ]
+  },
+  {
+   "project": "ARCH-PRINCIPLES",
+   "wbs": "01a29285-aed5-7357-bf53-3bd7321e4864",
+   "card": "01a29284-3750-7074-9abb-025199f6a9e5",
+   "issue": 3120,
+   "title": "P2.M1.2 Compliance reviews that cite old ids",
+   "claim": "Live compliance reviews no longer cite retired principle ids; each written report became a GitHub issue, not a waiver.",
+   "scenarios": [],
+   "missing_behaviour": [
+    {
+     "clause": "live compliance reviews are refactored",
+     "evidence": "Not finished at the last recorded read: the live check of 2026-12-30 found at least 133 citations in 23 projects and failed, and a review found 33 more that it misses (issue #4602). I did not run it again."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "the whole package",
+     "why": "it changes live records and opens issues; it delivered no product behaviour. The 18 issues #3299 to #3316 exist and are all closed (read 2027-01-02). Recording a new review in a test would prove the product, not this package. scripts/ci/p_series_live_check.py --self-test passes, but it tests the checker, and it is not a unittest class."
+    },
+    {
+     "clause": "\"Delivered as one PR\" with its scenario ids",
+     "why": "delivery process, not behaviour of the product"
+    }
+   ]
+  },
+  {
+   "project": "ARCH-DATA",
+   "wbs": "01a29285-c3d5-7bb4-bd5c-80ade6d877a4",
+   "card": "01a29284-5a7d-7fad-a42b-d54f8e3a050e",
+   "issue": 3147,
+   "title": "P3.M1.1 C-U1 domain vocabulary and capability catalogue",
+   "claim": "Capabilities sit in seven default domains a tenant can edit, the business catalogue is created through the capability actions and by no seed, and capabilities.portfolio reports delivery per catalogue code.",
+   "scenarios": [
+    {
+     "id": "CU1.2",
+     "name": "Each legacy domain maps to its new domain",
+     "given": "a tenant on the earlier schema with one capability in each of the nine old domains",
+     "when": "the domain migration runs",
+     "then": "every capability sits in the mapped one of the new domains",
+     "test": "crates/store/tests/capability_domain_vocabulary.rs::each_legacy_domain_maps_to_its_corrected_new_domain",
+     "status": "exists",
+     "class_reason": "runs the delivered SQL and the store functions on a real PostgreSQL database"
+    },
+    {
+     "id": "CU1.1",
+     "name": "The seven default domains replace the nine without losing a capability",
+     "given": "a tenant on the earlier schema with capabilities in the nine old domains",
+     "when": "the domain migration runs",
+     "then": "exactly the seven default domains are listed, no capability is lost and none is without a domain",
+     "test": "crates/store/tests/capability_domain_vocabulary.rs::migration_seeds_seven_defaults_and_remaps_every_capability_without_loss",
+     "status": "exists",
+     "class_reason": "runs the delivered SQL and the store functions on a real PostgreSQL database"
+    },
+    {
+     "id": "CU1.5",
+     "name": "A tenant keeps its own and renamed domains",
+     "given": "a tenant with a domain of its own and a renamed default",
+     "when": "the domain migration runs",
+     "then": "both keep their id and label, and a further domain can be added",
+     "test": "crates/store/tests/capability_domain_vocabulary.rs::custom_and_renamed_domains_survive_while_unreferenced_legacy_rows_are_deleted",
+     "status": "exists",
+     "class_reason": "runs the delivered SQL and the store functions on a real PostgreSQL database"
+    },
+    {
+     "id": "CU1.8",
+     "name": "The active catalogue is created and published through the actions",
+     "given": "a tenant with the seven default domains",
+     "when": "the 24 catalogue capabilities C-01 to C-24 are created and, after approval, published",
+     "then": "exactly these 24 are active, each in its domain with its owner role",
+     "test": "crates/actions/tests/capability_catalogue.rs::the_24_active_capabilities_are_created_and_published_through_the_actions",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "ARCHPK.12",
+     "name": "A new tenant gets no business catalogue",
+     "given": "a newly provisioned tenant",
+     "when": "the capability seed has run",
+     "then": "no business capability exists, and the same count sees one once it is written",
+     "test": "crates/actions/tests/arch_package_content.rs::a_new_tenant_gets_no_business_catalogue",
+     "status": "exists",
+     "class_reason": "runs provisioning and the capability seed of the store on a real PostgreSQL database"
+    },
+    {
+     "id": "CU1.12",
+     "name": "The portfolio reports delivery per catalogue code",
+     "given": "catalogue capabilities with projects, contracts, benefits, evidence and trace links, and items without a link",
+     "when": "capabilities.portfolio is called",
+     "then": "it groups the linked items by catalogue code and lists the others as unlinked",
+     "test": "crates/actions/tests/capability_portfolio.rs::capabilities_portfolio_aggregates_by_c_id_and_reports_unlinked_items",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "the 21 active catalogue capabilities are tenant rows",
+     "evidence": "docs/evidence/architecture-buildout/arch-governance-reopen-2026-12-29/3111/raci-blocker.txt (live read 2026-12-29): 0 live capability rows with a C-NN code; issue #4602 (2026-12-30) says the same. Not re-read for this card. The actions can create them; the live tenant does not hold them."
+    },
+    {
+     "clause": "21 active, C-11 DEFERRED",
+     "evidence": "Superseded: docs/SPEC_V2.md §0.2 now defines 24, all active, C-11 since 2026-12-27. The product test asserts 24 including C-11, so the accepted sentence is no longer true. It needs rewording."
+    },
+    {
+     "clause": "Migration 0232",
+     "evidence": "Only the number is wrong: the migration is migrations/0288_capability_domain_vocabulary.sql."
+    }
+   ],
+   "not_testable": []
+  },
+  {
+   "project": "ARCH-DATA",
+   "wbs": "01a29285-e0cc-769d-b293-afe50696f170",
+   "card": "01a29284-8255-7147-b997-09ab4fea2587",
+   "issue": 3159,
+   "title": "P3.M2.1 C-U4 join anchors and strict campaigns",
+   "claim": "Models, strategy sets and campaigns are anchored inside their own tenant, a campaign is only created from an anchored strategy set and a published course of action together with its trace link, and campaign reads return those joins with counted leads.",
+   "scenarios": [
+    {
+     "id": "CU4.4",
+     "name": "Anchors stay inside the tenant",
+     "given": "a programme and a portfolio of the tenant and of another tenant",
+     "when": "strategy sets and models are anchored to them",
+     "then": "the tenant's own anchors are stored and read back; a foreign or a double anchor is refused, also by the database",
+     "test": "crates/actions/tests/strategy_join.rs::a_strategy_set_carries_its_scope_anchors_and_refuses_foreign_or_double_ones",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "CU4.6",
+     "name": "A campaign without a valid anchor is refused",
+     "given": "a foreign or unanchored strategy set, a goal, an unpublished course of action and foreign anchors",
+     "when": "campaign.create names one of them",
+     "then": "it is refused and no campaign or trace link is written, and the database refuses foreign anchors on the campaign",
+     "test": "crates/actions/tests/campaign_join.rs::a_campaign_refuses_foreign_unanchored_or_unpublished_choices_without_writing",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "CU4.5",
+     "name": "Campaign and trace link are written together",
+     "given": "an anchored strategy set and a published course of action",
+     "when": "campaign.create succeeds, and then fails on an unknown lane",
+     "then": "the first leaves the campaign with its trace link, the second leaves neither",
+     "test": "crates/actions/tests/campaign_join.rs::a_campaign_is_created_from_an_anchored_strategy_set_and_published_coa",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "CU4.7",
+     "name": "Campaign reads return the joins and counted leads",
+     "given": "a campaign with two leads, one qualified and handed over",
+     "when": "campaign.get and campaign.list are called",
+     "then": "both return the strategy set, programme, project and course of action with 2 captured, 1 qualified and 1 handed over, and no count is stored",
+     "test": "crates/actions/tests/campaign_join.rs::campaign_get_and_list_return_joins_and_derived_lead_counts",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "ARCHPK.19",
+     "name": "The anchor columns are described in the data catalogue",
+     "given": "the data catalogue the product serves",
+     "when": "the seven anchor columns are read",
+     "then": "each has a definition, term, owner, classification and retention class",
+     "test": "crates/actions/tests/arch_package_content.rs::the_architecture_anchor_columns_are_described_in_the_data_catalogue",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "Migration 0226",
+     "evidence": "Only the number is wrong: the migration is migrations/0281_strategy_architecture_join.sql."
+    }
+   ],
+   "not_testable": []
+  },
+  {
+   "project": "ARCH-DATA",
+   "wbs": "01a29285-cd84-7454-a61c-e1862ba04dd7",
+   "card": "01a29284-6584-7acc-aa80-86a64a0e4789",
+   "issue": 3117,
+   "title": "P3.M1.2 the database is the truth",
+   "claim": "The tenant's own rows are the only source of the architecture: no seed writes business capabilities, there is one capability table, trace links carry citations and the data principles are part of the one principles catalogue.",
+   "scenarios": [
+    {
+     "id": "ARCHPK.50",
+     "name": "A business capability comes only from the tenant's own action",
+     "given": "two tenants",
+     "when": "the capability seeds run before and after one tenant creates C-01",
+     "then": "the seeds write no business capability and leave the row unchanged, the code is unique per tenant, and no second capability table exists",
+     "test": "crates/actions/tests/arch_data_packages.rs::a_business_capability_comes_only_from_the_tenants_own_action",
+     "status": "written",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "ARCHPK.51",
+     "name": "The thirteen data principles are part of the one catalogue",
+     "given": "the delivered principles catalogue, recorded and approved through the product",
+     "when": "its stored entries are read",
+     "then": "DP-1 to DP-13 each became a different data principle in it, there is no further data principle, and no old number is in use",
+     "test": "crates/actions/tests/arch_data_packages.rs::the_thirteen_data_principles_are_part_of_the_one_catalogue",
+     "status": "written",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "ARCHPK.52",
+     "name": "A trace link keeps its citation",
+     "given": "a capability and a project",
+     "when": "a trace link between them is created with a citation",
+     "then": "the list returns the citation unchanged, and a citation that is not an object is refused",
+     "test": "crates/actions/tests/arch_data_packages.rs::a_trace_from_a_capability_keeps_its_citation",
+     "status": "written",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "the full capability catalogue is adopted",
+     "evidence": "docs/evidence/architecture-buildout/arch-governance-reopen-2026-12-29/3111/raci-blocker.txt (live read 2026-12-29): 0 live capability rows with a C-NN code; issue #4602 (2026-12-30) says the same. Not re-read for this card."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "the retired build-programme-seed.py is archived and no script runs on retired artifacts",
+     "why": "The absence of a script. The file is gone and its record is docs/evidence/architecture-preliminary/build-programme-seed-archive.md. Only a text search can show this, and that does not count."
+    },
+    {
+     "clause": "adopted with a GitHub issue",
+     "why": "A GitHub record, not product behaviour."
+    },
+    {
+     "clause": "ownership of the parts",
+     "why": "Issue #3117 itself says that the seed import, the trace column and the principles fold were delivered by #3147, #3148 and #3146. ARCHPK.50 to 52 prove the sentence of this package, not that this package did the work."
+    }
+   ]
+  },
+  {
+   "project": "ARCH-DATA",
+   "wbs": "01a29285-ea4c-785b-9895-03addbc3d138",
+   "card": "01a29284-8ba1-7a8d-a38f-b95a82a91cb2",
+   "issue": 3165,
+   "title": "P3.M2.2 drop business_capability",
+   "claim": "The duplicate table business_capability is dropped, a business capability is a row in capability, the served data catalogue matches the database without the dropped table, and the drop can only be rolled back by a schema restore.",
+   "scenarios": [
+    {
+     "id": "ARCHPK.53",
+     "name": "The drop migration removes the duplicate and keeps the capabilities",
+     "given": "the earlier release's table put back with a row, and a capability created through the action",
+     "when": "the delivered drop migration runs as the schema owner",
+     "then": "the table is gone, and the table that the concept map names for a business capability holds the capability",
+     "test": "crates/actions/tests/arch_data_packages.rs::the_drop_migration_removes_the_duplicate_and_keeps_the_capabilities",
+     "status": "written",
+     "class_reason": "runs the delivered migration on a real PostgreSQL database and reads the capability through the served API"
+    },
+    {
+     "id": "ARCHPK.54",
+     "name": "The served data catalogue lists every table but the dropped one",
+     "given": "a migrated database",
+     "when": "the data catalogue is read through the actions",
+     "then": "its tables are exactly those of the database, and the dropped table is not found",
+     "test": "crates/actions/tests/arch_data_packages.rs::the_served_data_catalogue_lists_every_table_but_the_dropped_one",
+     "status": "written",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "ARCHPK.55",
+     "name": "The drop plan allows only a schema restore",
+     "given": "the delivered rollback plan of the drop, with an earlier image digest added",
+     "when": "the product's rollback rule judges it",
+     "then": "it allows no application-only rollback, and the same plan without its restore path is refused",
+     "test": "crates/actions/tests/arch_data_packages.rs::the_drop_plan_allows_only_a_schema_restore",
+     "status": "written",
+     "class_reason": "passes the delivered plan to the rule that the deploy gate and the rollback action use; no database and no deploy"
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "a recorded rollback plan",
+     "evidence": "docs/evidence/architecture-buildout/du4-drop-business-capability/rollback-plan.json is a file with deploy_executed false and tested false. It has no prior_digest, so the product refuses it as a rollback step. Its numbers are stale: migration_version 278 and restore generation 276, while the migration is 0284. ARCHPK.55 adds a digest and does not check the numbers."
+    },
+    {
+     "clause": "migration 0228 and 295 tables",
+     "evidence": "Stale: the migration is 0284, and docs/design/architecture/data-entities.json holds 423 tables. ARCHPK.54 compares with the database instead of a number."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "after one release in which no code reads the table",
+     "why": "A fact about release history."
+    },
+    {
+     "clause": "the concept map's checks and tests are re-pointed",
+     "why": "The text of tests and scripts. ARCHPK.53 covers the effect: the table the map names is the one the action writes."
+    }
+   ]
+  },
+  {
+   "project": "ARCH-DATA",
+   "wbs": "01a29285-d715-7adf-8335-b14811d6fd6d",
+   "card": "01a29284-6f19-7b4d-9fc4-a7f0e0ec851b",
+   "issue": 3150,
+   "title": "P3.M1.3 C-U0 one capability definition",
+   "claim": "There is one capability definition with two usages, and the framework map names that table.",
+   "scenarios": [
+    {
+     "id": "ARCHPK.13",
+     "name": "The concept map names existing tables",
+     "given": "a migrated database",
+     "when": "every table in the concept map is looked up",
+     "then": "each exists, the business capability is the table capability, and the retired table does not exist",
+     "test": "crates/actions/tests/arch_package_content.rs::the_concept_map_names_tables_that_exist",
+     "status": "exists",
+     "class_reason": "looks the delivered map up in a real, migrated PostgreSQL database; no action is called"
+    },
+    {
+     "id": "CU0.1",
+     "name": "One table holds both usages of a capability",
+     "given": "a migrated database",
+     "when": "its description is read and business capabilities are created through the actions",
+     "then": "the database describes one definition with two usages, and a capability and its parts are stored there",
+     "test": "crates/actions/tests/safe_work_items.rs::capability_table_comment_disambiguates",
+     "status": "exists",
+     "class_reason": "calls the capability actions in process on a real, migrated PostgreSQL database"
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "22 defined, 21 active seeded, C-11 DEFERRED",
+     "evidence": "Superseded: docs/SPEC_V2.md §0.2 and docs/plans/architecture/capability-model.md now say 24 defined and 24 active, and that the migrations seed none. The sentence needs rewording."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "recorded in SPEC §8.2/D79, capability-model.md and programme-architecture.md",
+     "why": "Document text. The package is mostly this; its two scenarios prove only the definition and the map."
+    },
+    {
+     "clause": "the map's tests and scripts are re-pointed",
+     "why": "The text of tests and scripts."
+    }
+   ]
+  },
+  {
+   "project": "ARCH-PRELIM",
+   "wbs": "01a29285-63db-7537-923e-1a3f220f19c7",
+   "card": "01a29283-de7e-76fe-ab99-7a32943599f1",
+   "issue": 3153,
+   "title": "P1.M1.1 architecture governance baseline",
+   "claim": "A Design Board can be chartered and decides only once convened, the governance procedures can be published, the four contract kinds form a chain that includes the Statement of Intent, and a waiver runs through a stored review calendar.",
+   "scenarios": [
+    {
+     "id": "GOVP.1",
+     "name": "A Design Board needs its charter and its own decision",
+     "given": "a tenant",
+     "when": "a Design Board is opened with a charter, authority and members",
+     "then": "it stays a draft that cannot decide until its own approved decision convenes it",
+     "test": "crates/store/tests/architecture_board.rs::a_design_board_opens_as_draft_and_needs_its_own_approved_decision",
+     "status": "exists",
+     "class_reason": "runs the store functions behind the board actions on a real PostgreSQL database; not the actions themselves"
+    },
+    {
+     "id": "ARCHPK.60",
+     "name": "The four governance procedures publish with their acceptance",
+     "given": "the delivered procedures for compliance review, waiver and review calendar, phase advance and board lifecycle",
+     "when": "each is created and published through the actions",
+     "then": "each is served under its key with its delivered content and can no longer be edited, and without acceptance criteria it cannot be published",
+     "test": "crates/actions/tests/arch_prelim_packages.rs::the_four_governance_procedures_publish_with_their_acceptance",
+     "status": "written",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "GOVP.2",
+     "name": "The design gate needs a live Statement of Intent",
+     "given": "a project with a live delivery contract and a compliant review",
+     "when": "the design gate is requested without, with a draft and with a live Statement of Intent",
+     "then": "only the live one opens the gate",
+     "test": "crates/actions/tests/togaf_phase_g.rs::the_design_gate_refuses_a_missing_or_unlive_statement_of_intent",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "ARCHPK.63",
+     "name": "The four contract kinds are linked in order",
+     "given": "a project",
+     "when": "its request, statement of work, delivery contract and Statement of Intent are approved in turn",
+     "then": "each is linked to the next, and no link is written twice",
+     "test": "crates/actions/tests/architecture_contract_vocabulary.rs::approved_contracts_write_the_four_kind_chain_trace_links",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "GOVP.3",
+     "name": "A waiver runs through its stored review calendar",
+     "given": "a compliance review with a deviation",
+     "when": "its waiver is granted, renewed and closed",
+     "then": "the stored calendar moves through plan, do, check and act, and only the owner can renew or close it, with evidence",
+     "test": "crates/actions/tests/governance_waiver.rs::waiver_renew_and_close_lifecycle_with_evidence",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "the governance procedures are published (issue: with steps, gates and Gherkin, through a human review)",
+     "evidence": "A procedure row has no field for steps or gates, and its criteria are plain sentences, not Gherkin. crates/actions/src/procedure/procedures.rs asks for an approval only when the procedure has a source asset. The live rows were made with procedures.create and procedures.publish and show no source, so no review was required. Only the document docs/plans/procedures/architecture-and-pm-procedures.md has steps, gates and Gherkin."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "in the tenant: a chartered Design Board, published procedures and an exercised calendar",
+     "why": "Live rows. They were read back on 2026-12-29 (arch-governance-reopen-2026-12-29/3153). The same README says that one identity requested and decided the board's own decision."
+    }
+   ]
+  },
+  {
+   "project": "ARCH-PRELIM",
+   "wbs": "01a29285-8f6b-718a-ba93-fc8d3fb874a7",
+   "card": "01a29284-126f-7ec8-9805-7b237638ee20",
+   "issue": 3152,
+   "title": "P1.M2.1 mandatory artefact metadata",
+   "claim": "An architecture artefact is not approved without its change initiative, purpose, stakeholders and scope, or, when it is no diagram, without a document or contract.",
+   "scenarios": [
+    {
+     "id": "METAENF.1",
+     "name": "Blank mandatory metadata is refused",
+     "given": "a catalogue, principles catalogue, matrix and diagram",
+     "when": "approval is requested with one of the four fields blank",
+     "then": "approval is refused and names the field, and the complete artefact is approved",
+     "test": "crates/api/tests/architecture_artifacts.rs::approval_refuses_blank_mandatory_metadata_for_every_kind",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "METAENF.2",
+     "name": "A non-diagram needs a document or a contract",
+     "given": "a catalogue, principles catalogue and matrix",
+     "when": "approval is requested without either, and then with one of them",
+     "then": "without either it is refused and names both, and with either it is approved",
+     "test": "crates/api/tests/architecture_artifacts.rs::approval_requires_a_document_or_contract_for_non_diagrams",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "a PUBLISHED document",
+     "evidence": "Not enforced. ensure_artifact_complete_tx in crates/store/src/architecture.rs only checks that document_id or contract_id is set. It never reads the document's state, and a draft contract is enough. The reused test itself approves artefacts with an unpublished document and a draft contract. This is a product gap in the accepted sentence."
+    }
+   ],
+   "not_testable": []
+  },
+  {
+   "project": "ARCH-PRELIM",
+   "wbs": "01a29285-7014-71e5-989b-67a38bea59b3",
+   "card": "01a29283-e8e7-750b-b416-908c45f0045f",
+   "issue": 3154,
+   "title": "P1.M1.2 maturity and skills assessments",
+   "claim": "A duplicate maturity assessment can be removed against its twin, a plan is recorded against an assessment, a skills assessment names a job of the catalogue, and both assessments name their owning role.",
+   "scenarios": [
+    {
+     "id": "MSH.1",
+     "name": "A duplicate assessment is removed against its twin",
+     "given": "two identical maturity assessments and a different one",
+     "when": "removal is requested",
+     "then": "the duplicate goes and its twin stays, and the different one is not removed",
+     "test": "crates/api/tests/architecture_capability.rs::a_duplicate_maturity_group_is_removed_against_its_identical_twin",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "ARCHPK.64",
+     "name": "A maturity plan is recorded against its assessment",
+     "given": "a complete maturity assessment that names its owner role",
+     "when": "a plan with two dated milestones is recorded",
+     "then": "both milestones are stored with the assessment, and a plan for an unknown assessment is refused",
+     "test": "crates/api/tests/architecture_capability.rs::a_maturity_assessment_needs_every_dimension",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "MSH.2",
+     "name": "A skills assessment names a job of the catalogue",
+     "given": "a tenant's job catalogue",
+     "when": "a skills assessment is recorded",
+     "then": "an unknown or blank job or a role that does not match it is refused, and a valid one names its owner role",
+     "test": "crates/api/tests/architecture_capability.rs::a_skills_assessment_links_its_role_and_job_key_to_the_catalogue",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "a dated target plan",
+     "evidence": "The date is only text inside the milestone title. plan_maturity_tx in crates/store/src/architecture.rs accepts a milestone without a date, and no date field is filled."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "the duplicate group is removed and a plan is recorded (live)",
+     "why": "Live rows, read back on 2026-12-29 (arch-governance-reopen-2026-12-29/3154)."
+    }
+   ]
+  },
+  {
+   "project": "ARCH-PRELIM",
+   "wbs": "01a29285-990e-7914-82a4-ec9b28887f7d",
+   "card": "01a29284-1bab-70a2-ae83-9fd61b5957a5",
+   "issue": 3157,
+   "title": "P1.M2.2 ADM phase content",
+   "claim": "The delivered content for phases A, D, E and H is accepted by the product as complete artefacts and contracts.",
+   "scenarios": [
+    {
+     "id": "ARCHPK.2",
+     "name": "The phase D, E and H artefacts are stored, read back and approved",
+     "given": "the delivered technology standards, gap analysis, candidate solutions and change artefacts",
+     "when": "they are created through the artefact action and approved by a reviewer",
+     "then": "every entry reads back unchanged, each earlier course of action maps to a stored one or is closed with a reason, and an artefact without entries is refused",
+     "test": "crates/actions/tests/arch_adm_content.rs::the_delivered_adm_phase_content_is_recorded_and_approved",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "ARCHPK.10",
+     "name": "Phase A, technology and contract content is recorded and approved",
+     "given": "the delivered stakeholder map, requirements catalogue, technology baseline and target, Statement of Architecture Work and Request for Architecture Work, with the enacting action added",
+     "when": "they are recorded and approved by someone other than the author",
+     "then": "they read back unchanged and approved, and the requester cannot approve the contract",
+     "test": "crates/actions/tests/arch_package_content.rs::the_delivered_phase_a_and_technology_content_is_recorded_and_approved",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "the contracts can be approved as delivered",
+     "evidence": "Both delivered contract texts lack enacting_actions, which approval requires. ARCHPK.10 adds it."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "the content is right",
+     "why": "The tests show that the content is complete and accepted, not that it is correct."
+    }
+   ]
+  },
+  {
+   "project": "ARCH-PRELIM",
+   "wbs": "01a29285-7ba5-7230-9190-10280b0161d1",
+   "card": "01a29283-f345-7862-b687-136370406435",
+   "issue": 3155,
+   "title": "P1.M1.3 RCDA procedures and architecture runway",
+   "claim": "The RCDA decision cycle and the architecture runway can be published as procedures with acceptance criteria, and a runway enabler carries a measurable requirement and a trace to the artefact it builds.",
+   "scenarios": [
+    {
+     "id": "ARCHPK.61",
+     "name": "The two RCDA procedures publish with their acceptance",
+     "given": "the delivered procedures PR-ARCH-09 and PR-ARCH-10",
+     "when": "each is created and published through the actions",
+     "then": "each is served under its key with its delivered content and can no longer be edited, and without acceptance criteria it cannot be published",
+     "test": "crates/actions/tests/arch_prelim_packages.rs::the_two_rcda_procedures_publish_with_their_acceptance",
+     "status": "written",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    },
+    {
+     "id": "RCDAP.2",
+     "name": "A runway enabler has a requirement and a trace",
+     "given": "a user feature and an architecture enabler in one tranche",
+     "when": "the enabler gets a requirement and a trace link to its artefact",
+     "then": "both read back, and a requirement without target or measurement and a link to an unknown artefact are refused",
+     "test": "crates/actions/tests/architecture_runway.rs::architecture_runway_enabler_nfr_and_artifact_trace",
+     "status": "exists",
+     "class_reason": "calls the product's actions in process on a real PostgreSQL database"
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "through the governed procedures route",
+     "evidence": "As for #3153: the live rows were made with procedures.create and procedures.publish, which ask for no approval when there is no source asset. No human review was required, and steps, gates and Gherkin are only in the document."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "published in the tenant, and a live enabler backlog",
+     "why": "Live rows, read back on 2026-12-29 (arch-governance-reopen-2026-12-29/3155). The backlog is one enabler, RUNWAY-ART16."
+    }
+   ]
+  },
+  {
+   "project": "ARCH-PRELIM",
+   "wbs": "01a29285-859b-7762-948c-750832b070b1",
+   "card": "01a29283-fd30-77fd-94bc-2d4234fdeab1",
+   "issue": 3156,
+   "title": "P1.M1.4 roles, grants and harness skills",
+   "claim": "The architecture roles hold the actions they own, their instructions and grants agree, and they escalate to the owner or a job that exists.",
+   "scenarios": [
+    {
+     "id": "ARCHPK.1",
+     "name": "17 architecture actions are held only by their owning roles",
+     "given": "the seeded job releases parsed by the release parser",
+     "when": "each of the 17 preliminary architecture actions is judged by the grant and ceiling rule",
+     "then": "exactly the owning roles are admitted, and board decisions are admitted for the reviewer only",
+     "test": "crates/actions/tests/arch_role_grants.rs::the_seeded_architecture_roles_hold_only_their_own_actions",
+     "status": "exists",
+     "class_reason": "runs the release parser, the action registry and the tool broker's admission rule on the seeded releases; no database and no run"
+    },
+    {
+     "id": "ARCHPK.62",
+     "name": "Each architecture role holds exactly what its instructions name",
+     "given": "the nine seeded architecture roles",
+     "when": "every registered architecture action is judged by the grant and ceiling rule",
+     "then": "each role holds exactly the architecture actions its instructions name and none they forbid, and the architect cannot approve",
+     "test": "crates/actions/tests/arch_prelim_packages.rs::each_architecture_role_holds_exactly_what_its_instructions_name",
+     "status": "written",
+     "class_reason": "runs the release parser, the action registry and the tool broker's admission rule on the seeded releases; the instructions are read from the seed file"
+    },
+    {
+     "id": "ARCHPK.9",
+     "name": "An escalation target is the owner or a job",
+     "given": "a tenant with the seeded roles",
+     "when": "the escalation texts of the architecture roles are read",
+     "then": "every named target is the owner or a job in that tenant's catalogue",
+     "test": "crates/actions/tests/arch_package_content.rs::every_escalation_target_of_an_architecture_role_is_a_real_job",
+     "status": "exists",
+     "class_reason": "starts the served API on a migrated PostgreSQL database and calls the actions over HTTP"
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "a runtime escalation target",
+     "evidence": "Issue #4602: eight of the nine roles escalate to architecture_board, which the seed holds as a draft job. ARCHPK.9 does not check the status."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "repo skills exist for maturity, RCDA, board operation, taxonomy and principles",
+     "why": "Five instruction files for Claude Code in .claude/skills. They exist at this commit, but the product never loads them. Only a file check can show this."
+    }
+   ]
+  },
+  {
+   "project": "ARCH-MODEL",
+   "wbs": "01a29285-f697-74db-8ee7-ab502082c3df",
+   "card": "01a29284-9cc6-75c6-b543-b6be6e27aff5",
+   "issue": 3148,
+   "title": "P4.M1.1 — C-U2 trace_link END_TYPES 10→18 and trace meta column (0233)",
+   "claim": "A model element and the seven kinds of operational row it governs can be joined by trace links that carry metadata, and a link to an unknown or another tenant's row is refused.",
+   "scenarios": [
+    {
+     "id": "CU2.2",
+     "name": "Each model and strategy row type can be an end of a trace link",
+     "given": "A tenant with a model element and one row of each of the seven operational types",
+     "when": "A trace link is created from or to each of them",
+     "then": "Every link is accepted, and the earlier end types are still admitted",
+     "test": "crates/actions/tests/trace_link_ends.rs::end_types_admit_the_twenty_one_ends_with_their_tables",
+     "status": "exists",
+     "class_reason": "Invokes trace_links.create through the action runtime on a migrated Postgres for each of the eight types; it also checks the length of END_TYPES."
+    },
+    {
+     "id": "ARCHPK.73",
+     "name": "A trace link to another tenant's row is refused for every new end type",
+     "given": "One row of each of the eight types that belongs to another tenant",
+     "when": "A trace link names it as the start end and as the other end",
+     "then": "Each request is answered with 404 naming that end, no link is stored, and the owner of the row can create the same link",
+     "test": "crates/actions/tests/arch_model_packages.rs::every_model_and_strategy_trace_end_refuses_another_tenants_row",
+     "status": "written",
+     "class_reason": "Starts the API on a migrated Postgres and calls the actions over HTTP; 32 trace_links.create calls as two tenants."
+    },
+    {
+     "id": "CU2.3",
+     "name": "An unknown end type is refused and the allowed types are named",
+     "given": "A model element, a missing row and an end type outside the list",
+     "when": "Trace links naming them are requested",
+     "then": "The missing row is answered with 404, the unknown type with 422 listing the allowed types, and no link is stored",
+     "test": "crates/actions/tests/trace_link_ends.rs::foreign_missing_and_unknown_ends_are_refused_without_a_row",
+     "status": "exists",
+     "class_reason": "Invokes trace_links.create on a migrated Postgres and counts the stored rows."
+    },
+    {
+     "id": "CU2.6",
+     "name": "Trace link metadata comes back unchanged",
+     "given": "A trace link created with a metadata object",
+     "when": "The links are listed",
+     "then": "The metadata is returned unchanged, a missing one is an empty object, and a value that is not an object is refused",
+     "test": "crates/actions/tests/trace_link_ends.rs::trace_link_meta_round_trips_through_create_and_list",
+     "status": "exists",
+     "class_reason": "Invokes trace_links.create and trace_links.list and reads the migrated column definition."
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "admits 18 end types",
+     "evidence": "The product now admits 21: architecture_contract, wbs_node and approval were added later (crates/store/src/trace_link.rs END_TYPES). The eight types this package added are all present. The number in the acceptance text is out of date; no behaviour is lost."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "The issue is delivered as one PR that closes it at the merge SHA",
+     "why": "A fact of GitHub history, not product behaviour; the card says it is not a scenario."
+    }
+   ]
+  },
+  {
+   "project": "ARCH-MODEL",
+   "wbs": "01a29286-0896-7bee-9824-e7213c6365d2",
+   "card": "01a29284-b80d-73fd-aeb0-e20c955e4978",
+   "issue": 3151,
+   "title": "P4.M2.1 — C-U9 publish the programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/AP-01…AP-20)",
+   "claim": "The programme's Motivation and Strategy model is complete, passes validation and can be published, so a strict campaign can name one of its courses of action.",
+   "scenarios": [
+    {
+     "id": "ARCHPK.3",
+     "name": "The delivered strategy model is complete and publishes",
+     "given": "The delivered strategy model loaded through the model actions",
+     "when": "It is validated, read by the traceability action and published",
+     "then": "There is no error finding, no expected element is missing, the published hash is the hash of the graph, and a removed capability is reported",
+     "test": "crates/actions/tests/arch_delivered_models.rs::the_delivered_strategy_model_is_complete_and_publishes",
+     "status": "exists",
+     "class_reason": "Starts the API on a migrated Postgres and calls the actions over HTTP; loads the delivered file row by row; the error check calls the domain validator directly."
+    },
+    {
+     "id": "ARCHPK.70",
+     "name": "A delivered course of action opens a strict campaign once the model is published",
+     "given": "The delivered strategy model loaded in a programme and not yet published",
+     "when": "A campaign names COA-01 before publication, and COA-01 to COA-07 after it",
+     "then": "The first is refused as unpublished, the seven others are created and bound, a capability is refused in that place, and the published revision holds the whole Motivation spine",
+     "test": "crates/actions/tests/arch_model_packages.rs::a_delivered_course_of_action_opens_a_strict_campaign_once_published",
+     "status": "written",
+     "class_reason": "Starts the API on a migrated Postgres and calls the actions over HTTP; loads the delivered file, publishes it and calls campaign.create nine times."
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "The live published model carries the core under its canonical element keys",
+     "evidence": "Read-only on 2027-01-02, models.traceability of the live programme model 01a2ab51-cb22-77fb-acf9-c52f017375ac: all 156 elements carry only meta.authoring_key and meta.layer; none has meta.key and no stage has meta.type. The product therefore reports every required element as missing (element_counts.complete=false, stage 0, value_stream 17). Issue scenarios CU9.1 and CU9.3 ask for meta.key. The tests prove the committed file, not this live model."
+    },
+    {
+     "clause": "The published model is the delivered one",
+     "evidence": "docs/architecture/programme/manifest.json says model_state ahead-of-published: the file has 24 capabilities, the live revision 21 (c-11, c-23 and c-24 are not published)."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "The issue is delivered as one PR that closes it at the merge SHA",
+     "why": "A fact of GitHub history, not product behaviour; the card says it is not a scenario."
+    }
+   ]
+  },
+  {
+   "project": "ARCH-MODEL",
+   "wbs": "01a29286-19b2-78a6-a668-8caa5d7ac047",
+   "card": "01a29284-d4ab-7d62-9209-759803c1c210",
+   "issue": 3162,
+   "title": "P4.M3.1 — C-U7 strategy-architect skill, viewpoints and allowlist tests",
+   "claim": "An agent session that holds only the actions the strategy-architect skill declares can author the strategy content with its viewpoints and cannot approve anything.",
+   "scenarios": [
+    {
+     "id": "ARCHPK.14",
+     "name": "The strategy architect authors and cannot approve",
+     "given": "A machine session with only the actions the role declares",
+     "when": "It authors a model, a strategy set, a campaign, a capability link and an artefact, and tries to approve",
+     "then": "The content is created, every approval it tries is refused, the artefact stays a draft, and a second person can approve it",
+     "test": "crates/actions/tests/arch_strategy_session.rs::the_strategy_architect_session_authors_and_cannot_approve",
+     "status": "exists",
+     "class_reason": "Stores the skill's list as a channel grant and invokes the actions as an agent on a migrated Postgres."
+    },
+    {
+     "id": "ARCHPK.71",
+     "name": "The strategy viewpoint pack is accepted by the product",
+     "given": "The five strategy viewpoints and their edges as the modeller skill states them",
+     "when": "Each is authored as a model with a view and validated",
+     "then": "There is no error finding for any edge or viewpoint name, while a reversed edge and an unknown viewpoint are both reported",
+     "test": "crates/actions/tests/arch_model_packages.rs::the_strategy_viewpoint_pack_is_drawn_and_validated_by_the_product",
+     "status": "written",
+     "class_reason": "Starts the API on a migrated Postgres and calls the actions over HTTP; creates every stated edge with the model actions, draws the view and runs the domain validator on the stored graph."
+    }
+   ],
+   "missing_behaviour": [],
+   "not_testable": [
+    {
+     "clause": "The issue is delivered as one PR that closes it at the merge SHA",
+     "why": "A fact of GitHub history, not product behaviour; the card says it is not a scenario."
+    }
+   ]
+  },
+  {
+   "project": "ARCH-MODEL",
+   "wbs": "01a29285-ffca-78c9-b9b5-2f20145c8c58",
+   "card": "01a29284-a5da-7a08-9547-a550932bfece",
+   "issue": 3149,
+   "title": "P4.M1.2 — C-U3 model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model",
+   "claim": "An approved architecture artefact names the published model revision it shows; a draft, outdated or foreign model is refused when the artefact is created and when the phase advances; the Board can decide on a published model.",
+   "scenarios": [
+    {
+     "id": "ARCHPK.72",
+     "name": "An approved artefact names its revision, and a draft or foreign model stops it",
+     "given": "A published model, a draft model and another tenant's published model",
+     "when": "An artefact is created and approved, and the phase advance is tried with each model bound",
+     "then": "The artefact names its published revision, the foreign model is refused at create, the draft and the foreign model are refused at the advance with the artefact named, and the phase advances with its own model",
+     "test": "crates/actions/tests/arch_model_packages.rs::an_approved_artefact_names_its_revision_and_a_foreign_or_draft_model_stops_it",
+     "status": "written",
+     "class_reason": "Starts the API on a migrated Postgres and calls the actions over HTTP; the draft and foreign binding at the gate are written by SQL, because create refuses them."
+    },
+    {
+     "id": "CU3.2",
+     "name": "A draft or outdated model is refused when an artefact is created",
+     "given": "A draft model and a model published again with a new graph",
+     "when": "An artefact is created that names the draft or the old hash",
+     "then": "Both are answered with 422 naming the reason, and no artefact is stored",
+     "test": "crates/actions/tests/arch_model_artefacts.rs::draft_or_stale_model_binding_is_refused_without_a_row",
+     "status": "exists",
+     "class_reason": "Starts the API on a migrated Postgres and calls the actions over HTTP; counts the stored artefacts."
+    },
+    {
+     "id": "CU3.5",
+     "name": "An outdated model stops the phase advance",
+     "given": "An approved mandatory artefact whose model was published again afterwards",
+     "when": "The phase is advanced",
+     "then": "It is answered with 409 naming the artefact and the phase stays open until the artefact is bound to the new revision",
+     "test": "crates/actions/tests/arch_model_artefacts.rs::phase_advance_refuses_stale_bound_mandatory_artefact",
+     "status": "exists",
+     "class_reason": "Starts the API on a migrated Postgres and calls the actions over HTTP; publishes a second revision and advances the phase; the rebind is SQL."
+    },
+    {
+     "id": "CU3.6",
+     "name": "The Board decides on a model by its published hash",
+     "given": "A published model, a draft model and a missing one",
+     "when": "The Board decides on each",
+     "then": "The decision on the published model stores its content hash, and the other two are refused",
+     "test": "crates/actions/tests/arch_model_artefacts.rs::board_decides_model_subject_by_published_content_hash",
+     "status": "exists",
+     "class_reason": "Starts the API on a migrated Postgres and calls the actions over HTTP; reads the stored decision."
+    }
+   ],
+   "missing_behaviour": [],
+   "not_testable": [
+    {
+     "clause": "The issue is delivered as one PR that closes it at the merge SHA",
+     "why": "A fact of GitHub history, not product behaviour; the card says it is not a scenario."
+    }
+   ]
+  },
+  {
+   "project": "ARCH-MODEL",
+   "wbs": "01a29286-111d-79d1-ac9c-b85a11a7746c",
+   "card": "01a29284-c16e-7067-aac3-dcd3969dcf2f",
+   "issue": 3160,
+   "title": "P4.M2.2 — C-U5 benefits.trace read and benefit_link text-ref resolution",
+   "claim": "One read shows why a benefit exists, from outcome to campaign, resolves the text references of the benefit or says they are unlinked, and counts the campaign's leads without storing anything.",
+   "scenarios": [
+    {
+     "id": "CU5.1",
+     "name": "One read returns the whole path of a benefit",
+     "given": "A benefit linked to an outcome of a published model with a goal, driver, principle, capability, value stream and campaign",
+     "when": "The benefit trace is read",
+     "then": "Each of them is returned with its id and kind, with the campaign's strategy set",
+     "test": "crates/actions/tests/benefits_trace.rs::cu5_full_path",
+     "status": "exists",
+     "class_reason": "Starts the API on a migrated Postgres and calls the actions over HTTP; builds the model and the campaign with actions; the outcome link is SQL."
+    },
+    {
+     "id": "CU5.4",
+     "name": "Text references are resolved or reported as unlinked",
+     "given": "Two benefit links whose texts name a capability, a goal and an outcome, two of them unknown",
+     "when": "The benefit trace is read",
+     "then": "The known texts return their row or element, the two unknown ones are listed as unlinked, and no link row has changed",
+     "test": "crates/actions/tests/benefits_trace.rs::cu5_resolves_text_refs",
+     "status": "exists",
+     "class_reason": "Starts the API on a migrated Postgres and calls the actions over HTTP; compares the link rows before and after."
+    },
+    {
+     "id": "CU5.5",
+     "name": "Lead counts are derived and nothing is stored",
+     "given": "A campaign on the path with two leads, one of them qualified and handed over",
+     "when": "The benefit trace is read twice",
+     "then": "It counts two captured, one qualified and one handed over, both reads are equal, and the row counts have not changed",
+     "test": "crates/actions/tests/benefits_trace.rs::cu5_derived_lead_counts",
+     "status": "exists",
+     "class_reason": "Starts the API on a migrated Postgres and calls the actions over HTTP; takes in, qualifies and hands over the lead with actions."
+    }
+   ],
+   "missing_behaviour": [],
+   "not_testable": [
+    {
+     "clause": "The issue is delivered as one PR that closes it at the merge SHA",
+     "why": "A fact of GitHub history, not product behaviour; the card says it is not a scenario."
+    }
+   ]
+  },
+  {
+   "project": "ARCH-MODEL",
+   "wbs": "01a29286-225f-7b5a-8844-acd37b120b75",
+   "card": "01a29284-de53-7601-a833-6dd89e8892e7",
+   "issue": 3163,
+   "title": "P4.M3.2 — C-U8 console Motivation & Strategy tab, benefit rail and Playwright",
+   "claim": "The Architecture page has a Motivation & Strategy tab that shows a published model with its elements and trace links, and the programme's benefit rail shows unlinked or derived lead counts.",
+   "scenarios": [
+    {
+     "id": "CU8.1",
+     "name": "The tab shows a published model, its elements and its trace links",
+     "given": "A published model with a linked benefit and a bound artefact",
+     "when": "The Motivation & Strategy tab is opened",
+     "then": "The drawing, the elements by kind, the trace link and the artefact are shown",
+     "test": "apps/web/e2e/motivation-strategy.spec.ts::@verify=CU8.1",
+     "status": "exists",
+     "class_reason": "Browser test against the running app; all data is created through the actions."
+    },
+    {
+     "id": "CU8.2",
+     "name": "An unlinked benefit says unlinked",
+     "given": "A benefit without a linked outcome",
+     "when": "The programme page and the benefit rail are opened",
+     "then": "Both show unlinked and no driver, goal or percentage",
+     "test": "apps/web/e2e/motivation-strategy.spec.ts::@verify=CU8.2",
+     "status": "exists",
+     "class_reason": "Browser test against the running app."
+    },
+    {
+     "id": "CU8.3",
+     "name": "The benefit rail counts the leads of a linked campaign",
+     "given": "A linked campaign with two leads",
+     "when": "The benefit rail is opened",
+     "then": "It shows two captured leads and no percentage",
+     "test": "apps/web/e2e/motivation-strategy.spec.ts::@verify=CU8.3",
+     "status": "exists",
+     "class_reason": "Browser test against the running app. It holds a test.skip for runs without dev sign-in; web.yml always sets dev sign-in."
+    },
+    {
+     "id": "ARCHPK.17",
+     "name": "An empty tenant shows no model",
+     "given": "A tenant without a published model",
+     "when": "The strategy tab is opened",
+     "then": "It says there is no published model",
+     "test": "apps/web/e2e/motivation-strategy.spec.ts::@verify=ARCHPK.17",
+     "status": "exists",
+     "class_reason": "Browser test against the running app. It holds the same test.skip as CU8.3."
+    },
+    {
+     "id": "CU8.4",
+     "name": "A failed read shows the error and a retry",
+     "given": "A model list that is answered with 500, simulated in the browser",
+     "when": "The strategy tab is opened",
+     "then": "The error text and a Try again button are shown",
+     "test": "apps/web/e2e/motivation-strategy.spec.ts::@verify=CU8.4",
+     "status": "exists",
+     "class_reason": "Browser test of the real screen; the 500 is simulated in the browser."
+    },
+    {
+     "id": "ARCHPK.18",
+     "name": "A trace answered with 404 shows the refusal",
+     "given": "A benefit trace that is answered with 404, simulated in the browser",
+     "when": "The benefit list is opened",
+     "then": "The refusal text is shown and no path is guessed",
+     "test": "apps/web/e2e/motivation-strategy.spec.ts::@verify=ARCHPK.18",
+     "status": "exists",
+     "class_reason": "Browser test of the real screen; the 404 is simulated, so it does not prove that the server refuses (cu5_foreign_benefit_refused does)."
+    }
+   ],
+   "missing_behaviour": [],
+   "not_testable": [
+    {
+     "clause": "The issue is delivered as one PR that closes it at the merge SHA",
+     "why": "A fact of GitHub history, not product behaviour; the card says it is not a scenario."
+    }
+   ]
+  },
+  {
+   "project": "ARCH-MODEL",
+   "wbs": "01a29286-2ad6-7b9b-9a90-900a405105ac",
+   "card": "01a29284-e730-7446-98c2-df5d6154e2c8",
+   "issue": 3164,
+   "title": "P4.M3.3 — C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check",
+   "claim": "The programme model is bound to every capability, value stream, campaign, benefit and strategy set; a check reports what is unbound or double; model-backed artefacts advance Phase A and B; the committed copy matches the published model.",
+   "scenarios": [
+    {
+     "id": "ARCHPK.74",
+     "name": "The delivered model is bound through the actions and the gaps are reported",
+     "given": "The delivered programme model with 24 capabilities, 3 value streams, a campaign, a strategy set and the benefits B1 to B12",
+     "when": "Each is linked to its element as far as the model states one, and the bindings and benefit traces are read",
+     "then": "All are bound except the eight benefits for which the model has no outcome, those eight are reported as unbound and unlinked, the four others return outcome, goals and drivers, and a double link is named",
+     "test": "crates/actions/tests/arch_model_packages.rs::the_delivered_model_binds_its_catalogue_and_reports_the_benefits_it_cannot_reach",
+     "status": "written",
+     "class_reason": "Starts the API on a migrated Postgres and calls the actions over HTTP; loads the delivered file and creates every bound row and link with actions, except the programme and its project."
+    },
+    {
+     "id": "ARCHPK.8",
+     "name": "An agent capability is outside the binding check",
+     "given": "Active business capabilities and an active capability outside the business catalogue",
+     "when": "The traceability action reports the bindings",
+     "then": "Only the business capabilities are counted, and the other capability is not listed as unbound",
+     "test": "crates/actions/tests/arch_model_bindings.rs::cu6_agent_capabilities_are_outside_the_binding_check",
+     "status": "exists",
+     "class_reason": "Starts the API on a migrated Postgres and calls the actions over HTTP; the rows are written by SQL and the report is read over HTTP."
+    },
+    {
+     "id": "CU6.6",
+     "name": "A repeated element code is named",
+     "given": "A model with the expected number of elements of each kind",
+     "when": "A second element gets the code c-01",
+     "then": "The report names the repeated code and is no longer complete",
+     "test": "crates/actions/tests/arch_model_bindings.rs::cu6_element_counts_and_unique_keys_are_enforced",
+     "status": "exists",
+     "class_reason": "Starts the API on a migrated Postgres and calls the actions over HTTP; the model is synthetic and written by SQL."
+    },
+    {
+     "id": "CU6.8",
+     "name": "Model-backed artefacts advance Phase A and Phase B",
+     "given": "Approved artefacts of Phase A and B that name a published model",
+     "when": "Both phases are advanced",
+     "then": "Both are accepted",
+     "test": "crates/actions/tests/arch_model_bindings.rs::cu6_model_backed_phase_a_b_artefacts_advance",
+     "status": "exists",
+     "class_reason": "Starts the API on a migrated Postgres and calls the actions over HTTP; creates, approves and advances with actions; the model is a one-element test model, not the programme model."
+    }
+   ],
+   "missing_behaviour": [
+    {
+     "clause": "The published model is bound to every active capability row, value stream, campaign, benefit and strategy set",
+     "evidence": "Read-only on 2027-01-02, models.traceability of the live programme model 01a2ab51-cb22-77fb-acf9-c52f017375ac: 0 bindings. Benefits 0 of 44, value streams 0 of 1, campaigns 0 of 0, strategy sets 0 of 0, active business capabilities 0 (C-01 to C-24 and VS-01 to VS-03 have no live row); 72 items unbound, complete=false. trace_links.list to model_element returns no row. Issue #3164 is still open."
+    },
+    {
+     "clause": "Bound to every benefit; benefits.trace over B1–B12",
+     "evidence": "The delivered model cannot do it: its four outcomes (OUT-04, 05, 07, 10) reach only B1, B3, B8 and B11, by the benefit named in the goal. B2, B4, B5, B6, B7, B9, B10 and B12 have no outcome. ARCHPK.74 pins exactly this."
+    },
+    {
+     "clause": "A committed mirror hash-bound to the published revision",
+     "evidence": "docs/architecture/programme/manifest.json: model_state ahead-of-published; the committed file has 24 capabilities and the revision whose hash it quotes has 21; published_revision_id is null. Its model_sha256 and content_hash describe two different models."
+    },
+    {
+     "clause": "Model-backed Phase A/B artefacts of the programme model",
+     "evidence": "Read-only on 2027-01-02: architecture.artifacts_list returned 1198 live artefacts; 161 name a model and none names the programme model 01a2ab51."
+    }
+   ],
+   "not_testable": [
+    {
+     "clause": "The issue is delivered as one PR that closes it at the merge SHA",
+     "why": "A fact of GitHub history, not product behaviour; the card says it is not a scenario."
+    },
+    {
+     "clause": "The committed mirror equals the live revision",
+     "why": "The content hash covers the live row ids, so it cannot be computed from the file; only a live read can compare them. The old CU6.1 is not evidence: it writes the hash of an unrelated two-element test model into a temporary manifest and compares that hash with itself. CU6.2 tests only the Python check script."
+    }
+   ]
+  }
+ ]
+}

@@ -36,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from private_refs import redact  # noqa: E402
+from derive_rework_register import publish_beside  # noqa: E402
 from rework_register import RegisterError, build as build_rework_register  # noqa: E402
 import publish_gate  # noqa: E402 - the governed publish sequence shared with the other scripts
 
@@ -384,6 +385,12 @@ class Runner:
         )
         if completed.returncode != 0:
             fail(f"snapshot failed: {completed.stderr.strip()[:400]}")
+        # The verifier and the card discharge read this snapshot's own register; a snapshot
+        # taken with the binary carries none.
+        try:
+            publish_beside(directory / "data")
+        except RegisterError as error:
+            fail(f"the snapshot's rework register failed: {error}")
         self.snapshot_root = str(directory)
         self.snapshot = str(directory / "data")
         return self.snapshot
@@ -553,7 +560,7 @@ class Runner:
     def discharge_rework_cards(self) -> int:
         """Discharge every rework card whose package the fresh audit no longer reports open.
 
-        The rule is the one `--rework-check` publishes: a key absent from the register's
+        The rule is the one `derive_rework_register.py --check` applies: a key absent from the register's
         packages is cleared. A card whose package is still open — or suppressed, which ADR 0012
         counts as unresolved — stays exactly where it is.
         """
@@ -571,9 +578,14 @@ class Runner:
             )
         except RegisterError as error:
             fail(f"{self.project}: the discharge register failed: {error}")
-        open_keys = {
-            str(package.get("key")) for package in register.get("packages") or []
-        }
+        # Every absent key is discharged, so a register that lists nothing would clear every card
+        # at once. Even an audit that found 0 does not decide that here: a person does.
+        if not register.get("packages"):
+            fail(
+                f"{self.project}: the register lists no package at all; refusing to discharge "
+                f"{len(candidates)} card(s) from it"
+            )
+        open_keys = {str(package.get("key")) for package in register["packages"]}
         cleared = 0
         for candidate in candidates:
             if candidate["key"] in open_keys:

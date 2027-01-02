@@ -213,9 +213,13 @@ def load_snapshot(data_dir: Path, gap_register: Path | None = None) -> dict[str,
     msp = read_json(data_dir / "msp.json")
     architecture = read_json(data_dir / "architecture.json")
     artefacts = read_json(data_dir / "artefacts.json")
-    gaps = []
+    gaps, gaps_unknown = [], ""
     if gap_register and gap_register.exists():
-        gaps = list((read_json(gap_register).get("gaps") or []))
+        report = read_json(gap_register)
+        if isinstance(report.get("gaps"), list):
+            gaps = report["gaps"]
+        else:  # rules that could not run found nothing, which is not the same as no finding
+            gaps_unknown = str(report.get("reason") or "the report has no list of findings")
     return {
         "projects": list(programme.get("projects") or []),
         "tranches": list(msp.get("tranches") or []),
@@ -232,6 +236,7 @@ def load_snapshot(data_dir: Path, gap_register: Path | None = None) -> dict[str,
         "governed_assets": list(artefacts.get("governed_assets") or []),
         "documents": list(artefacts.get("documents") or []),
         "gaps": gaps,
+        "gaps_unknown": gaps_unknown,
     }
 
 
@@ -501,6 +506,9 @@ def tranche_body(tranche: dict[str, Any], snapshot: dict[str, Any]) -> str:
             f"- Audit finding {row.get('rule')} ({row.get('severity')}) on {row.get('subject')}: "
             f"{row.get('detail')}; disposition: {row.get('disposition')}."
         )
+    if snapshot.get("gaps_unknown"):
+        exceptions += 1
+        lines.append(f"- The audit findings are not calculated: {snapshot['gaps_unknown']}.")
     if exceptions == 0:
         lines.append("- No exception is recorded for this tranche.")
     return "\n".join(lines) + "\n"

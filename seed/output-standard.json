@@ -574,6 +574,34 @@
       ]
     },
     {
+      "name": "architecture",
+      "when": {
+        "track": "architecture"
+      },
+      "now": [
+        "project-brief",
+        "inception-analysis",
+        "architecture-analysis",
+        "architecture-design",
+        "architecture-artifact",
+        "statement-of-architecture-work",
+        "delivery-contract",
+        "compliance-review",
+        "project-wbs",
+        "project-baseline",
+        "project-registers",
+        "change-control",
+        "user-stories",
+        "acceptance-criteria",
+        "definition-of-ready",
+        "definition-of-done",
+        "evidence"
+      ],
+      "closure": [
+        "closure-review"
+      ]
+    },
+    {
       "name": "merqi-definition",
       "when": {
         "key": "M0"

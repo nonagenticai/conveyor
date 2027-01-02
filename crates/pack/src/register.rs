@@ -361,10 +361,14 @@ fn gap_posture(gaps: &Value) -> Value {
 ///
 /// The CLI publish runs from a checkout, so it does; the live view runs in a pod that may carry no
 /// `docs/` tree, and an absent register is `None` rather than a failure: the posture line says
-/// "not recorded" instead of inventing zero gaps.
+/// "not recorded" instead of inventing zero gaps. So is a report without a gap list: that is what
+/// `scripts/derive_rework_register.py` writes when its rules could not run.
 pub(crate) fn read_gaps(root: &Path) -> Option<Value> {
     let text = std::fs::read_to_string(root.join(GAP_REGISTER)).ok()?;
-    serde_json::from_str(&text).ok()
+    let gaps: Value = serde_json::from_str(&text).ok()?;
+    gaps.get("gaps")
+        .is_some_and(Value::is_array)
+        .then_some(gaps)
 }
 
 #[cfg(test)]
@@ -482,6 +486,29 @@ mod tests {
         assert_eq!(register["drift"][0]["field"], "expected_outputs");
     }
 
+    /// @verify=ARCHCLS.3 — the seed's five architecture projects carry their class, name what is
+    /// missing and agree with the outputs they record themselves.
+    #[test]
+    fn the_architecture_projects_carry_their_class() {
+        let mut seed: serde_json::Value =
+            serde_json::from_str(include_str!("../../../seed/programme.json")).expect("the seed");
+        seed["projects"]
+            .as_array_mut()
+            .expect("projects")
+            .retain(|project| project["meta"]["track"] == "architecture");
+        let register = build(&seed, &[], None);
+        let rows = register["projects"].as_array().expect("projects");
+        assert_eq!(rows.len(), 5, "the seed's architecture projects");
+        for row in rows {
+            assert_eq!(row["class"], "architecture", "{}", row["key"]);
+            let missing = row["missing"]["now"].as_array().expect("missing now");
+            assert_eq!(missing.len(), 17, "{}: {missing:?}", row["key"]);
+            assert_eq!(row["missing"]["closure"], json!(["closure-review"]));
+        }
+        assert_eq!(register["totals"]["projects_without_class"], 0);
+        assert_eq!(register["drift"], json!([]));
+    }
+
     /// The register carries the per-kind target and the scope, so the campaign and the page read
     /// one list: evidenced/missing per declared kind, the pack that owns it, and whether the
     /// project is due at all.
@@ -516,6 +543,25 @@ mod tests {
             t17["due_state"], "scheduled",
             "tranche 9 is beyond the scope"
         );
+    }
+
+    /// @verify=RWR.16 — a gap report that is not calculated is "not recorded", never zero gaps.
+    #[test]
+    fn a_gap_report_that_is_not_calculated_is_not_zero_gaps() {
+        let root = std::env::temp_dir().join(format!("conveyor-gaps-{}", std::process::id()));
+        let path = root.join(super::GAP_REGISTER);
+        std::fs::create_dir_all(path.parent().expect("a parent")).expect("the evidence directory");
+        for (text, recorded) in [
+            (
+                r#"{"state": "not_calculated", "reason": "a waiver expired"}"#,
+                false,
+            ),
+            (r#"{"gaps": []}"#, true),
+        ] {
+            std::fs::write(&path, text).expect("the gap report");
+            assert_eq!(super::read_gaps(&root).is_some(), recorded, "{text}");
+        }
+        std::fs::remove_dir_all(&root).expect("the fixture is removed");
     }
 
     /// The posture is computed from the register's own rows, so a stale count cannot be quoted.

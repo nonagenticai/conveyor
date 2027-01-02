@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.dont_write_bytecode = True
 PROJECT, OTHER = "project-1", "project-2"
+SNAPSHOT = {"git_sha": "a" * 40, "generated_at": "2026-12-30T09:00:00+00:00"}
 
 
 def spec(*scenarios, story=True):
@@ -42,9 +43,9 @@ class ProjectRequirements(unittest.TestCase):
         self.verifier = importlib.util.module_from_spec(loader)
         loader.loader.exec_module(self.verifier)
         # Only the temporary record counts, never a register that the repository may carry.
-        register = sys.modules["rework_register"]
-        self.addCleanup(setattr, register, "ROOT", register.ROOT)
-        register.ROOT = self.base
+        self.register = sys.modules["rework_register"]
+        self.addCleanup(setattr, self.register, "LEDGER", self.register.LEDGER)
+        self.register.LEDGER = self.base / "no-ledger.json"
 
     def check(self, name, **record):
         """Run `verify-project.py` with a manifest that holds this one check; (passed, detail)."""
@@ -55,7 +56,7 @@ class ProjectRequirements(unittest.TestCase):
         project = {"id": PROJECT, "key": "ONE", "status": "active", "meta": {}}
         files = {
             "programme": {"projects": [project]}, "architecture": {}, "work": {}, "msp": {},
-            "artefacts": {}, "manifest": {"git_sha": "a" * 40}, **record,
+            "artefacts": {}, "manifest": dict(SNAPSHOT), **record,
         }
         for stem, document in files.items():
             (data / f"{stem}.json").write_text(json.dumps(document))
@@ -162,6 +163,17 @@ class ProjectRequirements(unittest.TestCase):
             self.assertFalse(passed)
             self.assertIn(f"the snapshot carries no {name}", detail)
 
+    def repairs(self, *packages):
+        """The list of open repairs as its producer writes it."""
+        document = {
+            "schema": "conveyor-rework/v1", **SNAPSHOT,
+            "covers": {"projects": ["ONE"], "excluded": []}, "packages": list(packages),
+            "summary": {"packages": len(packages), "open": len(packages)},
+            "audit": {"ran": True, "found": len(packages)}, "derivation": {"inputs": None},
+        }
+        document["derivation"]["content"] = self.register.content_digest(document)
+        return document
+
     def test_missing_open_repairs_list_is_error(self):
         """@verify=PROJREQ.7"""
         using = ("product_findings", "artefact_standard", "rework_resolution")
@@ -173,19 +185,20 @@ class ProjectRequirements(unittest.TestCase):
                 out[name] = self.check(name, **record)
             return out
 
-        for record in ({}, {"rework": {"schema": "conveyor-rework/v1"}}, {"rework": {"packages": None}}):
+        without_a_list = {k: v for k, v in self.repairs().items() if k != "packages"}
+        for record, why in (({}, "no register"), ({"rework": without_a_list}, "no package list")):
             for name, (passed, detail) in results(**record).items():
                 self.assertFalse(passed, f"{name} passed without the list: {detail}")
-                self.assertIn("the list of open repairs is missing", detail, name)
+                self.assertIn(why, detail, name)
                 self.assertNotRegex(detail, r"(?i)\bno (open|unresolved|due)\b", name)
 
-        for name, (passed, detail) in results(rework={"packages": []}).items():
+        for name, (passed, detail) in results(rework=self.repairs()).items():
             self.assertTrue(passed, f"{name}: {detail}")
         repair = {
             "key": "repair-1", "status": "open", "severity": "P0", "standard": "PMP",
             "owner_project": "ONE",
         }
-        for name, (passed, detail) in results(rework={"packages": [repair]}).items():
+        for name, (passed, detail) in results(rework=self.repairs(repair)).items():
             self.assertFalse(passed, name)
             self.assertIn("repair-1", detail)
 

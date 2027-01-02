@@ -327,6 +327,60 @@ async fn close_refuses_a_missing_mandatory_artefact() {
     assert_eq!(project_status(&running, &project).await, "active");
 }
 
+/// An architecture-track project with every closure fact, except the document `skip` names.
+async fn architecture_project(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+    skip: Option<&str>,
+) -> String {
+    let delegation = support::delegation_ref(running, TOKEN).await;
+    let project = programme_project(pg, running, seeded).await;
+    set_programme_meta(running, &project, json!({"track": "architecture"})).await;
+    charter(running, &project).await;
+    baseline(running, &project).await;
+    let contract = contract(pg, running, seeded, &project, &delegation).await;
+    review(running, &project, &contract, &delegation).await;
+    satisfy_mandatory_set(pg, running, seeded, &project, skip).await;
+    satisfy_closure_completeness(pg, seeded, &project).await;
+    let gate = close_request(running, &project, &delegation).await;
+    approve(running, &gate).await;
+    project
+}
+
+/// @verify=ARCHCLS.1 — an architecture project owes its class documents. `user-stories` is asked
+/// for by the class alone: its mandatory template is a `Delivery` one, and the gate applies those
+/// only to a project that declares the document itself.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_architecture_project_cannot_close_without_a_class_document() {
+    let (pg, running, seeded) = fixture().await;
+    let project = architecture_project(&pg, &running, &seeded, Some("user-stories")).await;
+
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(
+        body["type"], "closure_mandatory_artefacts_missing",
+        "{body}"
+    );
+    let detail = body["detail"].as_str().expect("a detail");
+    assert!(
+        detail.contains("user-stories"),
+        "the refusal names the missing document: {detail}"
+    );
+    assert_eq!(project_status(&running, &project).await, "active");
+}
+
+/// The control for ARCHCLS.1: with the full set the same project closes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_architecture_project_with_the_full_set_closes() {
+    let (pg, running, seeded) = fixture().await;
+    let project = architecture_project(&pg, &running, &seeded, None).await;
+
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["project"]["status"], "closed");
+}
+
 /// v1-close-1 — an open P0 REWORK CARD refuses the close even when every document and typed
 /// row exists.
 ///
