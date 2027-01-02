@@ -869,6 +869,7 @@ async fn run(command: Command) -> Result<(), RunError> {
                 manifest_sha256 = %report.manifest_sha256,
                 "snapshot written"
             );
+            tracing::info!(left_out = %report.left_out, "the projection left out");
             Ok(())
         }
         Command::Admin { command } => admin(command).await,

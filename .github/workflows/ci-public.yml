@@ -965,6 +965,7 @@ jobs:
           bash scripts/ci/tests/record_ref.sh
           bash scripts/ci/tests/design_pack_data.sh
           bash scripts/ci/tests/pack_publication.sh
+          bash scripts/ci/tests/public_replaced.sh
           bash scripts/ci/tests/design_pack_pin.sh
           bash scripts/ci/tests/acceptance_contexts.sh
           bash scripts/ci/tests/acceptance_pages.sh

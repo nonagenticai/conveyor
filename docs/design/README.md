@@ -85,8 +85,9 @@ UI under `archive/ci-theatre/docs/design/`.
 
 The design pack itself (the live snapshot the app reads from `docs/design/data/`) is a build
 output: `docs/design/scripts/publish-data.sh --data-only` writes the bundle,
-`docs/design/scripts/push-pack-data.sh` compares it with the published pack and pushes it to
-`refs/heads/design-pack-data`, and `.github/workflows/publish-pack.yml` checks it again, installs it, rebuilds the
+`docs/design/scripts/push-pack-data.sh` compares it with the published pack, reads it back, and
+pushes it to `refs/heads/design-pack-data` after a person has read how many rows are newly
+replaced, and `.github/workflows/publish-pack.yml` checks it again, installs it, rebuilds the
 source-derived half and force-updates `refs/heads/design-pack-live`, the ref the production pods
 sync. `.github/workflows/publish-record.yml` installs the same bundle and force-updates
 `refs/heads/record-live`.

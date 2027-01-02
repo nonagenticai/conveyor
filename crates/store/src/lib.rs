@@ -67,6 +67,12 @@ pub mod annotations;
 pub mod app_review;
 pub mod approval;
 pub mod async_invocation;
+// #4720: approval evidence in a public pack follows the origin of its card.
+pub(crate) mod public_approval_meta;
+// #4720: a replaced row keeps its links and no text.
+pub mod public_replaced;
+// #4720: what the public projection left out, in numbers.
+pub mod public_report;
 // T9 (SPEC_V2 §8.1, §10.3, D63): the TOGAF ADM store — the artefact repository, the tailored
 // profile, the board, the four contract kinds, the phase gate, compliance and assessments.
 pub mod architecture;
@@ -232,6 +238,7 @@ pub mod process;
 pub mod spine;
 // The judge/park writes the step executor needs (0033's run_step.judge and the run tree).
 pub mod process_judge;
+pub mod public_card_text;
 // SPEC D29: the default process catalogue — `seed/processes/**`, parsed and applied.
 pub mod process_seed;
 // SPEC D28 / CONTRACT §21: the procedure (SOP) version family.
