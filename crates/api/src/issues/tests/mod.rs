@@ -434,10 +434,12 @@ async fn a_warm_reader_is_served_stale_while_the_refresh_continues_in_the_backgr
 }
 
 /// A cold cache (no previous snapshot) has nothing safe to serve: a failing refresh is an error
-/// and stores nothing, and the refresh slot is released for the next attempt.
+/// and stores nothing, the refresh slot is released, and the failed-load pause holds readers off
+/// until one new attempt succeeds (#4779).
 #[tokio::test]
 async fn a_cold_failed_refresh_is_an_error_and_stores_nothing() {
     let cache = Arc::new(IssuesCache::default());
+    cache.set_retry_pause(Duration::from_millis(40));
     let key = scope_key();
     let refused = snapshot_for_scope(&cache, &key, |_previous| async {
         Err::<Cached, String>("github sweep failed".to_owned())
@@ -451,6 +453,15 @@ async fn a_cold_failed_refresh_is_an_error_and_stores_nothing() {
         cache.inner.lock().await.get(&key).is_none(),
         "no snapshot is stored from a failed cold refresh"
     );
+    let inside_pause = snapshot_for_scope(&cache, &key, |_previous| async {
+        panic!("no sweep may start inside the failed-load pause")
+    })
+    .await;
+    assert!(
+        inside_pause.is_err(),
+        "a reader inside the failed-load pause is refused without a new sweep"
+    );
+    tokio::time::sleep(Duration::from_millis(60)).await;
     let refreshed = snapshot_for_scope(&cache, &key, |_previous| async {
         Ok(sample_cached(
             vec![json!({"number": 4})],
@@ -459,7 +470,7 @@ async fn a_cold_failed_refresh_is_an_error_and_stores_nothing() {
         ))
     })
     .await
-    .expect("the failed cold refresh released the refresh slot");
+    .expect("after the pause the failed cold refresh released the refresh slot");
     assert_eq!(refreshed.rows[0]["number"], 4);
 }
 

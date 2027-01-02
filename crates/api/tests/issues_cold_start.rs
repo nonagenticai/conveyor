@@ -611,8 +611,22 @@ async fn a_copy_is_read_only_by_its_own_tenant_and_repository() {
     let carol = support::seed(&pg, "tenant-c", "carol", "Carol").await;
     register_repository(&pg, alice.tenant, "acme/alpha", "github.read", "token-a").await;
     register_repository(&pg, bob.tenant, "acme/beta", "github.read", "token-b").await;
-    register_repository(&pg, carol.tenant, "acme/gamma-1", "github.read", "token-c1").await;
-    register_repository(&pg, carol.tenant, "acme/gamma-2", "github.read", "token-c2").await;
+    register_repository(
+        &pg,
+        carol.tenant,
+        "acme/gamma-1",
+        "github.read.1",
+        "token-c1",
+    )
+    .await;
+    register_repository(
+        &pg,
+        carol.tenant,
+        "acme/gamma-2",
+        "github.read.2",
+        "token-c2",
+    )
+    .await;
     // Tenant C has two repositories: the default resolves gamma-1 (the only primary link) and
     // the second is reached through its project.
     let _project_one =
@@ -1207,8 +1221,8 @@ async fn the_public_route_names_a_missing_repository() {
     // 2. Several registered repositories and none chosen.
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "public", "alice", "Alice").await;
-    register_repository(&pg, seeded.tenant, "acme/alpha", "github.read", "token-a").await;
-    register_repository(&pg, seeded.tenant, "acme/beta", "github.read", "token-b").await;
+    register_repository(&pg, seeded.tenant, "acme/alpha", "github.read.1", "token-a").await;
+    register_repository(&pg, seeded.tenant, "acme/beta", "github.read.2", "token-b").await;
     let (base, stub) = start_scoped_stub(HashMap::new()).await;
     let running =
         support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base))).await;
