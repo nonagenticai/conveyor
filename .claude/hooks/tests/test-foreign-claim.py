@@ -285,12 +285,15 @@ def main() -> int:
         git(repo, "update-ref", "refs/remotes/origin/main", parent)
         git(repo, "update-ref", "refs/heads/issue/4616-x", claim)
         git(repo, "update-ref", "refs/heads/issue/4617-x", claim)
-        saved = {key: os.environ.get(key) for key in ("CONVEYOR_PR_ISSUES_JSON", "CONVEYOR_PR_OPEN_PRS_JSON")}
+        saved = {key: os.environ.get(key) for key in ("CONVEYOR_PR_ISSUES_JSON", "CONVEYOR_PR_OPEN_PRS_JSON", "CONVEYOR_COMMIT_PRS_JSON")}
         os.environ["CONVEYOR_PR_ISSUES_JSON"] = json.dumps({
             "4616": {"labels": ["unit"], "state": "OPEN"},
             "4617": {"labels": ["unit"], "state": "OPEN"},
         })
         os.environ["CONVEYOR_PR_OPEN_PRS_JSON"] = "[]"
+        # c803c49d was since merged into main (PR #4807); pin the unmerged context this entry
+        # rule is about so the same commit on an unlisted branch stays refused offline.
+        os.environ["CONVEYOR_COMMIT_PRS_JSON"] = json.dumps({claim: []})
         try:
             ok, reason = guard.decide(command_for(repo, "issue/4616-x", body_for("4616")), repo)
             check("foreignclaim.10 named sha admitted through decide", True, ok, reason)
