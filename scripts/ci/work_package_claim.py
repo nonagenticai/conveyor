@@ -195,8 +195,8 @@ def anchor_gaps(ref: str, anchors: Any, wp: str | None = None) -> list[str]:
             f"wp:{wp_id} (#{issue.get('number')})" for wp_id, issue in sorted(fitting.items())
         )
         return [
-            f"`{wp8}` fits {len(fitting)} work packages of {project}: {listed}; name the one meant "
-            "by its full id (`--wp <uuid>`, or `WP_ID=<uuid>` before the git command)"
+            f"`{wp8}` fits {len(fitting)} work packages of {project}: {listed}; name the full id "
+            "of the one meant (`--wp <uuid>`, or `WP_ID=<uuid>` before the git command)"
         ]
     return []
 

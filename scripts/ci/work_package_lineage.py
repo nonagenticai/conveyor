@@ -1925,7 +1925,12 @@ def acceptance_gaps(
     }
 
     def names_it(row: dict[str, Any]) -> bool:
-        return target in named_work_packages(_string(row.get("body")))
+        if target in named_work_packages(_string(row.get("body"))):
+            return True
+        branch = parse_branch(_string(row.get("head_ref")))
+        return bool(branch and branch["kind"] == "project") and any(
+            entry["id"] == target for entry in package_list(row.get("body"))[0]
+        )
 
     def lacks_id(row: dict[str, Any]) -> bool:
         named, unclear = read_work_packages(_string(row.get("body")))
@@ -2043,7 +2048,7 @@ def acceptance_gaps(
                 )
             )
         elif wp_id is not None and not names_it(pr):
-            named = ", ".join(named_work_packages(_string(pr.get("body")))) or "none"
+            named = ", ".join(_wp_ids_of_pr(pr)) or "none"
             gaps.append(
                 Gap(
                     "acceptance_pr_wrong_wp",
