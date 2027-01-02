@@ -246,7 +246,8 @@ async fn erp_delivery_create(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn erp_delivery_update(
     tx: &mut PgConnection,

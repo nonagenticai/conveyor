@@ -2510,7 +2510,8 @@ async fn card_scenario_ids_tx(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn wbs_update(
     tx: &mut PgConnection,
@@ -3073,6 +3074,7 @@ fn target_wbs_delete(input: &WbsDeleteIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_wbs_delete",
 )]
 async fn wbs_delete(
@@ -3730,7 +3732,8 @@ async fn registers_create(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn registers_update(
     tx: &mut PgConnection,
@@ -4478,6 +4481,7 @@ fn target_registers_delete(input: &IdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_registers_delete",
 )]
 async fn registers_delete(
@@ -5158,7 +5162,8 @@ async fn tranches_list(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn tranches_update(
     tx: &mut PgConnection,
@@ -5220,6 +5225,7 @@ fn target_tranches_delete(input: &IdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_tranches_delete",
 )]
 async fn tranches_delete(
@@ -5630,7 +5636,8 @@ async fn benefits_link(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn benefits_update(
     tx: &mut PgConnection,
@@ -5727,6 +5734,7 @@ fn target_benefits_delete(input: &IdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_benefits_delete",
 )]
 async fn benefits_delete(
@@ -5858,6 +5866,7 @@ fn target_benefits_unlink(input: &IdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_benefits_unlink",
 )]
 async fn benefits_unlink(
@@ -5922,7 +5931,8 @@ async fn benefits_transition_list(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version_on_replace"
 )]
 async fn benefits_transition_upsert(
     tx: &mut PgConnection,
@@ -6050,7 +6060,8 @@ async fn benefits_baseline(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn benefits_transition(
     tx: &mut PgConnection,
@@ -6082,7 +6093,8 @@ pub struct BenefitCloseIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn benefits_close(
     tx: &mut PgConnection,
@@ -6131,7 +6143,8 @@ pub struct BenefitRetireIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn benefits_retire(
     tx: &mut PgConnection,
@@ -6182,7 +6195,8 @@ pub struct TrancheRetireIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn tranches_retire(
     tx: &mut PgConnection,
@@ -6951,7 +6965,8 @@ async fn cadences_list(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn cadences_update(
     tx: &mut PgConnection,
@@ -7823,6 +7838,7 @@ fn target_cadences_delete(input: &IdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_cadences_delete",
 )]
 async fn cadences_delete(
@@ -8313,7 +8329,8 @@ async fn stakeholders_profile_create(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn stakeholders_profile_update(
     tx: &mut PgConnection,
@@ -8408,6 +8425,7 @@ fn carries_evidence(value: &serde_json::Value) -> bool {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_stakeholders_profile_delete",
 )]
 async fn stakeholders_profile_delete(

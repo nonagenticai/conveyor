@@ -456,7 +456,8 @@ pub struct PolicyUpdateIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn decision_policies_update(
     tx: &mut PgConnection,
@@ -472,8 +473,7 @@ async fn decision_policies_update(
             &ctx,
             ctx.action,
             serde_json::json!({ "version": current.version }),
-        )?;
-        current.version
+        )?
     };
     if let Some(Some(expression)) = &input.fire_when {
         validate_fire_when(expression)?;
@@ -492,7 +492,7 @@ async fn decision_policies_update(
             meta: input.meta,
             fire_when: input.fire_when,
         },
-        Some(expected),
+        Some(i64::try_from(expected.get()).unwrap_or(i64::MAX)),
     )
     .await
     .map_err(|error| ladder_error(error, ctx.action))?;
@@ -1051,7 +1051,8 @@ pub struct OptionSetUpdateIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn decision_options_update(
     tx: &mut PgConnection,
@@ -1069,7 +1070,7 @@ async fn decision_options_update(
             "a platform library set is authored by the platform, not this tenant",
         ));
     }
-    require_precondition_with(
+    let expected = require_precondition_with(
         &ctx,
         ctx.action,
         serde_json::json!({ "version": current.version }),
@@ -1079,7 +1080,7 @@ async fn decision_options_update(
         ctx.tenant,
         input.id,
         &option_entries_of(input.options),
-        Some(current.version),
+        Some(i64::try_from(expected.get()).unwrap_or(i64::MAX)),
     )
     .await
     .map_err(|error| ladder_error(error, ctx.action))?;
@@ -1104,7 +1105,8 @@ pub struct OptionSetPublishIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn decision_options_publish(
     tx: &mut PgConnection,
@@ -1122,15 +1124,19 @@ async fn decision_options_publish(
             "a platform library set is authored by the platform, not this tenant",
         ));
     }
-    require_precondition_with(
+    let expected = require_precondition_with(
         &ctx,
         ctx.action,
         serde_json::json!({ "version": current.version }),
     )?;
-    let (set, entries) =
-        store::ladder::publish_option_set_tx(&mut *tx, ctx.tenant, input.id, Some(current.version))
-            .await
-            .map_err(|error| ladder_error(error, ctx.action))?;
+    let (set, entries) = store::ladder::publish_option_set_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.id,
+        Some(i64::try_from(expected.get()).unwrap_or(i64::MAX)),
+    )
+    .await
+    .map_err(|error| ladder_error(error, ctx.action))?;
     emit_decision_event(&mut *tx, &ctx, "decision_option_set", set.id, "published").await?;
     Ok(HandlerOutput::ok(raw_option_set_out(&set, &entries)).with_etag(etag_of(set.version)))
 }

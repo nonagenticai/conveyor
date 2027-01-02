@@ -426,6 +426,9 @@ pub fn property_map(root: &Value, schema: &Value) -> Map<String, Value> {
             }
         }
     }
+    // The reserved precondition member (CONTRACT §6) is not a form field: the sheet sends the
+    // row's version as `If-Match`.
+    map.remove("_version");
     map
 }
 

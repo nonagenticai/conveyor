@@ -266,7 +266,8 @@ async fn nonfunctional_requirements_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn nonfunctional_requirements_update(
     tx: &mut PgConnection,

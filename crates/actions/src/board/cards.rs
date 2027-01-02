@@ -842,7 +842,8 @@ async fn cards_list(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn cards_update(
     tx: &mut PgConnection,
@@ -928,6 +929,7 @@ async fn cards_update(
     effect = "write",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     // S10 §5.3: a copilot may not move a card on its own initiative. `effect = write` and
     // `confirm = none` alone would execute it; the hint is what turns the tool call into a
     // proposal a person decides.
@@ -1146,6 +1148,7 @@ fn target_archive(input: &IdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_archive"
 )]
 async fn cards_archive(
@@ -1211,7 +1214,8 @@ async fn cards_archive(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn cards_unarchive(
     tx: &mut PgConnection,
@@ -1525,7 +1529,8 @@ async fn cards_comment(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn cards_add_label(
     tx: &mut PgConnection,
@@ -1545,7 +1550,8 @@ async fn cards_add_label(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn cards_remove_label(
     tx: &mut PgConnection,
@@ -1569,7 +1575,8 @@ async fn cards_remove_label(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn cards_remove_feature(
     tx: &mut PgConnection,

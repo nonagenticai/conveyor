@@ -56,7 +56,8 @@ pub struct DocumentPublishIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn documents_publish(
     tx: &mut PgConnection,
@@ -191,7 +192,8 @@ async fn documents_publish(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn documents_request_publish(
     tx: &mut PgConnection,
@@ -263,7 +265,8 @@ pub struct DocumentReturnIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn documents_return(
     tx: &mut PgConnection,
@@ -540,7 +543,8 @@ async fn documents_revisions_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn documents_revisions_restore(
     tx: &mut PgConnection,

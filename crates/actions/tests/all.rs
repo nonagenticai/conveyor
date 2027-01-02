@@ -346,6 +346,8 @@ mod data_metadata;
 mod data_quality;
 #[path = "decision_ladder.rs"]
 mod decision_ladder;
+#[path = "decision_versions.rs"]
+mod decision_versions;
 #[path = "deck_animate.rs"]
 mod deck_animate;
 #[path = "deck_animate_stage.rs"]

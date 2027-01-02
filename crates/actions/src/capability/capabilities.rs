@@ -466,7 +466,8 @@ async fn require_current_approval_tx(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn capabilities_publish(
     tx: &mut PgConnection,
@@ -620,7 +621,8 @@ async fn capabilities_create(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn capabilities_update(
     tx: &mut PgConnection,
@@ -714,7 +716,8 @@ async fn capabilities_update(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn capabilities_retire(
     tx: &mut PgConnection,

@@ -128,6 +128,8 @@ pub mod discovery;
 pub mod governance_reads;
 pub mod m6_reads;
 pub mod pricing;
+// CONTRACT §3/§6: the reserved `_version` member — its declaration and its usability check.
+pub mod precondition;
 // Website authoring: `site.plan` folds a canonical snapshot into a deterministic plan before
 // `site.publish` renders it; W1 (conveyor#2652) adds the page spec, the site inventory and the
 // publish seam into the external shared website harness under `site.page_spec`.

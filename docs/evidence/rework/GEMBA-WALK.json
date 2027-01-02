@@ -223,7 +223,7 @@
           "apps/walk/src/world/index.test.js::the engine config carries the building the module embeds",
           "apps/walk/src/world/index.test.js::the engine config carries the seed and the census rows"
         ],
-        "output_digest": "sha256:516e75e9e26256b3261956afbfd9b1d6298944507765423061324b5ba95c5a42",
+        "output_digest": "sha256:c4f099af39b75fdeaa598050373c96f690e962e5106a1c285021d84dc6b5a56a",
         "schema": "gate-content/v1",
         "script": "scripts/check-gemba-walk-gate.py",
         "snapshot": {
@@ -321,7 +321,7 @@
           "apps/walk/src/destinations/v1/cockpit.js": "sha256:22b9cc3e9fa5919c5a03d9b3d0ec764bf28d8910d45774f4aeb7b1dd487a9043",
           "apps/walk/src/destinations/validation.js": "sha256:12687fe6312ad6047e93744a110286f8872b3fc1a3ed6e1373d1359049c9d3f3",
           "apps/walk/src/dom.js": "sha256:de5a1fa9e4b9fba2425ecbd38cc75742d9d4fbb0be80dd0b82aa8fc59f0887cc",
-          "apps/walk/src/forms/schema.js": "sha256:1bb5a575460d8f74ad02d4a001ed7c5d116eb07df86c598cfcb00aeae75623a3",
+          "apps/walk/src/forms/schema.js": "sha256:8c00b6333e71e5db8eac228a094224ed9b2db60d7fb4d3e81a41bf030cb54d43",
           "apps/walk/src/main.js": "sha256:2215f140c0b55c8d5387435cc6a097352427f97d25efa601b7f58b02f2cb3709",
           "apps/walk/src/panes.js": "sha256:ff11b0ca3d2d5d81444ed83df6ce1757e0ccad5625bc9ad5410fb04221c590a3",
           "apps/walk/src/router/index.js": "sha256:c96f9d634bd23c1c6a1d4cf32f64257c40d79d35e738a406ae1d7092d312b46f",
@@ -364,7 +364,7 @@
           "apps/walk/src/api/idempotency.test.js": "sha256:d99e2e3de4b9764fc286169fa2fb88d87783c513e1111d9eb83e5fa2249e8f13",
           "apps/walk/src/destinations/approvals.test.js": "sha256:620ce689311820915f9ba27cb47baae1fff50de625e91654575c26c8d4260323",
           "apps/walk/src/destinations/improve.test.js": "sha256:f0b9bfdb653f10850943f103fbe1d22e339845cf1b23eaac6dd5313720e532c4",
-          "apps/walk/src/forms/schema.test.js": "sha256:7f9180d1b4e1d5843b51d259d9485f86e1a81d5f797c6a0ab70974b065b82daa",
+          "apps/walk/src/forms/schema.test.js": "sha256:192c91d7bfbcaa3caaea091bf95bb8b7b6d653c47ad761d6d5265bee6c1fabc6",
           "apps/walk/src/router/registry.test.js": "sha256:9dfbf158441f22d531844cecfa5446888f95a459894541656dfbce6d8a0f81fd",
           "apps/walk/src/shell/write-outcome.test.js": "sha256:90486e2b4b31a05fb90b1d2c17074c0334746a84e3aa47ceb3f4261db44bd242",
           "apps/walk/src/world/index.test.js": "sha256:b96faf398ebef215de1d8a15a9c5b6cdc677807540b7cd9abdd8ac79a0213ed0",
@@ -439,7 +439,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "gemba-walk-gate: evidence at b58b1f8ff37dadc2dc763ae44425e98ff127dd8d covers all 55 named checks/tests\n"
+      "stdout": "gemba-walk-gate: evidence at ae4ea27198505eda737ad7382667f6be02e3e3da covers all 55 named checks/tests\n"
     },
     {
       "check": null,

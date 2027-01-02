@@ -147,7 +147,8 @@ async fn task_lists_create(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn task_lists_update(
     tx: &mut PgConnection,
@@ -218,6 +219,7 @@ fn target_task_lists_delete(input: &IdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_task_lists_delete",
 )]
 async fn task_lists_delete(
@@ -350,7 +352,8 @@ async fn tasks_create(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn tasks_update(
     tx: &mut PgConnection,
@@ -457,7 +460,8 @@ async fn tasks_update(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn tasks_move(
     tx: &mut PgConnection,
@@ -538,6 +542,7 @@ fn target_tasks_delete(input: &IdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_tasks_delete",
 )]
 async fn tasks_delete(

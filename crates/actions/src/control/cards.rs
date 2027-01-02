@@ -75,7 +75,8 @@ pub const CLAIM_WAITER_MAX_ATTEMPTS: i32 = 5;
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn cards_claim(
     tx: &mut PgConnection,

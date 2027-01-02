@@ -95,7 +95,8 @@ async fn labels_create(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn labels_update(
     tx: &mut PgConnection,
@@ -159,6 +160,7 @@ fn target_labels_delete(input: &IdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_labels_delete",
 )]
 async fn labels_delete(

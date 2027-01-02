@@ -1035,7 +1035,8 @@ pub struct DocumentUpdateIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn documents_update(
     tx: &mut PgConnection,
@@ -1386,6 +1387,7 @@ fn target_documents_delete(input: &DocumentIdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_documents_delete",
 )]
 async fn documents_delete(

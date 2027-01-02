@@ -218,7 +218,8 @@ pub struct RepositoryUpdateIn {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn repositories_update(
     tx: &mut PgConnection,
@@ -323,6 +324,7 @@ fn target_repositories_delete(input: &RepositoryIdIn) -> Result<String, String> 
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_repositories_delete",
 )]
 async fn repositories_delete(

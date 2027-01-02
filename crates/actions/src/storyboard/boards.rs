@@ -158,7 +158,8 @@ async fn storyboards_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn storyboards_update(
     tx: &mut PgConnection,
@@ -291,7 +292,8 @@ async fn storyboards_reorder(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version_optional"
 )]
 async fn storyboards_approve(
     tx: &mut PgConnection,

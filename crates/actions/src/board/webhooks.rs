@@ -107,7 +107,8 @@ async fn webhooks_create(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn webhooks_update(
     tx: &mut PgConnection,
@@ -171,6 +172,7 @@ fn target_webhooks_delete(input: &IdIn) -> Result<String, String> {
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
+    precondition = "version",
     approval_target = "target_webhooks_delete",
 )]
 async fn webhooks_delete(

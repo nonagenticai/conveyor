@@ -35,6 +35,17 @@ test("required, enum, number and JSON fields are typed", () => {
   assert.equal(fields[2].minimum, 1);
 });
 
+test("the reserved _version member is not a form field", () => {
+  const fields = fieldsFromSchema({
+    type: "object",
+    properties: { id: { type: "string" }, _version: { type: "integer", minimum: 1 } },
+  });
+  assert.deepEqual(
+    fields.map((field) => field.name),
+    ["id"],
+  );
+});
+
 test("an optional field's null union stays its value type, not JSON", () => {
   const fields = fieldsFromSchema({
     type: "object",

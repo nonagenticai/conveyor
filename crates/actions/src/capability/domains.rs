@@ -51,7 +51,8 @@ async fn capability_domains_list(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn capability_domains_update(
     tx: &mut PgConnection,

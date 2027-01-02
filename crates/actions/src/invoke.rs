@@ -2060,6 +2060,13 @@ pub async fn precheck(
     // header, when present, has already been folded into `precondition` by the route. A
     // JSON number is a row version; a JSON string is an opaque ETag (a table with no
     // `version` column). Anything else is not a precondition at all.
+    // `check_usable` first refuses a value that cannot be the type the action declares.
+    crate::precondition::check_usable(
+        &spec.name,
+        &spec.input,
+        request.input.get(crate::precondition::MEMBER),
+        request.precondition.as_ref(),
+    )?;
     let mut input = request.input.take();
     let mut precondition = request.precondition.clone();
     if let Some(object) = input.as_object_mut()

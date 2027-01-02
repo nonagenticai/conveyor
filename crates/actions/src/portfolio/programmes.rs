@@ -276,7 +276,8 @@ async fn programmes_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn programmes_update(
     tx: &mut PgConnection,
@@ -391,7 +392,8 @@ async fn programme_config_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn programme_config_set(
     tx: &mut PgConnection,
@@ -741,7 +743,8 @@ async fn programmes_stream_list(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn programmes_stream_retire(
     tx: &mut PgConnection,

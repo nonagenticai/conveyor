@@ -45,6 +45,8 @@ export function fieldsFromSchema(schema) {
   /** @type {Field[]} */
   const fields = [];
   for (const [name, raw] of Object.entries(properties)) {
+    // The reserved precondition member (CONTRACT §6) is the transport's, not a form field.
+    if (name === "_version") continue;
     const property = raw && typeof raw === "object" ? raw : {};
     /** @type {Field} */
     const item = {

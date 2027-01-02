@@ -241,6 +241,27 @@ pub async fn get_policy_tx(
         .await?)
 }
 
+/// Lock and read one policy for a write: a second writer waits here and then reads the row the
+/// first one committed, so its version comparison is against the current row.
+async fn lock_policy_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<PolicyRecord, LadderStoreError> {
+    let sql = format!(
+        "SELECT {POLICY_COLUMNS} FROM decision_policy
+          WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
+    );
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(LadderStoreError::NotFound {
+            what: "decision_policy",
+        })
+}
+
 /// The fields a policy change may set; an absent field keeps the stored value.
 #[derive(Clone, Debug, Default)]
 pub struct PolicyPatch {
@@ -285,12 +306,7 @@ pub async fn update_policy_tx(
     if let Some(Some(fire_when)) = &patch.fire_when {
         conveyor_domain::ladder::FireWhen::parse(fire_when)?;
     }
-    let current =
-        get_policy_tx(&mut *conn, tenant, id)
-            .await?
-            .ok_or(LadderStoreError::NotFound {
-                what: "decision_policy",
-            })?;
+    let current = lock_policy_tx(&mut *conn, tenant, id).await?;
     if expected.is_some_and(|version| version != current.version) {
         return Err(LadderStoreError::Stale {
             what: "decision_policy",
@@ -963,6 +979,26 @@ pub async fn get_option_set_tx(
         .await?)
 }
 
+/// Lock and read one set for a write (see [`lock_policy_tx`]).
+async fn lock_option_set_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<OptionSetRecord, LadderStoreError> {
+    let sql = format!(
+        "SELECT {OPTION_SET_COLUMNS} FROM decision_option_set
+          WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
+    );
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(LadderStoreError::NotFound {
+            what: "decision_option_set",
+        })
+}
+
 /// Read one set's entries in authored order.
 pub async fn option_entries_tx(
     conn: &mut PgConnection,
@@ -989,12 +1025,7 @@ pub async fn update_option_set_entries_tx(
     entries: &[NewOptionEntry],
     expected: Option<i64>,
 ) -> Result<(OptionSetRecord, Vec<OptionEntryRecord>), LadderStoreError> {
-    let current =
-        get_option_set_tx(&mut *conn, tenant, id)
-            .await?
-            .ok_or(LadderStoreError::NotFound {
-                what: "decision_option_set",
-            })?;
+    let current = lock_option_set_tx(&mut *conn, tenant, id).await?;
     if current.origin != OptionOrigin::Tenant.as_str() {
         return Err(LadderStoreError::ReadOnly {
             what: "platform option set",
@@ -1037,12 +1068,7 @@ pub async fn publish_option_set_tx(
     id: Uuid,
     expected: Option<i64>,
 ) -> Result<(OptionSetRecord, Vec<OptionEntryRecord>), LadderStoreError> {
-    let current =
-        get_option_set_tx(&mut *conn, tenant, id)
-            .await?
-            .ok_or(LadderStoreError::NotFound {
-                what: "decision_option_set",
-            })?;
+    let current = lock_option_set_tx(&mut *conn, tenant, id).await?;
     if expected.is_some_and(|version| version != current.version) {
         return Err(LadderStoreError::Stale {
             what: "decision_option_set",

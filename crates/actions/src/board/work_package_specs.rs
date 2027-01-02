@@ -209,7 +209,8 @@ pub(crate) async fn cards_spec_get(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version_on_replace"
 )]
 pub(crate) async fn cards_spec_put(
     tx: &mut PgConnection,

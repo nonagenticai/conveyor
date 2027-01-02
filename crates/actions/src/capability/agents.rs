@@ -140,7 +140,8 @@ async fn capability_agents_create(
     timeout_ms = 15000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    precondition = "version"
 )]
 async fn capability_agents_update(
     tx: &mut PgConnection,
