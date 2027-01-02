@@ -359,7 +359,12 @@ mod tests {
         assert!(is_reviewed(&list, card, &text));
         assert!(!is_reviewed(&list, Uuid::from_u128(8), &text));
         assert!(!is_reviewed(&list, card, &json!(["Swept"])));
-        assert!(!is_reviewed(&format!("{card}\n#{list}"), card, &text));
+        assert!(!is_reviewed(&format!("{card}\n"), card, &text));
+        assert!(!is_reviewed(
+            &format!("# {card} {sum} 2026-12-31 reader\n"),
+            card,
+            &text
+        ));
     }
 
     #[test]
