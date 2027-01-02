@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # #3332 — offline guards for the measured CI-waste fixes (1,460 runs; 2026-12-23 profile):
-#   1. preflight.yml is lint/compile only (no test_after_lint / test_command / service images);
+#   1. preflight.yml is lint/compile only, manual workflow_dispatch only (no push trigger);
 #   2. the checks-build/checks-shard/checks-doc runner-disk reclaim skips when free space is
 #      above threshold or paths are absent, removes independent paths in parallel, never walks
 #      the tree twice (`du`) and never deletes the cargo cache;
@@ -12,7 +12,7 @@
 #   7. the automated issue-registry refresh PR is exempt from the four closure carrier checks;
 #   8. the ci nextest profile inherits default and checks-shard runs the runtime-balanced shard plan.
 #
-# @verify=GATEFIX.12.1 preflight.yml is lint/compile only (no test_after_lint, test_command or service images)
+# @verify=GATEFIX.12.1 preflight.yml is lint/compile only and manual workflow_dispatch only (no push trigger, test_after_lint, test_command or service images)
 # @verify=GATEFIX.12.2 runner-disk reclaim skips when free space is high or paths are absent, runs paths in parallel, never walks with du and never deletes the cargo cache
 # @verify=GATEFIX.12.3 superseded pull_request runs are guarded: head-freshness skip and concurrency keeping the main/merge_group protections
 # @verify=GATEFIX.12.4 walk/proof filters, registry-PR exemption and the runtime-balanced shard plan
@@ -165,6 +165,10 @@ check(G1, re.search(r"(?m)^\s+test_after_lint:\s*true\s*$", active(preflight)) i
 check(G1, "test_command:" not in active(preflight), "preflight.yml still passes test_command")
 check(G1, "needs_redis:" not in active(preflight), "preflight.yml still starts Redis for tests")
 check(G1, "postgres_image:" not in active(preflight), "preflight.yml still passes a test postgres image")
+check(G1, re.search(r"(?m)^  push:\s*$", active(preflight)) is None,
+      "preflight.yml still has a push trigger (branch pushes must not burn compile runners)")
+check(G1, re.search(r"(?m)^  workflow_dispatch:\s*$", active(preflight)) is not None,
+      "preflight.yml lost its manual workflow_dispatch trigger")
 
 ci = read(".github/workflows/ci-public.yml")
 G2 = "GATEFIX.12.2"
@@ -271,7 +275,7 @@ g12_4=0; if group_ok GATEFIX.12.4; then g12_4=1; fi
 
 if [ "$py_rc" -ne 0 ]; then fail=1; fi
 if [ "$g12_1" -eq 1 ]; then
-  echo "ok: GATEFIX.12.1 preflight.yml is lint/compile only (no test_after_lint, test_command or service images)"
+  echo "ok: GATEFIX.12.1 preflight.yml is lint/compile only and manual workflow_dispatch only (no push trigger, test_after_lint, test_command or service images)"
 else fail=1; fi
 if [ "$g12_2" -eq 1 ]; then
   echo "ok: GATEFIX.12.2 runner-disk reclaim skips on high free space and absent paths, removes paths in parallel, never walks with du and never deletes the cargo cache"

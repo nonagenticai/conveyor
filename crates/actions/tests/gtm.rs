@@ -32,6 +32,11 @@ use conveyor_domain::TenantId;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
+use crate::agent_autonomy::{agent_account, role_chosen};
+use crate::agent_autonomy_starters::{
+    act, closing_gate_of, decides, does_not_decide, reviewed, run_of, starter_of,
+};
+
 const TOKEN: &str = "dev:alice";
 const GTM_PROCEDURE_KEY: &str = "gtm.loop";
 const GTM_PROCEDURE_TITLE: &str = "GTM engine loop";
@@ -2937,4 +2942,35 @@ async fn gtm_step_and_measurement_reads_are_paged_scoped_and_closed() {
         )
         .await;
     assert_eq!(status, 404, "{refused}");
+}
+
+/// An agent that started a GTM run of the project by `gtm.run_start` does not decide the project's
+/// closing, and another agent does (conveyor#4717).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_that_started_a_gtm_run_does_not_decide_the_closing() {
+    let fx = gtm_fixture(true, true, true).await;
+    let (pg, seeded) = (&fx.pg, &fx.seeded);
+    let (starter, _) = agent_account(pg, seeded, "starter-agent").await;
+    let (judge, _) = agent_account(pg, seeded, "judge-agent").await;
+    let plan = create_plan(
+        &fx.running,
+        TOKEN,
+        seeded,
+        fx.programme_id,
+        fx.project_id,
+        fx.strategy_set_id,
+        "conveyor",
+        "The GTM plan",
+    )
+    .await;
+    let input = json!({"plan_id": plan});
+    act(pg, seeded, starter, "agent", "gtm.run_start", input, None).await;
+
+    role_chosen(pg, seeded, "closure", "quality").await;
+    reviewed(pg, seeded, fx.project_id).await;
+    let gate = closing_gate_of(pg, seeded, "closure", fx.project_id).await;
+    does_not_decide(pg, seeded, starter, gate, "gtm.run_start").await;
+    decides(pg, seeded, judge, gate, "gtm.run_start").await;
+    let run = run_of(pg, fx.project_id).await;
+    assert_eq!(starter_of(pg, run).await, Some(starter));
 }

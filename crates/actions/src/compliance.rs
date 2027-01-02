@@ -2038,11 +2038,10 @@ pub struct ExceptionRequestIn {
     pub approval_id: Option<Uuid>,
 }
 
-/// The gate names that count as a board or gate decision for a high or critical risk exception.
-const BOARD_GATES: [&str; 3] = ["architecture_board", "design_board", "board"];
-
 /// Validate the approved board/gate decision named for a high or critical risk exception and
 /// return its id. `previous` refuses reusing the same decision when a renewal needs a fresh one.
+/// The decision must be admissible ([`store::approval::rests_on_admissible_decisions_tx`]): a
+/// person's, one under a published delegation, or those of the seats in the board's sitting.
 /// The decision is bound to the exception's scope: a project-scoped exception needs an approval
 /// bound to that project or to another project of the same programme, and a tenant-level
 /// exception needs a tenant-level approval.
@@ -2064,13 +2063,28 @@ async fn require_board_approval_tx(
         .await
         .map_err(|error| approval_error(error, ctx.action))?
         .ok_or_else(|| ActionError::resource_not_found("board decision"))?;
-    if !BOARD_GATES.contains(&record.approval.gate.as_str())
+    if !store::approval::BOARD_GATES.contains(&record.approval.gate.as_str())
         || record.approval.status != conveyor_domain::ApprovalStatus::Approved
     {
         return Err(ActionError::new(
             409,
             "board_approval_invalid",
             "the approval is not an approved board or gate decision",
+        ));
+    }
+    let admissible =
+        store::approval::rests_on_admissible_decisions_tx(&mut *tx, ctx.tenant, approval_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "compliance: read the decisions of the board's approval");
+                ActionError::internal()
+            })?;
+    if !admissible {
+        return Err(ActionError::new(
+            409,
+            "board_approval_invalid",
+            "the approval carries no decision by a person, under a published delegation or by the \
+             seats of the board's sitting",
         ));
     }
     if previous == Some(approval_id) {

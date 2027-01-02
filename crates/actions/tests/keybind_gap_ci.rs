@@ -612,17 +612,23 @@ fn conveyor_pack_has_no_unused_dependency_and_gate_check_one_lints_it_clean() {
         );
     }
 
-    // The affected-set gate's check 1 compiles nothing (owner direction 2026-11-20): it requires
-    // the hosted verdict for exactly this HEAD, and that run lints the whole workspace.
+    // The affected-set gate's check 1 compiles nothing (owner direction 2026-11-20) and, since
+    // 2027-01-02, requires NO hosted preflight verdict: preflight.yml is manual dispatch only and
+    // full compile/lint belongs to ci-public at integration, merge_group and main. The gate still
+    // computes the affected closure for the diff.
     let gate = read_repo("scripts/ci/gate-affected.sh");
     assert!(
-        gate.contains("python3 -I scripts/ci/preflight_verdict.py --sha \"$HEAD_SHA\""),
-        "gate check 1 must require the preflight verdict at the exact HEAD"
+        !gate.contains("python3 -I scripts/ci/preflight_verdict.py --sha"),
+        "gate check 1 must not require a branch-push preflight verdict"
+    );
+    assert!(
+        gate.contains("check 1: hosted compile/lint verdict not required locally"),
+        "gate check 1 must state the hosted verdict is not required locally"
     );
     let verdict = read_repo("scripts/ci/preflight_verdict.py");
     assert!(
         verdict.contains("CLIPPY_STEP = \"cargo clippy --all-targets -D warnings\""),
-        "the verdict must require the all-targets, warnings-denied clippy step"
+        "the standalone verdict helper must require the all-targets, warnings-denied clippy step"
     );
     let preflight = read_repo(".github/workflows/preflight.yml");
     assert!(
@@ -630,6 +636,16 @@ fn conveyor_pack_has_no_unused_dependency_and_gate_check_one_lints_it_clean() {
             .lines()
             .any(|line| line.trim_start().starts_with("package:")),
         "preflight must lint the whole workspace, not one package"
+    );
+    assert!(
+        preflight
+            .lines()
+            .any(|line| line.trim() == "workflow_dispatch:"),
+        "preflight must remain available by manual workflow_dispatch"
+    );
+    assert!(
+        !preflight.lines().any(|line| line.trim() == "push:"),
+        "preflight must have no branch-push trigger (branch pushes must not burn runners)"
     );
     assert!(
         gate.contains("PKGS=\"$(bash scripts/ci/affected.sh --base \"$BASE\" --head \"$HEAD\")\"")

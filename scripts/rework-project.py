@@ -139,6 +139,8 @@ class Runner:
         # Documents whose publish gate this run opened: the project cannot close until the
         # approver decides each one and a re-run publishes it (conveyor#2083 P1).
         self.awaiting_documents: list[str] = []
+        # Closing gates this run opened or found open: a person decides them (#4616).
+        self.awaiting_closure: list[str] = []
 
     # ── labels ──────────────────────────────────────────────────────────────────────
 
@@ -1397,7 +1399,7 @@ class Runner:
         # (measured 2026-11-26 on DESIGN-PUBLISH).
         self.discharge_rework_cards()
 
-        # 11. closure request -> decision -> the destructive close gate -> close
+        # 11. closure request -> a person's decision -> the close gate -> a person's decision -> close
         row = self.project_row()
         if not self.closes_project():
             print("  closure: not applicable (the project stays active)")
@@ -1409,118 +1411,7 @@ class Runner:
                 f"approver; re-run after each decision"
             )
         elif row["status"] != "closed":
-            approvals = self._read(
-                "approvals.list", {"project_id": self.project_id}
-            ).get("items", [])
-            # A reopen voids the earlier closure decision: the close gate only counts a closure
-            # approval taken after `reopened_at` (`assert_project_can_close` reads `since`).
-            # Without this, a resumed run sees the first run's approval, skips the request and
-            # the close is refused `closure_gate_missing`.
-            since = (row.get("meta") or {}).get("reopened_at") or row.get("reopened_at")
-
-            def current(approval: dict, since: str | None) -> bool:
-                if not since:
-                    return True
-                at = approval.get("decided_at") or approval.get("created_at")
-                if not at:
-                    return False
-                try:
-                    return datetime.fromisoformat(
-                        str(at).replace("Z", "+00:00")
-                    ) >= datetime.fromisoformat(str(since).replace("Z", "+00:00"))
-                except ValueError:
-                    return True
-
-            approved_closure = [
-                approval
-                for approval in approvals
-                if approval.get("gate") == "closure"
-                and approval.get("status") == "approved"
-                and current(approval, since)
-            ]
-            if approved_closure:
-                print("  closure gate: already approved")
-                # The closure asset that gate approved is the evidence. `approvals.list` does
-                # not project `meta.closure_asset_id`, but the snapshot's approval row carries
-                # it (step 9 refreshed the snapshot), so a resumed run reads the record instead
-                # of demanding an operator id. The live gate id is the key: the newest approval
-                # the close action will read is the one whose decision names the asset.
-                closure_asset = self.closure_asset
-                if not closure_asset:
-                    snapshots = {
-                        str(row.get("id")): row
-                        for row in self.snapshot_json("work.json").get("approvals") or []
-                    }
-                    for approval in approved_closure:
-                        asset = (snapshots.get(str(approval.get("id"))) or {}).get("meta") or {}
-                        if asset.get("closure_asset_id"):
-                            closure_asset = str(asset["closure_asset_id"])
-                            break
-            else:
-                closure = self.invoke(
-                    "projects.close_request",
-                    {
-                        "id": self.project_id,
-                        "closure": self.content["closure"],
-                        "delegation_ref": self.delegation,
-                        "evidence": {
-                            "manifest": f"acceptance/programme/{self.project}.toml",
-                            "sha": self.head,
-                            "retrospective": True,
-                        },
-                    },
-                    read_input={"id": self.project_id},
-                )
-                self.decide(closure["approval_id"], "decide the closure gate")
-                # The destructive gate needs a typed, live evidence reference: the closure asset
-                # the closure gate just approved (a draft asset is refused, so this request runs
-                # only after its decide). `proposed_input` pins the exact close call it authorises.
-                closure_asset = closure.get("closure_asset_id")
-            if not closure_asset:
-                fail(
-                    f"{self.project}: projects.close_request returned no closure_asset_id; "
-                    "the destructive gate has no typed evidence to name"
-                )
-            approved_close = [
-                approval
-                for approval in approvals
-                if approval.get("gate") == "projects.close"
-                and approval.get("status") == "approved"
-                and current(approval, since)
-            ]
-            if approved_close:
-                # A resumed run must not open a second gate for the same close: the first
-                # one is decided and names the same target.
-                print("  destructive gate: already approved")
-                gate = approved_close[0]
-            else:
-                gate = self.invoke(
-                    "approvals.request",
-                    {
-                        "project_id": self.project_id,
-                        "gate": "projects.close",
-                        "kind": "action",
-                        "action": "projects.close",
-                        "input": {"id": self.project_id},
-                        "proposed_input": {
-                            "id": self.project_id,
-                            "reason": self.close_reason(),
-                        },
-                        "description": f"Close {self.project} after the retrospective rework",
-                        "evidence": [{"kind": "governed_asset", "id": closure_asset}],
-                    },
-                    read_action="approvals.list",
-                    read_match=["gate=projects.close", "status=pending"],
-                )
-                self.decide(gate["id"], "approve the destructive close", close_gate=True)
-            closed = self.invoke(
-                "projects.close",
-                {"id": self.project_id, "reason": self.close_reason()},
-                approval_id=gate["id"],
-                read_action="projects.get",
-                read_input={"id": self.project_id},
-            )
-            print(f"  closed {self.project}: {closed.get('id') or closed.get('project', {}).get('id')}")
+            self.close_project(row)
 
         print(f"{self.project}: {self.acts} acts recorded")
         if not self.dry_run:
@@ -1534,6 +1425,13 @@ class Runner:
                     f"\n{self.project}: {total} acts in `transcript.jsonl`; "
                     f"the last run recorded {self.acts}.\n"
                 )
+        if self.awaiting_closure:
+            print(
+                f"rework: the closure awaits a person ({', '.join(self.awaiting_closure)}); "
+                f"re-run after the decision"
+            )
+            if not self.dry_run:
+                raise SystemExit(3)
         if self.awaiting_documents:
             # Not a failed act: the batch did its part and waits on a person's decision.
             # Exit 3 marks the run incomplete so a driver resumes it after the approvals.
@@ -2281,6 +2179,155 @@ class Runner:
         self.decide(change["approval_id"], "approve the change that authorises the acceptance")
         return str(change["change_id"])
 
+    def await_person(self, approval_id: str, gate: str) -> None:
+        """Leave a closing gate to a person: a delegation alone does not decide one (#4616)."""
+        self.awaiting_closure.append(f"{gate} {approval_id}")
+        print(
+            f"AWAIT {self.project} {gate}: approval {approval_id} is open; a person decides it; "
+            f"re-run after the decision"
+        )
+
+    def close_project(self, row: dict) -> None:
+        """Request the closure, then the destructive close, and close on a person's decisions.
+
+        Each request stops the run until it is decided; a re-run continues from the record.
+        """
+        approvals = self._read(
+            "approvals.list", {"project_id": self.project_id}
+        ).get("items", [])
+        # A reopen voids the earlier closure decision: the close gate only counts a closure
+        # approval taken after `reopened_at` (`assert_project_can_close` reads `since`).
+        # Without this, a resumed run sees the first run's approval, skips the request and
+        # the close is refused `closure_gate_missing`.
+        since = (row.get("meta") or {}).get("reopened_at") or row.get("reopened_at")
+
+        def current(approval: dict, since: str | None) -> bool:
+            if not since:
+                return True
+            at = approval.get("decided_at") or approval.get("created_at")
+            if not at:
+                return False
+            try:
+                return datetime.fromisoformat(
+                    str(at).replace("Z", "+00:00")
+                ) >= datetime.fromisoformat(str(since).replace("Z", "+00:00"))
+            except ValueError:
+                return True
+
+        approved_closure = [
+            approval
+            for approval in approvals
+            if approval.get("gate") == "closure"
+            and approval.get("status") == "approved"
+            and current(approval, since)
+        ]
+        # The destructive gate needs a typed, live evidence reference: the closure asset the
+        # closure gate approved (a draft asset is refused, so that request waits for the
+        # decision). `proposed_input` pins the exact close call it authorises.
+        closure_asset = None
+
+        def waiting(gate: str) -> dict | None:
+            """The pending request for this gate, so that a re-run opens no second one."""
+            return next(
+                (
+                    approval
+                    for approval in approvals
+                    if approval.get("gate") == gate
+                    and approval.get("status") == "pending"
+                    and current(approval, since)
+                ),
+                None,
+            )
+
+        pending_closure = waiting("closure")
+        if approved_closure:
+            print("  closure gate: already approved")
+            # The closure asset that gate approved is the evidence. `approvals.list` does
+            # not project `meta.closure_asset_id`, but the snapshot's approval row carries
+            # it (step 9 refreshed the snapshot), so a resumed run reads the record instead
+            # of demanding an operator id. The live gate id is the key: the newest approval
+            # the close action will read is the one whose decision names the asset.
+            closure_asset = self.closure_asset
+            if not closure_asset:
+                snapshots = {
+                    str(row.get("id")): row
+                    for row in self.snapshot_json("work.json").get("approvals") or []
+                }
+                for approval in approved_closure:
+                    asset = (snapshots.get(str(approval.get("id"))) or {}).get("meta") or {}
+                    if asset.get("closure_asset_id"):
+                        closure_asset = str(asset["closure_asset_id"])
+                        break
+        elif pending_closure:
+            self.await_person(pending_closure["id"], "closure")
+            return
+        else:
+            closure = self.invoke(
+                "projects.close_request",
+                {
+                    "id": self.project_id,
+                    "closure": self.content["closure"],
+                    "delegation_ref": self.delegation,
+                    "evidence": {
+                        "manifest": f"acceptance/programme/{self.project}.toml",
+                        "sha": self.head,
+                        "retrospective": True,
+                    },
+                },
+                read_input={"id": self.project_id},
+            )
+            self.await_person(closure["approval_id"], "closure")
+            return
+        if not closure_asset:
+            fail(
+                f"{self.project}: the approved closure gate names no closure_asset_id; pass "
+                "--closure-asset, the destructive gate has no typed evidence to name"
+            )
+        approved_close = [
+            approval
+            for approval in approvals
+            if approval.get("gate") == "projects.close"
+            and approval.get("status") == "approved"
+            and current(approval, since)
+        ]
+        if approved_close:
+            # A resumed run must not open a second gate for the same close: the first
+            # one is decided and names the same target.
+            print("  destructive gate: already approved")
+            gate = approved_close[0]
+        elif pending_close := waiting("projects.close"):
+            self.await_person(pending_close["id"], "projects.close")
+            return
+        else:
+            gate = self.invoke(
+                "approvals.request",
+                {
+                    "project_id": self.project_id,
+                    "gate": "projects.close",
+                    "kind": "action",
+                    "action": "projects.close",
+                    "input": {"id": self.project_id},
+                    "proposed_input": {
+                        "id": self.project_id,
+                        "reason": self.close_reason(),
+                    },
+                    "description": f"Close {self.project} after the retrospective rework",
+                    "evidence": [{"kind": "governed_asset", "id": closure_asset}],
+                },
+                read_action="approvals.list",
+                read_match=["gate=projects.close", "status=pending"],
+            )
+            self.await_person(gate["id"], "projects.close")
+            return
+        closed = self.invoke(
+            "projects.close",
+            {"id": self.project_id, "reason": self.close_reason()},
+            approval_id=gate["id"],
+            read_action="projects.get",
+            read_input={"id": self.project_id},
+        )
+        print(f"  closed {self.project}: {closed.get('id') or closed.get('project', {}).get('id')}")
+
     def decision_payload(self, approval_id: str, note: str) -> dict:
         """The approvals.decide input, citing the published delegation.
 
@@ -2288,6 +2335,7 @@ class Runner:
         actor kind (`service`) — the machine approving its own record. Every
         gate this recorder decides is the assistant's rule decision under the
         owner's published delegation, so the reference is not optional here.
+        The two closing gates are not among them (`await_person`).
         """
         return {
             "approval_id": approval_id,
@@ -2296,7 +2344,7 @@ class Runner:
             "delegation_ref": self.delegation,
         }
 
-    def decide(self, approval_id: str, note: str, close_gate: bool = False) -> dict:
+    def decide(self, approval_id: str, note: str) -> dict:
         self.invoke(
             "approvals.decide",
             self.decision_payload(approval_id, note),
@@ -2478,7 +2526,7 @@ def self_test() -> None:
                 return {"id": payload.get("id"), "version": 2}
             return {"id": payload.get("id")}
 
-        def decide(self, approval_id: str, note: str, close_gate: bool = False) -> dict:
+        def decide(self, approval_id: str, note: str) -> dict:
             self.invoked.append(("approvals.decide", {"approval_id": approval_id}))
             return {}
 
@@ -2647,6 +2695,46 @@ def self_test() -> None:
         raise SystemExit(
             f"self-test: the awaiting documents are {fresh.awaiting_documents} / {compose_gates}"
         )
+
+    # The close opens its two gates one after the other and decides neither: each run stops at the
+    # open gate, a re-run opens no second one, and the project closes on the decided approval.
+    class CloseRunner(Runner):
+        def __init__(self, approvals: list[dict]) -> None:
+            super().__init__(
+                "S00", {"closure": {}}, ROOT / "docs" / "evidence" / "rework" / "S00" / "acts.md",
+                False, closure_asset="asset-1",
+            )
+            self.project_id = "p1"
+            self.approvals = approvals
+            self.invoked: list[tuple[str, str | None]] = []
+
+        def _read(self, action: str, payload: dict) -> dict:
+            return {"items": self.approvals}
+
+        def invoke(self, action: str, payload: dict, **kwargs) -> dict:
+            self.invoked.append((action, kwargs.get("approval_id")))
+            if action == "projects.close_request":
+                return {"approval_id": "gate-1", "closure_asset_id": "asset-1"}
+            return {"id": "gate-2" if action == "approvals.request" else "p1"}
+
+    closure = {"id": "gate-1", "gate": "closure", "status": "pending"}
+    close = {"id": "gate-2", "gate": "projects.close", "status": "pending"}
+    for approvals, acts, awaited in (
+        ([], [("projects.close_request", None)], ["closure gate-1"]),
+        ([closure], [], ["closure gate-1"]),
+        ([{**closure, "status": "approved"}], [("approvals.request", None)],
+         ["projects.close gate-2"]),
+        ([{**closure, "status": "approved"}, close], [], ["projects.close gate-2"]),
+        ([{**closure, "status": "approved"}, {**close, "status": "approved"}],
+         [("projects.close", "gate-2")], []),
+    ):
+        closing = CloseRunner(approvals)
+        closing.close_project({"status": "active"})
+        if closing.invoked != acts or closing.awaiting_closure != awaited:
+            raise SystemExit(
+                f"self-test: the close over {approvals} did {closing.invoked} and awaits "
+                f"{closing.awaiting_closure}"
+            )
     print("rework-project: self-test ok")
 
 

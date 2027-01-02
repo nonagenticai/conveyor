@@ -2178,9 +2178,9 @@ pub async fn set_policy_review_tx(
     let patch = Value::Object(meta);
     match kind {
         "approval_policy" => {
+            // `updated_at` is when the policy itself was set, which a decision under it records.
             let sql = "UPDATE approval_policy \
-                          SET meta = meta || $4::jsonb, version = version + 1, \
-                              updated_at = now() \
+                          SET meta = meta || $4::jsonb, version = version + 1 \
                         WHERE tenant_id = $1 AND action = $2 AND version = $3 \
                         RETURNING 'approval_policy'::text AS kind, action AS key, action AS name, \
                                   approval AS status, version, meta, updated_at";

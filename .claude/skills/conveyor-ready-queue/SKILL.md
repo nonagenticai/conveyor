@@ -103,7 +103,7 @@ in the shared root: a worktree only (`.worktrees/wp-<wp8>`).
 ```bash
 git fetch origin
 git worktree add -b wp/<project-key>-<wp8>-<slug> .worktrees/wp-<wp8> origin/main
-# Until the gate-wiring lane (#3834/#4166) lands wp/** in the hooks and preflight.yml, the
+# Until the gate-wiring lane (#3834/#4166) lands wp/** in the hooks (preflight is manual dispatch), the
 # transitional branch issue/<anchor>-<slug> is accepted with wp:<uuid> on the anchor (CLAUDE.md).
 git commit --allow-empty --signoff -m "claim: conveyor#<anchor> <slug> (nonce $(uuidgen))"
 git push -u origin <branch>
@@ -123,7 +123,7 @@ git ls-remote --heads origin "refs/heads/<branch>"   # MUST equal git rev-parse 
 4. When the `development_projects` row is used, load `delivery-unit` and charter once with
    `lane` = the work-package branch; a person decides every gate.
 5. The claim ends here: the PR opens once, non-draft, only when `issue-verify` signs the head
-   off (`issue-deliver`). The first push's `preflight.yml` run is the compile loop, not a wait.
+   off (`issue-deliver`). Branch pushes trigger no compile run (`preflight.yml` is manual dispatch only).
 
 ## 5. Refusal and escalation routes
 

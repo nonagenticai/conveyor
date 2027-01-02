@@ -135,6 +135,7 @@ pub(crate) fn frozen_content(steps: &[StepInput]) -> Result<Value, ActionError> 
 pub(crate) fn validated_steps(steps: &[StepIn]) -> Result<Vec<StepInput>, ActionError> {
     let mut out = Vec::with_capacity(steps.len());
     for (index, step) in steps.iter().enumerate() {
+        crate::control::refuse_closure_gate_kind(step.gate_kind.as_deref(), "processes")?;
         // A blank action is legal for `agent`, `gate` and `call`; `validate_publish` refuses it
         // for a `computed` step, with the kind named.
         if let Some(on_result) = step.on_result.as_deref()

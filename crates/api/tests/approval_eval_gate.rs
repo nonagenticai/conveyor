@@ -192,6 +192,7 @@ async fn fixture() -> (
     support::Running,
     LicencesStub,
     String,
+    String,
 ) {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
@@ -205,30 +206,17 @@ async fn fixture() -> (
     // attempted against the licence server. Both read the same Postgres.
     let dev = support::Running::start(&pg).await;
     let approval_id = eval_gate_dev(&dev).await;
-    dev.shutdown().await;
-
-    // The gate's approver kind is declared machine-decidable, so the refusal under test is the
+    // The machine decides under the owner's published delegation, so the refusal under test is the
     // eval rule itself, not the general human-only default (SPEC_V2 §5.4 / migration 0093).
-    // Without this row a machine decision is refused earlier and this file would prove nothing
-    // about the eval scope.
-    sqlx::query(
-        "INSERT INTO approval_policy
-             (tenant_id, action, approval, self_approval, approver_kind, conditions,
-              required_decisions, updated_by)
-         VALUES ($1, 'eval_inputs', 'required', 'forbidden', 'agent', '{}'::jsonb, 1, $2)
-         ON CONFLICT (tenant_id, action) DO UPDATE
-            SET approver_kind = 'agent', updated_by = excluded.updated_by",
-    )
-    .bind(seeded.tenant_id)
-    .bind(seeded.user_id)
-    .execute(&pg.super_pool)
-    .await
-    .expect("declare the eval gate agent-decidable");
+    // Without the delegation a machine decision is refused earlier and this file would prove
+    // nothing about the eval scope.
+    let delegation = support::delegation_ref(&dev, TOKEN).await;
+    dev.shutdown().await;
 
     let stub = LicencesStub::start(seeded.tenant_id).await;
     let running =
         support::Running::start_with_config(support::config_with_licences(&pg, &stub.base)).await;
-    (pg, seeded, running, stub, approval_id)
+    (pg, seeded, running, stub, approval_id, delegation)
 }
 
 async fn decision_count(pg: &support::Pg, seeded: &support::Seeded, approval_id: &str) -> i64 {
@@ -245,13 +233,15 @@ async fn decision_count(pg: &support::Pg, seeded: &support::Seeded, approval_id:
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_machine_licence_cannot_decide_an_eval_gate_over_http() {
-    let (pg, seeded, running, _stub, approval_id) = fixture().await;
+    let (pg, seeded, running, _stub, approval_id, delegation) = fixture().await;
 
     let (status, body) = running
         .invoke(
             "approvals.decide",
             "agent",
-            json!({ "approval_id": approval_id, "decision": "approve" }),
+            json!({
+                "approval_id": approval_id, "decision": "approve", "delegation_ref": delegation,
+            }),
             None,
             None,
             None,
@@ -270,13 +260,15 @@ async fn a_machine_licence_cannot_decide_an_eval_gate_over_http() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_mcp_transport_cannot_decide_an_eval_gate() {
-    let (pg, seeded, running, _stub, approval_id) = fixture().await;
+    let (pg, seeded, running, _stub, approval_id, delegation) = fixture().await;
 
     let mut mcp = support::Mcp::connect(&running, "agent").await;
     let result: Value = mcp
         .call(
             "approvals_decide",
-            json!({ "approval_id": approval_id, "decision": "approve" }),
+            json!({
+                "approval_id": approval_id, "decision": "approve", "delegation_ref": delegation,
+            }),
             None,
         )
         .await;

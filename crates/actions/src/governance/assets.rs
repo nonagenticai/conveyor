@@ -696,6 +696,23 @@ async fn transition_asset(
         .await?;
         outgoing
     } else {
+        // Every family's approval says who approved the asset, when, and as which kind.
+        if to == AssetStatus::Approved {
+            let decider = crate::control::approvals::decider_kind_tx(&mut *conn, ctx).await?;
+            store::approval::record_approver_tx(
+                &mut *conn,
+                ctx.tenant,
+                store::approval::ApprovedRecord::GovernedAsset,
+                input.id,
+                ctx.actor_id,
+                decider,
+            )
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "record the asset's approver");
+                ActionError::internal()
+            })?;
+        }
         // The `from` and the pre-mutation document come from the row AS THE LOCK FOUND IT,
         // not from the handler's earlier read: a concurrent transition can commit between
         // the two, and the event would then name a state the row never held.

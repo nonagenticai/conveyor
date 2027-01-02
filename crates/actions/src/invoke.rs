@@ -2651,7 +2651,7 @@ async fn enforce_autonomy_ceiling(
 /// `gate = <action>`). `assist` accepts any approved approval naming the action; `approval`
 /// additionally requires it to meet the tenant policy's quorum floor (dual control), exactly as
 /// `require_approval_tx` does, and an action declaring a canonical target binds the approval to
-/// that target.
+/// that target. An agent role's decision is that approval only while its setting stands.
 async fn require_approval_under_ceiling(
     pool: &PgPool,
     tenant: TenantId,
@@ -2767,8 +2767,15 @@ async fn require_approval_under_ceiling(
             ));
         }
     }
+    let standing = crate::control::approvals::require_standing_decisions_tx(
+        &mut tx,
+        tenant,
+        &spec.name,
+        approval_id,
+    )
+    .await;
     let _ = tx.rollback().await;
-    Ok(())
+    standing
 }
 
 /// `min(action, override)`: a per-request override can only LOWER an action's own budget.

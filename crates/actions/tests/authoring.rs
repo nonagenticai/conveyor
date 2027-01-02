@@ -1448,6 +1448,69 @@ async fn job_procedure_and_policy_publish_through_their_owning_actions() {
     assert_eq!(second_version.body["output"]["decision_rule"], "unanimous");
 }
 
+/// A setting applies until its end date: an authored policy carries no end date, so it does not
+/// take over a self-approval that has one, before or after that date.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_authored_policy_does_not_prolong_a_setting_with_an_end_date() {
+    let (pg, seeded) = fixture().await;
+    let intake = intake(&pg, &seeded).await;
+    let gate = "development_projects.merge_gate";
+    let mut assets = Vec::new();
+    for key in ["in_force", "ended"] {
+        let payload = json!({"title": "Merge approval", "action": gate, "required_decisions": 1});
+        let asset = reviewed_asset_id(&pg, &seeded, intake, "policy", key, payload).await;
+        assets.push((key, asset));
+    }
+    // Self-approval exists for a tenant with one person only. The reviews above need a second
+    // person, who leaves here.
+    sqlx::query("DELETE FROM membership WHERE tenant_id = $1 AND user_id <> $2")
+        .bind(seeded.tenant_id)
+        .bind(seeded.user_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("leave one person in the tenant");
+    for (key, asset) in assets {
+        // `approval_policies.set` refuses a past date, so the row is written with its age here.
+        sqlx::query(
+            "INSERT INTO approval_policy
+                 (tenant_id, action, approval, self_approval, approver_kind, conditions,
+                  expires_at, updated_by)
+             VALUES ($1, $2, 'required', 'allowed', 'auto', '{\"max_reverts\": 0}'::jsonb,
+                     now() + CASE WHEN $3 THEN interval '-1 hour' ELSE interval '1 day' END, $4)
+             ON CONFLICT (tenant_id, action) DO UPDATE
+                SET self_approval = excluded.self_approval,
+                    approver_kind = excluded.approver_kind,
+                    conditions = excluded.conditions,
+                    expires_at = excluded.expires_at",
+        )
+        .bind(seeded.tenant_id)
+        .bind(gate)
+        .bind(key == "ended")
+        .bind(seeded.user_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("store the setting");
+        let published = publish_asset(&pg, &seeded, asset)
+            .await
+            .expect("the policy publishes");
+        assert_eq!(published.status, 200, "{}", published.body);
+        let stored: (String, String, bool) = sqlx::query_as(
+            "SELECT approver_kind, self_approval, expires_at IS NULL FROM approval_policy
+              WHERE tenant_id = $1 AND action = $2",
+        )
+        .bind(seeded.tenant_id)
+        .bind(gate)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the policy");
+        assert_eq!(
+            stored,
+            ("human".to_owned(), "forbidden".to_owned(), true),
+            "{key}"
+        );
+    }
+}
+
 /// @verify=T17P2.3 — every asset kind is mapped or refused and no publish widens authority.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn every_asset_kind_is_mapped_or_refused_and_no_publish_widens_authority() {
