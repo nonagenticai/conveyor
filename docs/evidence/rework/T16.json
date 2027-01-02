@@ -212,7 +212,7 @@
           "crates/actions/tests/sop_ingestion.rs::a_false_precondition_stops_the_run",
           "crates/actions/tests/sop_ingestion.rs::an_unreviewed_source_cannot_bind"
         ],
-        "output_digest": "sha256:837ab004382d11b6cb7ee7d92e309c1ad2ae1476de2eee5a127689f8103ecf0f",
+        "output_digest": "sha256:96115e952fffa0ce3fa8a526899581e09651083ed76609053908b723d8923528",
         "snapshot": {
           "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
           "generated_at": "2026-12-27T08:55:44.640130+00:00"
@@ -226,7 +226,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t16-sop-gate: evidence at f50c374f779fbfbcf4b614dbbed751b340404fc1 covers all 16 named tests\n"
+      "stdout": "t16-sop-gate: evidence at aa104f2aa0bfb51bf2a2d0af3a3ef14a59377b7a covers all 16 named tests\n"
     },
     {
       "check": "scope_coverage",

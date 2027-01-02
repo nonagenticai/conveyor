@@ -425,7 +425,7 @@
           "apps/walk/src/world/index.test.js::the engine config carries the building the module embeds",
           "apps/walk/src/world/index.test.js::the engine config carries the seed and the census rows"
         ],
-        "output_digest": "sha256:49961c18abf836db5330a9d97e9111e16081a47e576ebd3710d9b7bb0266bfcc",
+        "output_digest": "sha256:3ce3d9d1927e6333c4bec547593aa0fd67c8e8b72622c86c82158d1bd168853e",
         "snapshot": {
           "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
           "generated_at": "2026-12-27T08:55:44.640130+00:00"
@@ -439,7 +439,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "gemba-walk-gate: evidence at 261e980dfb5ef709a28cb6423707f860a27b1f68 covers all 55 named checks/tests\n"
+      "stdout": "gemba-walk-gate: evidence at aa104f2aa0bfb51bf2a2d0af3a3ef14a59377b7a covers all 55 named checks/tests\n"
     },
     {
       "check": null,

@@ -216,7 +216,7 @@
           "crates/actions/tests/coach.rs::a_systemic_class_without_a_pinned_instrument_escalates",
           "crates/actions/tests/coach.rs::a_transient_class_opens_no_kata"
         ],
-        "output_digest": "sha256:10e793f43a3b5fab6979e06f56979e49ca64ad5d990983b24157bdbe626796a5",
+        "output_digest": "sha256:7dee73e8fc5599bb7ae386596d2ad9b80dd2cd42ed4b5a9f0cf70346b35eea28",
         "snapshot": {
           "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
           "generated_at": "2026-12-27T08:55:44.640130+00:00"
@@ -230,7 +230,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t4-coach-gate: evidence at f50c374f779fbfbcf4b614dbbed751b340404fc1 covers all 12 named tests\n"
+      "stdout": "t4-coach-gate: evidence at aa104f2aa0bfb51bf2a2d0af3a3ef14a59377b7a covers all 12 named tests\n"
     },
     {
       "check": null,
