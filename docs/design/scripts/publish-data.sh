@@ -73,10 +73,8 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/data" "$tmp/docs" "$tmp/conformance"
 
-# 1. The standalone committed issue-registry input was retired in conveyor#4369 (the app reads
-#    GitHub live and the snapshot carries its embedded issue registry); the snapshot runs with no
-#    external registry argument.
-issues_args=()
+# 1. The committed issue registry was retired in conveyor#4369. Without `--issues` the snapshot
+#    carries the issue list the service last stored for the tenant's repository.
 
 # 2. The rows come from the live database, not from a fixture. The snapshot's git_sha names the
 #    commit the record is published from and must be on main (#1494 P2): a publish staged from a
@@ -90,7 +88,7 @@ if git -C "$root" rev-parse --verify --quiet refs/remotes/origin/main >/dev/null
 else
   echo "publish-data: warning: origin/main is not fetched; cannot prove HEAD $head is on main" >&2
 fi
-snapshot_args=(snapshot --tenant "$tenant" --out "$tmp/data" "${issues_args[@]}")
+snapshot_args=(snapshot --tenant "$tenant" --out "$tmp/data")
 # The platform output pages are the docs half. Both modes generate them: the full publish installs
 # them into the pack and the homepage mirror; `--data-only` stages them beside data/ in the bundle
 # the publisher installs, so the served pack's pages follow the same snapshot as its data.

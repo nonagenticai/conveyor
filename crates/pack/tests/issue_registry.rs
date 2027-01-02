@@ -136,3 +136,129 @@ async fn issue_registry_must_name_this_tenant_and_is_hashed() {
 
     let _ = std::fs::remove_dir_all(&out);
 }
+
+/// Every file of a snapshot of `nonagentic` without a registry file, with the registry it carries.
+async fn without_a_file(db: &common::TestDb, out: &Path) -> Result<Value, SnapshotError> {
+    run_with_pool(&db.runtime, args(out, PathBuf::new(), "nonagentic")).await?;
+    let programme = std::fs::read_to_string(out.join("programme.json")).expect("programme.json");
+    let programme: Value = serde_json::from_str(&programme).expect("the programme is JSON");
+    let registry = programme["issue_registry"].clone();
+    assert_eq!(
+        wrapper(out)["programme"]["issue_registry"],
+        registry,
+        "the wrapper and the file carry one registry"
+    );
+    Ok(registry)
+}
+
+/// @verify=RWR.17 — without `--issues` the snapshot carries the tenant's stored issue list, with the
+/// state names every reader compares with; a file still comes first, and a tenant whose repository
+/// cannot be told is refused instead of published without issues.
+#[tokio::test]
+async fn a_snapshot_without_a_registry_file_carries_the_stored_list() {
+    let db = common::TestDb::fresh().await;
+    let tenants: Vec<Uuid> = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('nonagentic', 'Nonagentic'), ('other', 'Other')
+         RETURNING id",
+    )
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("tenants");
+    let out = std::env::temp_dir().join(format!("conveyor-stored-registry-{}", Uuid::now_v7()));
+    std::fs::create_dir_all(&out).expect("snapshot dir");
+
+    // No repository, then a repository without a stored list: an empty registry.
+    let empty = json!({"issues": []});
+    assert_eq!(without_a_file(&db, &out).await.expect("a snapshot"), empty);
+    let add_repository = "INSERT INTO repository (tenant_id, url) VALUES ($1, $2) RETURNING id";
+    let mut repositories = Vec::new();
+    for tenant in &tenants {
+        let id: Uuid = sqlx::query_scalar(add_repository)
+            .bind(tenant)
+            .bind("https://github.com/nonagenticai/conveyor")
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("a repository");
+        repositories.push(id);
+    }
+    assert_eq!(without_a_file(&db, &out).await.expect("a snapshot"), empty);
+
+    // The rows as the service stores them: GitHub's lower-case states.
+    let add_list = "INSERT INTO issue_registry_snapshot
+                        (tenant_id, repository_id, issues, loaded_at)
+                    VALUES ($1, $2, $3, '2027-01-02T19:23:19Z')";
+    let stored = json!([
+        {"number": 7, "title": "open", "state": "open", "labels": [{"name": "feedback"}], "prs": [
+            {"number": 8, "state": "closed", "merged": true},
+            {"number": 9, "state": "closed", "merged": false},
+            {"number": 10, "state": "open", "merged": false},
+        ]},
+        {"number": 6, "title": "closed", "state": "closed", "labels": [], "prs": []},
+    ]);
+    let foreign = json!([{"number": 1, "title": "foreign", "state": "open", "labels": []}]);
+    for (index, rows) in [&stored, &foreign].into_iter().enumerate() {
+        sqlx::query(add_list)
+            .bind(tenants[index])
+            .bind(repositories[index])
+            .bind(rows.to_string())
+            .execute(&db.super_pool)
+            .await
+            .expect("a stored list");
+    }
+    let registry = without_a_file(&db, &out).await.expect("a snapshot");
+    let mut published = stored.clone();
+    published[0]["state"] = json!("OPEN");
+    published[0]["prs"][0]["state"] = json!("MERGED");
+    published[0]["prs"][1]["state"] = json!("CLOSED");
+    published[0]["prs"][2]["state"] = json!("OPEN");
+    published[1]["state"] = json!("CLOSED");
+    assert_eq!(registry["issues"], published);
+    assert_eq!(registry["schema"], "issue-registry/v1");
+    let provenance = &registry["provenance"];
+    assert_eq!(provenance["tenant"], "nonagentic");
+    assert_eq!(provenance["source"], SOURCE);
+    assert_eq!(provenance["generated_at"], "2027-01-02T19:23:19+00:00");
+    assert_eq!(
+        provenance["sha256"],
+        sha256_hex(registry["issues"].to_string().as_bytes()).as_str()
+    );
+    assert_eq!(
+        wrapper(&out)["programme"]["feedback"][0]["number"],
+        7,
+        "the feedback list reads the same rows"
+    );
+
+    // A file comes before the stored list.
+    let file = out.join("issues.json");
+    write_registry(
+        &file,
+        "nonagentic",
+        &[json!({"number": 901, "state": "OPEN"})],
+    );
+    run_with_pool(&db.runtime, args(&out, file.clone(), "nonagentic"))
+        .await
+        .expect("a snapshot with a file");
+    assert_eq!(
+        wrapper(&out)["programme"]["issue_registry"]["issues"][0]["number"],
+        901
+    );
+    std::fs::remove_file(&file).expect("remove the file");
+
+    // Two repositories and none of them primary: the snapshot names the choice it needs.
+    let _: Uuid = sqlx::query_scalar(add_repository)
+        .bind(tenants[0])
+        .bind("https://github.com/nonagenticai/nonagentic_homepage")
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("a second repository");
+    let error = without_a_file(&db, &out)
+        .await
+        .expect_err("an ambiguous repository is refused");
+    assert!(
+        matches!(error, SnapshotError::IssuesRepository(_)),
+        "the refusal is about the repository: {error}"
+    );
+    assert!(error.to_string().contains("--issues"), "{error}");
+
+    let _ = std::fs::remove_dir_all(&out);
+}

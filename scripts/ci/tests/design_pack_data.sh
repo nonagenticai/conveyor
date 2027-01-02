@@ -757,4 +757,7 @@ PY
 echo "design_pack_data: --data-only runs without a homepage; the push step pushes the bundle and prints the dispatch (SNAPDATA.4)"
 echo "design_pack_data: --data-only stages data and docs from one snapshot, homepage-free (DOCS.1)"
 
+# The register's own fixtures run here, so that CI runs them wherever it runs this harness.
+python3 -I "$root/scripts/ci/tests/test_rework_register.py"
+
 echo "design_pack_data: all scenarios passed"

@@ -750,11 +750,14 @@ class Standards(Fixture):
 
 
 # Every step of the build that is not about the register; the real ones need the whole record.
+# `check-pack-publication.py` compares a bundle with the packs on main; `design_pack_data.sh` runs it
+# over a bundle that carries a register.
 OTHER_STEPS = (
     "scripts/verify-claims.py", "scripts/build-coverage.py", "scripts/build-v2-coverage.py",
     "scripts/ci/check-claims-feed.py", "scripts/model-artefacts.py",
     "scripts/build-programme-plan.py", "scripts/proof/extraction-index.py",
     "scripts/normalize-outputs-provenance.py", "scripts/proof/merge-delivery-corpus.py",
+    "scripts/ci/check-pack-publication.py",
 )
 # `conveyor snapshot`: the rows, the register when it is this snapshot's, and the manifest.
 CONVEYOR = '''#!/usr/bin/env python3

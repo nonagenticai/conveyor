@@ -135,8 +135,8 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
         )));
     }
     // The issue registry is optional like the rework register: a pack that carries one
-    // re-publishes it, a pack without one publishes an empty registry. The committed
-    // committed issue registry was retired in conveyor#4369 (the app reads GitHub live).
+    // re-publishes it, a pack without one publishes the tenant's stored issue list. The
+    // committed issue registry was retired in conveyor#4369.
     let issues = pack_root.join("data/issues.json");
     // The rework register is optional: the snapshot attaches the image's register only when it is
     // of the same commit and time, and otherwise publishes none. Its absence is honest, never a
