@@ -2265,13 +2265,10 @@ async fn check_work_package_acceptance_tx(
         ));
     }
     let wp_key = node_id.to_string();
-    let wp8: String = wp_key.chars().take(8).collect();
+    // The full id only. The first 8 characters of a UUIDv7 are a timestamp that sibling packages
+    // share, so a `wp/<KEY>-<wp8>-…` branch name would match (and block) the wrong package.
     let matches_wp = |fact: &store::work_package_lineage::PullRequestFact| {
         fact.body.to_ascii_lowercase().contains(wp_key.as_str())
-            || fact
-                .head_ref
-                .to_ascii_lowercase()
-                .contains(format!("-{wp8}-").as_str())
     };
     let merged = facts.iter().find(|fact| {
         fact.merged
@@ -2309,7 +2306,7 @@ async fn check_work_package_acceptance_tx(
         return Err(refusal(
             "acceptance_pr_wrong_wp",
             format!(
-                "PR #{} carries no work package {node_id} identity in its body or branch",
+                "PR #{} does not name work package {node_id} by its full id in its body",
                 acceptance.pr_number
             ),
         ));

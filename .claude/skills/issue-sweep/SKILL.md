@@ -62,8 +62,8 @@ Then the **drift** set — a row here is a lie the next session would act on:
    fire).
 6. **branch-without-issue** — a non-`main` head that is neither `issue/<n>-*` nor
    `wp/<project-key>-<wp8>-<slug>` nor recorded in any issue body/comment. One project = one PR
-   (owner direction 2026-12-28): a second PR for a project or a `wp:<uuid>` is
-   `duplicate_work_package_pr` and a `task` issue owns no branch or PR (`task_pr_forbidden`).
+   (ADR 0044): a second open PR for a project or a `wp:<uuid>` is
+   `duplicate_work_package_pr`, a new PR from a `wp/` branch is `package_pr_retired`, and a `task` issue owns no branch or PR (`task_pr_forbidden`).
 7. **blocked-with-closed-blocker** — `status:blocked` whose `Blocker: #<M>` is closed.
 8. **orphan** — a `unit` issue with no status label, no PR, and no live branch.
 9. **abandoned-claim** — `status:claimed` with a live branch, but no push to that branch and no

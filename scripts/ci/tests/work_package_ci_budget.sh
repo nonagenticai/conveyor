@@ -510,12 +510,12 @@ if "bash scripts/ci/tests/work_package_ci_budget.sh" not in wiring:
     print("FAIL: WPCB.6 ci_wiring.sh does not run the work_package_ci_budget harness", file=sys.stderr)
     sys.exit(1)
 delivery = Path("docs/plans/03-DELIVERY.md").read_text(encoding="utf-8")
-for needle in ("Work-package PR CI budget", "wp/<project-key>-<wp8>-<slug>", "wp/**"):
+for needle in ("Project PR CI budget", "wp/<project-key>-<wp8>-<slug>", "wp/**"):
     if needle not in delivery:
         print(f"FAIL: WPCB.6 03-DELIVERY.md lacks {needle!r}", file=sys.stderr)
         sys.exit(1)
 skill = Path(".claude/skills/conveyor-ci-flow/SKILL.md").read_text(encoding="utf-8")
-for needle in ("Work-package PR budget", "wp/<project-key>-<wp8>-<slug>", "wp/**"):
+for needle in ("Project PR budget", "wp/<project-key>-<wp8>-<slug>", "wp/**"):
     if needle not in skill:
         print(f"FAIL: WPCB.6 conveyor-ci-flow skill lacks {needle!r}", file=sys.stderr)
         sys.exit(1)

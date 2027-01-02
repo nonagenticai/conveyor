@@ -44,8 +44,11 @@ pub enum CapabilityStoreError {
     /// A create or an edit named `active`; only a publication sets it.
     #[error("a capability becomes active through its publication")]
     PublicationRequired,
-    /// An edit would change an approved field of an active capability in place.
-    #[error("{0} of an active capability changes through a draft and a new publication")]
+    /// A draft was to be retired, or a create named `retired`; a publication comes first.
+    #[error("a capability is retired only after it was published")]
+    NotPublished,
+    /// An edit would change an approved field of an active or retired capability in place.
+    #[error("{0} of a published capability changes through a draft and a new publication")]
     ApprovedField(&'static str),
     /// An edit would change the action patterns while runs on the capability are unfinished.
     #[error("{0} unfinished run(s) name the capability; its action patterns change after them")]
@@ -464,7 +467,8 @@ async fn ensure_capability_parent_tx(
     Ok(())
 }
 
-/// Create one capability. It is never `active`: [`publish_capability_tx`] sets that status.
+/// Create one capability, as a draft: [`publish_capability_tx`] makes it `active`, and only a
+/// published capability is retired.
 pub async fn create_capability_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -472,10 +476,13 @@ pub async fn create_capability_tx(
 ) -> Result<CapabilityRecord, CapabilityStoreError> {
     let status = CapabilityStatus::parse(&capability.status)
         .ok_or_else(|| CapabilityStoreError::UnknownStatus(capability.status.clone()))?;
-    if status == CapabilityStatus::Active {
-        return Err(CapabilityStoreError::PublicationRequired);
+    match status {
+        CapabilityStatus::Draft => {
+            insert_capability_tx(conn, tenant, capability, CapabilityStatus::Draft).await
+        }
+        CapabilityStatus::Active => Err(CapabilityStoreError::PublicationRequired),
+        CapabilityStatus::Retired => Err(CapabilityStoreError::NotPublished),
     }
-    insert_capability_tx(conn, tenant, capability, status).await
 }
 
 /// Install one capability that ships with the product, `active` from the start. Crate-private:
@@ -586,7 +593,7 @@ pub struct CapabilityPatch {
 /// The first field `patch` would change that the publication approved: what the capability is
 /// called, what it says and which actions it covers. A repeated value is no change.
 ///
-/// `parent_id` and `domain_id` are the only fields that stay editable while a row is active. They
+/// `parent_id` and `domain_id` are the only fields that stay editable outside a draft. They
 /// file the capability in the catalogue; neither is read when an action is resolved. The patch is
 /// taken apart field by field, so a new one does not compile until it is placed here.
 fn approved_field_changed(
@@ -670,11 +677,12 @@ async fn ensure_patterns_free_tx(
 }
 
 /// Apply an edit guarded by `expected_version`, or write nothing. An edit may name the status a
-/// row already has; it never makes a row `active` ([`publish_capability_tx`] does).
+/// row already has; it never makes a row `active` ([`publish_capability_tx`] does) and never
+/// retires a draft.
 ///
-/// A row that stays active keeps its approved fields: the edit names `draft` to change one, and
-/// the row is published again with a new approval. The action patterns of any row stay as they
-/// are while a run that names it is unfinished.
+/// A row that is active or retired after the edit keeps its approved fields: the edit names
+/// `draft` to change one, and the row is published again with a new approval. The action patterns
+/// of any row stay as they are while a run that names it is unfinished.
 ///
 /// `updated_at` is the time of the statement, not of the transaction's start: the publication
 /// compares it with the time its approval was requested.
@@ -705,9 +713,12 @@ pub async fn update_capability_tx(
     {
         return Err(CapabilityStoreError::PublicationRequired);
     }
-    let stays_active = current.status == CapabilityStatus::Active.as_str()
-        && status.is_none_or(|status| status == CapabilityStatus::Active);
-    if stays_active && let Some(field) = approved_field_changed(&current, patch) {
+    let is_draft = current.status == CapabilityStatus::Draft.as_str();
+    if is_draft && status == Some(CapabilityStatus::Retired) {
+        return Err(CapabilityStoreError::NotPublished);
+    }
+    let draft_after = status.map_or(is_draft, |status| status == CapabilityStatus::Draft);
+    if !draft_after && let Some(field) = approved_field_changed(&current, patch) {
         return Err(CapabilityStoreError::ApprovedField(field));
     }
     if patch
@@ -778,8 +789,9 @@ pub async fn update_capability_tx(
     }
 }
 
-/// Retire one capability under the caller's `If-Match` version. A retired capability keeps its
-/// row (and its run history) but cannot be named by a new run.
+/// Retire one published capability under the caller's `If-Match` version: `active → retired`. A
+/// draft is refused, also one that was published before. A retired capability keeps its row (and
+/// its run history) but cannot be named by a new run; retiring it again returns it unchanged.
 pub async fn retire_capability_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -797,10 +809,13 @@ pub async fn retire_capability_tx(
             current: current.version,
         });
     }
+    if current.status != "active" {
+        return Err(CapabilityStoreError::NotPublished);
+    }
     let sql = format!(
         "UPDATE capability
             SET status = 'retired', version = version + 1, updated_at = now()
-          WHERE tenant_id = $1 AND id = $2 AND version = $3
+          WHERE tenant_id = $1 AND id = $2 AND version = $3 AND status = 'active'
           RETURNING {CAPABILITY_COLUMNS}"
     );
     let row: Option<CapabilityRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))

@@ -138,6 +138,16 @@ impl DesignCache {
         may_appear
     }
 
+    /// The view shows the output `id` now, so the recorded first sighting goes. A later absence
+    /// is a new question: kept, the old time would answer 404 while a build can still bring the
+    /// page back.
+    fn shown(&self, id: Uuid) {
+        self.missing
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(&id);
+    }
+
     /// Whether anything started the refresh.
     pub fn started(&self) -> bool {
         self.view.started()
@@ -456,9 +466,9 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
         LivePath::Outputs => &view.outputs,
         // The view holds no bodies (#4715): one page reads only its own document's body.
         LivePath::Page(id) => {
-            if !view.site.shows_output(id)
-                && public.is_some_and(|public| state.design.may_appear(id, public, &view))
-            {
+            if view.site.shows_output(id) {
+                state.design.shown(id);
+            } else if public.is_some_and(|public| state.design.may_appear(id, public, &view)) {
                 return refreshing_page(head);
             }
             let read = timeout(

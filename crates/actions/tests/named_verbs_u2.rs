@@ -1358,3 +1358,112 @@ async fn an_approval_names_the_version_it_covers() {
     let (status, published) = publish_with(running, &id, version + 1, current).await;
     assert_eq!(status, 200, "{published}");
 }
+
+// ── a capability is retired only after it was published (#4774) ─────────────────────────────
+
+/// Publish a new capability; returns its id and version.
+async fn published_capability(fixture: &Fixture, code: &str) -> (String, i64) {
+    let (id, version) = draft_capability(&fixture.running, code).await;
+    let approval = approve_gate(&fixture.running, "capabilities.publish", &id).await;
+    let (status, body) = publish_with(&fixture.running, &id, version, approval).await;
+    assert_eq!(status, 200, "{body}");
+    let version = output(&body)["version"].as_i64().expect("version");
+    (id, version)
+}
+
+/// @verify=CAPRET.8
+#[tokio::test]
+async fn a_draft_is_published_before_it_is_retired() {
+    let fixture = fixture().await;
+    let running = &fixture.running;
+    let (id, version) = draft_capability(running, "capret_draft").await;
+
+    for (action, input) in [
+        ("capabilities.retire", json!({"capability_id": id})),
+        (
+            "capabilities.update",
+            json!({"capability_id": id, "status": "retired"}),
+        ),
+    ] {
+        let (status, refused) = capability_verb(running, action, input, version).await;
+        assert_eq!(status, 409, "{action}: {refused}");
+        assert_eq!(refused["type"], "capability.not_published", "{refused}");
+        assert!(
+            refused.to_string().contains("publish the draft first"),
+            "{refused}"
+        );
+    }
+    assert_eq!(
+        stored(&fixture, "capret_draft").await,
+        Some(("draft".to_owned(), version)),
+        "the refused calls write nothing"
+    );
+
+    let (status, refused) = running
+        .invoke(
+            "capabilities.create",
+            TOKEN,
+            json!({"code": "capret_new", "label": "New", "status": "retired"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "capability.not_published", "{refused}");
+    assert_eq!(stored(&fixture, "capret_new").await, None);
+}
+
+/// @verify=CAPRET.13
+#[tokio::test]
+async fn a_retired_capability_keeps_its_published_text() {
+    let fixture = fixture().await;
+    let running = &fixture.running;
+    let (id, version) = published_capability(&fixture, "capret_text").await;
+
+    let (status, refused) = capability_verb(
+        running,
+        "capabilities.update",
+        json!({"capability_id": id, "status": "retired", "label": "Another label"}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["errors"][0]["field"], "label", "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"], "publication_required",
+        "{refused}"
+    );
+    assert_eq!(
+        stored(&fixture, "capret_text").await,
+        Some(("active".to_owned(), version))
+    );
+
+    let (status, retired) = capability_verb(
+        running,
+        "capabilities.retire",
+        json!({"capability_id": id}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 200, "{retired}");
+    let version = output(&retired)["version"].as_i64().expect("version");
+
+    let (status, refused) = capability_verb(
+        running,
+        "capabilities.update",
+        json!({"capability_id": id, "description": "Another description"}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["errors"][0]["field"], "description", "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"], "publication_required",
+        "{refused}"
+    );
+    assert_eq!(
+        stored(&fixture, "capret_text").await,
+        Some(("retired".to_owned(), version))
+    );
+}

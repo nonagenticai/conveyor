@@ -1,6 +1,9 @@
 #![forbid(unsafe_code)]
 //! `publish.start` · `publish.status` — the console's one publish button.
 //!
+//! **`publish.start` refuses for now (#4737)**: the job has no check of the new pack, so the action
+//! says what to do instead ([`NO_CHECK`]) and enqueues nothing. What follows describes the job.
+//!
 //! A publish is a **job**, not a request: `publish.start` enqueues `publish.design` and returns
 //! the job id; the worker builds the pack and opens a pull request on the pack repository;
 //! `publish.status` reports the job and the PR URL the worker recorded.
@@ -19,6 +22,25 @@ use uuid::Uuid;
 use crate::integrations::github::RepoRef;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
+
+/// Why the console does not publish, and what the person can do instead (#4737).
+///
+/// A new public pack is compared with the published one and scanned before it is pushed. That check
+/// is in `docs/design/scripts/push-pack-data.sh`; the job here has none, so it must not write.
+pub const NO_CHECK: &str = "Nothing was published. A new public pack must first be compared with \
+    the published one and checked for private data, and that cannot be done from here. Ask a \
+    maintainer of the repository to make the pack: they run `docs/design/scripts/publish-data.sh \
+    --data-only` and then `docs/design/scripts/push-pack-data.sh`, which checks the pack and \
+    publishes it.";
+
+/// Refuse a publication that did not pass the check of `push-pack-data.sh`.
+fn require_publication_check() -> Result<(), ActionError> {
+    Err(ActionError::new(
+        409,
+        "publication_check_required",
+        NO_CHECK,
+    ))
+}
 
 /// The worker job kind a publish enqueues.
 pub const PUBLISH_KIND: &str = "publish.design";
@@ -103,6 +125,7 @@ async fn publish_start(
             "this repository has no default branch",
         ));
     }
+    require_publication_check()?;
     let tenant_slug = store::tenants::slug_by_id_tx(&mut *tx, ctx.tenant.as_uuid())
         .await
         .map_err(|error| {
