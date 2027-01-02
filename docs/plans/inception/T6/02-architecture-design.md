@@ -33,7 +33,7 @@ I4 a file intersecting `dev_gate_set` needs a `gate_set_change` approval.
 I5 an absent gate set refuses the merge (AP-07).
 I6 a deploy without a tested rollback is refused; a rollback names its predecessor.
 I7 a release is immutable.
-I8 the token is opened only inside the action, by secret id (AP-08).
+I8 the token is opened only inside the action, by secret id (AP-19).
 I9 a dev job performs no cluster write.
 
 **Actions — existing:** `pm.charter|plan|route_gate|close`, `process_runs.start`, `repositories.create|get|list|link`, `job_releases.publish`, `job_bindings.create`, `coding_jobs.create|get`, `ops.ci_status|deployments|rollback`, `publish.start`, `registers.create` — all resolve in `docs/design/data/actions.json`.
@@ -74,7 +74,7 @@ Gate, verbatim (§12 T6): "a real feature lands: lane → PR → CI → review �
 
 ## Architecture artefacts
 
-**PSA set at inception.** Principles applied (SPEC §3): AP-01…AP-11. Requirements R1–R10, the stakeholder matrix, driver/goal/objective map and solution concept follow.
+**PSA set at inception.** Principles applied (SPEC §3): AP-01–AP-11. Requirements R1–R10, the stakeholder matrix, driver/goal/objective map and solution concept follow.
 
 Common metadata for PSA-1 to PSA-5: owner the T6 delivery lead; reviewer this review, recorded on #347; review date 2026-11-18; version 1; project T6 (#80); published document this document, to publish on T6; links per artefact; stakeholders default to PSA-1's rows; purpose and scope are stated once here and per artefact only where they differ.
 
@@ -137,6 +137,6 @@ The next free migration number at implementation (to create at #80) adds `dev_ga
 
 - Project brief: https://conveyor.nonagentic.ai/design/docs/output-01a1e008-8640-73e4-a90a-6bf8c250a0af.html
 - Issue #80: https://github.com/nonagenticai/conveyor/issues/80
-- SPEC_V2 §12 T6 (gate), §9.1 (procedure), §9.3 (guardrails), §5.2 (types), §5.4 (gates), §10.3, §10.4 (actions), §10.6, §3 (AP-01…AP-11).
+- SPEC_V2 §12 T6 (gate), §9.1 (procedure), §9.3 (guardrails), §5.2 (types), §5.4 (gates), §10.3, §10.4 (actions), §10.6, §3 (AP-01–AP-11).
 - P0 artefact standard: https://conveyor.nonagentic.ai/design/docs/output-01a1e9d1-2720-776c-9741-a5deb322086e.html
 - P0 blueprint: https://conveyor.nonagentic.ai/design/docs/output-01a1e006-dacb-76e0-a45b-4f94de2bde4c.html

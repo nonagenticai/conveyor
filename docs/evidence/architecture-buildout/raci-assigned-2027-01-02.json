@@ -1,0 +1,170 @@
+{
+ "28": {
+  "capability": "C-01",
+  "letter": "A",
+  "position_id": "01a2b85c-952d-7c0b-ac94-d66cc8555d15",
+  "row": "01a2d859-d555-75ce-bcf4-94efc2379ee9"
+ },
+ "29": {
+  "capability": "C-01",
+  "letter": "R",
+  "position_id": "01a2b85c-94da-7ffd-9fdc-49203fe114a1",
+  "row": "01a2d859-df7f-765d-bbd7-200e130c18ef"
+ },
+ "30": {
+  "capability": "C-01",
+  "letter": "C",
+  "position_id": "01a2b85c-93a9-7246-a4db-4b8be166cfb8",
+  "row": "01a2d859-eb3a-72e3-81f5-185071e458ae"
+ },
+ "31": {
+  "capability": "C-01",
+  "letter": "I",
+  "position_id": "01a2b85c-94c1-7f7f-bf49-5f01ba0907b2",
+  "row": "01a2d859-f6ed-7bb4-8058-890abd033fe6"
+ },
+ "32": {
+  "capability": "C-01",
+  "letter": "I",
+  "position_id": "01a2b85c-95c3-70de-96ab-8465254baf1b",
+  "row": "01a2d85a-030f-7edb-83bb-410e800de1f7"
+ },
+ "35": {
+  "capability": "C-03",
+  "letter": "C",
+  "position_id": "01a2b85c-a445-780a-9ee6-1a36d958fd6f",
+  "row": "01a2d85a-0eb2-762b-81fe-057c6daa54a2"
+ },
+ "36": {
+  "capability": "C-04",
+  "letter": "C",
+  "position_id": "01a2b85c-a445-780a-9ee6-1a36d958fd6f",
+  "row": "01a2d85a-1a8f-7ef8-9731-962cc942ee21"
+ },
+ "37": {
+  "capability": "C-05",
+  "letter": "C",
+  "position_id": "01a2b85c-cabd-7c2c-96cf-2951aac7b869",
+  "row": "01a2d85a-2403-70ce-a91f-b98e9a453489"
+ },
+ "38": {
+  "capability": "C-05",
+  "letter": "C",
+  "position_id": "01a2b85d-77ba-77eb-9792-1f4970dae7d1",
+  "row": "01a2d85a-2f6b-77f9-92e2-27c75727bde8"
+ },
+ "39": {
+  "capability": "C-06",
+  "letter": "C",
+  "position_id": "01a2b85c-b25e-7f92-bf60-424546626ddf",
+  "row": "01a2d85a-3881-7986-99f4-34209550ec72"
+ },
+ "40": {
+  "capability": "C-07",
+  "letter": "C",
+  "position_id": "01a2b85c-a47c-76a8-9675-18297126baa7",
+  "row": "01a2d85a-41dc-788a-81ff-4c32b48b6b5d"
+ },
+ "41": {
+  "capability": "C-09",
+  "letter": "C",
+  "position_id": "01a2b85c-a40e-72e7-8d37-51e5d3c7e605",
+  "row": "01a2d85a-4d62-7594-b77f-b3572b5b42b9"
+ },
+ "42": {
+  "capability": "C-10",
+  "letter": "C",
+  "position_id": "01a2b85c-cb65-7d88-b94f-0fc617258e3d",
+  "row": "01a2d85a-5945-75b6-a005-35fd8166248d"
+ },
+ "43": {
+  "capability": "C-16",
+  "letter": "C",
+  "position_id": "01a2b85c-a1cf-77c0-85af-0086ed580d7e",
+  "row": "01a2d85a-6440-7f84-b29d-943e1823233c"
+ },
+ "46": {
+  "capability": "C-19",
+  "letter": "A",
+  "position_id": "01a2b85c-cabd-7c2c-96cf-2951aac7b869",
+  "row": "01a2d85a-6e7c-7d26-8697-1ecd0e42d704"
+ },
+ "47": {
+  "capability": "C-19",
+  "letter": "R",
+  "position_id": "01a2b85c-94cc-70dc-88a5-498a38108f82",
+  "row": "01a2d85a-78a6-7018-bd29-340351908e88"
+ },
+ "48": {
+  "capability": "C-19",
+  "letter": "C",
+  "position_id": "01a2b85c-a445-780a-9ee6-1a36d958fd6f",
+  "row": "01a2d85a-827c-7bf0-91ca-ea648a24c361"
+ },
+ "49": {
+  "capability": "C-19",
+  "letter": "C",
+  "position_id": "01a2b85d-77ba-77eb-9792-1f4970dae7d1",
+  "row": "01a2d85a-8c13-72b3-b0d4-4edb6c9c501d"
+ },
+ "50": {
+  "capability": "C-19",
+  "letter": "C",
+  "position_id": "01a2b85c-cb09-704d-8075-3eabe8be0e3d",
+  "row": "01a2d85a-9665-7079-aee3-0fdf56daf82a"
+ },
+ "51": {
+  "capability": "C-20",
+  "letter": "A",
+  "position_id": "01a2b85c-94da-7ffd-9fdc-49203fe114a1",
+  "row": "01a2d85a-a0a8-7800-976d-881af9d30679"
+ },
+ "52": {
+  "capability": "C-20",
+  "letter": "R",
+  "position_id": "01a2b85c-94cc-70dc-88a5-498a38108f82",
+  "row": "01a2d85a-aa91-71cc-90c9-4b23363165a6"
+ },
+ "53": {
+  "capability": "C-20",
+  "letter": "C",
+  "position_id": "01a2b85c-952d-7c0b-ac94-d66cc8555d15",
+  "row": "01a2d85a-b4d0-79ea-91e2-a4fb02836cc3"
+ },
+ "54": {
+  "capability": "C-20",
+  "letter": "C",
+  "position_id": "01a2b85c-93a9-7246-a4db-4b8be166cfb8",
+  "row": "01a2d85a-be7f-74d1-8be4-1c397a7ad275"
+ },
+ "55": {
+  "capability": "C-20",
+  "letter": "C",
+  "position_id": "01a2b85c-cabd-7c2c-96cf-2951aac7b869",
+  "row": "01a2d85a-c7ba-74a9-b016-33f5513cc4b9"
+ },
+ "56": {
+  "capability": "C-21",
+  "letter": "A",
+  "position_id": "01a2b85c-93a9-7246-a4db-4b8be166cfb8",
+  "row": "01a2d85a-d1a6-7f19-beb2-31788f5420be"
+ },
+ "57": {
+  "capability": "C-21",
+  "letter": "R",
+  "position_id": "01a2b85c-cb9c-7bf3-a490-7a1c46a2fb97",
+  "row": "01a2d85a-dad7-7414-a5f7-c8dab540631b"
+ },
+ "58": {
+  "capability": "C-21",
+  "letter": "C",
+  "position_id": "01a2b85c-952d-7c0b-ac94-d66cc8555d15",
+  "row": "01a2d85a-e3a6-76ad-b332-21b1551f5d04"
+ },
+ "59": {
+  "capability": "C-23",
+  "letter": "C",
+  "position_id": "01a2b85c-a4ad-7509-8097-3acc6272279e",
+  "row": "01a2d85a-ec5e-77d9-9c07-350d510d903b"
+ }
+}

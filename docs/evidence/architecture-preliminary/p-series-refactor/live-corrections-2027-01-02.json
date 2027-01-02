@@ -1,0 +1,158 @@
+{
+ "schema": "citation-corrections/v1",
+ "issue": 3120,
+ "applied_at": "2027-01-02",
+ "action": "documents.update",
+ "checked_by": "an independent reviewer agent, before the writes",
+ "rule": "only principle ids changed; each page stayed published and keeps its former text as a revision",
+ "pages": [
+  {
+   "id": "01a2757c-1ec7-74dd-91e3-66e6c7b0a59a",
+   "title": "Architecture — T1 Plan spine",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  },
+  {
+   "id": "01a2757d-06d5-7558-a231-5db11546f1f0",
+   "title": "T17 Tenant asset authoring — architecture design",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  },
+  {
+   "id": "01a2757d-07c9-745e-b89d-7797d103f2c3",
+   "title": "T17 Tenant asset authoring — inception analysis",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  },
+  {
+   "id": "01a2757d-3269-7237-85c0-2cf327505144",
+   "title": "T5 Kata — architecture design",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  },
+  {
+   "id": "01a2757d-3362-71c7-b56b-2fa12c32c13a",
+   "title": "T6 Development project — inception analysis",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  },
+  {
+   "id": "01a2757d-3a2d-726b-9460-c5f4fe19d779",
+   "title": "T6 Development project — architecture design",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  },
+  {
+   "id": "01a2757d-40eb-77b7-80ac-754aeb456091",
+   "title": "T12 One organisation loop — inception analysis",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  },
+  {
+   "id": "01a2757d-4154-7159-8f6f-230b5a506bd1",
+   "title": "T15 Tool authoring and BYO — architecture design",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  },
+  {
+   "id": "01a2757d-42c0-76e1-bfa2-690bd563e800",
+   "title": "T12 One organisation loop — architecture design",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  },
+  {
+   "id": "01a2757e-a1ed-768e-ae9d-3fcc36fcf282",
+   "title": "T19 — Architecture design (PSA and HLD)",
+   "from_version": 2,
+   "to_version": 3,
+   "read_back": true
+  },
+  {
+   "id": "01a27599-f679-760a-b684-ef2aecb1b1a8",
+   "title": "Inception Analysis — T11",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  },
+  {
+   "id": "01a27599-f6c4-7493-9503-b90761fabb5d",
+   "title": "Inception Analysis — T2",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  },
+  {
+   "id": "01a27599-fb32-74a6-8928-7637d413846e",
+   "title": "Inception Analysis — T19F",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  },
+  {
+   "id": "01a2759a-5621-7434-ab7c-2381e79b81e4",
+   "title": "Architecture Analysis — T19F",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  },
+  {
+   "id": "01a2759a-845f-71f1-9ead-1f05ce5119af",
+   "title": "Architecture Design — T19F",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  },
+  {
+   "id": "01a2759c-b2b2-777e-a77d-5b1b7feacb5d",
+   "title": "Project brief — T20 Org charts, the chain of command and RACI",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  },
+  {
+   "id": "01a275a9-ae40-759c-8c40-f2f6e692eacf",
+   "title": "Benefit profile — B2 Less bespoke tooling",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  },
+  {
+   "id": "01a27b00-60be-7266-beff-d6c9e7722589",
+   "title": "conveyor — the canonical data architecture (Phase C, HLD)",
+   "from_version": 1,
+   "to_version": 2,
+   "read_back": true
+  }
+ ],
+ "not_changed": [
+  {
+   "n": 19,
+   "why": "a frozen project baseline"
+  },
+  {
+   "n": 25,
+   "why": "a closure review"
+  },
+  {
+   "n": "11-13",
+   "why": "quoted history, excluded"
+  },
+  {
+   "n": "22-23",
+   "why": "a new edition of the page, no citation correction"
+  },
+  {
+   "n": 26,
+   "why": "goes with its approved artefact 01a2c299-edc3"
+  }
+ ]
+}

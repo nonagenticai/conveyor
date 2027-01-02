@@ -41,18 +41,18 @@ form is **derived** from that catalogue and is not authored independently; the o
 
 ## 2. Data principles
 
-- **AP-11 — One record database, born-locked.** Every service owns exactly one database and one user.
+- **AP-21 — One record database, born-locked.** Every service owns exactly one database and one user.
   A delivery service never reuses another's credentials and never queries another's tables. Exchange
   is by typed action, not by join.
-- **AP-01 — Tenant isolation is a database policy, not a query convention.** Every tenant-scoped table
+- **AP-22 — Tenant isolation is a database policy, not a query convention.** Every tenant-scoped table
   enables and forces row-level security with a `tenant_isolation` policy keyed on
   `app_current_tenant()`. A table without a tenant column is a deliberate global, named in the
   catalogue's `tenancy_allowlist` with its reason; the gate refuses an un-explained table.
-- **AP-02 — Identity and concurrency are explicit.** Rows carry `uuidv7()` primary keys (time-ordered),
+- **AP-23 — Identity and concurrency are explicit.** Rows carry `uuidv7()` primary keys (time-ordered),
   natural keys where the domain has one (`tenant.slug`, `project.key`, `programme.key`), and a
   `version` column on mutable aggregates for `If-Match`. An append-only fact carries `created_at`
   and no `version`.
-- **AP-03 — The outbox is the only fan-out source.** `event` is the transactional outbox: a state
+- **AP-24 — The outbox is the only fan-out source.** `event` is the transactional outbox: a state
   change and its event commit together, and every consumer reads the outbox rather than another
   domain's tables.
 - **AP-04 — Append-only facts are told apart from mutable aggregates.** The catalogue declares each
@@ -61,7 +61,7 @@ form is **derived** from that catalogue and is not authored independently; the o
   append-only table may not carry `updated_at` or `deleted_at` without an authored exception and
   reason (the grant-enforced ledgers carry one), a soft-delete table must carry `deleted_at`, and a
   mutable or configuration table may not carry `deleted_at`.
-- **AP-05 — Generated artefacts are never hand-edited.** The physical catalogue section of this
+- **AP-26 — Generated artefacts are never hand-edited.** The physical catalogue section of this
   document and `diagrams/er-canonical.mmd` are written by `--write`; a hand edit fails `--check`.
   The same rule applies to the published design snapshot, which only the publisher writes.
 

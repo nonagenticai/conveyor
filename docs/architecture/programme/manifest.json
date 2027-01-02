@@ -8,9 +8,9 @@
   "tenant_slug": "nonagentic",
   "tranche_number": 17,
   "status": "published",
-  "content_hash": "2bceed08d38296c53c455c6c8a67d997298763c6a242e79996098fc2e73f4308",
-  "published_revision_id": "01a2ac6a-b5f5-77ed-9655-565bef4e873d",
-  "content_hash_note": "content_hash is the hash models.publish returned for the published revision 01a2ac6a-b5f5-77ed-9655-565bef4e873d (session 30, 2026-12-25; read back with models.get on 2027-01-02). It covers the live row ids, so it cannot be computed from the committed model. scripts/check-programme-model-mirror.py --published-hash <hash> fails named on a mismatch.",
+  "content_hash": "f5c9e55037d8e0d7112132f59e4baab0cd74c1330dfc97b76fd5be83b5d36871",
+  "published_revision_id": "01a2d85a-c1be-7bc3-a6b9-043df3e4c565",
+  "content_hash_note": "content_hash is the hash models.publish returned for published_revision_id. It covers the live row ids, so it cannot be computed from the committed model. scripts/check-programme-model-mirror.py --published-hash <hash> fails named on a mismatch.",
   "counts": {
     "capability_active": 24,
     "capability_deferred": [],
@@ -56,11 +56,11 @@
   "live": {
     "models_validate": "validated",
     "models_publish": "published",
-    "content_hash": "2bceed08d38296c53c455c6c8a67d997298763c6a242e79996098fc2e73f4308"
+    "content_hash": "f5c9e55037d8e0d7112132f59e4baab0cd74c1330dfc97b76fd5be83b5d36871"
   },
-  "published_version": 2,
+  "published_version": 4,
   "model_id": "01a2ab51-cb22-77fb-acf9-c52f017375ac",
-  "board_decision_id": "01a2ac6c-cf2e-7e42-acd8-1e58d63f0100",
-  "model_state": "ahead-of-published",
-  "model_state_note": "The published revision holds 21 capabilities and 4 outcomes, its elements carry meta.authoring_key without the canonical meta.key, and its stages have no meta.type. The committed model has 24 capabilities (owner decisions 2026-12-27) and the 12 outcomes the live benefits state. scripts/publish-programme-model.py --apply loads it into the live model, validates and publishes a new revision, and rewrites this file from what the product returns."
+  "board_decision_id": null,
+  "model_state": "published",
+  "model_state_note": "The published revision holds the committed model: scripts/publish-programme-model.py found no difference between the two before it published, and wrote this file from what the product returned."
 }

@@ -39,9 +39,9 @@ Its only writes are fixtures and the actions under test.
 
 **D1 — Drive the action registry, not HTTP.** The harness calls `conveyor_actions::invoke`, following `apps/server/tests/organisation_gate.rs:1`. Alternative: a black-box HTTP suite. Consequence: registry, wire and store proved in one process; UI not.
 
-**D2 — One ordered scenario per part on one seeded tenant; no loop table.** Assertions join project → `wbs_node` → card → run → `runner_artefact` → approval → `audit_event`. Alternative: independent tests; a `loop_run` aggregate. Consequence: observable transitions; AP-11 holds by construction; AP-09 cannot pass until a conveyor-side budget refusal exists (the analysis records `budget_exceeded` absent); a missing join is a finding.
+**D2 — One ordered scenario per part on one seeded tenant; no loop table.** Assertions join project → `wbs_node` → card → run → `runner_artefact` → approval → `audit_event`. Alternative: independent tests; a `loop_run` aggregate. Consequence: observable transitions; AP-11 holds by construction; P10 cannot pass until a conveyor-side budget refusal exists (the analysis records `budget_exceeded` absent); a missing join is a finding.
 
-**D3 — Budget is derived, never stored.** AP-09 sums `inference_call` at call grain with a pinned price version. Alternative: stored cost. Consequence: exposes the absent refusal rather than masking it.
+**D3 — Budget is derived, never stored.** P10 sums `inference_call` at call grain with a pinned price version. Alternative: stored cost. Consequence: exposes the absent refusal rather than masking it.
 
 **D4 — Live halves are separate, visibly blocked tests.** Not-run with #8, never skipped. Alternative: a pretending test. Consequence: honest evidence while #8 is open.
 

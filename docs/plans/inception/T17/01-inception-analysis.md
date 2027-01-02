@@ -111,7 +111,7 @@ evidence.
 | T16 slip | no procedure drafts or PDDL surface; gate unmeetable | `procedures.draft` absent from `docs/design/data/actions.json` (the re-scoped T16 surface) |
 | T13 BYO slip | a tool request can name the estate but has no tenant publication path | v1-w4a-6 open in the conformance ledger (`tool_binding` exists — 0055 — so the old grep precondition is retired) |
 | Orphan assets | zero-use catalogue inflation (AP-09) | zero-use report |
-| Public leak | permanent PUBLIC exposure | AP-08 scan before publication |
+| Public leak | permanent PUBLIC exposure | AP-19 scan before publication |
 
 ## Open questions
 
