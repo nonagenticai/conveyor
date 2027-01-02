@@ -128,6 +128,9 @@ jobs:
           GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          # The register of the checked bundle is published as it is. Deriving it again here would
+          # make the next comparison of the same bundle with the published pack fail (#4622).
+          PACK_KEEP_REGISTER: "1"
           # A dispatch keeps its explicit data_ref input (empty carries the previous ref's half
           # forward, #2285). A push or schedule has no input: it installs the current
           # design-pack-data bundle so the database-derived half (including outputs.js) matches

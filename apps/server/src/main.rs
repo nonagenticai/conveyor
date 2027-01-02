@@ -172,7 +172,7 @@ enum Command {
         /// A fixed RFC 3339 timestamp (byte-identical re-runs). Defaults to now.
         #[arg(long)]
         generated_at: Option<String>,
-        /// Optional issue registry input; absent publishes an empty registry.
+        /// Optional issue registry input; absent publishes the tenant's stored issue list.
         #[arg(long)]
         issues: Option<PathBuf>,
         /// The committed rework register (`schema: "conveyor-rework/v1"`).

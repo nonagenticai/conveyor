@@ -1,10 +1,12 @@
 #![forbid(unsafe_code)]
 //! `verify.command` — run one of a card's §5.8 scenarios as an argv command.
 //!
-//! The second registered scenario executor (conveyor#1693). It resolves the cited scenario from
-//! the card's stored spec exactly as `media.run_gherkin` does, then enqueues a runner job of kind
-//! [`VERIFY_COMMAND`] whose params carry the selected feature and the scenario's own name — the
-//! binding the close gate judges — plus the argv the executor runs.
+//! It proves no scenario by itself: nothing says what the caller's command tested, so
+//! [`crate::scenario_executor`] does not list it and the close gate does not count its success.
+//!
+//! It resolves the cited scenario from the card's stored spec exactly as `media.run_gherkin` does,
+//! then enqueues a runner job of kind [`VERIFY_COMMAND`] whose params carry the selected feature
+//! and the scenario's own name, plus the argv the executor runs.
 //!
 //! The command is an **argv array in the action input**, never a shell string, and it never enters
 //! the work-package spec: the spec is the acceptance text; the workflow node configures the
@@ -25,8 +27,7 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::media::MediaJobOut;
 use crate::spec::FieldError;
 
-/// The runner kind `verify.command` dispatches. [`crate::scenario_executor`] binds this kind to
-/// the action and the report the close gate accepts.
+/// The runner kind `verify.command` dispatches.
 pub const VERIFY_COMMAND: &str = "verify.command";
 
 /// The report artefact the executor writes: each scenario key it ran, with its verdict.

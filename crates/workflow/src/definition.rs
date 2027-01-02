@@ -20,6 +20,10 @@ use conveyor_domain::template::{self, TemplateError};
 
 /// The only document schema this build understands.
 pub const SCHEMA_VERSION: u8 = 1;
+
+/// A [`Node::scenario_keys`] entry that stands for the scenarios the run's `scenarios` input lists.
+/// A scenario key is a slug, so no real key can be spelled like this.
+pub const SCENARIOS_FROM_INPUTS: &str = "$inputs.scenarios";
 /// The publish cap on node count (S13 §5.2).
 pub const MAX_NODES: usize = 200;
 /// The publish cap on the serialised document (the table also carries it as a CHECK).
@@ -250,6 +254,8 @@ pub struct Node {
     /// the INSERT, and the database rejects a blank or repeated key, so a node needs no check of
     /// its own. Empty means the attempt verifies nothing — "a step that verifies nothing is not
     /// evidence". A `gate` row records a decision, not an acceptance, and never reads this.
+    /// [`SCENARIOS_FROM_INPUTS`] stands for the scenarios the run's inputs list, so one workflow
+    /// serves every card.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scenario_keys: Vec<String>,
 }
@@ -603,6 +609,36 @@ impl Definition {
             });
         }
         Ok(definition)
+    }
+
+    /// Replace a [`SCENARIOS_FROM_INPUTS`] declaration by the scenarios the run's inputs list.
+    ///
+    /// The start and every tick bind the same stored inputs, so a run keeps its scenarios. Without
+    /// a `scenarios` input that lists at least one key and nothing else, the placeholder stays; no
+    /// plan holds it, so the start refuses the run.
+    pub fn bind_scenarios(&mut self, inputs: &Value) {
+        let listed: Option<Vec<String>> = inputs
+            .get("scenarios")
+            .and_then(Value::as_array)
+            .filter(|listed| !listed.is_empty())
+            .and_then(|listed| {
+                listed
+                    .iter()
+                    .map(|key| key.as_str().map(str::to_owned))
+                    .collect()
+            });
+        let Some(listed) = listed else {
+            return;
+        };
+        for node in &mut self.nodes {
+            if let Some(at) = node
+                .scenario_keys
+                .iter()
+                .position(|key| key == SCENARIOS_FROM_INPUTS)
+            {
+                node.scenario_keys.splice(at..=at, listed.iter().cloned());
+            }
+        }
     }
 
     /// Serialise for storage or for `content_hash = sha256(canonical JSON)`.

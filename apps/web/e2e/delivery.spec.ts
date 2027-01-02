@@ -78,6 +78,55 @@ function recordReviewerAgentApproval(gateId: string): void {
   });
 }
 
+/**
+ * The executed step for the FEATURE's first scenario: a `media.run_gherkin` step and the runner
+ * attempt behind it. The dev stack dispatches no runner pod, so this superuser seam writes the
+ * rows the dispatcher would; the instruction names the card and its selected scenario.
+ */
+function recordFirstScenarioExecution(cardId: string, runId: string): void {
+  for (const id of [cardId, runId]) {
+    if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error(`recordFirstScenarioExecution: bad id ${id}`);
+  }
+  const params = JSON.stringify({
+    feature: [
+      "Feature: the card's selected scenario",
+      "",
+      "  @verify=P1",
+      "  Scenario: the first delivery",
+      "    Given the first state",
+      "    When the first action runs",
+      "    Then the first outcome appears",
+      "",
+    ].join("\n"),
+    scenario: "the first delivery",
+    card_id: cardId,
+  });
+  const sql = `
+    WITH r AS (SELECT id, tenant_id FROM run WHERE id = '${runId}'),
+    j AS (
+      INSERT INTO job (tenant_id, kind, dedupe_key, status)
+      SELECT tenant_id, 'media.run_gherkin', 'e2e-' || id::text, 'succeeded' FROM r
+      RETURNING id, tenant_id
+    ),
+    a AS (
+      INSERT INTO runner_run
+        (tenant_id, job_id, attempt, image, namespace, job_name, instruction, status, result)
+      SELECT tenant_id, id, 1, 'e2e', 'e2e', 'e2e',
+             jsonb_build_object('kind', 'media.run_gherkin', 'params', $p$${params}$p$::jsonb),
+             'succeeded', '{"artefacts": [{"name": "report.json"}]}'::jsonb
+      FROM j
+    )
+    INSERT INTO run_step
+      (tenant_id, run_id, position, action, status, output, scenario_keys, started_at, finished_at)
+    SELECT r.tenant_id, r.id, 1, 'media.run_gherkin', 'succeeded',
+           jsonb_build_object('job_id', j.id::text), ARRAY['the-first-delivery'], now(), now()
+    FROM r, j`;
+  execFileSync("psql", [PG_URL, "-q", "-v", "ON_ERROR_STOP=1", "-tAc", sql], {
+    encoding: "utf8",
+    stdio: "pipe",
+  });
+}
+
 // #936 — the work-package spec (SPEC_V2 §5.8, D69) on the app's screens.
 //
 // The plan's `work_package` node and the card cockpit show the story, the Gherkin scenarios, the
@@ -251,13 +300,26 @@ test("the work-package spec renders, edits and refuses an unevidenced done", asy
   await expect(plan).toContainText("the-second-delivery");
   await expect(plan).toContainText("work-package spec v2");
   await configureCardDoneLaya(request);
-  const gate = await invoke<{ id: string }>(request, "approvals.request", {
+  // #4591: a cited run must have executed the scenario, so the gate is refused until it has.
+  const gateInput = {
     card_id: fixture.card.id,
     gate: "card_done",
     kind: "card_dod",
     require_evidence: true,
     scenario_evidence: [{ scenario: "the-first-delivery", run_id: run.id }],
-  });
+  };
+  await expect(invoke(request, "approvals.request", gateInput)).rejects.toThrow(
+    /gate_evidence_run_not_executed/,
+  );
+  recordFirstScenarioExecution(fixture.card.id, run.id);
+  const gate = await invoke<{ id: string }>(request, "approvals.request", gateInput);
+  // #4596: the approver reads how the evidence was obtained, and whether a maker is recorded.
+  await page.goto("/approvals");
+  const pending = page.locator(`[data-approval="${gate.id}"]`);
+  await expect(pending.getByTestId("approval-evidence")).toContainText(
+    "the-first-delivery: run by a runner job",
+  );
+  await expect(pending.getByTestId("approval-maker")).toContainText("Maker recorded");
   recordReviewerAgentApproval(gate.id);
   await decideAsReviewer(request, "approvals.decide", gate.id);
 

@@ -63,6 +63,9 @@ cp docs/design/scripts/publish-data.sh "$fixture/repo/docs/design/scripts/publis
 # The fixture has no published pack to compare with; pack_publication.sh tests that check.
 mkdir -p "$fixture/repo/scripts/ci"
 printf 'raise SystemExit(0)\n' > "$fixture/repo/scripts/ci/check-pack-publication.py"
+# The rework register is derived before the check; test_rework_register.py proves it.
+cp scripts/rework_register.py "$fixture/repo/scripts/rework_register.py"
+printf 'raise SystemExit("no rules here")\n' > "$fixture/repo/scripts/derive_rework_register.py"
 cat > "$fixture/conveyor" <<'SH'
 #!/usr/bin/env bash
 out=""

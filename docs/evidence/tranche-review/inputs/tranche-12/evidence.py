@@ -183,7 +183,11 @@ def main() -> int:
             print("evidence: the audit was measured at %r, the snapshot is %r; the review must "
                   "consume one snapshot" % (audit_sha, manifest_sha), file=sys.stderr)
             return 2
-        gaps = audit.get("gaps") or []
+        gaps = audit.get("gaps")
+        if not isinstance(gaps, list):
+            print("evidence: the audit is not calculated: %s; zero open is unknown"
+                  % (audit.get("reason") or "it has no gap list"), file=sys.stderr)
+            return 2
         zero_open = {m: sum(1 for g in gaps if g.get("subject") == m) for m in members}
         open_members = {m: n for m, n in zero_open.items() if n}
         if open_members:
