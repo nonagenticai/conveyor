@@ -1,0 +1,207 @@
+# The design pack is a build output (#1215): one writer, one rolling ref, never a generated-data
+# pull request. This job runs on main only, is never a pull-request or merge-queue check, and is
+# not a required context.
+#
+# WHY IT EXISTS (#4578): the production pods git-sync refs/heads/design-pack-live into the served
+# site root (`design-pack-sync`, CONVEYOR_DESIGN_PACK_ROOT), and the image build, release.yml and
+# the PR pin all start from that ref (scripts/ci/fetch-design-pack.sh). Without a writer the served
+# pack, including the app's build-control reading (docs/design/docs/control.json), freezes. The
+# earlier publisher ran the 525-command data list first and stopped publishing whenever a document
+# check went red; this one builds the pack, runs the core invariants and the leak and integrity
+# scans of what it is about to publish, and publishes.
+#
+# The database-derived half (data/ and its generated docs/ pages) comes from the owner's bundle:
+# docs/design/scripts/publish-data.sh --data-only writes it, the owner pushes it to
+# refs/heads/design-pack-data, and a push or schedule run installs that ref (#2964), hash-verified
+# by scripts/ci/install-design-pack-data.sh. A dispatch may name another bundle in data_ref; an
+# empty data_ref carries the previous live half forward (#2285).
+#
+# Before the first write a step compares that bundle with the published pack and scans its new text
+# (#4737, scripts/ci/check-pack-publication.py). It is the second look: the first one runs before
+# the push, in docs/design/scripts/push-pack-data.sh. The publish installs exactly the commit that
+# this step checked. An unchanged bundle has nothing new and passes.
+#
+# After the leased push the same commit is pinned once at the immutable tag
+# refs/tags/design-pack-data-at/<GITHUB_SHA> (#3463), which scripts/ci/resolve-design-pack-data.sh
+# resolves for a base commit. A failed build never reaches the push, so the previous ref stands.
+name: publish-pack
+
+on:
+  push:
+    branches: [main]
+    # #1675: the publisher is the one writer of refs/heads/design-pack-live and every main push
+    # used to serialize on it. Run it only for a change that can alter the pack; the manual
+    # publish still uses workflow_dispatch.
+    paths:
+      - "docs/design/**"
+      - "docs/decisions/**"
+      - "docs/evidence/**"
+      # #2028: the filter is the build's inputs. The build, the bundle installer and the control
+      # snapshot live under scripts/, and the build reads seed/ and scripts/templates/. A superset
+      # costs one run; a missing entry silently publishes a stale pack.
+      - "scripts/**"
+      - "seed/**"
+  # #2028: a path filter can still miss an input no token names (a generated file, or a ref moved
+  # by another writer); the daily run republishes from main regardless.
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+    inputs:
+      # #2285: a ref (or SHA) whose docs/design/data bundle this run installs before rebuilding
+      # the source-derived half. Empty on a dispatch carries the previous live ref's data half
+      # forward; push and schedule runs ignore this input and install refs/heads/design-pack-data
+      # by default (#2964). The bundle is what publish-data.sh --data-only writes.
+      data_ref:
+        description: "Ref or SHA carrying the docs/design/data bundle to install; empty carries the previous live half (push/schedule use design-pack-data)"
+        type: string
+        required: false
+        default: ""
+
+# Never cancel a publish: a force-update of the ref is atomic, and a mid-flight cancel would
+# leave a later run competing with an older one for the same ref.
+concurrency:
+  group: publish-pack
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish-pack:
+    # #2636: one writer, main only. A workflow_dispatch on a branch (run 49321056864, branch
+    # issue/2414-reauthor-population) force-updated refs/heads/design-pack-live; every event's
+    # ref must be refs/heads/main before this job may build and push the shared pack.
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Holds the list of private names; without a list that can be used, a new bundle is refused.
+    environment: design-pack-publish
+    permissions:
+      contents: write
+      # The control snapshot (#1568) reads the queue truthfully: pull requests, their check runs
+      # and commit statuses, units and the merge queue. An unreadable section is recorded as
+      # unknown, never invented.
+      checks: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          # Full history: fetch-design-pack.sh may walk back to a commit that carries the pack.
+          fetch-depth: 0
+      - name: mint the ci-bot App token (the machine-refs ruleset bypasses only this app)
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
+          # secrets by design (no environment holds them); these two publish jobs are their only
+          # consumers, on default-branch pushes.
+          app-id: ${{ secrets.CI_BOT_APP_ID }}
+          # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
+          # secrets by design (no environment holds them); these two publish jobs are their only
+          # consumers, on default-branch pushes.
+          private-key: ${{ secrets.CI_BOT_APP_PRIVATE_KEY }}
+          # Scoped to the one ref push this job makes; the token never inherits the app's
+          # blanket installation permissions (zizmor github-app).
+          permission-contents: write
+      - name: pandoc (the pages are rendered from source)
+        run: |
+          bash scripts/ci/install-tool.sh pandoc
+      - name: the bundle is compared with the published pack before anything is written
+        id: bundle
+        env:
+          PACK_CHECK_REF: ${{ (github.event_name == 'workflow_dispatch' && inputs.data_ref) || (github.event_name != 'workflow_dispatch' && 'refs/heads/design-pack-data') || '' }}
+          PUBLIC_PACK_PRIVATE_NAMES: ${{ secrets.PUBLIC_PACK_PRIVATE_NAMES }}
+        run: |
+          set -euo pipefail
+          # An empty ref carries the published half forward: there is no bundle to check.
+          [ -n "$PACK_CHECK_REF" ] || exit 0
+          python3 -I scripts/ci/check-pack-publication.py --new "$PACK_CHECK_REF" \
+            --names-env PUBLIC_PACK_PRIVATE_NAMES --output "$GITHUB_OUTPUT"
+      - name: one atomic ref update, never a pull request
+        env:
+          PACK_CHECKED_COMMIT: ${{ steps.bundle.outputs.commit }}
+          GIT_AUTHOR_NAME: design pack publisher
+          GIT_AUTHOR_EMAIL: record-publisher@nonagentic.ai
+          GIT_COMMITTER_NAME: design pack publisher
+          GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          # A dispatch keeps its explicit data_ref input (empty carries the previous ref's half
+          # forward, #2285). A push or schedule has no input: it installs the current
+          # design-pack-data bundle so the database-derived half (including outputs.js) matches
+          # main's source ledger instead of lagging on the previous live ref.
+          PACK_DATA_REF: ${{ (github.event_name == 'workflow_dispatch' && inputs.data_ref) || (github.event_name != 'workflow_dispatch' && 'refs/heads/design-pack-data') || '' }}
+        run: |
+          set -euo pipefail
+          # The branch can move after the check, so the publish installs the checked commit.
+          if [ -n "$PACK_DATA_REF" ]; then
+            PACK_DATA_REF="${PACK_CHECKED_COMMIT:?the bundle was not checked}"
+          fi
+          remote="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # One writer moves this ref: this job. Each attempt reads the ref immediately before
+          # the rebuild and leases the push on that value. When the ref exists, the rebuild runs
+          # with PACK_REQUIRE_REF=1: the strict fetch either consumes exactly that ref or fails
+          # the job — never a bootstrap fallback the lease cannot see. PACK_DATA_REF installs
+          # that bundle's data AND docs halves from the same ref between the fetch and the
+          # source-derived build (#2285, #2308): a dispatch's explicit data_ref, or the current
+          # design-pack-data ref on push/schedule. If another run moves the ref in between, the
+          # lease is refused and the retry rebuilds on the new base. The first publish has no ref
+          # to lease, so it builds from the bootstrap.
+          for attempt in 1 2 3; do
+            current=$(git ls-remote origin refs/heads/design-pack-live | cut -f1)
+            if [ -n "$current" ]; then
+              PACK_REQUIRE_REF=1 bash scripts/ci/design-pack.sh --build
+            else
+              bash scripts/ci/design-pack.sh --build
+            fi
+            bash scripts/ci/design-pack.sh --core
+            # #1568: the app's build-control screen reads this snapshot. It is measured at
+            # publish time from the authenticated Actions token; every unreadable field is
+            # recorded as unknown and named in the snapshot's errors, never fabricated. A failed
+            # run halts before the push, so the previous ref (with its older reading) stands and
+            # the page labels it stale.
+            GH_TOKEN="${GITHUB_TOKEN}" GITHUB_REPOSITORY="${GITHUB_REPOSITORY}" \
+              SOURCE_SHA="${GITHUB_SHA}" \
+              python3 scripts/ci/control_snapshot.py --out docs/design/docs/control.json
+            # The bundle's data/ half carries the current rework register, but the evidence copy
+            # still comes from the previous live ref. docs/design/scripts/publish-data.sh copies
+            # the bundle's register into place, and check-data compares the two; do the same here.
+            if [ -f docs/design/data/rework.json ]; then
+              cp docs/design/data/rework.json docs/evidence/rework-register.json
+            fi
+            # This ref is public and the production pods serve it. Nothing is pushed until the
+            # snapshot, the pages and the output index pass their scans (emails, credential-shaped
+            # strings, private addresses, home paths, manifest hashes, missing pages).
+            node docs/design/scripts/check-data.cjs
+            node docs/design/scripts/check-docs.cjs
+            node docs/design/scripts/check-outputs.cjs
+            commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack-live: from ${GITHUB_SHA}")
+            # A force-update of this one ref is atomic: a reader sees the old pack or the new one,
+            # and a failed generation above never reaches this step, so the previous ref stands.
+            if git push \
+              --force-with-lease="refs/heads/design-pack-live:${current}" \
+              "$remote" "$commit:refs/heads/design-pack-live"; then
+              # #3463: pin the published commit to the main commit it was validated against.
+              # PR gates install refs/tags/design-pack-data-at/<base-sha> (resolve-design-pack-
+              # data.sh), not the shared mutable staging branch, so a snapshot is immutable once
+              # tagged and a later publish never changes what an older base resolves to. The tag
+              # is created once and never moved (#1446: this workflow never force-pushes anything).
+              pin_ref="refs/tags/design-pack-data-at/${GITHUB_SHA}"
+              existing_pin=$(git ls-remote origin "$pin_ref" | cut -f1)
+              if [ -z "$existing_pin" ]; then
+                if ! git push "$remote" "$commit:$pin_ref"; then
+                  echo "design-pack-data-at: failed to push $pin_ref at $commit" >&2
+                  exit 1
+                fi
+              elif [ "$existing_pin" != "$commit" ]; then
+                echo "design-pack-data-at: $pin_ref already pins $existing_pin (immutable); leaving it" >&2
+              fi
+              echo "design-pack-live: published $commit (attempt $attempt); pinned $pin_ref"
+              exit 0
+            fi
+            echo "design-pack-live: lease refused; rebuilding on the new base (attempt $attempt)" >&2
+          done
+          echo "design-pack-live: 3 attempts lost the lease; another writer holds the ref" >&2
+          exit 1

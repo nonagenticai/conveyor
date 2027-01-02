@@ -1,7 +1,8 @@
 //! Gap-unit key binding tests (#3417) — C2 data governance (#2796) and signup / Telegram
 //! approval / approval-driven provisioning (#2987).
 //!
-//! Every unbound closed-unit scenario key of #2796 (RUP-C2.1–RUP-C2.7) and #2987
+//! Every unbound closed-unit scenario key of #2796 (RUP-C2.3–RUP-C2.7; RUP-C2.1 and RUP-C2.2
+//! are removed with their archived data-governance/data-quality checks, Batch B #4369) and #2987
 //! (RUP-SIGNUP.1–RUP-SIGNUP.4) is literally tagged on a dedicated test here. The tests execute
 //! the named rollup/check harnesses and assert the committed screen, Playwright spec, route,
 //! seed and C2 model-artefact contracts the scenarios name. No existing successor test is
@@ -68,39 +69,6 @@ fn assert_contains(haystack: &str, needle: &str, label: &str) {
 
 // ── #2796 C2-DATA chunk: data governance capability and destination ─────────────────────────
 
-/// @verify=RUP-C2.1
-#[test]
-fn rup_c2_1_governance_rows_pass_or_are_refused_by_name() {
-    let stdout = run_ok(
-        "bash",
-        &["scripts/ci/tests/c2_data_rollup.sh", "RUP-C2.1"],
-        "c2_data_rollup.sh RUP-C2.1",
-    );
-    for line in [
-        "ok: DATA-GOV.1",
-        "ok: DATA-GOV.2",
-        "ok: DATA-GOV.5",
-        "ok: RUP-C2.1",
-    ] {
-        assert_line_starts(&stdout, line, "RUP-C2.1");
-    }
-    assert_line_starts(&stdout, "c2_data_rollup: OK", "RUP-C2.1");
-}
-
-/// @verify=RUP-C2.2
-#[test]
-fn rup_c2_2_quality_rules_measure_read_time_and_incidents_record_breaches() {
-    let stdout = run_ok(
-        "bash",
-        &["scripts/ci/tests/c2_data_rollup.sh", "RUP-C2.2"],
-        "c2_data_rollup.sh RUP-C2.2",
-    );
-    for line in ["ok: DATA-GOV.3", "ok: DATA-GOV.4", "ok: RUP-C2.2"] {
-        assert_line_starts(&stdout, line, "RUP-C2.2");
-    }
-    assert_line_starts(&stdout, "c2_data_rollup: OK", "RUP-C2.2");
-}
-
 /// @verify=RUP-C2.3
 #[test]
 fn rup_c2_3_lineage_provenance_query_traces_evidence_and_names_gaps() {
@@ -163,8 +131,8 @@ fn rup_c2_5_c2_registration_documents_and_seed_count_gates_are_coherent() {
         .expect("seed/programme.json registers C2");
     assert_eq!(
         c2["meta"]["tranche"].as_i64(),
-        Some(15),
-        "C2 is registered at tranche 15"
+        Some(5),
+        "C2 is registered at tranche 5"
     );
     assert_eq!(
         c2["meta"]["track"], "maturity",
@@ -192,28 +160,6 @@ fn rup_c2_5_c2_registration_documents_and_seed_count_gates_are_coherent() {
         json!({"adm_phase": "G", "programme_stage": "capability"}),
         "C2 definition row"
     );
-
-    let issues = read_json("docs/design/data/issues.json");
-    let rows = issues["issues"]
-        .as_array()
-        .or_else(|| issues.as_array())
-        .expect("issues snapshot rows");
-    for number in [2781, 2782, 2783, 2784, 2796] {
-        let row = rows
-            .iter()
-            .find(|row| row["number"].as_i64() == Some(number))
-            .unwrap_or_else(|| panic!("issues snapshot lacks C2 unit #{number}"));
-        let labels: Vec<&str> = row["labels"]
-            .as_array()
-            .expect("issue labels array")
-            .iter()
-            .filter_map(|label| label["name"].as_str())
-            .collect();
-        assert!(
-            labels.contains(&"C2"),
-            "C2 unit #{number} carries the C2 label: {labels:?}"
-        );
-    }
 }
 
 /// @verify=RUP-C2.6

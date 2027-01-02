@@ -262,7 +262,7 @@ pub async fn read_all_items<T: serde::de::DeserializeOwned>(
         for row in rows(&invocation.output) {
             all.push(
                 serde_json::from_value(row)
-                    .map_err(|error| ApiError::Network(format!("{name}: {error}")))?,
+                    .map_err(|error| ApiError::schema(name, error.to_string()))?,
             );
         }
         cursor = next;

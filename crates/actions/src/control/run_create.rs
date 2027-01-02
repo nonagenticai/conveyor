@@ -145,6 +145,9 @@ pub(crate) async fn create_bound_run_tx(
     run: BoundRun,
     action: &str,
 ) -> Result<(RunRecord, RunOut), ActionError> {
+    // #4593: `runs.create`, `cards.assign` and the board's pull start a held card no sooner than
+    // `process_runs.start` does.
+    crate::process::runs::ensure_coach_admits_start_tx(&mut *tx, ctx, card.id, action).await?;
     // SPEC_V2 §5.8 (D69): a work package starts only from an INVEST-ready spec. The gate lives
     // here, not in `runs.create`, because this is the one path both it and `cards.assign` take:
     // a handoff must not be able to start a run the explicit entry point would refuse. It sits
@@ -387,6 +390,20 @@ pub(crate) async fn create_bound_run_tx(
     )
     .await
     .map_err(|error| run_error(error, action))?;
+
+    // The run records who started it (`run.started_by`): the delivery executor opens its review
+    // and merge gates with the agent actor as `requested_by`, so the run's own starter record is
+    // what lets the decision writer refuse a gate decision by the person who started the run.
+    // A nil actor (the system itself: `wip.pull`'s delivery admission, a process/workflow step)
+    // records the documented `SYSTEM_STARTER` sentinel — never a silent NULL.
+    //
+    // Known limit: when an agent principal starts the run, `started_by` records the agent's own
+    // `app_user` id, not the person who invoked the agent — `HandlerCtx` carries no accountable
+    // human behind an agent (`actor_kind = "agent"` acts as its own principal), so the person
+    // behind it is not known on this path and the starter exclusion names the agent only.
+    store::run::set_run_started_by_tx(&mut *tx, ctx.tenant, run.id, ctx.actor_id)
+        .await
+        .map_err(|error| run_error(error, action))?;
 
     store::run::enqueue_run_execute_tx(&mut *tx, ctx.tenant, run.id)
         .await

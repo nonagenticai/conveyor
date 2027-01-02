@@ -541,6 +541,37 @@ pub async fn latest_approved_baseline_tx(
         .await?)
 }
 
+/// When a baseline was approved, or `None` while it is not.
+///
+/// The time is the decision that approved the baseline's own `baseline` gate: the gate names the
+/// row in `meta.baseline_id` and its last approving decision is the one that approved it. That
+/// record does not move when the baseline row is written again. A row with no such gate (written
+/// outside the actions) falls back to its `updated_at`, which `approve_baseline_tx` sets.
+pub async fn baseline_approved_at_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<DateTime<Utc>>, PlanStoreError> {
+    Ok(sqlx::query_scalar(
+        "SELECT COALESCE(
+                    (SELECT max(d.created_at)
+                       FROM approval a
+                       JOIN approval_decision d
+                         ON d.tenant_id = a.tenant_id AND d.approval_id = a.id
+                      WHERE a.tenant_id = b.tenant_id AND a.project_id = b.project_id
+                        AND a.gate = 'baseline' AND a.status = 'approved'
+                        AND a.meta->>'baseline_id' = b.id::text
+                        AND d.decision = 'approve'),
+                    b.updated_at)
+           FROM project_baseline b
+          WHERE b.tenant_id = $1 AND b.id = $2 AND b.approved_by IS NOT NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?)
+}
+
 /// Mark a baseline approved by `approver`. Only an unapproved row moves; a second approval is a
 /// no-op that returns the row unchanged (the gate effect is idempotent under re-decision).
 pub async fn approve_baseline_tx(
@@ -1028,6 +1059,23 @@ pub async fn list_work_packages_by_cards_tx(
         .bind(card_ids)
         .fetch_all(&mut *conn)
         .await?)
+}
+
+/// The ids of the tenant's `wbs_node(kind='work_package', status='open')` rows — work packages
+/// still awaiting acceptance (conveyor#4577).
+pub async fn list_open_work_package_ids_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<Uuid>, sqlx::Error> {
+    let rows: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM wbs_node
+          WHERE tenant_id = $1 AND kind = 'work_package' AND status = 'open'
+          ORDER BY id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows)
 }
 
 /// Update a register row under `If-Match`.
@@ -1833,6 +1881,59 @@ fn assert_tranche_exit_set_met(criteria: &Value, evidence: &Value) -> Result<(),
     Ok(())
 }
 
+/// What every authorisation writes to `programme_tranche.authorised_at`.
+///
+/// Later than each review the tranche already has, so those belong to an earlier round. `now()` is
+/// the start of the transaction, which can lie before a review that committed while this one
+/// waited for the row.
+const AUTHORISED_AT: &str = "GREATEST(clock_timestamp(), authorised_at,
+                    (SELECT max(r.reviewed_at) + interval '1 microsecond'
+                       FROM programme_tranche_review r
+                      WHERE r.tenant_id = programme_tranche.tenant_id
+                        AND r.tranche_id = programme_tranche.id))";
+
+/// The time from which a gate counts for this tranche (conveyor#4617), and `None` when every gate
+/// does.
+///
+/// A gate is not used up by the act it authorises, so its age is what tells it apart. It must be
+/// newer than the tranche's current authorisation, newer than the last `pause` or `stop` (the two
+/// decisions another review may follow), and newer than the last reopening: a tranche returned to
+/// `planned` has no `authorised_at`, and its reopenings are on record only on their gates. The
+/// tranche row is locked, so the time stays true for the caller's transaction.
+pub async fn tranche_gate_floor_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<DateTime<Utc>>, PlanStoreError> {
+    let authorised_at: Option<DateTime<Utc>> = sqlx::query_scalar(
+        "SELECT authorised_at FROM programme_tranche
+          WHERE tenant_id = $1 AND id = $2 FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?
+    .ok_or(PlanStoreError::NotFound { what: "tranche" })?;
+    Ok(sqlx::query_scalar(
+        "SELECT GREATEST(
+                    $3::timestamptz,
+                    (SELECT max(reviewed_at)
+                       FROM programme_tranche_review
+                      WHERE tenant_id = $1 AND tranche_id = $2
+                        AND decision IN ('pause', 'stop')),
+                    (SELECT max((meta->'reopen'->>'reopened_at')::timestamptz)
+                       FROM approval
+                      WHERE tenant_id = $1 AND gate = 'tranche.reopen'
+                        AND meta->>'target' = $4))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(authorised_at)
+    .bind(id.to_string())
+    .fetch_one(&mut *conn)
+    .await?)
+}
+
 /// Record a tranche review decision, refusing an evidence-less review (D-T1-10).
 ///
 /// The review is an MSP record, not a status: the decision and the evidence are inserted before
@@ -1886,9 +1987,17 @@ pub async fn review_tranche_tx(
     // one of the four §8.3 classes or carries no document_id is repaired by the same decision
     // under a fresh approved gate, rather than refused as a second review. A complete review
     // stays immutable (the duplicate check below still refuses a second decision).
+    //
+    // Only a review of the tranche's current authorisation counts, here and in the duplicate
+    // check below (docs/plans/programme-remediation-2026-12-25.md, R4: an earlier review is kept
+    // as history and a reopened tranche gets a real one). Every authorisation sets
+    // `authorised_at` — a predecessor's `continue` as well as `tranche.reopen` — so a review
+    // older than it judged an earlier round. A row without `authorised_at` was not authorised
+    // again (a tranche returned to `planned` included), so all its reviews still count.
     let existing_sql = format!(
         "SELECT {TRANCHE_REVIEW_COLUMNS} FROM programme_tranche_review
           WHERE tenant_id = $1 AND tranche_id = $2 AND decision = $3
+            AND ($4::timestamptz IS NULL OR reviewed_at >= $4)
           ORDER BY reviewed_at, id
           LIMIT 1
           FOR UPDATE"
@@ -1897,6 +2006,7 @@ pub async fn review_tranche_tx(
         .bind(tenant.as_uuid())
         .bind(id)
         .bind(decision)
+        .bind(reviewed.authorised_at)
         .fetch_optional(&mut *conn)
         .await?;
     if let Some(existing) = existing
@@ -1911,7 +2021,7 @@ pub async fn review_tranche_tx(
         let sql = format!(
             "UPDATE programme_tranche_review
                 SET evidence = $3, document_id = $4, reviewed_by = $5,
-                    reviewed_at = now(), version = version + 1
+                    reviewed_at = GREATEST(now(), $6::timestamptz), version = version + 1
               WHERE tenant_id = $1 AND id = $2
               RETURNING {TRANCHE_REVIEW_COLUMNS}"
         );
@@ -1921,6 +2031,7 @@ pub async fn review_tranche_tx(
             .bind(evidence)
             .bind(document_id)
             .bind(reviewed_by)
+            .bind(reviewed.authorised_at)
             .fetch_one(&mut *conn)
             .await?;
         let current = get_tranche_tx(&mut *conn, tenant, repaired.tranche_id)
@@ -1941,6 +2052,7 @@ pub async fn review_tranche_tx(
         "SELECT EXISTS (
             SELECT 1 FROM programme_tranche_review
              WHERE tenant_id = $1 AND tranche_id = $2
+               AND ($5::timestamptz IS NULL OR reviewed_at >= $5)
                AND NOT (decision = 'pause' AND $3 = 'in_review')
                AND NOT (decision = 'stop' AND $4 = 'close')
         )",
@@ -1949,6 +2061,7 @@ pub async fn review_tranche_tx(
     .bind(id)
     .bind(&reviewed.state)
     .bind(decision)
+    .bind(reviewed.authorised_at)
     .fetch_one(&mut *conn)
     .await?;
     if already {
@@ -2040,10 +2153,11 @@ pub async fn review_tranche_tx(
     ensure_parent_tx(&mut *conn, tenant, Parent::AppUser, reviewed_by)
         .await
         .map_err(PlanStoreError::Parent)?;
+    // Never before the authorisation it is a review of, whatever the transaction's start time is.
     let sql = format!(
         "INSERT INTO programme_tranche_review
-             (tenant_id, tranche_id, decision, evidence, document_id, reviewed_by)
-         VALUES ($1, $2, $3, $4, $5, $6)
+             (tenant_id, tranche_id, decision, evidence, document_id, reviewed_by, reviewed_at)
+         VALUES ($1, $2, $3, $4, $5, $6, GREATEST(now(), $7::timestamptz))
          RETURNING {TRANCHE_REVIEW_COLUMNS}"
     );
     let review: TrancheReviewRecord = sqlx::query_as(AssertSqlSafe(sql))
@@ -2053,20 +2167,22 @@ pub async fn review_tranche_tx(
         .bind(evidence)
         .bind(document_id)
         .bind(reviewed_by)
+        .bind(reviewed.authorised_at)
         .fetch_one(&mut *conn)
         .await?;
     if let Some(next) = next {
-        let updated = sqlx::query(
+        let sql = format!(
             "UPDATE programme_tranche
-                SET state = 'authorised', authorised_at = now(),
+                SET state = 'authorised', authorised_at = {AUTHORISED_AT},
                     authorisation_review_id = $3, version = version + 1, updated_at = now()
-              WHERE tenant_id = $1 AND id = $2 AND state = 'planned'",
-        )
-        .bind(tenant.as_uuid())
-        .bind(next.id)
-        .bind(review.id)
-        .execute(&mut *conn)
-        .await?;
+              WHERE tenant_id = $1 AND id = $2 AND state = 'planned'"
+        );
+        let updated = sqlx::query(AssertSqlSafe(sql))
+            .bind(tenant.as_uuid())
+            .bind(next.id)
+            .bind(review.id)
+            .execute(&mut *conn)
+            .await?;
         if updated.rows_affected() != 1 {
             return Err(PlanStoreError::Illegal(PlanError::NextTrancheNotPlanned {
                 state: "changed".to_owned(),
@@ -2097,7 +2213,8 @@ pub async fn review_tranche_tx(
 ///
 /// The normal path performs this in the same write as the review; this is the **repair** path for
 /// a review whose authorisation never landed. It links the existing review and never creates one,
-/// and a repeat call returns the same link without writing.
+/// and a repeat call returns the same link without writing. The review must be the one that closed
+/// its tranche: a tranche that is open again is reviewed again first (conveyor#4617).
 pub async fn authorise_tranche_from_review_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -2118,13 +2235,22 @@ pub async fn authorise_tranche_from_review_tx(
     if review.decision != "continue" {
         return Err(PlanStoreError::Illegal(PlanError::TrancheReviewNotContinue));
     }
-    let reviewed = get_tranche_tx(&mut *conn, tenant, review.tranche_id)
+    // Both rows are locked in the order `review_tranche_tx` locks them, so neither can change
+    // between the checks and the write.
+    let reviewed_sql = format!(
+        "SELECT {TRANCHE_COLUMNS} FROM programme_tranche
+          WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
+    );
+    let reviewed: TrancheRecord = sqlx::query_as(AssertSqlSafe(reviewed_sql))
+        .bind(tenant.as_uuid())
+        .bind(review.tranche_id)
+        .fetch_optional(&mut *conn)
         .await?
         .ok_or(PlanStoreError::NotFound { what: "tranche" })?;
     let number = reviewed.number + 1;
     let next_sql = format!(
         "SELECT {TRANCHE_COLUMNS} FROM programme_tranche
-          WHERE tenant_id = $1 AND programme_id = $2 AND number = $3"
+          WHERE tenant_id = $1 AND programme_id = $2 AND number = $3 FOR UPDATE"
     );
     let next: Option<TrancheRecord> = sqlx::query_as(AssertSqlSafe(next_sql))
         .bind(tenant.as_uuid())
@@ -2138,6 +2264,16 @@ pub async fn authorise_tranche_from_review_tx(
     if next.state == "authorised" && next.authorisation_review_id == Some(review.id) {
         return Ok(next);
     }
+    if reviewed.state != "closed"
+        || reviewed
+            .authorised_at
+            .is_some_and(|authorised_at| review.reviewed_at < authorised_at)
+    {
+        return Err(PlanStoreError::Conflict {
+            what: "tranche authorisation",
+            why: "the reviewed tranche is not closed by this review",
+        });
+    }
     if next.state != "planned" {
         return Err(PlanStoreError::Conflict {
             what: "next tranche",
@@ -2146,7 +2282,7 @@ pub async fn authorise_tranche_from_review_tx(
     }
     let sql = format!(
         "UPDATE programme_tranche
-            SET state = 'authorised', authorised_at = now(),
+            SET state = 'authorised', authorised_at = {AUTHORISED_AT},
                 authorisation_review_id = $4, version = version + 1, updated_at = now()
           WHERE tenant_id = $1 AND programme_id = $2 AND number = $3 AND state = 'planned'
          RETURNING {TRANCHE_COLUMNS}"
@@ -2487,7 +2623,8 @@ pub async fn retire_tranche_tx(
 /// tranche froze every project in it and no action could move it back. The gate is the only
 /// authorisation — approved, opened for `tranche.resume`, naming this tranche in `meta.target`
 /// (the PI-plan gate's identity pattern), and carrying at least one human `approve` decision.
-/// A machine decision is not a resume authorisation.
+/// A machine decision is not a resume authorisation, and neither is a gate requested before the
+/// pause it would end ([`tranche_gate_floor_tx`]).
 ///
 /// `programme_tranche` has no `meta`/evidence column (0044, 0052, 0056), so the resume record is
 /// merged into the cited gate's own `meta` under `resume` — the row that authorises the move is
@@ -2545,6 +2682,22 @@ pub async fn resume_tranche_tx(
             PlanError::TrancheResumeApprovalMissing { approval_id },
         ));
     }
+    let floor = tranche_gate_floor_tx(&mut *conn, tenant, tranche_id).await?;
+    let outdated: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM approval
+                         WHERE tenant_id = $1 AND id = $2 AND created_at < $3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .bind(floor)
+    .fetch_one(&mut *conn)
+    .await?;
+    if outdated {
+        return Err(PlanStoreError::Conflict {
+            what: "tranche resume",
+            why: "its gate was requested before the pause; request a new one",
+        });
+    }
     sqlx::query(
         "UPDATE approval
             SET meta = meta || jsonb_build_object(
@@ -2581,17 +2734,22 @@ pub async fn resume_tranche_tx(
     }))
 }
 
-/// Reopen a closed or authorised tranche under the cited `tranche.reopen` gate (conveyor#3728).
+/// Reopen a closed or authorised tranche under the cited `tranche.reopen` gate (conveyor#3728),
+/// or authorise a planned genesis tranche under the same gate (conveyor#4282).
 ///
 /// `to_state = 'planned'` clears the authorisation and returns the tranche to the remediation
 /// sequence. `to_state = 'authorised'` is allowed only for the programme's genesis tranche (no
 /// lower-numbered tranche): it sets the state, `authorised_at` and `authorisation_approval_id`
-/// so the tranche-start guard accepts a project start in it. Any other transition is refused.
+/// so the tranche-start guard accepts a project start in it. A `planned` tranche is reopenable
+/// only by that genesis authorisation (the A4 `authorise_tranche_0` act after the U2 reset); a
+/// planned non-genesis tranche and any planned -> planned transition are refused. Any other
+/// transition is refused.
 ///
 /// The gate is the only authorisation — approved, opened for `tranche.reopen`, naming this
 /// tranche in `meta.target`, carrying at least one human `approve` decision or a rule decision
 /// backed by an active published `decision` delegation. The reopen record is merged into the
-/// gate's own `meta` under `reopen`, the same pattern [`resume_tranche_tx`] uses.
+/// gate's own `meta` under `reopen`, the same pattern [`resume_tranche_tx`] uses. A gate that
+/// carries that record has been used and reopens nothing again (conveyor#4617).
 pub async fn reopen_tranche_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -2617,7 +2775,27 @@ pub async fn reopen_tranche_tx(
         .fetch_optional(&mut *conn)
         .await?
         .ok_or(PlanStoreError::NotFound { what: "tranche" })?;
-    if !matches!(current.state.as_str(), "closed" | "authorised") {
+    // The genesis tranche is the programme's lowest-numbered tranche: re-authorising any later
+    // tranche by reopen would bypass its predecessor's `continue` review.
+    let has_lower: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM programme_tranche
+             WHERE tenant_id = $1 AND programme_id = $2 AND number < $3
+        )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(current.programme_id)
+    .bind(current.number)
+    .fetch_one(&mut *conn)
+    .await?;
+    // A planned tranche is reopenable only by the genesis authorisation (conveyor#4282): after
+    // the U2 reset leaves tranche 0 planned, `to_state = 'authorised'` is the one governed path
+    // that authorises it. A planned non-genesis tranche and a planned -> planned reopen stay
+    // refused.
+    let planned_genesis_authorisation =
+        current.state == "planned" && to_state == "authorised" && !has_lower;
+    if !matches!(current.state.as_str(), "closed" | "authorised") && !planned_genesis_authorisation
+    {
         return Err(PlanStoreError::Illegal(PlanError::TrancheNotReopenable {
             state: current.state,
         }));
@@ -2653,6 +2831,21 @@ pub async fn reopen_tranche_tx(
             PlanError::TrancheReopenApprovalMissing { approval_id },
         ));
     }
+    // One decision reopens a tranche once. The tranche row is locked, so two calls under the same
+    // gate cannot both find it unused.
+    let used: bool = sqlx::query_scalar(
+        "SELECT meta->'reopen' IS NOT NULL FROM approval WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if used {
+        return Err(PlanStoreError::Conflict {
+            what: "tranche reopen",
+            why: "its gate already reopened the tranche; request a new one",
+        });
+    }
     if let Some(decision_ref) = decision_ref {
         let published: Option<i32> = sqlx::query_scalar(
             "SELECT 1 FROM document
@@ -2669,27 +2862,12 @@ pub async fn reopen_tranche_tx(
             ));
         }
     }
-    if to_state == "authorised" {
-        // The genesis tranche is the programme's lowest-numbered tranche: re-authorising any
-        // later tranche by reopen would bypass its predecessor's `continue` review.
-        let has_lower: bool = sqlx::query_scalar(
-            "SELECT EXISTS (
-                SELECT 1 FROM programme_tranche
-                 WHERE tenant_id = $1 AND programme_id = $2 AND number < $3
-            )",
-        )
-        .bind(tenant.as_uuid())
-        .bind(current.programme_id)
-        .bind(current.number)
-        .fetch_one(&mut *conn)
-        .await?;
-        if has_lower {
-            return Err(PlanStoreError::Illegal(
-                PlanError::TrancheReopenNotGenesis {
-                    number: current.number,
-                },
-            ));
-        }
+    if to_state == "authorised" && has_lower {
+        return Err(PlanStoreError::Illegal(
+            PlanError::TrancheReopenNotGenesis {
+                number: current.number,
+            },
+        ));
     }
     sqlx::query(
         "UPDATE approval
@@ -2716,11 +2894,12 @@ pub async fn reopen_tranche_tx(
     let row: Option<TrancheRecord> = if to_state == "authorised" {
         let sql = format!(
             "UPDATE programme_tranche
-                SET state = 'authorised', authorised_at = now(),
+                SET state = 'authorised', authorised_at = {AUTHORISED_AT},
                     authorisation_review_id = NULL,
                     authorisation_approval_id = $3,
                     review_at = NULL, version = version + 1, updated_at = now()
-              WHERE tenant_id = $1 AND id = $2 AND state IN ('closed', 'authorised')
+              WHERE tenant_id = $1 AND id = $2
+                AND state IN ('closed', 'authorised', 'planned')
               RETURNING {TRANCHE_COLUMNS}"
         );
         sqlx::query_as(AssertSqlSafe(sql))

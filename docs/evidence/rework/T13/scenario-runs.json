@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "T13",
   "snapshot": {
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
   },
   "runs": [
     {
@@ -78,12 +78,12 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-26T18:12:32Z",
-  "source_sha": "248362324602edcf16a47b1460b1f6904f7cfbfb",
+  "recorded_at": "2026-12-28T20:55:32Z",
+  "source_sha": "d42651b96bd2342223e32f47a276990c491e25c4",
   "scenario_files": {
-    "scripts/ci/tests/t13_tool_platform_proof.sh": "sha256:218d951fa40e05673b641fb287ac9f8f3cee119df406f7e38f24b306bc93afa8",
-    "acceptance/programme/T13.toml": "sha256:5e23915432089c0e0a9d9624fae26fda9550d44b89163dea34a12f564afd823a",
-    "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
-    "scripts/check-t13-tool-platform-gate.py": "sha256:a1c79e1c6784b17cfa612d2f64e4075c47c0d89d7caccd5de4509619ed8bef7e"
+    "acceptance/programme/T13.toml": "sha256:1df1800f2ad5de62fb67bc0d99af1f97345c3be3dfe1d7f056c584cf4cdacfdb",
+    "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
+    "scripts/check-t13-tool-platform-gate.py": "sha256:a1c79e1c6784b17cfa612d2f64e4075c47c0d89d7caccd5de4509619ed8bef7e",
+    "scripts/ci/tests/t13_tool_platform_proof.sh": "sha256:218d951fa40e05673b641fb287ac9f8f3cee119df406f7e38f24b306bc93afa8"
   }
 }

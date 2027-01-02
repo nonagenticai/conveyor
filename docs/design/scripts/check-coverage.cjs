@@ -9,13 +9,14 @@
  *   - every evidence path resolves (a status without evidence is the failure mode);
  *   - every partial/absent/proposed row names its gap;
  *   - every invoked action resolves in the compiled registry dump;
- *   - every v2.js page has a coverage row and no row names a page that does not exist;
+ *   - every measured screen in `scripts/build-coverage.py`'s catalogue has a coverage row
+ *     and no row names a screen that is not in the catalogue;
  *   - every V2 slice resolves to its SPEC_V2 §12 row;
  *   - every V2 slice is declared in `scripts/v2-slice-artefacts.json` (artefacts, or an
  *     explicit evidence+gap row), its measured counts agree with its status, and no artefact
  *     is credited to two V2 slices (the generator refuses a V1↔V2 duplicate);
- *   - every project's units exist in the issue registry;
- *   - every non-PROVEN claim's owning issue is an open `unit` in the registry (#2495 P4);
+ *   - every project's units exist in the snapshot's embedded issue_registry (programme.json);
+ *   - every non-PROVEN claim's owning issue is an open `unit` in that registry (#2495 P4);
  *   - the seed and the coverage agree on the project set, and no dependency dangles;
  *   - no non-built project is without an open unit.
  *
@@ -53,37 +54,28 @@ const PROJECT_STATUSES = new Set([
 const SCREEN_STATUSES = new Set(["live", "mixed", "proposed", "legacy", "unproven"]);
 const UNBUILT = new Set(["partial", "planned", "absent", "proposed", "unproven"]);
 
-function pageKeys(text) {
-  const start = text.indexOf("const pages = {");
-  assert(start >= 0, "v2.js has no `const pages = {` map");
-  const brace = text.indexOf("{", start);
-  let depth = 0;
-  let end = -1;
-  for (let index = brace; index < text.length; index += 1) {
-    if (text[index] === "{") depth += 1;
-    if (text[index] === "}") {
-      depth -= 1;
-      if (depth === 0) {
-        end = index;
-        break;
-      }
-    }
-  }
-  assert(end > brace, "the v2.js page map is not closed");
-  const keys = [];
-  for (const line of text.slice(brace, end).split("\n")) {
-    const match = /^    ([a-z][a-z0-9_]*)\s*[:,]/.exec(line);
-    if (match) keys.push(match[1]);
-  }
-  return keys;
+function catalogueKeys() {
+  const out = execFileSync(
+    "python3",
+    [
+      "-I",
+      "-c",
+      "import importlib.util,json; s=importlib.util.spec_from_file_location('bc','scripts/build-coverage.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(json.dumps(sorted(m.SCREEN_CATALOGUE)))",
+    ],
+    { cwd: root, encoding: "utf8" },
+  );
+  return JSON.parse(out);
 }
 
 function validate(document, context) {
   const actions = context.actions;
   const issues = context.issues;
+  // The committed issue registry was retired in conveyor#4369; when it is absent the
+  // issue-state checks are skipped (the live GitHub reader owns issue state).
+  const registryAvailable = context.registryAvailable !== false;
   const seed = context.seed;
   const spec = context.spec;
-  const v2 = context.v2;
+  const catalogue = context.catalogue;
   const exists = (file) => fs.existsSync(path.join(context.root, file));
 
   assert.equal(document.version, 1, "coverage.json version");
@@ -117,10 +109,12 @@ function validate(document, context) {
     if (project.track === "v2") {
       assert(spec.includes(`**${project.key}**`), `${project.key} is not in SPEC_V2 §12`);
     }
-    for (const number of project.units.numbers) {
-      assert(issues.has(number), `${project.key} unit #${number} is not in issues.json`);
+    if (registryAvailable) {
+      for (const number of project.units.numbers) {
+        assert(issues.has(number), `${project.key} unit #${number} is not in the snapshot issue_registry`);
+      }
+      assert.equal(project.units.unknown, 0, `${project.key} has an unknown unit state`);
     }
-    assert.equal(project.units.unknown, 0, `${project.key} has an unknown unit state`);
     // #3040: the rendered open-unit set (`open_numbers`) names only OPEN, non-container issues,
     // and is a subset of the historical union `numbers`.
     assert(
@@ -133,18 +127,20 @@ function validate(document, context) {
         historical.has(number),
         `${project.key} open unit #${number} is not in its numbers`,
       );
-      const issue = issues.get(number);
-      assert(issue, `${project.key} open unit #${number} is not in issues.json`);
-      assert.equal(
-        issue.state,
-        "OPEN",
-        `${project.key} open unit #${number} is ${issue.state}, not OPEN`,
-      );
-      const issueLabels = (issue.labels || []).map((label) => label.name);
-      assert(
-        !issueLabels.includes("rollup"),
-        `${project.key} open unit #${number} is a rollup container`,
-      );
+      if (registryAvailable) {
+        const issue = issues.get(number);
+        assert(issue, `${project.key} open unit #${number} is not in the snapshot issue_registry`);
+        assert.equal(
+          issue.state,
+          "OPEN",
+          `${project.key} open unit #${number} is ${issue.state}, not OPEN`,
+        );
+        const issueLabels = (issue.labels || []).map((label) => label.name);
+        assert(
+          !issueLabels.includes("rollup"),
+          `${project.key} open unit #${number} is a rollup container`,
+        );
+      }
     }
   }
 
@@ -302,15 +298,15 @@ function validate(document, context) {
       }
     }
   }
-  for (const key of pageKeys(v2)) {
-    assert(screenKeys.has(key), `v2.js page ${key} has no coverage row`);
+  for (const key of catalogue) {
+    assert(screenKeys.has(key), `screen ${key} has no coverage row`);
   }
   for (const key of screenKeys) {
-    assert(pageKeys(v2).includes(key), `coverage screen ${key} is not a v2.js page`);
+    assert(catalogue.includes(key), `coverage screen ${key} is not in the screen catalogue`);
   }
 
   for (const invoked of document.actions_invoked) {
-    assert(actions.has(invoked.name), `v2.js invokes unknown action ${invoked.name}`);
+    assert(actions.has(invoked.name), `the app invokes unknown action ${invoked.name}`);
   }
 
   // #2495 P4: every non-PROVEN claim's resolved issue is an OPEN `unit` in the committed
@@ -319,8 +315,9 @@ function validate(document, context) {
   assert(document.claims, "coverage.json carries no claims feed");
   assert.equal(document.claims.schema, "claims-feed/v1", "claims feed schema");
   const openClaimIssue = (number, where) => {
+    if (!registryAvailable) return;
     const issue = issues.get(number);
-    assert(issue, `${where}: owning issue #${number} is absent from issues.json`);
+    assert(issue, `${where}: owning issue #${number} is absent from the snapshot issue_registry`);
     assert.equal(issue.state, "OPEN", `${where}: owning issue #${number} is ${issue.state}, not OPEN`);
     assert(
       (issue.labels || []).some((label) => label.name === "unit"),
@@ -367,19 +364,24 @@ function readCoverage() {
 }
 
 function load() {
+  const programmePath = path.join(root, "docs/design/data/programme.json");
+  const programme = fs.existsSync(programmePath)
+    ? JSON.parse(read("docs/design/data/programme.json"))
+    : { projects: [] };
+  const embedded = programme && programme.issue_registry && programme.issue_registry.issues;
+  const registryAvailable = Array.isArray(embedded);
   return {
     root,
     coverage: readCoverage(),
     actions: new Set(JSON.parse(read("docs/design/data/actions.json")).actions),
-    issues: new Map(
-      JSON.parse(read("docs/design/data/issues.json")).issues.map((issue) => [issue.number, issue]),
-    ),
+    issues: registryAvailable
+      ? new Map(embedded.map((issue) => [issue.number, issue]))
+      : new Map(),
+    registryAvailable,
     seed: JSON.parse(read("seed/programme.json")),
-    programme: fs.existsSync(path.join(root, "docs/design/data/programme.json"))
-      ? JSON.parse(read("docs/design/data/programme.json"))
-      : { projects: [] },
+    programme,
     spec: read("docs/SPEC_V2.md"),
-    v2: read("docs/design/v2.js"),
+    catalogue: catalogueKeys(),
     v2art: JSON.parse(read("scripts/v2-slice-artefacts.json")).slices,
   };
 }
@@ -396,6 +398,33 @@ function main() {
   );
 
   if (process.argv.includes("--self-test")) {
+    // Without the retired issues.json the live record carries no issue-state map; construct a
+    // synthetic OPEN unit map for the issue-state refusal fixtures below so the self-test still
+    // proves the #2495/#3040 checks.
+    if (!context.registryAvailable) {
+      const synthetic = new Map();
+      const addIssue = (number) => {
+        if (!synthetic.has(number)) {
+          synthetic.set(number, { number, state: "OPEN", labels: [{ name: "unit" }] });
+        }
+      };
+      for (const project of context.coverage.projects) {
+        for (const number of project.units.numbers) addIssue(number);
+        project.units.unknown = 0;
+      }
+      const chosen = context.coverage.projects.find(
+        (project) => project.units.numbers.length > 0,
+      );
+      if (chosen) chosen.units.open_numbers = [chosen.units.numbers[0]];
+      for (const row of context.coverage.claims.rows) {
+        if (row.issue) addIssue(Number(String(row.issue).replace("#", "")));
+      }
+      for (const entry of Object.values(context.coverage.claims.counts)) {
+        if (entry.issue) addIssue(Number(String(entry.issue).replace("#", "")));
+      }
+      context.issues = synthetic;
+      context.registryAvailable = true;
+    }
     const refuse = (label, mutate) => {
       const copy = structuredClone(context.coverage);
       mutate(copy);
@@ -419,7 +448,7 @@ function main() {
       const screen = copy.screens.find((row) => row.status === "live");
       assert(screen, "self-test: no live screen is in coverage.json");
       screen.proof = "REAL-APP";
-      screen.evidence = ["docs/design/v2.js"];
+      screen.evidence = ["docs/evidence/claims.json"];
     });
     refuse("a V2 slice built with a missing artefact", (copy) => {
       const row = copy.projects.find((project) => project.key === "T0");

@@ -23,13 +23,11 @@ python3 scripts/check-skills.py --check          # when the diff touches .claude
 
 Then run exactly one of, from the worktree:
 
-- `bash scripts/ci/gate-affected.sh` — the diff-scoped pre-PR gate, any code/docs diff;
-  `GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh` runs the same gate on m1 over tailnet.
-  The script is fail-fast and cheapest-first (2026-12-20): a stale base (1a) refuses in seconds,
-  a migration error (3/3b) in seconds, a stale served-spec lock (1c) before clippy or any test
-  suite; a green run on a Rust diff can legitimately take hours in check 2b (`--test-threads=1`,
-  do not kill it at the 10-minute card budget — the budget bounds your turns and reported output,
-  not the gate's wall clock). Start it right after merging `origin/main`;
+- `bash scripts/ci/gate-affected.sh` — the diff-scoped pre-PR gate, any code/docs diff.
+  It compiles nothing: a Rust diff needs a green `preflight.yml` run at the exact HEAD, so push
+  first. It is fail-fast and cheapest-first: a merge conflict with `origin/main` (1a) and a
+  migration error (3/3b) refuse early. A pass does not cover the Rust tests or the served-spec
+  lock; quote its `NOT PROVED HERE` lines;
 - `bash scripts/ci/early-gate.sh` — the local pre-commit static gate (offline; takes several
   seconds and the wall time varies with machine load: shell and Python syntax, actionlint when
   present, merge_proven/commit_msg_signoff/board fixtures); install the checked-in hooks with
@@ -52,8 +50,8 @@ bash scripts/ci/gate-affected.sh > /tmp/gate-<n>.log 2>&1; echo "exit=$?"
   meaningful line.
 - **BLOCKED** — the gate exited non-zero. Report `command → exit → HEAD sha`, the failing check
   name, and the first error block verbatim (≤20 lines). Do not propose a fix.
-- **BUSY** — the gate exited **75** and printed `GATE BUSY: both build slots held; waited Ns`.
-  The machine-wide build queue was saturated for the bound; your diff did not fail. Report the
+- **BUSY** — `gate.sh` (never `gate-affected.sh`, which builds nothing) exited **75** and printed
+  `GATE BUSY: both build slots held; waited Ns`. The machine-wide build queue was saturated for the bound; your diff did not fail. Report the
   bound and the queue line. Never retry in a loop — hand off, or wait on a condition with
   `Monitor`.
 - **NEEDS-SPLIT** — the gate needs more than one command, more than 10 minutes, or a shared

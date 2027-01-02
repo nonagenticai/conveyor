@@ -1,0 +1,6 @@
+{
+ "description": "Publish the ARCH-PRINCIPLES project-registers document for the project's closure package.",
+ "gate": "documents.publish",
+ "kind": "gate",
+ "target": "document/01a2c0aa-3444-75d5-980f-d342663246df"
+}

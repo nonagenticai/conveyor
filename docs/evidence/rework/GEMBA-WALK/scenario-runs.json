@@ -1,0 +1,164 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "GEMBA-WALK",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "GEMBAWALK.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.1",
+      "scenario_keys": [
+        "GEMBAWALK.1"
+      ]
+    },
+    {
+      "id": "GEMBAWALK.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.2",
+      "scenario_keys": [
+        "GEMBAWALK.2"
+      ]
+    },
+    {
+      "id": "GEMBAWALK.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.3",
+      "scenario_keys": [
+        "GEMBAWALK.3"
+      ]
+    },
+    {
+      "id": "GEMBAWALK.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.4",
+      "scenario_keys": [
+        "GEMBAWALK.4"
+      ]
+    },
+    {
+      "id": "GEMBAWALK.5",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.5",
+      "scenario_keys": [
+        "GEMBAWALK.5"
+      ]
+    },
+    {
+      "id": "GEMBAWALK.6",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.6",
+      "scenario_keys": [
+        "GEMBAWALK.6"
+      ]
+    },
+    {
+      "id": "GEMBAWALK.7",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.7",
+      "scenario_keys": [
+        "GEMBAWALK.7"
+      ]
+    },
+    {
+      "id": "GEMBAWALK.8",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.8",
+      "scenario_keys": [
+        "GEMBAWALK.8"
+      ]
+    },
+    {
+      "id": "GEMBAWALK.9",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.9",
+      "scenario_keys": [
+        "GEMBAWALK.9"
+      ]
+    },
+    {
+      "id": "GEMBAWALK.10",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.10",
+      "scenario_keys": [
+        "GEMBAWALK.10"
+      ]
+    },
+    {
+      "id": "GEMBAWALK.11",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.11",
+      "scenario_keys": [
+        "GEMBAWALK.11"
+      ]
+    },
+    {
+      "id": "GEMBAWALK.12",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.12",
+      "scenario_keys": [
+        "GEMBAWALK.12"
+      ]
+    },
+    {
+      "id": "GEMBAWALK.13",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.13",
+      "scenario_keys": [
+        "GEMBAWALK.13"
+      ]
+    },
+    {
+      "id": "GEMBAWALK.14",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.14",
+      "scenario_keys": [
+        "GEMBAWALK.14"
+      ]
+    },
+    {
+      "id": "GEMBAWALK.15",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.15",
+      "scenario_keys": [
+        "GEMBAWALK.15"
+      ]
+    },
+    {
+      "id": "GEMBAWALK.16",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.16",
+      "scenario_keys": [
+        "GEMBAWALK.16"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-29T02:55:44Z",
+  "source_sha": "e3ec03e76dbc9e080670cb551493de7cbca8d807",
+  "scenario_files": {
+    "acceptance/programme/GEMBA-WALK.toml": "sha256:ec3e3f008f9c385e8395d3715383f676f1b127b7dd30da0f81291c3bf410e038",
+    "scripts/ci/tests/walk_coverage.sh": "sha256:bb67bfb7479704022a6490dba839bb7bbd9a72f5c53ea14cbf275d0cc1c63286",
+    "scripts/ci/tests/walk_grounding.sh": "sha256:93bdf53d09453efac883634d76ef6b22578bb29ef83eb22284c025eac7fbc006",
+    "scripts/ci/tests/walk_gate_decision.sh": "sha256:cf6498032925a25c7f988cc05d142c5bafdcc7a0225f0ddd6d7ce39c3067f841",
+    "scripts/ci/tests/gemba_walk_motivation.sh": "sha256:6e108115afac7303357d147f7916b2e31d9ac3330cbd1be0a638a2b851585f16",
+    "scripts/check-gemba-walk-gate.py": "sha256:204e822c2df36ca96422d70d8be0ff7f724c007787f070f4d53f7a6e7a69e113",
+    "scripts/ci/tests/gemba_walk_acceptance_proof.sh": "sha256:4e9a0bb445d4efe965758bc7f1ff68e36e6f4d87c4731bb99bf7bc8d08d27387"
+  }
+}

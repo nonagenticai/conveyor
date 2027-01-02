@@ -60,7 +60,7 @@ use conveyor_bus::{
     Batch, Bus, Envelope, GROUP_PROCESS, MAX_DELIVERIES, Poison, TOPIC_WORK_REQUESTED, stream_for,
 };
 use conveyor_domain::quality::{self, QualityScore, RubricInput};
-use conveyor_domain::{Delivery, ListKind, RunStatus, TenantId};
+use conveyor_domain::{Delivery, RunStatus, TenantId};
 use conveyor_store as store;
 use conveyor_store::Job;
 use conveyor_store::governance::GovernanceStoreError;
@@ -804,7 +804,7 @@ async fn dispatch(
             dispatch_group_5(pool, config, tenant, kind, payload).await?
         }
         "publish.design" | "webhook.deliver" | "wip.pull" | "eval.run.tick" | "card.claim"
-        | "quality.score" | "benchmark.reap" | "youtube.upload" => {
+        | "quality.score" | "benchmark.reap" | "youtube.upload" | "tranche.advance" => {
             dispatch_group_6(pool, config, tenant, job_id, kind, payload).await?
         }
         "action_invocation.prune"
@@ -823,8 +823,8 @@ async fn dispatch(
                  quality.score, model.validate, copilot.turn.reap, copilot.proposal.sweep, \
                  copilot.proposal.execute, benchmark.run.poll, benchmark.reap, \
                  eval.case.run, eval.regrade, eval.grade, eval.run.tick, eval.reap, \
-                 document.purge, publish.design, procedure.ingest, youtube.upload and \
-                 memory.consolidate"
+                 document.purge, publish.design, procedure.ingest, youtube.upload, \
+                 tranche.advance and memory.consolidate"
             )));
         }
     }
@@ -1341,6 +1341,11 @@ async fn dispatch_group_6(
 ) -> Result<(), JobFailure> {
     let db = |error: sqlx::Error| JobFailure::retryable(format!("database: {error}"));
     match kind {
+        // C7 — the tranche/programme driver: start ready projects in the unique active tranche
+        // and request (never approve) its end-of-tranche review.
+        "tranche.advance" => {
+            crate::tranche_driver::run(pool, &config.app_key, tenant, payload).await?;
+        }
         // The console's Publish button: build the public pack and open the pack PR. The job
         // has one attempt (the action enqueues `max_attempts = 1`), so a failure after the PR is
         // opened is dead with the URL in `last_error`, never a second PR.
@@ -1549,7 +1554,11 @@ async fn run_execute(
     conveyor_actions::executor::execute_run(pool, tenant, app_key, run_id)
         .await
         .map_err(|failure| {
-            if failure.retryable {
+            if failure.deferred {
+                // A still-moving poll (a coding job, GitHub checks, a pull request or merge not
+                // listed yet): come back on the SAME attempt, spending none of the job's retries.
+                JobFailure::deferred(failure.detail, RETRY_AFTER)
+            } else if failure.retryable {
                 JobFailure::retryable(failure.detail)
             } else {
                 JobFailure::permanent(failure.detail)
@@ -1877,8 +1886,8 @@ async fn workflow_start(
 
 /// `wip.pull` — the old R346 WIP pull, as a platform job.
 ///
-/// The payload names the board; the selection and every move live in
-/// [`conveyor_actions::board::pull::wip_pull`], because a move must go through the action (the
+/// The payload names the board, and one card when only that card may be pulled; the selection and
+/// every move live in [`conveyor_actions::board::pull`], because a move must go through the action (the
 /// matrix, the position and the event), not through a second writer.
 async fn wip_pull(
     pool: &PgPool,
@@ -1886,16 +1895,24 @@ async fn wip_pull(
     tenant: TenantId,
     payload: &Value,
 ) -> Result<(), JobFailure> {
+    use conveyor_actions::board::pull;
+
     let board_id = want_uuid(payload, "board_id", "wip.pull")?;
-    let outcome = conveyor_actions::board::pull::wip_pull(pool, &config.app_key, tenant, board_id)
-        .await
-        .map_err(|error| {
-            if error.status >= 500 {
-                JobFailure::retryable(error.to_string())
-            } else {
-                JobFailure::permanent(error.to_string())
-            }
-        })?;
+    let app_key = &config.app_key;
+    // A yes to the coach's question names its one card (#4593).
+    let pulled = if payload.get("card_id").is_some() {
+        let card_id = want_uuid(payload, "card_id", "wip.pull")?;
+        pull::wip_pull_card(pool, app_key, tenant, board_id, card_id).await
+    } else {
+        pull::wip_pull(pool, app_key, tenant, board_id).await
+    };
+    let outcome = pulled.map_err(|error| {
+        if error.status >= 500 {
+            JobFailure::retryable(error.to_string())
+        } else {
+            JobFailure::permanent(error.to_string())
+        }
+    })?;
     tracing::info!(
         %board_id,
         busy = outcome.busy,
@@ -2106,6 +2123,9 @@ async fn card_claim(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<
 /// are written in the same transaction as the writes.
 async fn approval_expire(pool: &PgPool, tenant: TenantId, app_key: &str) -> Result<(), JobFailure> {
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
+    store::coach::lock_cards_of_due_asks_tx(&mut tx, tenant)
+        .await
+        .map_err(retryable)?;
     let expired = store::approval::expire_due_ids_tx(&mut tx, tenant)
         .await
         .map_err(retryable)?;
@@ -2113,7 +2133,17 @@ async fn approval_expire(pool: &PgPool, tenant: TenantId, app_key: &str) -> Resu
     // shares this transaction. A project-scoped gate carries no card to coach.
     let mut timed_out: Vec<(Uuid, Uuid)> = Vec::new();
     for (approval_id, run_id, card_id) in expired {
-        if let Some(card_id) = card_id {
+        // #4593: an unanswered coach ask goes to the owner instead of raising a new interruption
+        // about the coach's own question.
+        let handed_over =
+            conveyor_actions::coach::hand_expired_ask_to_owner_tx(&mut tx, tenant, approval_id)
+                .await
+                .map_err(|error| {
+                    JobFailure::retryable(format!("{}: {}", error.code, error.detail))
+                })?;
+        if let Some(card_id) = card_id
+            && !handed_over
+        {
             timed_out.push((approval_id, card_id));
         }
         emit_event(
@@ -3832,7 +3862,7 @@ async fn follow_card_move(
         );
         return Ok(Disposition::Ack);
     };
-    if lane.list.kind != ListKind::Active {
+    if !conveyor_actions::board::pull::lane_entry_pulls(lane.list.kind) {
         return Ok(Disposition::Ack);
     }
 
@@ -3900,6 +3930,17 @@ fn step_target(envelope: &Envelope) -> Option<(Uuid, i32, i32)> {
     let attempt = i32::try_from(envelope.payload.get("attempt")?.as_i64()?).ok()?;
     Some((run_id, position, attempt))
 }
+
+// The tick-level proof for #536. The unit tests above prove the budget arithmetic; only a real
+// tick proves the store call, the permit hand-off and the spawned task are wired together. The
+// module borrows the integration harness by `#[path]` — the same harness, from the same file,
+// that `crates/store/tests/jobs.rs` includes — so there is still one copy of it.
+#[cfg(test)]
+#[path = "../tests/common/mod.rs"]
+pub(crate) mod tick_test_db;
+
+// S7.2 / CD-5.3: the reap sweeps and the approval-expiry worker are terminal failure paths too;
+// an ask-bound run closed by either must answer the asking conversation in the same transaction.
 
 #[cfg(test)]
 mod bus_consumer_tests {
@@ -3979,7 +4020,6 @@ mod bus_consumer_tests {
         assert!(!name.starts_with('-'), "{name}");
     }
 }
-
 #[cfg(test)]
 mod claim_batch_tests {
     use super::*;
@@ -4020,15 +4060,6 @@ mod claim_batch_tests {
         assert_eq!(semaphore.available_permits(), MAX_IN_FLIGHT_JOBS);
     }
 }
-
-// The tick-level proof for #536. The unit tests above prove the budget arithmetic; only a real
-// tick proves the store call, the permit hand-off and the spawned task are wired together. The
-// module borrows the integration harness by `#[path]` — the same harness, from the same file,
-// that `crates/store/tests/jobs.rs` includes — so there is still one copy of it.
-#[cfg(test)]
-#[path = "../tests/common/mod.rs"]
-pub(crate) mod tick_test_db;
-
 #[cfg(test)]
 mod tick_claim_tests {
     use super::tick_test_db as common;
@@ -4214,9 +4245,6 @@ mod tick_claim_tests {
         );
     }
 }
-
-// S7.2 / CD-5.3: the reap sweeps and the approval-expiry worker are terminal failure paths too;
-// an ask-bound run closed by either must answer the asking conversation in the same transaction.
 #[cfg(test)]
 mod ask_terminal_tests {
     use super::tick_test_db as common;

@@ -1,6 +1,6 @@
 {
   "files": {
-    "scripts/ci/tests/merqi_m0_registration.sh": "7e1083cd85340222d2f722ba7b2f5201f619681f44554fbd830a5dbdf423ea17"
+    "scripts/ci/tests/merqi_m0_registration.sh": "2a857ef21b61474daed57aae6ce31d157121bc41bf60c2c8b14145ea43ea99d1"
   },
   "project": "M0",
   "schema": "test-pins/v1",

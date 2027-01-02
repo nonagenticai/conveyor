@@ -1,0 +1,31 @@
+{
+ "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+ "decision": "approved",
+ "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+ "evidence": {
+  "acceptance_manifest": "acceptance/programme/ARCH-MODEL.toml",
+  "charter_asset_id": "01a2bbb5-b11d-7c4f-b062-f7bb9ec28667",
+  "charter_gate": "01a2bbb5-b233-71f4-9c2a-7edf9caa4ac6",
+  "contract_id": "01a2bdce-d5a1-78f8-9833-0d2bd545c344",
+  "contract_kind": "delivery_contract",
+  "contract_version": 1,
+  "cost_baseline": "01a2bbb6-1051-7ef1-84ae-46d1d2779f4e",
+  "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+  "note": "Architecture Board approves the delivery contract 01a2bdce-d5a1-78f8-9833-0d2bd545c344 for ARCH-MODEL under the published standing delegation 01a2757e-5905-778d-bf46-25155d50a106: the contract declares the architecture.* enacting actions, the T0 delivery commitments and the compliance method, and the project's charter and scope/schedule/cost baselines are approved.",
+  "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+  "project_key": "ARCH-MODEL",
+  "scenario_receipt": "docs/evidence/rework/ARCH-MODEL/scenario-runs.json",
+  "scenarios": [
+   "ARCHMODEL.1",
+   "ARCHMODEL.2",
+   "ARCHMODEL.3",
+   "ARCHMODEL.4",
+   "ARCHMODEL.5",
+   "ARCHMODEL.6"
+  ],
+  "schedule_baseline": "01a2bbb5-fc48-796c-8353-45a651b88e70",
+  "scope_baseline": "01a2bbb5-e770-776e-acc0-33ba7eff8c23"
+ },
+ "subject_id": "01a2bdce-d5a1-78f8-9833-0d2bd545c344",
+ "subject_kind": "contract"
+}

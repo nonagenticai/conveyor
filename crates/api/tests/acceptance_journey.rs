@@ -310,7 +310,7 @@ async fn fixture() -> Fixture {
     // The conversational seat: a capability agent whose release pins `agent@1` and a
     // `surfaces.show` read grant, and its minted agent principal.
     let capability: Uuid = sqlx::query_scalar(
-        "INSERT INTO capability (tenant_id, code, label) VALUES ($1, 'delivery', 'Delivery')
+        "INSERT INTO capability (tenant_id, code, label, status) VALUES ($1, 'delivery', 'Delivery', 'active')
          RETURNING id",
     )
     .bind(seeded.tenant_id)
@@ -569,8 +569,16 @@ async fn post_action(
     running: &copilot::support::Running,
     token: &str,
     conversation: Uuid,
-    body: Value,
+    mut body: Value,
 ) -> (u16, Value) {
+    if let Some(object) = body.as_object_mut()
+        && !object.contains_key("timestamp")
+    {
+        object.insert(
+            "timestamp".to_owned(),
+            Value::String(chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)),
+        );
+    }
     running
         .http(
             Method::POST,

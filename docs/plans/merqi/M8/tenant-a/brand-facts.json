@@ -42,22 +42,22 @@
         },
         {
           "value": "THE OPERATING SYSTEM FOR WORK",
-          "path": "docs/design/v2.js",
+          "path": "archive/ci-theatre/docs/design/v2.js",
           "quote": "<div class=\"brand-sub\">THE OPERATING SYSTEM FOR WORK</div>"
         },
         {
           "value": "THE OPERATING SYSTEM FOR WORK",
-          "path": "docs/design/enterprise.js",
+          "path": "archive/ci-theatre/docs/design/enterprise.js",
           "quote": "<div class=\"brand-sub\">THE OPERATING SYSTEM FOR WORK</div>"
         },
         {
           "value": "WORK, WITH INTENT",
-          "path": "docs/design/studio.js",
+          "path": "archive/ci-theatre/docs/design/studio.js",
           "quote": "<div class=\"brand-sub\">WORK, WITH INTENT</div>"
         },
         {
           "value": "FROM INTENT TO EVIDENCE",
-          "path": "docs/design/legacy/workspace.js",
+          "path": "archive/ci-theatre/docs/design/legacy/workspace.js",
           "quote": "<div class=\"brand-sub\">FROM INTENT TO EVIDENCE</div>"
         }
       ]
@@ -155,7 +155,7 @@
         },
         "design_pack_icon": {
           "value": "layers",
-          "path": "docs/design/v2.js",
+          "path": "archive/ci-theatre/docs/design/v2.js",
           "quote": "<span class=\"brand-mark\">${I(\"layers\")}</span>"
         }
       },
@@ -172,7 +172,7 @@
               "quote": "font-family: 'IBM Plex Sans';"
             },
             {
-              "path": "docs/design/STUDIO-SPEC.md",
+              "path": "archive/ci-theatre/docs/design/STUDIO-SPEC.md",
               "section": "Files and boundaries",
               "quote": "Local IBM Plex fonts and code-native SVG are used."
             }
@@ -190,7 +190,7 @@
               "quote": "font-family: 'IBM Plex Mono';"
             },
             {
-              "path": "docs/design/STUDIO-SPEC.md",
+              "path": "archive/ci-theatre/docs/design/STUDIO-SPEC.md",
               "section": "Files and boundaries",
               "quote": "Local IBM Plex fonts and code-native SVG are used."
             }

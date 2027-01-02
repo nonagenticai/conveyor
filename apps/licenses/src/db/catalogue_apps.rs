@@ -22,7 +22,10 @@
 //!   module only supplies `app_id` + the caller's tenant filter;
 //! - `delete_app` deletes the licences FIRST (their `plan_id` FK is RESTRICT) and then the
 //!   app, whose `ON DELETE CASCADE` reaches the plans; the tokens cascade through
-//!   `license_id`, exactly as the reference documents.
+//!   `license_id`. The licence set is every licence whose own `app_id` is the app OR whose
+//!   `plan_id` references one of the app's plans — a licence whose `app_id` names another app
+//!   can reference this app's plan, and the RESTRICT FK blocks the plan cascade unless that
+//!   licence is deleted too. `app_cascade_radius` counts the same union.
 //!
 //! `app` is a GLOBAL row (no `tenant_id`), so nothing here scopes by tenant except the
 //! licence listing, where the caller's tenancy is the documented read filter.
@@ -31,6 +34,7 @@ use chrono::{DateTime, Utc};
 use sqlx::{PgPool, QueryBuilder};
 use uuid::Uuid;
 
+use crate::db::catalogue_plans::PLAN_ORDER;
 use crate::db::licence_admin::{self, LicenceFilters, LicenceRow};
 
 /// One `app` row, the columns `AppResponse.to_dict()` publishes.
@@ -109,7 +113,7 @@ pub async fn get_app_by_key(pool: &PgPool, key: &str) -> Result<Option<AppRow>, 
 }
 
 /// `DatabaseManager.list_plans(app_id=…, include_revoked=…)`: revoked excluded by default,
-/// and deliberately no `ORDER BY`.
+/// in [`PLAN_ORDER`].
 pub async fn list_plans(
     pool: &PgPool,
     app_id: Uuid,
@@ -119,7 +123,8 @@ pub async fn list_plans(
         "SELECT {PLAN_COLUMNS}
            FROM plan
           WHERE app_id = $1
-            AND ($2::boolean OR revoked = false)"
+            AND ($2::boolean OR revoked = false)
+          {PLAN_ORDER}"
     );
     sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(app_id)
@@ -285,6 +290,11 @@ pub async fn update_app(
 
 /// `DatabaseManager.app_cascade_radius`: count what a delete would destroy, BEFORE doing it.
 ///
+/// A licence is in the radius when its own `app_id` is the app OR when its `plan_id`
+/// references one of the app's plans: `license.plan_id` is `ON DELETE RESTRICT`, so a
+/// cross-app licence blocks the plan cascade and [`delete_app`] destroys it too. The same
+/// union predicate is used by the licence, token and tenant counts.
+///
 /// `None` means the app does not exist (the route's 404). The tenant set is sorted and
 /// rendered as strings because it lands in the 409 body and the audit log line.
 pub async fn app_cascade_radius(
@@ -299,13 +309,21 @@ pub async fn app_cascade_radius(
         return Ok(None);
     }
 
-    let licenses: i64 = sqlx::query_scalar("SELECT count(*) FROM license WHERE app_id = $1")
-        .bind(app_id)
-        .fetch_one(pool)
-        .await?;
+    let licenses: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM license
+          WHERE app_id = $1
+             OR plan_id IN (SELECT id FROM plan WHERE app_id = $1)",
+    )
+    .bind(app_id)
+    .fetch_one(pool)
+    .await?;
     let tokens: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM token
-          WHERE license_id IN (SELECT id FROM license WHERE app_id = $1)",
+          WHERE license_id IN (
+                SELECT id FROM license
+                 WHERE app_id = $1
+                    OR plan_id IN (SELECT id FROM plan WHERE app_id = $1)
+          )",
     )
     .bind(app_id)
     .fetch_one(pool)
@@ -315,7 +333,10 @@ pub async fn app_cascade_radius(
         .fetch_one(pool)
         .await?;
     let tenants: Vec<Uuid> = sqlx::query_scalar(
-        "SELECT DISTINCT tenant_id FROM license WHERE app_id = $1 ORDER BY tenant_id",
+        "SELECT DISTINCT tenant_id FROM license
+          WHERE app_id = $1
+             OR plan_id IN (SELECT id FROM plan WHERE app_id = $1)
+          ORDER BY tenant_id",
     )
     .bind(app_id)
     .fetch_all(pool)
@@ -332,8 +353,12 @@ pub async fn app_cascade_radius(
 /// `DatabaseManager.delete_app`: hard delete, licences first, then the app.
 ///
 /// Deleting the licences first is load-bearing: `license.plan_id` is `ON DELETE RESTRICT`,
-/// so the plans cannot go until no licence references them. The app delete then cascades to
-/// the plans (and any other app-owned rows); the tokens go with their licences.
+/// so the plans cannot go until no licence references them. The licence set is every licence
+/// whose own `app_id` is the app OR whose `plan_id` references one of the app's plans: a
+/// licence whose `app_id` names another app can still reference this app's plan, and leaving
+/// it behind makes the app delete fail with a RESTRICT violation on `license_plan_id_fkey`.
+/// The app delete then cascades to the plans (and any other app-owned rows); the tokens go
+/// with their licences.
 ///
 /// Returns `false` when the app does not exist. The WARNING line is the only record of a
 /// confirmed cross-tenant destruction — this service has no audit table.
@@ -346,10 +371,14 @@ pub async fn delete_app(pool: &PgPool, app_id: Uuid) -> Result<bool, sqlx::Error
     let Some(app_key) = app_key else {
         return Ok(false);
     };
-    let deleted = sqlx::query("DELETE FROM license WHERE app_id = $1")
-        .bind(app_id)
-        .execute(&mut *tx)
-        .await?;
+    let deleted = sqlx::query(
+        "DELETE FROM license
+          WHERE app_id = $1
+             OR plan_id IN (SELECT id FROM plan WHERE app_id = $1)",
+    )
+    .bind(app_id)
+    .execute(&mut *tx)
+    .await?;
     sqlx::query("DELETE FROM app WHERE id = $1")
         .bind(app_id)
         .execute(&mut *tx)

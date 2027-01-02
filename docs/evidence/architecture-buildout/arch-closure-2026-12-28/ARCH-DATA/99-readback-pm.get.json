@@ -1,0 +1,153 @@
+{
+  "baselines": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_id": null,
+      "id": "01a2bbb5-388a-7802-b4f5-0a801d5c84bd",
+      "kind": "cost",
+      "taken_at": "2026-12-28T08:12:25.032679Z"
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_id": null,
+      "id": "01a2bbb5-24e4-764a-a875-81902e24433f",
+      "kind": "schedule",
+      "taken_at": "2026-12-28T08:12:19.979225Z"
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_id": null,
+      "id": "01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2",
+      "kind": "scope",
+      "taken_at": "2026-12-28T08:12:08.490159Z"
+    }
+  ],
+  "charter_asset_id": "01a2bbb4-cb86-7d8a-b0c0-78854340dc06",
+  "gates": [
+    {
+      "gate": "baseline",
+      "id": "01a2bbb5-3954-7001-aeb3-4c05224575f3",
+      "status": "approved"
+    },
+    {
+      "gate": "baseline",
+      "id": "01a2bbb5-25ae-7ce0-9618-d9f47fa4a04a",
+      "status": "approved"
+    },
+    {
+      "gate": "baseline",
+      "id": "01a2bbb4-f8a7-7d6a-9cd7-a997df8eba66",
+      "status": "approved"
+    },
+    {
+      "gate": "charter",
+      "id": "01a2bbb4-cca0-7cc7-bd83-a88b28cb8b97",
+      "status": "approved"
+    }
+  ],
+  "project": {
+    "id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+    "key": "ARCH-DATA",
+    "name": "ARCH-DATA — Capability catalogue, data truth & portfolio",
+    "status": "active",
+    "version": 4
+  },
+  "wbs": [
+    {
+      "id": "01a2b630-e0a6-7dd1-b079-6556f482f641",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase preliminary"
+    },
+    {
+      "id": "01a29284-5131-7813-a75e-aaac584b8498",
+      "kind": "milestone",
+      "status": "open",
+      "title": "M1 — Capability catalogue and data truth live"
+    },
+    {
+      "id": "01a29285-c3d5-7bb4-bd5c-80ade6d877a4",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P3.M1.1 — C-U1 domain vocabulary 9→7 and DB-truth 21-capability catalogue (0232) (#3147)"
+    },
+    {
+      "id": "01a29285-e0cc-769d-b293-afe50696f170",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P3.M2.1 — C-U4 0226 join anchors, strict campaign.create and campaign.get|list (#3159)"
+    },
+    {
+      "id": "01a2b630-e0c0-7909-9f9c-b355fecf3bd4",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase a"
+    },
+    {
+      "id": "01a29284-78d2-73d6-b727-2a622a92045f",
+      "kind": "milestone",
+      "status": "open",
+      "title": "M2 — Strategy anchors and legacy contract convergence"
+    },
+    {
+      "id": "01a29285-cd84-7454-a61c-e1862ba04dd7",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P3.M1.2 — database-is-the-truth refactor — drop the capability seed import, add the trace meta column, drop business_capability, archive the retired seed script and fold DP-1…DP-13 (R-02/R-04/R-12/R-14/R-15/R-16/R-17) (#3117)"
+    },
+    {
+      "id": "01a29285-ea4c-785b-9895-03addbc3d138",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P3.M2.2 — DU4 contract migration 0228 drop business_capability (#3165)"
+    },
+    {
+      "id": "01a2b630-e0dc-784a-8166-236a0564a34c",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase b"
+    },
+    {
+      "id": "01a29285-d715-7adf-8335-b14811d6fd6d",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P3.M1.3 — C-U0 capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point (#3150)"
+    },
+    {
+      "id": "01a2b630-e0f7-74d9-87ce-864561d8a900",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase c"
+    },
+    {
+      "id": "01a2b630-e111-7398-a9be-92763d604aac",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase d"
+    },
+    {
+      "id": "01a2b630-e12b-706e-8747-89e153319b97",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase e"
+    },
+    {
+      "id": "01a2b630-e144-793c-8c47-9477d6947b5d",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase f"
+    },
+    {
+      "id": "01a2b630-e15d-7e42-b18b-22ba7d879014",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase g"
+    },
+    {
+      "id": "01a2b630-e177-7294-bbb7-df0520b1fb17",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase h"
+    }
+  ]
+}

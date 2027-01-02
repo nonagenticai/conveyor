@@ -6751,7 +6751,10 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "T13"
+      {
+       "kind": "needs",
+       "to": "T13"
+      }
      ],
      "tranche": 4
     },
@@ -6831,7 +6834,10 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "T17"
+      {
+       "kind": "needs",
+       "to": "T17"
+      }
      ],
      "tranche": 6
     },
@@ -6859,7 +6865,10 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "T11"
+      {
+       "kind": "needs",
+       "to": "T11"
+      }
      ],
      "tranche": 2
     },
@@ -6874,8 +6883,14 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "T11",
-      "T9"
+      {
+       "kind": "needs",
+       "to": "T11"
+      },
+      {
+       "kind": "needs",
+       "to": "T9"
+      }
      ],
      "tranche": 5
     },
@@ -6956,7 +6971,10 @@
     "meta": {
      "adm_phase": "a",
      "depends_on": [
-      "M0"
+      {
+       "kind": "needs",
+       "to": "M0"
+      }
      ],
      "tranche": 1
     },
@@ -6971,7 +6989,10 @@
     "meta": {
      "adm_phase": "a",
      "depends_on": [
-      "M0"
+      {
+       "kind": "needs",
+       "to": "M0"
+      }
      ],
      "tranche": 1
     },
@@ -6986,7 +7007,10 @@
     "meta": {
      "adm_phase": "a",
      "depends_on": [
-      "M2"
+      {
+       "kind": "needs",
+       "to": "M2"
+      }
      ],
      "tranche": 2
     },
@@ -7001,7 +7025,10 @@
     "meta": {
      "adm_phase": "a",
      "depends_on": [
-      "M2"
+      {
+       "kind": "needs",
+       "to": "M2"
+      }
      ],
      "tranche": 2
     },
@@ -7016,8 +7043,14 @@
     "meta": {
      "adm_phase": "a",
      "depends_on": [
-      "M1",
-      "M2"
+      {
+       "kind": "needs",
+       "to": "M1"
+      },
+      {
+       "kind": "needs",
+       "to": "M2"
+      }
      ],
      "tranche": 2
     },
@@ -7032,8 +7065,14 @@
     "meta": {
      "adm_phase": "a",
      "depends_on": [
-      "M1",
-      "M2"
+      {
+       "kind": "needs",
+       "to": "M1"
+      },
+      {
+       "kind": "needs",
+       "to": "M2"
+      }
      ],
      "tranche": 2
     },
@@ -7048,8 +7087,14 @@
     "meta": {
      "adm_phase": "a",
      "depends_on": [
-      "M1",
-      "M2"
+      {
+       "kind": "needs",
+       "to": "M1"
+      },
+      {
+       "kind": "needs",
+       "to": "M2"
+      }
      ],
      "tranche": 2
     },
@@ -7064,7 +7109,10 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "M0"
+      {
+       "kind": "needs",
+       "to": "M0"
+      }
      ],
      "tranche": 1
     },
@@ -7079,7 +7127,10 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "M0"
+      {
+       "kind": "needs",
+       "to": "M0"
+      }
      ],
      "tranche": 1
     },
@@ -7094,8 +7145,14 @@
     "meta": {
      "adm_phase": "a",
      "depends_on": [
-      "M3",
-      "M4"
+      {
+       "kind": "needs",
+       "to": "M3"
+      },
+      {
+       "kind": "needs",
+       "to": "M4"
+      }
      ],
      "tranche": 3
     },
@@ -7110,11 +7167,26 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "M3",
-      "M4",
-      "M5A",
-      "M5B",
-      "M5C"
+      {
+       "kind": "needs",
+       "to": "M3"
+      },
+      {
+       "kind": "needs",
+       "to": "M4"
+      },
+      {
+       "kind": "needs",
+       "to": "M5A"
+      },
+      {
+       "kind": "needs",
+       "to": "M5B"
+      },
+      {
+       "kind": "needs",
+       "to": "M5C"
+      }
      ],
      "tranche": 3
     },
@@ -7129,8 +7201,14 @@
     "meta": {
      "adm_phase": "a",
      "depends_on": [
-      "M2",
-      "M4"
+      {
+       "kind": "needs",
+       "to": "M2"
+      },
+      {
+       "kind": "needs",
+       "to": "M4"
+      }
      ],
      "tranche": 3
     },
@@ -7197,7 +7275,10 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S00"
+      {
+       "kind": "needs",
+       "to": "S00"
+      }
      ],
      "tranche": 1
     },
@@ -7212,7 +7293,10 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S02"
+      {
+       "kind": "needs",
+       "to": "S02"
+      }
      ],
      "tranche": 2
     },
@@ -7227,8 +7311,14 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S02",
-      "S03"
+      {
+       "kind": "needs",
+       "to": "S02"
+      },
+      {
+       "kind": "needs",
+       "to": "S03"
+      }
      ],
      "tranche": 3
     },
@@ -7243,8 +7333,14 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S03",
-      "S04"
+      {
+       "kind": "needs",
+       "to": "S03"
+      },
+      {
+       "kind": "needs",
+       "to": "S04"
+      }
      ],
      "tranche": 4
     },
@@ -7259,9 +7355,18 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S03",
-      "S04",
-      "S05"
+      {
+       "kind": "needs",
+       "to": "S03"
+      },
+      {
+       "kind": "needs",
+       "to": "S04"
+      },
+      {
+       "kind": "needs",
+       "to": "S05"
+      }
      ],
      "tranche": 5
     },
@@ -7276,9 +7381,18 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S04",
-      "S05",
-      "S06"
+      {
+       "kind": "needs",
+       "to": "S04"
+      },
+      {
+       "kind": "needs",
+       "to": "S05"
+      },
+      {
+       "kind": "needs",
+       "to": "S06"
+      }
      ],
      "tranche": 6
     },
@@ -7293,9 +7407,18 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S04",
-      "S05",
-      "S06"
+      {
+       "kind": "needs",
+       "to": "S04"
+      },
+      {
+       "kind": "needs",
+       "to": "S05"
+      },
+      {
+       "kind": "needs",
+       "to": "S06"
+      }
      ],
      "tranche": 6
     },
@@ -7310,10 +7433,22 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S04",
-      "S05",
-      "S06",
-      "S06b"
+      {
+       "kind": "needs",
+       "to": "S04"
+      },
+      {
+       "kind": "needs",
+       "to": "S05"
+      },
+      {
+       "kind": "needs",
+       "to": "S06"
+      },
+      {
+       "kind": "needs",
+       "to": "S06b"
+      }
      ],
      "tranche": 7
     },
@@ -7328,12 +7463,30 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S02",
-      "S04",
-      "S05",
-      "S06",
-      "S06b",
-      "S06c"
+      {
+       "kind": "needs",
+       "to": "S02"
+      },
+      {
+       "kind": "needs",
+       "to": "S04"
+      },
+      {
+       "kind": "needs",
+       "to": "S05"
+      },
+      {
+       "kind": "needs",
+       "to": "S06"
+      },
+      {
+       "kind": "needs",
+       "to": "S06b"
+      },
+      {
+       "kind": "needs",
+       "to": "S06c"
+      }
      ],
      "tranche": 8
     },
@@ -7348,8 +7501,14 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S03",
-      "S04"
+      {
+       "kind": "needs",
+       "to": "S03"
+      },
+      {
+       "kind": "needs",
+       "to": "S04"
+      }
      ],
      "tranche": 4
     },
@@ -7364,9 +7523,18 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S03",
-      "S04",
-      "S07"
+      {
+       "kind": "needs",
+       "to": "S03"
+      },
+      {
+       "kind": "needs",
+       "to": "S04"
+      },
+      {
+       "kind": "needs",
+       "to": "S07"
+      }
      ],
      "tranche": 5
     },
@@ -7381,8 +7549,14 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S03",
-      "S04"
+      {
+       "kind": "needs",
+       "to": "S03"
+      },
+      {
+       "kind": "needs",
+       "to": "S04"
+      }
      ],
      "tranche": 4
     },
@@ -7397,10 +7571,22 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S02",
-      "S03",
-      "S04",
-      "S06"
+      {
+       "kind": "needs",
+       "to": "S02"
+      },
+      {
+       "kind": "needs",
+       "to": "S03"
+      },
+      {
+       "kind": "needs",
+       "to": "S04"
+      },
+      {
+       "kind": "needs",
+       "to": "S06"
+      }
      ],
      "tranche": 6
     },
@@ -7415,10 +7601,22 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S03",
-      "S04",
-      "S06",
-      "S07"
+      {
+       "kind": "needs",
+       "to": "S03"
+      },
+      {
+       "kind": "needs",
+       "to": "S04"
+      },
+      {
+       "kind": "needs",
+       "to": "S06"
+      },
+      {
+       "kind": "needs",
+       "to": "S07"
+      }
      ],
      "tranche": 6
     },
@@ -7433,18 +7631,54 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S01",
-      "S02",
-      "S04",
-      "S05",
-      "S06",
-      "S07",
-      "S08",
-      "S09",
-      "S10",
-      "S11",
-      "S17",
-      "S18"
+      {
+       "kind": "needs",
+       "to": "S01"
+      },
+      {
+       "kind": "needs",
+       "to": "S02"
+      },
+      {
+       "kind": "needs",
+       "to": "S04"
+      },
+      {
+       "kind": "needs",
+       "to": "S05"
+      },
+      {
+       "kind": "needs",
+       "to": "S06"
+      },
+      {
+       "kind": "needs",
+       "to": "S07"
+      },
+      {
+       "kind": "needs",
+       "to": "S08"
+      },
+      {
+       "kind": "needs",
+       "to": "S09"
+      },
+      {
+       "kind": "needs",
+       "to": "S10"
+      },
+      {
+       "kind": "needs",
+       "to": "S11"
+      },
+      {
+       "kind": "needs",
+       "to": "S17"
+      },
+      {
+       "kind": "needs",
+       "to": "S18"
+      }
      ],
      "tranche": 10
     },
@@ -7459,10 +7693,22 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S03",
-      "S04",
-      "S11",
-      "S15"
+      {
+       "kind": "needs",
+       "to": "S03"
+      },
+      {
+       "kind": "needs",
+       "to": "S04"
+      },
+      {
+       "kind": "needs",
+       "to": "S11"
+      },
+      {
+       "kind": "needs",
+       "to": "S15"
+      }
      ],
      "tranche": 8
     },
@@ -7477,10 +7723,22 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S00",
-      "S06b",
-      "S12",
-      "S13"
+      {
+       "kind": "needs",
+       "to": "S00"
+      },
+      {
+       "kind": "needs",
+       "to": "S06b"
+      },
+      {
+       "kind": "needs",
+       "to": "S12"
+      },
+      {
+       "kind": "needs",
+       "to": "S13"
+      }
      ],
      "tranche": 11
     },
@@ -7495,10 +7753,22 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S03",
-      "S04",
-      "S06",
-      "S11"
+      {
+       "kind": "needs",
+       "to": "S03"
+      },
+      {
+       "kind": "needs",
+       "to": "S04"
+      },
+      {
+       "kind": "needs",
+       "to": "S06"
+      },
+      {
+       "kind": "needs",
+       "to": "S11"
+      }
      ],
      "tranche": 7
     },
@@ -7513,11 +7783,26 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S02",
-      "S03",
-      "S04",
-      "S10",
-      "S11"
+      {
+       "kind": "needs",
+       "to": "S02"
+      },
+      {
+       "kind": "needs",
+       "to": "S03"
+      },
+      {
+       "kind": "needs",
+       "to": "S04"
+      },
+      {
+       "kind": "needs",
+       "to": "S10"
+      },
+      {
+       "kind": "needs",
+       "to": "S11"
+      }
      ],
      "tranche": 7
     },
@@ -7532,10 +7817,22 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S02",
-      "S03",
-      "S04",
-      "S09"
+      {
+       "kind": "needs",
+       "to": "S02"
+      },
+      {
+       "kind": "needs",
+       "to": "S03"
+      },
+      {
+       "kind": "needs",
+       "to": "S04"
+      },
+      {
+       "kind": "needs",
+       "to": "S09"
+      }
      ],
      "tranche": 5
     },
@@ -7550,9 +7847,18 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S13",
-      "S15",
-      "S17"
+      {
+       "kind": "needs",
+       "to": "S13"
+      },
+      {
+       "kind": "needs",
+       "to": "S15"
+      },
+      {
+       "kind": "needs",
+       "to": "S17"
+      }
      ],
      "tranche": 9
     },
@@ -7567,14 +7873,38 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S02",
-      "S03",
-      "S04",
-      "S06",
-      "S09",
-      "S10",
-      "S11",
-      "S16"
+      {
+       "kind": "needs",
+       "to": "S02"
+      },
+      {
+       "kind": "needs",
+       "to": "S03"
+      },
+      {
+       "kind": "needs",
+       "to": "S04"
+      },
+      {
+       "kind": "needs",
+       "to": "S06"
+      },
+      {
+       "kind": "needs",
+       "to": "S09"
+      },
+      {
+       "kind": "needs",
+       "to": "S10"
+      },
+      {
+       "kind": "needs",
+       "to": "S11"
+      },
+      {
+       "kind": "needs",
+       "to": "S16"
+      }
      ],
      "tranche": 8
     },
@@ -7589,7 +7919,10 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S19"
+      {
+       "kind": "needs",
+       "to": "S19"
+      }
      ],
      "tranche": 9
     },
@@ -7604,13 +7937,34 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "S09",
-      "S11",
-      "S13",
-      "S15",
-      "S16",
-      "T13",
-      "T2"
+      {
+       "kind": "needs",
+       "to": "S09"
+      },
+      {
+       "kind": "needs",
+       "to": "S11"
+      },
+      {
+       "kind": "needs",
+       "to": "S13"
+      },
+      {
+       "kind": "needs",
+       "to": "S15"
+      },
+      {
+       "kind": "needs",
+       "to": "S16"
+      },
+      {
+       "kind": "needs",
+       "to": "T13"
+      },
+      {
+       "kind": "needs",
+       "to": "T2"
+      }
      ],
      "tranche": 9
     },
@@ -7651,8 +8005,14 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T0"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T0"
+      }
      ],
      "tranche": 1
     },
@@ -7667,9 +8027,18 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T1",
-      "T3"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T1"
+      },
+      {
+       "kind": "needs",
+       "to": "T3"
+      }
      ],
      "tranche": 4
     },
@@ -7684,7 +8053,10 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0"
+      {
+       "kind": "needs",
+       "to": "P0"
+      }
      ],
      "tranche": 1
     },
@@ -7699,24 +8071,78 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T0",
-      "T1",
-      "T10",
-      "T11",
-      "T13",
-      "T14",
-      "T15",
-      "T16",
-      "T17",
-      "T2",
-      "T3",
-      "T4",
-      "T5",
-      "T6",
-      "T7",
-      "T8",
-      "T9"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T0"
+      },
+      {
+       "kind": "needs",
+       "to": "T1"
+      },
+      {
+       "kind": "needs",
+       "to": "T10"
+      },
+      {
+       "kind": "needs",
+       "to": "T11"
+      },
+      {
+       "kind": "needs",
+       "to": "T13"
+      },
+      {
+       "kind": "needs",
+       "to": "T14"
+      },
+      {
+       "kind": "needs",
+       "to": "T15"
+      },
+      {
+       "kind": "needs",
+       "to": "T16"
+      },
+      {
+       "kind": "needs",
+       "to": "T17"
+      },
+      {
+       "kind": "needs",
+       "to": "T2"
+      },
+      {
+       "kind": "needs",
+       "to": "T3"
+      },
+      {
+       "kind": "needs",
+       "to": "T4"
+      },
+      {
+       "kind": "needs",
+       "to": "T5"
+      },
+      {
+       "kind": "needs",
+       "to": "T6"
+      },
+      {
+       "kind": "needs",
+       "to": "T7"
+      },
+      {
+       "kind": "needs",
+       "to": "T8"
+      },
+      {
+       "kind": "needs",
+       "to": "T9"
+      }
      ],
      "tranche": 13
     },
@@ -7731,8 +8157,14 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T2"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T2"
+      }
      ],
      "tranche": 3
     },
@@ -7747,8 +8179,14 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T13"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T13"
+      }
      ],
      "tranche": 4
     },
@@ -7763,9 +8201,18 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T13",
-      "T6"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T13"
+      },
+      {
+       "kind": "needs",
+       "to": "T6"
+      }
      ],
      "tranche": 12
     },
@@ -7780,9 +8227,18 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T13",
-      "T2"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T13"
+      },
+      {
+       "kind": "needs",
+       "to": "T2"
+      }
      ],
      "tranche": 4
     },
@@ -7797,9 +8253,18 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T16",
-      "T3"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T16"
+      },
+      {
+       "kind": "needs",
+       "to": "T3"
+      }
      ],
      "tranche": 5
     },
@@ -7814,11 +8279,26 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T0",
-      "T1",
-      "T2",
-      "T3"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T0"
+      },
+      {
+       "kind": "needs",
+       "to": "T1"
+      },
+      {
+       "kind": "needs",
+       "to": "T2"
+      },
+      {
+       "kind": "needs",
+       "to": "T3"
+      }
      ],
      "tranche": 4
     },
@@ -7833,10 +8313,22 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T1",
-      "T2",
-      "T3"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T1"
+      },
+      {
+       "kind": "needs",
+       "to": "T2"
+      },
+      {
+       "kind": "needs",
+       "to": "T3"
+      }
      ],
      "tranche": 4
     },
@@ -7851,11 +8343,26 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T10",
-      "T17",
-      "T19",
-      "T9"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T10"
+      },
+      {
+       "kind": "needs",
+       "to": "T17"
+      },
+      {
+       "kind": "needs",
+       "to": "T19"
+      },
+      {
+       "kind": "needs",
+       "to": "T9"
+      }
      ],
      "tranche": 6
     },
@@ -7870,8 +8377,14 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T1"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T1"
+      }
      ],
      "tranche": 2
     },
@@ -7886,13 +8399,34 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T0",
-      "T1",
-      "T10",
-      "T19",
-      "T2",
-      "T9"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T0"
+      },
+      {
+       "kind": "needs",
+       "to": "T1"
+      },
+      {
+       "kind": "needs",
+       "to": "T10"
+      },
+      {
+       "kind": "needs",
+       "to": "T19"
+      },
+      {
+       "kind": "needs",
+       "to": "T2"
+      },
+      {
+       "kind": "needs",
+       "to": "T9"
+      }
      ],
      "tranche": 5
     },
@@ -7907,8 +8441,14 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T2"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T2"
+      }
      ],
      "tranche": 3
     },
@@ -7923,8 +8463,14 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T3"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T3"
+      }
      ],
      "tranche": 4
     },
@@ -7939,13 +8485,34 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "S16",
-      "S17",
-      "S18",
-      "S19",
-      "S20",
-      "T2"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "S16"
+      },
+      {
+       "kind": "needs",
+       "to": "S17"
+      },
+      {
+       "kind": "needs",
+       "to": "S18"
+      },
+      {
+       "kind": "needs",
+       "to": "S19"
+      },
+      {
+       "kind": "needs",
+       "to": "S20"
+      },
+      {
+       "kind": "needs",
+       "to": "T2"
+      }
      ],
      "tranche": 10
     },
@@ -7960,9 +8527,18 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T13",
-      "T5"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T13"
+      },
+      {
+       "kind": "needs",
+       "to": "T5"
+      }
      ],
      "tranche": 11
     },
@@ -7977,10 +8553,22 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T13",
-      "T2",
-      "T4"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T13"
+      },
+      {
+       "kind": "needs",
+       "to": "T2"
+      },
+      {
+       "kind": "needs",
+       "to": "T4"
+      }
      ],
      "tranche": 5
     },
@@ -7995,8 +8583,14 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T5"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T5"
+      }
      ],
      "tranche": 11
     },
@@ -8011,9 +8605,18 @@
     "meta": {
      "adm_phase": "g",
      "depends_on": [
-      "P0",
-      "T1",
-      "T3"
+      {
+       "kind": "needs",
+       "to": "P0"
+      },
+      {
+       "kind": "needs",
+       "to": "T1"
+      },
+      {
+       "kind": "needs",
+       "to": "T3"
+      }
      ],
      "tranche": 4
     },
@@ -8028,8 +8631,14 @@
     "meta": {
      "adm_phase": "a",
      "depends_on": [
-      "M2",
-      "T17"
+      {
+       "kind": "needs",
+       "to": "M2"
+      },
+      {
+       "kind": "needs",
+       "to": "T17"
+      }
      ],
      "tranche": 6
     },
@@ -15407,7 +16016,7 @@
   "benefit_links_incomplete": 1,
   "benefit_links_unlink": 17,
   "benefit_updates": 2,
-  "gaps": 13,
+  "gaps": 14,
   "owner_decisions_pending": 27,
   "project_dependencies": 203,
   "projects": 80,
@@ -15446,6 +16055,14 @@
    ],
    "detail": "projects.archive accepts only closed projects; this non-programme row is active and has no closure gate, so no governed action archives an active untranched row (engine surface gap)",
    "id": "surface-archive-active-row",
+   "kind": "engine_surface"
+  },
+  {
+   "acts": [
+    "project-dependencies"
+   ],
+   "detail": "project_dependencies.create refuses a kind `needs` edge (from needs to) when the inverse `blocks` edge (to blocks from) exists: insert_dependency_tx's cycle check treats every kind as a directed from -> to edge, while projects.programme_meta maintains the `blocks` edges from meta.depends_on (the form the start gate reads). The 203 plan `needs` edges are recorded as those inverse `blocks` edges (and their typed meta.depends_on entries); no parallel `needs` row can be written",
+   "id": "surface-needs-blocks-inverse",
    "kind": "engine_surface"
   },
   {

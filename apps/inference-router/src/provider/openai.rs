@@ -86,22 +86,17 @@ impl OpenAiProvider {
             .ok_or_else(|| BuildError::MissingEndpoint {
                 name: entry.name.clone(),
             })?;
-        let api_key = match (&entry.api_key_env, &entry.upstream_auth_env) {
-            // A priced provider's key: absent or blank means "send no bearer", exactly as the
-            // live service treats an unset `api_key_env`.
-            (Some(variable), _) => std::env::var(variable).ok().filter(|v| !v.is_empty()),
-            // Owner-hardware credential: there is no unauthenticated fallback.
-            (None, Some(variable)) => {
-                let value = std::env::var(variable).unwrap_or_default();
-                if value.trim().is_empty() {
-                    return Err(BuildError::MissingCredential {
-                        name: entry.name.clone(),
-                        variable: variable.clone(),
-                    });
-                }
-                Some(value)
-            }
-            (None, None) => None,
+        let api_key = super::entry_api_key(entry)?;
+        // An operator-selected URL is input, not deployment config: it gets the guarded client.
+        let client = if entry.overlay.is_some() {
+            super::reject_blocked_literal_target(
+                &entry.name,
+                &endpoint,
+                super::loopback_targets_allowed_for_tests(),
+            )?;
+            super::byo_http_client()
+        } else {
+            reqwest::Client::new()
         };
         let max_concurrent = entry.max_concurrent;
         Ok(Self {
@@ -109,7 +104,7 @@ impl OpenAiProvider {
             endpoint: endpoint.trim_end_matches('/').to_owned(),
             model_id: entry.model.clone(),
             api_key,
-            client: reqwest::Client::new(),
+            client,
             timeout: Duration::from_secs_f64(entry.timeout),
             slot: max_concurrent.map(|slots| Arc::new(Semaphore::new(slots))),
             max_concurrent,
@@ -574,6 +569,29 @@ impl SseState {
         Some(String::from_utf8_lossy(&frame[..position]).into_owned())
     }
 
+    /// The failure an upstream reports inside a stream it already answered 200 to. Its `code` is
+    /// an HTTP status on the engines that send one; a 400 stays the request's own fault.
+    fn error_frame(&self, error: &Value, payload: &str) -> UpstreamError {
+        let status = error
+            .get("code")
+            .and_then(Value::as_u64)
+            .and_then(|code| u16::try_from(code).ok())
+            .filter(|code| (400..600).contains(code))
+            .unwrap_or(502);
+        if status == 400 {
+            return UpstreamError::BadRequest {
+                provider: self.provider.clone(),
+                message: upstream_message(payload),
+            };
+        }
+        UpstreamError::Status {
+            provider: self.provider.clone(),
+            status,
+            body: payload.to_owned(),
+            retry_after: None,
+        }
+    }
+
     fn parse_frame(&self, frame: &str) -> Frame {
         let mut payload = String::new();
         for line in frame.split('\n') {
@@ -603,6 +621,9 @@ impl SseState {
                 body: payload,
             });
         }
+        if let Some(error) = value.get("error").filter(|error| !error.is_null()) {
+            return Frame::Failure(self.error_frame(error, &payload));
+        }
         match parse_openai_chunk(&value, &self.requested_model, &self.default_served_model) {
             Ok(chunk) => Frame::Chunk(chunk),
             Err(error) => Frame::Failure(error),
@@ -625,6 +646,17 @@ fn reasoning_text(object: &Value) -> Option<String> {
             .filter(|text| !text.is_empty())
             .map(str::to_owned)
     })
+}
+
+/// The prompt tokens the upstream served from its cache: DeepSeek's own key, or the OpenAI one.
+/// They are part of `prompt_tokens`, not in addition to it.
+fn cached_tokens(usage: &Value) -> i64 {
+    usage
+        .get("prompt_cache_hit_tokens")
+        .or_else(|| usage.pointer("/prompt_tokens_details/cached_tokens"))
+        .and_then(Value::as_i64)
+        .unwrap_or(0)
+        .max(0)
 }
 
 /// Parse one upstream chunk dict, with the reference's own rules.
@@ -709,6 +741,7 @@ fn parse_openai_chunk(
                 .get("total_tokens")
                 .and_then(Value::as_i64)
                 .unwrap_or(0),
+            cache_read_input_tokens: cached_tokens(usage),
             ..Usage::default()
         });
 
@@ -900,6 +933,10 @@ pub(crate) fn chat_payload(
     // refuses conflicting thinking settings answers 400 (measured 2026-12-14). Both spellings
     // are dropped before the dialect's own key is inserted; the caller's other keys still pass
     // through unchanged.
+    if let Some(vendor) = VendorApi::of(render.reasoning_dialect) {
+        vendor.shape(&mut payload, request);
+        return Value::Object(payload);
+    }
     let mut template_kwargs = request
         .chat_template_kwargs
         .as_ref()
@@ -925,6 +962,106 @@ pub(crate) fn chat_payload(
         );
     }
     Value::Object(payload)
+}
+
+/// A vendor's own API, as opposed to an engine we host. It refuses fields it does not know, so the
+/// engine-only ones are dropped and reasoning is asked for in the vendor's own spelling.
+enum VendorApi {
+    Deepseek,
+    Openai,
+    Other,
+}
+
+impl VendorApi {
+    fn of(dialect: ReasoningDialect) -> Option<Self> {
+        match dialect {
+            ReasoningDialect::Deepseek => Some(Self::Deepseek),
+            ReasoningDialect::Openai => Some(Self::Openai),
+            ReasoningDialect::None => Some(Self::Other),
+            ReasoningDialect::EnableThinking | ReasoningDialect::ReasoningEffort => None,
+        }
+    }
+
+    fn shape(&self, payload: &mut Map<String, Value>, request: &ChatCompletionRequest) {
+        payload.remove("repetition_penalty");
+        let effort = request
+            .reasoning_effort
+            .as_deref()
+            .map(|effort| effort.trim().to_ascii_lowercase());
+        let effort = effort.as_deref().filter(|effort| !effort.is_empty());
+        let enabled =
+            request.enable_reasoning && !matches!(effort, Some("none" | "off" | "disabled"));
+        let level = match effort {
+            Some("low" | "minimal") => "low",
+            Some("max" | "xhigh") if matches!(self, Self::Deepseek) => "max",
+            _ => "high",
+        };
+        match self {
+            Self::Deepseek => {
+                let thinking = enabled && deepseek_can_think(request);
+                let kind = if thinking { "enabled" } else { "disabled" };
+                payload.insert("thinking".to_owned(), json!({"type": kind}));
+                if thinking {
+                    payload.insert("reasoning_effort".to_owned(), json!(level));
+                } else {
+                    drop_reasoning_history(payload);
+                }
+            }
+            Self::Openai => {
+                // Its reasoning models refuse the sampling fields and the old token-limit name.
+                for field in [
+                    "temperature",
+                    "top_p",
+                    "frequency_penalty",
+                    "presence_penalty",
+                ] {
+                    payload.remove(field);
+                }
+                if let Some(limit) = payload.remove("max_tokens") {
+                    payload.insert("max_completion_tokens".to_owned(), limit);
+                }
+                if enabled {
+                    payload.insert("reasoning_effort".to_owned(), json!(level));
+                }
+                drop_reasoning_history(payload);
+            }
+            Self::Other => drop_reasoning_history(payload),
+        }
+    }
+}
+
+/// Whether DeepSeek accepts this request in thinking mode. It answers 400 to a forced tool choice,
+/// and to a tool conversation whose earlier assistant turns come without their reasoning, which is
+/// what a conversation started on another model looks like.
+fn deepseek_can_think(request: &ChatCompletionRequest) -> bool {
+    let forced = match &request.tool_choice {
+        Value::Null => false,
+        Value::String(choice) => !matches!(choice.as_str(), "auto" | "none"),
+        _ => true,
+    };
+    let has_tools = request
+        .tools
+        .as_ref()
+        .is_some_and(|tools| !tools.is_empty());
+    let reasoning_replayed = request
+        .messages
+        .iter()
+        .filter(|message| message.role == Role::Assistant)
+        .all(|message| {
+            message
+                .reasoning_content
+                .as_deref()
+                .is_some_and(|text| !text.is_empty())
+        });
+    !forced && (!has_tools || reasoning_replayed)
+}
+
+fn drop_reasoning_history(payload: &mut Map<String, Value>) {
+    if let Some(Value::Array(messages)) = payload.get_mut("messages") {
+        for message in messages.iter_mut().filter_map(Value::as_object_mut) {
+            message.remove("reasoning_content");
+        }
+    }
 }
 
 /// The messages as the upstream sees them: an assistant replay may carry `content: null` (an
@@ -971,6 +1108,10 @@ pub(crate) fn chat_template_kwargs(
         ReasoningDialect::ReasoningEffort => json!({
             "reasoning_effort": reasoning_effort_value(effort, enabled)
         }),
+        // A vendor API has no chat template; `VendorApi` writes its reasoning fields.
+        ReasoningDialect::Deepseek | ReasoningDialect::Openai | ReasoningDialect::None => {
+            json!({})
+        }
     }
 }
 
@@ -1113,6 +1254,7 @@ fn parse_openai_response(
             .get("total_tokens")
             .and_then(Value::as_i64)
             .unwrap_or(0),
+        cache_read_input_tokens: cached_tokens(&usage),
         ..Usage::default()
     };
     let upstream_id = data.get("id").and_then(Value::as_str);
@@ -1869,5 +2011,89 @@ mod tests {
         assert_eq!(Provider::available_slots(&subject), Some(0));
         drop(held);
         assert_eq!(Provider::available_slots(&subject), Some(1));
+    }
+
+    #[test]
+    fn deepseek_reasoning_is_top_level_and_off_when_the_history_cannot_carry_it() {
+        let ask = |extra: Value| {
+            let mut body = json!({
+                "model": "large",
+                "messages": [{"role": "user", "content": "hi"}],
+                "enable_reasoning": true,
+                "reasoning_effort": "high",
+                "chat_template_kwargs": {"enable_thinking": true}
+            });
+            for (key, value) in extra.as_object().expect("an object") {
+                body[key] = value.clone();
+            }
+            let request: ChatCompletionRequest = serde_json::from_value(body).expect("request");
+            chat_payload(
+                &request,
+                "deepseek-flash",
+                false,
+                &RenderOptions {
+                    reasoning_dialect: ReasoningDialect::Deepseek,
+                    ..RenderOptions::default()
+                },
+            )
+        };
+        let tools = json!([{"type": "function", "function": {"name": "f", "parameters": {}}}]);
+
+        let plain = ask(json!({}));
+        assert_eq!(plain["thinking"], json!({"type": "enabled"}));
+        assert_eq!(plain["reasoning_effort"], "high");
+        assert!(plain.get("chat_template_kwargs").is_none());
+
+        let off = ask(json!({"reasoning_effort": "none"}));
+        assert_eq!(off["thinking"], json!({"type": "disabled"}));
+        assert!(off.get("reasoning_effort").is_none());
+
+        let forced = ask(json!({"tools": tools, "tool_choice": "required"}));
+        assert_eq!(forced["thinking"], json!({"type": "disabled"}));
+
+        let switched = ask(json!({"tools": tools, "messages": [
+            {"role": "user", "content": "hi"},
+            {"role": "assistant", "content": "answered by another model"},
+            {"role": "user", "content": "go on"}
+        ]}));
+        assert_eq!(switched["thinking"], json!({"type": "disabled"}));
+
+        let replayed = ask(json!({"tools": tools, "messages": [
+            {"role": "user", "content": "hi"},
+            {"role": "assistant", "content": "ok", "reasoning_content": "because"},
+            {"role": "user", "content": "go on"}
+        ]}));
+        assert_eq!(replayed["thinking"], json!({"type": "enabled"}));
+        assert_eq!(replayed["messages"][1]["reasoning_content"], "because");
+    }
+
+    #[test]
+    fn the_openai_dialect_drops_the_fields_its_api_refuses() {
+        let mut request = request("large");
+        request.max_tokens = Some(64);
+        request.enable_reasoning = true;
+        let payload = chat_payload(
+            &request,
+            "gpt-6-sol",
+            false,
+            &RenderOptions {
+                reasoning_dialect: ReasoningDialect::Openai,
+                ..RenderOptions::default()
+            },
+        );
+        assert_eq!(payload["max_completion_tokens"], 64);
+        assert_eq!(payload["reasoning_effort"], "high");
+        assert!(payload.get("max_tokens").is_none());
+        assert!(payload.get("temperature").is_none());
+    }
+
+    #[test]
+    fn cached_prompt_tokens_are_read_in_both_spellings() {
+        assert_eq!(cached_tokens(&json!({"prompt_cache_hit_tokens": 7})), 7);
+        assert_eq!(
+            cached_tokens(&json!({"prompt_tokens_details": {"cached_tokens": 9}})),
+            9
+        );
+        assert_eq!(cached_tokens(&json!({"prompt_tokens_details": null})), 0);
     }
 }

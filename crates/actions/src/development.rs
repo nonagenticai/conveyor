@@ -48,6 +48,17 @@
 //! - `development_projects.record_step` refuses a `pull_request`, `ci` or `merge` evidence
 //!   claim that contradicts the synced GitHub fact for the project's repository and SHA, and
 //!   records the verified GitHub fact reference on the accepted step (conveyor#3177).
+//! - [`development_projects.pr_open`] and [`development_projects.pr_merge`] are the work-package
+//!   PR callers. `pr_open` resolves the project's registered repository and lane, calls the
+//!   coding gateway's `github.pulls_create` through the engine (`Authority::Internal`) and
+//!   records the `pull_request` step from the gateway's response; a repeat adopts the recorded
+//!   step and opens nothing. `pr_merge` enforces the recorded CI verdict, the approved human
+//!   review gate, the approved merge gate (human or earned auto-merge; no self-approval) and
+//!   the exact CI head before calling `github.pulls_merge`, and returns the merge commit for
+//!   the caller to record after the GitHub facts are synced. The coding gateway keeps the
+//!   GitHub App credential; the conveyor resolves the project's repository registration, and
+//!   an unconfigured coding destination is the gateway's typed `action-service-unconfigured`
+//!   refusal.
 //!
 //! Writes declare `projects:write`; opening a gate also declares `approvals:write`. The reads
 //! declare `projects:read`.
@@ -62,7 +73,7 @@ use conveyor_domain::development::{
     RollbackBoundary, Step, auto_merge_in_force, live_check_passed, validate_evidence,
 };
 use conveyor_store as store;
-use conveyor_store::approval::ApprovalRecord;
+use conveyor_store::approval::{ApprovalDecisionRecord, ApprovalRecord};
 use conveyor_store::development::{
     DevelopmentClosureRow, DevelopmentProjectRow, DevelopmentStepRow, DevelopmentStoreError,
     NewDevelopmentClosure, NewDevelopmentProject,
@@ -203,6 +214,97 @@ pub struct DevelopmentStepOut {
     pub recorded_by: Option<String>,
     /// When it was recorded.
     pub recorded_at: DateTime<Utc>,
+}
+
+/// `development_projects.pr_open` input.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DevelopmentPrOpenIn {
+    /// The development project whose pull request is opened.
+    pub development_project_id: Uuid,
+    /// The pull request's title.
+    pub title: String,
+    /// The pull request's body.
+    pub body: String,
+    /// The base branch. Defaults to `project/<project key>` for a `wp/...` lane and to the
+    /// registered repository's default branch otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<String>,
+    /// The head branch. Defaults to the development project's lane; when named it must equal it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub head: Option<String>,
+    /// Open the pull request as a draft. Defaults to false: a work-package PR is non-draft.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub draft: Option<bool>,
+    /// The changed paths the PR touches, recorded on the `pull_request` step for the auto-merge
+    /// path-scope condition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paths: Option<Vec<String>>,
+}
+
+/// `development_projects.pr_open` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DevelopmentPrOpenOut {
+    /// The development project.
+    pub development_project_id: String,
+    /// The repository slug (`owner/name`).
+    pub repo: String,
+    /// The head branch.
+    pub head: String,
+    /// The base branch.
+    pub base: String,
+    /// The pull request number.
+    pub pr_number: u64,
+    /// The pull request URL.
+    pub pr_url: String,
+    /// The pull request head SHA.
+    pub head_sha: String,
+    /// True when the recorded `pull_request` step was returned and no gateway call was made.
+    pub adopted: bool,
+    /// The recorded `pull_request` step.
+    pub step: DevelopmentStepOut,
+}
+
+/// `development_projects.pr_merge` input.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DevelopmentPrMergeIn {
+    /// The development project whose pull request is merged.
+    pub development_project_id: Uuid,
+    /// The pull request number. Defaults to the number recorded on the `pull_request` step.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pr_number: Option<u64>,
+    /// The expected head SHA. Defaults to the CI step's head SHA; when named it must equal it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expected_head_sha: Option<String>,
+    /// `merge | squash | rebase`; defaults to `squash` (a work-package PR squashes).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub merge_method: Option<String>,
+    /// The merge commit title.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commit_title: Option<String>,
+    /// The merge commit message.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commit_message: Option<String>,
+}
+
+/// `development_projects.pr_merge` output: the merged pull request.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DevelopmentPrMergeOut {
+    /// The development project.
+    pub development_project_id: String,
+    /// The repository slug (`owner/name`).
+    pub repo: String,
+    /// The pull request number.
+    pub pr_number: u64,
+    /// True when GitHub merged the pull request.
+    pub merged: bool,
+    /// The merge commit SHA GitHub created.
+    pub merge_sha: String,
+    /// The head SHA the merge was bound to (the recorded CI head).
+    pub head_sha: String,
+    /// GitHub's merge message.
+    pub message: String,
 }
 
 /// One development gate as the actions return it.
@@ -1124,6 +1226,10 @@ async fn resolve_charter_hierarchy(
 }
 
 /// Charter a development project: one repo, one lane, before any branch (§6.4, §9.1 1).
+///
+/// The project row, the charter and the project's board (from the tenant's `board_template`,
+/// through the one helper `projects.create` uses) are written in the same transaction, so a
+/// chartered project has a board whose lanes accept cards and runs.
 #[crate::action(
     name = "development_projects.charter",
     version = 1,
@@ -1288,12 +1394,21 @@ async fn development_projects_charter(
 
     let key = match input.key.as_deref() {
         Some(raw) => {
-            let key = conveyor_domain::Code::parse(raw)
-                .map_err(|error| invalid("key", "invalid_value", error.to_string()))?
-                .to_string();
             // A replay names the same charter and gets the same row. The key is the tenant's
             // project key, so the read is the unique index and cannot race the insert: two
             // first-time charters with one key serialise on the project insert itself.
+            //
+            // The key is read as given when it is a `Code` or has the shape the charter itself
+            // derives (`store::project::derive_key` writes uppercase, which `Code` refuses), so a
+            // derived-key project can replay. Any other key is refused before the read. `Code`
+            // still governs a key that names no project: the only case in which one is minted.
+            let parsed = conveyor_domain::Code::parse(raw)
+                .map_err(|error| invalid("key", "invalid_value", error.to_string()));
+            let parsed = match parsed {
+                Err(error) if !store::project::is_derived_key_shape(raw) => return Err(error),
+                other => other,
+            };
+            let key = raw.to_owned();
             if let Some(project) = store::project::get_project_by_key_tx(&mut *tx, ctx.tenant, &key)
                 .await
                 .map_err(|error| {
@@ -1331,6 +1446,15 @@ async fn development_projects_charter(
                 }
                 if issue_ref.is_some() && existing.issue_ref != issue_ref {
                     mismatched.push("issue_ref");
+                }
+                // The fields that judge the work are written once, so a replay that restates one
+                // differently is another charter. An omitted gate set restates nothing. The title
+                // is not compared: a project's name is editable after its charter.
+                if existing.acceptance_command != acceptance {
+                    mismatched.push("acceptance_command");
+                }
+                if input.gate_set.is_some() && existing.gate_set != gate_set {
+                    mismatched.push("gate_set");
                 }
                 let (existing_programme, existing_tranche, existing_parent): (
                     Option<Uuid>,
@@ -1393,9 +1517,40 @@ async fn development_projects_charter(
                         ),
                     ));
                 }
+                // Older chartered projects predate the board fix: a replay repairs a missing
+                // board from the tenant's template (the same helper the create path uses, which
+                // is idempotent by board name and lane kind). A project that already has its
+                // board is left untouched, so a tenant without a template is unaffected; a
+                // project with no board and no template keeps replaying as before rather than
+                // refusing — the replay names the same row and returns it.
+                // A closed or archived project takes no new work, so it is not given a board.
+                let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, project.id)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, "read the chartered project's boards");
+                        ActionError::internal()
+                    })?;
+                let takes_work = !matches!(project.status.as_str(), "closed" | "archived");
+                if boards.is_empty() && takes_work {
+                    match crate::board::projects::insert_board_from_template(
+                        &mut *tx, &ctx, project.id, None,
+                    )
+                    .await
+                    {
+                        Ok(()) => {}
+                        Err(error) if error.code == "board-template-missing" => {
+                            tracing::warn!(
+                                project_id = %project.id,
+                                "development_projects.charter: replay found no board and no board \
+                                 template to repair it from"
+                            );
+                        }
+                        Err(error) => return Err(error),
+                    }
+                }
                 return Ok(HandlerOutput::ok(policy_from_row(&existing)));
             }
-            key
+            parsed?.to_string()
         }
         None => store::project::derive_project_key_tx(&mut *tx, ctx.tenant, title)
             .await
@@ -1484,6 +1639,12 @@ async fn development_projects_charter(
         .map_err(|error| development_error(error, "development_projects.charter"))?;
     }
 
+    // A chartered project has a board like a created one: its lanes take cards and a card
+    // starts a run. The one helper `projects.create` uses, in this same transaction, so a
+    // chartered project without a board is impossible (S5-D5); a missing board template is
+    // the same `409 board-template-missing` the create action refuses.
+    crate::board::projects::insert_board_from_template(&mut *tx, &ctx, project.id, None).await?;
+
     Ok(HandlerOutput::created(policy_from_row(&row)))
 }
 
@@ -1493,7 +1654,7 @@ async fn development_projects_charter(
 ///
 /// The repository row is what carries the sealed credential and the id the fact rows are keyed
 /// by. A project whose `repo` has no registered repository keeps the pre-channel behaviour.
-async fn resolve_repository_by_slug(
+pub(crate) async fn resolve_repository_by_slug(
     tx: &mut PgConnection,
     tenant: conveyor_domain::TenantId,
     slug: &str,
@@ -1567,7 +1728,9 @@ const PASSING_CHECK_CONCLUSIONS: [&str; 3] = ["success", "neutral", "skipped"];
 
 /// Derive a commit's CI verdict from its synced check runs: `Red` when any concluded failing,
 /// `Green` when every check is completed with a passing conclusion, `None` while incomplete.
-fn synced_ci_verdict(runs: &[store::github_channel::GithubCheckRunFact]) -> Option<CiVerdict> {
+pub(crate) fn synced_ci_verdict(
+    runs: &[store::github_channel::GithubCheckRunFact],
+) -> Option<CiVerdict> {
     if runs.is_empty() {
         return None;
     }
@@ -1586,6 +1749,75 @@ fn synced_ci_verdict(runs: &[store::github_channel::GithubCheckRunFact]) -> Opti
                 .is_some_and(|conclusion| PASSING_CHECK_CONCLUSIONS.contains(&conclusion))
     });
     all_passed.then_some(CiVerdict::Green)
+}
+
+/// What a commit's check runs say about the checks its repository requires.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum RequiredChecks {
+    /// Every required check completed with a passing conclusion.
+    Green,
+    /// These required checks have a run that has not completed.
+    Pending(Vec<String>),
+    /// These required checks concluded failing.
+    Red(Vec<String>),
+    /// These required checks have no run on the commit.
+    Missing(Vec<String>),
+}
+
+/// Judge `(name, status, conclusion)` check runs of ONE commit against the required check names.
+///
+/// A failing run decides over a missing one, and a missing one over a pending one. A completed run
+/// whose conclusion is not a passing one is red.
+pub(crate) fn required_checks_verdict<'a>(
+    required: &[String],
+    runs: impl Iterator<Item = (&'a str, &'a str, Option<&'a str>)> + Clone,
+) -> RequiredChecks {
+    let (mut red, mut missing, mut pending) = (Vec::new(), Vec::new(), Vec::new());
+    for name in required {
+        let mut own = runs.clone().filter(|run| run.0 == name).peekable();
+        if own.peek().is_none() {
+            missing.push(name.clone());
+            continue;
+        }
+        let (mut failed, mut incomplete) = (false, false);
+        for (_, status, conclusion) in own {
+            if status != "completed" {
+                incomplete = true;
+            } else if !conclusion.is_some_and(|value| PASSING_CHECK_CONCLUSIONS.contains(&value)) {
+                failed = true;
+            }
+        }
+        if failed {
+            red.push(name.clone());
+        } else if incomplete {
+            pending.push(name.clone());
+        }
+    }
+    if !red.is_empty() {
+        RequiredChecks::Red(red)
+    } else if !missing.is_empty() {
+        RequiredChecks::Missing(missing)
+    } else if !pending.is_empty() {
+        RequiredChecks::Pending(pending)
+    } else {
+        RequiredChecks::Green
+    }
+}
+
+/// The check names the repository's gate set requires; empty when none are configured. Which checks
+/// are required is the tenant's data, so a caller that needs green checks refuses an empty list.
+pub(crate) async fn required_checks_tx(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    repository_id: Uuid,
+    action: &'static str,
+) -> Result<Vec<String>, ActionError> {
+    let row = store::development::gate_set_tx(&mut *tx, tenant, repository_id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    Ok(dev_gate_set_out(repository_id, row.as_ref())?
+        .required_checks
+        .unwrap_or_default())
 }
 
 /// Attach the verified GitHub fact reference to an accepted step's evidence.
@@ -1909,16 +2141,41 @@ async fn development_projects_record_step(
         _ => {}
     }
 
+    let row = record_step_row(
+        &mut *tx,
+        &ctx,
+        &project,
+        step,
+        &evidence,
+        "development_projects.record_step",
+    )
+    .await?;
+    Ok(HandlerOutput::created(step_out(&row)))
+}
+
+/// Persist one validated step row and move the project's status to match.
+///
+/// The shared write of `development_projects.record_step` and `development_projects.pr_open`:
+/// the caller has already validated the evidence and run the step's own gate checks; the store
+/// repeats the predecessor check under the project's row lock.
+async fn record_step_row(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    project: &DevelopmentProjectRow,
+    step: Step,
+    evidence: &Value,
+    action: &'static str,
+) -> Result<DevelopmentStepRow, ActionError> {
     let row = store::development::record_step_tx(
         &mut *tx,
         ctx.tenant,
         project.id,
         step,
-        &evidence,
+        evidence,
         Some(ctx.actor_id),
     )
     .await
-    .map_err(|error| development_error(error, "development_projects.record_step"))?;
+    .map_err(|error| development_error(error, action))?;
 
     let status = match step {
         Step::Merge => "merged",
@@ -1928,9 +2185,722 @@ async fn development_projects_record_step(
     };
     store::development::update_status_tx(&mut *tx, ctx.tenant, project.id, status)
         .await
-        .map_err(|error| development_error(error, "development_projects.record_step"))?;
+        .map_err(|error| development_error(error, action))?;
+    Ok(row)
+}
 
-    Ok(HandlerOutput::created(step_out(&row)))
+// ── development_projects.pr_open / pr_merge — the work-package PR callers ────────────────
+
+/// The development project's registered GitHub repository.
+///
+/// The project row names one repo (`owner/name` or a GitHub URL); the tenant's `repository`
+/// row is its registration — the GitHub identity the gateway's allowlist and the fact channel
+/// key by. A project whose repo is not registered is refused before any gateway call. The
+/// gateway holds the GitHub App credential, so no sealed conveyor secret is read here; an
+/// unconfigured coding destination surfaces as the gateway's `action-service-unconfigured`.
+async fn resolve_project_repository(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    project: &DevelopmentProjectRow,
+    action: &'static str,
+) -> Result<(RepoRef, store::repository::RepositoryBinding), ActionError> {
+    let raw = project.repo.trim();
+    if raw.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "repository_missing",
+            format!("{action}: the development project carries no repository"),
+        ));
+    }
+    let repo_ref = RepoRef::parse(raw)
+        .or_else(|| RepoRef::parse_slug(raw))
+        .ok_or_else(|| {
+            ActionError::new(
+                422,
+                "repository_url_invalid",
+                format!(
+                    "{action}: the development project's repo {raw:?} is not a GitHub repository (owner/name or https://github.com/owner/name)"
+                ),
+            )
+        })?;
+    let slug = repo_ref.slug();
+    let binding = store::repository::resolve_repository_binding_tx(
+        &mut *tx,
+        tenant,
+        Some(project.project_id),
+        Some(slug.as_str()),
+    )
+    .await
+    .map_err(|error| match error {
+        store::repository::RepositoryStoreError::NotRegistered { .. } => ActionError::new(
+            422,
+            "repository_missing",
+            format!(
+                "{action}: the repository {slug} is not registered in this tenant; register it (repositories.create) before opening or merging its pull request"
+            ),
+        ),
+        store::repository::RepositoryStoreError::CredentialMissing { url } => ActionError::new(
+            422,
+            "repository_credential_missing",
+            format!(
+                "{action}: the repository {url} carries a credential secret that cannot be opened"
+            ),
+        ),
+        store::repository::RepositoryStoreError::Database(error) => store_error(error, action),
+        other => {
+            tracing::error!(%other, action, "resolve the development project's repository");
+            ActionError::internal()
+        }
+    })?
+    .ok_or_else(|| {
+        ActionError::new(
+            422,
+            "repository_missing",
+            format!("{action}: the repository {slug} is not registered in this tenant"),
+        )
+    })?;
+    Ok((repo_ref, binding))
+}
+
+/// A malformed response from the GitHub gateway is a `502`, never a silently recorded step.
+fn gateway_response_invalid(action: &str, gateway_action: &str, detail: &str) -> ActionError {
+    ActionError::new(
+        502,
+        "github_gateway_response_invalid",
+        format!("{action}: the github gateway `{gateway_action}` response is invalid: {detail}"),
+    )
+}
+
+/// Call one `github.*` gateway action through the engine under `Authority::Internal`.
+///
+/// The gateway action is the project's GitHub credential path: the coding service keeps the
+/// GitHub App credential and the repository allowlists, so the call carries no token — only the
+/// caller's tenant and the closed request body. The gateway's refusal keeps its status and code
+/// (403 `action-upstream-unauthenticated`, 422 `action-external-refused`, 502
+/// `action-upstream-failed`, 503 `action-service-unconfigured`) with the calling action named.
+async fn invoke_github_gateway(
+    ctx: &HandlerCtx,
+    action: &'static str,
+    gateway_action: &'static str,
+    input: Value,
+) -> Result<Value, ActionError> {
+    let Some(pool) = ctx.pool.as_ref() else {
+        tracing::error!(
+            action,
+            gateway_action,
+            "the action has no engine pool for the github gateway"
+        );
+        return Err(ActionError::internal());
+    };
+    let request = crate::invoke::InvokeRequest {
+        action: gateway_action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: ctx.actor_id,
+        actor_kind: ctx.actor_kind.clone(),
+        role: ctx.role,
+        policy: ctx.policy.clone(),
+        authority: crate::invoke::Authority::Internal,
+        request_id: Some(format!(
+            "{action}:gateway:{gateway_action}:{}",
+            ctx.request_id.as_deref().unwrap_or("derive")
+        )),
+        trace_id: None,
+        depth: ctx.depth.saturating_add(1),
+        app_key: ctx.app_key.clone(),
+        usage: None,
+        credential_alias: None,
+    };
+    let outcome = crate::invoke::invoke(pool, crate::registry::registry(), ctx.tenant, request)
+        .await
+        .map_err(|error| {
+            tracing::warn!(
+                action,
+                gateway_action,
+                status = error.status,
+                code = error.code,
+                "the github gateway refused the call"
+            );
+            ActionError::new(
+                error.status,
+                error.code,
+                format!(
+                    "{action}: github gateway `{gateway_action}` refused: {}",
+                    error.detail
+                ),
+            )
+        })?;
+    Ok(outcome.body.get("output").cloned().unwrap_or(Value::Null))
+}
+
+/// The approving decisions on one development gate, refusing a self-approved gate.
+///
+/// The store's one decision writer already refuses the implementer and the requester deciding
+/// a development gate (SPEC_V2 §5.4, §9.3); the merge re-reads the recorded decisions so a gate
+/// resolved through another path (the D77 sole-holder waiver, a stored `self_approval =
+/// allowed` policy) cannot merge the work it judged. A `rule` decision is the earned auto-merge
+/// policy's resolution, not a principal's approval, and is exempt.
+async fn require_distinct_approval(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    project: &DevelopmentProjectRow,
+    record: &ApprovalRecord,
+    action: &'static str,
+) -> Result<Vec<ApprovalDecisionRecord>, ActionError> {
+    let decisions =
+        store::approval::list_decisions_for_approvals_tx(&mut *tx, tenant, &[record.approval.id])
+            .await
+            .map_err(|error| {
+                tracing::error!(
+                    %error,
+                    action,
+                    gate = %record.approval.gate,
+                    "read the development gate's decisions"
+                );
+                ActionError::internal()
+            })?;
+    let self_approved = decisions.iter().any(|decision| {
+        decision.decision == "approve"
+            && decision.decided_by_kind != "rule"
+            && (decision.approver_id == project.implementer_id
+                || Some(decision.approver_id) == record.requested_by)
+    });
+    if self_approved {
+        return Err(ActionError::new(
+            409,
+            "self_approved",
+            format!(
+                "{action}: the {} gate was approved by the implementing principal or its requester; a distinct approver must decide the gate (SPEC_V2 §5.4)",
+                record.approval.gate
+            ),
+        ));
+    }
+    Ok(decisions)
+}
+
+/// The `pr_open` view from the recorded `pull_request` step.
+fn pr_open_out(
+    project: &DevelopmentProjectRow,
+    repo_ref: &RepoRef,
+    head: &str,
+    base: &str,
+    step: &DevelopmentStepRow,
+    adopted: bool,
+) -> Result<DevelopmentPrOpenOut, ActionError> {
+    let evidence = &step.evidence;
+    let number = evidence
+        .get("number")
+        .and_then(Value::as_u64)
+        .ok_or_else(ActionError::internal)?;
+    Ok(DevelopmentPrOpenOut {
+        development_project_id: project.id.to_string(),
+        repo: repo_ref.slug(),
+        head: head.to_owned(),
+        base: base.to_owned(),
+        pr_number: number,
+        pr_url: evidence
+            .get("url")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        head_sha: evidence
+            .get("head_sha")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        adopted,
+        step: step_out(step),
+    })
+}
+
+/// Open (or adopt) the development project's pull request through the GitHub gateway.
+///
+/// The head is the project's lane (`wp/<KEY>-<wp8>-<slug>` for a work package); the base is
+/// `project/<KEY>` for a `wp/...` lane and the repository's default branch otherwise. The
+/// gateway opens the PR with the coding service's GitHub credential; the returned number, URL
+/// and head SHA are recorded as the `pull_request` step under `record_step`'s rules (the
+/// branch step is its predecessor and must name the head). A repeat returns the recorded step
+/// (`adopted: true`) and opens nothing; the gateway's refusal keeps its status and code.
+#[crate::action(
+    name = "development_projects.pr_open",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 120000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn development_projects_pr_open(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentPrOpenIn,
+) -> Result<HandlerOutput<DevelopmentPrOpenOut>, ActionError> {
+    let action = "development_projects.pr_open";
+    let title = input.title.trim();
+    if title.is_empty() {
+        return Err(invalid(
+            "title",
+            "required",
+            "the pull request title must not be empty",
+        ));
+    }
+    let body = input.body.trim();
+    if body.is_empty() {
+        return Err(invalid(
+            "body",
+            "required",
+            "the pull request body must not be empty",
+        ));
+    }
+    if let Some(paths) = input.paths.as_ref()
+        && paths.iter().any(|path| path.trim().is_empty())
+    {
+        return Err(invalid(
+            "paths",
+            "invalid_value",
+            "paths must be non-empty strings",
+        ));
+    }
+    let project = load_project(&mut *tx, ctx.tenant, input.development_project_id).await?;
+    let (repo_ref, binding) =
+        resolve_project_repository(&mut *tx, ctx.tenant, &project, action).await?;
+
+    let lane = project.lane.trim();
+    let head = match input
+        .head
+        .as_deref()
+        .map(str::trim)
+        .filter(|head| !head.is_empty())
+    {
+        Some(head) => {
+            if head != lane {
+                return Err(ActionError::new(
+                    409,
+                    "branch_mismatch",
+                    format!(
+                        "{action}: head branch {head:?} is not the development project's lane {lane:?}; the project delivers on one lane"
+                    ),
+                ));
+            }
+            head.to_owned()
+        }
+        None => lane.to_owned(),
+    };
+    if head.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "branch_missing",
+            format!(
+                "{action}: the development project carries no lane and no head branch was named"
+            ),
+        ));
+    }
+    let base = match input
+        .base
+        .as_deref()
+        .map(str::trim)
+        .filter(|base| !base.is_empty())
+    {
+        Some(base) => base.to_owned(),
+        None if head.starts_with("wp/") => {
+            let linked = store::project::get_project_tx(&mut *tx, ctx.tenant, project.project_id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, action, "read the development project's project row");
+                    ActionError::internal()
+                })?;
+            let key = linked.map(|row| row.key.clone()).unwrap_or_default();
+            let key = key.trim();
+            if key.is_empty() {
+                return Err(ActionError::new(
+                    422,
+                    "base_missing",
+                    format!("{action}: the project key is empty; name `base` explicitly"),
+                ));
+            }
+            format!("project/{key}")
+        }
+        None => {
+            let default_branch = binding.repository.default_branch.trim();
+            if default_branch.is_empty() {
+                "main".to_owned()
+            } else {
+                default_branch.to_owned()
+            }
+        }
+    };
+    if base == head {
+        return Err(invalid(
+            "base",
+            "invalid_value",
+            "the base and head branch must differ",
+        ));
+    }
+    if head.starts_with("wp/") && base == "main" {
+        return Err(ActionError::new(
+            422,
+            "wrong_base",
+            format!(
+                "{action}: a wp/... branch targets its project branch (project/<KEY>), never main"
+            ),
+        ));
+    }
+
+    // Adoption: the pull_request step is evidence, recorded once. A repeat returns the recorded
+    // pull request and opens nothing.
+    if let Some(existing) = load_step(&mut *tx, ctx.tenant, project.id, Step::PullRequest).await? {
+        return Ok(HandlerOutput::ok(pr_open_out(
+            &project, &repo_ref, &head, &base, &existing, true,
+        )?));
+    }
+    // The branch step is the predecessor; it names the head branch.
+    ensure_predecessors(&mut *tx, ctx.tenant, project.id, Step::PullRequest).await?;
+    let branch = load_step(&mut *tx, ctx.tenant, project.id, Step::Branch)
+        .await?
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "step_out_of_order",
+                format!("{action}: the pull_request step cannot be recorded before branch"),
+            )
+        })?;
+    let branch_name = branch
+        .evidence
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if branch_name != head {
+        return Err(ActionError::new(
+            409,
+            "branch_mismatch",
+            format!(
+                "{action}: the recorded branch step names {branch_name:?}, not the head branch {head:?}; the pull request opens from the recorded lane"
+            ),
+        ));
+    }
+
+    let output = invoke_github_gateway(
+        &ctx,
+        action,
+        "github.pulls_create",
+        json!({
+            "op": "pulls_create",
+            "repo": repo_ref.slug(),
+            "title": title,
+            "head": head.as_str(),
+            "base": base.as_str(),
+            "body": body,
+            "draft": input.draft.unwrap_or(false),
+        }),
+    )
+    .await?;
+    let number = output
+        .get("number")
+        .and_then(Value::as_u64)
+        .filter(|number| *number > 0)
+        .ok_or_else(|| {
+            gateway_response_invalid(action, "github.pulls_create", "no positive `number`")
+        })?;
+    let url = output
+        .get("html_url")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|url| url.starts_with("https://") || url.starts_with("http://"))
+        .ok_or_else(|| {
+            gateway_response_invalid(action, "github.pulls_create", "no http(s) `html_url`")
+        })?;
+    let head_sha = output
+        .pointer("/head/sha")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|sha| {
+            (7..=64).contains(&sha.len()) && sha.bytes().all(|byte| byte.is_ascii_hexdigit())
+        })
+        .ok_or_else(|| {
+            gateway_response_invalid(action, "github.pulls_create", "no hex `head.sha`")
+        })?;
+
+    let mut evidence = json!({
+        "number": number,
+        "url": url,
+        "head_sha": head_sha,
+    });
+    if let Some(paths) = input.paths.as_ref() {
+        evidence["paths"] = json!(paths);
+    }
+    validate_evidence(Step::PullRequest, &evidence)
+        .map_err(|error| invalid("evidence", "invalid_value", error.to_string()))?;
+    let row = record_step_row(
+        &mut *tx,
+        &ctx,
+        &project,
+        Step::PullRequest,
+        &evidence,
+        action,
+    )
+    .await?;
+    Ok(HandlerOutput::created(pr_open_out(
+        &project, &repo_ref, &head, &base, &row, false,
+    )?))
+}
+
+/// Merge the development project's pull request through the GitHub gateway behind the recorded
+/// gates.
+///
+/// The merge requires: the recorded CI step at a green verdict; the approved human review gate
+/// (a human approver distinct from the implementer and the gate's requester); the approved
+/// merge gate (human or the earned auto-merge policy; no self-approval); and the exact CI head
+/// as the merge's expected head. The gateway merges with that `sha`, so GitHub refuses a head
+/// that moved. The merge commit is returned for the caller to record as the `merge` step after
+/// the GitHub facts are synced: recording it here would contradict the synced merge fact.
+#[crate::action(
+    name = "development_projects.pr_merge",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 120000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn development_projects_pr_merge(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentPrMergeIn,
+) -> Result<HandlerOutput<DevelopmentPrMergeOut>, ActionError> {
+    let action = "development_projects.pr_merge";
+    let project = load_project(&mut *tx, ctx.tenant, input.development_project_id).await?;
+    let (repo_ref, _binding) =
+        resolve_project_repository(&mut *tx, ctx.tenant, &project, action).await?;
+
+    // The merge follows the pull request and the CI verdict at the lane head (§9.1).
+    ensure_predecessors(&mut *tx, ctx.tenant, project.id, Step::Merge).await?;
+    let pr = load_step(&mut *tx, ctx.tenant, project.id, Step::PullRequest)
+        .await?
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "step_out_of_order",
+                format!("{action}: the merge follows the pull request"),
+            )
+        })?;
+    let ci = load_step(&mut *tx, ctx.tenant, project.id, Step::Ci)
+        .await?
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "step_out_of_order",
+                format!("{action}: the merge follows the CI verdict at the lane head"),
+            )
+        })?;
+    if ci_verdict(&ci.evidence) != Some(CiVerdict::Green) {
+        return Err(ActionError::new(
+            409,
+            "ci_red",
+            format!(
+                "{action}: the CI run is red; the merge is refused until a green run is recorded"
+            ),
+        ));
+    }
+    let ci_head = ci
+        .evidence
+        .get("sha")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or_default()
+        .to_owned();
+    if ci_head.is_empty() {
+        return Err(ActionError::new(
+            409,
+            "head_sha_missing",
+            format!("{action}: the recorded CI step carries no head SHA"),
+        ));
+    }
+
+    // The human review gate: approved, by a human other than the implementer and the gate's
+    // requester.
+    let review = find_gate(&mut *tx, ctx.tenant, project.project_id, REVIEW_GATE).await?;
+    if !gate_approved(&review) {
+        return Err(ActionError::new(
+            409,
+            "review_gate_pending",
+            format!("{action}: the merge requires the independent reviewer's approved review gate"),
+        ));
+    }
+    let review = review.expect("gate_approved implies Some");
+    let review_decisions =
+        require_distinct_approval(&mut *tx, ctx.tenant, &project, &review, action).await?;
+    let human_review = review_decisions
+        .iter()
+        .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
+    if !human_review {
+        return Err(ActionError::new(
+            409,
+            "review_not_human",
+            format!(
+                "{action}: the review gate carries no human approving decision; a person must decide the review"
+            ),
+        ));
+    }
+
+    // The merge gate: approved, by a person or the tenant's earned auto-merge policy; never a
+    // self-approval.
+    let merge_gate = find_gate(&mut *tx, ctx.tenant, project.project_id, MERGE_GATE).await?;
+    if !gate_approved(&merge_gate) {
+        return Err(ActionError::new(
+            409,
+            "merge_gate_pending",
+            format!(
+                "{action}: the merge requires an approved merge gate; a CI result is evidence, not an approval"
+            ),
+        ));
+    }
+    let merge_gate = merge_gate.expect("gate_approved implies Some");
+    let merge_decisions =
+        require_distinct_approval(&mut *tx, ctx.tenant, &project, &merge_gate, action).await?;
+    let allowed_merge = merge_decisions.iter().any(|decision| {
+        decision.decision == "approve"
+            && matches!(decision.decided_by_kind.as_str(), "human" | "rule")
+    });
+    if !allowed_merge {
+        return Err(ActionError::new(
+            409,
+            "merge_gate_not_human",
+            format!(
+                "{action}: the merge gate carries no human or earned auto-merge approving decision"
+            ),
+        ));
+    }
+
+    // The pull request number: the recorded one, or the caller's when it agrees.
+    let recorded_number = pr
+        .evidence
+        .get("number")
+        .and_then(Value::as_u64)
+        .filter(|number| *number > 0)
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "pr_missing",
+                format!("{action}: the recorded pull_request step carries no PR number"),
+            )
+        })?;
+    if let Some(named) = input.pr_number {
+        if named == 0 {
+            return Err(invalid(
+                "pr_number",
+                "invalid_value",
+                "the pull request number must be positive",
+            ));
+        }
+        if named != recorded_number {
+            return Err(ActionError::new(
+                409,
+                "pr_mismatch",
+                format!(
+                    "{action}: pull request #{named} is not the recorded pull request #{recorded_number}"
+                ),
+            ));
+        }
+    }
+    // The merge is bound to the exact CI head; a caller-named head that disagrees is refused.
+    if let Some(expected) = input
+        .expected_head_sha
+        .as_deref()
+        .map(str::trim)
+        .filter(|sha| !sha.is_empty())
+        && !expected.eq_ignore_ascii_case(&ci_head)
+    {
+        return Err(ActionError::new(
+            409,
+            "merge_head_mismatch",
+            format!(
+                "{action}: the expected head {expected:?} is not the recorded CI head {ci_head:?}; the merge is recorded against the exact CI head"
+            ),
+        ));
+    }
+    let merge_method = match input
+        .merge_method
+        .as_deref()
+        .map(str::trim)
+        .filter(|method| !method.is_empty())
+    {
+        None => "squash",
+        Some(method @ ("merge" | "squash" | "rebase")) => method,
+        Some(other) => {
+            return Err(invalid(
+                "merge_method",
+                "invalid_value",
+                format!("unknown merge_method {other:?}; expected merge, squash or rebase"),
+            ));
+        }
+    };
+    let mut gateway_input = json!({
+        "op": "pulls_merge",
+        "repo": repo_ref.slug(),
+        "pull_number": recorded_number,
+        "merge_method": merge_method,
+        "sha": ci_head.as_str(),
+    });
+    if let Some(title) = input
+        .commit_title
+        .as_deref()
+        .map(str::trim)
+        .filter(|title| !title.is_empty())
+    {
+        gateway_input["commit_title"] = json!(title);
+    }
+    if let Some(message) = input
+        .commit_message
+        .as_deref()
+        .map(str::trim)
+        .filter(|message| !message.is_empty())
+    {
+        gateway_input["commit_message"] = json!(message);
+    }
+    let output = invoke_github_gateway(&ctx, action, "github.pulls_merge", gateway_input).await?;
+    let merged = output
+        .get("merged")
+        .and_then(Value::as_bool)
+        .ok_or_else(|| {
+            gateway_response_invalid(action, "github.pulls_merge", "no boolean `merged`")
+        })?;
+    if !merged {
+        let reason = output
+            .get("message")
+            .and_then(Value::as_str)
+            .unwrap_or("GitHub did not merge the pull request");
+        return Err(ActionError::new(
+            409,
+            "merge_refused",
+            format!("{action}: GitHub refused the merge: {reason}"),
+        ));
+    }
+    let merge_sha = output
+        .get("sha")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|sha| sha.len() == 40 && sha.bytes().all(|byte| byte.is_ascii_hexdigit()))
+        .ok_or_else(|| gateway_response_invalid(action, "github.pulls_merge", "no 40-hex `sha`"))?;
+    let message = output
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    Ok(HandlerOutput::ok(DevelopmentPrMergeOut {
+        development_project_id: project.id.to_string(),
+        repo: repo_ref.slug(),
+        pr_number: recorded_number,
+        merged: true,
+        merge_sha: merge_sha.to_owned(),
+        head_sha: ci_head,
+        message,
+    }))
 }
 
 // ── the gates ───────────────────────────────────────────────────────────────────────────
@@ -2140,7 +3110,7 @@ async fn development_projects_merge_gate(
         ));
     }
 
-    let policy = merge_gate_policy(&mut *tx, &ctx, &project, &ci).await?;
+    let mut policy = merge_gate_policy(&mut *tx, &ctx, &project, &ci).await?;
     let head = ci
         .evidence
         .get("sha")
@@ -2156,6 +3126,16 @@ async fn development_projects_merge_gate(
         json!({"head_sha": head}),
     )
     .await?;
+
+    // A run-scoped gate (`run_id` is set) was opened by the delivery executor on a run and is
+    // always a person's decision: the auto-merge policy never resolves it. Only the
+    // project-scoped merge gate (`run_id = NULL`) may carry the earned auto-merge path.
+    if record.approval.run_id.is_some() {
+        policy.auto_merge = false;
+        policy.reasons.push(
+            "the gate is run-scoped: a person decides it, never the auto-merge policy".to_owned(),
+        );
+    }
 
     // The earned auto-merge path: resolve the pending gate with a recorded `rule` decision. The
     // decision writer is bypassed deliberately — a rule has no principal — and the row says
@@ -3220,14 +4200,16 @@ async fn development_projects_close(
                 ),
             )
         })?;
-    let github = GitHub::with_api(token, &ctx.sources.github_api_base).map_err(|error| {
-        tracing::error!(%error, "build the GitHub client for the closure receipt");
-        ActionError::new(
-            503,
-            "receipt_sources_unconfigured",
-            "the closure receipt cannot be resolved: the GitHub API base is not an http(s) URL",
-        )
-    })?;
+    let github =
+        GitHub::with_credential(token, &ctx.sources.github_api_base, None).map_err(|error| {
+            tracing::error!(%error, "build the GitHub client for the closure receipt");
+            ActionError::new(
+                503,
+                "receipt_sources_unconfigured",
+                "the closure receipt cannot be resolved: the GitHub API base is not an http(s) URL \
+             or GITHUB_READ_TOKEN is not a usable credential",
+            )
+        })?;
     if ci_run_id.is_empty() || ci_run_id.contains('/') {
         return Err(ActionError::new(
             409,
@@ -3699,7 +4681,12 @@ async fn development_projects_list(
     kind = "internal",
     scopes = ["projects:write"],
     idempotent = true,
-    timeout_ms = 120000,
+    // Raised from 120000 to 240000 (2026-12-29, conveyor#4437), then to 600000 (2026-12-30,
+    // conveyor#4577): with the pull list paginated (~2,188 PRs = 22 pages) and ~2,100 PR fact
+    // upserts in one transaction, the 240 s budget walled out four consecutive syncs (504, wall
+    // 240286/240132 ms; the two pre-pagination syncs took 154.8 s and 231.9 s). 600 s is 2.6x
+    // that measured baseline; the check-run fan-out below is cut to the heads that matter.
+    timeout_ms = 600000,
     effect = "write",
     confirm = "none",
     tenancy = "tenant"
@@ -3738,27 +4725,28 @@ async fn development_projects_sync_github(
     };
     let client = crate::blog::repository_read_client(&mut *tx, &ctx, &repository, action).await?;
 
-    let issues = client
-        .issues(&repo_ref)
-        .await
-        .map_err(|error| crate::blog::github_failure(action, error))?;
-    let branches = client
-        .branches_with_heads(&repo_ref)
-        .await
-        .map_err(|error| crate::blog::github_failure(action, error))?;
-    let pulls = client
-        .pull_requests(&repo_ref)
-        .await
-        .map_err(|error| crate::blog::github_failure(action, error))?;
+    // The three top-level reads are independent: issue them together rather than one after the
+    // other (the pull list is ~2.5 MB and the issue list ~1.1 MB for a busy repository).
+    let (issues, branches, pulls) = tokio::try_join!(
+        client.issues(&repo_ref),
+        client.branches_with_heads(&repo_ref),
+        client.pull_requests(&repo_ref),
+    )
+    .map_err(|error| crate::blog::github_failure(action, error))?;
 
-    // Check runs are read for every distinct PR head SHA and the default branch head. GitHub
-    // returns the same check-run id more than once across commits; dedupe by its id.
+    // Check runs are read only for the heads that matter (conveyor#4577), in priority order
+    // within a 100-distinct-head cap: the default branch head; then every open PR head (the
+    // delivery executor's CI verdict and `github_state` read them before a merge); then any PR
+    // referencing a work package still awaiting acceptance (the acceptance check matches the full
+    // work package UUID in the PR body, never a short id in the branch name); then the 20 most
+    // recently merged PR heads. Heads beyond the 100-head cap are skipped in that order, so
+    // open PR heads are covered while they fit under the cap and the later categories fill only
+    // the remaining room. The pre-pagination 100-newest-PR window re-read check runs for dozens
+    // of long-merged heads once the pull list was paginated (conveyor#4557) and pushed the sync
+    // past the timeout. GitHub's repeated check-run ids are deduped below.
+    const CHECK_RUN_HEAD_LIMIT: usize = 100;
+    const CHECK_RUN_RECENT_MERGES: usize = 20;
     let mut shas: BTreeSet<String> = BTreeSet::new();
-    for pull in &pulls {
-        if !pull.head_sha.trim().is_empty() {
-            shas.insert(pull.head_sha.clone());
-        }
-    }
     if let Some(default) = branches
         .iter()
         .find(|branch| branch.name == repository.default_branch)
@@ -3766,19 +4754,89 @@ async fn development_projects_sync_github(
     {
         shas.insert(default.head_sha.clone());
     }
+    for pull in pulls
+        .iter()
+        .filter(|pull| pull.state.eq_ignore_ascii_case("open"))
+    {
+        if shas.len() >= CHECK_RUN_HEAD_LIMIT {
+            break;
+        }
+        if !pull.head_sha.trim().is_empty() {
+            shas.insert(pull.head_sha.clone());
+        }
+    }
+    let open_work_packages = store::spine::list_open_work_package_ids_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    if !open_work_packages.is_empty() {
+        let keys: Vec<String> = open_work_packages.iter().map(ToString::to_string).collect();
+        for pull in &pulls {
+            if shas.len() >= CHECK_RUN_HEAD_LIMIT {
+                break;
+            }
+            if pull.head_sha.trim().is_empty() {
+                continue;
+            }
+            let body = pull.body.to_ascii_lowercase();
+            if keys.iter().any(|key| body.contains(key.as_str())) {
+                shas.insert(pull.head_sha.clone());
+            }
+        }
+    }
+    let mut merged: Vec<&crate::integrations::github::PullRequestInfo> =
+        pulls.iter().filter(|pull| pull.merged).collect();
+    merged.sort_by(|a, b| {
+        b.merged_at
+            .cmp(&a.merged_at)
+            .then_with(|| b.number.cmp(&a.number))
+            .then_with(|| b.id.cmp(&a.id))
+    });
+    for pull in merged.into_iter().take(CHECK_RUN_RECENT_MERGES) {
+        if shas.len() >= CHECK_RUN_HEAD_LIMIT {
+            break;
+        }
+        if !pull.head_sha.trim().is_empty() {
+            shas.insert(pull.head_sha.clone());
+        }
+    }
+    // The per-SHA reads are independent and each takes ~1 s on a busy repository (~100 s for the
+    // conveyor repository when issued one after the other, which overran the action timeout);
+    // they run with bounded concurrency. The dedupe below is unchanged: results are collected in
+    // completion order, so `check_runs` carries the same set of runs as the sequential loop.
+    const CHECK_RUN_FETCHES: usize = 8;
     let mut check_runs = Vec::new();
     let mut seen_checks: BTreeSet<u64> = BTreeSet::new();
-    for sha in &shas {
-        for run in client
-            .check_runs_for(&repo_ref, sha)
-            .await
-            .map_err(|error| crate::blog::github_failure(action, error))?
-        {
+    let mut pending = shas.into_iter();
+    let mut fetches: tokio::task::JoinSet<
+        Result<Vec<crate::integrations::github::CheckRunInfo>, GitHubError>,
+    > = tokio::task::JoinSet::new();
+    loop {
+        while fetches.len() < CHECK_RUN_FETCHES {
+            let Some(sha) = pending.next() else { break };
+            let client = client.clone();
+            let repo = repo_ref.clone();
+            fetches.spawn(async move { client.check_runs_for(&repo, &sha).await });
+        }
+        let Some(joined) = fetches.join_next().await else {
+            break;
+        };
+        let runs = match joined {
+            Ok(Ok(runs)) => runs,
+            Ok(Err(error)) => return Err(crate::blog::github_failure(action, error)),
+            Err(error) => {
+                tracing::error!(%error, action, "sync_github: check-run fetch task failed");
+                return Err(ActionError::internal());
+            }
+        };
+        for run in runs {
             if seen_checks.insert(run.id) {
                 check_runs.push(run);
             }
         }
     }
+    // Two concurrent syncs of one repository update the same rows: write them in one fixed order,
+    // because completion order would let the transactions lock each other's rows (deadlock).
+    check_runs.sort_unstable_by_key(|run| run.id);
 
     let snapshot = store::github_channel::GithubSnapshot {
         issues: issues

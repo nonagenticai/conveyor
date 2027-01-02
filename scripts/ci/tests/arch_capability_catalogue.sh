@@ -20,8 +20,9 @@
 # @verify=CU1.6  DOMAIN_CODES, the store fallback and STARTER_CAPABILITIES carry the seven-code
 #                mapping in the same PR.
 # @verify=CU1.7  no catalogue seed file or importer exists — the database is the truth.
-# @verify=CU1.8  the 21 active capabilities C-01…C-10, C-12…C-22 are created through
-#                capabilities.create and published through capabilities.publish; C-11 is absent.
+# @verify=CU1.8  the 24 active capabilities C-01…C-24 are created through
+#                capabilities.create and published through capabilities.publish; C-11 is active
+#                (opened with M3 on 2026-12-27, DEC-M3-DEFERRAL).
 # @verify=CU1.9  a tenant edit through capabilities.update survives and no seed path overwrites it.
 # @verify=CU1.10 seed/capability.json stays separate: 20 rows, source_note names 20, no catalogue_id.
 # @verify=CU1.11 capabilities.get returns the catalogue links for an active row.
@@ -132,7 +133,7 @@ STARTER_MAP = [
     ("money", "measurement_data"),
     ("operations_governance", "organisation_governance"),
 ]
-ACTIVE_CATALOGUE = [f"C-{n:02d}" for n in range(1, 11)] + [f"C-{n:02d}" for n in range(12, 23)]
+ACTIVE_CATALOGUE = [f"C-{n:02d}" for n in range(1, 25)]
 
 
 def strip_sql_comments(sql: str) -> str:
@@ -304,17 +305,17 @@ elif scenario == "CU1.7":
 
 elif scenario == "CU1.8":
     test = read(CATALOGUE_TEST)
-    block_match = re.search(r"const CATALOGUE: \[CatalogueDefinition; 21\] = \[(.*?)\n\];", test, re.S)
-    check(block_match is not None, "the 21-row catalogue test fixture is missing")
+    block_match = re.search(r"const CATALOGUE: \[CatalogueDefinition; 24\] = \[(.*?)\n\];", test, re.S)
+    check(block_match is not None, "the 24-row catalogue test fixture is missing")
     codes = re.findall(r'code: "(C-\d\d)"', block_match.group(1)) if block_match else []
     check(sorted(codes) == sorted(ACTIVE_CATALOGUE),
-          f"the catalogue fixture must be the 21 active C-IDs, found {sorted(codes)}")
-    check("C-11" not in codes, "C-11 is DEFERRED and must not be in the active set")
+          f"the catalogue fixture must be the 24 active C-IDs, found {sorted(codes)}")
+    check("C-11" in codes, "C-11 is active (M3 opened 2026-12-27) and must be in the active set")
     check('capabilities.create' in test and '"capabilities.publish"' in test,
           "the test must create and publish through the capability actions")
     check("approvals.decide" in test, "publish must pass the human gate")
     check('"catalogue_id": "business"' in test, "created rows carry meta.catalogue_id='business'")
-    check("C-11" in test and "404" in test, "the test must prove C-11 is absent")
+    check("C-11" in test and "is an active row" in test, "the test must prove C-11 is an active row")
     cap = read(ACTION_CAP)
     for name in ("capabilities.create", "capabilities.publish", "capabilities.list", "capabilities.get"):
         check(f'name = "{name}"' in cap, f"action {name} is not registered")

@@ -17,8 +17,9 @@ use leptos_router::hooks::{use_navigate, use_query_map};
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
-use crate::api::{ApiError, InvokeOptions};
+use crate::api::InvokeOptions;
 use crate::approvals::{Destructive, run_destructive};
+use crate::components::error_text;
 use crate::components::{Empty, StatusPill};
 use crate::evidence::{EvidencePanel, EvidencePicker};
 use crate::screens::v2_data::{int, read_all_rows, rows, text};
@@ -200,10 +201,6 @@ fn area_value(event: &web_sys::Event) -> String {
         .and_then(|target| target.dyn_into::<web_sys::HtmlTextAreaElement>().ok())
         .map(|area| area.value())
         .unwrap_or_default()
-}
-
-fn error_text(error: &ApiError) -> String {
-    error.to_string()
 }
 
 /// A numeric field as text: the integer or float the action returned, or `—` when absent.
@@ -553,12 +550,12 @@ fn runbooks_tab_panel(ctx: AppCtx) -> AnyView {
         if selected.get_untracked().is_some() {
             return;
         }
-        if let Some(Ok(items)) = runbooks.get() {
-            if let Some(first) = items.first() {
-                let id = text(first, "id");
-                if id != "—" {
-                    selected.set(Some(id));
-                }
+        if let Some(Ok(items)) = runbooks.get()
+            && let Some(first) = items.first()
+        {
+            let id = text(first, "id");
+            if id != "—" {
+                selected.set(Some(id));
             }
         }
     });
@@ -1058,6 +1055,8 @@ fn dependency_view(value: &Value) -> AnyView {
     .into_any()
 }
 
+// The panel reads the cluster screen's shared signals directly rather than threading a bundle.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn cluster_panel(
     form: Form,
     ctx: AppCtx,

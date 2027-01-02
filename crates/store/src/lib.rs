@@ -131,6 +131,10 @@ pub mod governance;
 // SPEC_V2 §5.8 (D69, conveyor#935): the work-package spec — the card's story, Gherkin feature
 // and INVEST DoR, and the scope predicate that says which cards are work packages.
 pub mod work_package_spec;
+// ADR 0043 (conveyor#3835): the record-side lineage helpers — typed WBS dependency edges (the
+// work-package `needs` graph), the synced GitHub pull-request facts the acceptance binding reads,
+// and the programme-definition governance jobs.
+pub mod work_package_lineage;
 // conveyor#1112: the derived delivery progress (work.progress) — one read model from the card
 // to the portfolio, published in the snapshot for every client.
 pub mod progress;
@@ -240,6 +244,8 @@ pub mod project_request;
 // #2377 U2: the shared idempotent tenant-provisioning routine (tenant, portfolio, seven default domains,
 // starter capabilities, licence entitlement, site slug).
 pub mod provisioning;
+// The public export lists published capabilities.
+mod published_capability;
 // SPEC_V2 §5.3/§5.4 (#744): the delivery-proof certificate a gate resolves as typed evidence.
 pub mod proof;
 // SPEC D27: the prompt catalogue — the recipe read by pin, and the facts a compile draws from.
@@ -249,6 +255,7 @@ pub mod prompts;
 // S16: the prompt audit's rows, decisions and cadence helpers.
 pub mod prompt_audit;
 pub mod prune;
+pub mod public_rows;
 pub mod quality;
 pub mod rbac;
 pub mod repository;
@@ -438,7 +445,9 @@ pub use migrate::{
 // head-only writer is re-exported here too because it is the SECOND public freeze entry
 // point beside `model::publish_model_tx` (S08 Part B2).
 pub use model::write_head_revision_tx;
-pub use outbox::{EventRow, NewEvent, OutboxError, ReplayScope, append, bounds, max_seq, replay};
+pub use outbox::{
+    EventRow, NewEvent, OutboxError, ReplayScope, append, bounds, max_seq_tx, replay,
+};
 pub use parent::{Parent, ParentError, ensure_optional_parent_tx, ensure_parent_tx};
 pub use pool::{ACQUIRE_TIMEOUT, MAX_CONNECTIONS, connect, connect_bounded, connect_lazy, ping};
 pub use project::{NewProgramme, NewProject, ProjectStoreError};
@@ -449,7 +458,7 @@ pub use schedule::{
     ScheduleRow, default_catch_up_policy, materialise, materialise_all, missing_default_schedules,
     seed_defaults, seed_defaults_for_tenant, seed_defaults_for_tenant_tx, valid_catch_up_policy,
 };
-pub use scope::{begin_scoped, begin_scoped_read_only, set_tenant};
+pub use scope::{begin_scoped, begin_scoped_read_only, begin_scoped_read_only_for, set_tenant};
 pub use search::{
     KEY_EXACT_BONUS, SearchArm, SearchHit, SearchRequest, SearchStoreError, W_RANK, W_TRGM,
     WORD_SIMILARITY_THRESHOLD,

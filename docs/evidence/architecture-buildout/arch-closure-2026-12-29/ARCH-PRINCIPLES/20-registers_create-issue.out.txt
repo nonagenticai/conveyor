@@ -1,0 +1,43 @@
+{
+ "action_owner_job_id": null,
+ "baseline_ref": null,
+ "body": "Before PR #4338 merged, the ARCH-PRINCIPLES WBS work packages carried no accepted evidence. The acceptance is recorded with the typed work_package_acceptance/v1 evidence (pr_number 4338, merge_sha, per-scenario results) after the merge.",
+ "category": null,
+ "change_item_id": null,
+ "code": "ARCH-PRINCIPLES-I1",
+ "created_at": "2026-12-29T06:47:28.707384Z",
+ "expected_value": null,
+ "id": "01a2c08d-cf7b-7000-8077-448438763c88",
+ "impact": null,
+ "impact_after": null,
+ "kind": "issue",
+ "lessons": null,
+ "links": {
+  "cards": [],
+  "decisions": [],
+  "requirements": []
+ },
+ "meta": {
+  "owner": "programme-manager"
+ },
+ "owner_job_id": null,
+ "probability": null,
+ "probability_after": null,
+ "programme_id": null,
+ "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+ "proximity_on": null,
+ "raised_by_job_id": null,
+ "raised_on": null,
+ "residual_note": null,
+ "resolution": null,
+ "resolved_on": null,
+ "response": null,
+ "response_category": null,
+ "review_at": "2027-01-15",
+ "severity": null,
+ "status": "open",
+ "title": "ARCH-PRINCIPLES live record: the WBS work packages and deliverable are open until PR #4338 merges",
+ "updated_at": "2026-12-29T06:47:28.707384Z",
+ "version": 1
+}
+---ERR---

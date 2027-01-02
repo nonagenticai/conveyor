@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "approval_id": null,
+      "approved_at": null,
+      "approved_by": null,
+      "body": {
+        "adm_phase": "c",
+        "adm_phase_source": "seed/snapshot meta.adm_phase",
+        "benefits": [],
+        "boundary": "capability-level delivery of C-22 (Data architecture and ownership); owns no application-service, component, interface or data subject",
+        "canonical_components": [],
+        "canonical_interfaces": [],
+        "capability": "C-22",
+        "compliance_gate": {
+          "artefact": "compliance_review",
+          "gate": null,
+          "phase": "g",
+          "status": "pending-baseline (A4)"
+        },
+        "declared_outputs": [
+          "ARCH-DATA:project-brief",
+          "ARCH-DATA:inception-analysis",
+          "ARCH-DATA:architecture-analysis",
+          "ARCH-DATA:architecture-design",
+          "ARCH-DATA:architecture-artifact",
+          "ARCH-DATA:statement-of-architecture-work",
+          "ARCH-DATA:delivery-contract",
+          "ARCH-DATA:compliance-review",
+          "ARCH-DATA:project-wbs",
+          "ARCH-DATA:project-baseline",
+          "ARCH-DATA:project-registers",
+          "ARCH-DATA:change-control",
+          "ARCH-DATA:user-stories",
+          "ARCH-DATA:acceptance-criteria",
+          "ARCH-DATA:definition-of-ready",
+          "ARCH-DATA:definition-of-done",
+          "ARCH-DATA:evidence",
+          "ARCH-DATA:closure-review"
+        ],
+        "mandatory_artefacts": [
+          "data_entity_catalog"
+        ],
+        "plateau": "hld",
+        "requirements": [
+          "CON-05",
+          "CON-07",
+          "RQ-10",
+          "RQ-14"
+        ],
+        "source": "A3 remediation plan (conveyor-remediation-plan/v1)"
+      },
+      "enacting_actions": [],
+      "id": "01a2b65a-92f6-77ab-ab49-c9a7f39eaacb",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "c",
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "purpose": "ARCH-DATA — Capability catalogue, data truth & portfolio — delivers the Data architecture and ownership capability (C-22); gate: not recorded in seed",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "review_date": "2027-01-15",
+      "scope": "capability-level delivery of C-22 (Data architecture and ownership); owns no application-service, component, interface or data subject",
+      "status": "draft",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Architecture contract — ARCH-DATA ARCH-DATA — Capability catalogue, data truth & portfolio",
+      "version": 1
+    }
+  ]
+}

@@ -39,8 +39,8 @@
 #                 logical_data and data_dissemination diagram artefacts under the seeded c/hld
 #                 types with the measured committed-HEAD state; both record closed vs
 #                 live-pending gaps and claim no live row, profile row or approval
-# @verify=ADMC.6 Phase B carries the seeded mandatory business_capability_map (21 active
-#                 capabilities, C-11 excluded) and the optional Business-layer view bindings
+# @verify=ADMC.6 Phase B carries the seeded mandatory business_capability_map (24 active
+#                 capabilities, C-01..C-24) and the optional Business-layer view bindings
 #                 (business_footprint, functional_decomposition, value_stream_stages), records the
 #                 optional notation keys business_use_case and process_flow as GAP/not authored,
 #                 and has closed/live-pending gaps; every seeded mandatory artifact_type key has
@@ -334,12 +334,12 @@ if tag == "ADMC.1":
         must_contain(blob, needle, "ADM-PHASE-ARTEFACTS.json phase_d")
     # Version and image grounding: the stated standard must exist in the source file it cites.
     grounding = [
-        ("rust-toolchain.toml", "1.100.0"),
+        ("rust-toolchain.toml", "1.101.0"),
         ("Cargo.toml", "0.8.9"),
         ("Cargo.toml", "1.53.3"),
         ("Cargo.toml", "0.9.0"),
         ("Cargo.toml", "3.9.0"),
-        ("Cargo.toml", "0.9.0-rc1"),
+        ("Cargo.toml", "0.9.0-rc2"),
         ("Cargo.toml", "6.0.0"),
         ("Cargo.toml", "0.13.6"),
         ("compose.yaml", "0.8.7-pg19"),
@@ -349,7 +349,7 @@ if tag == "ADMC.1":
         ("Dockerfile", "0.3.11"),
         ("Dockerfile", "0.2.130"),
         ("Dockerfile", "version_123"),
-        ("Dockerfile", "1.100.0"),
+        ("Dockerfile", "1.101.0"),
         ("crates/walk-world/Cargo.toml", "0.20.1"),
         ("docs/decisions/0001-ui-stack.md", "Leptos"),
         ("docs/decisions/0027-bevy-game-ui.md", "Bevy-only"),
@@ -458,7 +458,7 @@ if tag == "ADMC.1":
     negative_fixture(bogus_type, "ADMC.1 unseeded artifact_type_key technology_baseline", "artifact_type_key 'technology_baseline' is not in the seeded standard")
     negative_fixture(bogus_kind, "ADMC.1 baseline element with an out-of-profile kind", "kind 'database' is not a Technology profile kind")
     negative_fixture(tamper_version, "ADMC.1 tampered TS-02 version axum 9.9.9", "version token '9.9.9' does not occur")
-    negative_fixture(wrong_source_path, "ADMC.1 TS-01 wrong existing source docs/SPEC_V2.md", "version token '1.100.0' does not occur")
+    negative_fixture(wrong_source_path, "ADMC.1 TS-01 wrong existing source docs/SPEC_V2.md", "version token '1.101.0' does not occur")
     negative_fixture(missing_source_path, "ADMC.1 TS-01 nonexistent source path", "docs/NO-SUCH-FILE.md")
     negative_fixture(tamper_baseline_version, "ADMC.1 tampered TECH-B-03 version 0.8.8-pg19", "version token '0.8.8-pg19' does not occur")
     negative_fixture(wrong_baseline_source, "ADMC.1 TECH-B-01 wrong source rust-toolchain.toml", "TECH-B-01: named item is not stated")
@@ -927,15 +927,15 @@ elif tag == "ADMC.4":
             error(f"implementation_migration_plan {eid} has unknown category {cat!r}")
     ms = phase_f.get("migration_state") or {}
     highest = str(ms.get("highest_committed_migration", ""))
-    if highest != "migrations/0331_tranche_reopen.sql":
-        error(f"highest committed migration is {highest!r}, expected migrations/0331_tranche_reopen.sql")
+    if highest != "migrations/0338_run_started_by.sql":
+        error(f"highest committed migration is {highest!r}, expected migrations/0338_run_started_by.sql")
     if not (ROOT / highest).is_file():
         error("highest committed migration file does not exist")
-    if ms.get("highest_version") != 331 or ms.get("next_free_id") != "0332":
-        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 331/0332")
+    if ms.get("highest_version") != 338 or ms.get("next_free_id") != "0339":
+        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 338/0339")
     migrate_text = read("crates/store/src/migrate.rs")
-    if not re.search(r'\(\s*331,\s*"tranche reopen"', migrate_text):
-        error("crates/store/src/migrate.rs vector does not pin migration 331")
+    if not re.search(r'\(\s*338,\s*"run started by"', migrate_text):
+        error("crates/store/src/migrate.rs vector does not pin migration 338")
     if not re.search(r'\(\s*285,\s*"phase d technology artifact types"', migrate_text):
         error("crates/store/src/migrate.rs vector does not pin migration 279")
     renumbered = ms.get("renumbered_landed") or {}
@@ -1281,22 +1281,20 @@ elif tag == "ADMC.5":
                  "conveyor-software-delivery", "architecture-reads-20261210T194140Z.json")
     # ---- Phase C measured state and seeded views ----
     ms = pc.get("measured_state") or {}
-    for key, want in (("tables", 419), ("contexts", 13), ("columns", 5264), ("core_entities", 28),
-                      ("glossary_terms", 2000), ("tenancy_allowlist", 13), ("force_rls_tables", 406),
-                      ("fk_relationships", 1121), ("entities_with_fk", 381), ("external_stores", 7),
-                      ("committed_migration_files", 326), ("highest_version", 331), ("migrate_rs_pin", 331)):
+    for key, want in (("tables", 422), ("contexts", 13), ("columns", 5300), ("core_entities", 28),
+                      ("glossary_terms", 2019), ("tenancy_allowlist", 13), ("force_rls_tables", 409),
+                      ("fk_relationships", 1130), ("entities_with_fk", 384), ("external_stores", 7),
+                      ("committed_migration_files", 333), ("highest_version", 338), ("migrate_rs_pin", 338)):
         if ms.get(key) != want:
             error(f"Phase C measured_state.{key} is {ms.get(key)!r}, expected {want!r}")
     if ms.get("measured_head") != "68cb69f25a":
         error(f"Phase C measured_head is {ms.get('measured_head')!r}, expected 68cb69f25a")
-    if ms.get("highest_committed_migration") != "migrations/0331_tranche_reopen.sql":
+    if ms.get("highest_committed_migration") != "migrations/0338_run_started_by.sql":
         error(f"Phase C highest_committed_migration is {ms.get('highest_committed_migration')!r}")
-    want_contexts = {"delivery": 57, "spine": 46, "work": 87, "knowledge": 99, "architecture": 39,
-                     "inference": 28, "organisation": 21, "eval": 12, "operations": 10, "kata": 7,
-                     "benefits": 6, "benchmark": 4, "licensing": 3}
+    want_contexts = {"delivery": 58, "spine": 46, "work": 88, "knowledge": 99, "architecture": 39, "inference": 29, "organisation": 21, "eval": 12, "operations": 10, "kata": 7, "benefits": 6, "benchmark": 4, "licensing": 3}
     if ms.get("context_table_counts") != want_contexts:
         error(f"Phase C context_table_counts are {ms.get('context_table_counts')}")
-    if ms.get("lifecycle") != {"mutable": 262, "append_only": 146, "configuration": 11}:
+    if ms.get("lifecycle") != {"mutable": 262, "append_only": 149, "configuration": 11}:
         error(f"Phase C lifecycle counts are {ms.get('lifecycle')}")
     c_arts = {a.get("artifact_type_key"): a for a in pc.get("artefacts", []) if isinstance(a, dict)}
     if sorted(c_arts) != ["conceptual_data", "data_dissemination", "data_entity_catalog", "logical_data"]:
@@ -1331,9 +1329,9 @@ elif tag == "ADMC.5":
                           for c in ((e.get("value") or {}).get("contexts") or [])}:
         error("conceptual_data must not invent an organisation-context entry (ADM-C-GAP-06)")
     for path, needle in (
-        ("docs/plans/architecture/data-architecture-review.md", "419 tables in 13 bounded contexts"),
-        ("docs/plans/architecture/data-architecture-review.md", "326 migration files"),
-        ("docs/plans/architecture/data-architecture-review.md", "2000 glossary terms"),
+        ("docs/plans/architecture/data-architecture-review.md", "422 tables in 13 bounded contexts"),
+        ("docs/plans/architecture/data-architecture-review.md", "334 migration files"),
+        ("docs/plans/architecture/data-architecture-review.md", "2019 glossary terms"),
         ("docs/design/architecture/data-entities.json", "external_stores"),
         ("crates/store/src/migrate.rs", '"locale catalog"'),
     ):
@@ -1391,9 +1389,9 @@ elif tag == "ADMC.5":
         "`conceptual_data`",
         "`logical_data`",
         "`data_dissemination`",
-        "419 tables",
-        "5264 columns",
-        "0331_tranche_reopen.sql",
+        "422 tables",
+        "5300 columns",
+        "0338_run_started_by.sql",
         "68cb69f25a",
         "closed 2026-12-22",
         "open — live-pending",
@@ -1483,7 +1481,7 @@ elif tag == "ADMC.5":
     negative_fixture(drop_c_entry, "ADMC.5 Phase C dropped conceptual_data entry", "phase_c conceptual_data carries 9 entries, expected 10")
     negative_fixture(drop_term, "ADMC.5 Preliminary dropped terminology term", "phase_preliminary.terminology_register terms must be TERM-01..TERM-34")
     negative_fixture(false_approval_5, "ADMC.5 false adm_profile approval claimed", "phase_preliminary: forbidden live/approval key 'approved_by' is set")
-    negative_fixture(tampered_count, "ADMC.5 tampered measured tables count", "phase_c.measured_state.tables is 325, expected 419")
+    negative_fixture(tampered_count, "ADMC.5 tampered measured tables count", "phase_c.measured_state.tables is 325, expected 422")
     negative_fixture(wrong_kind, "ADMC.5 logical_data wrong artifact_kind", "phase_c.logical_data: artifact_kind is 'catalog', seeded standard says 'diagram' for logical_data")
     negative_fixture(invented_quote, "ADMC.5 terminology quote not in cited source", "phase_preliminary terminology TERM-01: quote is not stated")
     negative_fixture(wrong_profile_version, "ADMC.5 adm_profile version not matching receipt", "phase_preliminary.adm_profile.live_adopted.version is 4, expected 3")
@@ -1521,7 +1519,7 @@ elif tag == "ADMC.6":
     want_b = ["business_capability_map", "business_footprint", "functional_decomposition", "value_stream_stages"]
     if sorted(b_arts) != sorted(want_b):
         error(f"phase_b artefacts are {sorted(b_arts)}, expected {sorted(want_b)}")
-    want_caps = [f"C-{i:02d}" for i in list(range(1, 11)) + list(range(12, 23))]
+    want_caps = [f"C-{i:02d}" for i in range(1, 25)]
     cap_art = b_arts.get("business_capability_map") or {}
     if (cap_art.get("artifact_kind"), cap_art.get("phase_code"), cap_art.get("plateau")) != ("diagram", "b", "hld"):
         error(f"business_capability_map binding is {(cap_art.get('artifact_kind'), cap_art.get('phase_code'), cap_art.get('plateau'))}, expected diagram/b/hld")
@@ -1530,9 +1528,9 @@ elif tag == "ADMC.6":
         error(f"business_capability_map status must be draft/prepared package content, got {cap_art.get('status')!r}")
     cap_entries = cap_art.get("entries") or []
     if sorted(e.get("axis_a") for e in cap_entries if isinstance(e, dict)) != sorted(want_caps):
-        error("business_capability_map entries must be the 21 active capabilities C-01..C-10 and C-12..C-22")
-    if any(e.get("axis_a") == "C-11" for e in cap_entries if isinstance(e, dict)):
-        error("business_capability_map must exclude the deferred C-11")
+        error("business_capability_map entries must be the 24 active capabilities C-01..C-24")
+    if not any(e.get("axis_a") == "C-11" for e in cap_entries if isinstance(e, dict)):
+        error("business_capability_map must include the active C-11")
     for e in cap_entries:
         if not isinstance(e, dict):
             error("business_capability_map entry is not an object")
@@ -1577,10 +1575,17 @@ elif tag == "ADMC.6":
     for gid in ("ADM-B-GAP-01", "ADM-B-GAP-03"):
         if "closed 2026-12-22" not in b_gaps.get(gid, ""):
             error(f"{gid} must record closed 2026-12-22")
-    for gid in ("ADM-B-GAP-02", "ADM-B-GAP-04"):
-        t = b_gaps.get(gid, "")
-        if "live-pending" not in t or "closed 2026-12-22" in t:
-            error(f"{gid} must stay open — live-pending")
+    t = b_gaps.get("ADM-B-GAP-02", "")
+    if "live-pending" not in t or "closed 2026-12-22" in t:
+        error("ADM-B-GAP-02 must stay open — live-pending")
+    b04 = b_gaps.get("ADM-B-GAP-04", "")
+    for needle in ("closed 2026-12-29", "01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b",
+                   "d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8",
+                   "01a2c1d3-5330-7088-b654-dd660e51e942", "01a2c1d3-44d5-780f-b3c9-a054e94890e1"):
+        if needle not in b04:
+            error(f"ADM-B-GAP-04 must record {needle!r} (model published live 2026-12-29)")
+    if "live-pending" in b04:
+        error("ADM-B-GAP-04 must not stay live-pending; the model is published live 2026-12-29")
     # mandatory seeded key coverage, same rule as check_adm_phases.py: a prepared artefact inside
     # the phase matching the key, or a structured ADM-<letter>-GAP-NN row in that same phase
     # naming the key as a backticked token or a key field; free-text elsewhere does not count.
@@ -1655,7 +1660,7 @@ elif tag == "ADMC.6":
                    "value_stream_stages", "business_use_case", "process_flow",
                    "view-business-footprint", "view-actor-role-process", "view-functional-decomposition",
                    "view-value-stream-process", "ADM-B-GAP-01", "ADM-B-GAP-04",
-                   "53 recorded GAP rows", "42 closed and 11 open", "`principles_catalog`",
+                   "53 recorded GAP rows", "43 closed and 10 open", "`principles_catalog`",
                    "`principle_derivation`", "`principle_realization`", "`data_entity_catalog`",
                    "ADM-P-GAP-07", "ADM-C-GAP-07"):
         must_contain(doc, needle, "ADM-PHASES.md")
@@ -1692,6 +1697,11 @@ elif tag == "ADMC.6":
             if g.get("id") == "ADM-B-GAP-02":
                 g["text"] = "closed 2026-12-22 — authored"
 
+    def false_reopened_b04(probe):
+        for g in probe["phase_b"]["gaps"]:
+            if g.get("id") == "ADM-B-GAP-04":
+                g["text"] = str(g.get("text", "")).replace("closed 2026-12-29", "live-pending")
+
     def notation_invented(probe):
         probe["phase_b"]["notation"]["business_use_case"]["entries"] = [{"axis_a": "X"}]
 
@@ -1705,9 +1715,10 @@ elif tag == "ADMC.6":
                      "mandatory seeded artifact_type_key 'business_capability_map'")
     negative_fixture(stale_model_count, "ADMC.6 stale model count 267", "267")
     negative_fixture(bogus_b_type, "ADMC.6 unseeded artifact_type business_capability_view", "business_capability_view")
-    negative_fixture(drop_b_entry, "ADMC.6 dropped business_capability_map entry", "phase_b business_capability_map entries must be the 21 active capabilities")
+    negative_fixture(drop_b_entry, "ADMC.6 dropped business_capability_map entry", "phase_b business_capability_map entries must be the 24 active capabilities")
     negative_fixture(false_b_approval, "ADMC.6 false approval claimed in phase_b", "phase_b: forbidden live/approval key 'approved_by' is set")
     negative_fixture(false_closed_b_gap, "ADMC.6 live-pending Phase B gap falsely closed", "phase_b gap ADM-B-GAP-02: a live-pending row must not claim closed")
+    negative_fixture(false_reopened_b04, "ADMC.6 published strategy-model gap falsely reopened", "ADM-B-GAP-04")
     negative_fixture(notation_invented, "ADMC.6 invented notation entries", "phase_b.notation business_use_case: optional key must carry no invented prepared entries")
     negative_fixture(drop_principle_entries, "ADMC.6 dropped preliminary principle entry", "phase_preliminary principles_catalog carries 32 entries, expected 33")
 
@@ -1744,7 +1755,7 @@ elif tag == "ADMC.4":
     print(
         "ok: ADMC.4 Phase F carries a prepared implementation_migration_plan catalogue (26 "
         "entries: evolution phases 0-4, waves 1-4, measured migration files and the plateau "
-        "roadmap) with highest committed migration 0331_tranche_reopen.sql measured at HEAD 68cb69f25a; Phase G carries a "
+        "roadmap) with highest committed migration 0338_run_started_by.sql measured at HEAD 68cb69f25a; Phase G carries a "
         "prepared compliance_review catalogue (13 entries: six compliance levels, review/waiver/"
         "PDCA calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 live "
         "acts and contract chain); gaps are closed or live-pending with no approval or live "
@@ -1757,15 +1768,15 @@ elif tag == "ADMC.5":
         "architecture capability project plan from PROGRAMME.md (5 projects, 11 milestones, 28 "
         "work packages); Phase C carries prepared conceptual_data (10), logical_data (12) and "
         "data_dissemination (10) diagram views under the seeded c/hld types with the measured "
-        "committed-HEAD state (419 tables, 13 contexts, 5264 columns, 2000 glossary terms, 326 "
-        "committed migration files ending 0331, next free 0332); gaps are closed or live-pending "
+        "committed-HEAD state (422 tables, 13 contexts, 5300 columns, 2019 glossary terms, 333 "
+        "committed migration files ending 0338, next free 0339); gaps are closed or live-pending "
         "with no live row, profile "
         "row or approval claimed"
     )
 else:
     print(
-        "ok: ADMC.6 Phase B carries the prepared business_capability_map (21 active capabilities, "
-        "C-11 excluded), the optional Business-layer view bindings (business_footprint, "
+        "ok: ADMC.6 Phase B carries the prepared business_capability_map (24 active capabilities, "
+        "C-01..C-24), the optional Business-layer view bindings (business_footprint, "
         "functional_decomposition, value_stream_stages), the optional notation keys "
         "business_use_case and process_flow recorded GAP/not authored, and closed/live-pending "
         "gaps; all 18 mandatory seeded artifact_type keys have prepared content or a named gap "

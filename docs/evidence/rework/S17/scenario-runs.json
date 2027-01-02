@@ -1,0 +1,53 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "S17",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "svc-21.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/s17_svc_proof.sh svc-21.1",
+      "scenario_keys": [
+        "svc-21.1"
+      ]
+    },
+    {
+      "id": "svc-21.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/s17_svc_proof.sh svc-21.2",
+      "scenario_keys": [
+        "svc-21.2"
+      ]
+    },
+    {
+      "id": "svc-21.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/s17_svc_proof.sh svc-21.3",
+      "scenario_keys": [
+        "svc-21.3"
+      ]
+    },
+    {
+      "id": "svc-21.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/s17_svc_proof.sh svc-21.4",
+      "scenario_keys": [
+        "svc-21.4"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-29T15:03:07Z",
+  "source_sha": "252daf9bedc44a647b87177bf9c22ea3fbbbc0e4",
+  "scenario_files": {
+    "acceptance/programme/S17.toml": "sha256:ea4035ab0b72870645c13ae3779205855936c9c9dce63e7385a41b2e3364f147",
+    "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
+    "scripts/check-s17-benchmark-gate.py": "sha256:fd2d70d5573a5418098f5e7c98d7d4c9419e8f55b47bdaa6f911deccb3b3189b",
+    "scripts/ci/tests/s17_svc_proof.sh": "sha256:18a36fd02ef22b17333108c8f8cadaa8e01de182f7ca9e8386760a2fa28483f2"
+  }
+}

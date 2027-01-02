@@ -66,21 +66,24 @@ decision ledger; neither is a side channel.
 
 ### 0.2 Capability domains and the projects that deliver them
 
-The authoritative capability catalogue is the `capability` aggregate: **22 capabilities
-`C-01…C-22` defined**, of which **21 are the active catalogue** (`C-01…C-10`, `C-12…C-22`) once
-C-U1 (#3147) lands, with **`C-11` DEFERRED** until M3 opens (C-U0;
+The authoritative capability catalogue is the `capability` aggregate: **24 capabilities
+`C-01…C-24` defined**, of which **24 are the active catalogue** (`C-01…C-24`) once
+C-U1 (#3147) lands — `C-11` Sales opened with M3 on 2026-12-27, and `C-23` Research and `C-24`
+HR staffing are the owner's 2026-12-27 additions (OD-34, OD-36; C-U0;
+`docs/plans/architecture/owner-decisions-2026-12-27.md` §2; the dated 2026-12-19 decision record
 `docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md`
-§3; the migrations seed no C-01…C-22 rows at this head). They are grouped into seven **L1 capability
-domains**, seeded as per-tenant platform defaults that tenants may relabel and extend:
+§3 carries the original 22; the migrations seed no C-01…C-24 rows at this head). They are
+grouped into seven **L1 capability domains**, seeded as per-tenant platform defaults that tenants
+may relabel and extend:
 
 | L1 default capability domain | Capabilities (L2) |
 |---|---|
 | `strategy_architecture` | C-18, C-02, C-19, C-20 |
 | `programme_benefits` | C-01, C-21 |
-| `organisation_governance` | C-05, C-06 |
+| `organisation_governance` | C-05, C-06, C-24 |
 | `delivery_operations` | C-03, C-04, C-09 |
 | `market_content` | C-10…C-15 |
-| `measurement_data` | C-07, C-16, C-22 |
+| `measurement_data` | C-07, C-16, C-22, C-23 |
 | `platform_tools` | C-08, C-17 |
 
 The five items below are **programme delivery areas** (project groupings), not capability domains.
@@ -887,10 +890,10 @@ a DoD table with one row per scenario. The unit certificate adds the story and s
 package for the application. The pull request carries the same four artefacts — the issue's story, its Gherkin
 scenarios, the six INVEST rows and a Definition-of-done table with one evidence row per scenario.
 
-**Owner direction 2026-12-27 (ADR 0043).** For new buildout work the work package is one PR: the
-anchor issue carries `work-package` + `wp:<uuid>`, the branch is `wp/<project-key>-<wp8>-<slug>`,
-tasks (`task` + `wp:<uuid>`) are nested issues or commits and never own a branch or PR, and the
-work-package PR body carries the four artefacts. The unit-issue rule above is the legacy protocol
+**Owner decision 2026-12-31 (ADR 0044).** For new buildout work the project is one PR: `project/<KEY>` into
+its tranche. Each work package has an anchor issue (`work-package` + `wp:<uuid>`), its tasks are commits or
+nested `task` issues, and the project PR body lists each package with its scenarios and carries the four
+artefacts. The unit-issue rule above is the legacy protocol
 for in-flight pre-2026-12-27 lanes (grandfathered).
 
 The buildout's gates are executable, in the application's shape (conveyor#2472). **G1, the claim**: `board.py
@@ -1789,8 +1792,9 @@ output standard's `standards` map resolves to a migration table or a registered 
 
 **One capability definition, two usages.** `capability` (`migrations/0020_capability.sql`, merged in
 `migrations/0187_capability_merge.sql`) is the one capability aggregate. One row carries both
-usages: the business capability catalogue (portfolio, parent, domain, owner) — `C-01…C-22`, 22
-defined, 21 active once C-U1 (#3147) lands, `C-11` DEFERRED, in seven seeded default domains — and
+usages: the business capability catalogue (portfolio, parent, domain, owner) — `C-01…C-24`, 24
+defined, 24 active once C-U1 (#3147) lands (`C-11` opened with M3 on 2026-12-27; `C-23` Research
+and `C-24` HR staffing added 2026-12-27), in seven seeded default domains — and
 the AI-agent capability usage (action coverage, `capability_agent`, readiness on
 `process_runs.start`). The legacy `business_capability` table remains in the schema until DU4
 (#3165) drops it after one release with no reader; it is not a capability catalogue.
@@ -1942,9 +1946,9 @@ The organisation's first real job is to change its own substrate. A development 
 
 1. **Charter** names the repo, the lane, the scope and the acceptance evidence.
 2. **Design note** for structural changes (architecture contract, migration plan, rollback).
-3. **Lane branch** (`lane/<slug>`), one branch, at most one PR for the unit's life (house rule). From
-   2026-12-27 a work package is one PR on `wp/<project-key>-<wp8>-<slug>` with tasks as commits or
-   nested issues (owner direction 2026-12-27, ADR 0043); legacy in-flight lanes keep their branch.
+3. **Lane branch** (`lane/<slug>`), one branch, at most one PR for the unit's life (house rule). For new
+   work a project is one PR, `project/<KEY>` into its tranche, that lists its work packages; packages and
+   tasks are commits or nested issues (owner decision 2026-12-31, ADR 0044); legacy in-flight lanes keep their branch.
 4. **Implement** through coding jobs; the executor cannot merge.
 5. **Verify**: CI-equivalent locally first (fmt, clippy `-D warnings`, the full suite), then the pipeline; betterleaks;
    the relevant eval/benchmark if the change touches a measured surface.
@@ -2905,7 +2909,7 @@ decision forum.
 | **D76** | **The escalation path is computed, not described** | An escalation resolves to the lowest ancestor in the chain holding the decision class, or refuses `409 no_authority_in_chain`. `charter.escalation path` becomes advisory; the chain is authoritative. This replaces §6.6 rule 6's hardcoded order (owner, 2026-11-30) |
 | **D77** | **The sole-holder waiver** | A tenant with exactly one active human member may record `self_approval = allowed` on a governance gate; that human may then decide the gate, and the decision records `sole_holder_waiver: true` in `via`. The waiver is inert the moment a second human joins; the quorum and §11.4's destructive-ops floor are untouched (owner, 2026-12-01) |
 | **D78** | **The owner's 2026-12-02 core mechanics** | The owner re-scopes five mechanics (2026-12-02; the measured backlog is `docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md`, U1–U16). **Portfolios:** a tenant runs one or more first-class portfolios; each holds programmes and solo projects; a programme holds projects; a project belongs to exactly one portfolio, through its programme or directly as a solo project (`portfolio_id` on `programme` and `project`; a solo project has `portfolio_id` and no `programme_id`); the in-flight set is a read over the portfolio's members. **Presence and live run interaction:** a tenant presence read and stream, stop via `runs.cancel`, and a `runs.nudge` that pauses the executor at the next step/tool boundary, injects the steering message and resumes; agent-to-agent messaging uses the collaboration layer. **Andon:** global per tenant today, with a `scope_kind`/`scope_id` model that is tenant-configurable for future floor, group, agent, portfolio, programme, project and work-package scopes. **Full stack:** kata target surfaces extend to the application, cluster and host; operations monitors the whole stack the conveyor runs on, including its deployed dependencies, with two-tier access (platform operators see the estate; tenant operations seats see a redacted health summary plus their own app and runs). **Collaboration:** the §6.6/§6.8 mechanics stand; the structured requests, message threads and three queues are completed in U14. The detail is designed in U2, U3, U8, U11, U14 and U15; this decision records the requirement, not a built state. **Supersedes D49 in part** and amends the andon scope and kata surface lists (owner, 2026-12-02) |
-| **D79** | **SAFe 6.0 as the conformance target, with the Large Solution level excluded** | V2 pins the output standard's framework families to editions — **SAFe 6.0**, TOGAF 10, MSP 5th edition, PMBOK Guide 7th edition, SPEC V2 and 03-DELIVERY — and makes the SAFe claim machine-checked at three levels. **L1 rows:** every SAFe concept in §8.2 is a typed row (value stream, tranche-as-ART, team membership, epic/feature/enabler/story, PI objectives, ROAM risks, confidence votes, strategic themes, value-stream budgets, business capability, non-functional requirements and the architectural runway) or an explicit exclusion. **L2 gates:** every value-boundary gate is an enumerated `gate_kind` with its boundary, and an unknown gate auto-registers as boundary `other` rather than bypassing the vocabulary. **L3 measures:** the output standard's `standards` block declares each template's edition and a concept→implementation map; `framework_targets.rs` refuses an `implemented` claim that does not resolve to a migration table or a registered action, and asserts the required concept set is complete. The **Large Solution** level (solution trains, solution intent, supplier coordination) is excluded as correct scoping for a single-value-stream programme, and the exclusion is stated in §8.2, §8.6 and the concept map. The AI-agent `capability` aggregate keeps its name; `capability` is the one definition with two usages — the business capability catalogue (22 defined, 21 active once C-U1 (#3147) lands, `C-11` DEFERRED, seven seeded default domains) and the AI-agent run capability — and the legacy `business_capability` table remains until DU4 (#3165) drops it after one release with no reader; it is not a capability catalogue. (proposed 2026-12-05, from the SAFe 6.0 conformance review; the programme tranche is the ART and a tranche is a topic/area grouping of projects — owner model, 2026-12-05) |
+| **D79** | **SAFe 6.0 as the conformance target, with the Large Solution level excluded** | V2 pins the output standard's framework families to editions — **SAFe 6.0**, TOGAF 10, MSP 5th edition, PMBOK Guide 7th edition, SPEC V2 and 03-DELIVERY — and makes the SAFe claim machine-checked at three levels. **L1 rows:** every SAFe concept in §8.2 is a typed row (value stream, tranche-as-ART, team membership, epic/feature/enabler/story, PI objectives, ROAM risks, confidence votes, strategic themes, value-stream budgets, business capability, non-functional requirements and the architectural runway) or an explicit exclusion. **L2 gates:** every value-boundary gate is an enumerated `gate_kind` with its boundary, and an unknown gate auto-registers as boundary `other` rather than bypassing the vocabulary. **L3 measures:** the output standard's `standards` block declares each template's edition and a concept→implementation map; `framework_targets.rs` refuses an `implemented` claim that does not resolve to a migration table or a registered action, and asserts the required concept set is complete. The **Large Solution** level (solution trains, solution intent, supplier coordination) is excluded as correct scoping for a single-value-stream programme, and the exclusion is stated in §8.2, §8.6 and the concept map. The AI-agent `capability` aggregate keeps its name; `capability` is the one definition with two usages — the business capability catalogue (24 defined, 24 active once C-U1 (#3147) lands, `C-11` opened with M3 on 2026-12-27, seven seeded default domains) and the AI-agent run capability — and the legacy `business_capability` table remains until DU4 (#3165) drops it after one release with no reader; it is not a capability catalogue. (proposed 2026-12-05, from the SAFe 6.0 conformance review; the programme tranche is the ART and a tranche is a topic/area grouping of projects — owner model, 2026-12-05) |
 
 | **D80** | **The scope envelope** | The conveyor is **one multi-agent framework** that carries the whole outcome chain — strategy, tactical programme and architecture management, operational project execution, operational work-package completion — and applies MSP/TOGAF/SAFe/PMP the way a human organisation does, for its own estate and for the product applications its tenants own (§0.1–§0.2). A capability is in scope when it is a registered project with a plan and an owner; the coverage record, not this decision, states whether it is built (owner, 2026-12-13) |
 | **D81** | **The agent platform is a separate consumer** | The agent platform stays a **separate product and an MCP consumer** of the conveyor; it also powers the raisemytickets.com conversation. Conveyor absorbs none of its runtime, holds no runtime dependency on it and keeps no second decision store; **D59 stands**. Reaffirmed against the reading that "include the agent platform" meant runtime absorption (owner, 2026-12-13) |

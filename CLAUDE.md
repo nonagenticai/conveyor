@@ -5,40 +5,49 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
 
 **Work is claimed by a GitHub issue, never by conversation or by a branch you create first.**
 
-**Work-package PR lineage — owner direction 2026-12-27 (ADR 0043).** New work is a **work
-package = one PR** — read `docs/decisions/0043-work-package-pr-lineage.md`,
-`docs/plans/work-package-pr-lineage.md` and `scripts/ci/work_package_lineage.py`:
+**Project PR lineage — owner decision 2026-12-31 (ADR 0044 § Amendment; it replaces ADR 0043's rule of a PR for each work package).**
+New work is a **project = one PR**, `project/<KEY>` → `tranche/<n>-<slug>`. A work package has no PR of
+its own. The identity of a work package is from `docs/decisions/0043-work-package-pr-lineage.md`; the
+checks are `scripts/ci/branch_model.py` and `scripts/ci/work_package_lineage.py`:
 
 - **Hierarchy (ADR 0044).** `main` ← `tranche/<n>-<slug>` ← `project/<KEY>` ←
-  `wp/<project-key>-<wp8>-<slug>` ← task commits. A `wp/...` PR targets `project/<KEY>`; a
-  `project/<KEY>` roll-up targets `tranche/<n>-<slug>` and carries `Rolls-up: project <KEY>`; a
+  `wp/<project-key>-<wp8>-<slug>` ← task commits. A work package branch merges into
+  `project/<KEY>` (fetch, merge, push — no PR of its own); the project's one PR is
+  `project/<KEY>` → `tranche/<n>-<slug>` and carries `Rolls-up: project <KEY>`; a
   `tranche/<n>-<slug>` roll-up targets `main` and carries `Rolls-up: tranche <n>`. A wrong base
   is refused `wrong_base`, a missing marker `rollup_marker_missing`, a task branch
   `task_branch_forbidden`. `gh pr merge --squash` is allowed only when the PR base is not `main`.
+  `main` reaches a tranche through `sync/<n>-main`, merged with a merge commit (ADR 0044).
   Creating a `project/...`/`tranche/...` branch is a roll-up action, not a unit claim, and is
   excluded from the WIP lane count.
-- One branch `wp/<project-key>-<wp8>-<slug>` (`wp8` = first 8 hex of the WBS work-package UUID),
-  many commits (one per task/slice/defect), **exactly one non-draft PR**. A second PR naming the
-  same `wp:<uuid>` is refused `duplicate_work_package_pr`.
+- **The project PR lists every work package in scope**, under `## Parts and acceptance criteria`, one
+  ``### `wp:<full uuid>` <title>`` each with its `@verify` scenarios. The id is the live WBS id, in full:
+  the first 8 characters are shared by many packages and prove nothing, and an id of the A3 plan is
+  refused `package_id_replaced`. A package that is not listed (`package_missing`), a scenario that did not
+  run or pass at the head (`rollup_scenario_unproven`), or a record from before
+  the project's last change (`record_out_of_date`) refuses the PR.
+- **Acceptance follows the merge**: `rollup_scenarios.py receipt` writes the evidence, and each package is
+  accepted on that one merge commit. A tranche enters `main` when all its packages are accepted.
+- A second PR for the project, or for a `wp:<uuid>` that is delivered, is refused
+  `duplicate_work_package_pr`; a new PR from a `wp/` branch `package_pr_retired` (one opened before
+  2026-12-31T11:00:00Z may finish).
 - The **anchor issue** carries the `work-package` label and the `wp:<uuid>` label (claim,
-  discussion, task nesting); the PR closes it with `Closes #<anchor>`. A **task** issue (`task` +
-  `wp:<uuid>`) nests under the anchor (native sub-issue) or lands as a commit on that branch; it
-  never gets its own branch or PR (`task_pr_forbidden`), and the same PR body carries
-  `Closes #<task>`.
+  discussion, task nesting); the project PR closes it with `Closes #<anchor>`. A **task** issue
+  (`task` + `wp:<uuid>`) nests under the anchor (native sub-issue) or lands as a commit in the
+  project PR; it never gets its own branch or PR (`task_pr_forbidden`), and the same PR body
+  carries `Closes #<task>`.
 - A project is a GitHub Project board projected from the record (observable, never closure or
   status authority).
 - The CI budget is **one `ci-public` PR run + one `merge_group` run + at most one fix run per
-  work-package PR** after a red. Task commits are pushed before the PR opens (branch pushes run
+  project PR** after a red. Task commits are pushed before the PR opens (branch pushes run
   only the free `preflight.yml` compile/lint loop); the PR opens once when
   `bash scripts/ci/gate-affected.sh` is green. No draft PRs, no push/draft to probe CI.
-- **Legacy exemption (forward-only).** Lanes in flight before 2026-12-27T00:00:00Z — an existing
-  `issue/<n>-<slug>` branch or PR, a batch head — keep the legacy protocol: one unit issue = one
-  branch `issue/<n>-<slug>` = **exactly one PR** (`Closes #<n>`), slices as commits on that
-  branch. They are never re-branched or re-PR'd for the new model. A **transitional**
-  `issue/<anchor>-<slug>` branch whose anchor carries `wp:<uuid>` on the same project is accepted
-  until the anchor migrates. The `wp/**` hook/PR-contract enforcement and the `wp/**`
-  `preflight.yml` trigger are wired by the gate-wiring lane (#3834 and siblings); until they
-  land, an anchor lane opens its one PR from `issue/<anchor>-<slug>`.
+- **Only a finished tranche reaches `main`.** Older `issue/<n>-<slug>` branches have no exemption: their
+  work moves to `project/<KEY>`. The one other way is an **urgent repair** of something broken on live, from
+  `issue/<n>-<slug>`: `Urgent-fix:` in the PR and the issue, `Made-by:` with the maker's session, `Urgent-review:`
+  with the full head commit id and a link to the reviewer's own comment, and a `## Undo` section. The maker
+  cannot agree to its own repair; CI does not check that a stated session is true (`docs/plans/03-DELIVERY.md` § Which branch may target main).
+- **Scenarios live in the anchor issue of the package.** The project PR copies them; CI refuses a difference.
 - Before `git checkout -b` / `git switch -c` / `git worktree add -b`, run the `issue-pickup`
   skill or perform its checks. No issue → no branch → no work.
 - An issue body follows `03-DELIVERY.md`'s **issue content contract**: Definition of Ready, BDD
@@ -55,12 +64,12 @@ package = one PR** — read `docs/decisions/0043-work-package-pr-lineage.md`,
   `lane/**` or `slice/**` automatically runs `preflight.yml` — the free compile/lint loop (no
   required status; `wp/**` is the target trigger and lands with the gate-wiring lane); the PR
   suite (`ci-public.yml`) runs on `pull_request`, `merge_group` and `push: main` only.
-- The repo-level `PreToolUse` guards are registered in `.claude/settings.json` (ten):
+- The repo-level `PreToolUse` guards are registered in `.claude/settings.json` (eleven):
   `block-shared-root-commit.py` (no `git commit` in the shared root), `block-unissued-pr.py`
-  (hierarchy targets: `issue/<n>-*`→`main`, `wp/...`→`project/<KEY>`, `project/<KEY>`→`tranche/...`
+  (hierarchy targets: `issue/<n>-*`→`main`, `project/<KEY>`→`tranche/...`
   with `Rolls-up: project <KEY>`, `tranche/...`→`main` with `Rolls-up: tranche <n>`; refuses
-  wrong bases, `task/...` and a claim commit for an issue the body does not close),
-  `block-over-cap-lane.py` (WIP cap fifty, `WIP_OVERRIDE`; roll-up branches excluded),
+  wrong bases, `wp/...`, `task/...` and a claim commit for an issue the body does not close),
+  `block-over-cap-lane.py` (WIP cap one hundred, `WIP_OVERRIDE`; roll-up branches excluded),
   `block-unready-claim.py` (DoR gate, `DOR_OVERRIDE`; roll-up branches admitted by the record),
   `block-unsigned-commit.py` (no unsigned commit; DCO is step `id: dco` in `policy`, required
   through `checks`), `block-unfinished-push.py` (no `wip`/`fixup!`/unmerged index push,
@@ -70,10 +79,31 @@ package = one PR** — read `docs/decisions/0043-work-package-pr-lineage.md`,
   `gh pr merge --squash` on `main` and `--delete-branch` anywhere; allows `--squash` when the PR
   base is not `main`; allows `gh pr merge <n> --auto`), and
   `block-unmerged-close.py` (no closing a `unit` issue without a MERGED linked PR,
-  `CLOSE_OVERRIDE` audited). They fail open on an unparseable command; the text above is
-  authoritative.
+  `CLOSE_OVERRIDE` audited), and `block-docs-only-pr.py` (no docs-only `gh pr create`: a diff
+  whose every changed path is documentation is refused; batch branches, `project/`/`tranche/`
+  roll-ups and diffs touching a code path are exempt — owner directive 2026-12-28). They fail
+  open on an unparseable command; the text above is authoritative.
 - Stopping before merge? Write the `<!-- handoff -->` comment from `03-DELIVERY.md`. Never end
   on a verbal status.
+
+## Where to see the programme
+
+- **Board:** `conveyor programme` — https://github.com/orgs/nonagenticai/projects/2 (private,
+  GitHub Projects v2, org `nonagenticai`). It is a derived view of the A3 re-derived plan
+  (`docs/plans/architecture/a3-remediation-plan.json`), the programme record and the GitHub
+  issue/PR facts, synced by `.github/workflows/project-board.yml` → `scripts/ci/project_board.py`;
+  the field layout and the `State` derivation are `docs/plans/project-board-layout.md` §2–§4.
+- **`State`:** `Ready` = no `needs` prerequisite work package is not accepted and there is no
+  delivery PR; `Blocked` = a `needs` prerequisite is not accepted (or the delivery PR is merged
+  and the node is not yet accepted); `In delivery` = the delivery PR is open; `Accepted` /
+  `Cancelled` = the WBS node's status. Over the A3 plan with no PRs the board shows 56 `Ready`
+  (the tranche-0 work packages with no `needs` edge) and 238 `Blocked`.
+- **Ready is a graph fact, not an authorisation.** Tranche 0 is `planned`, no accepted scope
+  baseline holds an A3 work package, and the work-package claim path is not in force yet
+  (ADR 0043 lineage PRs open). The board is a derived view, never closure authority; a field
+  edit never writes programme state.
+- **Progress record:** `docs/plans/PROGRAMME-PROGRESS.md`, generated by
+  `scripts/build-programme-progress.py` from the installed design-pack snapshot.
 
 ## Refusals you will hit
 
@@ -90,8 +120,8 @@ A hook refused you — that is the control working. The full catalog with the ex
 | `Blocked: sleep N followed by: …` | `Monitor` with an until-loop, or `run_in_background: true` |
 | `#NNNN was MERGED … covers this work` | `gh pr view NNNN`; same unit → report where it is, different → `FLEET_CLAIM_OVERRIDE="why"` |
 | `\`issue/…\` is already pushed … claims this work` | resume on that branch; never force-push or fork a parallel one |
-| `duplicate_work_package_pr` (work-package lineage contract) | one PR per work package: a second PR naming the same `wp:<uuid>` is refused by `scripts/ci/work_package_lineage.py:lineage_verdict` — add the commits to the one work-package branch/PR or resume it |
-| `task_pr_forbidden` (work-package lineage contract) | a task issue (`task` + `wp:<uuid>`) never owns a branch or PR — land it as a commit or nested sub-issue under its anchor's work-package PR |
+| `duplicate_work_package_pr` (work-package lineage contract) | one PR per project (owner direction 2026-12-28): a second PR for the same project, or naming the same `wp:<uuid>`, is refused by `scripts/ci/work_package_lineage.py:lineage_verdict` — add the commits to the project's one PR or resume it |
+| `task_pr_forbidden` (work-package lineage contract) | a task issue (`task` + `wp:<uuid>`) never owns a branch or PR — land it as a commit or nested sub-issue in the project's PR |
 | `403 human_only_gate` | global skill `conveyor-gate-approval` (approver ≠ requester) |
 | `Refused: a shell loop that sleeps on gh` / `Refused: this waits on nothing` / `… its N time` | `Monitor` with an until-condition, `run_in_background: true`, or one bounded check; a justified repeat states `THRASH_OVERRIDE="why"` |
 | `GATE BUSY: both build slots held; waited Ns` (exit 75) | not a red gate: hand off or wait on a condition; never retry in a loop |
@@ -147,6 +177,8 @@ this repository does not reach the cluster (conveyor#803).
 | Architecture Board operation (charter, sittings, decisions, compliance, waivers) | `architecture-board-operation` |
 | TOGAF artefact taxonomy and mandatory metadata standard | `artifact-taxonomy` |
 | Architecture principles authoring (AP-01…AP-33) and citation lint | `principles-author` |
+| The programme board's Status=Ready list: order, verify, claim and start a ready work package | `conveyor-ready-queue` |
+| The programme board's Status=QA list: fresh verification, acceptance evidence and the DoD gate | `conveyor-qa-queue` |
 
 A delivery is one issue, one lane and one unit row: `delivery-unit` owns the row,
 `issue-deliver` owns the git/PR mechanics inside it, and `programme-sync` repairs the row from
@@ -170,6 +202,8 @@ and it returns `NEEDS-SPLIT` plus its card's own verdicts — never a fix it was
 | What did one declared gate return at this SHA, and what is the exit code? | `conveyor-gate` |
 | What did one bounded wait return for this PR, and what is the first real error? | `conveyor-ship` |
 | A commit or push failed and the cause is not in the table — what is the one safe next command? | `conveyor-git-doctor` |
+| Pick the next ready work package on the programme board, verify it, claim it and start delivery | `conveyor-ready-worker` |
+| Is this delivered work package accepted at its merge SHA — the fresh verifier's PASS or FAIL? | `conveyor-qa-verifier` |
 
 Every dispatch names a type the session already lists; a call with a missing or unknown type never runs (48 measured in the corpus — a wasted turn). A type created during a session resolves at the next session's start, so use `general-purpose` with the same card until then.
 
@@ -179,7 +213,7 @@ is a promise the repo cannot keep.
 
 Current queue: `gh issue list --label unit --state open` (legacy units) and the open
 `work-package` anchors. `status:blocked` issues are not claimable. This file overrides the global
-`LANES` line for this repo: the lane's one-PR rule is kept — from 2026-12-27 the unit of delivery
-is the work package (one PR, anchor issue `work-package` + `wp:<uuid>`, branch
-`wp/<project-key>-<wp8>-<slug>`, tasks as commits or nested issues); legacy in-flight lanes keep
-the unit issue and the `issue/<n>-<slug>` branch.
+`LANES` line for this repo: the lane's one-PR rule is kept — from 2026-12-28 the unit of delivery
+is the **project** (one PR; its work packages are commits or nested issues inside it, anchor
+issue `work-package` + `wp:<uuid>`); an `issue/<n>-<slug>` branch reaches `main` only as an
+urgent repair.

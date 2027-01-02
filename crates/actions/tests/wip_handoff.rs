@@ -518,6 +518,345 @@ async fn wip_pull_hands_ready_work_package_to_delivery_run() {
     running.shutdown().await;
 }
 
+/// @verify=COACHHO.27 — a card with an open coach question is not delivered: it keeps its place in
+/// intake, and the pull after the answer delivers it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_card_with_an_open_coach_question_is_not_delivered() {
+    let (pg, running, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let binding = seed_binding(&pg, seeded.tenant).await.to_string();
+    let (_project, board, intake, _active) = project_board_and_lanes(&running).await;
+    let card = create_card(&running, &board, &intake, "delivery", Some(&binding)).await;
+    let (status, spec) = put_spec(&running, &card, ready_dor()).await;
+    assert_eq!(status, 200, "{spec}");
+    let question = open_question(&pg, seeded.tenant, &card).await;
+
+    let outcome = wip_pull(&pg, seeded.tenant, &board).await;
+    assert!(
+        runs_for_card(&pg, seeded.tenant_id, &card).await.is_empty(),
+        "no run starts while the question is open"
+    );
+    assert!(outcome.skipped >= 1, "the card is held: {outcome:?}");
+    assert_eq!(card_lane(&pg, seeded.tenant_id, &card).await, "intake");
+
+    answer(&running, question, "approve").await;
+    wip_pull(&pg, seeded.tenant, &board).await;
+    assert_eq!(card_lane(&pg, seeded.tenant_id, &card).await, "active");
+    assert_eq!(runs_for_card(&pg, seeded.tenant_id, &card).await.len(), 1);
+    running.shutdown().await;
+}
+
+/// The question the coach has open about a card, as a row.
+async fn open_question(pg: &support::Pg, tenant: TenantId, card: &str) -> Uuid {
+    let mut ask = conveyor_store::approval::NewApproval::new("coach.ask_owner", "human_approval");
+    ask.card_id = Some(Uuid::parse_str(card).expect("card"));
+    ask.meta = json!({"description": "Should this card go on?"});
+    let mut tx = begin_scoped(&pg.runtime, tenant).await.expect("scope");
+    let ask = conveyor_store::approval::insert_approval_tx(&mut tx, tenant, &ask)
+        .await
+        .expect("the open question");
+    tx.commit().await.expect("commit the question");
+    ask.id
+}
+
+/// Answer a question as the signed-in person.
+async fn answer(running: &support::Running, question: Uuid, decision: &str) {
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            TOKEN,
+            json!({"approval_id": question, "decision": decision, "note": "decided"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+}
+
+/// @verify=COACHHO.34 — a card whose question was answered no stays in intake at every pull and
+/// takes no slot from the card behind it, until a person starts it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_card_answered_no_stays_in_intake() {
+    let (pg, running, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let binding = seed_binding(&pg, seeded.tenant).await.to_string();
+    let (_project, board, intake, active) = project_board_and_lanes(&running).await;
+    let held = create_card(&running, &board, &intake, "delivery", Some(&binding)).await;
+    let free = create_card(&running, &board, &intake, "delivery", Some(&binding)).await;
+    for card in [&held, &free] {
+        let (status, spec) = put_spec(&running, card, ready_dor()).await;
+        assert_eq!(status, 200, "{spec}");
+    }
+    // The project's own start card may wait in intake too; one slot is left for these two.
+    sqlx::query(
+        "UPDATE card SET archived_at = now()
+          WHERE tenant_id = $1 AND board_id = $2 AND NOT (id = ANY($3))",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&board).expect("board"))
+    .bind(vec![
+        Uuid::parse_str(&held).expect("card"),
+        Uuid::parse_str(&free).expect("card"),
+    ])
+    .execute(&pg.super_pool)
+    .await
+    .expect("only these two cards wait");
+    sqlx::query("UPDATE list SET wip_limit = 1 WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&active).expect("the active lane"))
+        .execute(&pg.super_pool)
+        .await
+        .expect("one slot");
+    let question = open_question(&pg, seeded.tenant, &held).await;
+    answer(&running, question, "reject").await;
+
+    wip_pull(&pg, seeded.tenant, &board).await;
+    assert_eq!(card_lane(&pg, seeded.tenant_id, &free).await, "active");
+    assert_eq!(card_lane(&pg, seeded.tenant_id, &held).await, "intake");
+    sqlx::query("UPDATE list SET wip_limit = NULL WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&active).expect("the active lane"))
+        .execute(&pg.super_pool)
+        .await
+        .expect("room again");
+    let outcome = wip_pull(&pg, seeded.tenant, &board).await;
+    assert_eq!(outcome.skipped, 1, "the card is held: {outcome:?}");
+    assert_eq!(card_lane(&pg, seeded.tenant_id, &held).await, "intake");
+    assert!(
+        runs_for_card(&pg, seeded.tenant_id, &held).await.is_empty(),
+        "no run starts after a no"
+    );
+
+    let (status, body) = running
+        .invoke(
+            "runs.create",
+            TOKEN,
+            json!({"card_id": held}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "a person starts it: {body}");
+    assert_eq!(runs_for_card(&pg, seeded.tenant_id, &held).await.len(), 1);
+    running.shutdown().await;
+}
+
+/// @verify=COACHHO.35 — every way to start a card's run follows the same rule. While a question is
+/// open nobody starts it, and the refusal shows the question. After a no only a person does.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_start_of_a_card_respects_the_coach_question() {
+    let (pg, running, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let binding = seed_binding(&pg, seeded.tenant).await.to_string();
+    let (project, board, intake, _active) = project_board_and_lanes(&running).await;
+    let artifact: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_artifact (tenant_id, phase_code, plateau, artifact_kind, title)
+         VALUES ($1, 'a', 'psa', 'catalog', 'Handoff input') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the handoff's artefact");
+    let (status, workflow) = running
+        .invoke(
+            "workflows.create",
+            TOKEN,
+            json!({
+                "key": "coach.held",
+                "title": "Read the card",
+                "definition": {
+                    "schema": 1,
+                    "nodes": [{
+                        "id": "read",
+                        "kind": "action",
+                        "action": "cards.get",
+                        "input_template": {"id": "{{card.id}}"},
+                    }],
+                    "edges": [],
+                },
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{workflow}");
+    let workflow = text(output(&workflow), "workflow_id");
+    let (status, body) = running
+        .invoke(
+            "workflows.publish",
+            TOKEN,
+            json!({"workflow_id": &workflow}),
+            Some("1"),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    for action in ["runs.create", "cards.assign", "workflow_runs.start"] {
+        let card = create_card(&running, &board, &intake, "delivery", Some(&binding)).await;
+        let (status, spec) = put_spec(&running, &card, ready_dor()).await;
+        assert_eq!(status, 200, "{spec}");
+        let view = cards_get(&running, &card).await;
+        let version = output(&view)["card"]["version"].as_i64().expect("version");
+        let input = match action {
+            "runs.create" => json!({"card_id": card}),
+            "cards.assign" => json!({
+                "card_id": card,
+                "job_binding_id": binding,
+                "note": "Take this card.",
+                "acceptance": ["it is done"],
+                "artifact_ids": [artifact],
+            }),
+            _ => json!({"workflow_id": workflow, "project_id": project, "card_id": card}),
+        };
+        let start = |actor_kind: &'static str| {
+            let input = input.clone();
+            let (pool, tenant, user) = (pg.runtime.clone(), seeded.tenant, seeded.user_id);
+            async move {
+                conveyor_actions::invoke(
+                    &pool,
+                    conveyor_actions::registry(),
+                    tenant,
+                    conveyor_actions::InvokeRequest {
+                        credential_alias: None,
+                        action: action.to_owned(),
+                        input,
+                        precondition: (action == "cards.assign")
+                            .then_some(conveyor_actions::Precondition::Version(version)),
+                        idempotency_key: None,
+                        approval_id: None,
+                        actor_id: user,
+                        actor_kind: actor_kind.to_owned(),
+                        role: conveyor_auth::Role::Admin,
+                        policy: Default::default(),
+                        authority: conveyor_actions::Authority::Internal,
+                        request_id: None,
+                        trace_id: None,
+                        depth: 0,
+                        app_key: "conveyor".to_owned(),
+                        usage: None,
+                    },
+                )
+                .await
+                .map(|_| ())
+            }
+        };
+
+        let question = open_question(&pg, seeded.tenant, &card).await;
+        for actor in ["agent", "service", "user"] {
+            let refused = start(actor).await.expect_err("the question is open");
+            assert_eq!(refused.code, "coach_ask_pending", "{action} by {actor}");
+            assert!(
+                refused.detail.contains(&question.to_string())
+                    && refused.detail.contains("Should this card go on?"),
+                "{action} by {actor} shows the question: {}",
+                refused.detail
+            );
+        }
+        answer(&running, question, "reject").await;
+        for actor in ["agent", "service"] {
+            let refused = start(actor).await.expect_err("the answer was no");
+            assert_eq!(refused.code, "coach_answered_no", "{action} by {actor}");
+        }
+        assert!(
+            runs_for_card(&pg, seeded.tenant_id, &card).await.is_empty(),
+            "{action}: nothing started"
+        );
+        start("user")
+            .await
+            .unwrap_or_else(|error| panic!("{action} by a person: {}", error.detail));
+        assert_eq!(
+            runs_for_card(&pg, seeded.tenant_id, &card).await.len(),
+            1,
+            "{action}"
+        );
+    }
+    running.shutdown().await;
+}
+
+/// The start card `projects.create` put on the board.
+async fn start_card_of(pg: &support::Pg, seeded: &support::Seeded, board: &str) -> Uuid {
+    sqlx::query_scalar(
+        "SELECT c.id FROM card c
+           JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
+          WHERE c.tenant_id = $1 AND c.board_id = $2 AND t.code = 'project_start_request_analysis'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(board).expect("board"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the project's start card")
+}
+
+/// @verify=COACHHO.43 — resuming a project does not start a card a person said no to; the project
+/// says why its start waits.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn resuming_a_project_leaves_its_held_start_card() {
+    let (pg, running, seeded) = fixture().await;
+    let (project, board, _intake, _active) = project_board_and_lanes(&running).await;
+    let start_card = start_card_of(&pg, &seeded, &board).await.to_string();
+    let question = open_question(&pg, seeded.tenant, &start_card).await;
+    answer(&running, question, "reject").await;
+    support::publish_start_process(&running, TOKEN).await;
+    for action in ["projects.pause", "projects.activate"] {
+        let (status, body) = running
+            .invoke(action, TOKEN, json!({"id": &project}), None, None, None)
+            .await;
+        assert_eq!(status, 200, "{action}: {body}");
+    }
+    assert!(
+        runs_for_card(&pg, seeded.tenant_id, &start_card)
+            .await
+            .is_empty(),
+        "the held card has no run"
+    );
+    let meta: Value =
+        sqlx::query_scalar("SELECT meta FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&project).expect("project"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the project");
+    assert!(meta.to_string().contains("coach_answered_no"), "{meta}");
+    running.shutdown().await;
+}
+
+/// @verify=COACHHO.36 — a held start card is named as the reason its project's start waits; the
+/// other cards of the board are still pulled.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_held_start_card_does_not_stop_the_board() {
+    let (pg, running, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let binding = seed_binding(&pg, seeded.tenant).await.to_string();
+    let (project, board, intake, _active) = project_board_and_lanes(&running).await;
+    let start_card = start_card_of(&pg, &seeded, &board).await;
+    let question = open_question(&pg, seeded.tenant, &start_card.to_string()).await;
+    answer(&running, question, "reject").await;
+    let card = create_card(&running, &board, &intake, "delivery", Some(&binding)).await;
+    let (status, spec) = put_spec(&running, &card, ready_dor()).await;
+    assert_eq!(status, 200, "{spec}");
+
+    wip_pull(&pg, seeded.tenant, &board).await;
+    assert_eq!(card_lane(&pg, seeded.tenant_id, &card).await, "active");
+    assert_eq!(runs_for_card(&pg, seeded.tenant_id, &card).await.len(), 1);
+    let meta: Value =
+        sqlx::query_scalar("SELECT meta FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&project).expect("project"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the project");
+    assert!(
+        meta.to_string().contains("coach_answered_no"),
+        "the project says why its start waits: {meta}"
+    );
+    running.shutdown().await;
+}
+
 /// @verify=WIPHANDOFF.2 — an INVEST-unready work-package card is left visibly pending.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn wip_pull_leaves_invest_unready_work_package_pending() {

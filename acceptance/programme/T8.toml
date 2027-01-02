@@ -1,8 +1,9 @@
 [project]
 key = "T8"
 name = "Organisational memory"
+evidence_class = "behavioural"
 gate = "a lesson with one evidence ref is refused; two independent refs + review promotes a source draft; a bad run never becomes doctrine"
-gate_checks = ["T8-project", "T8-baseline", "T8-charter", "T8-contract", "T8-review", "T8-waivers", "T8-pi-cadence", "T8-pi-plan", "T8-pi-objectives", "T8-wsjf", "T8-demo-credits", "T8-lessons", "T8-product", "T8-artefact-standard", "T8-rework", "T8-memory-gate"]
+gate_checks = ["T8-project", "T8-baseline", "T8-charter", "T8-contract", "T8-review", "T8-waivers", "T8-pi-cadence", "T8-pi-plan", "T8-pi-objectives", "T8-wsjf", "T8-demo-credits", "T8-lessons", "T8-product", "T8-artefact-standard", "T8-rework", "T8-scope-coverage", "T8-scenario-svc-24.1", "T8-scenario-svc-24.2", "T8-scenario-svc-24.3", "T8-scenario-svc-24.4", "T8-scenario-svc-41.1", "T8-scenario-svc-41.2", "T8-scenario-svc-41.3", "T8-scenario-svc-41.4", "T8-scenario-svc-42.1", "T8-scenario-svc-42.2", "T8-scenario-svc-42.3", "T8-scenario-svc-42.4", "T8-memory-gate"]
 [[check]]
 id = "T8-project"
 check = "project"
@@ -105,8 +106,193 @@ severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
 
 [[check]]
+id = "T8-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every T8 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[check]]
 id = "T8-memory-gate"
 kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: a lesson with one evidence ref is refused; two independent refs + review promotes a source draft; a bad run never becomes doctrine"
 command = "python3 -I scripts/check-t8-memory-gate.py --self-test"
+
+# ── T8's behavioural scenarios (AS-24 lessons, AS-41 knowledge query, AS-42 memory) ──────────
+#
+# Each [[scenario]] command is the offline proof harness for the named Rust test
+# (scripts/ci/tests/t8_svc_proof.sh <scenario-id>): it asserts the test is defined and not
+# #[ignore]d; the Rust proof itself runs in preflight.yml / ci-public.
+
+[[scenario]]
+id = "svc-24.1"
+surface = "code"
+description = "a lesson needs two independent evidence references (crates/actions/tests/lessons.rs::one_evidence_ref_is_refused)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-24.1"
+
+[[scenario]]
+id = "svc-24.2"
+surface = "code"
+description = "two independent references and a human review promote a source draft (crates/actions/tests/lessons.rs::two_independent_refs_and_a_human_review_promote_a_source_draft)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-24.2"
+
+[[scenario]]
+id = "svc-24.3"
+surface = "code"
+description = "the proposing job cannot review its own lesson (crates/actions/tests/lessons.rs::the_proposing_job_cannot_review_its_own_lesson)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-24.3"
+
+[[scenario]]
+id = "svc-24.4"
+surface = "code"
+description = "a rejected lesson needs new independent evidence to reopen (crates/actions/tests/lessons.rs::a_rejected_lesson_needs_new_independent_evidence)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-24.4"
+
+[[scenario]]
+id = "svc-41.1"
+surface = "code"
+description = "a bound capability returns a hit carrying its pack and layer (crates/actions/tests/knowledge_binding.rs::a_pack_bound_capability_returns_a_hit_carrying_pack_and_layer)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-41.1"
+
+[[scenario]]
+id = "svc-41.2"
+surface = "code"
+description = "an unbound capability is refused (crates/actions/tests/knowledge_binding.rs::an_unbound_capability_query_is_refused)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-41.2"
+
+[[scenario]]
+id = "svc-41.3"
+surface = "code"
+description = "an unavailable knowledge service fails closed (crates/actions/tests/strata_live_action.rs::an_unreachable_strata_fails_closed_naming_endpoint_or_credential)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-41.3"
+
+[[scenario]]
+id = "svc-41.4"
+surface = "code"
+description = "another tenant's pack is not reachable (crates/store/tests/capability.rs::the_five_capability_tables_isolate_runtime_owner_and_superuser)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-41.4"
+
+[[scenario]]
+id = "svc-42.1"
+surface = "code"
+description = "a superseded memory keeps history and recall honours the exclusion (crates/actions/tests/knowledge_read_models.rs::memory_record_lifecycle_keeps_history_and_exclusion_reason)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-42.1"
+
+[[scenario]]
+id = "svc-42.2"
+surface = "code"
+description = "an expired memory is hidden from recall while history keeps it (crates/actions/tests/knowledge_read_models.rs::record_expire_hides_the_record_with_expired_status)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-42.2"
+
+[[scenario]]
+id = "svc-42.3"
+surface = "code"
+description = "a digest rebuild is a dry run until confirmed and a repeat is a no-op (crates/actions/tests/knowledge_read_models.rs::digest_rebuild_dry_run_then_confirmed_write_and_no_op)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-42.3"
+
+[[scenario]]
+id = "svc-42.4"
+surface = "code"
+description = "memory rows are tenant-scoped and a supersede is same-card only (crates/store/tests/memory.rs)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-42.4"
+
+# ── the scope map: T8's requirement, declared output and benefit ─────────────────────────────
+
+[[scope]]
+kind = "requirement"
+id = "RQ-07"
+scenarios = ["svc-24.1", "svc-24.2", "svc-24.3", "svc-24.4", "svc-41.1", "svc-41.2", "svc-41.3", "svc-41.4", "svc-42.1", "svc-42.2", "svc-42.3", "svc-42.4"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22bb1-e37b-7773-b283-b9ca125dfa72"
+scenarios = ["svc-24.1", "svc-24.2", "svc-24.3", "svc-24.4", "svc-41.1", "svc-41.2", "svc-41.3", "svc-41.4", "svc-42.1", "svc-42.2", "svc-42.3", "svc-42.4"]
+
+[[scope]]
+kind = "output"
+id = "01a22bb1-f0a7-7844-b62f-33a44a447fa7"
+scenarios = ["svc-24.1", "svc-24.2", "svc-24.3", "svc-24.4", "svc-41.1", "svc-41.2", "svc-41.3", "svc-41.4", "svc-42.1", "svc-42.2", "svc-42.3", "svc-42.4"]
+
+[[check]]
+id = "T8-scenario-svc-24.1"
+kind = "command"
+severity = "P0"
+description = "the svc-24.1 scenario harness passes: a lesson needs two independent evidence references (crates/actions/tests/lessons.rs::one_evidence_ref_is_refused)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-24.1"
+
+[[check]]
+id = "T8-scenario-svc-24.2"
+kind = "command"
+severity = "P0"
+description = "the svc-24.2 scenario harness passes: two independent references and a human review promote a source draft (crates/actions/tests/lessons.rs::two_independent_refs_and_a_human_review_promote_a_source_draft)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-24.2"
+
+[[check]]
+id = "T8-scenario-svc-24.3"
+kind = "command"
+severity = "P0"
+description = "the svc-24.3 scenario harness passes: the proposing job cannot review its own lesson (crates/actions/tests/lessons.rs::the_proposing_job_cannot_review_its_own_lesson)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-24.3"
+
+[[check]]
+id = "T8-scenario-svc-24.4"
+kind = "command"
+severity = "P0"
+description = "the svc-24.4 scenario harness passes: a rejected lesson needs new independent evidence to reopen (crates/actions/tests/lessons.rs::a_rejected_lesson_needs_new_independent_evidence)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-24.4"
+
+[[check]]
+id = "T8-scenario-svc-41.1"
+kind = "command"
+severity = "P0"
+description = "the svc-41.1 scenario harness passes: a bound capability returns a hit carrying its pack and layer (crates/actions/tests/knowledge_binding.rs::a_pack_bound_capability_returns_a_hit_carrying_pack_and_layer)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-41.1"
+
+[[check]]
+id = "T8-scenario-svc-41.2"
+kind = "command"
+severity = "P0"
+description = "the svc-41.2 scenario harness passes: an unbound capability is refused (crates/actions/tests/knowledge_binding.rs::an_unbound_capability_query_is_refused)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-41.2"
+
+[[check]]
+id = "T8-scenario-svc-41.3"
+kind = "command"
+severity = "P0"
+description = "the svc-41.3 scenario harness passes: an unavailable knowledge service fails closed (crates/actions/tests/strata_live_action.rs::an_unreachable_strata_fails_closed_naming_endpoint_or_credential)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-41.3"
+
+[[check]]
+id = "T8-scenario-svc-41.4"
+kind = "command"
+severity = "P0"
+description = "the svc-41.4 scenario harness passes: another tenant's pack is not reachable (crates/store/tests/capability.rs::the_five_capability_tables_isolate_runtime_owner_and_superuser)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-41.4"
+
+[[check]]
+id = "T8-scenario-svc-42.1"
+kind = "command"
+severity = "P0"
+description = "the svc-42.1 scenario harness passes: a superseded memory keeps history and recall honours the exclusion (crates/actions/tests/knowledge_read_models.rs::memory_record_lifecycle_keeps_history_and_exclusion_reason)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-42.1"
+
+[[check]]
+id = "T8-scenario-svc-42.2"
+kind = "command"
+severity = "P0"
+description = "the svc-42.2 scenario harness passes: an expired memory is hidden from recall while history keeps it (crates/actions/tests/knowledge_read_models.rs::record_expire_hides_the_record_with_expired_status)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-42.2"
+
+[[check]]
+id = "T8-scenario-svc-42.3"
+kind = "command"
+severity = "P0"
+description = "the svc-42.3 scenario harness passes: a digest rebuild is a dry run until confirmed and a repeat is a no-op (crates/actions/tests/knowledge_read_models.rs::digest_rebuild_dry_run_then_confirmed_write_and_no_op)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-42.3"
+
+[[check]]
+id = "T8-scenario-svc-42.4"
+kind = "command"
+severity = "P0"
+description = "the svc-42.4 scenario harness passes: memory rows are tenant-scoped and a supersede is same-card only (crates/store/tests/memory.rs)"
+command = "bash scripts/ci/tests/t8_svc_proof.sh svc-42.4"

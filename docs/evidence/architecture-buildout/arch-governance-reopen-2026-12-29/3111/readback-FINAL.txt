@@ -1,0 +1,26 @@
+SET
+model
+01a2ab48-538a-7352-9853-81191838d917|CONVEYOR-STRATEGY — Phase B business architecture (Business layer + Strategy reference slice)|8|4|01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b
+revisions
+01a2b446-d9ff-7bfc-9eeb-dd134c967eab|1|published|superseded|349968|02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5
+01a2c1d0-a7f5-7b15-92af-46b6c11023ca|2|published|superseded|365703|8ccd9e7e13803f5108b157913a8c5cac7789fafb83ef1c8564c34acaa8918029
+01a2c1d1-7d4e-77a0-9606-066c215a4bde|3|published|superseded|365962|59a68da97672004e724950f89c2942575d2ac725cc332c81a5daea16ba16d527
+01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b|4|published|published|365882|d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8
+approvals
+01a2c1d1-2a3e-711b-b583-2df72fa2e01d|architecture_board|approved|01a1cf1e-09dd-7580-99cc-de395f3e86cc|01a2c1d0-a7f5-7b15-92af-46b6c11023ca|8ccd9e7e13803f5108b157913a8c5cac7789fafb83ef1c8564c34acaa8918029
+01a2c1d1-a7d5-78c2-8cc6-2d845b32c26f|architecture_board|approved|01a1cf1e-09dd-7580-99cc-de395f3e86cc|01a2c1d1-7d4e-77a0-9606-066c215a4bde|59a68da97672004e724950f89c2942575d2ac725cc332c81a5daea16ba16d527
+01a2c1d3-5330-7088-b654-dd660e51e942|architecture_board|approved|01a1cf1e-09dd-7580-99cc-de395f3e86cc|01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b|d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8
+decisions
+01a2c1d1-2a3e-711b-b583-2df72fa2e01d|01a1cf1e-09dd-7580-99cc-de395f3e86cc|approve|rule|{"channel": "internal", "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"}
+01a2c1d1-a7d5-78c2-8cc6-2d845b32c26f|01a1cf1e-09dd-7580-99cc-de395f3e86cc|approve|rule|{"channel": "internal", "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"}
+01a2c1d3-5330-7088-b654-dd660e51e942|01a1cf1e-09dd-7580-99cc-de395f3e86cc|approve|rule|{"channel": "internal", "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"}
+validation
+01a2c1d3-44d5-780f-b3c9-a054e94890e1|ok|d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8|[]
+01a2c1d1-e006-717e-b8e3-a89140169fe2|ok|59a68da97672004e724950f89c2942575d2ac725cc332c81a5daea16ba16d527|[]
+graph
+173|336|5|377|565
+raci
+capability|48
+department|31
+programme|8
+project|300

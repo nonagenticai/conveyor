@@ -11,8 +11,9 @@
 //! without the key must fail here, the same way an action added without a parity sample fails
 //! in `parity_http_mcp.rs`.
 
-use conveyor_actions::mcp::tool_json;
+use conveyor_actions::mcp::{tool_json, tool_output_schema};
 use conveyor_actions::registry::assert_registry_consistent;
+use serde_json::json;
 
 /// A name the agent's importer accepts as `object.verb`.
 fn is_object_verb(raw: &str) -> bool {
@@ -73,6 +74,77 @@ fn every_tool_carries_its_operation() {
     );
     println!(
         "mcp meta: {} tools carry a valid _meta.operation",
+        registry.len()
+    );
+}
+
+/// The tool's `outputSchema` must describe the document `tools/call` puts in
+/// `structuredContent`: the `{output, request_id, duration_ms}` success envelope, or the
+/// RFC 9457 problem document an `isError` result carries. Declaring the bare payload schema
+/// made every successful read fail client-side validation (measured 2026-12-28).
+///
+/// Asserted against **every** registered action: a new action is projected through the same
+/// `tool_output_schema`, and a root that is not an object is dropped by rmcp for peers before
+/// protocol version 2026-07-28.
+///
+/// @verify=MCPSCH.1
+#[test]
+fn every_tool_declares_the_envelope_output_schema() {
+    let registry = assert_registry_consistent().expect("the compiled registry is consistent");
+    let mut wrong = Vec::new();
+
+    for spec in registry.iter() {
+        let tool = tool_json(spec);
+        let schema = tool["outputSchema"].clone();
+        if schema["type"] != "object" {
+            wrong.push(format!(
+                "{}: outputSchema root is not an object: {schema}",
+                spec.name
+            ));
+            continue;
+        }
+        let Some(branches) = schema["anyOf"].as_array() else {
+            wrong.push(format!(
+                "{}: outputSchema has no success/error branches: {schema}",
+                spec.name
+            ));
+            continue;
+        };
+        let success = branches
+            .iter()
+            .find(|branch| branch.get("required") == Some(&json!(["output"])));
+        let problem = branches.iter().find(|branch| {
+            branch.get("required") == Some(&json!(["type", "title", "status", "detail"]))
+        });
+        if success.is_none() {
+            wrong.push(format!(
+                "{}: outputSchema has no success envelope branch: {schema}",
+                spec.name
+            ));
+        }
+        if problem.is_none() {
+            wrong.push(format!(
+                "{}: outputSchema has no problem-document branch: {schema}",
+                spec.name
+            ));
+        }
+        if schema != tool_output_schema(&spec.output_schema()) {
+            wrong.push(format!(
+                "{}: outputSchema is not the tool_output_schema projection",
+                spec.name
+            ));
+        }
+    }
+
+    assert!(
+        wrong.is_empty(),
+        "{} of {} tools do not declare the envelope outputSchema:\n{}",
+        wrong.len(),
+        registry.len(),
+        wrong.join("\n")
+    );
+    println!(
+        "mcp meta: {} tools declare the success-envelope/problem outputSchema",
         registry.len()
     );
 }

@@ -2507,36 +2507,6 @@ fn billing_rollup() -> ActionSpec {
 }
 inventory::submit! { ActionRegistration::new(billing_rollup) }
 
-#[cfg(test)]
-mod tests {
-    use crate::registry::registry;
-
-    /// The live retrieval call cannot carry a query unless the published tool's schema requires
-    /// one: `strata_rag`'s `QueryRequest.query` has no default, so an empty body is a 422.
-    #[test]
-    fn retrieval_query_requires_the_query_string() {
-        let spec = registry()
-            .get("retrieval.query")
-            .expect("retrieval.query is registered");
-        let schema = spec.input_schema();
-        let required = schema
-            .get("required")
-            .and_then(serde_json::Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        assert!(
-            required.iter().any(|field| field == "query"),
-            "retrieval.query must require `query`; strata_rag refuses a body without it: {schema}"
-        );
-        let properties = schema
-            .get("properties")
-            .and_then(serde_json::Value::as_object)
-            .unwrap_or_else(|| panic!("retrieval.query has no properties: {schema}"));
-        assert!(properties.contains_key("query"), "{schema}");
-        assert!(properties.contains_key("top_k"), "{schema}");
-    }
-}
-
 /// `coding_capabilities.get` — the coding service's static capability document (profiles,
 /// accepted/refused job kinds, runner flags and code-intelligence schema versions).
 fn coding_capabilities_get() -> ActionSpec {
@@ -2571,3 +2541,33 @@ fn coding_github_call() -> ActionSpec {
     action
 }
 inventory::submit! { ActionRegistration::new(coding_github_call) }
+
+#[cfg(test)]
+mod tests {
+    use crate::registry::registry;
+
+    /// The live retrieval call cannot carry a query unless the published tool's schema requires
+    /// one: `strata_rag`'s `QueryRequest.query` has no default, so an empty body is a 422.
+    #[test]
+    fn retrieval_query_requires_the_query_string() {
+        let spec = registry()
+            .get("retrieval.query")
+            .expect("retrieval.query is registered");
+        let schema = spec.input_schema();
+        let required = schema
+            .get("required")
+            .and_then(serde_json::Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        assert!(
+            required.iter().any(|field| field == "query"),
+            "retrieval.query must require `query`; strata_rag refuses a body without it: {schema}"
+        );
+        let properties = schema
+            .get("properties")
+            .and_then(serde_json::Value::as_object)
+            .unwrap_or_else(|| panic!("retrieval.query has no properties: {schema}"));
+        assert!(properties.contains_key("query"), "{schema}");
+        assert!(properties.contains_key("top_k"), "{schema}");
+    }
+}

@@ -3,6 +3,10 @@
 // yet — the screen names that gap instead of inventing positions.
 
 import { el } from "../dom.js";
+import { detailUnavailable, notGranted } from "./unavailable.js";
+
+/** The way back from a detail. */
+const BACK = { href: "/build/process-map", text: "← All maps" };
 
 /** @param {any} value @returns {any[]} */
 function rows(value) {
@@ -68,14 +72,7 @@ async function detail(ctx, id) {
 
   // #1049: the detail read is gated like its list.
   if (!ctx.hasAction("process_maps.get")) {
-    section.append(
-      el("p", { class: "eyebrow" }, el("a", { href: "/build/process-map", text: "← All process maps" })),
-      el("div", { class: "panel" },
-        el("h2", { text: "Not yet live" }),
-        el("p", { class: "field-hint", text: "process_maps.get is not in this principal's manifest" }),
-      ),
-    );
-    return { element: section, title: "Process map" };
+    return detailUnavailable(section, { back: BACK, title: "Process map", reason: notGranted("process_maps.get") });
   }
   try {
     const result = await ctx.api.invoke("process_maps.get", { map_id: id });
@@ -121,8 +118,7 @@ async function detail(ctx, id) {
     );
     return { element: section, title: text(map, "title") };
   } catch (error) {
-    section.replaceChildren(el("p", { class: "eyebrow" }, el("a", { href: "/build/process-map", text: "← All maps" })), ctx.shell.problemPanel(error));
-    return { element: section, title: "Process map" };
+    return detailUnavailable(section, { back: BACK, title: "Process map", reason: ctx.shell.problemPanel(error) });
   }
 }
 

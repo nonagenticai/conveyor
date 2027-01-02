@@ -1,0 +1,39 @@
+{
+ "acceptance": [
+  {
+   "criterion": "Work package P2.M1.1 (#3146) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  },
+  {
+   "criterion": "Work package P2.M1.2 (#3120) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  }
+ ],
+ "body": "PF-1 v5 is re-authored and published as one fresh governed architecture-principles catalogue (AP-01\u2026AP-33, 20 core + 13 data principles in one sequence), mirrored in a hash-bound snapshot, checked against SPEC \u00a73, with a re-issue receipt superseding v4, a repo-wide citation re-key and check-principles lint (P-U1 absorbs P-U2 #3158 per owner decision 2026-12-20), and live compliance reviews citing old P# IDs refactored from written reports into GitHub issues. Delivers #3146 (absorbs #3158) and #3120.",
+ "business_value": 6,
+ "card_id": null,
+ "created_at": "2026-12-20T08:14:22.975264Z",
+ "evidence": [],
+ "id": "01a29284-23ea-73f0-97d5-99ac2b445fc8",
+ "job_size": 5,
+ "kind": "milestone",
+ "meta": {
+  "issues": [
+   "#3146",
+   "#3120"
+  ],
+  "milestone": "M1",
+  "project_key": "ARCH-PRINCIPLES"
+ },
+ "parent_id": null,
+ "position": 1.0,
+ "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+ "risk_reduction": 3,
+ "status": "open",
+ "time_criticality": 4,
+ "title": "M1 \u2014 PF-1 v5 published and citations re-keyed",
+ "updated_at": "2026-12-29T06:50:55.157296Z",
+ "version": 2,
+ "wsjf": 2.6
+}
+---ERR---

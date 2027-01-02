@@ -1,0 +1,6 @@
+{
+ "description": "Publish the ARCH-PRINCIPLES project-wbs document for the project's closure package.",
+ "gate": "documents.publish",
+ "kind": "gate",
+ "target": "document/01a2c0aa-1e2a-7538-9137-dfb0255b0f0c"
+}

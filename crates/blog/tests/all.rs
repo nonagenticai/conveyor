@@ -10,6 +10,8 @@ mod b023_integrity;
 mod b023_pilot_defects;
 #[path = "b023_review_contract.rs"]
 mod b023_review_contract;
+#[path = "b023_review_run.rs"]
+mod b023_review_run;
 #[path = "b023_source_citation.rs"]
 mod b023_source_citation;
 #[path = "checker_parity.rs"]

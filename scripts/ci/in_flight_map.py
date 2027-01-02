@@ -1685,7 +1685,7 @@ def build_map(plan: dict, snapshot: dict, plan_path: str = "", snapshot_path: st
     # ---- duplicate / overlap groups (list c)
     duplicate_groups: list[dict[str, Any]] = []
     active_items = [row for row in items if row["disposition"] != "superseded" and row["disposition"] != "non_programme"]
-    # exact work-package duplicates among active PRs (one PR per work package)
+    # exact work-package duplicates among active PRs (one PR delivers a work package)
     by_wp: dict[str, list[dict[str, Any]]] = {}
     for row in active_items:
         if row["kind"] == "pr" and row.get("work_package"):
@@ -1696,7 +1696,7 @@ def build_map(plan: dict, snapshot: dict, plan_path: str = "", snapshot_path: st
                 {
                     "kind": "duplicate_work_package_pr",
                     "work_package": wp_id,
-                    "summary": f"{len(rows)} active PRs name work package {wp_id} (one PR per work package is refused as duplicate_work_package_pr)",
+                    "summary": f"{len(rows)} active PRs name work package {wp_id} (refused as duplicate_work_package_pr)",
                     "members": [
                         {"key": r["key"], "kind": r["kind"], "number": r["number"], "branch": r["branch"], "disposition": r["disposition"]}
                         for r in sorted(rows, key=lambda r: r["key"])
@@ -1812,7 +1812,10 @@ def build_map(plan: dict, snapshot: dict, plan_path: str = "", snapshot_path: st
             changes.append("assign the work package from the A3 project candidates (or record a new WP) before reterming")
         if row["branch_convention"] != "wp_branch":
             changes.append("rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates")
-        changes.append("reterm the PR title to the work-package convention (WP <wp8> <PROJECT> — <deliverable>)")
+        changes.append(
+            "reterm the PR title to the readable work-package convention "
+            "(T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>)"
+        )
         if len(row.get("closes") or []) > 1:
             changes.append("keep the work-package PR closing the anchor plus the nested task issues")
         reterm.append(

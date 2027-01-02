@@ -44,8 +44,11 @@ async fn the_catalogue_seed_imports_every_exported_row_and_is_idempotent() {
     // R1 of the research capability (conveyor#3423) adds the `research` project type: 67 -> 68.
     // R12 of the research capability (conveyor#3423) adds its eight phase card types: 88 -> 95, and
     // R1's entry plus CONTENT WP5's type are carried in the merged export: 96 card types, 68 entries.
+    // The C1 delivery fixes add the `delivery` card type (the SPEC_V2 §5.8 work-package marker the
+    // board already keys on, and the card type the `development` project type's matrix carries):
+    // 96 -> 97.
     assert_eq!(export.entries.len(), 68, "the export's catalogue entries");
-    assert_eq!(export.card_types.len(), 96, "the export's card types");
+    assert_eq!(export.card_types.len(), 97, "the export's card types");
     // #1612 adds `improvement` and `operations`, the two capability codes the live role
     // definitions name: 18 -> 20.
     assert_eq!(

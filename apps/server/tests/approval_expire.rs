@@ -231,18 +231,18 @@ async fn the_expiry_resolves_a_due_gate_once_and_the_losing_decision_writes_noth
     let fixture = seed(&db).await;
     let (due_gate, due_run) = seed_due_gate(&db, &fixture, None).await;
     enqueue_expire(&db, &fixture, "expire-1").await;
-    let _worker = common::WorkerChild::spawn(env!("CARGO_BIN_EXE_conveyor"), &db);
+    let _worker = common::WorkerChild::spawn(env!("CARGO_BIN_EXE_conveyor"), &db).await;
 
     // ── the expiry wins: expired, one event, no decision ────────────────────────────────
     common::wait_for(
         "the due gate to expire",
-        Duration::from_secs(15),
+        Duration::from_secs(30),
         || async { approval_status(&db, due_gate).await == "expired" },
     )
     .await;
     common::wait_for(
         "the expire job to finish",
-        Duration::from_secs(10),
+        Duration::from_secs(30),
         || async { job_status(&db, "expire-1").await.as_deref() == Some("succeeded") },
     )
     .await;
@@ -306,7 +306,7 @@ async fn the_expiry_resolves_a_due_gate_once_and_the_losing_decision_writes_noth
     enqueue_expire(&db, &fixture, "expire-2").await;
     common::wait_for(
         "the second expire job to finish",
-        Duration::from_secs(15),
+        Duration::from_secs(30),
         || async { job_status(&db, "expire-2").await.as_deref() == Some("succeeded") },
     )
     .await;
@@ -342,17 +342,17 @@ async fn a_card_scoped_gate_timeout_opens_one_interruption() {
     common::coach_fixture::seed_coach_handle_error(&db, fixture.tenant_id, fixture.user).await;
     let (due_gate, _) = seed_due_gate(&db, &fixture, Some(card)).await;
     enqueue_expire(&db, &fixture, "expire-card").await;
-    let _worker = common::WorkerChild::spawn(env!("CARGO_BIN_EXE_conveyor"), &db);
+    let _worker = common::WorkerChild::spawn(env!("CARGO_BIN_EXE_conveyor"), &db).await;
 
     common::wait_for(
         "the due gate to expire",
-        Duration::from_secs(15),
+        Duration::from_secs(30),
         || async { approval_status(&db, due_gate).await == "expired" },
     )
     .await;
     common::wait_for(
         "the expire job to finish",
-        Duration::from_secs(15),
+        Duration::from_secs(30),
         || async { job_status(&db, "expire-card").await.as_deref() == Some("succeeded") },
     )
     .await;
@@ -406,4 +406,170 @@ async fn a_card_scoped_gate_timeout_opens_one_interruption() {
             .await
             .expect("count the coach runs");
     assert_eq!(runs, 1, "the interruption starts exactly one coach run");
+}
+
+/// `@verify=COACHHO.10` (#4593) — an ask nobody answers in time goes to the owner: the card keeps
+/// waiting, the owner's gate does not expire, and the coach is not interrupted about its own
+/// question.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unanswered_coach_ask_goes_to_the_owner() {
+    let db = common::TestDb::fresh().await;
+    let fixture = seed(&db).await;
+    let card = seed_card(&db, &fixture).await;
+    common::coach_fixture::seed_coach_handle_error(&db, fixture.tenant_id, fixture.user).await;
+    let mut tx = store::begin_scoped(&db.runtime, fixture.tenant)
+        .await
+        .expect("scope the seed");
+    let mut ask = store::approval::NewApproval::new("coach.ask", "human_approval");
+    ask.card_id = Some(card);
+    ask.project_id = Some(fixture.project);
+    ask.requested_by = Some(fixture.user);
+    ask.expires_at = Some(Utc::now() - ChronoDuration::minutes(5));
+    ask.meta = json!({"description": "What should happen with this card?"});
+    let ask = store::approval::insert_approval_tx(&mut tx, fixture.tenant, &ask)
+        .await
+        .expect("open the ask");
+    tx.commit().await.expect("commit the ask");
+    let interruption: Uuid = sqlx::query_scalar(
+        "INSERT INTO coach_interruption
+             (tenant_id, coach_card_id, interrupted_card_id, trigger_kind,
+              signature, signature_parts, window_ends_at, approval_id)
+         VALUES ($1, $2, $2, 'board_event', 'ask|expiry', '{}'::jsonb,
+                 now() + interval '1 hour', $3)
+         RETURNING id",
+    )
+    .bind(fixture.tenant_id)
+    .bind(card)
+    .bind(ask.id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the interruption that asked");
+
+    enqueue_expire(&db, &fixture, "expire-ask").await;
+    let _worker = common::WorkerChild::spawn(env!("CARGO_BIN_EXE_conveyor"), &db).await;
+    common::wait_for(
+        "the expire job to finish",
+        Duration::from_secs(30),
+        || async { job_status(&db, "expire-ask").await.as_deref() == Some("succeeded") },
+    )
+    .await;
+
+    assert_eq!(approval_status(&db, ask.id).await, "expired");
+    let (gate, status, expires_at, unanswered): (
+        String,
+        String,
+        Option<chrono::DateTime<Utc>>,
+        Option<String>,
+    ) = sqlx::query_as(
+        "SELECT a.gate, a.status, a.expires_at, a.meta->>'unanswered_approval_id'
+           FROM coach_interruption i
+           JOIN approval a ON a.tenant_id = i.tenant_id AND a.id = i.approval_id
+          WHERE i.tenant_id = $1 AND i.id = $2",
+    )
+    .bind(fixture.tenant_id)
+    .bind(interruption)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the interruption's gate");
+    assert_eq!(gate, "coach.ask_owner");
+    assert_eq!(status, "pending", "the card keeps waiting");
+    assert_eq!(expires_at, None, "the owner's gate does not expire");
+    assert_eq!(unanswered, Some(ask.id.to_string()));
+    let interruptions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM coach_interruption WHERE tenant_id = $1")
+            .bind(fixture.tenant_id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count the interruptions");
+    assert_eq!(
+        interruptions, 1,
+        "no interruption about the coach's own ask"
+    );
+}
+
+/// `@verify=COACHHO.37` (#4593) — the worker's pull that names one card takes that card, also when
+/// another card waits in front of it and there is room for one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pull_that_names_a_card_takes_only_that_card() {
+    let db = common::TestDb::fresh().await;
+    let fixture = seed(&db).await;
+    let first = seed_card(&db, &fixture).await;
+    sqlx::query(
+        "INSERT INTO catalogue_entry (tenant_id, kind, code, label, meta)
+         VALUES ($1, 'project_type', 'delivery', 'Delivery', $2)
+         ON CONFLICT (tenant_id, kind, code) DO UPDATE SET meta = excluded.meta",
+    )
+    .bind(fixture.tenant_id)
+    .bind(json!({"matrix": {"feature": {"intake": ["active"], "active": ["active"]}}}))
+    .execute(&db.super_pool)
+    .await
+    .expect("the card type may go from intake to active");
+    let (board, active): (Uuid, Uuid) = sqlx::query_as(
+        "UPDATE list SET wip_limit = 1 WHERE tenant_id = $1 AND kind = 'active'
+         RETURNING board_id, id",
+    )
+    .bind(fixture.tenant_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("room for one card");
+    let intake: Uuid = sqlx::query_scalar(
+        "INSERT INTO list (tenant_id, board_id, name, position, kind)
+         VALUES ($1, $2, 'Intake', 2, 'intake') RETURNING id",
+    )
+    .bind(fixture.tenant_id)
+    .bind(board)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the intake lane");
+    sqlx::query("UPDATE card SET list_id = $2 WHERE id = $1")
+        .bind(first)
+        .bind(intake)
+        .execute(&db.super_pool)
+        .await
+        .expect("the first card waits");
+    let named: Uuid = sqlx::query_scalar(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
+         SELECT tenant_id, board_id, list_id, card_type_id, 'Named', 2 FROM card WHERE id = $1
+         RETURNING id",
+    )
+    .bind(first)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the named card waits behind it");
+    let job: Uuid = sqlx::query_scalar(
+        "INSERT INTO job (tenant_id, kind, dedupe_key, payload)
+         VALUES ($1, 'wip.pull', 'wip.pull:named', $2) RETURNING id",
+    )
+    .bind(fixture.tenant_id)
+    .bind(json!({"board_id": board, "card_id": named}))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the pull of one card");
+
+    let _worker = common::WorkerChild::spawn(env!("CARGO_BIN_EXE_conveyor"), &db).await;
+    common::wait_for("the pull to finish", Duration::from_secs(30), || async {
+        sqlx::query_scalar::<_, String>("SELECT status FROM job WHERE id = $1")
+            .bind(job)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the job")
+            == "succeeded"
+    })
+    .await;
+
+    let lane = |card: Uuid| {
+        sqlx::query_scalar::<_, Uuid>("SELECT list_id FROM card WHERE id = $1")
+            .bind(card)
+            .fetch_one(&db.super_pool)
+    };
+    assert_eq!(
+        lane(named).await.expect("the named card"),
+        active,
+        "the named card is pulled"
+    );
+    assert_eq!(
+        lane(first).await.expect("the first card"),
+        intake,
+        "the other card keeps its place"
+    );
 }

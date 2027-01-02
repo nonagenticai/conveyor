@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "T2",
   "snapshot": {
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
   },
   "runs": [
     {
@@ -49,15 +49,43 @@
       "scenario_keys": [
         "CLOWN.T2.2"
       ]
+    },
+    {
+      "id": "T2.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t2_decision_ladder_proof.sh T2.1",
+      "scenario_keys": [
+        "T2.1"
+      ]
+    },
+    {
+      "id": "T2.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t2_decision_ladder_proof.sh T2.2",
+      "scenario_keys": [
+        "T2.2"
+      ]
+    },
+    {
+      "id": "T2.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t2_decision_ladder_proof.sh T2.3",
+      "scenario_keys": [
+        "T2.3"
+      ]
     }
   ],
-  "recorded_at": "2026-12-26T18:12:32Z",
-  "source_sha": "248362324602edcf16a47b1460b1f6904f7cfbfb",
+  "recorded_at": "2027-01-02T09:09:09Z",
+  "source_sha": "ea73d26b6350f055efe53c84411d86723ee787b4",
   "scenario_files": {
+    "acceptance/programme/T2.toml": "sha256:3dc92730b8c1e6d6faf49d84c4cd808b4b1e656e882920b7942e382e94851cb9",
+    "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
+    "scripts/check-t2-decision-ladder-gate.py": "sha256:1ccdae3097e08d5bf78af8c0344039414506fd1ea3161b9989bab6afa1e1d342",
     "scripts/ci/tests/t1_t2_declared_rules.sh": "sha256:5d327a3988ae73b382a540bd7b186d70979620b92e81e029c1f66915ce978fd3",
-    "scripts/ci/tests/closure_t2_decision_ladder.sh": "sha256:ecb0480b825a3dc75b397cfa0c8c995e493602face4967b7097a86c53fa284d5",
-    "acceptance/programme/T2.toml": "sha256:a597f46f8680c9530fb5c4bb893e24aaec7fb362c54268c179938c959d8ac698",
-    "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
-    "scripts/check-t2-decision-ladder-gate.py": "sha256:221c28df4dad64f88b492ac0cce46e749ba502c091d3e0bfdb2745d178bd90dc"
+    "scripts/ci/tests/closure_t2_decision_ladder.sh": "sha256:b6634741a2d0e7931a38257e2f855fe31a3d3ebc2829c203a700ef2b9e226e6d",
+    "scripts/ci/tests/t2_decision_ladder_proof.sh": "sha256:3789ea81772b3fb64e0bb0d29c17f34b09636454f16959b5b0c354fdeb1ddac7"
   }
 }

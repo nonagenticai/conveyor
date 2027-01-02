@@ -1,0 +1,39 @@
+{
+ "acceptance": [
+  {
+   "criterion": "Work package P4.M2.1 (#3151) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  },
+  {
+   "criterion": "Work package P4.M2.2 (#3160) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  }
+ ],
+ "body": "The programme Motivation/Strategy model core (COA-01\u2026COA-07, VS-01\u2026VS-03 with ST-01\u2026ST-14, 21 active capability elements, Motivation spine and AP entries) is validated and published with a content_hash, and benefits.trace returns the outcome\u2192goal\u2192driver\u2192principle\u2192capability\u2192value-stream\u2192campaign path with benefit_link text-ref resolution or an explicit unlinked report. Delivers #3151 and #3160.",
+ "business_value": 6,
+ "card_id": null,
+ "created_at": "2026-12-20T08:14:58.567980Z",
+ "evidence": [],
+ "id": "01a29284-aefa-78ec-bf45-0937b4422a88",
+ "job_size": 5,
+ "kind": "milestone",
+ "meta": {
+  "issues": [
+   "#3151",
+   "#3160"
+  ],
+  "milestone": "M2",
+  "project_key": "ARCH-MODEL"
+ },
+ "parent_id": null,
+ "position": 2.0,
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "risk_reduction": 3,
+ "status": "open",
+ "time_criticality": 4,
+ "title": "M2 \u2014 Programme Motivation/Strategy model core and benefit trace",
+ "updated_at": "2026-12-29T06:49:46.101189Z",
+ "version": 2,
+ "wsjf": 2.6
+}
+---ERR---

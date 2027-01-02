@@ -22,17 +22,19 @@ text-identical refuses.
     python3 scripts/closure-open-items.py --check
     python3 scripts/closure-open-items.py --check --seed docs/evidence/closure-open-items.json
     python3 scripts/closure-open-items.py --check --outputs /path/to/docs/design/docs
-    python3 scripts/closure-open-items.py --check --registry docs/design/data/issues.json
+    python3 scripts/closure-open-items.py --check --registry /tmp/open-issues.json
     python3 scripts/closure-open-items.py --seed-out docs/evidence/closure-open-items.json \
         --issues /tmp/open-issues.json --outputs /path/to/docs/design/docs
 
 An `issue:<n>` carrier must be an OPEN issue (#3042): `--seed-out` prefers OPEN qualified issues over
 CLOSED ones (a `state` is read case-insensitively from each `--issues` entry; `MERGED` counts as
 closed) and refuses an item whose selected carrier is not OPEN; `--check` resolves carrier state
-from the issue registry (`--registry`, default `docs/design/data/issues.json` when present) first,
-then the offline owners supplement (`--owners`, default `docs/evidence/closure-open-owners.json`
-when present, for open owner units created after the registry snapshot), and exits 1, naming the
-review, item and carrier, when a carrier issue is CLOSED in the registry or absent from both.
+from the embedded snapshot issue registry (`--registry`, default `docs/design/data/programme.json`
+when present) first, then the offline owners supplement (`--owners`, default
+`docs/evidence/closure-open-owners.json` when present, for open owner units created after the
+registry snapshot), and exits 1, naming the review, item and carrier, when a carrier issue is
+CLOSED in the registry or absent from both. With no retained registry or owners input, a carrier
+fails closed rather than passing silently.
 
 `--outputs` defaults to `docs/design/docs` (the built design pack).  When the pack is absent the
 seed's own structure is still validated and a named SKIP says the text match could not run; in the
@@ -56,7 +58,7 @@ import tempfile
 
 DEFAULT_SEED = os.path.join("docs", "evidence", "closure-open-items.json")
 DEFAULT_OUTPUTS = os.path.join("docs", "design", "docs")
-DEFAULT_REGISTRY = os.path.join("docs", "design", "data", "issues.json")
+DEFAULT_REGISTRY = os.path.join("docs", "design", "data", "programme.json")
 DEFAULT_OWNERS = os.path.join("docs", "evidence", "closure-open-owners.json")
 SCHEMA = 1
 
@@ -78,6 +80,9 @@ def load_registry_states(path: str) -> dict[int, object]:
     with open(path, encoding="utf-8") as handle:
         document = json.load(handle)
     rows = document.get("issues") if isinstance(document, dict) else document
+    if rows is None and isinstance(document, dict):
+        embedded = document.get("issue_registry")
+        rows = embedded.get("issues") if isinstance(embedded, dict) else None
     if not isinstance(rows, list):
         raise ValueError(f"{path}: expected an issue registry with an 'issues' list")
     states: dict[int, object] = {}
@@ -499,7 +504,13 @@ def check(
             if problem:
                 errors.append(f"FAIL: {review} :: {label} :: {problem}")
                 continue
-            if (registry_states is not None or owner_states is not None) and carrier.startswith("issue:"):
+            if carrier.startswith("issue:"):
+                if registry_states is None and owner_states is None:
+                    errors.append(
+                        f"FAIL: {review} :: {label} :: carrier {carrier} cannot be resolved: "
+                        "no retained registry or owners supplement supplied"
+                    )
+                    continue
                 number = int(carrier.split(":", 1)[1])
                 state, source = resolve_carrier_state(number, registry_states, owner_states)
                 if state is None:
@@ -1181,8 +1192,9 @@ def main(argv: list[str]) -> int:
         "--registry",
         default=None,
         help=(
-            "the offline issue registry (default docs/design/data/issues.json when present); "
-            "every issue:<n> carrier resolves here first and must be OPEN"
+            "a retained issue registry (default docs/design/data/programme.json embedded "
+            "issue_registry when present); every issue:<n> carrier resolves here first and "
+            "must be OPEN"
         ),
     )
     parser.add_argument(

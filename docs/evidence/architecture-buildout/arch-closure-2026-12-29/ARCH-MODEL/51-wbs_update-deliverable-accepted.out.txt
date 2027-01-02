@@ -1,0 +1,198 @@
+{
+ "acceptance": [
+  {
+   "id": "ARCHMODEL.1",
+   "text": "scenario ARCHMODEL.1 passes at the merge commit"
+  },
+  {
+   "id": "ARCHMODEL.2",
+   "text": "scenario ARCHMODEL.2 passes at the merge commit"
+  },
+  {
+   "id": "ARCHMODEL.3",
+   "text": "scenario ARCHMODEL.3 passes at the merge commit"
+  },
+  {
+   "id": "ARCHMODEL.4",
+   "text": "scenario ARCHMODEL.4 passes at the merge commit"
+  },
+  {
+   "id": "ARCHMODEL.5",
+   "text": "scenario ARCHMODEL.5 passes at the merge commit"
+  },
+  {
+   "id": "ARCHMODEL.6",
+   "text": "scenario ARCHMODEL.6 passes at the merge commit"
+  }
+ ],
+ "body": "The ARCH-MODEL T0 delivery: the behavioural acceptance scenarios ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5, ARCHMODEL.6 pass through acceptance/programme/ARCH-MODEL.toml, the 18 declared outputs are committed under docs/plans/ARCH-MODEL/, and the work packages are accepted at the merge commit of PR #4338.",
+ "business_value": 8,
+ "card_id": null,
+ "created_at": "2026-12-29T07:04:37.396488Z",
+ "evidence": {
+  "deliverable_id": "01a2c09d-82b3-74f6-8797-ed1927d6a7a9",
+  "manifest": "acceptance/programme/ARCH-MODEL.toml",
+  "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+  "pr_number": 4338,
+  "scenario_receipt": "docs/evidence/rework/ARCH-MODEL/scenario-runs.json",
+  "scenarios": {
+   "ARCHBIZ.1": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHBIZ.2": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHBIZ.3": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHBIZ.4": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHDATA.1": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHDATA.2": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHDATA.3": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHDATA.4": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHDATA.5": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHMODEL.1": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHMODEL.2": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHMODEL.3": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHMODEL.4": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHMODEL.5": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHMODEL.6": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHPRELIM.1": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHPRELIM.2": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHPRELIM.3": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHPRELIM.4": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHPRINCIPLES.1": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHPRINCIPLES.2": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHPRINCIPLES.3": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCHPRINCIPLES.4": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCP.1": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "ARCP.2": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "B6A.1": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "B6A.2": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "B6A.3": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "B6A.4": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "RUP-WALK.1": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "RUP-WALK.2": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "RUP-WALK.3": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "RUP-WALK.4": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "RUP-WALK.5": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   },
+   "WALK-BROWSER.1": {
+    "result": "pass",
+    "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+   }
+  },
+  "schema": "deliverable_acceptance/v1",
+  "status": "accepted"
+ },
+ "id": "01a2c09d-82b3-74f6-8797-ed1927d6a7a9",
+ "job_size": 5,
+ "kind": "deliverable",
+ "meta": {},
+ "parent_id": "01a29284-93c6-735c-b5cb-c2459e1dd554",
+ "position": 3.0,
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "risk_reduction": 5,
+ "status": "accepted",
+ "time_criticality": 6,
+ "title": "ARCH-MODEL T0 delivery \u2014 the T0 work packages delivered and validated (PR #4338)",
+ "updated_at": "2026-12-29T07:04:39.440245Z",
+ "version": 2,
+ "wsjf": 3.8
+}
+---ERR---

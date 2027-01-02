@@ -991,13 +991,43 @@ pub async fn materialise_agenda_tx(
             .unwrap_or_default();
         match kind {
             "approval" => {
+                // Only approvals a meeting can decide: a development gate (run-scoped or
+                // project-scoped) and a question of the coach are decided through
+                // `approvals.decide`, and a work-package `card_done` gate through its close
+                // chain, so an agenda never lists any of them.
                 let rows: Vec<(Uuid, Value)> = sqlx::query_as(
-                    "SELECT id, meta FROM approval
-                      WHERE tenant_id = $1 AND status = 'pending'
-                      ORDER BY created_at, id LIMIT $2",
+                    "SELECT a.id, a.meta
+                       FROM approval a
+                      WHERE a.tenant_id = $1
+                        AND a.status = 'pending'
+                        AND a.kind <> 'development'
+                        AND a.gate <> ALL($4::text[])
+                        AND NOT (
+                             a.gate = $3
+                             AND a.card_id IS NOT NULL
+                             AND (
+                                 EXISTS (
+                                     SELECT 1
+                                       FROM card c
+                                       JOIN card_type t
+                                         ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
+                                      WHERE c.tenant_id = $1 AND c.id = a.card_id
+                                        AND t.code = 'delivery'
+                                 )
+                                 OR EXISTS (
+                                     SELECT 1 FROM wbs_node w
+                                      WHERE w.tenant_id = $1 AND w.card_id = a.card_id
+                                        AND w.kind = 'work_package'
+                                 )
+                             )
+                        )
+                      ORDER BY a.created_at, a.id
+                      LIMIT $2",
                 )
                 .bind(tenant.as_uuid())
                 .bind(limit)
+                .bind(crate::approval::CARD_DONE_GATE)
+                .bind(crate::coach::ASK_GATES)
                 .fetch_all(&mut *conn)
                 .await?;
                 for (approval_id, meta) in rows {
@@ -1164,19 +1194,47 @@ pub async fn agenda_add_tx(
         .ok_or(MeetingStoreError::NotFound("meeting type"))?;
 
     if new.resolved_kind == "approval" {
-        let approval: Option<(String, Value)> =
-            sqlx::query_as("SELECT status, meta FROM approval WHERE tenant_id = $1 AND id = $2")
-                .bind(tenant.as_uuid())
-                .bind(new.resolved_id)
-                .fetch_optional(&mut *conn)
-                .await?;
-        let (approval_status, meta) = approval.ok_or(MeetingStoreError::NotFound("approval"))?;
+        let approval: Option<(String, Value, String, String, Option<Uuid>)> = sqlx::query_as(
+            "SELECT status, meta, gate, kind, card_id FROM approval
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(new.resolved_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        let (approval_status, meta, gate, kind, card_id) =
+            approval.ok_or(MeetingStoreError::NotFound("approval"))?;
         if approval_status != "pending" {
             return Err(MeetingStoreError::Conflict {
                 what: "approval",
                 why: format!(
                     "the approval is {approval_status}; a deciding item names a pending approval"
                 ),
+            });
+        }
+        // A gate the meeting cannot decide is never put on its agenda: a development gate
+        // (run-scoped or project-scoped) and a question of the coach are decided only through
+        // `approvals.decide`, and a work-package `card_done` gate only through its close chain.
+        if kind == "development" {
+            return Err(MeetingStoreError::Unprocessable {
+                code: "development_gate_meeting_unsupported",
+                detail: "a development gate is decided through approvals.decide, not a meeting"
+                    .into(),
+            });
+        }
+        if crate::coach::is_ask_gate(&gate) {
+            return Err(coach_ask_unsupported());
+        }
+        if gate == crate::approval::CARD_DONE_GATE
+            && let Some(card_id) = card_id
+            && crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
+                .await?
+        {
+            return Err(MeetingStoreError::Unprocessable {
+                code: "work_package_card_done_gate",
+                detail: "a work-package card_done gate is decided through its close chain \
+                         (laya, reviewer agent, human), not a meeting"
+                    .into(),
             });
         }
         let fresh = evidence_count(new.evidence_refs);
@@ -1238,6 +1296,14 @@ pub async fn agenda_add_tx(
     )
     .await?;
     Ok(item)
+}
+
+/// The refusal of a coach question, on an agenda and in a decision (#4593).
+fn coach_ask_unsupported() -> MeetingStoreError {
+    MeetingStoreError::Unprocessable {
+        code: "coach_ask_meeting_unsupported",
+        detail: "a coach question is answered through approvals.decide, not a meeting".into(),
+    }
 }
 
 // The helper takes the row's fields directly; grouping them would only move the tuple.
@@ -1450,23 +1516,25 @@ pub async fn position_tx(
     Ok(record)
 }
 
-/// Whether an agent principal owns a meeting participant identity.
+/// Whether `actor_id` holds the named meeting participant seat in this meeting: the participant
+/// themself, a recorded delegate of that participant, or the holder of the participant's
+/// `job_binding`.
 ///
-/// A seat turn (and an agent run) acts as the agent's own `app_user` principal — the action
-/// layer sees `actor_kind = "agent"` and `actor_id` = that `app_user` id — and `HandlerCtx`
-/// carries no separate seat id. The agent's own meeting participation is therefore:
+/// A seat's response and position are the seat's own act — no member may answer or vote for
+/// another participant. The actor's own seats in the meeting are:
 ///
-/// - its own `app_user` (`participant_kind = "app_user"`, `participant_id = actor_id`); and
-/// - a `job_binding` that is the agent's own executor binding: either the active binding pinned
-///   on an open or active `position` held by `actor_id`, or an active job binding whose active
-///   `capability_agent` resolves to that agent principal (the same subject rule as
-///   `crate::identity::agent_actor`).
+/// - their own `app_user` (`participant_kind = "app_user"`, `participant_id = actor_id`); and
+/// - every `job_binding` they hold: an active binding pinned on an open or active `position`
+///   held by `actor_id`, or an active binding whose active `capability_agent` resolves to the
+///   actor principal (the same subject rule as `crate::identity::agent_actor`).
 ///
-/// The action layer calls this only for an agent actor; a human caller keeps the existing
-/// scope-only behaviour.
-pub async fn agent_owns_participant_tx(
+/// A recorded delegate is an attendance row of the actor whose `delegated_from` names the target
+/// attendance row ([`invite_tx`] records the link): the delegate may act for the participant who
+/// delegated to them, and for no other seat.
+pub async fn holds_participant_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
+    meeting_id: Uuid,
     actor_id: Uuid,
     participant_kind: &str,
     participant_id: Uuid,
@@ -1474,46 +1542,71 @@ pub async fn agent_owns_participant_tx(
     if participant_kind == "app_user" && participant_id == actor_id {
         return Ok(true);
     }
-    if participant_kind != "job_binding" {
-        return Ok(false);
-    }
-    let owned: bool = sqlx::query_scalar(
-        "SELECT EXISTS (
-             SELECT 1
-               FROM job_binding b
-              WHERE b.tenant_id = $1
-                AND b.id = $2
-                AND b.status = 'active'
+    let held: bool = sqlx::query_scalar(
+        "WITH mine AS (
+             SELECT a.id, a.delegated_from
+               FROM meeting_attendance a
+              WHERE a.tenant_id = $1
+                AND a.meeting_id = $2
                 AND (
-                     EXISTS (
-                         SELECT 1
-                           FROM position p
-                          WHERE p.tenant_id = $1
-                            AND p.holder_user_id = $3
-                            AND p.status IN ('open', 'active')
-                            AND p.binding_id = b.id
+                     (a.participant_kind = 'app_user' AND a.participant_id = $3)
+                     OR (
+                         a.participant_kind = 'job_binding'
+                         AND EXISTS (
+                             SELECT 1
+                               FROM job_binding b
+                              WHERE b.tenant_id = $1
+                                AND b.id = a.participant_id
+                                AND b.status = 'active'
+                                AND (
+                                     EXISTS (
+                                         SELECT 1
+                                           FROM position p
+                                          WHERE p.tenant_id = $1
+                                            AND p.holder_user_id = $3
+                                            AND p.status IN ('open', 'active')
+                                            AND p.binding_id = b.id
+                                     )
+                                     OR EXISTS (
+                                         SELECT 1
+                                           FROM capability_agent ca
+                                           JOIN app_user u
+                                             ON u.oidc_subject = 'agent:' || ca.tenant_id::text || ':' || ca.key
+                                            AND u.kind = 'agent'
+                                          WHERE ca.tenant_id = $1
+                                            AND ca.id = b.capability_agent_id
+                                            AND ca.status = 'active'
+                                            AND u.id = $3
+                                            AND u.status = 'active'
+                                     )
+                                 )
+                         )
                      )
-                     OR EXISTS (
-                         SELECT 1
-                           FROM capability_agent a
-                           JOIN app_user u
-                             ON u.oidc_subject = 'agent:' || a.tenant_id::text || ':' || a.key
-                            AND u.kind = 'agent'
-                          WHERE a.tenant_id = $1
-                            AND a.id = b.capability_agent_id
-                            AND a.status = 'active'
-                            AND u.id = $3
-                            AND u.status = 'active'
+                 )
+         )
+         SELECT EXISTS (
+             SELECT 1
+               FROM meeting_attendance target
+              WHERE target.tenant_id = $1
+                AND target.meeting_id = $2
+                AND target.participant_kind = $4
+                AND target.participant_id = $5
+                AND (
+                     target.id IN (SELECT id FROM mine)
+                     OR target.id IN (
+                         SELECT m.delegated_from FROM mine m WHERE m.delegated_from IS NOT NULL
                      )
                  )
          )",
     )
     .bind(tenant.as_uuid())
-    .bind(participant_id)
+    .bind(meeting_id)
     .bind(actor_id)
+    .bind(participant_kind)
+    .bind(participant_id)
     .fetch_one(&mut *conn)
     .await?;
-    Ok(owned)
+    Ok(held)
 }
 
 // ── reads ──────────────────────────────────────────────────────────────────────────────
@@ -2590,25 +2683,43 @@ pub async fn close_item_tx(
     }
     // A work-package card_done gate is resolved only through its close chain (digest-bound
     // laya, reviewer agent, human quorum); a meeting vote may not bypass it, even before
-    // quorum is assessed.
+    // quorum is assessed. A development gate (run-scoped or project-scoped) is decided only
+    // through `approvals.decide`: a meeting may not resolve it either — the meeting route lets a
+    // human record a position for any participant, so excluding the starter and the implementer
+    // seat-by-seat is not a separation.
     if resolved_kind == "approval" {
-        let row: Option<(String, Option<Uuid>)> =
-            sqlx::query_as("SELECT gate, card_id FROM approval WHERE tenant_id = $1 AND id = $2")
-                .bind(tenant.as_uuid())
-                .bind(resolved_id)
-                .fetch_optional(&mut *conn)
-                .await?;
-        if let Some((gate, Some(card_id))) = row
-            && gate == crate::approval::CARD_DONE_GATE
-            && crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
-                .await?
-        {
-            return Err(MeetingStoreError::Unprocessable {
-                code: "work_package_card_done_gate",
-                detail: "a work-package card_done gate is decided through its close chain \
-                         (laya, reviewer agent, human), not a meeting"
-                    .into(),
-            });
+        let row: Option<(String, Option<Uuid>, String)> = sqlx::query_as(
+            "SELECT gate, card_id, kind FROM approval WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(resolved_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if let Some((gate, card_id, kind)) = row {
+            if gate == crate::approval::CARD_DONE_GATE
+                && let Some(card_id) = card_id
+                && crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
+                    .await?
+            {
+                return Err(MeetingStoreError::Unprocessable {
+                    code: "work_package_card_done_gate",
+                    detail: "a work-package card_done gate is decided through its close chain \
+                             (laya, reviewer agent, human), not a meeting"
+                        .into(),
+                });
+            }
+            if kind == "development" {
+                return Err(MeetingStoreError::Unprocessable {
+                    code: "development_gate_meeting_unsupported",
+                    detail: "a development gate is decided through approvals.decide, not a \
+                             meeting"
+                        .into(),
+                });
+            }
+            // An item from before this rule can still be deferred, so its meeting can close.
+            if crate::coach::is_ask_gate(&gate) {
+                return Err(coach_ask_unsupported());
+            }
         }
     }
 
@@ -3009,8 +3120,8 @@ async fn load_gate_tx(
     approval_id: Uuid,
 ) -> Result<ApprovalGate> {
     let row: Option<GateRow> = sqlx::query_as(
-        "SELECT a.id, a.gate, a.card_id, a.status, a.required_decisions, a.meta, a.requested_by,
-                c.assignee_id AS card_assignee, c.job_binding_id AS card_job,
+        "SELECT a.id, a.gate, a.card_id, a.status, a.required_decisions, a.meta,
+                a.requested_by, c.assignee_id AS card_assignee, c.job_binding_id AS card_job,
                 r.job_binding_id AS run_job
            FROM approval a
            LEFT JOIN card c ON c.id = a.card_id AND c.tenant_id = a.tenant_id
@@ -3038,7 +3149,9 @@ async fn load_gate_tx(
 
 /// P4: the executor never approves its own work. A human seat is excluded when it is the card's
 /// assignee; a job seat when it is the card's or run's binding; and a human who requested the
-/// gate is always excluded (P4: self-approval is never allowed, §5.4 / v1-w4b-4).
+/// gate is always excluded (P4: self-approval is never allowed, §5.4 / v1-w4b-4). A run-scoped
+/// development gate never reaches here: `close_item_tx` refuses it (and every meeting decision
+/// on it) before the seats are counted.
 fn participant_excluded(
     position: &PositionRecord,
     _seat: &AttendanceRecord,

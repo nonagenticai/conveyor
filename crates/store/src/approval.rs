@@ -11,6 +11,7 @@
 //! decision row for the caller to roll back). The `(approval_id, approver_id)` unique index
 //! is what stops one approver satisfying dual control twice.
 
+use std::collections::HashMap;
 use std::str::FromStr;
 
 use chrono::{DateTime, Utc};
@@ -132,6 +133,11 @@ pub enum ApprovalStoreError {
     /// its work (SPEC_V2 §5.4, §9.3; T6). The gate stays pending for a different principal.
     #[error("the implementer cannot decide the gate that judges its own work")]
     ImplementerCannotDecide,
+    /// The person who started a run tried to decide a delivery gate opened on that run (the
+    /// review or merge gate the delivery executor parked the run on). The gate judges the work
+    /// of the run they started; it stays pending for a different principal.
+    #[error("the run's starter cannot decide the delivery gate opened on the run they started")]
+    GateDeciderIsStarter,
     /// A gate marked `requires_answer` was decided with no note: an empty answer is no answer.
     #[error("this gate requires an answer; a decision with no note answers nothing")]
     AnswerMissing,
@@ -162,6 +168,14 @@ pub enum ApprovalStoreError {
     /// A meeting tried to resolve a work-package `card_done` gate.
     #[error("a work-package card_done gate is decided through its close chain, not a meeting")]
     WorkPackageGateMeetingUnsupported,
+    /// A meeting tried to resolve a development gate (run-scoped or project-scoped); it is
+    /// decided only through `approvals.decide`.
+    #[error("a development gate is decided through approvals.decide, not a meeting")]
+    DevelopmentGateMeetingUnsupported,
+    /// A meeting tried to resolve a question of the coach; it is answered only through
+    /// `approvals.decide`.
+    #[error("a coach question is answered through approvals.decide, not a meeting")]
+    CoachAskMeetingUnsupported,
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -1062,6 +1076,34 @@ pub async fn approved_card_gate_meta_tx(
     .await
 }
 
+/// The `meta` of the latest approved gate named `gate` on each of `card_ids` (one statement).
+///
+/// Same selection as [`approved_card_gate_meta_tx`]: per card, the approved row ordered by
+/// `created_at DESC, id DESC` with `LIMIT 1`.
+pub(crate) async fn approved_card_gate_metas_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    gate: &str,
+    card_ids: &[Uuid],
+) -> Result<HashMap<Uuid, Value>, sqlx::Error> {
+    if card_ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let rows: Vec<(Uuid, Value)> = sqlx::query_as(
+        "SELECT DISTINCT ON (card_id) card_id, meta
+           FROM approval
+          WHERE tenant_id = $1 AND card_id = ANY($2::uuid[]) AND gate = $3
+            AND status = 'approved'
+          ORDER BY card_id, created_at DESC, id DESC",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_ids.to_vec())
+    .bind(gate)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows.into_iter().collect())
+}
+
 /// The latest approved gate named `gate` on `card`, with the identity and quorum the work-package
 /// `card_done` chain reads.
 #[derive(Clone, Debug)]
@@ -1818,9 +1860,46 @@ pub async fn record_decision_tx(
             .await?;
     let implementer =
         crate::development::implementer_for_approval_tx(&mut *conn, tenant, approval_id).await?;
+    // The delivery gates (ADR 0043 / status overview 2026-12-27 C1) are run-scoped development
+    // gates opened by the delivery executor, whose `requested_by` is its own agent actor. The
+    // requester position of the proven kernel therefore never names the person who started the
+    // run, so the run's starter is read here on the run's own record (`run.started_by`, written
+    // by `runs.create` / `cards.assign`) and given the same requester position: the starter is
+    // the real requester of the run. The waiver (D77) is the kernel's alone — no inline
+    // condition outside `decide_separation`.
+    //
+    // Three stored states, none of which is refused silently:
+    // - a person/agent principal: excluded through the requester position;
+    // - `run::SYSTEM_STARTER`: the system itself started the run (`wip.pull`'s delivery
+    //   admission, a process/workflow step) — no person to exclude, the existing rules apply;
+    // - `NULL`: no starter recorded (a pre-0338 row or a path that named no actor) — not refused
+    //   across the board, the existing rules apply.
+    //
+    // D77 (owner decision 2026-12-01) admits the sole human member of the tenant on the
+    // development review/merge/deploy gate: the same `sole_holder_waiver` the implementer and
+    // requester rules use (`decide_separation`), recorded in `via.sole_holder_waiver`. A
+    // one-person tenant must still be able to decide a delivery gate on a run they started.
+    let run_starter: Option<Uuid> = match row.run_id {
+        Some(run_id) if row.kind == "development" => {
+            let stored: Option<Option<Uuid>> =
+                sqlx::query_scalar("SELECT started_by FROM run WHERE tenant_id = $1 AND id = $2")
+                    .bind(tenant.as_uuid())
+                    .bind(run_id)
+                    .fetch_optional(&mut *conn)
+                    .await?;
+            stored
+                .flatten()
+                .filter(|starter| !crate::run::is_system_starter(*starter))
+        }
+        _ => None,
+    };
+    // #4593: one coach ask carries every question about its card, so each asker is a requester.
+    let requester_is_approver = requested_by == Some(decision.approver_id)
+        || crate::coach::asked_by_tx(&mut *conn, tenant, approval_id, decision.approver_id).await?;
+    let starter_is_approver = run_starter == Some(decision.approver_id);
     match decide_separation(
         implementer == Some(decision.approver_id),
-        requested_by == Some(decision.approver_id),
+        requester_is_approver || starter_is_approver,
         decision.decided_by_kind == DeciderKind::Human,
         sole_holder_waiver,
     ) {
@@ -1829,6 +1908,12 @@ pub async fn record_decision_tx(
             return Err(ApprovalStoreError::ImplementerCannotDecide);
         }
         Separation::RequesterCannotDecide => {
+            // The refusal is the requester's own unless only the run's starter triggered it;
+            // then the caller names the starter, keeping the order implementer, requester,
+            // starter.
+            if !requester_is_approver && starter_is_approver {
+                return Err(ApprovalStoreError::GateDeciderIsStarter);
+            }
             return Err(ApprovalStoreError::Illegal(
                 ApprovalError::RequesterCannotDecide,
             ));
@@ -1957,11 +2042,13 @@ pub async fn record_decision_tx(
     // R2/R3 of the research capability (conveyor#3423): protocol lock, observation/claim
     // acceptance and supersession, screening completion, output publish and sign-off are
     // person-only acts too — a machine proposes, a person accepts.
+    // #4593: an ask about money, deletion, publishing or outside contact is the owner's.
     if matches!(
         gate.as_str(),
         "strategy.claim.approve"
             | "strategy.brand_identity.approve"
             | "dev.gate_set_set"
+            | crate::coach::ASK_OWNER_GATE
             | "research.protocol.lock"
             | "research.observation.accept"
             | "research.observation.supersede"
@@ -2156,6 +2243,18 @@ pub async fn record_meeting_decisions_tx(
         && crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id).await?
     {
         return Err(ApprovalStoreError::WorkPackageGateMeetingUnsupported);
+    }
+    // A development gate (the delivery executor's run-scoped review/merge gate or a
+    // project-scoped gate, no run) is decided only through `approvals.decide`: a meeting may not
+    // resolve it at all, like the work-package card_done gate above. Excluding the starter and
+    // the implementer seat-by-seat is not a separation — the whole meeting door is closed and
+    // `approvals.decide` is the only one.
+    if row.kind == "development" {
+        return Err(ApprovalStoreError::DevelopmentGateMeetingUnsupported);
+    }
+    // #4593: who may answer a question of the coach is checked in `approvals.decide`.
+    if crate::coach::is_ask_gate(&row.gate) {
+        return Err(ApprovalStoreError::CoachAskMeetingUnsupported);
     }
     for seat in rows {
         sqlx::query(

@@ -13,7 +13,7 @@ rationale: the A3 re-derived plan — project re-baseline, canonical solution bl
 # A3 re-derived plan, sequence and WBS skeleton — 2026-12-26
 
 Phase A, unit A3 of the approved 2026-12-25 remediation plan. Consumes the A2 truth pass and
-trace matrix (`docs/plans/architecture/a2-trace-matrix.json`, 85 traced projects, 24
+trace matrix (`docs/plans/architecture/a2-trace-matrix.json`, 86 traced projects, 24
 capabilities, 24 requirements, 138 owners, 14 benefit records). **Baseline:**
 `origin/main@53525e96831ded9f1f1fdcbd6ca37befb8efb817`, measured 2026-12-26; 2026-12-25
 design-pack snapshot `generated_at` `2026-12-25T10:10:40.957342+00:00` recorded in
@@ -31,9 +31,9 @@ record is modified; governed writes are A4.
 - `scripts/ci/tests/remediation_plan.sh` / `scripts/ci/tests/test_remediation_plan.py` — the
   REPLAN.1–REPLAN.7 harness.
 
-## 1. Re-baselined projects (85 traced; 3 untranched rows registered as projects)
+## 1. Re-baselined projects (86 traced; 3 untranched rows registered as projects)
 
-Every traced project (75 seed + 5 ARCH-* + 5 owner-decision projects of 2026-12-27) carries outcome, boundary, canonical components
+Every traced project (75 seed + 5 ARCH-* + 6 owner-decision projects of 2026-12-27) carries outcome, boundary, canonical components
 and interfaces it owns (from the A2 owners map), declared outputs (from the A2 trace matrix),
 an architecture contract (ADM phase, plateau, mandatory artefacts and compliance gate from
 the TOGAF artefact taxonomy), source requirement ids and benefit ids, and its re-baselined
@@ -137,10 +137,12 @@ project's ADM phase: preliminary → psa (`principles_catalog`, `principle_deriv
 | BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING | C-10 Marketing | new → 0 | g / hld | 1 | RQ-13 | — |
 | OPENPLANNER-V2-DEMO-PACKAGE-ASSE | C-04 Work-package completion | new → 4 | g / hld | 1 | RQ-01, RQ-05, RQ-11 | — |
 | PROCESS-FLOW-PROBE-2026-12-24 | C-04 Work-package completion | new → 8 | g / hld | 1 | RQ-01, RQ-05, RQ-11 | — |
+| REMED | C-04 Work-package completion | new → 0 | g / hld | 1 | RQ-01, RQ-05, RQ-11 | — |
 
-Two projects have empty `declared_outputs`: `CODING-DRILL` and `WEBSITE-PROSPECTS` carry a
+Three projects have empty `declared_outputs`: `CODING-DRILL` and `WEBSITE-PROSPECTS` carry a
 recorded `output_class: none` (their seed `expected_outputs` are empty and their decision
-records 0035/0039 record no standard outputs). Three projects have no recorded `adm_phase`
+records 0035/0039 record no standard outputs), and `REMED` (admitted by OD-49, 2026-12-27) is
+enabling with no declared output of its own. Three projects have no recorded `adm_phase`
 in the seed or snapshot (`BLOG-PROGRAMME`, `CODING-DRILL`, `WEBSITE-PROSPECTS`); the re-baseline
 proposes ADM Phase G for them and records the source as a proposed default (A4 accepts).
 
@@ -265,9 +267,9 @@ capabilities it owns are delivered and proven, and its benefit transitions are r
 
 ## 4. WBS skeleton
 
-Every one of the 85 traced projects has 2 phases (architecture/contract and delivery), at
+Every one of the 86 traced projects has 2 phases (architecture/contract and delivery), at
 least one `work_package` per requirement plus a contract work package, and one deliverable:
-**170 phases, 310 work packages, 85
+**172 phases, 321 work packages, 86
 deliverables**. Each work package names its requirement id(s), declared output(s) and
 `@verify` scenario ids (from the committed project documents and the service catalogue's 177
 `svc-NN.x` scenarios); the WBS carries 3155 typed `needs` edges, one
@@ -297,13 +299,18 @@ The 6 benefit projects without a deliverable (A2-F-20) each get a WBS deliverabl
 
 The 71 projects that had no work package each receive their work-package set; no traced
 project is left without one. The 5 owner-decision projects (RESEARCH, PROMPT-PARTS, the 3
-registered probe rows) receive the standard two-phase skeleton.
+registered probe rows) receive the standard two-phase skeleton. The 6th owner-decision
+project, REMED (OD-49, 2026-12-27), carries 2 phases, 11 work packages — WP0..WP10, one per
+open remediation PR stream — and 1 deliverable, with deterministic uuid5 ids
+(`wp-REMED-<stream>`) and the readable titles of the 2026-12-27 title convention.
 
 ## 5. Owner decisions — decided 2026-12-27
 
 Every one of the 27 decisions is recorded `decided` with the owner's verbatim answer and the date
 2026-12-27 (`docs/plans/architecture/owner-decisions-2026-12-27.md`); `owner_decisions_pending` is 0.
-The `blocks` column names the sequence or skeleton part each decision unblocked.
+The `blocks` column names the sequence or skeleton part each decision unblocked. OD-49 (the
+REMED project admission, decided 2026-12-27) is recorded in the same document §5 and the A1
+register; it adds the `REMED` project and its 11 work packages in tranche 0 under C-04.
 
 | Decision | Topic | Status | Owner answer (2026-12-27) | Blocks |
 |---|---|---|---|---|
@@ -334,6 +341,7 @@ The `blocks` column names the sequence or skeleton part each decision unblocked.
 | ADR-0043-3 | branch convention | decided | wp/<project-key>-<wp8>-<slug> branch convention | blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 3) |
 | ADR-0043-4 | GitHub Projects v2 write route | decided | GitHub App org Projects permission | blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 4) |
 | ADR-0043-5 | merge-queue ruleset and ADR adoption | decided | Merge queue HEADGREEN/build-1 + Claude architect agent signs ADR adoption | blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 5) |
+| OD-49 | REMED — Programme remediation | decided | Record the REMED project as an owner decision — REMED — Programme remediation, tranche 0, C-04, 11 work packages | admits the REMED project and its 11 work packages in tranche 0 under C-04 |
 
 Sources: the 16 A1 owner-confirmation rows (`docs/plans/owner-direction-register-2026-12-26.md`
 §3: OD-01, OD-14, OD-22, OD-27, OD-33–OD-44); the named plan decisions (M2 = OD-14, M6 =
@@ -345,14 +353,14 @@ while OD-34 remains a pending capability-placement decision.
 
 | Metric | Before | After |
 |---|---:|---:|
-| Traced projects re-baselined | 80 | 85 |
+| Traced projects re-baselined | 80 | 86 |
 | Untranched snapshot rows dispositioned | 3 | 3 |
-| Projects with ≥1 work package | 12 | 85 |
+| Projects with ≥1 work package | 12 | 86 |
 | Projects without a work package | 71 | 0 |
-| Work packages | 54 | 310 |
-| Deliverables | 71 | 85 |
+| Work packages | 54 | 321 |
+| Deliverables | 71 | 86 |
 | Benefit projects without a deliverable | 6 | 0 |
-| WBS phases | 18 | 170 |
+| WBS phases | 18 | 172 |
 | Orphan WBS phases | 9 | 0 |
 | Dependency edges | 203 | 203 |
 | Typed `needs` edges | 175 | 203 |

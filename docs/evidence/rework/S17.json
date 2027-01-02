@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b637-0321-7bba-a142-8381f37286e8: every value input is zero, 01a2b637-033b-7b7b-a59e-50c742cb546c: every value input is zero, 01a2b637-0354-7b65-9a52-e5e1a38105a8: every value input is zero, 01a2b637-036d-7beb-b17f-540d3aaa1b0e: every value input is zero, 01a2b637-0386-7b64-b781-1a3aec5ca0f2: every value input is zero, 01a2b637-03a3-758a-aa3e-1b51ef8a5b37: every value input is zero, 01a2b637-03c0-7804-bb9d-c3624296ab08: every value input is zero, 01a2b637-03dc-73c2-9684-1fdec0897ce9: every value input is zero, 01a2b637-03f5-7b97-864f-ede448db428f: every value input is zero",
       "id": "S17-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,24 +124,90 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S17",
       "id": "S17-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S17 (P1)",
       "id": "S17-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-s17-benchmark-gate.py --self-test",
+      "content": {
+        "check_id": "S17-benchmark-gate",
+        "exit": 0,
+        "filters": [
+          "crates/domain/tests/benchmark_specgen.rs::every_golden_script_is_reproduced_byte_for_byte",
+          "crates/actions/tests/benchmark_parity.rs::every_banked_log_reproduces_its_banked_verdict",
+          "apps/server/tests/benchmark_improvement.rs::the_loop_reads_and_compares_through_the_public_actions",
+          "apps/server/tests/benchmark_jobs.rs::the_driver_starts_grades_and_finishes_a_control_run",
+          "apps/server/tests/benchmark_producer.rs::the_process_arm_collects_the_typed_patch_once",
+          "apps/server/tests/benchmark_producer.rs::the_baseline_arm_fetches_the_source_and_records_a_patch",
+          "crates/domain/tests/benchmark_specgen.rs::every_golden_instance_names_a_parser_we_can_run",
+          "crates/api/tests/benchmark_rls.rs::the_benchmark_tables_are_isolated_and_the_seed_is_immutable",
+          "crates/store/tests/benchmark_session.rs::the_session_projection_omits_the_gold_patch_and_pass_to_pass",
+          "apps/server/tests/benchmark_producer.rs::the_snapshot_allowed_actions_are_the_model_tool_surface_and_the_workspace_is_the_patch",
+          "crates/api/tests/benchmark_arm.rs::the_conveyor_arm_refuses_what_it_cannot_measure",
+          "crates/api/tests/benchmark_arm.rs::a_ready_subject_is_measurable_and_the_run_pins_its_version",
+          "apps/server/tests/benchmark_jobs.rs::the_manifest_carries_the_isolation_contract",
+          "apps/server/tests/benchmark_jobs.rs::the_runner_script_keeps_swebench_order_and_markers",
+          "crates/domain/tests/benchmark_specgen.rs::every_golden_script_yields_its_test_command",
+          "crates/store/tests/benchmark_session.rs::recording_a_terminal_outcome_clears_the_session_binding",
+          "crates/actions/tests/benchmark_run_counts.rs::the_measured_shape_publishes_its_real_denominator",
+          "crates/actions/tests/benchmark_parity.rs::the_banked_comparable_pair_is_p_0289_and_the_oracle_mismatch_is_refused",
+          "crates/api/tests/benchmark_trend.rs::the_trend_reads_each_point_against_the_promoted_baseline"
+        ],
+        "output_digest": "sha256:d704d525dd0f7d69b81f74f4d7b86374f31038506c5a49ca6be472d69f37ae16",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-s17-benchmark-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "apps/server/tests/benchmark_improvement.rs": "sha256:563dfdbeb2b97bb9e8d59059bb965130c5b5e1918e81f2468d03ada47020218a",
+          "apps/server/tests/benchmark_jobs.rs": "sha256:f60cab4a3680f02bfcb9605d5c9afe40e6d05de59e2af8c015cff93eea8c4b5a",
+          "apps/server/tests/benchmark_producer.rs": "sha256:e218f1e1a04959e759037403065922048f78bdfd015216faf9e78cf24be87cf9",
+          "crates/actions/tests/benchmark_parity.rs": "sha256:c73fabae1b16eb7b7db9382ed078dc940b91852d397f59260f53ed88331fcae2",
+          "crates/actions/tests/benchmark_run_counts.rs": "sha256:73d593463b049963485a90941706d28998986b00e36aafcd71ad3a81d55a0ea0",
+          "crates/api/tests/benchmark_arm.rs": "sha256:5d65a3e562825d8627a8b1f73efa0986e458eec7ae1c2d118dd36e4789748ad0",
+          "crates/api/tests/benchmark_rls.rs": "sha256:f1d186b851aa7e6c7db583cf959a36963e0a5a4fdd89f661c9ed7fbed7c9b88f",
+          "crates/api/tests/benchmark_trend.rs": "sha256:cb717e00c9cd230a8e179fc04e7d8232e7492e098fe220adcecab14cecd036f1",
+          "crates/domain/tests/benchmark_specgen.rs": "sha256:f266d11aae030635c916252f84167ddf3eaf8552376518a6411ca11ed32cdd55",
+          "crates/store/tests/benchmark_session.rs": "sha256:e238f5a0d061f6a7f96bad47cad7d28cbaddf8255899a7812929221da41cda1b"
+        },
+        "tests_passed": [
+          "crates/domain/tests/benchmark_specgen.rs::every_golden_script_is_reproduced_byte_for_byte",
+          "crates/actions/tests/benchmark_parity.rs::every_banked_log_reproduces_its_banked_verdict",
+          "apps/server/tests/benchmark_improvement.rs::the_loop_reads_and_compares_through_the_public_actions",
+          "apps/server/tests/benchmark_jobs.rs::the_driver_starts_grades_and_finishes_a_control_run",
+          "apps/server/tests/benchmark_producer.rs::the_process_arm_collects_the_typed_patch_once",
+          "apps/server/tests/benchmark_producer.rs::the_baseline_arm_fetches_the_source_and_records_a_patch",
+          "crates/domain/tests/benchmark_specgen.rs::every_golden_instance_names_a_parser_we_can_run",
+          "crates/api/tests/benchmark_rls.rs::the_benchmark_tables_are_isolated_and_the_seed_is_immutable",
+          "crates/store/tests/benchmark_session.rs::the_session_projection_omits_the_gold_patch_and_pass_to_pass",
+          "apps/server/tests/benchmark_producer.rs::the_snapshot_allowed_actions_are_the_model_tool_surface_and_the_workspace_is_the_patch",
+          "crates/api/tests/benchmark_arm.rs::the_conveyor_arm_refuses_what_it_cannot_measure",
+          "crates/api/tests/benchmark_arm.rs::a_ready_subject_is_measurable_and_the_run_pins_its_version",
+          "apps/server/tests/benchmark_jobs.rs::the_manifest_carries_the_isolation_contract",
+          "apps/server/tests/benchmark_jobs.rs::the_runner_script_keeps_swebench_order_and_markers",
+          "crates/domain/tests/benchmark_specgen.rs::every_golden_script_yields_its_test_command",
+          "crates/store/tests/benchmark_session.rs::recording_a_terminal_outcome_clears_the_session_binding",
+          "crates/actions/tests/benchmark_run_counts.rs::the_measured_shape_publishes_its_real_denominator",
+          "crates/actions/tests/benchmark_parity.rs::the_banked_comparable_pair_is_p_0289_and_the_oracle_mismatch_is_refused",
+          "crates/api/tests/benchmark_trend.rs::the_trend_reads_each_point_against_the_promoted_baseline"
+        ]
+      },
       "description": "the named tests and anchors exercise the declared gate clause by clause: conveyor-bench is absorbed; the conveyor becomes the whole measurement loop; it seeds the SWE-bench subset, produces a patch per instance for an arm, runs the graded test in a sandbox, parses the log with a ported swebench parser, resolves it, stores the verdict, and compares runs.",
       "detail": "exit 0",
       "exit": 0,
@@ -150,31 +216,97 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "s17-benchmark-gate: 9 clauses and 20 tests are mapped and bound\n"
+      "stdout": "s17-benchmark-gate: 9 clauses and 19 tests are mapped and bound\n"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every S17 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "2 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 252daf9bedc44a647b87177bf9c22ea3fbbbc0e4 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-21.1, svc-21.2, svc-21.3, svc-21.4",
+      "id": "S17-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/s17_svc_proof.sh svc-21.1",
+      "description": "the svc-21.1 scenario harness passes: an eval definition is one tenant-scoped draft with one event per transition (crates/actions/tests/evals.rs)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S17-scenario-svc-21.1",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-21.1 an eval definition is one tenant-scoped draft with one event per transition \u2014 crates/actions/tests/evals.rs defines un-ignored tests\nok: svc-21.1\ns17_svc_proof: svc-21.1 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/s17_svc_proof.sh svc-21.2",
+      "description": "the svc-21.2 scenario harness passes: an eval case never returns its gold answer key (crates/actions/tests/eval_cases.rs::eval_cases_create_update_delete_and_list_never_return_the_answer_key)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S17-scenario-svc-21.2",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-21.2 an eval case never returns its gold answer key \u2014 crates/actions/tests/eval_cases.rs::eval_cases_create_update_delete_and_list_never_return_the_answer_key is defined and un-ignored\nok: svc-21.2\ns17_svc_proof: svc-21.2 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/s17_svc_proof.sh svc-21.3",
+      "description": "the svc-21.3 scenario harness passes: an eval is ready only with both sign-offs, a metric and a locked split (crates/actions/tests/eval_signoff_gate.rs::both_signoffs_a_metric_and_a_locked_split_are_what_makes_an_eval_ready)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S17-scenario-svc-21.3",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-21.3 an eval is ready only with both sign-offs, a metric and a locked split \u2014 crates/actions/tests/eval_signoff_gate.rs::both_signoffs_a_metric_and_a_locked_split_are_what_makes_an_eval_ready is defined and un-ignored\nok: svc-21.3\ns17_svc_proof: svc-21.3 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/s17_svc_proof.sh svc-21.4",
+      "description": "the svc-21.4 scenario harness passes: a benchmark sandbox cannot be forged outside its trusted case and path jail (crates/actions/tests/benchmark_sandbox.rs::the_case_binding_and_the_path_jail_cannot_be_forged)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S17-scenario-svc-21.4",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-21.4 a benchmark sandbox cannot be forged outside its trusted case and path jail \u2014 crates/actions/tests/benchmark_sandbox.rs::the_case_binding_and_the_path_jail_cannot_be_forged is defined and un-ignored\nok: svc-21.4\ns17_svc_proof: svc-21.4 ok\n"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S17-project, S17-baseline, S17-charter, S17-contract, S17-review, S17-waivers, S17-pi-cadence, S17-pi-plan, S17-pi-objectives, S17-wsjf, S17-demo-credits, S17-lessons, S17-product, S17-artefact-standard, S17-rework, S17-benchmark-gate",
+      "detail": "the gate check 'S17-wsjf' did not pass; the gate check 'S17-artefact-standard' did not pass; the gate check 'S17-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S17-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-0321-7bba-a142-8381f37286e8: every value input is zero, 01a2b637-033b-7b7b-a59e-50c742cb546c: every value input is zero, 01a2b637-0354-7b65-9a52-e5e1a38105a8: every value input is zero, 01a2b637-036d-7beb-b17f-540d3aaa1b0e: every value input is zero, 01a2b637-0386-7b64-b781-1a3aec5ca0f2: every value input is zero, 01a2b637-03a3-758a-aa3e-1b51ef8a5b37: every value input is zero, 01a2b637-03c0-7804-bb9d-c3624296ab08: every value input is zero, 01a2b637-03dc-73c2-9684-1fdec0897ce9: every value input is zero, 01a2b637-03f5-7b97-864f-ede448db428f: every value input is zero",
+    "S17-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S17",
+    "S17-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S17 (P1)",
+    "gate (P0): the gate check 'S17-wsjf' did not pass; the gate check 'S17-artefact-standard' did not pass; the gate check 'S17-rework' did not pass"
+  ],
   "gate": "`conveyor-bench` is absorbed: the conveyor becomes the whole measurement loop \u2014 seed the SWE-bench subset, produce a patch per instance for an arm, run the graded test in a sandbox, parse the log with a ported swebench parser, resolve it, store the verdict, and compare runs.",
-  "generated_at": "2026-12-16T22:32:02.680807+00:00",
+  "generated_at": "2026-12-29T15:03:24.668432+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S17.toml",
   "name": "Native benchmark harness",
   "project": "S17",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

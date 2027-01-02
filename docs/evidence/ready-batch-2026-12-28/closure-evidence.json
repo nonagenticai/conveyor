@@ -1,0 +1,594 @@
+{
+  "schema": "ready-batch-closure/v1",
+  "batch": "second batch after #4338",
+  "issue": 4349,
+  "generated_at": "2026-12-28",
+  "base": {
+    "ref": "origin/main",
+    "sha": "42b90472eede4a5f18344fdb8b444dd255d162db",
+    "measured": "2026-12-28"
+  },
+  "delivered": [
+    {
+      "issue": 656,
+      "unit": "S21 L1 laya gate \u2014 the ladder builds the case, the engine makes the call",
+      "evidence": [
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/ladder_laya.rs",
+          "result": "ladder_laya tests present; ci-public main run 52265209401 success at 42b90472ee; Verify bindings repaired to test:rust paths in this batch"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/decision_ladder.rs",
+          "result": "a_rule_a_laya_and_a_human_decision_share_one_audit_shape present; ci-public main run 52265209401 success at 42b90472ee"
+        },
+        {
+          "kind": "evidence",
+          "source": "docs/evidence/S21-LAYA.md",
+          "result": "recorded proofs and register"
+        }
+      ]
+    },
+    {
+      "issue": 2042,
+      "unit": "capability loop turn ceiling 32",
+      "evidence": [
+        {
+          "kind": "code",
+          "source": "crates/domain/src/capability.rs",
+          "result": "MAX_ITERATIONS = 32 (line 17)"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/keybind_gap_superseded_fixes.rs",
+          "result": "@verify=TURNCEIL.4 binding present; ci-public main run 52265209401 success at 42b90472ee"
+        }
+      ]
+    },
+    {
+      "issue": 2484,
+      "unit": "analyse.vision and analyse.ocr over tenant registrations",
+      "evidence": [
+        {
+          "kind": "code",
+          "source": "crates/actions/src/analysis/vision.rs",
+          "result": "analyse.vision action present"
+        },
+        {
+          "kind": "code",
+          "source": "crates/actions/src/analysis/ocr.rs",
+          "result": "analyse.ocr action present"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/analyse_registered_services.rs",
+          "result": "U8.P1-P3 tests present; ci-public main run 52265209401 success at 42b90472ee"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/keybind_gap_connections.rs",
+          "result": "@verify=U8.P4.1 binding present; ci-public main run 52265209401 success at 42b90472ee"
+        }
+      ]
+    },
+    {
+      "issue": 2497,
+      "unit": "RECORD-CLAIMS chunk acceptance harness",
+      "evidence": [
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/record_rollup.sh",
+          "result": "RUP-RECORD.1-RUP-RECORD.6 exit 0 at batch head after the RUP-RECORD.2 relation fix"
+        },
+        {
+          "kind": "evidence",
+          "source": "docs/evidence/claims.json",
+          "result": "2950 non-PROVEN rows name open #2997; check-claims-feed.py exit 0 after coverage rebuild"
+        }
+      ]
+    },
+    {
+      "issue": 2715,
+      "unit": "coding round-3 action surface, toolkit and wiring",
+      "evidence": [
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/coding_round3.rs",
+          "result": "CR3-P1.1-P1.3 tests present; ci-public main run 52265209401 success at 42b90472ee"
+        },
+        {
+          "kind": "script",
+          "source": "scripts/check-agent-wiring.py",
+          "result": "check-agent-wiring.py --check exit 0"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/keybind_gap_coding_toolkit.rs",
+          "result": "@verify=CR3-P2.2 binding present; ci-public main run 52265209401 success at 42b90472ee"
+        }
+      ]
+    },
+    {
+      "issue": 2796,
+      "unit": "C2 data governance capability and destination",
+      "evidence": [
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/c2_data_rollup.sh",
+          "result": "RUP-C2.1-RUP-C2.6 exit 0 (c2_data_rollup: OK)"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/keybind_gap_c2_signup.rs",
+          "result": "@verify=RUP-C2.7 binding present; ci-public main run 52265209401 success at 42b90472ee"
+        },
+        {
+          "kind": "spec",
+          "source": "apps/web/e2e/data-governance.spec.ts",
+          "result": "C2 destination e2e specs present"
+        }
+      ]
+    },
+    {
+      "issue": 2943,
+      "unit": "content WP2 figures, checks and multimedia assets",
+      "evidence": [
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/content_wp2.sh",
+          "result": "all 8 scenarios passed; 11 negative fixtures refused"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/content_figures.rs",
+          "result": "contentwp2.2-contentwp2.3 tests present; ci-public main run 52265209401 success at 42b90472ee"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/content_checks.rs",
+          "result": "contentwp2.4-contentwp2.5 tests present; ci-public main run 52265209401 success at 42b90472ee"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/content_multimedia_assets.rs",
+          "result": "contentwp2.6 test present; ci-public main run 52265209401 success at 42b90472ee"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/media_content_render.rs",
+          "result": "contentwp2.1 test present; ci-public main run 52265209401 success at 42b90472ee"
+        }
+      ]
+    },
+    {
+      "issue": 2958,
+      "unit": "walkthrough recording ceiling 600 s",
+      "evidence": [
+        {
+          "kind": "code",
+          "source": "apps/media/src/browser/record.rs",
+          "result": "DURATION_MAX_MS = 600_000"
+        },
+        {
+          "kind": "code",
+          "source": "crates/actions/src/produce/walkthrough.rs",
+          "result": "MAX_DURATION_MS = 600_000"
+        },
+        {
+          "kind": "test",
+          "source": "apps/media/src/browser/record/keybind_gap_media.rs",
+          "result": "MED.REC.1-MED.REC.2 dedicated tests present; ci-public main run 52265209401 success at 42b90472ee"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/src/produce/walkthrough/keybind_gap_media.rs",
+          "result": "MED.REC.3-MED.REC.4 dedicated tests present; ci-public main run 52265209401 success at 42b90472ee"
+        }
+      ]
+    },
+    {
+      "issue": 2983,
+      "unit": "governance and compliance domain, dashboards and /governance screen",
+      "evidence": [
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/compliance_register.rs",
+          "result": "COMP.1 test present; ci-public main run 52265209401 success at 42b90472ee"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/compliance_assessment.rs",
+          "result": "COMP.2 test present; ci-public main run 52265209401 success at 42b90472ee"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/compliance_findings.rs",
+          "result": "COMP.3 test present; ci-public main run 52265209401 success at 42b90472ee"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/compliance_exceptions.rs",
+          "result": "COMP.4 test present; ci-public main run 52265209401 success at 42b90472ee"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/compliance_dashboard.rs",
+          "result": "COMP.5 test present; ci-public main run 52265209401 success at 42b90472ee"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/governance_waiver.rs",
+          "result": "GOV.1 test present; ci-public main run 52265209401 success at 42b90472ee"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/governance_dashboard.rs",
+          "result": "GOV.2 test present; ci-public main run 52265209401 success at 42b90472ee"
+        },
+        {
+          "kind": "test",
+          "source": "apps/web/e2e/governance.spec.ts",
+          "result": "GOV.4 @verify tag present"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/keybind_gap_governance_claims.rs",
+          "result": "@verify=GOV.5 binding present"
+        },
+        {
+          "kind": "script",
+          "source": "scripts/build-walk-coverage.py",
+          "result": "build-walk-coverage.py --check --game exit 0"
+        }
+      ]
+    },
+    {
+      "issue": 2987,
+      "unit": "signup intake, Telegram approval and approval-driven provisioning",
+      "evidence": [
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/signup_rollup.sh",
+          "result": "RUP-SIGNUP.1-RUP-SIGNUP.4 PASS"
+        },
+        {
+          "kind": "test",
+          "source": "crates/actions/tests/keybind_gap_c2_signup.rs",
+          "result": "RUP-SIGNUP.1-RUP-SIGNUP.4 dedicated bindings present; ci-public main run 52265209401 success at 42b90472ee"
+        }
+      ]
+    },
+    {
+      "issue": 3161,
+      "unit": "P-U3 derivation/realization refresh and phase-gate refusal",
+      "evidence": [
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/arch_principles_derivation.sh",
+          "result": "PU3.1-PU3.7 exit 0 at batch head with the design-pack coverage snapshot built"
+        }
+      ]
+    },
+    {
+      "issue": 3162,
+      "unit": "C-U7 strategy-architect skill, viewpoints and allowlist",
+      "evidence": [
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/arch_strategy_architect.sh",
+          "result": "CU7.1-CU7.4 exit 0 at batch head"
+        }
+      ]
+    },
+    {
+      "issue": 3165,
+      "unit": "DU4 drop business_capability contract migration",
+      "evidence": [
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/arch_drop_business_capability.sh",
+          "result": "DU4.1-DU4.3 exit 0 at batch head"
+        },
+        {
+          "kind": "code",
+          "source": "migrations/0284_drop_business_capability.sql",
+          "result": "DROP TABLE business_capability; present"
+        },
+        {
+          "kind": "evidence",
+          "source": "docs/evidence/architecture-buildout/du4-drop-business-capability/evidence.json",
+          "result": "prepared evidence pack present"
+        }
+      ]
+    },
+    {
+      "issue": 3183,
+      "unit": "D100 PF-1 v5 decision seeded into the decision register and published pack",
+      "evidence": [
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/d100_live_register.sh",
+          "result": "D100REG.1-D100REG.2 exit 0 at batch head (executed pack state, 122 adr rows)"
+        },
+        {
+          "kind": "evidence",
+          "source": "docs/evidence/architecture-buildout/d100-register/evidence.json",
+          "result": "prepared evidence pack present"
+        }
+      ]
+    },
+    {
+      "issue": 3299,
+      "unit": "T17 compliance-review refactor S06",
+      "evidence": [
+        {
+          "kind": "evidence",
+          "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-p-series-results.json",
+          "result": "live refactor updated: S06 document updated v1->v2, 5 stale citations replaced by AP-01-AP-11, 0 stale remaining; review level unchanged; check-principles rc=0"
+        },
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/p_series_refactor_reports.sh",
+          "result": "REF.1 and REF.2 exit 0 at batch head"
+        }
+      ]
+    },
+    {
+      "issue": 3300,
+      "unit": "T17 compliance-review refactor S06b",
+      "evidence": [
+        {
+          "kind": "evidence",
+          "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-p-series-results.json",
+          "result": "live refactor updated: S06b document updated v1->v2, 5 stale citations replaced by AP-01-AP-11, 0 stale remaining; review level unchanged; check-principles rc=0"
+        },
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/p_series_refactor_reports.sh",
+          "result": "REF.1 and REF.2 exit 0 at batch head"
+        }
+      ]
+    },
+    {
+      "issue": 3302,
+      "unit": "T17 compliance-review refactor S06d",
+      "evidence": [
+        {
+          "kind": "evidence",
+          "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-p-series-results.json",
+          "result": "live refactor updated: S06d document updated v1->v2, 5 stale citations replaced by AP-01-AP-11, 0 stale remaining; review level unchanged; check-principles rc=0"
+        },
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/p_series_refactor_reports.sh",
+          "result": "REF.1 and REF.2 exit 0 at batch head"
+        }
+      ]
+    },
+    {
+      "issue": 3303,
+      "unit": "T17 compliance-review refactor S08",
+      "evidence": [
+        {
+          "kind": "evidence",
+          "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-p-series-results.json",
+          "result": "live refactor updated: S08 document updated v1->v2, 5 stale citations replaced by AP-01-AP-11, 0 stale remaining; review level unchanged; check-principles rc=0"
+        },
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/p_series_refactor_reports.sh",
+          "result": "REF.1 and REF.2 exit 0 at batch head"
+        }
+      ]
+    },
+    {
+      "issue": 3304,
+      "unit": "T17 compliance-review refactor S10",
+      "evidence": [
+        {
+          "kind": "evidence",
+          "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-p-series-results.json",
+          "result": "live refactor updated: S10 document updated v1->v2, 5 stale citations replaced by AP-01-AP-11, 0 stale remaining; review level unchanged; check-principles rc=0"
+        },
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/p_series_refactor_reports.sh",
+          "result": "REF.1 and REF.2 exit 0 at batch head"
+        }
+      ]
+    },
+    {
+      "issue": 3305,
+      "unit": "T17 compliance-review refactor S11",
+      "evidence": [
+        {
+          "kind": "evidence",
+          "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-p-series-results.json",
+          "result": "live refactor updated: S11 document updated v1->v2, 5 stale citations replaced by AP-01-AP-11, 0 stale remaining; review level unchanged; check-principles rc=0"
+        },
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/p_series_refactor_reports.sh",
+          "result": "REF.1 and REF.2 exit 0 at batch head"
+        }
+      ]
+    },
+    {
+      "issue": 3306,
+      "unit": "T17 compliance-review refactor S13",
+      "evidence": [
+        {
+          "kind": "evidence",
+          "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-p-series-results.json",
+          "result": "live refactor updated: S13 document updated v1->v2, 5 stale citations replaced by AP-01-AP-11, 0 stale remaining; review level unchanged; check-principles rc=0"
+        },
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/p_series_refactor_reports.sh",
+          "result": "REF.1 and REF.2 exit 0 at batch head"
+        }
+      ]
+    },
+    {
+      "issue": 3307,
+      "unit": "T17 compliance-review refactor S15",
+      "evidence": [
+        {
+          "kind": "evidence",
+          "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-p-series-results.json",
+          "result": "live refactor updated: S15 document updated v1->v2, 5 stale citations replaced by AP-01-AP-11, 0 stale remaining; review level unchanged; check-principles rc=0"
+        },
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/p_series_refactor_reports.sh",
+          "result": "REF.1 and REF.2 exit 0 at batch head"
+        }
+      ]
+    },
+    {
+      "issue": 3309,
+      "unit": "T17 compliance-review refactor S17",
+      "evidence": [
+        {
+          "kind": "evidence",
+          "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-p-series-results.json",
+          "result": "live refactor updated: S17 document updated v1->v2, 5 stale citations replaced by AP-01-AP-11, 0 stale remaining; review level unchanged; check-principles rc=0"
+        },
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/p_series_refactor_reports.sh",
+          "result": "REF.1 and REF.2 exit 0 at batch head"
+        }
+      ]
+    },
+    {
+      "issue": 3310,
+      "unit": "T17 compliance-review refactor S19",
+      "evidence": [
+        {
+          "kind": "evidence",
+          "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-p-series-results.json",
+          "result": "live refactor updated: S19 document updated v1->v2, 5 stale citations replaced by AP-01-AP-11, 0 stale remaining; review level unchanged; check-principles rc=0"
+        },
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/p_series_refactor_reports.sh",
+          "result": "REF.1 and REF.2 exit 0 at batch head"
+        }
+      ]
+    },
+    {
+      "issue": 3314,
+      "unit": "T17 compliance-review refactor T17",
+      "evidence": [
+        {
+          "kind": "evidence",
+          "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-p-series-results.json",
+          "result": "live refactor updated: T17 document updated v1->v2, 5 stale citations replaced by AP-01-AP-11, 0 stale remaining; review level unchanged; check-principles rc=0"
+        },
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/p_series_refactor_reports.sh",
+          "result": "REF.1 and REF.2 exit 0 at batch head"
+        }
+      ]
+    },
+    {
+      "issue": 3316,
+      "unit": "T17 compliance-review refactor T19F",
+      "evidence": [
+        {
+          "kind": "evidence",
+          "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-p-series-results.json",
+          "result": "live refactor updated: T19F document updated v1->v2, 5 stale citations replaced by AP-01-AP-11, 0 stale remaining; review level unchanged; check-principles rc=0"
+        },
+        {
+          "kind": "harness",
+          "source": "scripts/ci/tests/p_series_refactor_reports.sh",
+          "result": "REF.1 and REF.2 exit 0 at batch head"
+        }
+      ]
+    }
+  ],
+  "left_open": {
+    "standing": [
+      {
+        "issue": 2997,
+        "reason": "standing residual-claims owner: 2950 non-PROVEN rows name #2997; stays open until the rows are proven or dispositioned"
+      },
+      {
+        "issue": 3064,
+        "reason": "T10 closure-review carrier: CLOWN.T10.1-T10.5 require #3064 OPEN"
+      },
+      {
+        "issue": 3066,
+        "reason": "T4 closure-review carrier: CLOWN.T4.1-T4.3 require #3066 OPEN"
+      },
+      {
+        "issue": 3067,
+        "reason": "T9 closure-review carrier: CLOWN.T9.1-T9.4 and CLO.1-CLO.2 require #3067 OPEN"
+      },
+      {
+        "issue": 3068,
+        "reason": "S07 closure-review carrier: harness blocked (former carrier #2094 still OPEN; S07 lesson absent from the committed snapshot; needs live retro/lesson record)"
+      },
+      {
+        "issue": 3069,
+        "reason": "catch-all closure-review carrier: CLOWN.REMAINDER.1-2 require #3069 OPEN; 128 ledger items on issue:3069"
+      }
+    ],
+    "live_pending": [
+      {
+        "issue": 3301,
+        "reason": "T17 S06c live-pending: target embedded T0 SoAW row has no live composed document; needs contract supersede + Board decision + review re-record"
+      },
+      {
+        "issue": 3308,
+        "reason": "T17 S16 live-pending: reviewed record is the live delivery contract; needs supersede/Board/review path"
+      },
+      {
+        "issue": 3311,
+        "reason": "T17 SPEC-V2 live-pending: prepared payload spans a contract body and rework content fields with no single live text document target"
+      },
+      {
+        "issue": 3312,
+        "reason": "T17 T0 live-pending: snapshot document returns 404; reviewed record is the live T0 SoAW contract requiring contract supersede + Board decision + review re-record"
+      },
+      {
+        "issue": 3313,
+        "reason": "T17 T12 live-pending: prepared draft targets a rework content JSON entry, not a live text document"
+      },
+      {
+        "issue": 3315,
+        "reason": "T17 T19 live-pending: prepared blocks target the live delivery contract and rework content fields; needs contract supersede/Board/review path"
+      }
+    ],
+    "needs_work": [
+      {
+        "issue": 3158,
+        "reason": "superseded by #3146 (owner decision 2026-12-20): stale scope record; close as NOT_PLANNED with the recorded disposition"
+      },
+      {
+        "issue": 2069,
+        "reason": "S18 verify-project red: RUP-GOV.4 fails on tranche_exit_unmet:tranche-9 (P0), S18-charter, S18-artefact-standard and S18-rework gates"
+      },
+      {
+        "issue": 2417,
+        "reason": "live receipts pending-live for RUN.P1.2, P2.3 and P3.2"
+      },
+      {
+        "issue": 2679,
+        "reason": "live deployment rehearsal on a scratch tenant and fixture repo deferred; deterministic tests exist on main"
+      },
+      {
+        "issue": 3326,
+        "reason": "hierarchy binding gaps (Programme Tranche 11 vs project T11 tranche 1, milestone T11, wp:4b209b08 names no work_package node) and status:not-ready"
+      },
+      {
+        "issue": 4211,
+        "reason": "real Rust change needed: Laya gate state cap still defaults to 4096 and state_v3_tool_free_long_fits_raised_budget tests are absent; Package #3047 is closed"
+      }
+    ]
+  }
+}

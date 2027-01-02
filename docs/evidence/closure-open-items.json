@@ -273,32 +273,32 @@
       "items": [
         {
           "text": "v1-p81-4 (P1) — a draft Board can govern with an empty charter. Owned by T9.",
-          "carrier": "issue:3067",
+          "carrier": "historical:v1-p81-4 is delivered by commit fa0ba44ac and tested by crates/store/tests/architecture_board.rs::a_draft_board_cannot_decide_a_contract (docs/evidence/v1-conformance-findings.json resolved_by); the empty charter is tested by a_board_convenes_only_with_its_commission in the same file; #3067 tracked it",
           "evidence": "issue #3067's Document References name output-01a26613-a5e8-7490-99f0-d92601ce3543"
         },
         {
           "text": "v1-p81-5 (P1) — untyped or unprojected artefacts and links with no tenant/project consistency. Owned by T9.",
-          "carrier": "issue:3067",
+          "carrier": "historical:v1-p81-5 is delivered by commit fa0ba44ac and tested by crates/actions/tests/togaf_artifact_requirements.rs::an_artefact_without_a_project_is_refused (docs/evidence/v1-conformance-findings.json resolved_by); #3067 tracked it",
           "evidence": "issue #3067's Document References name output-01a26613-a5e8-7490-99f0-d92601ce3543"
         },
         {
           "text": "v1-p81-6 (P2) — Phase H enforces existence, not exactly one typed outcome; the plan's systemic-finding test is absent. Owned by T9.",
-          "carrier": "issue:3067",
+          "carrier": "historical:v1-p81-6 is delivered by commit fa0ba44ac and tested by crates/store/tests/architecture_board.rs::a_second_phase_h_outcome_is_refused_by_its_index (docs/evidence/v1-conformance-findings.json resolved_by); the systemic-finding test is crates/api/tests/togaf_h_change.rs::a_systemic_finding_produces_a_kata_candidate; #3067 tracked it",
           "evidence": "issue #3067's Document References name output-01a26613-a5e8-7490-99f0-d92601ce3543"
         },
         {
           "text": "v1-w2a-3 (P1) — profile adoption accepts any UUID as its board decision. Owned by T9.",
-          "carrier": "issue:3067",
+          "carrier": "historical:v1-w2a-3 is delivered by commit fa0ba44ac and tested by crates/store/tests/architecture_board.rs::an_adopted_profile_needs_an_existing_board_decision (docs/evidence/v1-conformance-findings.json resolved_by); #3067 tracked it",
           "evidence": "issue #3067's Document References name output-01a26613-a5e8-7490-99f0-d92601ce3543"
         },
         {
           "text": "v1-w2a-4 (P1) — `contracts_request` can retire another project's live contract. Owned by T9.",
-          "carrier": "issue:3067",
+          "carrier": "historical:v1-w2a-4 is delivered by commit fa0ba44ac and tested by crates/store/tests/architecture_board.rs::a_supersede_across_projects_is_refused_and_writes_neither_row (docs/evidence/v1-conformance-findings.json resolved_by); the kind and phase half of its acceptance is delivered by #4602 and tested by a_supersede_across_kinds_or_phases_is_refused_and_writes_neither_row in the same file; #3067 tracked it",
           "evidence": "issue #3067's Document References name output-01a26613-a5e8-7490-99f0-d92601ce3543"
         },
         {
           "text": "v1-w2a-6 (P2) — `phase_progress` accepts draft artefacts and superseded contracts. Owned by T9.",
-          "carrier": "issue:3067",
+          "carrier": "historical:v1-w2a-6 is delivered by commit fa0ba44ac and tested by crates/store/tests/snapshot_measure.rs::only_approved_artefacts_and_live_contracts_evidence_a_phase (docs/evidence/v1-conformance-findings.json resolved_by); #3067 tracked it",
           "evidence": "issue #3067's Document References name output-01a26613-a5e8-7490-99f0-d92601ce3543"
         }
       ]

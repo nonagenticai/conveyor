@@ -308,7 +308,7 @@ def self_test() -> None:
     require(meta.get("gate") == "; ".join(clauses), "the M0 row's meta.gate differs from the manifest gate")
     require(meta.get("track") == "merqi", "the M0 row's track is not merqi")
     require(str(meta.get("plan", "")).startswith("docs/plans/merqi/"), "M0 meta.plan is not a merqi plan")
-    require(meta.get("tranche") == 14, "M0 is not placed in tranche 14")
+    require(meta.get("tranche") == 0, "M0 is not placed in tranche 0")
     require(meta.get("issues") == [1513], f"M0 meta.issues is {meta.get('issues')!r}")
     require(isinstance(meta.get("depends_on"), list), "M0 meta.depends_on is not a list")
     require(
@@ -327,13 +327,13 @@ def self_test() -> None:
     m5t, m5v = rows.get("M5T"), rows.get("M5V")
     require(m5t is not None and m5v is not None, "the M5T/M5V rows are missing")
     require(m5t["status"] == "active" and m5t["meta"].get("plan") == "docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md", "M5T row drifted")
-    require(m5t["meta"].get("tranche") == 15 and m5t["meta"].get("depends_on") == ["M0"], "M5T meta drifted")
+    require(m5t["meta"].get("tranche") == 1 and m5t["meta"].get("depends_on") == [{"kind": "needs", "to": "M0"}], "M5T meta drifted")
     require(m5v["status"] == "active" and m5v["meta"].get("plan") == "docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md", "M5V row drifted")
-    require(m5v["meta"].get("tranche") == 15 and m5v["meta"].get("depends_on") == ["M0"], "M5V meta drifted")
+    require(m5v["meta"].get("tranche") == 1 and m5v["meta"].get("depends_on") == [{"kind": "needs", "to": "M0"}], "M5V meta drifted")
 
     definition = json.loads(read_text(ROOT / "seed" / "programme-definition.json"))
     numbers = {int(t["number"]) for t in definition.get("tranches", []) if t.get("number") is not None}
-    require({14, 15, 16} <= numbers, f"seed/programme-definition tranches miss 14/15/16: {sorted(numbers)}")
+    require(numbers == set(range(14)), f"seed/programme-definition tranches are not 0-13: {sorted(numbers)}")
     require("M0" in definition.get("projects", {}), "seed/programme-definition has no M0 project")
     require(definition.get("projects", {}).get("M5T") == {"adm_phase": "G", "programme_stage": "delivery"}, "M5T definition drifted")
     require(definition.get("projects", {}).get("M5V") == {"adm_phase": "G", "programme_stage": "delivery"}, "M5V definition drifted")
@@ -379,7 +379,12 @@ def self_test() -> None:
     msp = json.loads(read_text(snapshot_dir() / "msp.json"))
     tranche = next((t for t in msp.get("tranches", []) if int(t.get("number", -1)) == 14), None)
     require(tranche is not None, "the snapshot carries no tranche 14")
-    require(tranche.get("state") == "closed", f"tranche 14 state is {tranche.get('state')!r}, not closed")
+    # The 2026-12-27 record reset retired tranches 14-17 after their recorded continue review;
+    # the review is the clause's evidence, the state is closed or retired.
+    require(
+        tranche.get("state") in ("closed", "retired"),
+        f"tranche 14 state is {tranche.get('state')!r}, not closed or retired",
+    )
     reviews = [r for r in msp.get("tranche_reviews", []) if r.get("tranche_id") == tranche.get("id")]
     require(reviews, "tranche 14 carries no recorded review")
     require(

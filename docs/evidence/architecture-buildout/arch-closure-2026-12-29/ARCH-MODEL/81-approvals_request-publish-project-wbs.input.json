@@ -1,0 +1,6 @@
+{
+ "description": "Publish the ARCH-MODEL project-wbs document for the project's closure package.",
+ "gate": "documents.publish",
+ "kind": "gate",
+ "target": "document/01a2c0a9-75d5-776b-8c28-64f34ae92e57"
+}

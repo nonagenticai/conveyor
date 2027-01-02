@@ -11,9 +11,15 @@ use uuid::Uuid;
 
 /// Every `active` tenant id, ordered for a deterministic poll.
 pub async fn active_ids(pool: &PgPool) -> Result<Vec<TenantId>, sqlx::Error> {
+    let mut conn = pool.acquire().await?;
+    active_ids_on(&mut conn).await
+}
+
+/// [`active_ids`] on a connection the caller already holds.
+pub async fn active_ids_on(conn: &mut PgConnection) -> Result<Vec<TenantId>, sqlx::Error> {
     let rows: Vec<(Uuid,)> =
         sqlx::query_as("SELECT id FROM tenant WHERE status = 'active' ORDER BY id")
-            .fetch_all(pool)
+            .fetch_all(&mut *conn)
             .await?;
     rows.into_iter()
         .map(|(id,)| TenantId::from_uuid(id).map_err(|e: IdError| sqlx::Error::Decode(Box::new(e))))
@@ -27,6 +33,28 @@ pub async fn id_by_slug(pool: &PgPool, slug: &str) -> Result<Option<TenantId>, s
         .fetch_optional(pool)
         .await?;
     row.map(|(id,)| TenantId::from_uuid(id).map_err(|e: IdError| sqlx::Error::Decode(Box::new(e))))
+        .transpose()
+}
+
+/// [`id_by_slug`] that the database ends after `limit`.
+pub async fn id_by_slug_for(
+    pool: &PgPool,
+    slug: &str,
+    limit: std::time::Duration,
+) -> Result<Option<TenantId>, sqlx::Error> {
+    let mut tx = pool.begin_with("BEGIN READ ONLY").await?;
+    crate::scope::set_guc(
+        &mut tx,
+        "transaction_timeout",
+        &limit.as_millis().to_string(),
+    )
+    .await?;
+    let id: Option<Uuid> = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = $1")
+        .bind(slug)
+        .fetch_optional(&mut *tx)
+        .await?;
+    tx.rollback().await?;
+    id.map(|id| TenantId::from_uuid(id).map_err(|e: IdError| sqlx::Error::Decode(Box::new(e))))
         .transpose()
 }
 

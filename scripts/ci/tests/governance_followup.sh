@@ -2,18 +2,25 @@
 # conveyor#3153 — architecture governance follow-up harness (P-BA-06, WP-1).
 #
 # One scenario per `@verify` id. Run from anywhere in the repository:
+#   bash scripts/ci/tests/governance_followup.sh            # all three scenarios
 #   bash scripts/ci/tests/governance_followup.sh GOVP.1
 #   bash scripts/ci/tests/governance_followup.sh GOVP.2
 #   bash scripts/ci/tests/governance_followup.sh GOVP.3
 # Reads committed source, docs and tests only: no network, no clock, no database.
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
-# @verify=GOVP.1 the Design Board charter is prepared (live-pending, not an active row) with the
-#                 architecture.board_open input, the schema/store/action path and a source test;
-#                 the four governance procedures PR-ARCH-11..14 are drafted with steps, gates,
-#                 outputs, failure branches and unique Gherkin @verify tags, catalogue and totals
-#                 consistent and action names resolving; the publication evidence names the
-#                 governed route and stays pending; the governance_integration GOV phrases remain.
+# @verify=GOVP.1 the Design Board charter is live (governance_body active v2
+#                 01a2c1cb-3132-7949-aac4-8533df2058cc, opened via architecture.board_open and
+#                 convened by architecture.board_decide under approval
+#                 01a2c1cb-4350-773f-b223-89b50c097eff, delegation
+#                 01a2757d-d272-74c5-ba5e-0c063c799f5b) with its live board_open input, the
+#                 schema/store/action path and a source test; the four governance procedures
+#                 PR-ARCH-11..14 are published (published 2026-12-26, procedures.get status
+#                 published v1 lock_version 2, ids asserted) with steps, gates, outputs, failure
+#                 branches and unique Gherkin @verify tags, catalogue and totals consistent and
+#                 action names resolving; the publication evidence records the live read-back
+#                 (2026-12-29) and the four published ids; the governance_integration GOV phrases
+#                 and the baseline live read-back remain.
 # @verify=GOVP.2 END_TYPES holds 21 unique ends including architecture_contract with its end_table
 #                 arm and updated unit test (arch_trace_ends.sh consistent); contract approval
 #                 writes the contract-to-contract trace link and a source test asserts the
@@ -23,7 +30,7 @@
 #                 §4.3 names Phase G and SPEC_V2 aligns; the live profile read-back has
 #                 contract_kinds.g == statement_of_intent and CONTRACT_KINDS stays four; baseline
 #                 §5/§7 record the change as live-pending; the prepared live-proof evidence is
-#                 pending with no invented live receipt.
+#                 pending with no invented live receipt (still pending on 2026-12-29).
 # @verify=GOVP.3 migration 0280 creates the tenant-scoped architecture_review_calendar table
 #                 (additive, stage CHECK plan|do|check|act, RLS ENABLE+FORCE+tenant policy),
 #                 registered in the migration ledger and catalogued in data-entities; the
@@ -32,8 +39,12 @@
 #                 the waiver cycle test exercises all three actions and asserts stages and
 #                 read-back; bound test names match write-bindings.json and the claims rows are
 #                 consistent (UNPROVEN bound to an existing test prints live-pending; PROVEN
-#                 requires a write-run receipt); the prepared live evidence is pending and the
-#                 baseline §4/§7 records the stored calendar honestly.
+#                 requires a write-run receipt); the waiver live evidence records the executed
+#                 2026-12-29 cycle (review 01a2c1cb-8cbe-7880-bc06-7a7a6025ac60, waiver
+#                 01a2c1cb-9f0e-74bb-8364-75ab8fa9caad closed v3, calendar
+#                 01a2c1cb-9f46-7610-80d2-ddb4c49a081a completed v4, dashboard waivers total 1
+#                 closed 1) and the baseline §4/§7 records the stored calendar and the live
+#                 cycle honestly.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -185,22 +196,31 @@ if test:
         if needle not in test:
             errors.append(f"crates/store/tests/architecture_board.rs does not exercise {needle!r}")
 
-# 2. The prepared charter doc is honest (prepared/live-pending, not live) and complete.
+# 2. The charter doc records the live Design Board row (active v2, 2026-12-29) and its
+#    residual sitting gap honestly, and is complete.
 if charter:
     low = charter.lower()
     fm = frontmatter(charter)
-    if fm.get("status") != "prepared":
+    if fm.get("status") != "active":
         errors.append(
-            f"design-board-charter.md frontmatter status is {fm.get('status')!r}, expected 'prepared'"
+            f"design-board-charter.md frontmatter status is {fm.get('status')!r}, expected 'active'"
         )
-    for phrase in ("live-pending", "not an active row", "no live", "not invoked"):
+    for phrase in (
+        "live read-back 2026-12-29",
+        "01a2c1cb-3132-7949-aac4-8533df2058cc",
+        "01a2c1cb-4350-773f-b223-89b50c097eff",
+        "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+        "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "status `active`",
+        "version 2",
+        "meeting_type",
+        "not set by the adopted §2 hand-off",
+    ):
         if phrase not in low:
-            errors.append(f"design-board-charter.md is missing the honest status phrase {phrase!r}")
-    for claim in ("has been recorded", "has been published", "was published", "is now active"):
-        if claim in low:
-            errors.append(f"design-board-charter.md claims a live act: {claim!r}")
-    if '"status": "active"' in charter or re.search(r'(?im)^\s*status:\s*(active|adopted|live)\b', charter):
-        errors.append("design-board-charter.md claims an active/adopted/live status")
+            errors.append(f"design-board-charter.md is missing the live state phrase {phrase!r}")
+    for stale in ("not an active row", "no live act is claimed", "no live design board"):
+        if stale in low:
+            errors.append(f"design-board-charter.md still claims the stale pending state: {stale!r}")
     for needle in (
         "conveyor-design-board",
         "architecture.board_open",
@@ -262,13 +282,32 @@ if charter:
         elif payload is not None:
             errors.append("design-board-charter.md board_open JSON is not an object")
 
-# 3. The procedures document: four governance procedures, catalogue/totals, unique tags, actions.
+# 3. The procedures document: four governance procedures published (2026-12-26), catalogue/totals,
+#    unique tags, actions.
 if procedures:
     low = procedures.lower()
     if "publishes itself" not in low:
         errors.append("architecture-and-pm-procedures.md lost the 'publishes itself' required phrase")
-    if "not published" not in low and "none is published" not in low:
-        errors.append("architecture-and-pm-procedures.md no longer states its drafts are not published")
+    for proc_id in (
+        "01a2b152-adcf-7900-b821-e2dde0eebdb2",
+        "01a2b152-c2a0-7566-892d-aa4fb630e690",
+        "01a2b152-d687-7a9e-b332-edcddda0795c",
+        "01a2b152-eab0-7ba8-843e-ba4e7f17a2ca",
+        "01a2b152-84a1-7759-917e-26ec5586cc5a",
+        "01a2b152-9999-719e-8a9a-492a60d45341",
+    ):
+        if proc_id not in procedures:
+            errors.append(f"architecture-and-pm-procedures.md does not record published procedure id {proc_id}")
+    for phrase in ("2026-12-26", "published", "lock_version 2"):
+        if phrase not in low:
+            errors.append(f"architecture-and-pm-procedures.md does not record the live state phrase {phrase!r}")
+    for stale in (
+        "none is published",
+        "no procedure row is published by this lane",
+        "are drafted, not published",
+    ):
+        if stale in low:
+            errors.append(f"architecture-and-pm-procedures.md still claims the stale pending state: {stale!r}")
 
     sections = re.split(r"^### (PR-ARCH-\d+) — ", procedures, flags=re.M)
     section_bodies = {}
@@ -375,13 +414,14 @@ if procedures:
                 f"procedures document declares actions version {decl.group(2)} but actions.json version is {registry_version}"
             )
 
-# 4. The prepared publication evidence names the governed route and stays pending.
+# 4. The publication evidence records the live state (published 2026-12-26; read back 2026-12-29)
+#    and the governed route.
 if publication:
     low = publication.lower()
     fm = frontmatter(publication)
-    if fm.get("status") != "pending":
+    if fm.get("status") != "published":
         errors.append(
-            f"procedures-publication-prepared.md frontmatter status is {fm.get('status')!r}, expected 'pending'"
+            f"procedures-publication-prepared.md frontmatter status is {fm.get('status')!r}, expected 'published'"
         )
     for needle in (
         "authoring.intake",
@@ -391,22 +431,29 @@ if publication:
         "procedures.publish",
         "procedures.review_source",
         "human review gate",
-        "pending",
+        "2026-12-26",
+        "published",
+        "lock_version 2",
+        "live read-back 2026-12-29",
         "PR-ARCH-11",
         "PR-ARCH-12",
         "PR-ARCH-13",
         "PR-ARCH-14",
+        "01a2b152-adcf-7900-b821-e2dde0eebdb2",
+        "01a2b152-c2a0-7566-892d-aa4fb630e690",
+        "01a2b152-d687-7a9e-b332-edcddda0795c",
+        "01a2b152-eab0-7ba8-843e-ba4e7f17a2ca",
     ):
         if needle not in publication and needle.lower() not in low:
             errors.append(f"procedures-publication-prepared.md is missing {needle!r}")
-    if "no procedure row" not in low and "nothing is published" not in low:
-        errors.append("procedures-publication-prepared.md does not state that nothing is published")
-    for claim in ("has been published", "is now published", "was published", "status: published"):
-        if claim in low:
-            errors.append(f"procedures-publication-prepared.md claims a published state: {claim!r}")
+    for stale in ("status: pending", "nothing is published by this evidence", "no procedure row exists"):
+        if stale in low:
+            errors.append(f"procedures-publication-prepared.md still claims the stale pending state: {stale!r}")
     for proc in ("PR-ARCH-11", "PR-ARCH-12", "PR-ARCH-13", "PR-ARCH-14"):
         if proc not in publication:
             errors.append(f"procedures-publication-prepared.md does not name {proc}")
+        if not re.search(rf"^\s*\|\s*{proc}\b.*\|\s*published\s*\|", publication, re.M):
+            errors.append(f"procedures-publication-prepared.md completion row for {proc} is not published")
     for action in ("authoring.intake", "authoring.draft", "authoring.review", "authoring.publish",
                    "approvals.request", "approvals.decide", "procedures.validate",
                    "procedures.review_source", "procedures.publish", "procedures.get",
@@ -436,18 +483,29 @@ if baseline:
         errors.append("governance-baseline.md lost the governance & compliance capability phrase")
     for needle in ("design-board-charter.md", "procedures-publication-prepared.md", "PR-ARCH-11"):
         if needle not in baseline:
-            errors.append(f"governance-baseline.md does not record the prepared evidence {needle!r}")
-    if "row is active" in low:
-        errors.append("governance-baseline.md claims a live Design Board row")
+            errors.append(f"governance-baseline.md does not record the live evidence {needle!r}")
+    for needle in (
+        "01a2c1cb-3132-7949-aac4-8533df2058cc",
+        "status `active`",
+        "01a2c1cb-8cbe-7880-bc06-7a7a6025ac60",
+        "01a2c1cb-9f0e-74bb-8364-75ab8fa9caad",
+        "01a2c1cb-9f46-7610-80d2-ddb4c49a081a",
+        "live read-back 2026-12-29",
+    ):
+        if needle.lower() not in low:
+            errors.append(f"governance-baseline.md does not record the live state {needle!r}")
+    for stale in ("no live design board", "governance procedures not published"):
+        if stale in low:
+            errors.append(f"governance-baseline.md still claims the stale pending state: {stale!r}")
 
 if errors:
     for error in errors:
         print("FAIL:", error)
     sys.exit(1)
 print(
-    "ok: GOVP.1 Design Board charter prepared (live-pending), procedures PR-ARCH-11..14 drafted "
-    "with consistent catalogue/totals and resolving actions, publication prepared and pending, "
-    "GOV phrases intact"
+    "ok: GOVP.1 Design Board live active v2 (2026-12-29), procedures PR-ARCH-11..14 published "
+    "2026-12-26 with consistent catalogue/totals and resolving actions, publication live "
+    "read-back recorded, GOV phrases intact"
 )
 PY
   then fail=1; fi
@@ -1477,18 +1535,29 @@ if claims_text:
         else:
             errors.append(f"{action} has unrecognised verdict {verdict!r}")
 
-# 8. Prepared live evidence is present, pending and invents no live waiver receipt.
+# 8. The waiver live evidence records the executed 2026-12-29 cycle and invents no receipt.
 if evidence:
     low = evidence.lower()
     fm = frontmatter(evidence)
     require(
-        fm.get("status") == "pending",
-        f"waiver-pdca-live-proof-prepared.md frontmatter status is {fm.get('status')!r}, expected 'pending'",
+        fm.get("status") == "executed",
+        f"waiver-pdca-live-proof-prepared.md frontmatter status is {fm.get('status')!r}, expected 'executed'",
     )
-    for phrase in ("live-pending", "no live receipt", "pending", "not executed"):
+    for phrase in (
+        "live read-back 2026-12-29",
+        "closed",
+        "completed",
+        "01a2c1cb-8cbe-7880-bc06-7a7a6025ac60",
+        "01a2c1cb-9f0e-74bb-8364-75ab8fa9caad",
+        "01a2c1cb-9f46-7610-80d2-ddb4c49a081a",
+        "01a26100-44bd-70f7-bd43-3d1701600ed8",
+        "01a260f9-567f-7bf9-a803-d62df315f434",
+        "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "2026-12-29T12:34:45Z",
+    ):
         require(
-            phrase in low,
-            f"waiver-pdca-live-proof-prepared.md is missing the honest status phrase {phrase!r}",
+            phrase.lower() in low,
+            f"waiver-pdca-live-proof-prepared.md is missing the live state phrase {phrase!r}",
         )
     for needle in (
         "architecture.reviews_waive",
@@ -1509,10 +1578,8 @@ if evidence:
         "requester",
         "reviewer",
         "Board",
-        "UNPROVEN",
-        "records stage `plan`",
-        "advances to `do`",
-        "completed rows remain readable",
+        "PROVEN",
+        "completed row stays readable",
         "owner distinct from the reviewer",
         "waiving actor is not the requester",
     ):
@@ -1520,22 +1587,20 @@ if evidence:
             needle in evidence or needle.lower() in low,
             f"waiver-pdca-live-proof-prepared.md is missing {needle!r}",
         )
-    for claim in (
-        "has been recorded",
-        "was recorded",
-        "has been published",
-        "is now live",
-        "status: live",
-        "row is active",
-        "was closed",
-        "has been closed",
+    for stale in (
+        "status: pending",
+        "no live receipt is claimed",
+        "no live waiver receipt exists",
+        "the completion table below stays pending",
+        "live-pending",
+        "UNPROVEN",
     ):
         require(
-            claim not in low,
-            f"waiver-pdca-live-proof-prepared.md claims a live state: {claim!r}",
+            stale not in low,
+            f"waiver-pdca-live-proof-prepared.md still claims the stale pending state: {stale!r}",
         )
 
-# 9. The baseline §4/§7 record the stored calendar and the pending live evidence honestly.
+# 9. The baseline §4/§7 record the stored calendar and the live waiver cycle honestly.
 if "## 4. Waiver, risk acceptance and the PDCA cycle" not in baseline or "## 7. Open gaps" not in baseline:
     errors.append("governance-baseline.md has no §4/§7 sections")
 else:
@@ -1557,12 +1622,19 @@ else:
         "waiver_reassessment",
         "review_calendar",
         "waiver-pdca-live-proof-prepared.md",
-        "live-pending",
+        "live read-back 2026-12-29",
+        "01a2c1cb-8cbe-7880-bc06-7a7a6025ac60",
+        "01a2c1cb-9f0e-74bb-8364-75ab8fa9caad",
+        "01a2c1cb-9f46-7610-80d2-ddb4c49a081a",
+        "closed v3",
+        "`completed`, version 4",
     ):
-        require(needle in sec4, f"governance-baseline §4 does not record {needle!r}")
+        require(needle.lower() in sec4.lower(), f"governance-baseline §4 does not record {needle!r}")
     require(
-        "waiver-pdca-live-proof-prepared.md" in sec7 and "pending" in sec7.lower(),
-        "governance-baseline §7 does not record the prepared waiver live proof as pending",
+        "waiver-pdca-live-proof-prepared.md" in sec7
+        and "01a2c1cb-9f0e-74bb-8364-75ab8fa9caad" in sec7
+        and "live read-back 2026-12-29" in sec7.lower(),
+        "governance-baseline §7 does not record the live waiver cycle and its read-back",
     )
     require(
         "architecture_review_calendar" in sec7 and "0280" in sec7,
@@ -1598,7 +1670,7 @@ for note in pending_notes:
 print(
     "ok: GOVP.3 waiver/PDCA review calendar (migration 0280, ledger, catalogue, RLS) wired "
     "through waive/renew/close and governance.dashboard commitments, exercised by tests, "
-    "claims live-pending consistent, prepared live proof pending"
+    "claims consistent, live waiver cycle executed 2026-12-29 recorded"
 )
 PY
   then fail=1; fi
@@ -1608,8 +1680,9 @@ case "$scenario" in
   GOVP.1) check_govp1 ;;
   GOVP.2) check_govp2 ;;
   GOVP.3) check_govp3 ;;
+  "") check_govp1; check_govp2; check_govp3 ;;
   *)
-    echo "usage: bash scripts/ci/tests/governance_followup.sh GOVP.1|GOVP.2|GOVP.3" >&2
+    echo "usage: bash scripts/ci/tests/governance_followup.sh [GOVP.1|GOVP.2|GOVP.3]" >&2
     exit 2
     ;;
 esac

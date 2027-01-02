@@ -1,0 +1,15 @@
+{
+ "created_at": "2026-12-29T12:37:45.727099Z",
+ "documentation": "Runs a field-neutral research capability \u2014 protocol, corpus, evidence, appraisal, synthesis, publication \u2014 as conveyor rows, actions and profiles.",
+ "id": "01a2c1ce-8164-7af7-bca4-59ad6026c402",
+ "kind": "capability",
+ "meta": {
+  "authoring_key": "c-23",
+  "layer": "strategy"
+ },
+ "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+ "name": "C-23 Research",
+ "updated_at": "2026-12-29T12:37:45.727099Z",
+ "version": 1
+}
+---ERR---

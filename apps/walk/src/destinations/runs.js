@@ -3,6 +3,10 @@
 
 import { el } from "../dom.js";
 import { streamSse } from "../api/events.js";
+import { detailUnavailable } from "./unavailable.js";
+
+/** The way back from a detail. */
+const BACK = { href: "/runs", text: "← All runs" };
 
 const FILTERS = [
   ["all", "All"],
@@ -267,6 +271,10 @@ async function detail(ctx, id) {
     }
   }
 
-  await load();
+  try {
+    await load();
+  } catch (error) {
+    return detailUnavailable(section, { back: BACK, title: `Run ${short(id)}`, reason: ctx.shell.problemPanel(error) });
+  }
   return { element: section, title: `Run ${short(id)}` };
 }

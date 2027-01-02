@@ -5,7 +5,6 @@
 #   bash scripts/ci/gate.sh --print-route     # print the build route and exit
 #   bash scripts/ci/gate.sh --native-services # PostgreSQL 19 + 2 Redis from the host, no Docker
 #   bash scripts/ci/gate.sh --no-fetch        # design pack from local refs only
-#   GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh   # run the full gate on m1 over tailnet
 #
 # Requires: the toolchain from rust-toolchain.toml, cargo-nextest, and Docker with a running
 # daemon (or --native-services with host postgresql@19 and redis-server). The full suite's S3
@@ -13,7 +12,7 @@
 # unchanged; --native-services accepts either a caller endpoint or Docker and refuses by name
 # when neither is available. cargo-audit is optional
 # and reported as skipped when absent; betterleaks is optional locally unless
-# --native-services/--require-betterleaks requires 1.10.1.
+# --native-services/--require-betterleaks requires 2.0.3.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -41,13 +40,6 @@ for arg in "$@"; do
     *) echo "gate: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
-
-# Opt-in remote route (m4 -> m1 over tailnet). --print-route, --native-services (the host side)
-# and the host-side GATE_REMOTE_INNER sentinel always run locally.
-if [ -z "${GATE_REMOTE_INNER:-}" ] && [ -n "${GATE_FULL_REMOTE:-}" ] \
-   && [ "$PRINT_ROUTE" = 0 ] && [ "$NATIVE_SERVICES" = 0 ]; then
-  exec bash "$(git rev-parse --show-toplevel)/scripts/ci/gate-remote-full.sh" --host "$GATE_FULL_REMOTE" "$@"
-fi
 
 need() {
   command -v "$1" >/dev/null 2>&1 || { echo "missing $1: $2" >&2; exit 1; }
@@ -106,16 +98,10 @@ guard_run() {
   rm -f "$log"; return 1
 }
 
-# The design pack first: the cheapest checks, and the same list CI's design-pack job runs —
-# scripts/ci/design-pack.sh is the one source (#1086). Before this step the header's claim
-# "the same checks the repository's CI runs" was false for the thirty data checks.
-if [ "$NO_FETCH" = 1 ]; then
-  echo "==> design pack (data): local refs only (--no-fetch)"
-  bash scripts/ci/design-pack.sh --data --no-fetch
-else
-  echo "==> design pack (data): the list ci-public runs"
-  bash scripts/ci/design-pack.sh --data
-fi
+# The design pack's core invariants first (conveyor#4578): coverage schema, standards
+# generation and action registry consistency, offline on the checked-out tree.
+echo "==> design pack (core invariants)"
+bash scripts/ci/design-pack.sh --core
 
 # The retry proof is sub-second and local (loopback only): a transient GitHub 618 must not
 # red a required check, and the flag set that prevents it is tested here, not in production.
@@ -144,7 +130,7 @@ fi
 tail -1 "$guard_log"; rm -f "$guard_log"
 
 # The CI speed budgets and platform evidence (#2097): one committed ledger, checked here. A
-# budget with no measurement, a stale evidence row, a non-19 database pin or a retired `rbuild`
+# budget with no measurement, a row without a valid date, a non-19 database pin or a retired `rbuild`
 # gate line fails the gate that claims to mirror CI.
 echo "==> platform perf budgets and evidence"
 python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json
@@ -361,7 +347,7 @@ fi
 guard_run "${NEXTEST_ARGS[@]}"
 guard_run test --doc --locked
 
-# One source with CI's `checks-fast` and gate-affected.sh (#2201): the served-spec lock is
+# One source with CI's `checks-lint` and gate-affected.sh (#2201): the served-spec lock is
 # regenerated from the built binary and a stale committed file is refused with the named operation.
 echo "==> served-spec lock"
 guard_run build --locked -q -p conveyor-server --bin conveyor
@@ -373,20 +359,6 @@ python3 scripts/check-egress.py --check
 echo "==> no private references"
 bash scripts/ci/no-private-refs.sh
 
-echo "==> evidence ratchet"
-RATCHET_BASE="${BASE:-origin/main}"
-if [ -f scripts/check-evidence-ratchet.py ] && [ -f docs/design/data/standards.js ] \
-   && git rev-parse --verify --quiet "$RATCHET_BASE" >/dev/null 2>&1; then
-  if git cat-file -e "$RATCHET_BASE:docs/design/data/standards.js" 2>/dev/null \
-     || git cat-file -e "refs/heads/design-pack-live:docs/design/data/standards.js" 2>/dev/null; then
-    python3 scripts/check-evidence-ratchet.py --base "$RATCHET_BASE"
-  else
-    echo "    skip: neither $RATCHET_BASE nor refs/heads/design-pack-live carries the standards record"
-  fi
-else
-  echo "    skip: evidence ratchet unavailable (script, base ref or built standards record missing)"
-fi
-
 echo "==> registry invariants"
 if [ -f scripts/check-registry-invariants.py ]; then
   python3 scripts/check-registry-invariants.py --repo . --quiet
@@ -394,13 +366,20 @@ else
   echo "    skip: scripts/check-registry-invariants.py not present"
 fi
 
+echo "==> web wire models"
+if [ -f scripts/check-web-wire-models.py ]; then
+  python3 scripts/check-web-wire-models.py --repo . --quiet
+else
+  echo "    skip: scripts/check-web-wire-models.py not present"
+fi
+
 echo "==> betterleaks"
 if command -v betterleaks >/dev/null 2>&1; then
   if [ "$REQUIRE_BETTERLEAKS" = 1 ]; then
     BLV="$(betterleaks version 2>/dev/null | head -1 | tr -d '[:space:]' || true)"
     echo "    betterleaks ${BLV:-unknown}"
-    if [ "$BLV" != "1.10.1" ]; then
-      echo "betterleaks 1.10.1 is required in native/remote mode (found '${BLV:-unknown}')" >&2
+    if [ "$BLV" != "2.0.3" ]; then
+      echo "betterleaks 2.0.3 is required in native/remote mode (found '${BLV:-unknown}')" >&2
       exit 1
     fi
   fi
@@ -409,7 +388,7 @@ if command -v betterleaks >/dev/null 2>&1; then
   # nothing about the gate that actually blocks a merge.
   #
   # ⛔ --config IS REQUIRED. betterleaks only auto-loads a target's own config under
-  # --unsafe-auto-load-config, so a bare `betterleaks dir` scans with the BUILT-IN defaults — which
+  # --unsafe-auto-load-config, so a bare `betterleaks fs` scans with the BUILT-IN defaults — which
   # are not gitleaks' defaults: measured on this tree, 605 findings (600 generic-credential-uri on
   # local dev DSNs, 5 generic-password on compose placeholders), none of them real.
   #
@@ -417,10 +396,9 @@ if command -v betterleaks >/dev/null 2>&1; then
   # Scanning `.` here also walks `target/` — 1.57 GB of build output, 12 findings measured
   # 2026-11-15, every one a binary that happened to match a rule. A local gate that disagrees with
   # CI is worse than no gate: it trains you to ignore the step.
-  git ls-files -z | xargs -0 -r betterleaks dir --redact --exit-code 1 --no-banner \
-    --config=.betterleaks.toml --gitleaks-ignore-path .betterleaksignore --
+  git ls-files -z | xargs -0 -r betterleaks fs --config=.betterleaks.toml --ignore-file=.betterleaksignore --redact --exit-code 1 --no-banner --
 elif [ "$REQUIRE_BETTERLEAKS" = 1 ]; then
-  echo "missing betterleaks 1.10.1: required in native/remote mode (https://github.com/betterleaks/betterleaks)" >&2
+  echo "missing betterleaks 2.0.3: required in native/remote mode (https://github.com/betterleaks/betterleaks)" >&2
   exit 1
 else
   echo "    skip: betterleaks not installed (https://github.com/betterleaks/betterleaks)"

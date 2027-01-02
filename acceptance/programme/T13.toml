@@ -3,7 +3,7 @@ key = "T13"
 name = "Tool platform"
 evidence_class = "behavioural"
 gate ="a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt"
-gate_checks = ["T13-project", "T13-baseline", "T13-charter", "T13-contract", "T13-review", "T13-waivers", "T13-pi-cadence", "T13-pi-plan", "T13-pi-objectives", "T13-wsjf", "T13-demo-credits", "T13-lessons", "T13-product", "T13-artefact-standard", "T13-rework", "T13-scope-coverage", "T13-tool-platform-gate"]
+gate_checks = ["T13-project", "T13-baseline", "T13-charter", "T13-contract", "T13-review", "T13-waivers", "T13-pi-cadence", "T13-pi-plan", "T13-pi-objectives", "T13-wsjf", "T13-demo-credits", "T13-lessons", "T13-product", "T13-artefact-standard", "T13-rework", "T13-scope-coverage", "T13-scenario-T13P1.1", "T13-scenario-T13P1.2", "T13-scenario-T13P2.1", "T13-scenario-T13P2.2", "T13-scenario-T13P3.1", "T13-scenario-T13P3.2", "T13-scenario-T13P4.1", "T13-scenario-T13P4.2", "T13-tool-platform-gate"]
 [[check]]
 id = "T13-project"
 check = "project"
@@ -117,41 +117,49 @@ command = "python3 -I scripts/check-t13-tool-platform-gate.py --self-test"
 id = "T13P1.1"
 surface = "code"
 description = "the wire tests run un-ignored against a real S3 endpoint, not memory"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.1"
 
 [[scenario]]
 id = "T13P1.2"
 surface = "code"
 description = "the T13 gate refuses an ignored mapped test and binds the wire proof receipt"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.2"
 
 [[scenario]]
 id = "T13P2.1"
 surface = "code"
 description = "all 28 coding External actions refuse a direct call 403 internal_action"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P2.1"
 
 [[scenario]]
 id = "T13P2.2"
 surface = "code"
 description = "a bound call reaches coding only through tools.call and records one row"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P2.2"
 
 [[scenario]]
 id = "T13P3.1"
 surface = "code"
 description = "the storage adapter opens MinIO from a sealed tenant credential profile"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P3.1"
 
 [[scenario]]
 id = "T13P3.2"
 surface = "code"
 description = "the SSE-S3 escape is removed; every sealed write requests AES256"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P3.2"
 
 [[scenario]]
 id = "T13P4.1"
 surface = "code"
 description = "tools.usage reports success rate, p95, error classes and cost from the ledger"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P4.1"
 
 [[scenario]]
 id = "T13P4.2"
 surface = "code"
 description = "window boundaries, refused calls and zero-use tools stay truthful"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P4.2"
 
 [[scope]]
 kind = "output"
@@ -168,3 +176,59 @@ id = "T13-scope-coverage"
 check = "scope_coverage"
 severity = "P0"
 description = "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[check]]
+id = "T13-scenario-T13P1.1"
+kind = "command"
+severity = "P0"
+description = "the T13P1.1 scenario harness passes: the wire tests run un-ignored against a real S3 endpoint, not memory"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.1"
+
+[[check]]
+id = "T13-scenario-T13P1.2"
+kind = "command"
+severity = "P0"
+description = "the T13P1.2 scenario harness passes: the T13 gate refuses an ignored mapped test and binds the wire proof receipt"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.2"
+
+[[check]]
+id = "T13-scenario-T13P2.1"
+kind = "command"
+severity = "P0"
+description = "the T13P2.1 scenario harness passes: all 28 coding External actions refuse a direct call 403 internal_action"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P2.1"
+
+[[check]]
+id = "T13-scenario-T13P2.2"
+kind = "command"
+severity = "P0"
+description = "the T13P2.2 scenario harness passes: a bound call reaches coding only through tools.call and records one row"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P2.2"
+
+[[check]]
+id = "T13-scenario-T13P3.1"
+kind = "command"
+severity = "P0"
+description = "the T13P3.1 scenario harness passes: the storage adapter opens MinIO from a sealed tenant credential profile"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P3.1"
+
+[[check]]
+id = "T13-scenario-T13P3.2"
+kind = "command"
+severity = "P0"
+description = "the T13P3.2 scenario harness passes: the SSE-S3 escape is removed; every sealed write requests AES256"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P3.2"
+
+[[check]]
+id = "T13-scenario-T13P4.1"
+kind = "command"
+severity = "P0"
+description = "the T13P4.1 scenario harness passes: tools.usage reports success rate, p95, error classes and cost from the ledger"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P4.1"
+
+[[check]]
+id = "T13-scenario-T13P4.2"
+kind = "command"
+severity = "P0"
+description = "the T13P4.2 scenario harness passes: window boundaries, refused calls and zero-use tools stay truthful"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P4.2"

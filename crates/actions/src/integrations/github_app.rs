@@ -35,7 +35,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::sync::Mutex;
 
-use super::github::GitHubError;
+use super::github::{GitHubError, redact};
 
 /// How long a minted installation token is reused. GitHub issues them for an hour; the margin
 /// covers clock skew and the longest API sequence.
@@ -356,14 +356,15 @@ impl GitHubApp {
             if status == reqwest::StatusCode::UNAUTHORIZED {
                 return Err(GitHubError::Unauthorized);
             }
-            let body = body.chars().take(300).collect::<String>();
+            let body = redact(&body, &jwt).chars().take(300).collect::<String>();
             return Err(GitHubError::Forbidden {
                 status: status.as_u16(),
                 body,
             });
         }
-        let minted: Minted = serde_json::from_str(&body).map_err(|err| {
-            GitHubError::Protocol(format!("unreadable installation token response: {err}"))
+        // The parse error can quote the body, and this body carries a token: name neither.
+        let minted: Minted = serde_json::from_str(&body).map_err(|_| {
+            GitHubError::Protocol("unreadable installation token response".to_owned())
         })?;
         if minted.token.is_empty() {
             return Err(GitHubError::Protocol(
@@ -375,7 +376,7 @@ impl GitHubApp {
 }
 
 /// The slice of GitHub's token response this module needs.
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 struct Minted {
     token: String,
 }

@@ -1,0 +1,88 @@
+{
+ "artifact_kind": "matrix",
+ "artifact_type_id": "01a1f2c1-13ea-7764-afc8-4f6322e0ad3e",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": "01a2bdce-8687-7886-86ef-08d6220d688d",
+ "entries": [
+  {
+   "axis_a": "SRO",
+   "axis_b": "the C-22 capability delivered on live evidence",
+   "position": 0,
+   "value": {
+    "engagement": "decide",
+    "influence": "high",
+    "interest": "high"
+   }
+  },
+  {
+   "axis_a": "Architecture Board",
+   "axis_b": "the data architecture contract, data_entity_catalog and Phase-G compliance",
+   "position": 1,
+   "value": {
+    "engagement": "approve",
+    "influence": "high",
+    "interest": "high"
+   }
+  },
+  {
+   "axis_a": "programme architect",
+   "axis_b": "the data architecture contract and Phase-G compliance",
+   "position": 2,
+   "value": {
+    "engagement": "consult",
+    "influence": "high",
+    "interest": "high"
+   }
+  },
+  {
+   "axis_a": "data owners and stewards",
+   "axis_b": "catalogue, ownership, classification and retention",
+   "position": 3,
+   "value": {
+    "engagement": "consult",
+    "influence": "medium",
+    "interest": "high"
+   }
+  },
+  {
+   "axis_a": "delivery teams",
+   "axis_b": "tenant provisioning, structural isolation, database-is-the-truth",
+   "position": 4,
+   "value": {
+    "engagement": "consult",
+    "influence": "medium",
+    "interest": "medium"
+   }
+  },
+  {
+   "axis_a": "T11 / C2 / S03 / T9",
+   "axis_b": "the other projects tracing C-22 and the four requirements",
+   "position": 5,
+   "value": {
+    "engagement": "inform",
+    "influence": "low",
+    "interest": "medium"
+   }
+  }
+ ],
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "purpose": "The stakeholders of ARCH-DATA, their engagement and influence (project brief \u00a7Stakeholders).",
+ "scope": "ARCH-DATA: 6 stakeholders",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "title": "ARCH-DATA \u2014 Stakeholder Map"
+}

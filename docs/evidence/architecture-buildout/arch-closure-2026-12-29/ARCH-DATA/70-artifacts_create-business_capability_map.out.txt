@@ -1,0 +1,98 @@
+{
+ "artifact_kind": "diagram",
+ "artifact_type_id": "01a1f2c1-1456-7505-bb5b-5b8656aa8a1b",
+ "artifact_version": 1,
+ "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": null,
+ "document_id": "01a2c0a9-0b39-7775-8949-8bcec7fa3510",
+ "entries": [
+  {
+   "artifact_id": "01a2c0aa-fec8-7a48-9392-e3d1662561b8",
+   "axis_a": "C-07",
+   "axis_b": "measurement_data",
+   "id": "01a2c0aa-fefd-7533-a436-9e15956e2d64",
+   "position": 0,
+   "value": {
+    "name": "Measurement and improvement"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-fec8-7a48-9392-e3d1662561b8",
+   "axis_a": "C-08",
+   "axis_b": "platform_tools",
+   "id": "01a2c0aa-ff16-7512-b6dc-3b7875f6b016",
+   "position": 1,
+   "value": {
+    "name": "Tool governance"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-fec8-7a48-9392-e3d1662561b8",
+   "axis_a": "C-09",
+   "axis_b": "delivery_operations",
+   "id": "01a2c0aa-ff2f-721f-b5fe-8949c9c9fe39",
+   "position": 2,
+   "value": {
+    "name": "Software delivery"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-fec8-7a48-9392-e3d1662561b8",
+   "axis_a": "C-17",
+   "axis_b": "platform_tools",
+   "id": "01a2c0aa-ff48-726c-90f6-10fc11729db0",
+   "position": 3,
+   "value": {
+    "name": "Agent integration"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-fec8-7a48-9392-e3d1662561b8",
+   "axis_a": "C-22",
+   "axis_b": "measurement_data",
+   "id": "01a2c0aa-ff63-72e5-abb5-9e96e94ad7aa",
+   "position": 4,
+   "value": {
+    "name": "Data architecture and ownership"
+   },
+   "version": 1
+  }
+ ],
+ "id": "01a2c0aa-fec8-7a48-9392-e3d1662561b8",
+ "meta": {
+  "viewpoint": "business-capability-map"
+ },
+ "model_binding": "unbacked",
+ "phase_code": "b",
+ "plateau": "hld",
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "purpose": "The capabilities ARCH-DATA contributes to (C-22, C-07, C-17, C-09, C-08).",
+ "reviewed_at": null,
+ "reviewer_id": null,
+ "scope": "ARCH-DATA capability contribution",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "status": "draft",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "ARCH-DATA \u2014 Business Capability Map (data architecture)",
+ "version": 1
+}
+---ERR---

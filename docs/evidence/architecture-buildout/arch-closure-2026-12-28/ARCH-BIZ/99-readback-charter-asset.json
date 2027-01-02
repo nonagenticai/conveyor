@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "acceptance": [],
+      "body": "# Charter — ARCH-BIZ Phase B business layer, strategy artefacts & live ADM gate (2026-12-28)\n\n- **Project:** ARCH-BIZ \"ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate\", track architecture, ADM phase b, tranche 0, plan `docs/conveyor-strategy-architecture-2026-12-19/UNITS.md`; live project row `01a29282-a9f9-7212-8798-0311e8be4fc7`.\n- **Sponsor:** the programme's sponsoring group, through the published standing delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b`.\n- **Objective:** The Phase B business layer and adopted strategy artefacts are authored; the live ADM gate and Preliminary approval govern the programme's architecture projects; the four T9 board and contracts P1 findings are delivered by one open unit.\n- **Scope:** capability-level delivery of C-02 (Enterprise architecture design (ADM)); owns no application-service, component, interface or data subject. Requirements RQ-02; mandatory artefact business_capability_map; the declared outputs of the draft statement_of_architecture_work `01a2b65a-76f8-77e2-9f3b-baf83ce988de` (ARCH-BIZ:project-brief … ARCH-BIZ:closure-review). Out of scope: the application-service, component, interface and data subject layers the capability boundary excludes.\n- **Governance:** the charter and the scope baseline are recorded through the governed actions under the standing delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b`; the Phase-G compliance review is recorded against the project's live delivery contract when one exists; the project stays active and closure follows the closure gate.\n- **Acceptance:** measured by the acceptance manifest `acceptance/programme/ARCH-BIZ.toml` and its receipt `docs/evidence/rework/ARCH-BIZ/scenario-runs.json` (ARCHBIZ.1–ARCHBIZ.4 passed at snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8`); the declared gate sentence is proved by the named executable scenarios and the recorded runs.\n",
+      "created_at": "2026-12-28T08:09:36.927476Z",
+      "id": "01a2bbb2-a707-7947-bf35-5502973ef2c1",
+      "key": "ARCH-BIZ-CHARTER",
+      "kind": "charter",
+      "lens": {},
+      "links": {},
+      "meta": {},
+      "owner_user_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "phase_code": null,
+      "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Charter — ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate",
+      "updated_at": "2026-12-28T08:09:43.462059Z",
+      "version": 3
+    }
+  ]
+}

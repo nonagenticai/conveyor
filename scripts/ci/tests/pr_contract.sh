@@ -10,6 +10,9 @@
 #   an unfilled PR DoD cell (`unit_dod_unfilled`), and grandfathers a pre-gate unit
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+# Hermetic fixture: the checker reads the Actions event payload (GITHUB_EVENT_PATH) in CI for
+# the live PR metadata and the open-PR list; a fixture run must not inherit the runner's event.
+unset GITHUB_EVENT_PATH
 
 P="python3 scripts/ci/pr_contract.py"
 tmp=$(mktemp -d)
@@ -675,9 +678,8 @@ else
   bad "T2 expected exit 1 naming cjs-binding.1, got exit $rc: $out"
 fi
 
-# T3 — a tag inside a proof's fixture STRING is data, not a declaration: check-console.cjs carries
-# `@verify=SPEC.1` in its own fixtures, and counting it would make SPEC.1 ambiguous with
-# crates/store/tests/snapshot_scope.rs.
+# T3 — a tag inside a proof's fixture STRING is data, not a declaration: a checker carrying
+# `@verify=SPEC.1` in its own fixtures would make SPEC.1 ambiguous with its real test file.
 fixture_tree="$tmp/fixture-tree"
 mkdir -p "$fixture_tree/docs/design/scripts"
 printf '%s\n' 'const spec = "@verify=cjs-binding.1";' >"$fixture_tree/docs/design/scripts/check-bar.cjs"
@@ -824,10 +826,13 @@ fi
 # Without this the strict rule is dormant in exactly the environment that certifies merges.
 # @verify=PRCB.2.2
 job=$(sed -n '/^  pr-contract:/,/^  [a-z-]*:$/p' .github/workflows/ci-public.yml)
-if [[ "$job" == *'pulls/${PR_NUMBER}/files'* ]] && [[ "$job" == *'--changed-files "$work/changed.txt"'* ]]; then
+if [[ "$job" == *'scripts/ci/pr_facts.py --repo "$REPO" --pr "$PR_NUMBER"'* ]] \
+    && [[ "$job" == *'pr_contract.py \
+            --facts "$RUNNER_TEMP/pr-facts.json"'* ]] \
+    && grep -q 'pulls/{number}/files' scripts/ci/pr_facts.py; then
   ok "PC.11 the pr-contract job passes the pull request's own file list"
 else
-  bad "PC.11 the pr-contract job does not pass --changed-files: the strict rule is dormant in CI"
+  bad "PC.11 the pr-contract job does not pass the changed files: the strict rule is dormant in CI"
 fi
 
 # DORGATE.4 — the already-ready rule at the merge gate (#2472). Forward-only from 2026-12-14:
@@ -1215,10 +1220,12 @@ if 'EVENT_ACTION: ${{ github.event.action }}' not in checks_block:
     problems.append("the checks aggregate does not read github.event.action")
 if "EVENT_ACTION:-" not in checks_block or '"edited"' not in checks_block:
     problems.append("the checks aggregate has no body-edit branch")
+if "scripts/ci/pr_checks_verdict.py --mode" not in checks_block:
+    problems.append("the checks aggregate does not hold a body edit to the real suite (#4353)")
 if "PR_CONTRACT_RESULT" not in checks_block:
     problems.append("the checks aggregate does not read the pr-contract result")
 pr_contract_block = text.split("  pr-contract:\n", 1)[1].split("  checks:\n", 1)[0]
-if 'gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body' not in pr_contract_block:
+if 'scripts/ci/pr_facts.py --repo "$REPO" --pr "$PR_NUMBER"' not in pr_contract_block:
     problems.append("pr-contract no longer reads the live PR body")
 
 if problems:
@@ -1253,6 +1260,91 @@ if [ "$rc" -eq 0 ] && [[ "$out" == *"ok: PRC.4.2 the local wrapper exits non-zer
   ok "PRC.4.2 the local wrapper reports the same missing list as the checker (offline fixture)"
 else
   bad "PRC.4.2 the wrapper self-test failed: exit $rc: $out"
+fi
+
+# ── ADR 0043 PRC.5.1 — a work-package anchor issue is not a unit issue ───────────────────────
+# @verify=PRC.5.1
+A="$tmp/anchor"
+mkdir -p "$A"
+cat >>"$T/scripts/ci/tests/fixture_ids.sh" <<'EOF'
+# @verify=ANCH.1
+EOF
+cat >"$A/seq.json" <<'EOF'
+{"tranches": [{"id": "tr0", "number": 0, "name": "Tranche 0", "state": "authorised"}],
+ "projects": [{"id": "p-remed", "key": "REMED", "status": "active", "meta": {"tranche": 0}}],
+ "wbs_nodes": [{"id": "aaaaaaaa-bbbb-5ccc-8ddd-eeeeeeeeeeee", "kind": "work_package", "project_id": "p-remed"}],
+ "project_baselines": [{"id": "b1", "project_id": "p-remed", "kind": "scope", "approved_by": "approver", "taken_by": "taker", "snapshot": {"frozen": true, "wbs": [{"id": "aaaaaaaa-bbbb-5ccc-8ddd-eeeeeeeeeeee"}]}}]}
+EOF
+cat >"$A/issue.md" <<'EOF'
+## Work-package anchor (ADR 0043)
+
+This issue is the work-package anchor for wp:aaaaaaaa-bbbb-5ccc-8ddd-eeeeeeeeeeee.
+
+## Programme
+
+| Field | Value |
+|---|---|
+| Project | REMED |
+| Tranche | 0 |
+| Work package | wp:aaaaaaaa-bbbb-5ccc-8ddd-eeeeeeeeeeee |
+EOF
+cat >"$A/pr.md" <<'EOF'
+Closes #4260
+
+## User story
+As a maintainer, I want the work-package PR contract checked on the PR body, so that the four artefacts live where the delivery is evidenced.
+
+## Acceptance criteria
+
+```gherkin
+Feature: a work-package anchor PR carries its own four artefacts
+
+  @verify=ANCH.1
+  Scenario: the anchor PR passes on its own body
+    Given a work-package anchor issue with no story or Gherkin
+    When the PR contract runs on the PR body
+    Then it exits 0 on the PR's own story, scenario, INVEST and DoD evidence
+```
+
+## Definition of ready
+
+| INVEST | Evidence |
+|---|---|
+| Independent | one fixture |
+| Negotiable | outcome fixed |
+| Valuable | anchor PRs are not refused as unready units |
+| Estimable | one fixture |
+| Small | one fixture |
+| Testable | this fixture |
+
+## Definition of done
+
+| Scenario | Command / test | Result | SHA | Verify |
+|---|---|---|---|---|
+| `@verify=ANCH.1` | `bash scripts/ci/tests/fixture_ids.sh ANCH.1` | pass | `abc1234` | `bash scripts/ci/tests/fixture_ids.sh ANCH.1` |
+EOF
+printf '%s\n' '["work-package", "REMED", "wp:aaaaaaaa-bbbb-5ccc-8ddd-eeeeeeeeeeee"]' >"$A/labels-anchor.json"
+printf '%s\n' '["REMED"]' >"$A/labels-unit.json"
+printf '%s\n' 'scripts/ci/tests/fixture_ids.sh' >"$A/changed.txt"
+rc=0
+out=$($P --pr-body "$A/pr.md" --issue-body "$A/issue.md" --issue-number 4260 \
+  --issue-created 2026-12-27 --issue-labels "$A/labels-anchor.json" \
+  --sequencing-table "$A/seq.json" --tree "$T" --head-sha abc1234 \
+  --changed-files "$A/changed.txt" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && [[ "$out" == *"the PR carries the delivery contract for issue #4260"* ]]; then
+  ok "PRC.5.1 a work-package anchor issue is not refused as an unready unit; the PR body carries the four artefacts"
+else
+  bad "PRC.5.1 anchor PR contract: exit $rc: $out"
+fi
+rc=0
+out=$($P --pr-body "$A/pr.md" --issue-body "$A/issue.md" --issue-number 4260 \
+  --issue-created 2026-12-27 --issue-labels "$A/labels-unit.json" \
+  --sequencing-table "$A/seq.json" --tree "$T" --head-sha abc1234 \
+  --changed-files "$A/changed.txt" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"unit_dor_unmet"* ]]; then
+  ok "PRC.5.1 a linked issue without the work-package label still gets the issue-body DoR gate"
+else
+  bad "PRC.5.1 non-anchor issue should fail unit_dor_unmet: exit $rc: $out"
 fi
 
 if [ "$fail" -ne 0 ]; then

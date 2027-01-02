@@ -4,6 +4,10 @@
 // the deliverables register; the walk proves the destination and its reads.
 
 import { el } from "../dom.js";
+import { detailUnavailable } from "./unavailable.js";
+
+/** The way back from a detail. */
+const BACK = { href: "/projects", text: "← All projects" };
 
 /** @param {any} row @param {string} key */
 function text(row, key) {
@@ -108,16 +112,16 @@ async function detail(ctx, id) {
   try {
     view = await ctx.api.request(`/api/projects/${encodeURIComponent(id)}`);
   } catch (error) {
-    section.append(ctx.shell.problemPanel(error));
-    return { element: section, title: "Project" };
+    return detailUnavailable(section, { back: BACK, title: "Project", reason: ctx.shell.problemPanel(error) });
   }
 
   const project = view?.project;
   if (!project) {
-    section.append(
-      el("div", { class: "empty" }, el("p", { text: "This project has no readable row." })),
-    );
-    return { element: section, title: "Project" };
+    return detailUnavailable(section, {
+      back: BACK,
+      title: "Project",
+      reason: el("div", { class: "empty" }, el("p", { text: "This project has no readable row." })),
+    });
   }
 
   section.append(

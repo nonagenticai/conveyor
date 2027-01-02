@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b63a-8f14-7911-b980-7d3d4148f988: every value input is zero, 01a2b63a-8f2d-7b3c-bb23-ec1bdbaf7732: every value input is zero, 01a2b63a-8f46-7802-b27f-c96f837a1e8a: every value input is zero, 01a2b63a-8f5f-769b-8741-95c05ee587fb: every value input is zero, 01a2b63a-8f78-786b-b031-a5b7cc5d41ce: every value input is zero, 01a2b63a-8f91-735a-b80b-27c7cd920af6: every value input is zero, 01a2b63a-8faa-71ca-bef3-247fef882a85: every value input is zero, 01a2b63a-8fc3-73d0-8243-1698f3d3eeb6: every value input is zero, 01a2b63a-8fdc-7bdc-98a8-500a3b0e24d7: every value input is zero",
       "id": "T9-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,24 +124,76 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T9",
       "id": "T9-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T9 (P1)",
       "id": "T9-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-t9-adm-gate.py --self-test",
+      "content": {
+        "check_id": "T9-adm-gate",
+        "exit": 0,
+        "filters": [
+          "crates/api/tests/togaf_architecture_phases.rs::phases_a_to_f_pass_in_order",
+          "crates/api/tests/togaf_architecture_phases.rs::phase_progress_refuses_a_draft_artefact_and_a_superseded_contract",
+          "crates/api/tests/togaf_architecture_phases.rs::a_draft_artefact_refuses_the_contract",
+          "crates/actions/tests/architecture_tailoring.rs::mandatory_gate_regression",
+          "crates/api/tests/togaf_delivery_design_gate.rs::a_delivery_project_without_a_contract_cannot_pass_design",
+          "crates/api/tests/togaf_delivery_design_gate.rs::a_superseded_contract_refuses_design",
+          "crates/api/tests/togaf_delivery_design_gate.rs::a_live_contract_opens_the_design_gate",
+          "crates/api/tests/architecture_compliance.rs::one_level_and_a_dated_waiver",
+          "crates/actions/tests/togaf_phase_g.rs::waivers_are_listed_with_their_project_and_computed_status",
+          "crates/actions/tests/togaf_phase_g.rs::a_high_risk_waiver_needs_the_board",
+          "crates/api/tests/togaf_h_change.rs::a_scope_change_produces_a_change_register_row",
+          "crates/api/tests/togaf_h_change.rs::an_unrecorded_review_refuses_the_gate",
+          "crates/api/tests/togaf_h_change.rs::a_second_phase_h_outcome_is_refused",
+          "crates/api/tests/togaf_h_change.rs::a_systemic_finding_produces_a_kata_candidate"
+        ],
+        "output_digest": "sha256:233af4fd523aa20c832c2924793e0aa1e40ba72d23bfd324c5216dbbb6cb5b0e",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t9-adm-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/tests/architecture_tailoring.rs": "sha256:acef42cb724ff443e9ad7d405f7b8ec42a67e89f5e5389b82f0daf939d215ac5",
+          "crates/actions/tests/togaf_phase_g.rs": "sha256:26f068e2b70760ba35220788cdf428338eb0799b9fd19aedea390b5ae8cd9713",
+          "crates/api/tests/architecture_compliance.rs": "sha256:46fc5a066809ee46092a3c6c5a0bd3300ad396e428c20ac4c53ae78a38add214",
+          "crates/api/tests/togaf_architecture_phases.rs": "sha256:0b6a6842b3a0a0ef0e57d34dcf15fb4bf243a98949077aba579dfe8ec3832aac",
+          "crates/api/tests/togaf_delivery_design_gate.rs": "sha256:ffba8fbed447b0a77d3e399557e3ef167392722a548c49ac3f67cb57bf384204",
+          "crates/api/tests/togaf_h_change.rs": "sha256:643a46444f0f89e16233be0a2682b3f47603c705988e9473160a91fa1e243537"
+        },
+        "tests_passed": [
+          "crates/api/tests/togaf_architecture_phases.rs::phases_a_to_f_pass_in_order",
+          "crates/api/tests/togaf_architecture_phases.rs::phase_progress_refuses_a_draft_artefact_and_a_superseded_contract",
+          "crates/api/tests/togaf_architecture_phases.rs::a_draft_artefact_refuses_the_contract",
+          "crates/actions/tests/architecture_tailoring.rs::mandatory_gate_regression",
+          "crates/api/tests/togaf_delivery_design_gate.rs::a_delivery_project_without_a_contract_cannot_pass_design",
+          "crates/api/tests/togaf_delivery_design_gate.rs::a_superseded_contract_refuses_design",
+          "crates/api/tests/togaf_delivery_design_gate.rs::a_live_contract_opens_the_design_gate",
+          "crates/api/tests/architecture_compliance.rs::one_level_and_a_dated_waiver",
+          "crates/actions/tests/togaf_phase_g.rs::waivers_are_listed_with_their_project_and_computed_status",
+          "crates/actions/tests/togaf_phase_g.rs::a_high_risk_waiver_needs_the_board",
+          "crates/api/tests/togaf_h_change.rs::a_scope_change_produces_a_change_register_row",
+          "crates/api/tests/togaf_h_change.rs::an_unrecorded_review_refuses_the_gate",
+          "crates/api/tests/togaf_h_change.rs::a_second_phase_h_outcome_is_refused",
+          "crates/api/tests/togaf_h_change.rs::a_systemic_finding_produces_a_kata_candidate"
+        ]
+      },
       "description": "the named tests exercise the declared gate clause by clause: an architecture project passes Preliminary and A\u2013F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata",
       "detail": "exit 0",
       "exit": 0,
@@ -154,45 +206,63 @@
     },
     {
       "check": null,
+      "command": "bash scripts/ci/tests/t9_adm_proof.sh",
+      "description": "the T9 behavioural scenarios execute at HEAD through the offline proof harness (AS-06, AS-07, AS-15 and T9.1-T9.3)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T9-scenario-proof",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok T9.1 the declared gate is discharged by an executable capability check \u2014 scripts/ci/tests/test_audit_t9.py DeclaredGateTests passed\nok: T9.1\nok T9.2 every closure output names its real gate and commit \u2014 scripts/ci/tests/test_audit_t9.py OutputProvenanceTests passed\nok: T9.2\nok T9.3 the live status is corrected to the measured state \u2014 scripts/ci/tests/test_audit_t9.py StatusTruthTests passed\nok: T9.3\nok svc-06.1 an artefact is created with its type and approved \u2014 crates/actions/tests/architecture_artifacts.rs::create_and_update_return_the_stored_entries is defined and un-ignored\nok: svc-06.1\nok svc-06.2 a phase advance missing a mandatory artefact is refused \u2014 crates/store/tests/architecture_gates.rs::a_phase_closes_on_the_adopted_profile_or_the_standard is defined and un-ignored\nok: svc-06.2\nok svc-06.3 a contract with incomplete metadata is refused \u2014 crates/actions/tests/architecture_contracts.rs::a_contract_request_without_metadata_is_refused_with_422 is defined and un-ignored\nok: svc-06.3\nok svc-06.4 a supersede leaves the predecessor unchanged \u2014 crates/actions/tests/architecture_supersede_entries.rs::superseding_leaves_the_predecessor_row_and_version_unchanged is defined and un-ignored\nok: svc-06.4\nok svc-07.1 a model is created in a declared language and an unknown language is refused \u2014 crates/actions/tests/model_bpmn.rs::models_create_accepts_bpmn_and_refuses_an_unknown_language is defined and un-ignored\nok: svc-07.1\nok svc-07.2 element counts and unique canonical keys are enforced \u2014 scripts/ci/tests/arch_programme_model_bindings.sh CU6.6 passed\nok: svc-07.2\nok svc-07.3 a missing trace binding is listed unbound and nothing is invented \u2014 scripts/ci/tests/arch_programme_model_bindings.sh CU6.5 passed\nok: svc-07.3\nok svc-07.4 a duplicate traces link fails named \u2014 scripts/ci/tests/arch_programme_model_bindings.sh CU6.7 passed\nok: svc-07.4\nok svc-15.1 a draft board cannot decide before its commissioning decision \u2014 crates/store/tests/architecture_board.rs::a_draft_board_cannot_decide_a_contract is defined and un-ignored\nok: svc-15.1\nok svc-15.2 a board sitting opens a meeting and pending approval and decides the subject \u2014 crates/actions/tests/pr-arch-14.rs::convene_and_sit is defined and un-ignored\nok: svc-15.2\nok svc-15.3 a board decides a model subject by its published content hash \u2014 scripts/ci/tests/arch_model_artefacts.sh CU3.6 passed\nok: svc-15.3\nok svc-15.4 a delegated board decision records the delegation it cites \u2014 crates/actions/tests/pr-arch-14.rs::delegated_decision_and_edit_refusal is defined and un-ignored\nok: svc-15.4\nt9_adm_proof: all 15 scenarios ok\n"
+    },
+    {
+      "check": "benefit_baseline",
+      "description": "the programme's benefit baselines are structured measured values",
+      "detail": "13 benefit baselines are measured",
+      "id": "T9-benefit-baseline",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P1"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every T9 baseline requirement, declared output and deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "1 baseline item(s) map to 15 @verify scenario(s); 15 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T9.1, T9.2, T9.3, svc-06.1, svc-06.2, svc-06.3, svc-06.4, svc-07.1, svc-07.2, svc-07.3, svc-07.4, svc-15.1, svc-15.2, svc-15.3, svc-15.4",
+      "id": "T9-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T9-project, T9-baseline, T9-charter, T9-contract, T9-review, T9-waivers, T9-pi-cadence, T9-pi-plan, T9-pi-objectives, T9-wsjf, T9-demo-credits, T9-lessons, T9-product, T9-artefact-standard, T9-rework, T9-adm-gate",
+      "detail": "the gate check 'T9-wsjf' did not pass; the gate check 'T9-artefact-standard' did not pass; the gate check 'T9-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_outputs",
-      "description": "the declared closure outputs are declared and published",
-      "detail": "2 closure outputs published",
-      "id": "T9-closure-outputs",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_gate",
-      "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a2241d-0526-7638-b44e-080a3155716f decided by a distinct approver",
-      "id": "T9-closure-gate",
-      "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T9-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-8f14-7911-b980-7d3d4148f988: every value input is zero, 01a2b63a-8f2d-7b3c-bb23-ec1bdbaf7732: every value input is zero, 01a2b63a-8f46-7802-b27f-c96f837a1e8a: every value input is zero, 01a2b63a-8f5f-769b-8741-95c05ee587fb: every value input is zero, 01a2b63a-8f78-786b-b031-a5b7cc5d41ce: every value input is zero, 01a2b63a-8f91-735a-b80b-27c7cd920af6: every value input is zero, 01a2b63a-8faa-71ca-bef3-247fef882a85: every value input is zero, 01a2b63a-8fc3-73d0-8243-1698f3d3eeb6: every value input is zero, 01a2b63a-8fdc-7bdc-98a8-500a3b0e24d7: every value input is zero",
+    "T9-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T9",
+    "T9-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T9 (P1)",
+    "gate (P0): the gate check 'T9-wsjf' did not pass; the gate check 'T9-artefact-standard' did not pass; the gate check 'T9-rework' did not pass"
+  ],
   "gate": "an architecture project passes Preliminary and A\u2013F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata",
-  "generated_at": "2026-12-16T19:08:59.163368+00:00",
+  "generated_at": "2026-12-28T18:56:09.343319+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T9.toml",
   "name": "TOGAF ADM capability",
   "project": "T9",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T18:55:51.583856+00:00",
-    "git_sha": "5824076361585e43160c627955e0bf59f3850275",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

@@ -230,7 +230,7 @@ pub struct CapabilityCreateIn {
     /// The description (`''` when absent).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    /// `draft | active`; `draft` when absent.
+    /// Omit it or pass `draft`; a capability becomes active through `capabilities.publish`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<String>,
     /// Free-form metadata.
@@ -260,7 +260,7 @@ pub struct CapabilityUpdateIn {
     /// The new domain.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub domain_id: Option<Uuid>,
-    /// The new status.
+    /// The new status; a capability becomes active through `capabilities.publish`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<String>,
     /// The new metadata.
@@ -540,7 +540,7 @@ pub struct PortfolioTraceLinkOut {
 pub struct PortfolioCapabilityOut {
     /// The capability row id.
     pub capability_id: Uuid,
-    /// The catalogue code (`C-01`…`C-22`; `C-11` is DEFERRED and absent active).
+    /// The catalogue code (`C-01`…`C-24`).
     pub code: String,
     /// The display label.
     pub label: String,

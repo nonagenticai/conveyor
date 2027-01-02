@@ -31,6 +31,8 @@ pub mod jeveration;
 pub mod objects;
 // conveyor#3209 P2: the uniform strata_rag/strata_ingest URL, token and actor rule.
 pub mod strata_dependency;
+// conveyor#4312 C5: work-package PR open and gated merge callers over the GitHub transport.
+pub mod work_package_pr;
 // conveyor#3209 P2: provider-slot sync from the six canonical service rows into strata.
 pub mod slot_sync;
 // #1764 / #2310 Design A: the closure receipt's live-check probe of the public digest route.

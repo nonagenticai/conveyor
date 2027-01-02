@@ -1,0 +1,21 @@
+{
+ "action": "projects.close",
+ "description": "Close ARCH-MODEL after the T0 delivery and the live closure chain.",
+ "evidence": [
+  {
+   "id": "01a2bbb5-e770-776e-acc0-33ba7eff8c23",
+   "kind": "baseline"
+  }
+ ],
+ "gate": "projects.close",
+ "input": {
+  "id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+  "reason": "Close ARCH-MODEL after the T0 delivery (PR #4338)"
+ },
+ "kind": "action",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "proposed_input": {
+  "id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+  "reason": "Close ARCH-MODEL after the T0 delivery (PR #4338)"
+ }
+}

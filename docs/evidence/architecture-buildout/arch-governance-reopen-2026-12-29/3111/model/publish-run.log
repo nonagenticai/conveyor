@@ -1,0 +1,4 @@
+ok 40-models_validate models.validate
+validate: {"content_hash": "8ccd9e7e13803f5108b157913a8c5cac7789fafb83ef1c8564c34acaa8918029", "job_id": "01a2c1d0-9daa-7145-b03d-9d1d3c42d141", "queued": true}
+ok 41-models_publish models.publish
+publish: {"content_hash": "8ccd9e7e13803f5108b157913a8c5cac7789fafb83ef1c8564c34acaa8918029", "model": {"created_at": "2026-12-25T03:39:33.335744Z", "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x sta

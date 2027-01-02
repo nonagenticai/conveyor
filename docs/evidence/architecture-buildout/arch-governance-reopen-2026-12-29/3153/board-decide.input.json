@@ -1,0 +1,12 @@
+{
+  "body_id": "01a2c1cb-3132-7949-aac4-8533df2058cc",
+  "decision": "approved",
+  "subject_kind": "board",
+  "evidence": {
+    "charter_source": "docs/plans/architecture/preliminary/design-board-charter.md",
+    "adopted_baseline": "P-BA-06 2026-12-19 (docs/plans/architecture/preliminary/governance-baseline.md §2)",
+    "owner_authorised": "2026-12-29 session: owner authorised the live acts (Design Board open and convene)",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+  },
+  "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+}

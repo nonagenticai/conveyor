@@ -67,7 +67,6 @@ async fn capability_tenant_isolation() {
             "code": "iso",
             "label": "Isolated",
             "action_patterns": ["iso.*"],
-            "status": "active",
         }),
     )
     .await

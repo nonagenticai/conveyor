@@ -50,7 +50,7 @@ V2_COVERAGE_REL = "docs/evidence/v2-coverage.json"
 ADM_JSON_REL = "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json"
 ADM_DOC_REL = "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
 EXPECTED_LIVE_PENDING = {
-    "ADM-B-GAP-02", "ADM-B-GAP-04", "ADM-C-GAP-07", "ADM-F-GAP-03", "ADM-F-GAP-04",
+    "ADM-B-GAP-02", "ADM-C-GAP-07", "ADM-F-GAP-03", "ADM-F-GAP-04",
     "ADM-G-GAP-05", "ADM-G-GAP-06", "ADM-G-GAP-07", "ADM-H-GAP-01", "ADM-H-GAP-02",
     "ADM-P-GAP-06",
 }
@@ -249,7 +249,7 @@ def validate_doc(text, dims, baseline, stage, ids):
 
 
 def validate_gap_register(payload, adm_doc, maturity_text):
-    """Pin the ADM gap register totals and the 11 live-pending ids against the JSON and docs."""
+    """Pin the ADM gap register totals and the 10 live-pending ids against the JSON and docs."""
     errors = []
     if not isinstance(payload, dict) or not payload:
         return ["ADM-PHASE-ARTEFACTS.json payload is missing or empty"]
@@ -270,16 +270,16 @@ def validate_gap_register(payload, adm_doc, maturity_text):
         gid = str(gap.get("id", ""))
         text = str(gap.get("text", ""))
         if ("closed 2026-12-22" in text or "closed-locally 2026-12-23" in text
-                or "closed 2026-12-25" in text):
+                or "closed 2026-12-25" in text or "closed 2026-12-29" in text):
             closed.add(gid)
         elif "live-pending" in text.lower():
             live.add(gid)
         else:
-            errors.append(f"ADM gap {gid} is neither closed 2026-12-22/2026-12-23/2026-12-25 nor live-pending")
-    if len(closed) != 42:
-        errors.append(f"ADM gap register closed count is {len(closed)}, expected 42")
-    if len(live) != 11:
-        errors.append(f"ADM gap register live-pending count is {len(live)}, expected 11")
+            errors.append(f"ADM gap {gid} is neither closed 2026-12-22/2026-12-23/2026-12-25/2026-12-29 nor live-pending")
+    if len(closed) != 43:
+        errors.append(f"ADM gap register closed count is {len(closed)}, expected 43")
+    if len(live) != 10:
+        errors.append(f"ADM gap register live-pending count is {len(live)}, expected 10")
     if live != EXPECTED_LIVE_PENDING:
         errors.append(
             f"ADM gap live-pending ids differ: missing={sorted(EXPECTED_LIVE_PENDING - live)} "
@@ -290,8 +290,8 @@ def validate_gap_register(payload, adm_doc, maturity_text):
             errors.append(f"ADM-PHASES.md does not name live-pending gap {gid}")
         if gid not in maturity_text:
             errors.append(f"maturity-reassessment-2026-12-22.md does not name live-pending gap {gid}")
-    for needle in ("Gap register (53 rows)", "Closure state (53 rows)", "42 closed",
-                   "11 open — live-pending"):
+    for needle in ("Gap register (53 rows)", "Closure state (53 rows)", "43 closed",
+                   "10 open — live-pending"):
         if needle not in adm_doc:
             errors.append(f"ADM-PHASES.md lacks the gap-register statement {needle!r}")
     # The maturity reassessment document is dated 2026-12-22 and keeps that snapshot's own
@@ -384,9 +384,9 @@ if current:
 
         item3 = items.get(3, "")
         for needle in (
-            "derives 419 tables from the migrations",
+            "derives 422 tables from the migrations",
             DATA_ENTITIES_REL,
-            "419 tables in 13 bounded contexts; 5264 columns; 28 core entities",
+            "422 tables in 13 bounded contexts; 5300 columns; 28 core entities",
             "remains to measure",
         ):
             if needle not in item3:
@@ -396,14 +396,14 @@ if current:
         contexts = catalogue.get("contexts", {}) if isinstance(catalogue, dict) else {}
         columns = sum(len(e.get("columns") or []) for e in entities if isinstance(e, dict))
         core = sum(1 for e in entities if isinstance(e, dict) and e.get("core"))
-        if len(entities) != 419 or len(contexts) != 13 or columns != 5264 or core != 28:
+        if len(entities) != 422 or len(contexts) != 13 or columns != 5300 or core != 28:
             error(
                 f"{DATA_ENTITIES_REL} measures {len(entities)} tables / {len(contexts)} contexts / "
-                f"{columns} columns / {core} core entities, expected 419 / 13 / 5264 / 28"
+                f"{columns} columns / {core} core entities, expected 422 / 13 / 5300 / 28"
             )
         arch_doc = read(DATA_ARCH_REL)
-        if "419 tables in 13 bounded contexts; 5264 columns; 28 core entities." not in arch_doc:
-            error(f"{DATA_ARCH_REL} does not carry the generated 419/13/5264/28 line")
+        if "422 tables in 13 bounded contexts; 5300 columns; 28 core entities." not in arch_doc:
+            error(f"{DATA_ARCH_REL} does not carry the generated 422/13/5300/28 line")
 
         item9 = items.get(9, "")
         for needle in (
@@ -423,7 +423,6 @@ if current:
             "`legacy` 7",
             "`proposed` 5",
             "`unproven` 0",
-            "docs/design/v2.js",
             "scripts/build-coverage.py",
             "docs/design/data/coverage.json",
             V2_COVERAGE_REL,
@@ -432,16 +431,16 @@ if current:
             if needle not in item10:
                 error(f"current-state item 10 lacks {needle!r}")
 
-        # Cross-check the static 34-screen classification from committed v2.js + build-coverage.py.
+        # Cross-check the static 34-screen classification from build-coverage.py's catalogue.
         try:
             spec = importlib.util.spec_from_file_location("coverage_builder", ROOT / "scripts" / "build-coverage.py")
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
-            rows, _ = module.screens(ROOT, proofs={}, apply_proofs=False)
+            rows, _ = module.screens(ROOT, set(), proofs={}, apply_proofs=False)
             counts = Counter(row.get("status") for row in rows)
             expected = Counter({"live": 22, "legacy": 7, "proposed": 5})
             if counts != expected or len(rows) != 34:
-                error(f"committed v2.js screens measure {dict(counts)} over {len(rows)} rows, expected {dict(expected)} over 34")
+                error(f"screen catalogue measures {dict(counts)} over {len(rows)} rows, expected {dict(expected)} over 34")
         except Exception as exc:  # noqa: BLE001 - report the fixture/import failure on the check
             error(f"could not measure committed screen classification: {exc}")
 

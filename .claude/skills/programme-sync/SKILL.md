@@ -63,8 +63,9 @@ from GitHub, and leave every other step alone.
 
 4. **Record only what is missing, with the shape the domain validates.**
    - `branch` — `{"name":"issue/N-<slug>","base":"<the PR's baseRefName>"}` for a legacy unit, or
-     `{"name":"wp/<project-key>-<wp8>-<slug>","base":"<the PR's baseRefName>"}` for a work-package
-     PR (owner direction 2026-12-27, ADR 0043); the branch must exist in `git ls-remote`.
+     `{"name":"project/<KEY>","base":"tranche/<n>-<slug>"}` for a project PR
+     (ADR 0044; each package it lists has a `work-package` issue carrying `wp:<uuid>`); the branch must exist
+     in `git ls-remote`.
    - `pull_request` — `{"number","url","head_sha","paths"}`; `head_sha` is the PR's current head,
      `paths` from `gh pr view --json files`.
    - `ci` — `{"run_id","sha","verdict"}`; record `"green"` only when the run's `headSha` equals

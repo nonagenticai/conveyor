@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Static harness for #3441 — migration numbers are reserved per parallel lane.
 #
-# @verify=MRES-1.1 the reservation table records each active lane's block and the ledger check passes
+# @verify=MRES-1.1 the reservation table is consistent (active blocks disjoint, merged-through grounded) and the ledger check passes
 # @verify=MRES-1.2 a planted duplicate reservation or out-of-block migration fails the harness
 #
 # Offline and bounded (no network, no database). Usage:
@@ -90,17 +90,52 @@ if not readme_path.is_file():
 else:
     text = readme_path.read_text(encoding="utf-8")
 
+all_mig_files = sorted(p.name for p in mig_dir.glob("[0-9][0-9][0-9][0-9]_*.sql"))
+max_file_num = max((int(f[:4]) for f in all_mig_files), default=0)
+
 rows = parse_reserved(text) if text else []
-if not rows:
-    fail("no reserved blocks parsed from migrations/README.md")
+if rows:
+    ok("reservation table lists %d active lane block(s)" % len(rows))
 else:
-    ok("reservation table lists %d lane block(s)" % len(rows))
+    ok("reservation table holds no active lane block")
+
+merged = re.search(r"merged through\s*\x60?(\d{4})_([A-Za-z0-9_]+)\.sql\x60?", text, re.I)
+merged_num = None
+if not merged:
+    fail("migrations/README.md does not state the merged-through migration")
+else:
+    merged_num = int(merged.group(1))
+    merged_file = "%s_%s.sql" % (merged.group(1), merged.group(2))
+    if merged_file not in all_mig_files:
+        fail("merged-through migration %s does not exist in migrations/" % merged_file)
+    else:
+        ok("merged-through migration %s exists" % merged_file)
+
+latest = re.search(r"latest migration is\s*\x60?(\d{4}_[A-Za-z0-9_]+\.sql)\x60?", text, re.I)
+if not latest:
+    fail("migrations/README.md does not state the latest migration")
+else:
+    latest_file = latest.group(1)
+    if latest_file not in all_mig_files:
+        fail("latest migration %s does not exist in migrations/" % latest_file)
+    elif max_file_num and int(latest_file[:4]) != max_file_num:
+        fail(
+            "README latest migration %s is not the highest migration file (%04d)"
+            % (latest_file, max_file_num)
+        )
+    else:
+        ok("latest migration %s is the highest migration file" % latest_file)
 
 for r in rows:
     if r["start"] > r["end"]:
         fail(
             "lane '%s' reserved block %04d-%04d is inverted"
             % (r["lane"], r["start"], r["end"])
+        )
+    if merged_num is not None and r["start"] <= merged_num:
+        fail(
+            "lane '%s' reserved block %04d-%04d is not above the merged-through migration %04d"
+            % (r["lane"], r["start"], r["end"], merged_num)
         )
 
 collided = False
@@ -127,101 +162,64 @@ for i in range(len(rows)):
 if rows and not collided:
     ok("reserved blocks are pairwise disjoint")
 
-expected_sd_files = [
-    "0267_tenant_service_endpoint_contract_drop.sql",
-    "0268_dev_gate_set.sql",
-]
-sd_rows = [
-    r
-    for r in rows
-    if "self-development" in r["lane"]
-]
-if len(sd_rows) != 1:
-    fail("expected exactly one self-development reservation row, found %d" % len(sd_rows))
-else:
-    sd = sd_rows[0]
-    missing = [f for f in expected_sd_files if not (mig_dir / f).is_file()]
-    if missing:
-        fail("self-development migration file(s) missing: " + ", ".join(missing))
-    if sd["start"] != 267 or sd["end"] != 268:
-        fail(
-            "self-development reserved block is %04d-%04d, expected 0267-0268 to match its migrations"
-            % (sd["start"], sd["end"])
-        )
-    for f in expected_sd_files:
-        if f not in sd["files"]:
-            fail("self-development reservation row does not declare %s" % f)
-    if (
-        not missing
-        and sd["start"] == 267
-        and sd["end"] == 268
-        and all(f in sd["files"] for f in expected_sd_files)
-    ):
-        ok("self-development migrations 0267/0268 exist and match reserved block 0267-0268")
-
+declared = {}
 outside_ok = True
-if rows:
-    min_start = min(r["start"] for r in rows)
-    declared = {}
-    for r in rows:
-        for f in r["files"]:
-            if f in declared and declared[f] != r["lane"]:
-                fail(
-                    "migration %s is claimed by both '%s' and '%s'"
-                    % (f, declared[f], r["lane"])
-                )
-                outside_ok = False
-            declared[f] = r["lane"]
-            num = int(f[:4])
-            if not (r["start"] <= num <= r["end"]):
-                fail(
-                    "lane '%s': migration file %s (%04d) falls outside its reserved block %04d-%04d"
-                    % (r["lane"], f, num, r["start"], r["end"])
-                )
-                outside_ok = False
-            if not (mig_dir / f).is_file():
-                fail(
-                    "lane '%s': declared migration file %s does not exist in migrations/"
-                    % (r["lane"], f)
-                )
-                outside_ok = False
-    all_mig_files = sorted(
-        p.name for p in mig_dir.glob("[0-9][0-9][0-9][0-9]_*.sql")
-    )
+for r in rows:
+    for f in r["files"]:
+        if f in declared and declared[f] != r["lane"]:
+            fail(
+                "migration %s is claimed by both '%s' and '%s'"
+                % (f, declared[f], r["lane"])
+            )
+            outside_ok = False
+        declared[f] = r["lane"]
+        num = int(f[:4])
+        if not (r["start"] <= num <= r["end"]):
+            fail(
+                "lane '%s': migration file %s (%04d) falls outside its reserved block %04d-%04d"
+                % (r["lane"], f, num, r["start"], r["end"])
+            )
+            outside_ok = False
+        if not (mig_dir / f).is_file():
+            fail(
+                "lane '%s': declared migration file %s does not exist in migrations/"
+                % (r["lane"], f)
+            )
+            outside_ok = False
+
+if merged_num is not None:
     stray = [
         fname
         for fname in all_mig_files
-        if int(fname[:4]) >= min_start and fname not in declared
+        if int(fname[:4]) > merged_num and fname not in declared
     ]
     if stray:
         fail(
-            "migration file(s) at or above reserved block start %04d are not inside any lane's "
-            "reserved block: %s" % (min_start, ", ".join(stray))
+            "migration file(s) above the merged-through %04d are not inside any lane's "
+            "reserved block: %s" % (merged_num, ", ".join(stray))
         )
         outside_ok = False
-    if outside_ok:
-        ok("no migration number outside its lane's reserved block is claimed as reserved")
+    elif outside_ok:
+        ok("no migration above the merged-through %04d is outside a reserved block" % merged_num)
 
-if rows:
-    max_end = max(r["end"] for r in rows)
-    m = re.search(r"next free number is\s*\x60?(\d{4})\x60?", text, re.I)
-    if not m:
-        fail("migrations/README.md does not state the next free number")
+m = re.search(r"next free number is\s*\x60?(\d{4})\x60?", text, re.I)
+if not m:
+    fail("migrations/README.md does not state the next free number")
+else:
+    nf = int(m.group(1))
+    highest = max([max_file_num] + [r["end"] for r in rows])
+    if nf != highest + 1:
+        fail(
+            "README next free number %04d does not follow the highest migration or reserved "
+            "block %04d" % (nf, highest)
+        )
+    elif any(r["start"] <= nf <= r["end"] for r in rows):
+        fail("next free number %04d lies inside a reserved block" % nf)
     else:
-        nf = int(m.group(1))
-        in_block = any(r["start"] <= nf <= r["end"] for r in rows)
-        if nf != max_end + 1:
-            fail(
-                "README next free number %04d does not follow highest reserved block %04d"
-                % (nf, max_end)
-            )
-        elif in_block:
-            fail("next free number %04d lies inside a reserved block" % nf)
-        else:
-            ok(
-                "next free number %04d follows the highest reserved number %04d"
-                % (nf, max_end)
-            )
+        ok(
+            "next free number %04d follows the highest migration or reserved block %04d"
+            % (nf, highest)
+        )
 
 for line in oks:
     print(line)
@@ -245,11 +243,11 @@ run_ledger() {
     return 1
   fi
   case "$out" in
-    *"326 migrations match the ledger"*)
-      echo "ok: $id check-migration-ledger.py --check exits 0 with 326 migrations"
+    *"334 migrations match the ledger"*)
+      echo "ok: $id check-migration-ledger.py --check exits 0 with 334 migrations"
       ;;
     *)
-      echo "FAIL: $id check-migration-ledger.py --check did not report 326 migrations"
+      echo "FAIL: $id check-migration-ledger.py --check did not report 334 migrations"
       return 1
       ;;
   esac
@@ -293,13 +291,13 @@ run_mres_1_2() {
   cat > "$tmp/control/migrations/README.md" <<'EOF'
 # Migrations
 
-The latest migration is `0268_dev_gate_set.sql`; the next free number is `0269`.
+Merged through `0268_dev_gate_set.sql`. The latest migration is `0268_dev_gate_set.sql`;
+the next free number is `0269`.
 
 ### Reserved blocks
 
 | Lane branch | Reserved block | Migration files |
 |---|---|---|
-| `lane/self-development` | `0267`–`0268` | `0267_tenant_service_endpoint_contract_drop.sql`, `0268_dev_gate_set.sql` |
 EOF
   out="$(MIGRATION_RESERVATION_ROOT="$tmp/control" bash "$SCRIPT" MRES-1.1 2>&1)"
   rc=$?
@@ -317,13 +315,13 @@ EOF
   cat > "$tmp/collision/migrations/README.md" <<'EOF'
 # Migrations
 
-The latest migration is `0268_dev_gate_set.sql`; the next free number is `0271`.
+Merged through `0268_dev_gate_set.sql`. The latest migration is `0268_dev_gate_set.sql`;
+the next free number is `0271`.
 
 ### Reserved blocks
 
 | Lane branch | Reserved block | Migration files |
 |---|---|---|
-| `lane/self-development` | `0267`–`0268` | `0267_tenant_service_endpoint_contract_drop.sql`, `0268_dev_gate_set.sql` |
 | `lane/alpha` | `0269`–`0270` | - |
 | `lane/beta` | `0269`–`0270` | - |
 EOF
@@ -354,13 +352,13 @@ EOF
   cat > "$tmp/outside/migrations/README.md" <<'EOF'
 # Migrations
 
-The latest migration is `0268_dev_gate_set.sql`; the next free number is `0271`.
+Merged through `0268_dev_gate_set.sql`. The latest migration is `0271_out_of_block.sql`;
+the next free number is `0272`.
 
 ### Reserved blocks
 
 | Lane branch | Reserved block | Migration files |
 |---|---|---|
-| `lane/self-development` | `0267`–`0268` | `0267_tenant_service_endpoint_contract_drop.sql`, `0268_dev_gate_set.sql` |
 | `lane/alpha` | `0269`–`0270` | `0271_out_of_block.sql` |
 EOF
   out="$(MIGRATION_RESERVATION_ROOT="$tmp/outside" bash "$SCRIPT" MRES-1.1 2>&1)"

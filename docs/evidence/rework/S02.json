@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b634-8ab5-759d-bb95-2b47a8bd818e: every value input is zero, 01a2b634-8acf-7409-a735-6b1c2705c4ef: every value input is zero, 01a2b634-8ae8-7d17-ab0f-2f212fbd4504: every value input is zero, 01a2b634-8b02-7e2d-b4aa-91c4a4b5c63a: every value input is zero, 01a2b634-8b1d-7147-ad91-5f9114930b00: every value input is zero, 01a2b634-8b36-7ced-b9e4-af001c9209f2: every value input is zero, 01a2b634-8b50-763e-9b1b-00a2c7c420e0: every value input is zero, 01a2b634-8b6c-7ca3-be4d-29ba8fe618f8: every value input is zero, 01a2b634-8b86-7740-8f43-949ebcf9b4e7: every value input is zero",
       "id": "S02-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,24 +124,87 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S02, std-pmp-project-registers-s02:S02",
       "id": "S02-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S02 (P1)",
       "id": "S02-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-s02-skeleton-gate.py --self-test",
+      "content": {
+        "check_id": "S02-skeleton-gate",
+        "exit": 0,
+        "filters": [
+          "crates/api/tests/togaf_architecture_phases.rs::phases_a_to_f_pass_in_order",
+          "crates/api/tests/togaf_delivery_design_gate.rs::a_live_contract_opens_the_design_gate",
+          "crates/api/tests/togaf_delivery_design_gate.rs::a_delivery_project_without_a_contract_cannot_pass_design",
+          "crates/api/tests/architecture_artifacts.rs::an_approved_artefact_is_immutable",
+          "crates/store/tests/architecture_gates.rs::the_phase_c_catalogue_is_seeded",
+          "crates/api/tests/document_workflow.rs::a_member_drafts_and_requests_an_admin_publishes_and_history_restores",
+          "crates/api/tests/document_workflow.rs::update_publish_and_unpublish_move_published_at",
+          "crates/api/tests/programme_outputs.rs::closure_outputs_declares_brief_and_evidence",
+          "crates/api/tests/document_outputs.rs::a_text_output_round_trips_and_refuses_a_foreign_card",
+          "apps/server/tests/jobs_lease_two_workers.rs::a_long_handler_is_renewed_and_runs_once_under_two_workers",
+          "apps/server/tests/jobs_kill.rs::a_killed_worker_is_reclaimed_and_its_stale_token_writes_nothing",
+          "crates/store/tests/jobs.rs::claim_fences_the_finish_and_the_expired_lease_is_reclaimed",
+          "crates/store/tests/jobs.rs::a_renewed_lease_is_not_reclaimable_and_a_lost_token_cannot_renew",
+          "apps/server/tests/lease_sweep.rs::a_stale_lease_opens_one_interruption",
+          "crates/api/tests/pm_close_gate.rs::a_project_closes_only_after_the_closure_gate",
+          "crates/api/tests/pm_lifecycle.rs::only_pm_creates_and_closes"
+        ],
+        "output_digest": "sha256:1e4c6144315c3c1fabe95f57d702a8c287adf255c99d6817f69a927fc84f8c4b",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-s02-skeleton-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "apps/server/tests/jobs_kill.rs": "sha256:cb735ce879a6fb267685546886beff5c6b9f8b58ce044faa639839b760207edc",
+          "apps/server/tests/jobs_lease_two_workers.rs": "sha256:9c87327a7c3be77f7d833aabbcdf99a44d07ccda270c78033a905cb73df68653",
+          "apps/server/tests/lease_sweep.rs": "sha256:4811f29c5242b7fd810bd6554e59f77daef4380da80c7388e10c67ef2ea0cfd3",
+          "crates/api/tests/architecture_artifacts.rs": "sha256:33f3d4f9b25154b2cb525c017d3f1556f74f16eba36b92a61393e1256843e7e0",
+          "crates/api/tests/document_outputs.rs": "sha256:553bf879aadd5dde8d79999eba73dc9466d3d94e18c8eb1e406e5f63b476c313",
+          "crates/api/tests/document_workflow.rs": "sha256:50fb64c4925f9caa7317e1048471121a2f9fbc1566d8c984f088e6963acbad80",
+          "crates/api/tests/pm_close_gate.rs": "sha256:503c91e77b42b98c1271c716616dacab6d4e4ae25dcb86531930cd6e711c9b1c",
+          "crates/api/tests/pm_lifecycle.rs": "sha256:ab63f7e209c35d5115b4c2acf7cf74ad773b717d98e5105caab0ea482a0d1cb9",
+          "crates/api/tests/programme_outputs.rs": "sha256:927a24616b6b4d0f55b2dadf4bca89fb8b61b4f1c8ce00943a1a1a7259759913",
+          "crates/api/tests/togaf_architecture_phases.rs": "sha256:0b6a6842b3a0a0ef0e57d34dcf15fb4bf243a98949077aba579dfe8ec3832aac",
+          "crates/api/tests/togaf_delivery_design_gate.rs": "sha256:ffba8fbed447b0a77d3e399557e3ef167392722a548c49ac3f67cb57bf384204",
+          "crates/store/tests/architecture_gates.rs": "sha256:c2c41971a138c6a782b788e9a8166c4d9c654ecfbda62eb2a0a7b9fe5ce0ba55",
+          "crates/store/tests/jobs.rs": "sha256:ab4cb0329541ca25279d6007c5fd6771ecb1b63491722008795ede5f5bbdf72f"
+        },
+        "tests_passed": [
+          "crates/api/tests/togaf_architecture_phases.rs::phases_a_to_f_pass_in_order",
+          "crates/api/tests/togaf_delivery_design_gate.rs::a_live_contract_opens_the_design_gate",
+          "crates/api/tests/togaf_delivery_design_gate.rs::a_delivery_project_without_a_contract_cannot_pass_design",
+          "crates/api/tests/architecture_artifacts.rs::an_approved_artefact_is_immutable",
+          "crates/store/tests/architecture_gates.rs::the_phase_c_catalogue_is_seeded",
+          "crates/api/tests/document_workflow.rs::a_member_drafts_and_requests_an_admin_publishes_and_history_restores",
+          "crates/api/tests/document_workflow.rs::update_publish_and_unpublish_move_published_at",
+          "crates/api/tests/programme_outputs.rs::closure_outputs_declares_brief_and_evidence",
+          "crates/api/tests/document_outputs.rs::a_text_output_round_trips_and_refuses_a_foreign_card",
+          "apps/server/tests/jobs_lease_two_workers.rs::a_long_handler_is_renewed_and_runs_once_under_two_workers",
+          "apps/server/tests/jobs_kill.rs::a_killed_worker_is_reclaimed_and_its_stale_token_writes_nothing",
+          "crates/store/tests/jobs.rs::claim_fences_the_finish_and_the_expired_lease_is_reclaimed",
+          "crates/store/tests/jobs.rs::a_renewed_lease_is_not_reclaimable_and_a_lost_token_cannot_renew",
+          "apps/server/tests/lease_sweep.rs::a_stale_lease_opens_one_interruption",
+          "crates/api/tests/pm_close_gate.rs::a_project_closes_only_after_the_closure_gate",
+          "crates/api/tests/pm_lifecycle.rs::only_pm_creates_and_closes"
+        ]
+      },
       "description": "the named tests exercise the declared gate clause by clause \u2014 the A\u2013D artefacts and the delivery contract exist, the brief and the evidence are published, the P2 long-job proof is landed, and the project closes through the one gate \u2014 and the S02 platform capability gate (two tenants isolated, login works, SSE replay, append-only audit)",
       "detail": "exit 0",
       "exit": 0,
@@ -154,27 +217,42 @@
     },
     {
       "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S02-project, S02-baseline, S02-charter, S02-contract, S02-review, S02-waivers, S02-pi-cadence, S02-pi-plan, S02-pi-objectives, S02-wsjf, S02-demo-credits, S02-lessons, S02-product, S02-artefact-standard, S02-rework, S02-skeleton-gate",
+      "detail": "the gate check 'S02-wsjf' did not pass; the gate check 'S02-artefact-standard' did not pass; the gate check 'S02-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S02-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-8ab5-759d-bb95-2b47a8bd818e: every value input is zero, 01a2b634-8acf-7409-a735-6b1c2705c4ef: every value input is zero, 01a2b634-8ae8-7d17-ab0f-2f212fbd4504: every value input is zero, 01a2b634-8b02-7e2d-b4aa-91c4a4b5c63a: every value input is zero, 01a2b634-8b1d-7147-ad91-5f9114930b00: every value input is zero, 01a2b634-8b36-7ced-b9e4-af001c9209f2: every value input is zero, 01a2b634-8b50-763e-9b1b-00a2c7c420e0: every value input is zero, 01a2b634-8b6c-7ca3-be4d-29ba8fe618f8: every value input is zero, 01a2b634-8b86-7740-8f43-949ebcf9b4e7: every value input is zero",
+    "S02-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S02, std-pmp-project-registers-s02:S02",
+    "S02-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S02 (P1)",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'S02-wsjf' did not pass; the gate check 'S02-artefact-standard' did not pass; the gate check 'S02-rework' did not pass"
+  ],
   "gate": "The A\u2013D artefacts and the delivery contract exist, the brief and the evidence are published, the P2 long-job proof is landed, and the project closes through the one gate.",
-  "generated_at": "2026-12-16T22:31:28.171475+00:00",
+  "generated_at": "2026-12-28T18:52:49.995360+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S02.toml",
   "name": "Skeleton \u2014 workspace, tenancy, auth, jobs, SSE",
   "project": "S02",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

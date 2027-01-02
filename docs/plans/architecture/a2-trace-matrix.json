@@ -979,6 +979,7 @@
     "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
     "PROCESS-FLOW-PROBE-2026-12-24",
     "PROMPT-PARTS",
+    "REMED",
     "T0",
     "T1",
     "T18"
@@ -995,6 +996,7 @@
     "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
     "PROCESS-FLOW-PROBE-2026-12-24",
     "PROMPT-PARTS",
+    "REMED",
     "S01",
     "S04",
     "S05",
@@ -1011,6 +1013,7 @@
     "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
     "PROCESS-FLOW-PROBE-2026-12-24",
     "PROMPT-PARTS",
+    "REMED",
     "S01",
     "S04",
     "S05",
@@ -2209,13 +2212,22 @@
    "id": "OD-48",
    "requirement": "Two permanent clients: the operator UI and the game UI; supersedes ADR 0021 decisions 2 and 7 on candidate primacy",
    "state": "folded"
+  },
+  {
+   "answer": "Record the REMED project as an owner decision \u2014 REMED \u2014 Programme remediation, tranche 0, C-04, 11 work packages",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
+   "disposition": "new-requirement",
+   "id": "OD-49",
+   "requirement": "CR-OD-49: admit the REMED \u2014 Programme remediation project (tranche 0, capability C-04, 11 work packages) into the A3 plan",
+   "state": "decided"
   }
  ],
  "owner_directions_source": {
   "note": "The A1 register at the pinned path is required present and its sha256 must equal the pinned digest; the checker compares every row's requirement, disposition, confirm, answer and decided_at with the matrix and the truth-pass table. Owner decisions recorded 2026-12-27.",
   "path": "docs/plans/owner-direction-register-2026-12-26.md",
   "ref": "issue/4157-owner-decisions-record (owner-decisions-2026-12-27)",
-  "sha256": "73355f0ad387e693cd0c25fdaee4d41b4bb078cb16487a40f6f93bddabafdcdc"
+  "sha256": "986af2bdd8adfc1e01a7b081be65a3c438e32f31f6f97f3b5d43e12ac88364ab"
  },
  "owners": [
   {
@@ -4102,6 +4114,15 @@
    "status": "proposed",
    "tranche": 9
   },
+  "REMED": {
+   "capability": "C-04",
+   "name": "Programme remediation",
+   "output_class": "none",
+   "outputs": [],
+   "source": "owner decision OD-49 (2026-12-27); proposal PR #4225 (issue #4212)",
+   "status": "active",
+   "tranche": 0
+  },
   "RESEARCH": {
    "capability": "C-23",
    "name": "Research capability",
@@ -5721,6 +5742,7 @@
     "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
     "PROCESS-FLOW-PROBE-2026-12-24",
     "PROMPT-PARTS",
+    "REMED",
     "S01",
     "S04",
     "S05",
@@ -5834,6 +5856,7 @@
     "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
     "PROCESS-FLOW-PROBE-2026-12-24",
     "PROMPT-PARTS",
+    "REMED",
     "S01",
     "S04",
     "S05",
@@ -6037,6 +6060,7 @@
     "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
     "PROCESS-FLOW-PROBE-2026-12-24",
     "PROMPT-PARTS",
+    "REMED",
     "S01",
     "S04",
     "S05",
@@ -6185,7 +6209,7 @@
   "capabilities": 24,
   "capability_owners": 24,
   "owners": 138,
-  "projects": 85,
+  "projects": 86,
   "requirements": 24,
   "seed_benefit_profiles": 12,
   "seed_projects": 75,
@@ -6320,6 +6344,7 @@
     "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
     "PROCESS-FLOW-PROBE-2026-12-24",
     "PROMPT-PARTS",
+    "REMED",
     "S01",
     "S04",
     "S05",
@@ -6351,6 +6376,7 @@
     "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
     "PROCESS-FLOW-PROBE-2026-12-24",
     "PROMPT-PARTS",
+    "REMED",
     "S01",
     "S04",
     "S05",
@@ -6382,6 +6408,7 @@
     "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
     "PROCESS-FLOW-PROBE-2026-12-24",
     "PROMPT-PARTS",
+    "REMED",
     "S01",
     "S04",
     "S05",

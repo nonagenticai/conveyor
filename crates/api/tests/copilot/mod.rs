@@ -219,9 +219,11 @@ async fn answer(
     }
     let next = queue.lock().expect("model queue").pop_front();
     Json(next.unwrap_or_else(|| {
+        // #3767 refuses an empty reply as `assistant_empty`; the stub's fallback for a test that
+        // did not queue an answer must carry a visible reply so the turn completes as before.
         json!({
             "model": "stub-model",
-            "choices": [{"message": {"role": "assistant", "content": ""}}],
+            "choices": [{"message": {"role": "assistant", "content": "stub answer"}}],
         })
     }))
     .into_response()

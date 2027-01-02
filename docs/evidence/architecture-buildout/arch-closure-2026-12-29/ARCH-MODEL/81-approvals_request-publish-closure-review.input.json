@@ -1,0 +1,6 @@
+{
+ "description": "Publish the ARCH-MODEL closure-review document for the project's closure package.",
+ "gate": "documents.publish",
+ "kind": "gate",
+ "target": "document/01a2c0a9-9f65-7265-924a-43aed963f0ca"
+}

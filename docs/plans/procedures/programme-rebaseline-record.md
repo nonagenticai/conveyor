@@ -41,8 +41,12 @@ programme baseline id (read by preflight).
    --evidence docs/evidence/architecture/a4-apply-evidence.md` opens the pending
    `tranche.reopen` gates (tranche 0 to `authorised`, any closed/authorised plan tranche to
    `planned`) with a literal `target` tranche uuid and no `action`/`input` (the gate payload
-   `approvals.request` accepts — `tranches.reopen` declares no approval target); a **distinct
-   approver** decides each gate. The recorder never decides one.
+   `approvals.request` accepts — `tranches.reopen` declares no approval target) and one
+   `benefits.unlink` gate per planned unlink (gate and action `benefits.unlink`, input
+   `{id: <link id>}` — the engine computes the target `benefit/<link id>/unlink`; a destructive
+   gate needs evidence, so the request carries an explicit `evidence_waiver_reason` naming the
+   acceptance decision and the A3 finding). A **distinct approver** decides each gate. The
+   recorder never decides one.
 4. **Apply** — with the owner acceptance recorded and preflight green:
    `python3 -I scripts/programme-rebaseline-record.py --plan
    docs/plans/architecture/a3-remediation-plan.json --apply --decision-ref <uuid> --evidence
@@ -60,8 +64,8 @@ programme baseline id (read by preflight).
    distinct approver. The recorder never approves.
 6. **Authorise tranche 0** — only on the accepted baseline and with the approved
    `tranche.reopen` gate, `--apply` calls `tranches.reopen` `to_state=authorised` for tranche 0.
-   It is blocked today by the two gaps in the next section (`tranches.reopen` not registered on
-   main; a `planned` genesis tranche is not reopenable to `authorised`). Do not authorise any
+   `tranches.reopen` is registered (PR #3780 landed); it is blocked today by the gap in the next
+   section (a `planned` genesis tranche is not reopenable to `authorised`). Do not authorise any
    later tranche here: tranche N+1 is authorised only by tranche N's recorded review
    (`tranches.review` `continue`).
 
@@ -82,14 +86,16 @@ programme baseline id (read by preflight).
 
 | Gap | Effect | Required fix |
 |---|---|---|
-| `tranches.reopen` not registered on main (PR #3780 / issue #3728) | preflight refuses; tranche reopen and authorisation cannot run | land PR #3780 |
+| `tranches.reopen` not registered on main (PR #3780 / issue #3728) — landed 2026-12-27, the live registry carries the action | preflight refuses when absent; tranche reopen and authorisation cannot run | land PR #3780 (done) |
 | `planned` genesis tranche cannot be authorised (`reopen_tranche_tx` accepts only `closed`/`authorised`; `tranches.authorise` needs a `continue` review of tranche −1) | tranche 0 stays planned after the U2 reset | engine path authorising the planned genesis tranche under an approved `tranche.reopen` gate |
 | `projects.archive` accepts only `closed` | the 3 active untranched rows stay unarchived | governed archive path for an active non-programme row (or the owner retires them) |
 | no action creates WBS-to-WBS `needs` edges (3,155) | WBS skeleton records nodes and scope baselines, not its dependency edges | governed WBS dependency action |
+| `project_dependencies.create` refuses a `needs` edge (from needs to) over its inverse `blocks` edge (to blocks from): the cycle check treats every kind as a directed from → to edge, and `projects.programme_meta` maintains the `blocks` edges from `meta.depends_on` that the start gate reads | the 203 plan `needs` edges are recorded as those inverse `blocks` edges (and their typed `meta.depends_on` entries); no parallel `needs` row is written | engine cycle check normalising `needs` against `blocks`, or one typed edge form |
 | no action records programme-definition jobs (4) | jobs stay seed-only | governed programme-definition job surface |
 | `projects.baseline` needs an approved `charter` gate and a `card_id` on every work_package | 80 scope baselines blocked until charters approved and 294 cards exist and `--cards` maps them | charter approvals + cards; then rerun apply |
 | `tranches.update baseline_ref` needs an approved change register item in the programme | tranches update without `baseline_ref` unless `--change-ref` is supplied | approve the change and pass `--change-ref` |
 | benefit gaps: B8 live profile, B1 project_id, B8-LIVE-GEMBA link fields | those links stay unrecorded | owner/BCM supplies the profile and fields |
+| `benefits.link` requires `output_ref` to name a live `wbs_node`; the A3 skeleton nodes are recorded only through `projects.baseline` (blocked on charter gates and work_package cards) | the 4 `a3_wbs_deliverable` links (B9, B10, B11, B12) stay blocked until the skeleton exists | record the skeleton (charter approvals + 294 cards, then apply) |
 
 ## Refusal and failure handling
 
