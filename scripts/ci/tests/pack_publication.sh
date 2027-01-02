@@ -250,19 +250,29 @@ def stopped(result, *parts):
         assert part in result[1], f"{part!r} is not in: {result[1]}"
 
 
+def refresh(content):
+    """Keep snapshot.js equal to the JSON files of this bundle, as the build writes it."""
+    files = content["data"]
+    if isinstance(files.get("snapshot.js"), str):
+        sections = {name.removesuffix(".json"): value for name, value in files.items()
+                    if name not in ("manifest.json", "snapshot.js") and isinstance(value, dict)}
+        files["snapshot.js"] = f"window.CONVEYOR_SNAPSHOT = {json.dumps(sections)};\n"
+    return content
+
+
 def without(number, field="name", mark=None, base=None):
     """The pack with this field of the first cards gone or marked."""
     new = copy.deepcopy(base or pack())
     for card in new["data"]["work.json"]["cards"][:number]:
         card.pop(field) if mark is None else card.update({field: mark})
-    return new
+    return refresh(new)
 
 
 def lose(base, name, number):
     new = copy.deepcopy(base)
     for card in new["data"]["work.json"]["cards"][:number]:
         card.pop(name, None)
-    return new
+    return refresh(new)
 
 
 def with_text(text, page=False):
@@ -271,7 +281,7 @@ def with_text(text, page=False):
         new["docs"]["output-one.html"] += f"<p>{text}</p>\n"
     else:
         new["data"]["work.json"]["cards"][3]["remark"] = text
-    return new
+    return refresh(new)
 
 
 def manifest_sum(content):
@@ -317,6 +327,7 @@ def expected_withdrawals(box):
     other = pack()
     for card in other["data"]["work.json"]["cards"][1:7]:
         card.pop("name")
+    refresh(other)
     stopped(box.check(other), "STOP the loss reaches")
     stopped(box.check(without(7)), "7 work.json.cards[].name")
     box.main({EXPECTED: line.replace("test data", "card-1 and others")})
@@ -394,6 +405,7 @@ def harmless(box):
     passed(box.check(new), "reviewed as no private data")
     more = copy.deepcopy(new)
     more["data"]["work.json"]["cards"][4]["remark"] = "postgres://other:x@db/main"
+    refresh(more)
     stopped(box.check(more), "2 hit(s): connection address")
     other = copy.deepcopy(new)
     other["data"]["manifest.json"]["generated_at"] = "2026-01-02T00:00:00Z"
@@ -699,7 +711,7 @@ def merge_run(box):
 def script_file(content, **more):
     """The copy of the data in a script; it has the time of the bundle once, at the top."""
     half = dict(content["data"]["artefacts.json"])
-    others = {name.removesuffix(".json"): value for name, value in pack()["data"].items()
+    others = {name.removesuffix(".json"): value for name, value in content["data"].items()
               if name not in ("artefacts.json", "manifest.json", "snapshot.js")}
     script = {"schema": 1, "generated_at": half.pop("generated_at"), "artefacts": half, **others, **more}
     return "window.PACK = " + json.dumps(script) + ";\n"
@@ -869,6 +881,8 @@ def register_counts(box):
     for name in ("rework.json", "rework.js"):
         bad = with_register(pack(), packages)
         bad["data"][name] = {"packages": packages, "reason": NAME} if name == "rework.json" else f"window.R = '{NAME}';"
+        if name == "rework.json":
+            refresh(bad)
         stopped(box.check(bad), "hit(s): private name")
     # Another register is another bundle, so it needs the rule, the scan and the list of names.
     result = box.check(stamped(box, updated), names=False)
@@ -1120,6 +1134,7 @@ def verdict_lifts(box):
 def verdict_limits(box):
     new = without(6)
     new["data"]["work.json"]["cards"][9]["remark"] = HITS["e-mail address"]
+    refresh(new)
     box.main({VERDICTS: json.dumps({"verdicts": [verdict(new)]})})
     stopped(box.check(new), "a verdict on main accepts this loss", "hit(s): e-mail address")
     for field in ("reader_role", "independence"):
@@ -1152,6 +1167,7 @@ def full_scan_once(box):
     box.publish(old)
     repeated = with_text(HITS["telephone number"])
     repeated["data"]["work.json"]["cards"][5]["remark"] = "a new text"
+    refresh(repeated)
     stopped(box.push(repeated), "scan of the whole pack", "hit(s): telephone number")
     old["data"]["manifest.json"]["publication_rule"] = RULE
     box.publish(stamped(box, old))
@@ -1191,6 +1207,7 @@ def trial_counts(box):
     box.name_list(NAME, "name: Tamsin")
     new = with_text("Tamsin, Tamsin's, Tamsin\u2019s, tamsin-plan, old-tamsin, a tamsin-b")
     new["data"]["work.json"].update({"tamsin_note": "x", "my_tamsin": "x", "by_tamsin_too": "TAMSIN.md"})
+    refresh(new)
     stopped(box.check(new), "STOP names not checked", "line 3")
     before = sh("git", "-C", str(box.origin), "for-each-ref")
     code, out = sh("python3", "-I", CHECK, "--trial", box.commit(new), "--names", str(box.names),
@@ -1247,6 +1264,7 @@ def same_in_the_guard(box):
     new = pack(max(40, len(cases["texts"])))
     for card, case in zip(new["data"]["work.json"]["cards"], cases["texts"]):
         card["remark"] = case["text"]
+    refresh(new)
     stopped(box.check(new), "hit(s): private name")
     rows = [line.split(" | ", 4) for line in box.report.read_text().splitlines()]
     found = sorted((row[3], row[1], row[4]) for row in rows if row[0] == "hit")
@@ -1281,6 +1299,7 @@ def list_changed(box):
     old = with_text(f"asked by {late}")
     new = copy.deepcopy(old)
     new["data"]["work.json"]["cards"][5]["remark"] = "a new text"
+    refresh(new)
     box.name_list(NAME, "Another Person")
     box.publish(stamped(box, old))
     passed(box.push(new), "scan of the new text")

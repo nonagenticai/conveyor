@@ -502,6 +502,7 @@ mod tests {
             proofs: none(),
             programme_health: none(),
             secrets: none(),
+            report: store::public_report::PublicReport::default(),
         };
         let shown =
             |documents: Value, cards: Value| shown_rows(&data(documents, cards), &[], &[], &[]);
