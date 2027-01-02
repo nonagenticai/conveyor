@@ -22,8 +22,10 @@ its limit is a MISS: reported with the run id, exit 0 — the measurement is val
 the finding (PERF.3). An over-budget sample is never dropped (PERF.2): the max and the count
 over the limit are printed beside the p95.
 
-A stale evidence row (older than STALE_DAYS) or a row missing its measured value is exit 1, and
-the message names the row.
+A row missing its measured value, or with a date that is no date or lies in the future, is exit 1,
+and the message names the row. An evidence row older than STALE_DAYS is reported and does not fail
+the check: a date must not stop changes that have nothing to do with it. Instead `--age-issue`,
+run on a schedule by merge-flow.yml, keeps one issue open while a row is too old.
 """
 from __future__ import annotations
 
@@ -31,6 +33,7 @@ import argparse
 import json
 import math
 import re
+import subprocess
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -38,6 +41,8 @@ from pathlib import Path
 LEDGER = "docs/evidence/platform-perf.json"
 CLASSES = ("heavy-queue", "warm-full", "docs-only")
 STALE_DAYS = 30
+AGE_LABEL = "platform-evidence-age"
+AGE_TITLE = "The platform measurements are more than 30 days old"
 
 # The CI Postgres pin. The contract is the version (the estate standard is postgres:19); the
 # registry prefix is transport — #2451 moved it behind mirror.gcr.io and a literal needle refused
@@ -139,10 +144,13 @@ def check_budget(doc: dict, cls: str) -> str:
     )
 
 
-def fresh(day: date, where: str) -> None:
+def fresh(day: date, where: str, old: list[tuple[str, date]]) -> None:
+    """Add a row that is too old to `old`; refuse a date that no measurement can have."""
     age = (today_utc() - day).days
+    if age < 0:
+        raise CheckError(f"{where}: the date {day} lies in the future")
     if age > STALE_DAYS:
-        raise CheckError(f"{where}: stale ({age} days old; limit {STALE_DAYS})")
+        old.append((where, day))
 
 
 def read_source(path: str, needles: list[str], where: str) -> None:
@@ -164,8 +172,9 @@ def read_source_re(path: str, pattern: str, where: str) -> None:
         raise CheckError(f"{where}: {path} no longer matches {pattern!r}")
 
 
-def check_evidence(doc: dict) -> list[str]:
-    """Validate the cache/database/concurrency evidence; return verdict lines."""
+def check_evidence(doc: dict) -> tuple[list[str], list[tuple[str, date]]]:
+    """Validate the evidence; return the verdict lines and the rows that are too old."""
+    old: list[tuple[str, date]] = []
     lines: list[str] = []
     evidence = doc.get("evidence")
     if not isinstance(evidence, dict):
@@ -190,7 +199,7 @@ def check_evidence(doc: dict) -> list[str]:
         restore = require(run, "restore", where)
         if restore not in ("hit", "miss"):
             raise CheckError(f"{where}: restore must be hit or miss, got {restore!r}")
-        fresh(parse_date(require(run, "date", where), where), where)
+        fresh(parse_date(require(run, "date", where), where), where, old)
     sccache = cache.get("sccache")
     if not isinstance(sccache, dict) or sccache.get("state") not in ("hit-rate", "absent"):
         raise CheckError("evidence cache: sccache must carry state hit-rate or absent")
@@ -235,7 +244,7 @@ def check_evidence(doc: dict) -> list[str]:
         require(service, key, "evidence database service")
     require_int(service, "run_id", "evidence database service", minimum=1)
     fresh(parse_date(require(service, "date", "evidence database service"),
-                     "evidence database service"), "evidence database service")
+                     "evidence database service"), "evidence database service", old)
     guard = database.get("cross_process_guard")
     if not isinstance(guard, dict):
         raise CheckError("evidence database: cross_process_guard is missing")
@@ -257,7 +266,7 @@ def check_evidence(doc: dict) -> list[str]:
                 "evidence database guard")
     lines.append(
         f"database: image {image} (workflow pin); service+teardown run {service['run_id']}; "
-        "guard recorded; harness 18 fallback recorded as a finding"
+        "guard recorded; harness fallback image recorded as a finding"
     )
 
     # ── concurrency (PERF.7) ──────────────────────────────────────────────────────────────
@@ -270,7 +279,7 @@ def check_evidence(doc: dict) -> list[str]:
     for key in ("version", "partition", "test_threads", "groups", "source"):
         require(nextest, key, "evidence concurrency nextest")
     fresh(parse_date(require(nextest, "date", "evidence concurrency nextest"),
-                     "evidence concurrency nextest"), "evidence concurrency nextest")
+                     "evidence concurrency nextest"), "evidence concurrency nextest", old)
     classifier = concurrency.get("classifier")
     if not isinstance(classifier, dict):
         raise CheckError("evidence concurrency: the classifier row is missing")
@@ -280,7 +289,7 @@ def check_evidence(doc: dict) -> list[str]:
     require_int(verdict, "run_id", "evidence concurrency verdict", minimum=1)
     require(verdict, "conclusion", "evidence concurrency verdict")
     fresh(parse_date(require(verdict, "date", "evidence concurrency verdict"),
-                     "evidence concurrency verdict"), "evidence concurrency verdict")
+                     "evidence concurrency verdict"), "evidence concurrency verdict", old)
     read_source(
         ".config/nextest.toml", ["test-groups", "max-threads = 1"],
         "evidence concurrency nextest",
@@ -326,7 +335,7 @@ def check_evidence(doc: dict) -> list[str]:
     if scope not in receipt_text:
         raise CheckError("evidence gate_text no_timers: the receipt does not record the scope")
     fresh(parse_date(require(no_timers, "date", "evidence gate_text no_timers"),
-                     "evidence gate_text no_timers"), "evidence gate_text no_timers")
+                     "evidence gate_text no_timers"), "evidence gate_text no_timers", old)
     retired = gate_text.get("rbuild")
     if not isinstance(retired, dict):
         raise CheckError("evidence gate_text: the rbuild row is missing")
@@ -345,7 +354,48 @@ def check_evidence(doc: dict) -> list[str]:
     )
     lines.append("gate_text: no-timers scope + receipt recorded; S19/S20 route is preflight.yml")
 
-    return lines
+    return lines, old
+
+
+def gh(*args: str) -> str:
+    return subprocess.run(["gh", *args], capture_output=True, text=True, check=True).stdout
+
+
+def age_issue(repo: str, old: list[tuple[str, date]], apply: bool) -> str:
+    """Keep ONE issue: open while a row is too old, closed once every row is recent."""
+    rows = json.loads(gh("issue", "list", "--repo", repo, "--label", AGE_LABEL, "--state", "all",
+                         "--limit", "100", "--json", "number,state,body"))
+    issue = min(rows, key=lambda row: row["number"]) if rows else None
+    is_open = issue is not None and issue["state"].lower() == "open"
+    body = "\n".join([
+        f"These rows of `{LEDGER}` are more than {STALE_DAYS} days old:",
+        "",
+        *(f"- {where}: measured on {day}" for where, day in old),
+        "",
+        "Measure them again on recent runs and record the run numbers and the results. Do not change",
+        "a date without a measurement. This issue closes itself once every row is recent.",
+    ])
+    if old:
+        act = "create" if issue is None else "update" if is_open else "reopen"
+        if act == "update" and (issue["body"] or "").strip() == body:
+            act = "none"
+    else:
+        act = "close" if is_open else "none"
+    if act == "none" or not apply:
+        return f"age issue: {act}" + ("" if act == "none" else " (dry run, nothing written)")
+    if act == "create":
+        gh("label", "create", AGE_LABEL, "--repo", repo, "--force", "--color", "FBCA04",
+           "--description", "A platform measurement is too old")
+        gh("issue", "create", "--repo", repo, "--title", AGE_TITLE, "--label", AGE_LABEL, "--body", body)
+        return "age issue: create"
+    number = str(issue["number"])
+    if act == "close":
+        gh("issue", "close", number, "--repo", repo, "--comment", "Every measurement is recent again.")
+    else:
+        gh("issue", "edit", number, "--repo", repo, "--body", body)
+        if act == "reopen":
+            gh("issue", "reopen", number, "--repo", repo)
+    return f"age issue: {act} #{number}"
 
 
 def main(argv: list[str]) -> int:
@@ -359,17 +409,22 @@ def main(argv: list[str]) -> int:
         const=LEDGER,
         help="also validate the cache/database/concurrency evidence in FILE",
     )
+    parser.add_argument("--age-issue", metavar="REPO",
+                        help="keep one issue in REPO while an evidence row is too old")
+    parser.add_argument("--apply", action="store_true", help="with --age-issue: write, not only report")
     args = parser.parse_args(argv)
-    if not args.check and not args.evidence:
-        parser.error("nothing to do: pass --check and/or --evidence")
+    if not args.check and not args.evidence and not args.age_issue:
+        parser.error("nothing to do: pass --check, --evidence and/or --age-issue")
 
     path = args.evidence or LEDGER
     try:
         doc = load(path)
         wanted = (args.budget,) if args.budget else CLASSES
         lines = [check_budget(doc, cls) for cls in wanted]
-        if args.evidence:
-            lines += check_evidence(doc)
+        old: list[tuple[str, date]] = []
+        if args.evidence or args.age_issue:
+            evidence, old = check_evidence(doc)
+            lines += evidence
     except CheckError as exc:
         print(f"perf-budgets: {exc}", file=sys.stderr)
         return 1
@@ -378,6 +433,14 @@ def main(argv: list[str]) -> int:
     misses = sum(1 for line in lines if "-> MISSED" in line)
     if misses:
         print(f"perf-budgets: {misses} missed budget(s) recorded above; the measurement is valid")
+    for where, day in old:
+        print(f"perf-budgets: TOO OLD {where}: measured on {day}, limit {STALE_DAYS} days (reported)")
+    if args.age_issue:
+        try:
+            print(age_issue(args.age_issue, old, args.apply))
+        except (subprocess.CalledProcessError, json.JSONDecodeError) as exc:
+            print(f"perf-budgets: GitHub call failed: {getattr(exc, 'stderr', None) or exc}", file=sys.stderr)
+            return 1
     print("perf-budgets: OK")
     return 0
 

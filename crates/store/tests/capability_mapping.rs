@@ -114,8 +114,12 @@ async fn run_capability_fk_intact() {
 
     // 5. Retiring the capability keeps the row (and so the run's reference) readable.
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let published =
+        capability::publish_capability_tx(&mut tx, tenant, capability.id, capability.version)
+            .await
+            .expect("publish the capability");
     let retired =
-        capability::retire_capability_tx(&mut tx, tenant, capability.id, capability.version)
+        capability::retire_capability_tx(&mut tx, tenant, capability.id, published.version)
             .await
             .expect("retire the capability");
     assert_eq!(retired.status, "retired");

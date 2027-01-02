@@ -285,7 +285,7 @@ def is_docs_only_path(path: str) -> bool:
 
 
 def is_batch_branch(ref: str | None) -> bool:
-    """A batch or roll-up head branch: `batch` anywhere in the name, or `project/`/`tranche/`."""
+    """A batch or roll-up head branch: `batch` anywhere in the name, `project/`/`tranche/`, or `sync/<n>-main`."""
     if not ref:
         return False
     name = ref.strip()
@@ -296,7 +296,7 @@ def is_batch_branch(ref: str | None) -> bool:
     if "/" in name and name.split("/", 1)[0] in ("origin", "upstream"):
         name = name.split("/", 1)[1]
     low = name.lower()
-    return "batch" in low or low.startswith("project/") or low.startswith("tranche/")
+    return "batch" in low or low.startswith("project/") or low.startswith("tranche/") or re.fullmatch(r"sync/\d+-main", low) is not None
 
 
 def _resolve_ref(ref: str, cwd: str) -> str | None:

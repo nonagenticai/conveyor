@@ -826,10 +826,13 @@ fi
 # Without this the strict rule is dormant in exactly the environment that certifies merges.
 # @verify=PRCB.2.2
 job=$(sed -n '/^  pr-contract:/,/^  [a-z-]*:$/p' .github/workflows/ci-public.yml)
-if [[ "$job" == *'pulls/${PR_NUMBER}/files'* ]] && [[ "$job" == *'--changed-files "$work/changed.txt"'* ]]; then
+if [[ "$job" == *'scripts/ci/pr_facts.py --repo "$REPO" --pr "$PR_NUMBER"'* ]] \
+    && [[ "$job" == *'pr_contract.py \
+            --facts "$RUNNER_TEMP/pr-facts.json"'* ]] \
+    && grep -q 'pulls/{number}/files' scripts/ci/pr_facts.py; then
   ok "PC.11 the pr-contract job passes the pull request's own file list"
 else
-  bad "PC.11 the pr-contract job does not pass --changed-files: the strict rule is dormant in CI"
+  bad "PC.11 the pr-contract job does not pass the changed files: the strict rule is dormant in CI"
 fi
 
 # DORGATE.4 — the already-ready rule at the merge gate (#2472). Forward-only from 2026-12-14:
@@ -1222,7 +1225,7 @@ if "scripts/ci/pr_checks_verdict.py --mode" not in checks_block:
 if "PR_CONTRACT_RESULT" not in checks_block:
     problems.append("the checks aggregate does not read the pr-contract result")
 pr_contract_block = text.split("  pr-contract:\n", 1)[1].split("  checks:\n", 1)[0]
-if 'gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body' not in pr_contract_block:
+if 'scripts/ci/pr_facts.py --repo "$REPO" --pr "$PR_NUMBER"' not in pr_contract_block:
     problems.append("pr-contract no longer reads the live PR body")
 
 if problems:
