@@ -1,14 +1,17 @@
-//! Two wind-driven rain layers behind the glass and a stationary layer
-//! of droplets on its outer face. All three are in world space.
+//! Wind-driven rain behind the glass, beads and runoff on its outer face.
 use crate::{
     building::materials::image,
-    model::{art, layout::GLASS_Z},
+    model::{
+        art,
+        layout::GLASS_Z,
+        sky::weather::{RUNOFF_SIZE, RainLayer, runoff},
+    },
 };
 use bevy::{light::NotShadowCaster, math::Affine2, prelude::*};
 
 #[derive(Component)]
 pub(super) struct Rain {
-    speed: f32,
+    motion: RainLayer,
     opacity: f32,
 }
 
@@ -20,11 +23,19 @@ pub(super) fn spawn(
 ) {
     let streaks = images.add(image(512, 512, art::rainfall(false), true, true));
     let beads = images.add(image(512, 512, art::rainfall(true), true, true));
+    let trails = images.add(image(RUNOFF_SIZE, RUNOFF_SIZE, runoff(), true, true));
     let panel = meshes.add(Rectangle::new(72., 48.));
-    for (texture, depth, speed, opacity, tile) in [
-        (beads, 0.032, 0., 0.53, 2.1),
-        (streaks.clone(), 1.7, 1.58, 0.54, 4.),
-        (streaks, 5.6, 1.16, 0.44, 5.),
+    for (texture, depth, motion, opacity, tile) in [
+        (beads, 0.032, RainLayer::Beads, 0.53, 2.1),
+        (trails, 0.024, RainLayer::Runoff, 0.64, 1.85),
+        (
+            streaks.clone(),
+            1.7,
+            RainLayer::Air { speed: 1.58 },
+            0.54,
+            4.,
+        ),
+        (streaks, 5.6, RainLayer::Air { speed: 1.16 }, 0.44, 5.),
     ] {
         let material = materials.add(StandardMaterial {
             base_color_texture: Some(texture),
@@ -42,7 +53,7 @@ pub(super) fn spawn(
             Visibility::Hidden,
             Pickable::IGNORE,
             NotShadowCaster,
-            Rain { speed, opacity },
+            Rain { motion, opacity },
         ));
     }
 }
@@ -61,10 +72,10 @@ pub(super) fn animate(
         }
         visibility.set_if_neq(Visibility::Inherited);
         if let Some(mut layer) = materials.get_mut(&handle.0) {
-            layer.base_color = Color::srgba(0.76, 0.88, 1., wet * rain.opacity);
-            let distance = time.elapsed_secs() * rain.speed;
+            let [r, g, b, coverage] = rain.motion.tint(lighting.night.blend(), wet);
+            layer.base_color = Color::srgba(r, g, b, coverage * rain.opacity);
             layer.uv_transform.translation =
-                -Vec2::new((distance * 0.18).fract(), distance.fract());
+                Vec2::from_array(rain.motion.offset(time.elapsed_secs()));
         }
     }
 }

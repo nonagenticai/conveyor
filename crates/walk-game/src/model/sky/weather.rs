@@ -34,10 +34,121 @@ pub fn daylight(night: f32, rain: f32) -> Daylight {
     }
 }
 
+/// Water on the outside of the glazing. The beads cling to the pane while
+/// larger drops leave a thin trail. Only airborne drops follow the wind.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum RainLayer {
+    Beads,
+    Runoff,
+    Air { speed: f32 },
+}
+
+impl RainLayer {
+    /// Offset in texture repeats. Integrate the gust analytically so direction
+    /// changes stay continuous across both texture wraps and long frames.
+    pub fn offset(self, seconds: f32) -> [f32; 2] {
+        let (x, y) = match self {
+            Self::Beads => return [0.; 2],
+            Self::Runoff => (0., 0.058 * seconds + 0.016 * (seconds * 3.).sin()),
+            Self::Air { speed } => {
+                let fall = speed * seconds;
+                (0.18 * fall + 0.07 * (1.3 * seconds).sin(), fall)
+            }
+        };
+        [-x.fract(), -y.fract()]
+    }
+
+    /// The glass catches warm light from the interior against the cooler
+    /// night sky. A light shower has to collect before the drops start to run.
+    pub fn tint(self, night: f32, wet: f32) -> [f32; 4] {
+        let (evening, coverage) = match self {
+            Self::Air { .. } => ([0.50, 0.68, 0.98], wet),
+            Self::Beads => ([1., 0.84, 0.63], wet),
+            Self::Runoff => ([1., 0.84, 0.63], wet * wet),
+        };
+        let [r, g, b] = mix([0.76, 0.88, 1.], evening, night);
+        [r, g, b, coverage]
+    }
+}
+
+pub const RUNOFF_SIZE: u32 = 256;
+
+/// A sparse, seamless tile. Each drop has a shadowed crown and a bright
+/// lower lip. Stagger the heads so the trails don't form horizontal bands.
+pub fn runoff() -> Vec<u8> {
+    let size = RUNOFF_SIZE as i32;
+    let mut tile = vec![0; (size * size * 4) as usize];
+    let mut paint = |x: i32, y: i32, shade: u8, alpha: u8| {
+        let i = (y.rem_euclid(size) * size + x.rem_euclid(size)) as usize * 4;
+        tile[i..i + 4].copy_from_slice(&[shade, shade, shade, alpha]);
+    };
+    for (x, y, length) in [
+        (9, 23, 55),
+        (31, 126, 21),
+        (58, 84, 33),
+        (75, 235, 62),
+        (110, 108, 51),
+        (129, 188, 19),
+        (162, 46, 37),
+        (173, 151, 59),
+        (206, 93, 26),
+        (231, 210, 41),
+        (242, 4, 17),
+    ] {
+        for step in 1..length {
+            let fade = (length - step) as f32 / length as f32;
+            let drift = (1.6 * (step as f32 * 0.15).sin()).round() as i32;
+            paint(x + drift, y - step, 228, (fade * 126.) as u8);
+            paint(x + drift + 1, y - step, 52, (fade * 91.) as u8);
+        }
+        for dy in -3..=3 {
+            for dx in -2..=2 {
+                let radius = 2 * dx * dx + dy * dy;
+                if radius <= 10 {
+                    paint(
+                        x + dx,
+                        y + dy,
+                        if dy < 0 { 32 } else { 255 },
+                        (72 + 18 * radius) as u8,
+                    );
+                }
+            }
+        }
+    }
+    tile
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::model::sky::SkyFade;
+
+    #[test]
+    fn rain_moves_with_the_wind_only_until_it_hits_the_glass() {
+        let airborne = RainLayer::Air { speed: 1.58 };
+        assert_eq!(RainLayer::Beads.offset(2.), [0., 0.]);
+        let [x, y] = RainLayer::Runoff.offset(0.5);
+        assert_eq!(x, 0.);
+        assert!(y < 0. && y > airborne.offset(0.5)[1]);
+        assert!(airborne.offset(0.5)[0] < 0.);
+        for layer in [RainLayer::Beads, RainLayer::Runoff, airborne] {
+            assert_eq!(layer.tint(1., 0.)[3], 0.);
+            assert_eq!(layer.tint(1., 1.)[3], 1.);
+        }
+        assert!(RainLayer::Runoff.tint(1., 0.5)[3] < RainLayer::Beads.tint(1., 0.5)[3]);
+        assert!(RainLayer::Beads.tint(1., 1.)[0] > airborne.tint(1., 1.)[0]);
+    }
+
+    #[test]
+    fn runoff_wraps_and_leaves_the_view_open() {
+        let tile = runoff();
+        let size = RUNOFF_SIZE as usize;
+        assert_eq!(tile.len(), size * size * 4);
+        let wet = |row: &[u8]| row.chunks_exact(4).filter(|pixel| pixel[3] > 0).count();
+        assert!(wet(&tile[..size * 4]) > 0);
+        assert!(wet(&tile[tile.len() - size * 4..]) > 0);
+        assert!(wet(&tile) < size * size / 20);
+    }
 
     #[test]
     fn cloud_cover_softens_glints_and_cools_the_glazing() {

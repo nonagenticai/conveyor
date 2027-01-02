@@ -76,11 +76,16 @@ test("Meridian demo connects contracts, diagrams, schedules and strategy locally
   await capture("evidence");
   await click("showcase.gantt");
   await check("showcase.gantt.finish").toContain("W10");
+  await click("showcase.gantt.task.2");
+  await check("showcase.gantt.detail").toContain("3 weeks of float");
+  await check("showcase.gantt.impact").toContain("Finish by W8 to keep launch at W10");
   await click("showcase.gantt.critical");
   await click("showcase.gantt.delay");
   await check("showcase.gantt.finish").toContain("W12");
+  await check("showcase.gantt.impact").toContain("Finish moved from W6 to W8");
   await click("showcase.gantt.task.2");
   await check("showcase.gantt.detail").toContain("5 weeks");
+  await check("showcase.gantt.impact").toContain("Finish by W10 to keep launch at W12");
   await capture("schedule");
   await click("showcase.architecture");
   // Locked account is still open, so its sequence recovers instead of signing.

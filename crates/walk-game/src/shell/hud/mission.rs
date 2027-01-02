@@ -1,19 +1,22 @@
 //! The guest's objective card and its completion banner. Both live inside the
 //! HUD layout, so clean view, a floor change and sign-in clear them with it.
 use bevy::input_focus::InputFocus;
+use bevy::input_focus::tab_navigation::TabIndex;
 use bevy::prelude::*;
-use bevy::ui_widgets::Activate;
+use bevy::ui_widgets::{Activate, Button as WidgetButton};
 
 use super::label;
 use crate::look::DisplayFont;
 use crate::model::mission::{Card, Mission, Step};
+use crate::model::navigation::ClickWalk;
 use crate::model::seating::PlayerSeat;
 use crate::ui::render::Theme;
 use crate::ui::render::focus::UiKey;
 use crate::ui::render::style;
 use crate::ui::render::widgets::button::{self, ButtonKind, ButtonSpec};
+use crate::ui::render::widgets::modal::ModalStack;
 use crate::ui::tokens::Tokens;
-use crate::world::WorldPrompt;
+use crate::world::{ActiveFloor, Selection, WorldPrompt};
 
 /// The card's place under the location card, or at the foot of the phone header.
 #[derive(Component)]
@@ -89,14 +92,13 @@ pub(crate) fn sync(
     layouts: Query<Entity, With<super::HudLayout>>,
     banners: Query<Entity, With<MissionBanner>>,
     mut lines: Query<&mut Text, With<MissionDistance>>,
-    mut last: Local<Option<Card>>,
+    mut last: Local<Option<(Card, bool)>>,
 ) {
     let Ok((entity, slot, mut node, mut visibility)) = slots.single_mut() else {
         *last = None;
         return;
     };
     let shown = shows(&seat, &prompt, &windows, &scale);
-    // Tab skips hidden controls, but not ones that only lost their layout.
     let (display, seen) = if shown {
         (Display::Flex, Visibility::Inherited)
     } else {
@@ -106,15 +108,18 @@ pub(crate) fn sync(
         node.display = display;
     }
     visibility.set_if_neq(seen);
-    if !shown
+    let card = mission.card();
+    let walkable = mission.trail().is_some();
+    let rebuild = *last != Some((card, walkable)) || slot.is_added() || theme.is_changed();
+    // A hidden or replaced walk button must not retain keyboard focus.
+    if (!shown || rebuild)
         && focus
             .get()
             .is_some_and(|held| parents.iter_ancestors(held).any(|above| above == entity))
     {
         focus.clear();
     }
-    let card = mission.card();
-    if *last == Some(card) && !slot.is_added() && !theme.is_changed() {
+    if !rebuild {
         // The countdown keeps the dismiss control mounted and focused.
         let distance = mission.distance();
         for mut line in &mut lines {
@@ -124,7 +129,7 @@ pub(crate) fn sync(
         }
         return;
     }
-    *last = Some(card);
+    *last = Some((card, walkable));
     commands.entity(entity).despawn_children();
     for banner in &banners {
         commands.entity(banner).despawn();
@@ -139,7 +144,7 @@ pub(crate) fn sync(
                 slot.narrow,
                 step,
                 text,
-                mission.distance(),
+                &mission,
             );
         }
         Card::Resume | Card::Replay => {
@@ -178,7 +183,7 @@ fn objective(
     narrow: bool,
     step: Step,
     text: &str,
-    distance: String,
+    mission: &Mission,
 ) {
     let card = commands
         .spawn((
@@ -202,17 +207,36 @@ fn objective(
         ))
         .id();
     commands.entity(slot).add_child(card);
+    let walkable = mission.trail().is_some();
     let lines = commands
-        .spawn((
-            Pickable::IGNORE,
-            Node {
-                flex_direction: FlexDirection::Column,
-                flex_shrink: 1.,
-                row_gap: px(1.),
-                ..default()
-            },
-        ))
+        .spawn(Node {
+            flex_direction: FlexDirection::Column,
+            flex_grow: 1.,
+            flex_shrink: 1.,
+            min_height: px(44.),
+            justify_content: JustifyContent::Center,
+            border: UiRect::all(px(1.)),
+            border_radius: BorderRadius::all(px(6.)),
+            padding: UiRect::horizontal(px(5.)),
+            row_gap: px(1.),
+            ..default()
+        })
         .id();
+    if walkable {
+        commands
+            .entity(lines)
+            .insert((
+                WidgetButton,
+                ButtonKind::Default,
+                UiKey::new("hud.mission.walk"),
+                TabIndex(0),
+                BackgroundColor(style::color(tokens.button)),
+                BorderColor::all(style::color(tokens.panel_border)),
+            ))
+            .observe(walk_to_objective);
+    } else {
+        commands.entity(lines).insert(Pickable::IGNORE);
+    }
     commands.entity(card).add_child(lines);
     let heading = commands
         .spawn((
@@ -224,7 +248,17 @@ fn objective(
         ))
         .id();
     commands.entity(lines).add_child(heading);
-    label(commands, heading, "DEMO MISSION", 12., tokens.sunset);
+    label(
+        commands,
+        heading,
+        if walkable {
+            "WALK THERE"
+        } else {
+            "DEMO MISSION"
+        },
+        12.,
+        tokens.sunset,
+    );
     label(
         commands,
         heading,
@@ -233,8 +267,14 @@ fn objective(
         tokens.muted,
     )
     .insert(UiKey::new("hud.mission.step"));
-    label(commands, heading, distance, 12., tokens.accent_secondary)
-        .insert((UiKey::new("hud.mission.distance"), MissionDistance));
+    label(
+        commands,
+        heading,
+        mission.distance(),
+        12.,
+        tokens.accent_secondary,
+    )
+    .insert((UiKey::new("hud.mission.distance"), MissionDistance));
     label(
         commands,
         lines,
@@ -248,6 +288,29 @@ fn objective(
             mission.dismiss();
         },
     );
+}
+
+/// A deliberate map-style walk. The normal movement controls can interrupt
+/// it, and the player still opens the contract and chooses the lift floor.
+#[allow(clippy::too_many_arguments)]
+fn walk_to_objective(
+    _: On<Activate>,
+    mission: Res<Mission>,
+    active: Res<ActiveFloor>,
+    stack: Res<ModalStack>,
+    seat: Res<PlayerSeat>,
+    mut prompt: ResMut<WorldPrompt>,
+    mut selection: ResMut<Selection>,
+    mut walk: ResMut<ClickWalk>,
+) {
+    if seat.walks()
+        && stack.top().is_none()
+        && let Some(target) = mission.walk_target(active.level)
+    {
+        selection.room = None;
+        prompt.clear_dialogue();
+        walk.request(active.level, target);
+    }
 }
 
 fn control<'a>(

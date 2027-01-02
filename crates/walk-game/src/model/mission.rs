@@ -183,6 +183,9 @@ impl Mission {
             };
         }
         while self.playing() && self.step.done(facts) {
+            // The showcase can advance the mission while route planning is
+            // suspended. Never offer the previous objective's walk on return.
+            self.clear_guide();
             match self.step.next() {
                 Some(next) => self.step = next,
                 None => self.phase = Phase::Banner(BANNER_SECONDS),
@@ -248,8 +251,19 @@ impl Mission {
 
     /// The trail to draw, and whether it ends at the lift.
     pub fn trail(&self) -> Option<(&ClickWalk, bool)> {
-        self.guide.target(self.floor)?;
+        self.walk_target(self.floor)?;
         Some((&self.guide, self.away() || self.step == Step::Street))
+    }
+
+    /// The HUD can offer the walk only while this floor has a usable route.
+    /// Use the planned endpoint: for a visit it stops beside the colleague,
+    /// not at the occupied centre of their desk. Arrival never opens a sheet.
+    pub fn walk_target(&self, floor: u32) -> Option<Vec2> {
+        if self.playing() && self.floor == floor {
+            self.guide.target(floor)
+        } else {
+            None
+        }
     }
 
     fn target(&self, desk: Option<Vec2>) -> Option<Vec2> {
@@ -462,6 +476,36 @@ mod tests {
             assert!(!guide.trail(HOME, from).is_empty(), "{step:?}");
             assert!(mission.distance().ends_with(" m"), "{step:?}");
         }
+    }
+
+    #[test]
+    fn the_card_offers_only_the_current_walkable_endpoint() {
+        let (map, people, desk) = floor(HOME);
+        let mut mission = Mission::default();
+        let mut now = facts(HOME, spawn());
+        now.desk = desk;
+        mission.route(&now, &map, &people);
+        assert_eq!(mission.walk_target(HOME), Some(board_stand()));
+        assert_eq!(mission.walk_target(STREET), None);
+        mission.dismiss();
+        assert_eq!(mission.walk_target(HOME), None);
+        mission.resume();
+        now.position = board_stand();
+        mission.observe(&now, 0.);
+        mission.route(&now, &map, &people);
+        assert_eq!(mission.walk_target(HOME), None);
+        now.contract_open = true;
+        now.cleared = true;
+        mission.observe(&now, 0.);
+        mission.route(&now, &map, &people);
+        let target = mission.walk_target(HOME).expect("a path beside the desk");
+        let distance = target.distance(desk.expect("the operations desk"));
+        assert!(distance > 0. && distance <= DESK_RANGE);
+        now.position = target;
+        mission.observe(&now, 0.);
+        assert_eq!(mission.walk_target(HOME), None);
+        mission.route(&now, &map, &people);
+        assert_eq!(mission.walk_target(HOME), Some(LOBBY));
     }
 
     #[test]

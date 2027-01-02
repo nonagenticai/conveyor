@@ -154,7 +154,7 @@ test("a guest plays the contract mission from the board to street level", async 
   await text(page, "hud.mission.step").toBe("4 / 5");
   await page.screenshot({ path: info.outputPath("mission-visit.png") });
 
-  await visit(page, "O1", "op4");
+  await press(page, "hud.mission.walk");
   await step(page, 50_000).toBe("street");
   await visit(page, "B3", "os");
   await step(page, 90_000).toBe("complete");
@@ -202,8 +202,15 @@ test.describe("guest phone", () => {
     await page.screenshot({ path: info.outputPath("mission-phone.png") });
     await press(page, "hud.mission.dismiss", true);
     await step(page).toBe("dismissed");
+    expect(await visible(page, "hud.mission.walk")).toBeUndefined();
     await press(page, "hud.mission.resume", true);
     await step(page).toBe("reach");
+    expect((await visible(page, "hud.mission.walk"))![3]).toBeGreaterThanOrEqual(44);
+    await press(page, "hud.mission.walk", true);
+    await step(page, 40_000).toBe("open");
+    await expect.poll(() => visible(page, "hud.mission.walk")).toBeUndefined();
+    await expect.poll(async () => (await read(page, "state")).prompt).toContain("Open Contract 813");
+    expect(await visible(page, "showcase")).toBeUndefined();
     expect(calls).toEqual([]);
   });
 });

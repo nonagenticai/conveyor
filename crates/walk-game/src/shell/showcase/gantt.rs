@@ -250,15 +250,34 @@ pub(super) fn draw(c: &mut Commands, parent: Entity, t: &Tokens, compact: bool, 
         let current = slots[i];
         for &j in task.after {
             let predecessor = slots[j];
-            let line = if state.critical && current.slack == 0 && predecessor.slack == 0 {
-                style::color(t.accent)
+            // In inspection mode trace both handoffs. In critical mode only
+            // emphasize dependencies that actually drive the launch date.
+            let highlighted = if state.critical {
+                current.slack == 0 && predecessor.slack == 0 && predecessor.end == current.start
             } else {
-                style::color(t.muted).with_alpha(0.70)
+                i == selected || j == selected
+            };
+            let (line, stroke) = if highlighted {
+                (
+                    style::color(if state.critical {
+                        t.accent
+                    } else {
+                        t.accent_secondary
+                    }),
+                    3.,
+                )
+            } else {
+                (style::color(t.muted).with_alpha(0.55), 1.)
             };
             block(
                 c,
                 grid,
-                at(predecessor.end, lane(j), px(2.), lane(i) - lane(j) + 1.),
+                at(
+                    predecessor.end,
+                    lane(j),
+                    px(stroke),
+                    lane(i) - lane(j) + stroke / 2.,
+                ),
                 line,
             );
             if predecessor.end < current.start {
@@ -267,9 +286,9 @@ pub(super) fn draw(c: &mut Commands, parent: Entity, t: &Tokens, compact: bool, 
                     grid,
                     at(
                         predecessor.end,
-                        lane(i) - 1.,
+                        lane(i) - stroke / 2.,
                         span(current.start - predecessor.end),
-                        2.,
+                        stroke,
                     ),
                     line,
                 );
@@ -295,6 +314,23 @@ pub(super) fn draw(c: &mut Commands, parent: Entity, t: &Tokens, compact: bool, 
                 at(0, lane(i) - 22., percent(100.), 44.),
                 ink.with_alpha(0.10),
             );
+        }
+        // A cell for each week we can still use before the next handoff.
+        // Keep the band under the bar so compact screens need no in-bar text.
+        if i == selected && s.slack > 0 {
+            let buffer = style::color(t.accent_secondary);
+            for week in s.end..s.end + s.slack {
+                let cell = block(
+                    c,
+                    grid,
+                    Node {
+                        border: UiRect::horizontal(px(1.)),
+                        ..at(week, lane(i) + 12., span(1), 7.)
+                    },
+                    buffer.with_alpha(0.45),
+                );
+                c.entity(cell).insert(BorderColor::all(buffer));
+            }
         }
         if state.pilot.delay && s.end != baseline[i].end {
             // Keep the original target visible under the revised schedule.
@@ -405,8 +441,14 @@ pub(super) fn draw(c: &mut Commands, parent: Entity, t: &Tokens, compact: bool, 
         UiKey::new("showcase.gantt.detail"),
         TextColor(style::color(t.accent_secondary)),
     ));
-    let explanation = if task.after.is_empty() {
-        "First task. Approve access rules before implementation and documentation begin.".to_owned()
+    let before = baseline[selected];
+    let change = if slot.end != before.end {
+        format!("Finish moved from W{} to W{}. ", before.end, slot.end)
+    } else {
+        String::new()
+    };
+    let handoff = if task.after.is_empty() {
+        "Approve access rules before implementation and documentation begin. ".to_owned()
     } else {
         let dependencies = task
             .after
@@ -414,19 +456,29 @@ pub(super) fn draw(c: &mut Commands, parent: Entity, t: &Tokens, compact: bool, 
             .map(|&j| TASKS[j].name)
             .collect::<Vec<_>>()
             .join(" and ");
+        format!("Follows {dependencies}. ")
+    };
+    let impact = if slot.slack > 0 {
         format!(
-            "Starts after {dependencies}.  {}",
-            if state.critical {
-                "Pink marks work with no float."
-            } else {
-                "Solid fill shows completed work."
-            }
+            "Each block is one spare week. Finish by W{} to keep launch at W{finish}.",
+            slot.end + slot.slack
         )
-    };
-    let note = if state.pilot.delay {
-        format!("{explanation}  Gold shows the original plan and the launch slip.")
+    } else if task.weeks == 0 {
+        "The diamond marks launch.".to_owned()
     } else {
-        explanation
+        "Each extra week moves launch back one week.".to_owned()
     };
-    style::spawn_line(c, parent, t, TextRole::Hint, note);
+    let legend = if state.pilot.delay {
+        " Gold marks the original plan."
+    } else {
+        ""
+    };
+    let note = style::spawn_line(
+        c,
+        parent,
+        t,
+        TextRole::Hint,
+        format!("{handoff}{change}{impact}{legend}"),
+    );
+    c.entity(note).insert(UiKey::new("showcase.gantt.impact"));
 }
