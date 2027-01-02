@@ -399,11 +399,10 @@ async fn close_refuses_an_open_p0_rework_card() {
     assert_eq!(project_status(&running, &project).await, "active");
 }
 
-/// v1-close-1 — `S14`'s P0 is suppressed by its owner-accepted waiver (expires 2027-02-18 in
-/// the committed ledger) while the waiver is in date; once it expires the finding refuses the
-/// same close.
+/// v1-close-1 — `S14`'s P0 finding in the committed ledger is resolved, so the project closes
+/// on any day.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_unexpired_waiver_suppresses_an_open_p0_finding() {
+async fn a_project_whose_p0_finding_is_resolved_closes() {
     let (pg, running, seeded) = fixture().await;
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project_keyed(&pg, &running, &seeded, "S14").await;
@@ -417,16 +416,8 @@ async fn an_unexpired_waiver_suppresses_an_open_p0_finding() {
     approve(&running, &gate).await;
 
     let (status, body) = close(&pg, &running, &seeded, &project).await;
-    let reassessment = chrono::NaiveDate::from_ymd_opt(2027, 2, 18).expect("the waiver's date");
-    if chrono::Utc::now().date_naive() < reassessment {
-        assert_eq!(status, 200, "{body}");
-        assert_eq!(output(&body)["project"]["status"], "closed");
-    } else {
-        // The ledger's only waiver has expired, so the same close is now refused by the finding
-        // it used to suppress. The domain module's unit test covers both sides deterministically.
-        assert_eq!(status, 409, "{body}");
-        assert_eq!(body["type"], "closure_open_p0", "{body}");
-    }
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["project"]["status"], "closed");
 }
 
 /// v1-close-1 — a standalone project with a closure gate owes its mandatory set: refused while
