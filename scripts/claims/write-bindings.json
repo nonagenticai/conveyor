@@ -2521,6 +2521,10 @@
       "class": "write",
       "target": "crates/actions/tests/spine_msp.rs::tranche_review_persists_decision_and_evidence"
     },
+    "tranches.standing_project_set": {
+      "class": "write",
+      "target": "crates/actions/tests/tranche_exit_gate.rs::standing_declaration_is_a_governed_tenant_fact"
+    },
     "tranches.update": {
       "class": "write",
       "target": "crates/actions/tests/spine_msp.rs::tranche_review_persists_decision_and_evidence"

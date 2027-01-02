@@ -175,21 +175,25 @@ pub enum PlanError {
         "the tranche has a later tranche in the plan; a terminal close is only for the last tranche"
     )]
     TrancheCloseNotTerminal,
-    /// A temporary limit until #4597: a `continue` or `close` review belongs to the closure turn,
-    /// the lowest-numbered non-retired tranche not yet closed (#4677).
-    #[error(
-        "tranche {number} is not the closure turn; tranche {turn} is the lowest-numbered unclosed tranche"
-    )]
-    TrancheNotClosureTurn {
+    /// Tranches close side by side, but never before what they depend on: a prerequisite recorded
+    /// in the plan is unfinished (#4597).
+    #[error("tranche {number} depends on unfinished work: {detail}")]
+    TrancheDependencyOpen {
         /// The reviewed tranche's number.
         number: i32,
-        /// The closure-turn tranche number.
-        turn: i32,
+        /// Every unfinished prerequisite and who needs it.
+        detail: String,
     },
-    /// The engine tranche exit gate is not built yet (#4677/#4597 split): continue/close reviews
-    /// are refused unconditionally until it can establish the exit facts itself.
-    #[error("tranche exit gate unavailable: {detail}")]
-    TrancheExitGateUnavailable {
+    /// The stored facts do not let the tranche end: a member project is not done, a fact is not
+    /// stored, or the review names a commit or a declaration that does not count (#4597).
+    #[error("the tranche exit gate refuses: {detail}")]
+    TrancheExitGateRefused {
+        /// Every reason, naming the member project it belongs to.
+        detail: String,
+    },
+    /// A standing-project declaration does not match the record it is made on (#4597).
+    #[error("the standing-project declaration is refused: {detail}")]
+    StandingDeclarationRefused {
         /// The refusal detail.
         detail: String,
     },

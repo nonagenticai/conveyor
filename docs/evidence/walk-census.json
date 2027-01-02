@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-31",
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "date": "2027-01-02",
+    "git_sha": "c2188a0fc8651017936760e697f69311803ff24e",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 96,
-    "actions": 1549,
-    "attrs": 1433,
+    "actions": 1551,
+    "attrs": 1435,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "e399e8daf009ab0d4fc11e1c1b80899236b5e12ce6f47898cde3084610846a38",
-    "actions_sha256": "08a570efc58ed170343e168655a65af40d0c46841c8b8f35b0ef5437e059d240",
-    "actions_json_sha256": "5210c1e3a40bf26d0f29406acce3ba61ce1eeff7107cba87deac555228421ed9",
+    "actions_sha256": "8bd8f1f879657770286774edb91eca430ff217fd712a6b013f3af4b681523f06",
+    "actions_json_sha256": "07f373adb2ddb42b21947a749a66f10abe5b192b2c6e4a59cdaf8fb80fa70e6d",
     "scope_map_entries": 87
   },
   "routes": [
@@ -23088,6 +23088,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "tranches.standing_project_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "tranches.standing_project_set",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
       ],
       "metadata_complete": true,
       "status": "absent"

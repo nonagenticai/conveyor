@@ -860,6 +860,14 @@ async fn approvals_request(
             "a gate opened for an action must carry that action's name as its gate",
         ));
     }
+    if gate == crate::spine::TRANCHE_REVIEW_GATE && input.action.is_none() {
+        return Err(invalid(
+            "action",
+            "missing",
+            "a tranche review is requested with its action and input, so the approval names the \
+             outcome and the commit",
+        ));
+    }
     let target =
         resolve_request_target(input.action.as_deref(), input.input.as_ref(), input.target)?;
 
@@ -920,6 +928,22 @@ async fn approvals_request(
         }
     }
 
+    // A review that ends a tranche is requested only when the tranche passes the exit gate at the
+    // named commit. The engine records that, and says which merge the commit is, so the person
+    // deciding does not have to read a hash.
+    let (note, judged) = crate::spine::judge_review_request_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.action.as_deref(),
+        input.input.as_ref(),
+    )
+    .await?
+    .map(|judged| (judged.note, judged.mark))
+    .unzip();
+    let description = match (description, note) {
+        (Some(description), Some(note)) => Some(format!("{description}\n\n{note}")),
+        (description, note) => description.or(note),
+    };
     let mut meta = serde_json::Map::new();
     if !covers.is_empty() {
         meta.insert(
@@ -953,6 +977,9 @@ async fn approvals_request(
                 })?
     {
         meta.insert(APPROVED_VERSION.to_owned(), Value::from(capability.version));
+    }
+    if let Some(mark) = judged {
+        meta.insert(crate::spine::REVIEW_REQUEST_JUDGED.to_owned(), mark);
     }
     if let Some(allowed) = input.allowed_decisions {
         // #2181 P3: the panel may only be offered decisions the server accepts. The vocabulary
@@ -2202,6 +2229,17 @@ pub async fn require_approval_tx(
     target: &str,
     approval_id: Option<Uuid>,
 ) -> Result<Uuid, ActionError> {
+    approved_for_target_tx(tx, ctx.tenant, action, target, approval_id).await
+}
+
+/// [`require_approval_tx`] for a caller that has a tenant and no handler context.
+pub(crate) async fn approved_for_target_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    action: &'static str,
+    target: &str,
+    approval_id: Option<Uuid>,
+) -> Result<Uuid, ActionError> {
     let Some(id) = approval_id else {
         return Err(ActionError::new(
             403,
@@ -2211,16 +2249,7 @@ pub async fn require_approval_tx(
             ),
         ));
     };
-    let record = store::approval::get_approval_tx(&mut *tx, ctx.tenant, id)
-        .await
-        .map_err(|error| approval_error(error, action))?
-        .ok_or_else(|| {
-            ActionError::new(
-                403,
-                "approval_not_found",
-                format!("no approval {id} in this tenant"),
-            )
-        })?;
+    let record = approval_by_id_tx(&mut *tx, tenant, action, id).await?;
     if record.approval.status != ApprovalStatus::Approved {
         return Err(ActionError::new(
             403,
@@ -2231,35 +2260,11 @@ pub async fn require_approval_tx(
             ),
         ));
     }
-    if record.approval.gate != action {
-        return Err(ActionError::new(
-            403,
-            "approval_wrong_action",
-            format!(
-                "approval {id} was opened for {:?}, not {action}",
-                record.approval.gate
-            ),
-        ));
-    }
-    let meta = store::approval::approval_meta_tx(&mut *tx, ctx.tenant, id)
-        .await
-        .map_err(|error| approval_error(error, action))?
-        .unwrap_or(Value::Null);
-    let approved_target = meta
-        .get("target")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    if approved_target != target {
-        return Err(ActionError::new(
-            403,
-            "approval_wrong_target",
-            format!("approval {id} authorises {approved_target:?}, not {target:?}"),
-        ));
-    }
+    assert_names_target_tx(&mut *tx, tenant, action, target, &record).await?;
     // v1-u5-copilot-gate-quorum: the tenant's policy row is the quorum floor for this action, and
     // this gate is the door a destructive call names. An approval opened at one decision under a
     // two-decision policy authorises nothing, whichever door opened it.
-    let floor = match store::approval_policy::get(&mut *tx, ctx.tenant, action).await {
+    let floor = match store::approval_policy::get(&mut *tx, tenant, action).await {
         Ok(Some(policy)) => policy.required_decisions,
         Ok(None) => 1,
         Err(error) => {
@@ -2281,7 +2286,7 @@ pub async fn require_approval_tx(
     // while the tenant gives this gate to its role (conveyor#4717). Read when the approval is
     // used, so an approval decided earlier is judged by it too.
     if store::approval::is_closure_gate(action)
-        && !store::approval::approval_counts_tx(&mut *tx, ctx.tenant, id)
+        && !store::approval::approval_counts_tx(&mut *tx, tenant, id)
             .await
             .map_err(|error| {
                 tracing::error!(%error, action, "approvals: read who approved the closure");
@@ -2294,7 +2299,7 @@ pub async fn require_approval_tx(
              a delegation does not count: request a new one for a person to decide"
         )));
     }
-    require_standing_decisions_tx(&mut *tx, ctx.tenant, action, id).await?;
+    require_standing_decisions_tx(&mut *tx, tenant, action, id).await?;
     // The tenant's policy row is the ONLY floor for this action (owner ruling 2026-12-04: the
     // former hard-coded two-human quorum was never approved and is removed). A policy that
     // requires more decisions still binds, because the floor is read live here; an absent row
@@ -2329,6 +2334,73 @@ pub(crate) async fn require_standing_decisions_tx(
         "approval {approval_id} rests on a decision by an agent role that the tenant no longer \
          gives this gate to; {action} needs a new approval"
     )))
+}
+
+/// Whether approval `id`, in any status, was requested for `action` on exactly `target`.
+pub(crate) async fn requested_for_target_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    action: &'static str,
+    target: &str,
+    id: Uuid,
+) -> Result<(), ActionError> {
+    let record = approval_by_id_tx(&mut *tx, tenant, action, id).await?;
+    assert_names_target_tx(&mut *tx, tenant, action, target, &record).await
+}
+
+async fn approval_by_id_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    action: &str,
+    id: Uuid,
+) -> Result<store::approval::ApprovalRecord, ActionError> {
+    store::approval::get_approval_tx(&mut *tx, tenant, id)
+        .await
+        .map_err(|error| approval_error(error, action))?
+        .ok_or_else(|| {
+            ActionError::new(
+                403,
+                "approval_not_found",
+                format!("no approval {id} in this tenant"),
+            )
+        })
+}
+
+/// Refuse an approval that was opened for another action or names another target.
+async fn assert_names_target_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    action: &str,
+    target: &str,
+    record: &store::approval::ApprovalRecord,
+) -> Result<(), ActionError> {
+    let id = record.approval.id;
+    if record.approval.gate != action {
+        return Err(ActionError::new(
+            403,
+            "approval_wrong_action",
+            format!(
+                "approval {id} was opened for {:?}, not {action}",
+                record.approval.gate
+            ),
+        ));
+    }
+    let meta = store::approval::approval_meta_tx(&mut *tx, tenant, id)
+        .await
+        .map_err(|error| approval_error(error, action))?
+        .unwrap_or(Value::Null);
+    let approved_target = meta
+        .get("target")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if approved_target != target {
+        return Err(ActionError::new(
+            403,
+            "approval_wrong_target",
+            format!("approval {id} authorises {approved_target:?}, not {target:?}"),
+        ));
+    }
+    Ok(())
 }
 
 /// The execution-time half of SPEC_V2 §5.4 (TOGAF AP-03): the actor invoking a destructive

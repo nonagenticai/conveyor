@@ -914,7 +914,7 @@ async fn t10p2_1_tranche_reviews_carry_evidence_and_document() {
     evidence["snapshot_sha"] = json!("0123456789abcdef0123456789abcdef01234567");
     let input = json!({
         "id": tranche,
-        "decision": "pause",
+        "decision": "continue",
         "delegation_ref": delegation,
         "document_id": document,
         "evidence": evidence,
@@ -942,7 +942,7 @@ async fn t10p2_1_tranche_reviews_carry_evidence_and_document() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("stored review");
-    assert_eq!(review_decision, "pause");
+    assert_eq!(review_decision, "continue");
     assert!(stored_document.is_some(), "the review carries its document");
     assert!(conveyor_domain::spine::tranche_review_has_evidence(
         &stored_evidence
@@ -962,7 +962,7 @@ async fn t10p2_1_tranche_reviews_carry_evidence_and_document() {
     neg_evidence["snapshot_sha"] = json!("0123456789abcdef0123456789abcdef01234567");
     let missing_doc = json!({
         "id": neg_tranche,
-        "decision": "pause",
+        "decision": "continue",
         "delegation_ref": delegation,
         "evidence": neg_evidence,
     });
@@ -980,7 +980,7 @@ async fn t10p2_1_tranche_reviews_carry_evidence_and_document() {
         .remove("blueprint_alignment");
     let missing_evidence = json!({
         "id": neg_tranche,
-        "decision": "pause",
+        "decision": "continue",
         "delegation_ref": delegation,
         "document_id": neg_doc,
         "evidence": partial,
@@ -1034,19 +1034,18 @@ async fn t10p2_1_tranche_reviews_carry_evidence_and_document() {
         "evidence": full,
     });
     let gate = support::review_gate(&running, TOKEN, &repair).await;
-    let (status, refused) = running
+    let (status, repaired) = running
         .invoke_approved("tranches.review", TOKEN, repair, None, gate)
         .await;
-    assert_eq!(status, 409, "{refused}");
-    assert_eq!(
-        refused["type"], "tranche_exit_gate_unavailable",
-        "a legacy continue repair is refused until the engine exit gate exists: {refused}"
-    );
-    let (count, repaired_doc): (i64, Option<Uuid>) = sqlx::query_as(
+    assert_eq!(status, 200, "{repaired}");
+    let (count, repaired_doc, repaired_evidence): (i64, Option<Uuid>, Value) = sqlx::query_as(
         "SELECT
             (SELECT count(*) FROM programme_tranche_review
               WHERE tenant_id = $1 AND tranche_id = $2::uuid),
             (SELECT document_id FROM programme_tranche_review
+              WHERE tenant_id = $1 AND tranche_id = $2::uuid
+              ORDER BY reviewed_at, id LIMIT 1),
+            (SELECT evidence FROM programme_tranche_review
               WHERE tenant_id = $1 AND tranche_id = $2::uuid
               ORDER BY reviewed_at, id LIMIT 1)",
     )
@@ -1054,12 +1053,18 @@ async fn t10p2_1_tranche_reviews_carry_evidence_and_document() {
     .bind(&legacy_tranche)
     .fetch_one(&pg.super_pool)
     .await
-    .expect("legacy review row");
-    assert_eq!(count, 1, "the refused repair adds no second review");
-    assert!(
-        repaired_doc.is_none(),
-        "the refused repair leaves the legacy row untouched"
+    .expect("repaired review");
+    assert_eq!(
+        count, 1,
+        "the repair updates the row rather than adding a second review"
     );
+    assert!(
+        repaired_doc.is_some(),
+        "the repaired review carries its document"
+    );
+    assert!(conveyor_domain::spine::tranche_review_has_evidence(
+        &repaired_evidence
+    ));
     running.shutdown().await;
 }
 

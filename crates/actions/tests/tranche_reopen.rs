@@ -1489,14 +1489,6 @@ async fn review_continue(
     review_under(running, &input, gate).await
 }
 
-fn assert_exit_gate_unavailable(status: u16, body: &Value) {
-    assert_eq!(status, 409, "{body}");
-    assert_eq!(body["type"], "tranche_exit_gate_unavailable", "{body}");
-    let text = body.to_string();
-    assert!(text.contains("#4677/#4597"), "{text}");
-    assert!(text.contains("not built yet"), "{text}");
-}
-
 fn assert_gate_stale(status: u16, body: &Value) {
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], "tranche_review_approval_stale", "{body}");
@@ -1546,6 +1538,25 @@ async fn reopen(pg: &support::Pg, seeded: &support::Seeded, tranche: Uuid, to_st
     )
     .await
     .expect("the tranche is reopened");
+}
+
+/// Move a review row a day into the past, so a later reopening or authorisation is unambiguously
+/// newer than it.
+async fn age_review(pg: &support::Pg, tenant_id: Uuid, review: &Value) {
+    let id = review["id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .expect("the review id");
+    sqlx::query(
+        "UPDATE programme_tranche_review
+            SET reviewed_at = now() - interval '1 day'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant_id)
+    .bind(id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("age the review");
 }
 
 /// Record a complete `continue` review (the four evidence classes and a published document)
@@ -1607,19 +1618,51 @@ async fn a_tranche_authorised_again_is_closed_by_a_new_review() {
     let tenant = seeded.tenant_id;
     let genesis = tranche(&pg, tenant, programme, 0, "planned").await;
     let next = tranche(&pg, tenant, programme, 1, "planned").await;
-    let before_genesis = tranche_row(&pg, tenant, genesis).await;
-    let before_next = tranche_row(&pg, tenant, next).await;
-    let before_reviews = reviews(&pg, tenant, genesis).await;
 
     let (status, body) =
         review_continue(&pg, &running, &seeded, programme, genesis, &delegation).await;
-    assert_exit_gate_unavailable(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, genesis).await, before_genesis);
-    assert_eq!(tranche_row(&pg, tenant, next).await, before_next);
-    assert_eq!(reviews(&pg, tenant, genesis).await, before_reviews);
+    assert_eq!(status, 200, "the first round closes: {body}");
+    let first_round = reviews(&pg, tenant, genesis).await;
+    assert_eq!(first_round.len(), 1, "{first_round:?}");
+
+    // The programme starts again: the next tranche returns to the plan and the first is
+    // authorised again.
+    reopen(&pg, &seeded, next, "planned").await;
+    reopen(&pg, &seeded, genesis, "authorised").await;
+
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, genesis, &delegation).await;
+    assert_eq!(status, 200, "the second round closes: {body}");
+    assert_eq!(output(&body)["state"], "closed", "{body}");
+
+    let both_rounds = reviews(&pg, tenant, genesis).await;
+    assert_eq!(
+        both_rounds.len(),
+        2,
+        "one review per round: {both_rounds:?}"
+    );
+    assert_eq!(
+        both_rounds[0], first_round[0],
+        "the review of the first round is unchanged"
+    );
+    let authorised = tranche_row(&pg, tenant, next).await;
+    assert_eq!(authorised["state"], "authorised", "{authorised}");
+    assert_eq!(
+        authorised["authorisation_review_id"], both_rounds[1]["id"],
+        "the new review authorises the next tranche: {authorised}"
+    );
+
+    // One review per round: the second round's review is as final as the first one was.
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, genesis, &delegation).await;
+    assert_already_reviewed(status, &body);
+    assert_eq!(reviews(&pg, tenant, genesis).await, both_rounds);
     running.shutdown().await;
 }
 
+/// The repair of an incomplete review changes no state, so repairing the earlier round's review
+/// would leave the reopened tranche open.
+///
 /// @verify=TRREV.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_incomplete_review_of_an_earlier_round_is_not_repaired() {
@@ -1628,15 +1671,16 @@ async fn an_incomplete_review_of_an_earlier_round_is_not_repaired() {
     let genesis = tranche(&pg, tenant, programme, 0, "closed").await;
     let _next = tranche(&pg, tenant, programme, 1, "planned").await;
     continue_review(&pg, tenant, genesis, seeded.user_id).await;
+    let before = reviews(&pg, tenant, genesis).await;
     reopen(&pg, &seeded, genesis, "authorised").await;
-    let before_row = tranche_row(&pg, tenant, genesis).await;
-    let before_reviews = reviews(&pg, tenant, genesis).await;
 
     let (status, body) =
         review_continue(&pg, &running, &seeded, programme, genesis, &delegation).await;
-    assert_exit_gate_unavailable(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, genesis).await, before_row);
-    assert_eq!(reviews(&pg, tenant, genesis).await, before_reviews);
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "closed", "{body}");
+    let after = reviews(&pg, tenant, genesis).await;
+    assert_eq!(after.len(), 2, "{after:?}");
+    assert_eq!(after[0], before[0], "the earlier review is unchanged");
 
     // `pause` still records: in this round it is a review of its own, and the incomplete pause
     // of the earlier round stays as it was.
@@ -1700,19 +1744,44 @@ async fn an_incomplete_pause_of_this_round_is_repaired_in_place() {
 async fn a_tranche_returned_to_the_plan_is_reviewed_once_it_is_authorised() {
     let (pg, running, seeded, programme, delegation) = review_fixture().await;
     let tenant = seeded.tenant_id;
-    let _genesis = tranche(&pg, tenant, programme, 0, "planned").await;
+    let genesis = tranche(&pg, tenant, programme, 0, "planned").await;
     let second = tranche(&pg, tenant, programme, 1, "planned").await;
     let third = tranche(&pg, tenant, programme, 2, "planned").await;
-    let before_second = tranche_row(&pg, tenant, second).await;
-    let before_third = tranche_row(&pg, tenant, third).await;
-    let before_reviews = reviews(&pg, tenant, second).await;
+    for reviewed in [genesis, second] {
+        let (status, body) =
+            review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
+        assert_eq!(status, 200, "{body}");
+    }
+    let recorded = reviews(&pg, tenant, second).await;
+    age_review(&pg, tenant, &recorded[0]).await;
+    let first_round = reviews(&pg, tenant, second).await;
 
+    reopen(&pg, &seeded, third, "planned").await;
+    reopen(&pg, &seeded, second, "planned").await;
+    let planned = tranche_row(&pg, tenant, second).await;
+    assert!(planned["authorised_at"].is_null(), "{planned}");
+
+    // Returned to the plan: the reopening starts a new round, so the earlier review stays as
+    // history and does not block the tranche's new review.
     let (status, body) =
         review_continue(&pg, &running, &seeded, programme, second, &delegation).await;
-    assert_exit_gate_unavailable(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, second).await, before_second);
-    assert_eq!(tranche_row(&pg, tenant, third).await, before_third);
-    assert_eq!(reviews(&pg, tenant, second).await, before_reviews);
+    assert_eq!(status, 200, "the new round closes the tranche: {body}");
+    assert_eq!(output(&body)["state"], "closed", "{body}");
+    let after = reviews(&pg, tenant, second).await;
+    assert_eq!(after.len(), 2, "one review per round: {after:?}");
+    assert_eq!(after[0], first_round[0], "the earlier review is unchanged");
+    let authorised = tranche_row(&pg, tenant, third).await;
+    assert_eq!(authorised["state"], "authorised", "{authorised}");
+    assert_eq!(
+        authorised["authorisation_review_id"], after[1]["id"],
+        "the new review authorises the third tranche: {authorised}"
+    );
+
+    // One review per round: the new round's review is as final as the first one was.
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, second, &delegation).await;
+    assert_already_reviewed(status, &body);
+    assert_eq!(reviews(&pg, tenant, second).await, after);
     running.shutdown().await;
 }
 
@@ -1721,17 +1790,29 @@ async fn a_tranche_returned_to_the_plan_is_reviewed_once_it_is_authorised() {
 async fn a_tranche_that_was_not_reopened_keeps_its_one_review() {
     let (pg, running, seeded, programme, delegation) = review_fixture().await;
     let tenant = seeded.tenant_id;
-    let _genesis = tranche(&pg, tenant, programme, 0, "planned").await;
+    let genesis = tranche(&pg, tenant, programme, 0, "planned").await;
     let second = tranche(&pg, tenant, programme, 1, "planned").await;
-    let _third = tranche(&pg, tenant, programme, 2, "planned").await;
-    let before_row = tranche_row(&pg, tenant, second).await;
-    let before_reviews = reviews(&pg, tenant, second).await;
+    let third = tranche(&pg, tenant, programme, 2, "planned").await;
+    // The first tranche never had an authorisation time; the second got one from its review.
+    for reviewed in [genesis, second] {
+        let (status, body) =
+            review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
+        assert_eq!(status, 200, "{body}");
+    }
+    assert!(tranche_row(&pg, tenant, genesis).await["authorised_at"].is_null());
+    assert!(tranche_row(&pg, tenant, second).await["authorised_at"].is_string());
+    // Return the last tranche to the plan, so only the reviews themselves can refuse.
+    reopen(&pg, &seeded, third, "planned").await;
 
-    let (status, body) =
-        review_continue(&pg, &running, &seeded, programme, second, &delegation).await;
-    assert_exit_gate_unavailable(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, second).await, before_row);
-    assert_eq!(reviews(&pg, tenant, second).await, before_reviews);
+    for reviewed in [genesis, second] {
+        let row = tranche_row(&pg, tenant, reviewed).await;
+        let before = reviews(&pg, tenant, reviewed).await;
+        let (status, body) =
+            review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
+        assert_already_reviewed(status, &body);
+        assert_eq!(tranche_row(&pg, tenant, reviewed).await, row);
+        assert_eq!(reviews(&pg, tenant, reviewed).await, before);
+    }
     running.shutdown().await;
 }
 
@@ -1740,18 +1821,42 @@ async fn a_tranche_that_was_not_reopened_keeps_its_one_review() {
 async fn a_retired_tranche_takes_no_new_review() {
     let (pg, running, seeded, programme, delegation) = review_fixture().await;
     let tenant = seeded.tenant_id;
-    let reviewed = tranche(&pg, tenant, programme, 0, "retired").await;
-    let _unreviewed = tranche(&pg, tenant, programme, 1, "planned").await;
-    let before_row = tranche_row(&pg, tenant, reviewed).await;
-    let before_reviews = reviews(&pg, tenant, reviewed).await;
-
+    let reviewed = tranche(&pg, tenant, programme, 0, "planned").await;
+    let unreviewed = tranche(&pg, tenant, programme, 1, "planned").await;
+    let _last = tranche(&pg, tenant, programme, 2, "planned").await;
     let (status, body) =
         review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
-    assert_exit_gate_unavailable(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, reviewed).await, before_row);
-    assert_eq!(reviews(&pg, tenant, reviewed).await, before_reviews);
+    assert_eq!(status, 200, "{body}");
+    // Retired after an authorisation that is newer than the first tranche's review: neither the
+    // earlier review nor its absence opens a retired tranche.
+    sqlx::query(
+        "UPDATE programme_tranche
+            SET state = 'retired', retired_reason = 'fixture', authorised_at = now()
+          WHERE tenant_id = $1 AND id = ANY($2)",
+    )
+    .bind(tenant)
+    .bind(vec![reviewed, unreviewed])
+    .execute(&pg.super_pool)
+    .await
+    .expect("retire the tranches");
 
-    // Nor does a decision the exit gate does not stop open a retired tranche.
+    for retired in [reviewed, unreviewed] {
+        let row = tranche_row(&pg, tenant, retired).await;
+        let before = reviews(&pg, tenant, retired).await;
+        let (status, body) =
+            review_continue(&pg, &running, &seeded, programme, retired, &delegation).await;
+        assert_eq!(status, 409, "{body}");
+        assert!(
+            body.to_string().contains("tranche_not_reviewable"),
+            "{body}"
+        );
+        assert_eq!(tranche_row(&pg, tenant, retired).await, row);
+        assert_eq!(reviews(&pg, tenant, retired).await, before);
+    }
+
+    // Nor does a decision the exit gate does not judge open a retired tranche.
+    let row = tranche_row(&pg, tenant, reviewed).await;
+    let before = reviews(&pg, tenant, reviewed).await;
     let input = review_input(
         &pg,
         &running,
@@ -1766,8 +1871,8 @@ async fn a_retired_tranche_takes_no_new_review() {
     let (status, body) = review_under(&running, &input, gate).await;
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], "tranche_not_reviewable", "{body}");
-    assert_eq!(tranche_row(&pg, tenant, reviewed).await, before_row);
-    assert_eq!(reviews(&pg, tenant, reviewed).await, before_reviews);
+    assert_eq!(tranche_row(&pg, tenant, reviewed).await, row);
+    assert_eq!(reviews(&pg, tenant, reviewed).await, before);
     running.shutdown().await;
 }
 
@@ -1788,39 +1893,31 @@ async fn a_review_gate_from_before_the_reopening_is_refused() {
         "continue",
     )
     .await;
-    let gate = support::review_gate(&running, "dev:alice", &input).await;
-    let before_genesis = tranche_row(&pg, tenant, genesis).await;
-    let before_next = tranche_row(&pg, tenant, next).await;
-    let before_reviews = reviews(&pg, tenant, genesis).await;
+    // Two gates of the first round: one is used by its review, the other never is.
+    let used = support::review_gate(&running, "dev:alice", &input).await;
+    let unused = support::review_gate(&running, "dev:alice", &input).await;
+    let (status, body) = review_under(&running, &input, used).await;
+    assert_eq!(status, 200, "the first round closes: {body}");
 
-    let (status, body) = review_under(&running, &input, gate).await;
-    assert_exit_gate_unavailable(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, genesis).await, before_genesis);
-    assert_eq!(tranche_row(&pg, tenant, next).await, before_next);
-    assert_eq!(reviews(&pg, tenant, genesis).await, before_reviews);
-
-    // A gate requested before the reopening carries no review of the reopened tranche
-    // (conveyor#4617); `pause` shows it while the exit gate refuses `continue`.
-    let mut pause = input.clone();
-    pause["decision"] = json!("pause");
-    let stale = support::review_gate(&running, "dev:alice", &pause).await;
-    sqlx::query("UPDATE programme_tranche SET state = 'closed' WHERE tenant_id = $1 AND id = $2")
-        .bind(tenant)
-        .bind(genesis)
-        .execute(&pg.super_pool)
-        .await
-        .expect("close the first round");
+    reopen(&pg, &seeded, next, "planned").await;
     reopen(&pg, &seeded, genesis, "authorised").await;
     let reopened = tranche_row(&pg, tenant, genesis).await;
-    let (status, body) = review_under(&running, &pause, stale).await;
-    assert_gate_stale(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, genesis).await, reopened);
-    assert_eq!(reviews(&pg, tenant, genesis).await, before_reviews);
+    let planned = tranche_row(&pg, tenant, next).await;
+    let first_round = reviews(&pg, tenant, genesis).await;
 
-    // The same review under a gate requested in this round is recorded.
-    let gate = support::review_gate(&running, "dev:alice", &pause).await;
-    let (status, body) = review_under(&running, &pause, gate).await;
+    for gate in [used, unused] {
+        let (status, body) = review_under(&running, &input, gate).await;
+        assert_gate_stale(status, &body);
+        assert_eq!(tranche_row(&pg, tenant, genesis).await, reopened);
+        assert_eq!(tranche_row(&pg, tenant, next).await, planned);
+        assert_eq!(reviews(&pg, tenant, genesis).await, first_round);
+    }
+
+    // The same review under a gate requested in this round closes the tranche.
+    let gate = support::review_gate(&running, "dev:alice", &input).await;
+    let (status, body) = review_under(&running, &input, gate).await;
     assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "closed", "{body}");
     running.shutdown().await;
 }
 
@@ -1831,16 +1928,53 @@ async fn a_review_of_an_earlier_round_authorises_no_next_tranche() {
     let tenant = seeded.tenant_id;
     let genesis = tranche(&pg, tenant, programme, 0, "planned").await;
     let next = tranche(&pg, tenant, programme, 1, "planned").await;
-    let before_genesis = tranche_row(&pg, tenant, genesis).await;
-    let before_next = tranche_row(&pg, tenant, next).await;
-    let before_reviews = reviews(&pg, tenant, genesis).await;
-
+    let authorise = |review: Value| {
+        running.invoke(
+            "tranches.authorise",
+            "dev:alice",
+            json!({"review_id": review}),
+            None,
+            None,
+            None,
+        )
+    };
     let (status, body) =
         review_continue(&pg, &running, &seeded, programme, genesis, &delegation).await;
-    assert_exit_gate_unavailable(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, genesis).await, before_genesis);
-    assert_eq!(tranche_row(&pg, tenant, next).await, before_next);
-    assert_eq!(reviews(&pg, tenant, genesis).await, before_reviews);
+    assert_eq!(status, 200, "{body}");
+    let first = reviews(&pg, tenant, genesis).await[0]["id"].clone();
+
+    // The reviewed tranche is open again: its earlier review authorises nothing.
+    reopen(&pg, &seeded, next, "planned").await;
+    reopen(&pg, &seeded, genesis, "authorised").await;
+    let planned = tranche_row(&pg, tenant, next).await;
+    let (status, body) = authorise(first.clone()).await;
+    assert_eq!(status, 409, "{body}");
+    assert!(
+        body.to_string().contains("not closed by this review"),
+        "{body}"
+    );
+    assert_eq!(tranche_row(&pg, tenant, next).await, planned);
+
+    // Closed again by a second review: only that one authorises the next tranche.
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, genesis, &delegation).await;
+    assert_eq!(status, 200, "{body}");
+    let second = reviews(&pg, tenant, genesis).await[1]["id"].clone();
+    reopen(&pg, &seeded, next, "planned").await;
+    let planned = tranche_row(&pg, tenant, next).await;
+    let (status, body) = authorise(first).await;
+    assert_eq!(status, 409, "{body}");
+    assert!(
+        body.to_string().contains("not closed by this review"),
+        "{body}"
+    );
+    assert_eq!(tranche_row(&pg, tenant, next).await, planned);
+
+    let (status, body) = authorise(second.clone()).await;
+    assert_eq!(status, 200, "{body}");
+    let authorised = tranche_row(&pg, tenant, next).await;
+    assert_eq!(authorised["state"], "authorised", "{authorised}");
+    assert_eq!(authorised["authorisation_review_id"], second);
     running.shutdown().await;
 }
 
@@ -1893,11 +2027,11 @@ async fn a_gate_from_before_a_pause_is_refused() {
     let first_resume_gate = resume_gate().await;
     resume(first_resume_gate).await.expect("the first resume");
 
-    // Pause and resume keep working; continue is refused and leaves the resumed row unchanged.
+    // The gate the pause was recorded under does not carry the next review.
     let resumed = tranche_row(&pg, tenant, genesis).await;
     let paused_once = reviews(&pg, tenant, genesis).await;
     let (status, body) = review_under(&running, &continues, first_review_gate).await;
-    assert_exit_gate_unavailable(status, &body);
+    assert_gate_stale(status, &body);
     assert_eq!(tranche_row(&pg, tenant, genesis).await, resumed);
     assert_eq!(reviews(&pg, tenant, genesis).await, paused_once);
 
@@ -1907,6 +2041,7 @@ async fn a_gate_from_before_a_pause_is_refused() {
     assert_eq!(tranche_row(&pg, tenant, genesis).await, resumed);
     assert_eq!(reviews(&pg, tenant, genesis).await, paused_once);
 
+    // Nor does the gate of the first resume end a second pause.
     let gate = support::review_gate(&running, "dev:alice", &pause).await;
     let (status, body) = review_under(&running, &pause, gate).await;
     assert_eq!(status, 200, "{body}");
@@ -1923,37 +2058,46 @@ async fn a_gate_from_before_a_pause_is_refused() {
     );
     assert_eq!(tranche_row(&pg, tenant, genesis).await, paused);
 
+    // New gates resume and close it.
     resume(resume_gate().await)
         .await
         .expect("the second resume");
-    let resumed_again = tranche_row(&pg, tenant, genesis).await;
-    let reviews_after = reviews(&pg, tenant, genesis).await;
     let gate = support::review_gate(&running, "dev:alice", &continues).await;
     let (status, body) = review_under(&running, &continues, gate).await;
-    assert_exit_gate_unavailable(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, genesis).await, resumed_again);
-    assert_eq!(reviews(&pg, tenant, genesis).await, reviews_after);
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "closed", "{body}");
     running.shutdown().await;
 }
 
+/// The first review carries a time the clock has not reached yet, so the reopening and the next
+/// review both happen at an earlier clock time than the review they follow.
+///
 /// @verify=TRREV.10
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn rounds_stay_apart_when_the_clock_is_behind_the_last_review() {
     let (pg, running, seeded, programme, delegation) = review_fixture().await;
     let tenant = seeded.tenant_id;
     let genesis = tranche(&pg, tenant, programme, 0, "planned").await;
-    let _next = tranche(&pg, tenant, programme, 1, "planned").await;
-    let before_row = tranche_row(&pg, tenant, genesis).await;
-    let before_reviews = reviews(&pg, tenant, genesis).await;
-
+    let next = tranche(&pg, tenant, programme, 1, "planned").await;
     let (status, body) =
         review_continue(&pg, &running, &seeded, programme, genesis, &delegation).await;
-    assert_exit_gate_unavailable(status, &body);
+    assert_eq!(status, 200, "{body}");
+    sqlx::query(
+        "UPDATE programme_tranche_review SET reviewed_at = now() + interval '1 hour'
+          WHERE tenant_id = $1 AND tranche_id = $2",
+    )
+    .bind(tenant)
+    .bind(genesis)
+    .execute(&pg.super_pool)
+    .await
+    .expect("move the first review ahead of the clock");
+    reopen(&pg, &seeded, next, "planned").await;
+    reopen(&pg, &seeded, genesis, "authorised").await;
 
-    // The direct store seam refuses too, leaving no review row.
-    let evidence = support::tranche_review_evidence(&pg, &seeded, genesis).await;
+    let mut evidence = support::tranche_review_evidence(&pg, &seeded, genesis).await;
+    evidence["snapshot_sha"] = json!(support::SNAPSHOT_SHA);
     let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
-    let refused = spine::review_tranche_tx(
+    let closed = spine::review_tranche_tx(
         &mut tx,
         seeded.tenant,
         genesis,
@@ -1962,22 +2106,35 @@ async fn rounds_stay_apart_when_the_clock_is_behind_the_last_review() {
         None,
         seeded.user_id,
     )
-    .await;
-    tx.rollback().await.expect("rollback");
+    .await
+    .expect("the second round is reviewed");
+    tx.commit().await.expect("commit");
+    assert_eq!(closed.state, "closed");
+
+    let in_order: bool = sqlx::query_scalar(
+        "SELECT count(*) = 2
+                AND min(r.reviewed_at) < min(t.authorised_at)
+                AND max(r.reviewed_at) >= min(t.authorised_at)
+           FROM programme_tranche_review r
+           JOIN programme_tranche t ON t.tenant_id = r.tenant_id AND t.id = r.tranche_id
+          WHERE r.tenant_id = $1 AND r.tranche_id = $2",
+    )
+    .bind(tenant)
+    .bind(genesis)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("compare the rounds");
     assert!(
-        matches!(
-            refused,
-            Err(conveyor_store::spine::PlanStoreError::Illegal(
-                conveyor_domain::spine::PlanError::TrancheExitGateUnavailable { .. }
-            ))
-        ),
-        "the store refuses continue until the exit gate exists: {refused:?}"
+        in_order,
+        "first review < authorisation <= second review: {:?}",
+        reviews(&pg, tenant, genesis).await
     );
-    assert_eq!(tranche_row(&pg, tenant, genesis).await, before_row);
-    assert_eq!(reviews(&pg, tenant, genesis).await, before_reviews);
     running.shutdown().await;
 }
 
+/// Reopened twice: the gate requested between the two is newer than the first reopening and older
+/// than the last. The tranche is back in the plan, so it has no `authorised_at` to compare with.
+///
 /// @verify=TRREV.11
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_review_gate_from_before_the_last_return_to_the_plan_is_refused() {
@@ -1995,37 +2152,25 @@ async fn a_review_gate_from_before_the_last_return_to_the_plan_is_refused() {
         "continue",
     )
     .await;
-    let mut pause = input.clone();
-    pause["decision"] = json!("pause");
-    // Requested between two reopenings: newer than the first and older than the last.
+
     reopen(&pg, &seeded, genesis, "authorised").await;
-    let between = support::review_gate(&running, "dev:alice", &pause).await;
+    let between = support::review_gate(&running, "dev:alice", &input).await;
     reopen(&pg, &seeded, genesis, "planned").await;
-    let before_genesis = tranche_row(&pg, tenant, genesis).await;
-    let before_next = tranche_row(&pg, tenant, next).await;
+    let returned = tranche_row(&pg, tenant, genesis).await;
+    assert!(returned["authorised_at"].is_null(), "{returned}");
+    let planned = tranche_row(&pg, tenant, next).await;
 
-    let gate = support::review_gate(&running, "dev:alice", &input).await;
-    let (status, body) = review_under(&running, &input, gate).await;
-    assert_exit_gate_unavailable(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, genesis).await, before_genesis);
-    assert_eq!(tranche_row(&pg, tenant, next).await, before_next);
-    assert!(reviews(&pg, tenant, genesis).await.is_empty());
-
-    // Back in the plan the tranche has no `authorised_at`; the reopening itself makes the gate
-    // stale.
-    assert!(
-        before_genesis["authorised_at"].is_null(),
-        "{before_genesis}"
-    );
-    let (status, body) = review_under(&running, &pause, between).await;
+    let (status, body) = review_under(&running, &input, between).await;
     assert_gate_stale(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, genesis).await, before_genesis);
+    assert_eq!(tranche_row(&pg, tenant, genesis).await, returned);
+    assert_eq!(tranche_row(&pg, tenant, next).await, planned);
     assert!(reviews(&pg, tenant, genesis).await.is_empty());
 
     // A gate requested after the last reopening carries the same review.
-    let gate = support::review_gate(&running, "dev:alice", &pause).await;
-    let (status, body) = review_under(&running, &pause, gate).await;
+    let gate = support::review_gate(&running, "dev:alice", &input).await;
+    let (status, body) = review_under(&running, &input, gate).await;
     assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "closed", "{body}");
     running.shutdown().await;
 }
 
@@ -2064,30 +2209,16 @@ async fn a_used_reopen_gate_does_not_reopen_the_tranche_again() {
     };
 
     let used = reopen_gate().await;
-    let outcome = reopen_under(used, "authorised")
+    reopen_under(used, "authorised")
         .await
         .expect("the gate reopens the tranche once");
-    assert_eq!(output(&outcome.body)["state"], "authorised");
-    let before_row = tranche_row(&pg, tenant, genesis).await;
-    let before_reviews = reviews(&pg, tenant, genesis).await;
-    let recorded = approval_meta(&pg, tenant, used).await;
-
     let (status, body) =
         review_continue(&pg, &running, &seeded, programme, genesis, &delegation).await;
-    assert_exit_gate_unavailable(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, genesis).await, before_row);
-    assert_eq!(reviews(&pg, tenant, genesis).await, before_reviews);
-    assert_eq!(approval_meta(&pg, tenant, used).await, recorded);
-
-    // Closed again, directly while the exit gate refuses `continue`: the used gate does not undo
-    // that closure.
-    sqlx::query("UPDATE programme_tranche SET state = 'closed' WHERE tenant_id = $1 AND id = $2")
-        .bind(tenant)
-        .bind(genesis)
-        .execute(&pg.super_pool)
-        .await
-        .expect("close the tranche again");
+    assert_eq!(status, 200, "{body}");
     let closed = tranche_row(&pg, tenant, genesis).await;
+    assert_eq!(closed["state"], "closed", "{closed}");
+    let recorded = approval_meta(&pg, tenant, used).await;
+
     for to_state in ["authorised", "planned"] {
         let error = reopen_under(used, to_state)
             .await
@@ -2256,8 +2387,6 @@ async fn terminal_close_ignores_retired_successor_tranches() {
         tranches.push(tranche(&pg, seeded.tenant_id, programme_id, number, state).await);
     }
     let last = tranches[13];
-    let before_row = tranche_row(&pg, seeded.tenant_id, last).await;
-    let before_reviews = reviews(&pg, seeded.tenant_id, last).await;
     let input = review_input(
         &pg,
         &running,
@@ -2270,10 +2399,13 @@ async fn terminal_close_ignores_retired_successor_tranches() {
     .await;
     let gate = support::review_gate(&running, "dev:alice", &input).await;
     let (status, body) = review_under(&running, &input, gate).await;
-    assert_exit_gate_unavailable(status, &body);
-    assert_eq!(tranche_row(&pg, seeded.tenant_id, last).await, before_row);
-    assert_eq!(reviews(&pg, seeded.tenant_id, last).await, before_reviews);
+    assert_eq!(
+        status, 200,
+        "a terminal close ignores retired successors: {body}"
+    );
+    assert_eq!(output(&body)["state"], "closed", "{body}");
 
+    // A live later tranche still refuses the terminal close.
     let second = programme(&pg, seeded.tenant_id).await;
     let mut second_tranches = Vec::new();
     for number in 0..15 {
@@ -2286,24 +2418,25 @@ async fn terminal_close_ignores_retired_successor_tranches() {
         };
         second_tranches.push(tranche(&pg, seeded.tenant_id, second, number, state).await);
     }
-    let second_last = second_tranches[13];
-    let before_row = tranche_row(&pg, seeded.tenant_id, second_last).await;
     let input = review_input(
         &pg,
         &running,
         &seeded,
         second,
-        second_last,
+        second_tranches[13],
         &delegation,
         "close",
     )
     .await;
     let gate = support::review_gate(&running, "dev:alice", &input).await;
-    let (status, body) = review_under(&running, &input, gate).await;
-    assert_exit_gate_unavailable(status, &body);
+    let (status, refused) = review_under(&running, &input, gate).await;
     assert_eq!(
-        tranche_row(&pg, seeded.tenant_id, second_last).await,
-        before_row
+        status, 409,
+        "a live later tranche refuses the close: {refused}"
+    );
+    assert!(
+        refused.to_string().contains("tranche_close_not_terminal"),
+        "{refused}"
     );
 }
 
@@ -2314,55 +2447,47 @@ async fn terminal_close_ignores_retired_successor_tranches() {
 async fn review_tranche_after_reset_authorises_the_successor() {
     let (pg, running, seeded, programme, delegation) = review_fixture().await;
     let tenant = seeded.tenant_id;
-    // A planned tranche cannot be reopened: the refusal is behaviour of its own.
     let reviewed = tranche(&pg, tenant, programme, 0, "planned").await;
     let successor = tranche(&pg, tenant, programme, 1, "planned").await;
-    let gate = gate_approval(
-        &pg,
-        seeded.tenant_id,
-        TRANCHE_REOPEN_GATE,
-        "approved",
-        &reviewed.to_string(),
-        Some(("approve", "human")),
-    )
-    .await;
-    let refused = invoke(
-        &pg.runtime,
-        registry(),
-        seeded.tenant,
-        reopen_request(
-            seeded.user_id,
-            reviewed,
-            gate,
-            Some("planned"),
-            "a planned tranche cannot be reopened",
-            None,
-        ),
-    )
-    .await
-    .expect_err("a planned tranche cannot be reopened");
-    assert_eq!(refused.status, 409, "{}", refused.detail);
-    assert_eq!(refused.code, "tranche_not_reopenable", "{}", refused.detail);
 
-    // A tranche that carries its earlier continue review is reopened to planned for its new round.
-    sqlx::query("UPDATE programme_tranche SET state = 'closed' WHERE tenant_id = $1 AND id = $2")
-        .bind(tenant)
-        .bind(reviewed)
-        .execute(&pg.super_pool)
-        .await
-        .expect("mark the tranche closed for its earlier review");
-    let _earlier = complete_continue_review(&pg, &running, &seeded, programme, reviewed).await;
-    reopen(&pg, &seeded, reviewed, "planned").await;
-    let before_row = tranche_row(&pg, tenant, reviewed).await;
-    let before_successor = tranche_row(&pg, tenant, successor).await;
-    let before_reviews = reviews(&pg, tenant, reviewed).await;
-
+    // The first round: a complete continue review closes the tranche and authorises its
+    // successor.
     let (status, body) =
         review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
-    assert_exit_gate_unavailable(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, reviewed).await, before_row);
-    assert_eq!(tranche_row(&pg, tenant, successor).await, before_successor);
-    assert_eq!(reviews(&pg, tenant, reviewed).await, before_reviews);
+    assert_eq!(status, 200, "the first round closes: {body}");
+    let recorded = reviews(&pg, tenant, reviewed).await;
+    assert_eq!(recorded.len(), 1, "{recorded:?}");
+    age_review(&pg, tenant, &recorded[0]).await;
+
+    // The record reset: the successor returns to the plan and the reviewed tranche returns to
+    // `planned` with `authorised_at` NULL, its earlier review kept as history.
+    reopen(&pg, &seeded, successor, "planned").await;
+    reopen(&pg, &seeded, reviewed, "planned").await;
+    let planned = tranche_row(&pg, tenant, reviewed).await;
+    assert_eq!(planned["state"], "planned", "{planned}");
+    assert!(planned["authorised_at"].is_null(), "{planned}");
+    let earlier = reviews(&pg, tenant, reviewed).await;
+
+    // A continue review with the four evidence classes under a fresh gate and its published
+    // document closes the tranche and authorises the successor.
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
+    assert_eq!(status, 200, "the new round closes the tranche: {body}");
+    assert_eq!(output(&body)["state"], "closed", "{body}");
+
+    let after = reviews(&pg, tenant, reviewed).await;
+    assert_eq!(
+        after.len(),
+        2,
+        "the earlier review stays as history: {after:?}"
+    );
+    assert_eq!(after[0], earlier[0], "the earlier review is unchanged");
+    let authorised = tranche_row(&pg, tenant, successor).await;
+    assert_eq!(authorised["state"], "authorised", "{authorised}");
+    assert_eq!(
+        authorised["authorisation_review_id"], after[1]["id"],
+        "the new review authorises the successor: {authorised}"
+    );
     running.shutdown().await;
 }
 
@@ -2373,16 +2498,25 @@ async fn an_old_continue_review_does_not_block_a_new_review_of_a_planned_tranche
     let tenant = seeded.tenant_id;
     let reviewed = tranche(&pg, tenant, programme, 0, "closed").await;
     let _successor = tranche(&pg, tenant, programme, 1, "planned").await;
+
+    // A complete continue review — the four evidence classes and a document — recorded before
+    // the last return to the plan.
     let _earlier = complete_continue_review(&pg, &running, &seeded, programme, reviewed).await;
     reopen(&pg, &seeded, reviewed, "planned").await;
-    let before_row = tranche_row(&pg, tenant, reviewed).await;
-    let before_reviews = reviews(&pg, tenant, reviewed).await;
+    let planned = tranche_row(&pg, tenant, reviewed).await;
+    assert_eq!(planned["state"], "planned", "{planned}");
+    assert!(planned["authorised_at"].is_null(), "{planned}");
+    let before = reviews(&pg, tenant, reviewed).await;
 
+    // A new continue review under a fresh approved gate is accepted, not refused
+    // `tranche_already_reviewed`; the tranche carries two reviews, the earlier one unchanged.
     let (status, body) =
         review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
-    assert_exit_gate_unavailable(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, reviewed).await, before_row);
-    assert_eq!(reviews(&pg, tenant, reviewed).await, before_reviews);
+    assert_eq!(status, 200, "no tranche_already_reviewed refusal: {body}");
+    assert_eq!(output(&body)["state"], "closed", "{body}");
+    let after = reviews(&pg, tenant, reviewed).await;
+    assert_eq!(after.len(), 2, "the tranche carries two reviews: {after:?}");
+    assert_eq!(after[0], before[0], "the earlier review is unchanged");
     running.shutdown().await;
 }
 
@@ -2396,9 +2530,13 @@ async fn a_planned_tranche_is_not_closed_without_its_review() {
     let earlier = continue_review(&pg, tenant, reviewed, seeded.user_id).await;
     reopen(&pg, &seeded, reviewed, "planned").await;
     let planned = tranche_row(&pg, tenant, reviewed).await;
+    assert_eq!(planned["state"], "planned", "{planned}");
+    assert!(planned["authorised_at"].is_null(), "{planned}");
     let successor_planned = tranche_row(&pg, tenant, successor).await;
     let before = reviews(&pg, tenant, reviewed).await;
 
+    // `tranches.authorise` linking the earlier review is still refused: the planned tranche was
+    // not closed by it.
     let (status, body) = running
         .invoke(
             "tranches.authorise",
@@ -2409,7 +2547,11 @@ async fn a_planned_tranche_is_not_closed_without_its_review() {
             None,
         )
         .await;
-    assert_exit_gate_unavailable(status, &body);
+    assert_eq!(status, 409, "{body}");
+    assert!(
+        body.to_string().contains("not closed by this review"),
+        "{body}"
+    );
     assert_eq!(tranche_row(&pg, tenant, reviewed).await, planned);
     assert_eq!(tranche_row(&pg, tenant, successor).await, successor_planned);
     assert_eq!(reviews(&pg, tenant, reviewed).await, before);
@@ -2427,16 +2569,39 @@ async fn tranche_already_reviewed_still_refuses_a_second_review_of_the_same_roun
     let (pg, running, seeded, programme, delegation) = review_fixture().await;
     let tenant = seeded.tenant_id;
     let reviewed = tranche(&pg, tenant, programme, 0, "planned").await;
-    let _next = tranche(&pg, tenant, programme, 1, "planned").await;
+    let next = tranche(&pg, tenant, programme, 1, "planned").await;
     let _last = tranche(&pg, tenant, programme, 2, "planned").await;
-    let before_row = tranche_row(&pg, tenant, reviewed).await;
-    let before_reviews = reviews(&pg, tenant, reviewed).await;
 
+    // A round that already holds one continue review keeps its one review.
     let (status, body) =
         review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
-    assert_exit_gate_unavailable(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, reviewed).await, before_row);
-    assert_eq!(reviews(&pg, tenant, reviewed).await, before_reviews);
+    assert_eq!(status, 200, "{body}");
+    let recorded = reviews(&pg, tenant, reviewed).await;
+    let closed = tranche_row(&pg, tenant, reviewed).await;
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
+    assert_already_reviewed(status, &body);
+    assert_eq!(tranche_row(&pg, tenant, reviewed).await, closed);
+    assert_eq!(reviews(&pg, tenant, reviewed).await, recorded);
+
+    // The same for a reset tranche closed by its new review: the new round's review is final.
+    age_review(&pg, tenant, &recorded[0]).await;
+    reopen(&pg, &seeded, next, "planned").await;
+    reopen(&pg, &seeded, reviewed, "planned").await;
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
+    assert_eq!(
+        status, 200,
+        "the reset tranche takes its new review: {body}"
+    );
+    let closed = tranche_row(&pg, tenant, reviewed).await;
+    let rounds = reviews(&pg, tenant, reviewed).await;
+    assert_eq!(rounds.len(), 2, "{rounds:?}");
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
+    assert_already_reviewed(status, &body);
+    assert_eq!(tranche_row(&pg, tenant, reviewed).await, closed);
+    assert_eq!(reviews(&pg, tenant, reviewed).await, rounds);
 
     // A recorded pause is its round's one review until the tranche is resumed.
     let mut input = review_input(
@@ -2444,7 +2609,7 @@ async fn tranche_already_reviewed_still_refuses_a_second_review_of_the_same_roun
         &running,
         &seeded,
         programme,
-        reviewed,
+        next,
         &delegation,
         "pause",
     )
@@ -2452,14 +2617,14 @@ async fn tranche_already_reviewed_still_refuses_a_second_review_of_the_same_roun
     let gate = support::review_gate(&running, "dev:alice", &input).await;
     let (status, body) = review_under(&running, &input, gate).await;
     assert_eq!(status, 200, "{body}");
-    let paused = tranche_row(&pg, tenant, reviewed).await;
-    let paused_once = reviews(&pg, tenant, reviewed).await;
+    let paused = tranche_row(&pg, tenant, next).await;
+    let paused_once = reviews(&pg, tenant, next).await;
     input["decision"] = json!("stop");
     let gate = support::review_gate(&running, "dev:alice", &input).await;
     let (status, body) = review_under(&running, &input, gate).await;
     assert_already_reviewed(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, reviewed).await, paused);
-    assert_eq!(reviews(&pg, tenant, reviewed).await, paused_once);
+    assert_eq!(tranche_row(&pg, tenant, next).await, paused);
+    assert_eq!(reviews(&pg, tenant, next).await, paused_once);
     running.shutdown().await;
 }
 
@@ -2483,12 +2648,14 @@ async fn an_authorised_round_still_refuses_a_second_review() {
     let row = tranche_row(&pg, tenant, authorised).await;
     let before = reviews(&pg, tenant, authorised).await;
 
+    // A continue review recorded since the current authorisation still refuses a second one.
     let (status, body) =
         review_continue(&pg, &running, &seeded, programme, authorised, &delegation).await;
-    assert_exit_gate_unavailable(status, &body);
+    assert_already_reviewed(status, &body);
     assert_eq!(tranche_row(&pg, tenant, authorised).await, row);
     assert_eq!(reviews(&pg, tenant, authorised).await, before);
 
+    // A tranche that was never returned to the plan keeps every earlier review counted.
     let never_returned = tranche(&pg, tenant, programme, 2, "closed").await;
     let _earlier =
         complete_continue_review(&pg, &running, &seeded, programme, never_returned).await;
@@ -2503,7 +2670,7 @@ async fn an_authorised_round_still_refuses_a_second_review() {
         &delegation,
     )
     .await;
-    assert_exit_gate_unavailable(status, &body);
+    assert_already_reviewed(status, &body);
     assert_eq!(tranche_row(&pg, tenant, never_returned).await, row);
     assert_eq!(reviews(&pg, tenant, never_returned).await, before);
     running.shutdown().await;

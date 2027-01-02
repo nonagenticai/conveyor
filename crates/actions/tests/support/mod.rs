@@ -465,12 +465,121 @@ pub async fn tranche_review_evidence(pg: &Pg, seeded: &Seeded, tranche: Uuid) ->
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert the delivery contract");
+    finish_tranche(pg, seeded, tranche).await;
     json!({
         "baselines": [baseline],
         "benefit_status": [benefit],
         "risk_register": [risk],
         "blueprint_alignment": [contract],
     })
+}
+
+/// The commit the fixtures' tranche reviews are judged at.
+pub const SNAPSHOT_SHA: &str = "0123456789abcdef0123456789abcdef01234567";
+
+/// Give a tranche what its exit needs in the record (conveyor#4597): a member project that is
+/// closed on a decided closure gate, and [`SNAPSHOT_SHA`] merged into the default branch.
+///
+/// A tranche that already has a member keeps its own members as they are.
+pub async fn finish_tranche(pg: &Pg, seeded: &Seeded, tranche: Uuid) {
+    let programme: Uuid = sqlx::query_scalar(
+        "SELECT programme_id FROM programme_tranche WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(tranche)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the tranche's programme");
+    let members: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT p.id FROM project p
+           JOIN programme_tranche t ON t.tenant_id = p.tenant_id AND t.programme_id = p.programme_id
+          WHERE t.tenant_id = $1 AND t.id = $2
+            AND (p.tranche_id = t.id
+                 OR (p.tranche_id IS NULL AND p.meta->>'tranche' = t.number::text))
+          ORDER BY p.id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(tranche)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the member projects");
+    let member = match members.first() {
+        Some(member) => *member,
+        None => closed_member(pg, seeded, programme, tranche).await,
+    };
+    // Dated after everything a test writes, so its closures are on record at the commit.
+    merge_commit(
+        pg,
+        seeded,
+        member,
+        SNAPSHOT_SHA,
+        "main",
+        "2100-01-01T00:00:00Z",
+    )
+    .await;
+}
+
+/// A member project of `tranche` that is closed on a decided closure gate.
+pub async fn closed_member(pg: &Pg, seeded: &Seeded, programme: Uuid, tranche: Uuid) -> Uuid {
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, status, programme_id, tranche_id)
+         VALUES ($1, $2, 'Finished member', 'closed', $3, $4) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("DONE-{}", Uuid::now_v7().simple()))
+    .bind(programme)
+    .bind(tranche)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the closed member project");
+    close::approve_closure_gate(pg, seeded, &project.to_string()).await;
+    project
+}
+
+/// Record that `sha` was merged into `base` of the fixture repository, linked to `project`.
+pub async fn merge_commit(
+    pg: &Pg,
+    seeded: &Seeded,
+    project: Uuid,
+    sha: &str,
+    base: &str,
+    merged_at: &str,
+) {
+    let repository: Uuid = sqlx::query_scalar(
+        "INSERT INTO repository (tenant_id, url)
+         VALUES ($1, 'https://github.invalid/conveyor/exit')
+         ON CONFLICT (tenant_id, url) DO UPDATE SET updated_at = now()
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the repository");
+    sqlx::query(
+        "INSERT INTO project_repository (tenant_id, project_id, repository_id)
+         VALUES ($1, $2, $3) ON CONFLICT (project_id, repository_id) DO NOTHING",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .bind(repository)
+    .execute(&pg.super_pool)
+    .await
+    .expect("link the repository");
+    sqlx::query(
+        "INSERT INTO github_merge_fact
+             (tenant_id, repository_id, pull_number, merge_sha, head_sha, base_ref, merged_at)
+         SELECT $1, $2, 1 + count(*), $3, $3, $4, $5::text::timestamptz
+           FROM github_merge_fact WHERE tenant_id = $1 AND repository_id = $2
+         ON CONFLICT (tenant_id, repository_id, merge_sha) DO NOTHING",
+    )
+    .bind(seeded.tenant_id)
+    .bind(repository)
+    .bind(sha)
+    .bind(base)
+    .bind(merged_at)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the merge fact");
 }
 
 /// Seed `dev-a`/`alice` (and optionally another tenant) exactly as `migrate --dev-seed`

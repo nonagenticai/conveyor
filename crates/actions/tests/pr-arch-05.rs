@@ -436,6 +436,14 @@ async fn review_and_record() {
 
     let document =
         support::tranche_review_document(&f.running, "dev:alice", &fx.programme.to_string()).await;
+    // The tranche ends only when its member project is closed on a decided gate (#4597).
+    support::close::approve_closure_gate(&f.pg, &f.seeded, &fx.project).await;
+    sqlx::query("UPDATE project SET status = 'closed' WHERE tenant_id = $1 AND id = $2")
+        .bind(f.seeded.tenant_id)
+        .bind(Uuid::parse_str(&fx.project).expect("project id"))
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("close the member project");
     let mut evidence = support::tranche_review_evidence(&f.pg, &f.seeded, fx.tranche).await;
     evidence["snapshot_sha"] = json!("0123456789abcdef0123456789abcdef01234567");
     let input = json!({
@@ -450,11 +458,11 @@ async fn review_and_record() {
         .running
         .invoke_approved("tranches.review", "dev:alice", input, None, gate)
         .await;
-    // #4677/#4597 split: continue/close are refused until the engine exit gate exists.
-    assert_eq!(status, 409, "the continue review is refused: {reviewed}");
+    assert_eq!(status, 200, "the tranche review records: {reviewed}");
     assert_eq!(
-        reviewed["type"], "tranche_exit_gate_unavailable",
-        "the refusal is the typed exit-gate-unavailable error: {reviewed}"
+        reviewed["output"]["state"],
+        json!("closed"),
+        "the review closes the tranche: {reviewed}"
     );
 
     let contract = arch::live_contract(f, &fx.project, "delivery_contract", "f").await;

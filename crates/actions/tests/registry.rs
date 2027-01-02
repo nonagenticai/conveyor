@@ -204,7 +204,7 @@ use serde_json::{Value, json};
 /// #2377's capability/domain, site, lead, email and book actions at the 2026-12-15 merge.
 // 1,036 &str entries exceed clippy's large_const_arrays threshold; this is a test fixture table.
 #[allow(clippy::large_const_arrays)]
-const EXPECTED: [&str; 1549] = [
+const EXPECTED: [&str; 1551] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -1692,6 +1692,8 @@ const EXPECTED: [&str; 1549] = [
     "tranches.retire",
     "tranches.review",
     "tranches.review_list",
+    "tranches.standing_project_list",
+    "tranches.standing_project_set",
     "tranches.update",
     "value_stream_budgets.create",
     "value_stream_budgets.get",
@@ -1925,7 +1927,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // Batch A fold: the carrier's 1,545 actions (1,440 internal + 105 external) plus the
     // agent-plan round's three internal actions (authoring.promote_source,
     // tenant_services.slot_sync_list, tenant_services.slot_sync_replay).
-    assert_eq!((internal, external), (1444, 105));
+    assert_eq!((internal, external), (1446, 105));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
