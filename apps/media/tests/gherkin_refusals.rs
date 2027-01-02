@@ -593,3 +593,69 @@ async fn shared_context_reuses_session_across_scenarios() {
         );
     }
 }
+
+const SLOW_WAIT_PAGE: &str = r#"<!doctype html>
+<html>
+  <head><title>Slow wait fixture</title></head>
+  <body><h1>Ready</h1></body>
+</html>
+"#;
+
+/// @verify=MEETINGS-CEILING.3 — a wait that exceeds its own bound fails naming that step and its
+/// bound, not the per-test ceiling; the step bounds add up to more than the per-test budget and
+/// the ceiling is raised to them so each wait reports its own bound.
+#[tokio::test]
+async fn a_slow_wait_reports_its_own_bound() {
+    require_browser_tools();
+    let port = spawn_page_server(SLOW_WAIT_PAGE);
+    let config = scratch("slow-wait");
+    let url = format!("http://127.0.0.1:{port}/");
+    // The navigation bound (15 s) plus the two waits (1 s + 6 s) add up to 22 s, more than the
+    // 5 s per-test budget: the ceiling must not cut the scenario before each wait spends its own
+    // bound, and the first slow wait must name itself and "1000 ms" in the result.
+    let feature = format!(
+        "Feature: slow waits\n  Scenario: a wait exceeds its own bound\n    Given I open \
+         \"{url}\"\n    And I wait for \"#never\" within 1000 ms\n    And I wait for \"#never\" \
+         within 6000 ms\n"
+    );
+    let params = json!({
+        "feature": feature,
+        "target_url": url,
+        "allow_network": true,
+        "timeout_per_test_ms": 5000,
+    });
+    let error = gherkin::run(&params, &config)
+        .await
+        .expect_err("a wait that exceeds its own bound fails the scenario");
+    assert!(
+        error.to_string().contains("a wait exceeds its own bound"),
+        "{error}"
+    );
+    let report: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(config.out_dir.join("report.json"))
+            .expect("the report is written"),
+    )
+    .expect("the report is JSON");
+    let scenario = &report["scenarios"][0];
+    assert_eq!(scenario["status"], json!("failed"), "{report}");
+    assert!(
+        !report.to_string().contains("per-test ceiling"),
+        "the per-test ceiling must not mask the slow wait: {report}"
+    );
+    let steps = scenario["steps"]
+        .as_array()
+        .expect("the scenario reports its steps");
+    assert_eq!(steps.len(), 3, "{report}");
+    assert_eq!(steps[0]["status"], json!("passed"), "{report}");
+    assert_eq!(steps[1]["status"], json!("failed"), "{report}");
+    let first = steps[1]["detail"].as_str().unwrap_or_default();
+    assert!(first.contains("wait_for"), "{first}");
+    assert!(first.contains("#never"), "{first}");
+    assert!(first.contains("1000 ms"), "{first}");
+    assert!(!first.contains("per-test ceiling"), "{first}");
+    // The later wait still spends its own 6 s bound rather than being cancelled early.
+    assert_eq!(steps[2]["status"], json!("failed"), "{report}");
+    let second = steps[2]["detail"].as_str().unwrap_or_default();
+    assert!(second.contains("#never"), "{second}");
+    assert!(second.contains("6000 ms"), "{second}");
+}
