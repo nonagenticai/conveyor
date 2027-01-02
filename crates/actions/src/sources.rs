@@ -1,4 +1,4 @@
-//! The integration credentials a transport supplies to a compiled handler.
+//! The integration credentials and settings a transport supplies to a compiled handler.
 //!
 //! A compiled handler runs with a database transaction and a [`crate::invoke::HandlerCtx`]; it
 //! has no HTTP configuration of its own. #1480's close path must resolve a recorded CI run and a
@@ -16,7 +16,9 @@
 //! API exposes it exactly where it builds this value. [`std::fmt::Debug`] redacts it, because
 //! `HandlerCtx` derives `Debug` and is printed by diagnostics.
 
-/// The integration credentials a transport supplies to a compiled handler.
+use crate::documents::CreateLimit;
+
+/// The integration credentials and settings a transport supplies to a compiled handler.
 #[derive(Clone)]
 pub struct IntegrationSources {
     /// `GITHUB_READ_TOKEN` — a read-only GitHub credential: a raw token or the JSON App credential,
@@ -25,13 +27,16 @@ pub struct IntegrationSources {
     pub github_read_token: Option<String>,
     /// `CONVEYOR_GITHUB_API_BASE` — the GitHub API base; the tests point it at a stub.
     pub github_api_base: String,
+    /// `CONVEYOR_DOCUMENT_CREATE_MAX_MIB` — the largest file one `documents.create` call may
+    /// carry. A process whose value is not usable does not start (the API's `Config`).
+    pub document_create_limit: CreateLimit,
 }
 
 impl IntegrationSources {
     /// The public GitHub API.
     pub const DEFAULT_GITHUB_API: &'static str = "https://api.github.com";
 
-    /// Read the two variables through `get`.
+    /// Read the three variables through `get`.
     ///
     /// A lookup rather than a direct `std::env::var` so the parse can be tested without mutating
     /// the process environment, which every test in the binary shares.
@@ -42,6 +47,9 @@ impl IntegrationSources {
         Self {
             github_read_token: get("GITHUB_READ_TOKEN").filter(|value| !value.trim().is_empty()),
             github_api_base: api.trim().trim_end_matches('/').to_owned(),
+            document_create_limit: get("CONVEYOR_DOCUMENT_CREATE_MAX_MIB")
+                .and_then(|value| CreateLimit::parse(&value).ok())
+                .unwrap_or_default(),
         }
     }
 
@@ -57,6 +65,7 @@ impl Default for IntegrationSources {
         Self {
             github_read_token: None,
             github_api_base: Self::DEFAULT_GITHUB_API.to_owned(),
+            document_create_limit: CreateLimit::DEFAULT,
         }
     }
 }
@@ -69,6 +78,7 @@ impl std::fmt::Debug for IntegrationSources {
                 &self.github_read_token.as_ref().map(|_| "<redacted>"),
             )
             .field("github_api_base", &self.github_api_base)
+            .field("document_create_limit", &self.document_create_limit)
             .finish()
     }
 }
@@ -112,6 +122,7 @@ mod tests {
         let sources = IntegrationSources {
             github_read_token: Some("ghp_secret_token_value".into()),
             github_api_base: IntegrationSources::DEFAULT_GITHUB_API.into(),
+            ..IntegrationSources::default()
         };
         let debug = format!("{sources:?}");
         assert!(!debug.contains("ghp_secret_token_value"), "{debug}");

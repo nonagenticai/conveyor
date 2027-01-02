@@ -88,7 +88,7 @@ base-URL contract where it is configured.
 
 Credentials are service-level: MinIO authorizes nothing; every byte streams through `/api/documents/{id}/content`, authenticated against `tenant_id` + membership. **No presigned URLs** (a time-bombed authorization decision).
 
-Upload: multipart, **10 MiB** (10,485,760 B) cap; allowlist `pdf, text/plain, text/markdown, text/csv, json, png, jpeg, svg`; magic bytes must match the type, `application/octet-stream` refused. Over cap → `413`, bad type → `415`, problem+json. `content_hash` is SHA-256 while streaming, re-verified on download. Delete sets `status='deleted'` and enqueues `document.purge` to remove the object; the row stays a tombstone. `content_type`/`size_bytes` in `meta` (read whole) — no new column.
+Upload: multipart, **10 MiB** (10,485,760 B) cap; allowlist `pdf, text/plain, text/markdown, text/csv, json, png, jpeg, svg`; magic bytes must match the type, `application/octet-stream` refused. Over cap → `413`, bad type → `415`, problem+json. `content_hash` is SHA-256 while streaming, re-verified on download. One `documents.create` call carries a new video or ZIP file of at most 120 MiB (`CONVEYOR_DOCUMENT_CREATE_MAX_MIB`); stored documents are read whatever their size. A call without room gets `503` with `Retry-After`, and a body that arrives too slowly `408`. Delete sets `status='deleted'` and enqueues `document.purge` to remove the object; the row stays a tombstone. `content_type`/`size_bytes` in `meta` (read whole) — no new column.
 
 **Attachment:** `ArtifactRef {document_id, role}` is a domain value, not a table (the §2 table cap); queryable as a `trace_link` row (`from_type='document'`, `kind='traces'`), `role` in `document.meta.role`. A role-indexed join table is a `CONTRACT-CHANGE REQUEST`.
 
@@ -229,7 +229,7 @@ cargo test -p conveyor-api --test documents_roundtrip --test documents_limits \
 
 | # | trap | rule |
 |---|---|---|
-| 0 | ⚠️ **The transport body limit is not the document cap.** | axum's default `DefaultBodyLimit` is 2 MiB, so a 10 MiB document (≈14 MB of base64 JSON) is refused by the router with its own 413 before the action's cap is ever consulted — measured while building Part A, fixed with a 16 MiB layer on the app. The rule stays the action's: the layer is an envelope, the cap is a check. |
+| 0 | ⚠️ **The transport body limit is not the document cap.** | axum's default `DefaultBodyLimit` is 2 MiB, so a 10 MiB document (≈14 MB of base64 JSON) is refused by the router with its own 413 before the action's cap is ever consulted — measured while building Part A, fixed with a 16 MiB layer on the app. The rule stays the action's: the layer is an envelope, the cap is a check. The `413` of either names its limit. |
 | 0b | ⚠️ **The purge must check the tombstone before deleting bytes.** | `document.purge` deletes the object and then calls `clear_object_tx`, which refuses a non-deleted row — so without an explicit `status == 'deleted'` guard the object is gone and the pointer survives, leaving a live document with no bytes. `documents_purge::a_purge_of_a_live_document_removes_nothing` is that guard's test. |
 | 0c | ⚠️ **`documents/mod.rs` cannot contain `documents/documents.rs`.** | clippy's `module_inception` is denied workspace-wide; the action module is `documents/actions.rs`. |
 | 1 | **Bytes in Postgres.** | `bytea` TOASTs the row, multiplies WAL and puts binaries in every dump; the cap settles it. |

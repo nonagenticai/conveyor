@@ -218,6 +218,8 @@ mod record_cache;
 mod reports_match_sql;
 #[path = "repositories_crud.rs"]
 mod repositories_crud;
+#[path = "request_memory.rs"]
+mod request_memory;
 #[path = "s07_assets.rs"]
 mod s07_assets;
 #[path = "s07_requests.rs"]

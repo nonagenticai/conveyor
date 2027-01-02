@@ -34,6 +34,7 @@ use conveyor_store::TenantId;
 
 use crate::error::ApiError;
 use crate::extract::{Caller, RequireLicence};
+use crate::memory::Claim;
 use crate::state::AppState;
 
 fn require_scope(caller: &Caller, scope: conveyor_actions::spec::Scope) -> Result<(), ApiError> {
@@ -182,17 +183,14 @@ pub async fn upload_source(
                     .map(str::to_owned)
                     .unwrap_or_else(|| "upload".to_owned());
                 let part_type = field.content_type().map(str::to_owned).unwrap_or_default();
-                let bytes = field
-                    .bytes()
-                    .await
-                    .map_err(|error| {
-                        ApiError::bad_request(format!("unreadable file part: {error}"))
-                    })?
-                    .to_vec();
+                let bytes = field.bytes().await.map_err(|error| {
+                    ApiError::bad_request(format!("unreadable file part: {error}"))
+                })?;
                 file = Some(UploadedPart {
                     filename,
                     content_type: part_type,
-                    bytes,
+                    // Takes the buffer over: a copy would double what the request claimed.
+                    bytes: Vec::from(bytes),
                 });
             }
             "store_id" => {
@@ -211,7 +209,10 @@ pub async fn upload_source(
                 })?);
             }
             _ => {
-                let _ = field.bytes().await;
+                field
+                    .bytes()
+                    .await
+                    .map_err(|error| ApiError::bad_request(format!("unreadable field: {error}")))?;
             }
         }
     }
@@ -378,6 +379,7 @@ pub async fn promote_source(
     caller: Caller,
     _licence: RequireLicence,
     Path((id, artifact)): Path<(Uuid, Uuid)>,
+    claim: axum::Extension<Claim>,
     body: axum::body::Bytes,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     require_scope(&caller, conveyor_actions::spec::Scope::OrganisationWrite)?;
@@ -385,11 +387,15 @@ pub async fn promote_source(
     input.insert("artifact_id".to_owned(), json!(artifact));
     input.insert("intake_id".to_owned(), json!(id));
     if !body.is_empty() {
-        let parsed: Value = serde_json::from_slice(&body).map_err(|error| {
+        claim.admit(&body)?;
+        let Json(parsed) = Json::<Value>::from_bytes(&body).map_err(|error| {
             ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "action-invalid-input",
-                format!("store_id: the request body is not a JSON object ({error})"),
+                format!(
+                    "store_id: the request body is not a JSON object ({})",
+                    error.body_text()
+                ),
             )
         })?;
         let Some(object) = parsed.as_object() else {
