@@ -23,25 +23,23 @@ fn scope_key() -> ScopeKey {
 }
 
 fn sample_cached(rows: Vec<Value>, last_attempt: Instant, stale: bool) -> Cached {
+    let elapsed = Instant::now().saturating_duration_since(last_attempt);
     Cached {
         rows: Arc::new(rows),
         etag: None,
-        generated_at: Utc::now(),
+        generated_at: Utc::now() - ChronoDuration::from_std(elapsed).unwrap_or_default(),
         source: "github",
         stale,
         tenant: "tenant".to_owned(),
         repo: "owner/name".to_owned(),
-        warning: None,
         missing: Vec::new(),
         last_attempt,
-        built: last_attempt,
-        file_mtime: None,
+        from_copy: false,
     }
 }
 
 #[test]
 fn a_failed_retry_backs_off_without_resetting_the_snapshot_age() {
-    let built = Instant::now() - Duration::from_secs(120);
     let cached = Cached {
         rows: Arc::new(Vec::new()),
         etag: None,
@@ -50,11 +48,9 @@ fn a_failed_retry_backs_off_without_resetting_the_snapshot_age() {
         stale: true,
         tenant: "tenant".to_owned(),
         repo: "owner/name".to_owned(),
-        warning: None,
         missing: Vec::new(),
         last_attempt: Instant::now(),
-        built,
-        file_mtime: None,
+        from_copy: false,
     };
     assert!(
         cached.age_seconds() >= 120,
@@ -244,26 +240,23 @@ async fn a_cancelled_reader_leaves_the_background_refresh_to_finish_and_release_
     assert_eq!(refreshed.rows[0]["number"], 3);
 }
 
-/// A cold cache with a committed-file fallback answers immediately from the file marked stale
-/// while the GitHub refresh continues in the background and warms the cache.
-// @verify=IRSWEEP.4 — a cold cache is served the committed file while the refresh runs in the background.
+/// A cold cache with a stored copy answers immediately from the copy marked stale while the
+/// GitHub refresh continues in the background and warms the cache.
 #[tokio::test]
-async fn a_cold_reader_is_served_the_committed_file_while_the_refresh_runs_in_the_background() {
+async fn a_cold_reader_is_served_the_stored_copy_while_the_refresh_runs_in_the_background() {
     let cache = Arc::new(IssuesCache::default());
     let key = scope_key();
     let fallback = Cached {
         rows: Arc::new(vec![json!({"number": 7})]),
         etag: None,
-        generated_at: Utc::now(),
-        source: "file",
+        generated_at: Utc::now() - ChronoDuration::seconds(120),
+        source: "github",
         stale: true,
         tenant: "tenant".to_owned(),
-        repo: String::new(),
-        warning: None,
+        repo: "owner/name".to_owned(),
         missing: Vec::new(),
         last_attempt: Instant::now(),
-        built: Instant::now(),
-        file_mtime: None,
+        from_copy: true,
     };
     let (started_tx, started_rx) = tokio::sync::oneshot::channel();
     let (release_tx, release_rx) = tokio::sync::oneshot::channel::<()>();
@@ -288,9 +281,11 @@ async fn a_cold_reader_is_served_the_committed_file_while_the_refresh_runs_in_th
     )
     .await
     .expect("the cold reader is served immediately without waiting on the refresh")
-    .expect("the committed-file fallback is served");
-    assert_eq!(served.source, "file");
-    assert!(served.stale, "the file fallback is marked stale");
+    .expect("the stored copy is served");
+    assert_eq!(served.source, "github");
+    assert!(served.from_copy, "the stored copy is marked as a copy");
+    assert!(served.stale, "the stored copy is marked stale");
+    assert!(served.age_seconds() >= 120, "its age counts from loaded_at");
     assert_eq!(served.rows[0]["number"], 7);
     started_rx
         .await
@@ -311,10 +306,11 @@ async fn a_cold_reader_is_served_the_committed_file_while_the_refresh_runs_in_th
     .await
     .expect("the background refresh stores the fresh snapshot");
     assert!(!stored.stale, "the background snapshot is fresh");
+    assert!(!stored.from_copy, "the background snapshot is a live list");
     assert_eq!(stored.source, "github");
 }
 
-/// With no cached snapshot and no committed-file rows, a cold reader waits only the bounded
+/// With no cached snapshot and no stored copy, a cold reader waits only the bounded
 /// cold wait, then gets a clear error while the refresh keeps running in the background.
 #[tokio::test]
 async fn a_cold_reader_with_no_data_fails_quickly_while_the_refresh_keeps_running() {

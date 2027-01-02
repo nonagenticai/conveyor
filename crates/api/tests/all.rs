@@ -128,6 +128,8 @@ mod health_ready;
 mod inference_capture_http;
 #[path = "issues.rs"]
 mod issues;
+#[path = "issues_cold_start.rs"]
+mod issues_cold_start;
 #[path = "job_routes.rs"]
 mod job_routes;
 #[path = "kata_role.rs"]
