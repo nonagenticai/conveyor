@@ -491,9 +491,25 @@ struct Hold {
     /// The place a paid call has among its licence's open ones. Every copy of the hold shares it,
     /// so it is given back when the last of them is done: once the call is booked.
     call: Option<Arc<PaidHold>>,
+    /// Whether the call's one estimate has already been booked. Shared by every clone of the hold,
+    /// so a later attempt of the same call sees it.
+    estimate: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl Hold {
+    /// Book the call's one estimate if it is still free. The first attempt of a call that needs an
+    /// estimate books it; every later attempt of the same call books nothing more.
+    fn claim_estimate(&self) -> bool {
+        self.estimate
+            .compare_exchange(
+                false,
+                true,
+                std::sync::atomic::Ordering::SeqCst,
+                std::sync::atomic::Ordering::SeqCst,
+            )
+            .is_ok()
+    }
+
     /// The reservation an event is about to settle. From here on the hold is not given back unused.
     fn settle(&self) -> Option<String> {
         if let Some(call) = &self.call {
@@ -573,6 +589,7 @@ fn unused_reserve(
         reservation_id: None,
         budget_scope: Some(crate::billing::PAID_ONLY_SCOPE),
         call: None,
+        estimate: Arc::new(std::sync::atomic::AtomicBool::new(false)),
     };
     let release = Usage {
         usage_extra: Some([("hold_release".to_owned(), 1)].into()),
@@ -659,6 +676,7 @@ async fn admit_budget(
                         state: owned.clone(),
                     })),
                     reservation_id: gate.reservation_id,
+                    estimate: Arc::new(std::sync::atomic::AtomicBool::new(false)),
                 })
             } else {
                 Err(gate)
@@ -678,6 +696,7 @@ async fn admit_budget(
         reservation_id: gate.reservation_id,
         budget_scope: None,
         call: None,
+        estimate: Arc::new(std::sync::atomic::AtomicBool::new(false)),
     })
 }
 
@@ -2094,7 +2113,16 @@ const OVERLOADED_STATUS: &str = "529";
 /// The ledger status of a refused call: what the caller got, or why a paid call was not charged.
 fn refused_status(hold: &Hold, attempts: &[ProviderAttempt], status: StatusCode) -> String {
     let last = attempts.last().and_then(|attempt| attempt.failure.as_ref());
-    if hold.budget_scope.is_some() && last.is_some_and(|failure| failure.overloaded) {
+    // A fallback that already booked the estimate charged the call, so an overloaded last attempt
+    // must not relabel the row as uncharged.
+    let charged = attempts.iter().any(|attempt| {
+        attempt.chargeable
+            && !attempt
+                .failure
+                .as_ref()
+                .is_some_and(|failure| failure.overloaded)
+    });
+    if hold.budget_scope.is_some() && last.is_some_and(|failure| failure.overloaded) && !charged {
         return OVERLOADED_STATUS.to_owned();
     }
     status.as_u16().to_string()
@@ -2113,7 +2141,12 @@ fn settled_usage(
         .as_ref()
         .is_some_and(|usage| usage.prompt_tokens != 0 || usage.completion_tokens != 0);
     if hold.budget_scope.is_some() && !reported && attempt.chargeable {
-        return Some(estimated_usage(request, attempt.generated_chars));
+        if hold.claim_estimate() {
+            return Some(estimated_usage(request, attempt.generated_chars));
+        }
+        // The call already booked its one estimate: this attempt adds nothing more, but it still
+        // carries the reservation so billing can release the hold once.
+        return Some(Usage::default());
     }
     attempt.usage.clone()
 }
@@ -2495,6 +2528,21 @@ async fn finalise_stream(
     }
     let latency = started.elapsed().as_millis() as i64;
     let response_sha256 = capture.response_sha256();
+    let served_attempt = attempts
+        .iter()
+        .rposition(|attempt| attempt.failure.is_none());
+    // A fallback attempt that already booked the estimate charged the call, so an overloaded
+    // stream after it keeps the caller's status rather than pretending nothing was charged.
+    let charged = attempts
+        .iter()
+        .take(served_attempt.unwrap_or(attempts.len()))
+        .any(|attempt| {
+            attempt.chargeable
+                && !attempt
+                    .failure
+                    .as_ref()
+                    .is_some_and(|failure| failure.overloaded)
+        });
     let row = LedgerRow::streamed(
         &context,
         &request,
@@ -2515,7 +2563,7 @@ async fn finalise_stream(
             ttft_ms,
             status: if status == STREAM_COMPLETED {
                 "ok"
-            } else if capture.overloaded && hold.budget_scope.is_some() {
+            } else if capture.overloaded && hold.budget_scope.is_some() && !charged {
                 OVERLOADED_STATUS
             } else {
                 "error"
@@ -2531,23 +2579,30 @@ async fn finalise_stream(
             &state, sample, &attempts, &capture, status, started, ttft_ms,
         );
     }
-    let served_attempt = attempts
-        .iter()
-        .rposition(|attempt| attempt.failure.is_none());
-    // Only a paid call is estimated; a shared one keeps booking what the provider reported.
-    let estimate = hold
-        .budget_scope
-        .filter(|_| !capture.overloaded)
-        .map(|_| estimated_usage(&request, capture.generated_chars));
-    let usage = capture.usage.as_ref().or(estimate.as_ref());
     let caller = crate::metrics::caller_label(context.app_id.as_deref());
     for (index, attempt) in attempts.iter().enumerate() {
         let served = Some(index) == served_attempt;
-        let failed_usage = settled_usage(&request, &hold, attempt);
         let outcome = if served {
             stream_outcome(status, &capture)
         } else {
             attempt.outcome
+        };
+        let usage = if served {
+            // The served stream books what the provider reported, else the call's one estimate —
+            // claimed here, in attempt order, or nothing once an earlier attempt booked it.
+            let estimate = hold
+                .budget_scope
+                .filter(|_| !capture.overloaded && capture.usage.is_none())
+                .map(|_| {
+                    if hold.claim_estimate() {
+                        estimated_usage(&request, capture.generated_chars)
+                    } else {
+                        Usage::default()
+                    }
+                });
+            capture.usage.as_ref().or(estimate.as_ref())
+        } else {
+            settled_usage(&request, &hold, attempt).as_ref()
         };
         crate::metrics::record_attempt(
             &attempt.provider,
@@ -2563,7 +2618,7 @@ async fn finalise_stream(
             attempt,
             index > 0,
             &hold,
-            if served { usage } else { failed_usage.as_ref() },
+            usage,
             if served {
                 capture.served_model.as_deref()
             } else {

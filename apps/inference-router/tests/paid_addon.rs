@@ -3185,22 +3185,26 @@ async fn a_policy_failover_books_each_paid_hop_as_its_own() {
     }
     let licences = start_licences(routes).await;
     let settings = [REQUIRED, ("INFERENCE_ROUTER_POLICY_MODE", "on")];
-    let hops = |events: &[HashMap<&'static str, String>]| -> Vec<(i64, String, String)> {
+    let hops = |events: &[HashMap<&'static str, String>]| -> Vec<(i64, String, String, bool)> {
         events
             .iter()
             .map(|event| {
                 let extra: Value = serde_json::from_str(&event["usage_extra"]).expect("json");
                 assert_eq!(event["budget_scope"], "paid_only");
-                assert_eq!(extra["estimated"], 1);
                 (
                     extra["hop_index"].as_i64().expect("hop"),
                     extra["hop_reason"].as_str().expect("reason").to_owned(),
                     event["input_tokens"].clone(),
+                    extra["estimated"] == 1,
                 )
             })
             .collect()
     };
-    let booked = |index: i64, reason: &str| (index, reason.to_owned(), "10".to_owned());
+    // One estimate per call: the first hop that may charge books it, and the failover hops of the
+    // same call book nothing more.
+    let booked = |index: i64, reason: &str, tokens: &str, estimated: bool| {
+        (index, reason.to_owned(), tokens.to_owned(), estimated)
+    };
 
     for stream in [false, true] {
         // The caller leaves while the second hop works: both hops had the call.
@@ -3221,7 +3225,10 @@ async fn a_policy_failover_books_each_paid_hop_as_its_own() {
         assert!(state.stream_tasks().wait_idle(Duration::from_secs(5)).await);
         assert_eq!(
             hops(&cost.take()),
-            [booked(0, "first"), booked(1, "failover_error")],
+            [
+                booked(0, "first", "10", true),
+                booked(1, "failover_error", "0", false)
+            ],
             "stream={stream}"
         );
 
@@ -3234,7 +3241,11 @@ async fn a_policy_failover_books_each_paid_hop_as_its_own() {
         assert!(state.stream_tasks().wait_idle(Duration::from_secs(5)).await);
         tokio::time::sleep(Duration::from_millis(400)).await;
         assert_eq!(seen.lock().expect("seen").as_slice(), ["late-model"]);
-        assert_eq!(hops(&cost.take()), [booked(0, "first")], "stream={stream}");
+        assert_eq!(
+            hops(&cost.take()),
+            [booked(0, "first", "10", true)],
+            "stream={stream}"
+        );
 
         // The caller waits: the second hop gets what the first left of the time.
         seen.lock().expect("seen").clear();
@@ -3271,9 +3282,210 @@ async fn a_policy_failover_books_each_paid_hop_as_its_own() {
         assert!(state.stream_tasks().wait_idle(Duration::from_secs(5)).await);
         assert_eq!(
             hops(&cost.take()),
-            [booked(0, "first"), booked(1, "failover_error")],
+            [
+                booked(0, "first", "10", true),
+                booked(1, "failover_error", "0", false)
+            ],
             "stream={stream}"
         );
+    }
+}
+
+/// A paid call that fails over books one estimate for the whole call: the first attempt that may
+/// charge books the prompt estimate and every later attempt of the same call books nothing more,
+/// while a served attempt books what it actually used. Each call keeps its own estimate, and an
+/// overloaded attempt never books one.
+#[tokio::test]
+async fn a_paid_call_that_fails_over_books_one_estimate_for_the_call() {
+    async fn handler(State(seen): State<Seen>, Json(body): Json<Value>) -> Response {
+        let model = body["model"].as_str().unwrap_or_default().to_owned();
+        seen.lock().expect("seen").push(model.clone());
+        match model.as_str() {
+            "fail-model" => (StatusCode::INTERNAL_SERVER_ERROR, "no").into_response(),
+            "overload-model" => (StatusCode::from_u16(529).expect("529"), "no").into_response(),
+            "serve-model" => Json(json!({
+                "id": "c",
+                "model": model,
+                "choices": [{
+                    "index": 0,
+                    "message": {"role": "assistant", "content": "ok"},
+                    "finish_reason": "stop"
+                }],
+                "usage": {"prompt_tokens": 7, "completion_tokens": 3, "total_tokens": 10}
+            }))
+            .into_response(),
+            _ => std::future::pending().await,
+        }
+    }
+    let db = migrated().await;
+    let seen = Seen::default();
+    let app = Router::new()
+        .route("/v1/chat/completions", post(handler))
+        .with_state(Arc::clone(&seen));
+    let mut fleet = Fleet::start().await;
+    fleet.large = Stub {
+        address: serve(app).await,
+        seen: Arc::clone(&seen),
+    };
+    fleet.pool = Some(db.pool.clone());
+    fleet.min_hop = Duration::from_millis(10);
+
+    // (models, expected row status, expected events as (input, output, estimated)).
+    let cases: &[(&[&str], &str, &[(&str, &str, bool)])] = &[
+        (
+            &["fail-model", "fail-model"],
+            "503",
+            &[("10", "0", true), ("0", "0", false)],
+        ),
+        (
+            &["fail-model", "serve-model"],
+            "ok",
+            &[("10", "0", true), ("7", "3", false)],
+        ),
+        (
+            &["overload-model", "serve-model"],
+            "ok",
+            &[("0", "0", false), ("7", "3", false)],
+        ),
+        (
+            &["fail-model", "overload-model"],
+            "503",
+            &[("10", "0", true), ("0", "0", false)],
+        ),
+        (&["serve-model"], "ok", &[("7", "3", false)]),
+    ];
+    for (case, (models, row_status, expected)) in cases.iter().enumerate() {
+        let tenant = format!("00000000-0000-4000-8000-0000000000{:02x}", case + 1);
+        let hop = |model: &str| json!({"target": {"kind": "platform", "provider": "vendor-flash"}, "model": model});
+        let doc = json!({
+            "schema": 1,
+            "setup": "local",
+            "tiers": {"large": models.iter().copied().map(hop).collect::<Vec<_>>()},
+        });
+        sqlx::query(
+            "INSERT INTO tenant_inference_policy_version
+                (tenant_id, version, doc, doc_sha256, actor_kind, actor_ref_hash)
+             VALUES ($1::uuid, 1, $2, 'test', 'test', 'test')",
+        )
+        .bind(&tenant)
+        .bind(doc)
+        .execute(&db.pool)
+        .await
+        .expect("the version row");
+        sqlx::query(
+            "INSERT INTO tenant_inference_policy (tenant_id, active_version) VALUES ($1::uuid, 1)",
+        )
+        .bind(&tenant)
+        .execute(&db.pool)
+        .await
+        .expect("the active row");
+        let licences = start_licences(vec![(
+            TOKEN_A.to_owned(),
+            licence_payload(
+                &tenant,
+                LICENSE_A,
+                &[LARGE_ENTITLEMENT],
+                json!([paid_addon(5000, 1000, true)]),
+            ),
+        )])
+        .await;
+        let settings = [REQUIRED, ("INFERENCE_ROUTER_POLICY_MODE", "on")];
+        let cost = Arc::new(CostWire::default());
+        let state = fleet
+            .state_with(
+                licences,
+                Arc::new(RecordingGate::new()),
+                cost.clone(),
+                &settings,
+            )
+            .with_paid_calls(PaidCalls::with_limits(LONG, Duration::from_secs(1)));
+        seen.lock().expect("seen").clear();
+        let answer = ask_ten_tokens(&state, &caller(TOKEN_A), false).await;
+        assert!(state.stream_tasks().wait_idle(Duration::from_secs(5)).await);
+        let _ = answer;
+        let events = cost.take();
+        assert_eq!(events.len(), expected.len(), "case {case}: {events:?}");
+        for (event, (input, output, estimated)) in events.iter().zip(expected.iter().copied()) {
+            assert_eq!(event["budget_scope"], "paid_only", "case {case}");
+            assert_eq!(&event["input_tokens"], input, "case {case}");
+            assert_eq!(&event["output_tokens"], output, "case {case}");
+            assert_eq!(
+                event["usage_extra"].contains("\"estimated\":1"),
+                *estimated,
+                "case {case}"
+            );
+            assert_eq!(
+                event["reservation_id"], "00000000-0000-4000-8000-0000000000d1",
+                "case {case}"
+            );
+        }
+        let rows: Vec<Value> = sqlx::query_scalar("SELECT to_jsonb(t) FROM inference_call t")
+            .fetch_all(&db.pool)
+            .await
+            .expect("rows");
+        assert_eq!(rows.len(), 1, "case {case}");
+        assert_eq!(rows[0]["status"], *row_status, "case {case}");
+        sqlx::query("DELETE FROM inference_call")
+            .execute(&db.pool)
+            .await
+            .expect("an empty ledger");
+    }
+
+    // Two separate calls over the same policy each book their own estimate.
+    let tenant = "00000000-0000-4000-8000-0000000000f0".to_owned();
+    let doc = json!({
+        "schema": 1,
+        "setup": "local",
+        "tiers": {"large": [{"target": {"kind": "platform", "provider": "vendor-flash"}, "model": "fail-model"}]},
+    });
+    sqlx::query(
+        "INSERT INTO tenant_inference_policy_version
+            (tenant_id, version, doc, doc_sha256, actor_kind, actor_ref_hash)
+         VALUES ($1::uuid, 1, $2, 'test', 'test', 'test')",
+    )
+    .bind(&tenant)
+    .bind(doc)
+    .execute(&db.pool)
+    .await
+    .expect("the version row");
+    sqlx::query(
+        "INSERT INTO tenant_inference_policy (tenant_id, active_version) VALUES ($1::uuid, 1)",
+    )
+    .bind(&tenant)
+    .execute(&db.pool)
+    .await
+    .expect("the active row");
+    let licences = start_licences(vec![(
+        TOKEN_A.to_owned(),
+        licence_payload(
+            &tenant,
+            LICENSE_A,
+            &[LARGE_ENTITLEMENT],
+            json!([paid_addon(5000, 1000, true)]),
+        ),
+    )])
+    .await;
+    let settings = [REQUIRED, ("INFERENCE_ROUTER_POLICY_MODE", "on")];
+    let cost = Arc::new(CostWire::default());
+    let state = fleet
+        .state_with(
+            licences,
+            Arc::new(RecordingGate::new()),
+            cost.clone(),
+            &settings,
+        )
+        .with_paid_calls(PaidCalls::with_limits(LONG, Duration::from_secs(1)));
+    for _ in 0..2 {
+        let answer = ask_ten_tokens(&state, &caller(TOKEN_A), false).await;
+        assert!(!answer.status.is_success());
+        assert!(state.stream_tasks().wait_idle(Duration::from_secs(5)).await);
+    }
+    let events = cost.take();
+    assert_eq!(events.len(), 2, "{events:?}");
+    for event in &events {
+        assert_eq!(event["input_tokens"], "10");
+        assert_eq!(event["output_tokens"], "0");
+        assert!(event["usage_extra"].contains("\"estimated\":1"));
     }
 }
 
@@ -3439,11 +3651,13 @@ async fn a_retried_blank_answer_is_booked_with_what_it_generated() {
     assert!(!response.status().is_success());
     let events = cost.take();
     assert_eq!(events.len(), 2);
-    for event in &events {
-        assert_eq!(event["input_tokens"], "10");
-        assert_eq!(event["output_tokens"], "11");
-        assert!(event["usage_extra"].contains("\"estimated\":1"));
-    }
+    // The first attempt books the estimate; the retry of the same call books nothing more.
+    assert_eq!(events[0]["input_tokens"], "10");
+    assert_eq!(events[0]["output_tokens"], "11");
+    assert!(events[0]["usage_extra"].contains("\"estimated\":1"));
+    assert_eq!(events[1]["input_tokens"], "0");
+    assert_eq!(events[1]["output_tokens"], "0");
+    assert!(!events[1]["usage_extra"].contains("\"estimated\":1"));
 }
 
 /// Where a paid call is when the router is told to stop.

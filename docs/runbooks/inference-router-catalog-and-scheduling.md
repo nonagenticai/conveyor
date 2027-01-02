@@ -66,19 +66,28 @@ There is no cross-replica limiter.
     is settled at an estimate (four characters a token: the prompt plus what was generated) with
     `usage_extra.estimated: 1`. That covers a caller that left, an answer without figures, a
     timeout, an unreadable or empty answer, a 5xx (a gateway can send one after the model worked),
-    an HTTP 408, and a connection that broke, before the first chunk of a stream or after it. Zero
-    is booked only when it is certain that nothing ran: any other 4xx, a refused connection, a
-    call that never left the queue for a provider slot, and an overloaded provider.
+    an HTTP 408, and a connection that broke, before the first chunk of a stream or after it. A paid
+    call books at most one estimate: the first chargeable attempt with no reported usage books it,
+    and later attempts of the same call book 0 tokens with the same reservation. A served attempt
+    still books its actual usage on top of an already-booked estimate. Zero is booked only when it
+    is certain that nothing ran: any
+    other 4xx, a refused connection, a call that never left the queue for a provider slot, and an
+    overloaded provider.
   - A provider is overloaded when its protocol says so: status 529, the error type
     `overloaded_error` (Anthropic) or the error code `server_is_overloaded` (OpenAI), as an answer
     or as an error event in a stream that has produced no output yet. Such an attempt is booked at
-    0 tokens with its reservation, and the ledger row of the paid call says status 529, whatever
-    the caller got. A bare 502 or 503 is not such a signal, also when its message says
-    "overloaded": it stays at the estimate. DeepSeek documents only a bare 503 for an overload, so
-    its overloads are charged at the estimate. After output, what is known is booked.
+    0 tokens with its reservation, and the ledger row of the paid call says status 529 only when
+    nothing of the call was charged; a fallback that already booked an estimate keeps the caller's
+    status. A bare 502 or 503 is not such a signal, also when its message says "overloaded": it
+    stays at the estimate. DeepSeek documents only a bare 503 for an overload, so its overloads
+    are charged at the estimate. After output, what is known is booked; an Anthropic
+    `content_block_start` — also for a thinking or empty text block — already counts as begun, so
+    the prompt estimate is booked, never less.
   - A licence has at most 16 paid calls open on a replica. The next one is refused with a 429
     `too_many_paid_calls` and a `Retry-After` of at most 60 seconds, before billing or a provider is
     asked; `/v1/messages` keeps both headers. The metrics count it as `paid_limit`, not as `budget`.
+    Up to 16 in-flight calls per licence per replica may together pass the add-on limit, because a
+    reserve holds the prompt only (accepted as is).
   - A paid non-streaming call runs on after its caller left, to book the provider's figures, and
     keeps its place until then. It makes no further attempt.
   - All provider attempts of a paid call together end 580 seconds after its reserve, whatever the
@@ -86,7 +95,8 @@ There is no cross-replica limiter.
     `paid_call_out_of_time` or an error frame. An attempt that this limit ends does not count
     towards the provider's breaker. As a last resort the call itself is cut short at 590
     seconds. What is known by then is booked: the prompt, every attempt that had ended, and the
-    part of a stream that arrived. Nothing of an unfinished non-streaming answer is known.
+    part of a stream that arrived. A call cut by that limit before any answer books the prompt
+    only (accepted: it stays as is). Nothing of an unfinished non-streaming answer is known.
   - A paid call that ends before its answer has one ledger row: status 499 when its caller left, 503
     when the router stopped and 504 when it ran out of time. An attempt that was cut short counts
     as `aborted`, one that reached its own time limit as `error`. Once a stream's head went out its
