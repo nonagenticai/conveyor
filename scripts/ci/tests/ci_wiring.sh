@@ -162,6 +162,8 @@ bash scripts/ci/tests/walk_auth_session.sh || fail=1
 # checker fixture. The DATA-list wiring fixture was archived with the 525-command list (#4578).
 bash scripts/ci/tests/promote_latest.sh || fail=1  # conveyor#4620/#4743 (@verify LATEST.1-5, PROMOLATEST.1-3, LATESTFWD.1-4)
 bash scripts/ci/tests/docker_push_retry.sh || fail=1  # conveyor#4743 (@verify PUSHRETRY.1-4)
+bash scripts/ci/tests/public_approval_meta.sh || fail=1  # conveyor#4720 (@verify APPMETA.6-8, .19)
+bash scripts/ci/tests/public_cards.sh || fail=1  # card text by reviewed rule (@verify CARDTEXT.6, .8, .11)
 bash scripts/ci/tests/remediation_plan.sh all || fail=1
 bash scripts/ci/tests/project_deliveries_gate.sh || fail=1
 
@@ -1697,7 +1699,7 @@ if old_group == wf_text:
     failures.append("ci-followup.image-cost.2")
 else:
     mutants_c2.append(("workflow old group", workflow_concurrency_gaps(old_group, "ci-public.yml"), ("push-main", "merge_group")))
-img_anchor = "    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') && github.event.action != 'edited' }}\n"
+img_anchor = "    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.static_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') && github.event.action != 'edited' }}\n"
 if img_anchor not in wf_text:
     print("FAIL: ci-followup.image-cost.2 mutation anchor missing (image if line)")
     failures.append("ci-followup.image-cost.2")

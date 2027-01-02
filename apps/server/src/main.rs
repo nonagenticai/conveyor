@@ -734,7 +734,14 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match runtime.block_on(run(command)) {
+    let is_worker = matches!(command, Command::Worker);
+    let result = runtime.block_on(run(command));
+    if is_worker {
+        // Dropping the runtime waits without limit for a blocking call that is still running. The
+        // worker has already finished or handed back what it could, so it does not wait for one.
+        runtime.shutdown_timeout(worker::RUNTIME_STOP_LIMIT);
+    }
+    match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(RunError::Exit(code, message)) => {
             eprintln!("error: {message}");
@@ -862,6 +869,7 @@ async fn run(command: Command) -> Result<(), RunError> {
                 manifest_sha256 = %report.manifest_sha256,
                 "snapshot written"
             );
+            tracing::info!(left_out = %report.left_out, "the projection left out");
             Ok(())
         }
         Command::Admin { command } => admin(command).await,
@@ -919,6 +927,9 @@ async fn serve() -> Result<(), RunError> {
     andon_refresh::spawn(state.metrics.clone(), state.pool.clone());
     // The public design view takes a minute to build: start now, not at the first reader.
     state.design.start(&state);
+    // The public issue list loads in the background at start: the server is ready at once and
+    // a fresh process answers from the stored copy while a new list is loaded (#4779).
+    state.issues.start(&state);
     let listener = TcpListener::bind(bind_addr).await?;
     tracing::info!(addr = %listener.local_addr()?, dev_auth, "listening");
     axum::serve(listener, app(state))
@@ -937,15 +948,18 @@ async fn assert_db_registry(pool: &PgPool) -> Result<(), RunError> {
 }
 async fn worker() -> Result<(), RunError> {
     assert_registry_consistent()?;
+    // Before anything that can wait: a signal during start-up must be heard too.
+    let stop = shutdown::Stop::listen()?;
     let config = Config::from_env()?;
     // The worker authenticates nobody, so it does not apply the serving auth rules; it does
     // need the database and (for licence.sync) LICENCES_BASE_URL.
-    let runtime = worker::Worker::connect(config).await?;
-    // The bus consumer is the fast path for a `process.step`; the job arm inside `run` is the
-    // fallback that a Redis loss cannot stop (CONTRACT §7: the bus is a nudge, never the record).
-    // Both limbs call the same idempotent `execute_step`, and the consumer shares this pool.
-    worker::spawn_bus_consumer(runtime.pool().clone(), runtime.app_key().to_owned());
-    runtime.run().await?;
+    let runtime = tokio::select! {
+        biased;
+        () = stop.wait() => return Ok(()),
+        connected = worker::Worker::connect(config) => connected?,
+    };
+    // `run` drives both limbs: the poll loop and, with REDIS_URL set, the bus consumer.
+    runtime.run(stop).await?;
     Ok(())
 }
 

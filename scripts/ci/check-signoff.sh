@@ -36,7 +36,7 @@ count=0
 while IFS= read -r sha; do
   [ -n "$sha" ] || continue
   count=$((count + 1))
-  if ! git log -1 --format=%B "$sha" | grep -qE "$SIGNOFF_RE"; then
+  if ! grep -qE "$SIGNOFF_RE" <<<"$(git log -1 --format=%B "$sha")"; then
     missing=$((missing + 1))
     printf 'UNSIGNED %s %s\n' "${sha:0:10}" "$(git log -1 --format=%s "$sha")"
   fi

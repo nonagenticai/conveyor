@@ -534,6 +534,7 @@ class PlanAcceptanceTests(unittest.TestCase):
         for node in open_record.get("wbs_nodes") or []:
             if isinstance(node, dict) and node.get("kind") == "work_package":
                 node["status"] = "open"
+                node["card_id"] = None
         merge_sha = "a" * 40
         gherkin = "\n".join(
             f"  @verify={sid}\n  Scenario: s{sid}\n    Given a\n    When b\n    Then c"
@@ -549,6 +550,8 @@ class PlanAcceptanceTests(unittest.TestCase):
                 "labels": [f"wp:{wp_id}"],
                 "head_ref": f"wp/T0-{wp_id[:8]}-delivery",
                 "body": (
+                    "## Programme\n\n| Field | Value |\n|---|---|\n"
+                    f"| Work package | `wp:{wp_id}` |\n\n"
                     f"Closes #{anchor}\n\n## Acceptance criteria\n\n```gherkin\n"
                     f"Feature: f\n{gherkin}\n```\n"
                 ),

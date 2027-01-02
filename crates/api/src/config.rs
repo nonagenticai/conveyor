@@ -199,6 +199,10 @@ pub struct Config {
     pub github_read_token: Option<Secret>,
     /// `CONVEYOR_GITHUB_API_BASE` — the GitHub API base; the tests point it at a stub.
     pub github_api_base: String,
+    /// `CONVEYOR_DOCUMENT_CREATE_MAX_MIB` — the largest file one `documents.create` call may carry,
+    /// in whole MiB; 120 when unset. A value that does not fit in the memory of one tenant is
+    /// refused at startup ([`conveyor_actions::documents::CreateLimit`] explains the default).
+    pub document_create_limit: conveyor_actions::documents::CreateLimit,
     /// `CONVEYOR_SIGNUP_ENABLED` — master switch for the early-access signup routes (off by
     /// default, conveyor#2441 P3).
     pub signup_enabled: bool,
@@ -259,7 +263,7 @@ impl Config {
         }
     }
 
-    /// The integration credentials the HTTP door hands to an action (#1480).
+    /// The integration credentials and settings the HTTP door hands to an action (#1480).
     ///
     /// The same `GITHUB_READ_TOKEN` the standards record route reads (`crates/api/src/record.rs`),
     /// in the action surface's type; the live issue route does not read it — tenant repository
@@ -272,6 +276,7 @@ impl Config {
                 .as_ref()
                 .map(|secret| secret.expose().to_owned()),
             github_api_base: self.github_api_base.clone(),
+            document_create_limit: self.document_create_limit,
         }
     }
 
@@ -301,6 +306,15 @@ impl Config {
                     reason: e.to_string(),
                 })?
                 .max(1),
+        };
+        let document_create_limit = match get("CONVEYOR_DOCUMENT_CREATE_MAX_MIB") {
+            None => conveyor_actions::documents::CreateLimit::DEFAULT,
+            Some(raw) => {
+                crate::memory::create_limit(&raw).map_err(|reason| ConfigError::Invalid {
+                    name: "CONVEYOR_DOCUMENT_CREATE_MAX_MIB",
+                    reason,
+                })?
+            }
         };
         let keycloak_admin_url = get("KEYCLOAK_ADMIN_URL");
         let signup_enabled = match get("CONVEYOR_SIGNUP_ENABLED") {
@@ -433,6 +447,7 @@ impl Config {
             github_read_token: get("GITHUB_READ_TOKEN").map(Secret),
             github_api_base: get("CONVEYOR_GITHUB_API_BASE")
                 .unwrap_or_else(|| "https://api.github.com".into()),
+            document_create_limit,
             signup_enabled,
             signup_telegram_bot_token: get("CONVEYOR_SIGNUP_TELEGRAM_BOT_TOKEN").map(Secret),
             signup_telegram_chat_id: get("CONVEYOR_SIGNUP_TELEGRAM_CHAT_ID")

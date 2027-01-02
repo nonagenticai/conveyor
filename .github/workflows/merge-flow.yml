@@ -17,7 +17,8 @@
 #     null, mergeQueueEntry null). The same sweep reads `pr_state.py --json` per open PR and, for
 #     a PR whose base is `main`, verdict is `ready` and mergeable is `MERGEABLE`, calls
 #     `enqueuePullRequest` and verifies a non-null `mergeQueueEntry`. Required contexts only; a
-#     blocker or a conflict is never enqueued.
+#     blocker or a conflict is never enqueued. Neither is a PR with the `hold` label, or one whose
+#     labels cannot be read. The output ends with the PRs that are green but held.
 #
 # ADR 0044: only `main` has a merge queue. A PR whose base is `project/**` or `tranche/**` is
 # never enqueued — the sweep still runs the base-aware conflict check against that base and

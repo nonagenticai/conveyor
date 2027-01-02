@@ -126,6 +126,7 @@ impl GitHubStub {
         IntegrationSources {
             github_read_token: Some("test-github-token".to_owned()),
             github_api_base: self.base.clone(),
+            ..Default::default()
         }
     }
 

@@ -12163,6 +12163,36 @@
       "definition": "The prerequisite WBS node of a WBS dependency edge.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "issue_registry_snapshot",
+      "definition": "The stored copy of the last complete issue list for one tenant repository.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "issues",
+      "definition": "The issue rows stored as a JSON array, one row per GitHub issue.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "loaded_at",
+      "definition": "Timestamp when the stored issue list was loaded; the copy's age counts from it.",
+      "owner": "conveyor-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "confirmed_at",
+      "definition": "Timestamp when the same stored issue list was last confirmed unchanged.",
+      "owner": "conveyor-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "written_at",
+      "definition": "Timestamp of the last changed write of a stored issue list.",
+      "owner": "conveyor-data-owner",
+      "steward": "conveyor-data-steward"
     }
   ],
   "external_stores": [
@@ -48311,6 +48341,110 @@
           "owner": "conveyor-platform-data-owner",
           "classification": "internal",
           "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "issue_registry_snapshot",
+      "context": "delivery",
+      "created_in": "0340_issue_registry_snapshot.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `issue_registry_snapshot` table stores the last good complete issue list per tenant repository in the delivery bounded context.",
+      "glossary_term": "issue_registry_snapshot",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "internal",
+      "retention_class": "snapshot-window",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "repository",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "primary key",
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the stored issue list; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-data-owner",
+          "classification": "internal",
+          "retention_class": "snapshot-window"
+        },
+        {
+          "name": "repository_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "primary key",
+            "references repository(id)"
+          ],
+          "definition": "Identifier of the registered repository whose issue list is stored.",
+          "glossary_term": "repository_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "snapshot-window"
+        },
+        {
+          "name": "issues",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "The issue rows stored as a JSON array, one row per GitHub issue.",
+          "glossary_term": "issues",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "snapshot-window"
+        },
+        {
+          "name": "loaded_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp when the stored issue list was loaded; the copy's age counts from it.",
+          "glossary_term": "loaded_at",
+          "owner": "conveyor-data-owner",
+          "classification": "internal",
+          "retention_class": "snapshot-window"
+        },
+        {
+          "name": "confirmed_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the same stored issue list was last confirmed unchanged.",
+          "glossary_term": "confirmed_at",
+          "owner": "conveyor-data-owner",
+          "classification": "internal",
+          "retention_class": "snapshot-window"
+        },
+        {
+          "name": "written_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last changed write of a stored issue list.",
+          "glossary_term": "written_at",
+          "owner": "conveyor-data-owner",
+          "classification": "internal",
+          "retention_class": "snapshot-window"
         }
       ]
     },

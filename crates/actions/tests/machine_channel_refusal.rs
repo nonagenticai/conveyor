@@ -250,7 +250,7 @@ async fn a_granted_mcp_action_is_not_refused_by_the_grant_check() {
         "the compiled MCP default grant admits cards.create"
     );
 
-    let request = channel_request(
+    let mut request = channel_request(
         "cards.create",
         json!({
             "board_id": Uuid::now_v7().to_string(),
@@ -263,7 +263,7 @@ async fn a_granted_mcp_action_is_not_refused_by_the_grant_check() {
         &pg.runtime,
         conveyor_actions::registry(),
         seeded.tenant,
-        &request,
+        &mut request,
     )
     .await
     .unwrap_or_else(|error| panic!("the grant check must not refuse cards.create: {error:?}"));

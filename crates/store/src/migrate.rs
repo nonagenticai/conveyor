@@ -1310,6 +1310,9 @@ mod tests {
                 // conveyor#4675: one active Telegram binding per bot identity, globally
                 // (0339_telegram_bot_identity.sql).
                 (339, "telegram bot identity".to_owned()),
+                // conveyor#4779: the last good issue list per tenant repository
+                // (0340_issue_registry_snapshot.sql).
+                (340, "issue registry snapshot".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -28,6 +28,10 @@ For every open, non-draft, same-repo PR:
       contexts: classic protection plus the ruleset) and, when the verdict is `ready` and
       mergeable is `MERGEABLE`, call `enqueuePullRequest` and verify a non-null
       `mergeQueueEntry`. A PR with a blocker or a conflict is never enqueued.
+      Neither is a PR with the `hold` label, on either readiness path (P2, P2b). The label is
+      read from the PR list and again in the last read before the enqueue; labels that cannot be
+      read are an error for that PR. The report names each held PR and ends with those that are
+      green but held, and those that got `hold` while already queued (it never dequeues them).
   P2b #3674: the workflow's GITHUB_TOKEN cannot read classic branch protection (it is
       admin-only, HTTP 403) and the ci-bot App token is refused an administration scope
       (REG.4), so on a classic-protection read failure readiness falls back to the documented
@@ -68,6 +72,50 @@ QUEUE_Q = ("query($owner: String!, $name: String!, $number: Int!) { repository(o
 
 class FlowError(RuntimeError):
     """An instrument failure (fetch, gh, pr_state); never a clean result."""
+
+
+HOLD_LABEL = "hold"
+
+
+class Held(RuntimeError):
+    """The PR carries the `hold` label: a veto on merging, not an instrument failure."""
+
+
+def is_held(pr: dict) -> bool:
+    """Whether a `gh pr list|view --json labels` object carries `hold`.
+
+    Raises FlowError when the labels are missing or malformed: unread is not unlabelled.
+    """
+    labels = pr.get("labels") if isinstance(pr, dict) else None
+    if not isinstance(labels, list) or not all(
+            isinstance(item, dict) and isinstance(item.get("name"), str) for item in labels):
+        raise FlowError("the PR's labels are unreadable, so `hold` cannot be ruled out; not queued")
+    return any(item["name"].strip().lower() == HOLD_LABEL for item in labels)
+
+
+def refuse_if_held(view: dict) -> None:
+    """The check on the last read before an enqueue: `hold` may be younger than the PR list."""
+    if is_held(view):
+        raise Held("the `hold` label was added just before the enqueue; not queued")
+
+
+class EnqueueRefused(FlowError):
+    """GitHub refused the enqueue (failing required statuses, conflict): a blocked PR, exit 0."""
+
+
+# GraphQL refusal text that means the PR is not ready, not that the instrument failed.
+ENQUEUE_REFUSAL_MARKERS = (
+    "required status",
+    "status check",
+    "is failing",
+    "not mergeable",
+    "merge conflict",
+    "cannot be merged",
+    "pull request is not",
+    "not in a mergeable state",
+    "does not have the required permissions",
+    "protected branch",
+)
 
 
 def run(cmd: list[str], *, cwd: str | None = None, timeout: int = 120,
@@ -188,7 +236,8 @@ def fetch_pr_head(n: int, cwd: str) -> str:
 def list_open_prs(repo: str, limit: int) -> list[dict]:
     data = gh_json(["pr", "list", "--repo", repo, "--state", "open", "--limit", str(limit),
                     "--json",
-                    "number,headRefOid,headRefName,baseRefName,isDraft,isCrossRepository,mergeable"])
+                    "number,headRefOid,headRefName,baseRefName,isDraft,isCrossRepository,mergeable,"
+                    "labels"])
     return [p for p in data if isinstance(p, dict)] if isinstance(data, list) else []
 
 
@@ -302,6 +351,23 @@ def fallback_readiness(state: dict, runs: list[dict]) -> tuple[bool, str]:
     return True, "checks and checks-fast PASS on the head, mergeable=MERGEABLE"
 
 
+def held_decision(state: dict, runs: list[dict]) -> tuple[str, str]:
+    """What the report says about a held PR on `main`: queued already, green, or not ready."""
+    queue = state.get("merge_queue") or {}
+    if queue.get("queued") or state.get("verdict") == "queued":
+        return "held-queued", ("the `hold` label is set, but the PR is already in the merge queue "
+                               "and can still merge; this sweep does not dequeue it")
+    if (state.get("classic_protection") or {}).get("read_failed"):
+        ready, detail = fallback_readiness(state, runs)
+    else:
+        ready = state.get("verdict") == "ready" and state.get("mergeable") == "MERGEABLE"
+        detail = "; ".join(str(b) for b in state.get("blockers") or []) or (
+            f"verdict={state.get('verdict')} mergeable={state.get('mergeable')}")
+    if ready:
+        return "held-green", "the `hold` label is set; green, but not queued"
+    return "held", f"the `hold` label is set; not queued, and not ready either: {detail}"
+
+
 def queue_entry(repo: str, n: int) -> dict | None:
     owner, name = repo.split("/", 1)
     gql = gh_json(["api", "graphql", "-f", f"query={QUEUE_Q}",
@@ -323,6 +389,7 @@ def _queued_detail(entry: dict, prefix: str = "") -> str:
 def enqueue_pr(repo: str, n: int) -> tuple[bool, str]:
     """Enqueue idempotently, then verify the PR carries a non-null mergeQueueEntry.
 
+    The labels come with the node id, in the last read before the mutation; `hold` raises Held.
     A PR that already carries a mergeQueueEntry is success ("already queued") without calling
     the mutation. If another actor enqueues between the first read and the mutation, GitHub
     refuses with "Pull request is already in the queue"; the refusal is verified by re-reading
@@ -331,13 +398,18 @@ def enqueue_pr(repo: str, n: int) -> tuple[bool, str]:
     entry = queue_entry(repo, n)
     if entry:
         return True, _queued_detail(entry, "already queued at")
-    node = gh_json(["pr", "view", str(n), "--repo", repo, "--json", "id"]).get("id")
+    view = gh_json(["pr", "view", str(n), "--repo", repo, "--json", "id,labels"])
+    refuse_if_held(view)
+    node = view.get("id")
     if not node:
         raise FlowError(f"PR #{n}: node id is unreadable")
     try:
         gh_json(["api", "graphql", "-f", f"query={ENQUEUE_Q}", "-F", f"id={node}"])
     except FlowError as exc:
         if ALREADY_QUEUED_MARKER not in str(exc).lower():
+            text = str(exc).lower()
+            if any(marker in text for marker in ENQUEUE_REFUSAL_MARKERS):
+                raise EnqueueRefused(str(exc)) from exc
             raise
         entry = queue_entry(repo, n)
         if not entry:
@@ -393,6 +465,10 @@ def sweep_one(pr: dict, repo: str, base: str, base_ref: str, cwd: str,
             create_check(repo, head, "success", f"No merge conflict with {base}",
                          clean_summary(head, base))
 
+    held = is_held(pr)
+    if held and not queue_for_base(base):
+        return "held", f"the `hold` label is set: do not merge this PR into {base}"
+
     # ADR 0044: only `main` has a merge queue. A PR whose base is project/** or tranche/** is
     # merged directly on green (strict up-to-date + squash); the sweep never enqueues it and
     # never reads main's protection against it.
@@ -403,6 +479,8 @@ def sweep_one(pr: dict, repo: str, base: str, base_ref: str, cwd: str,
         )
 
     state = read_pr_state(n, repo, cwd)
+    if held:
+        return held_decision(state, runs)
     verdict = state.get("verdict")
     mergeable = state.get("mergeable")
     classic = state.get("classic_protection") or {}
@@ -412,7 +490,10 @@ def sweep_one(pr: dict, repo: str, base: str, base_ref: str, cwd: str,
             if not apply:
                 return "would-enqueue", f"fallback readiness: {detail} (dry-run)"
             was_queued = bool((state.get("merge_queue") or {}).get("queued"))
-            ok, queued = enqueue_pr(repo, n)
+            try:
+                ok, queued = enqueue_pr(repo, n)
+            except EnqueueRefused as exc:
+                return "blocked", f"enqueue refused: {exc}"
             if not ok:
                 raise FlowError(f"PR #{n}: enqueue not verified: {queued}")
             decision = "queued" if was_queued else "enqueued"
@@ -424,7 +505,10 @@ def sweep_one(pr: dict, repo: str, base: str, base_ref: str, cwd: str,
     if verdict == "ready" and mergeable == "MERGEABLE":
         if not apply:
             return "would-enqueue", "required contexts PASS; verdict ready (dry-run)"
-        ok, detail = enqueue_pr(repo, n)
+        try:
+            ok, detail = enqueue_pr(repo, n)
+        except EnqueueRefused as exc:
+            return "blocked", f"enqueue refused: {exc}"
         if not ok:
             raise FlowError(f"PR #{n}: enqueue not verified: {detail}")
         return "enqueued", f"required contexts PASS; merge-queue {detail}"
@@ -436,7 +520,17 @@ def sweep_one(pr: dict, repo: str, base: str, base_ref: str, cwd: str,
     return "skip", f"verdict={verdict} mergeable={mergeable}"
 
 
-def sweep(repo: str, base: str, cwd: str, apply: bool, limit: int) -> int:
+def print_held(decisions: dict[str, list[str]]) -> None:
+    """The last lines of the report: a forgotten `hold` keeps a green PR out of main."""
+    print(f"green but held: {', '.join(decisions.get('held-green', [])) or 'none'}"
+          " (remove the `hold` label to make a PR eligible again)")
+    if decisions.get("held-queued"):
+        print(f"HELD BUT ALREADY IN THE MERGE QUEUE: {', '.join(decisions['held-queued'])}"
+              " (dequeue by hand to keep a PR out of main)")
+
+
+def sweep(repo: str, base: str, cwd: str, apply: bool, limit: int,
+          decisions: dict[str, list[str]]) -> int:
     prs = list_open_prs(repo, limit)
     print(f"merge_flow: {len(prs)} open PR(s) on {repo}, "
           f"{'apply' if apply else 'dry-run'}")
@@ -453,6 +547,10 @@ def sweep(repo: str, base: str, cwd: str, apply: bool, limit: int) -> int:
                 base_ref = fetch_base(pr_branch, cwd)
                 base_refs[pr_branch] = base_ref
             decision, detail = sweep_one(pr, repo, pr_branch, base_ref, cwd, apply)
+            decisions.setdefault(decision, []).append(f"#{n}")
+        except Held as exc:
+            decision, detail = "held-green", str(exc)
+            decisions.setdefault(decision, []).append(f"#{n}")
         except FlowError as exc:
             failures += 1
             print(f"PR #{n}: ERROR {exc}", file=sys.stderr)
@@ -482,7 +580,10 @@ def main(argv: list[str] | None = None) -> int:
         ap.error(f"--dir {args.dir!r} is not a git checkout")
     apply = bool(args.apply and not args.dry_run)
     try:
-        return sweep(args.repo, args.base, args.dir, apply, args.limit)
+        decisions: dict[str, list[str]] = {}
+        code = sweep(args.repo, args.base, args.dir, apply, args.limit, decisions)
+        print_held(decisions)
+        return code
     except FlowError as exc:
         print(f"merge_flow: {exc}", file=sys.stderr)
         return 2
