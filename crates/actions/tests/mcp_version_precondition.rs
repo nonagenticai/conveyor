@@ -608,7 +608,7 @@ fn spec_input(card: &str, action: &str) -> Value {
             "independent": met("no blocked-by link"),
             "negotiable": met("the outcome is fixed"),
             "valuable": met("the story names the benefit"),
-            "estimable": met("the baseline is named"),
+            "estimable": met("baseline main@fe86861cfe, files crates/actions/src/precondition.rs"),
             "small": met("one work package"),
             "testable": met("every scenario carries @verify"),
         },
