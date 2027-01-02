@@ -1123,7 +1123,7 @@ gh pr create --base main --head issue/N-<slug> \
     evidence, fixtures and generated files are no reason. `Cargo.lock` is one only when a third-party
     package changed that the crates of the suite are built from.
   - *A push is compared with the last commit of `main` whose run of that workflow was green*, not with
-    the push before it. So a change stays in the range while its run was replaced, cancelled or red,
+    the push before it, and so is a queue entry. So a change stays in the range while its run was replaced, cancelled or red,
     and the suite runs again until it is green. When the range cannot be read, the suite runs.
   - *Pushes take turns:* one run works, one newer push waits, and no running suite is cancelled.
   - *A red suite makes `main` red* under its own check on that commit. It is found after the merge,
@@ -1238,8 +1238,8 @@ gh pr create --base main --head issue/N-<slug> \
   LAST entry and `sha` is the PREVIOUS entry's commit, so the whole group is
   `compare(<base branch>...head)` and the `ci` and `walk` classifiers diff from the base
   branch merge-base — never `base_sha..head`, which sees only the last entry. The `web`
-  classifier also diffs the whole queue group from the base branch merge-base, like `ci` and
-  `walk`, so an earlier entry's UI change cannot be missed. `queue_alarm.py` resolves every entry from
+  and `walk` classifiers judge a queue entry from the last green push run of `main` (#4848), so neither
+  an earlier entry's change nor a red or replaced push below it can be missed. `queue_alarm.py` resolves every entry from
   that chain (subjects `(#<pr>)`) and labels `queue-red` only on the single implicated PR whose
   current head matches the queued content; ambiguous or unreadable groups comment without a
   label, and `queue_heal.py` refuses to push unless exactly one entry is implicated and verified.

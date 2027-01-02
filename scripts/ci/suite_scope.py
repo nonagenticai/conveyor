@@ -11,17 +11,18 @@ The reason is a change of real source. Markdown, evidence, fixtures and generate
 and a changed `Cargo.lock` counts only when a third-party package changed that the crates of the
 suite are built from.
 
-A push is compared with the last commit of `main` whose push run of the same workflow was green, not
-with the push before it. GitHub keeps one waiting run per concurrency group, so a newer push replaces
-an older one that waits, and a failed suite is not repaired by a push that does not touch it. In both
-cases the change stays in the range, and the suite runs again until it is green. A green run proves
-what is before it: it ran the suite, the merge queue proved its commit, or no source had changed since
-the green run before.
+A push and a queue entry are compared with the last commit of `main` whose push run of the same workflow
+was green, not with the commit before them. GitHub keeps one waiting run per concurrency group, so a
+newer push replaces an older one that waits, and a failed suite is not repaired by a change that does
+not touch it. In both cases the change stays in the range, and the suite runs again until it is green.
+
+So a green push run proves everything before it: it ran the suite, or no source had changed since the
+green run before, or the merge queue proved its commit. The last one holds because the queue judges the
+same range; compared with its base branch only, an entry could pass over a red change below it.
 
 Fail-safe: when the range or the lockfile cannot be read, the suite runs.
 
-Environment: EVENT_NAME, HEAD_SHA (the commit under test), REPO and GH_TOKEN (push), MQ_BASE_REF
-(merge_group).
+Environment: EVENT_NAME, HEAD_SHA (the commit under test), REPO and GH_TOKEN.
 """
 
 from __future__ import annotations
@@ -230,20 +231,11 @@ def decide(name: str, env: dict[str, str]) -> tuple[bool, str]:
         return True, f"{event or 'an unnamed event'} runs the suite"
     head = env.get("HEAD_SHA", "")
     try:
-        if event == "push":
-            base = last_green(env.get("REPO", ""), suite.workflow, head)
-            since = f"the last green push run at {base[:12]}"
-        else:
-            # #2674: the queue chains its entries, so the group is everything since the base branch.
-            branch = env.get("MQ_BASE_REF", "").removeprefix("refs/heads/")
-            if not branch:
-                raise Unreadable("the merge group names no base branch")
-            base = _run("git", "merge-base", f"origin/{branch}", head).strip()
-            since = f"{branch} at {base[:12]}"
+        base = last_green(env.get("REPO", ""), suite.workflow, head)
         why = reason_between(suite, base, head)
     except Unreadable as error:
         return True, f"the changes cannot be read, so the suite runs ({error})"
-    return bool(why), f"{why or 'no source of the suite changed'} since {since}"
+    return bool(why), f"{why or 'no source of the suite changed'} since the last green push run at {base[:12]}"
 
 
 def main() -> int:

@@ -567,7 +567,8 @@ if wanted("CISTATIC.10") or wanted("CISTATIC.11"):
                 green = base
                 changed = commit({"apps/web/src/app.rs": "x\n"}, green)      # its run was replaced or red
                 later = commit({"crates/store/src/lib.rs": "x\n"}, changed)  # does not touch the web app
-                aside = commit({"readme": "aside"}, green)                   # not in the history of `later`
+                # Holds the same web change but is not in the history of `later`.
+                aside = commit({"apps/web/src/app.rs": "x\n", "readme": "aside"}, green)
                 fixed = commit({"readme": "y"}, later)
                 fake = Path(tmp) / "bin"
                 fake.mkdir()
@@ -598,12 +599,13 @@ if wanted("CISTATIC.10") or wanted("CISTATIC.11"):
                     ("a pull request", ask(later, [], event="pull_request"), "false"),
                 ):
                     check(f"CISTATIC.11 {label}", got == want, f"got {got!r}, want {want!r}")
-                git("update-ref", "refs/remotes/origin/main", green)
-                queue = {"event": "merge_group", "MQ_BASE_REF": "refs/heads/main"}
-                check("CISTATIC.11 the queue sees an earlier entry of its group", ask(later, [], **queue) == "true")
-                check("CISTATIC.11 the queue skips a suite without a reason", ask(later, [], suite="proof", **queue) == "false")
-                check("CISTATIC.11 a queue without a base runs the suite",
-                      ask(later, [], event="merge_group", suite="proof", MQ_BASE_REF="refs/heads/none") == "true")
+                queue = {"event": "merge_group"}
+                check("CISTATIC.11 the queue sees a red or replaced push below it",
+                      ask(later, [(green, "success")], **queue) == "true")
+                check("CISTATIC.11 the queue skips a suite without a reason",
+                      ask(later, [(green, "success")], suite="proof", **queue) == "false"
+                      and ask(fixed, [(changed, "success")], **queue) == "false")
+                check("CISTATIC.11 the queue runs the suite without an answer", ask(fixed, [], GH_FAIL="1", **queue) == "true")
                 if not failures:
                     print("ok: CISTATIC.11 a push is compared with the last green push run, and an unreadable range runs the suite")
         finally:
@@ -622,6 +624,11 @@ if wanted("CISTATIC.12"):
         check(f"CISTATIC.12 {name}.yml asks suite_scope.py", f"scripts/ci/suite_scope.py --suite {name}" in active)
         check(f"CISTATIC.12 {name}.yml reads the whole history for it", "fetch-depth: 0" in active)
         check(f"CISTATIC.12 {name}.yml may read its own runs", "actions: read" in active)
+        asks = [s for s in steps_of(job_block(text, GATES[name][0] if name in GATES else f"{name}-scope")) if "suite_scope.py --suite" in s]
+        check(f"CISTATIC.12 {name}.yml gives the script what it reads",
+              len(asks) == 1 and all(f"{key}: ${{{{ {value} }}}}" in asks[0] for key, value in (
+                  ("GH_TOKEN", "github.token"), ("REPO", "github.repository"),
+                  ("EVENT_NAME", "github.event_name"), ("HEAD_SHA", "github.sha"))), asks)
         m = re.search(r"(?m)^concurrency:\n  group: (.+)\n(?:  #.*\n)*  cancel-in-progress: (.+)$", text)
         check(f"CISTATIC.12 {name}.yml has a concurrency rule", bool(m))
         if m:
@@ -635,6 +642,8 @@ if wanted("CISTATIC.12"):
             block = job_block(suites[name], job)
             needs = re.search(r"(?m)^    needs: (.+)$", block)
             check(f"CISTATIC.12 {name}.yml: {job} waits for the scope", bool(needs) and needs.group(1) in (f"{name}-scope", "wasm"))
+            if needs and needs.group(1) == "wasm":
+                check(f"CISTATIC.12 {name}.yml: {job} is skipped with the wasm job", job_if(block) == "", job_if(block))
             if needs and needs.group(1) == f"{name}-scope":
                 check(f"CISTATIC.12 {name}.yml: {job} runs only for a reason",
                       job_if(block) == f"${{{{ needs.{name}-scope.outputs.run == 'true' }}}}", job_if(block))
@@ -643,6 +652,8 @@ if wanted("CISTATIC.12"):
     check("CISTATIC.12 the attestation reads the three browser suites", "for suite in web walk bevy; do" in attest)
     check("CISTATIC.12 only a run dispatched at this head counts",
           '--event workflow_dispatch --commit "$HEAD_SHA"' in attest and "--event pull_request" not in attest)
+    check("CISTATIC.12 the JUnit comes from that run", "actions/runs/$run_id/artifacts?name=" in attest
+          and "actions/artifacts?name=" not in attest)
     for name in ("web", "walk", "bevy"):
         check(f"CISTATIC.12 {name}.yml names its JUnit with the commit",
               f"name: {name}-junit-${{{{ github.sha }}}}" in suites[name])

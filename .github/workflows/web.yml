@@ -95,8 +95,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # `scripts/ci/suite_scope.py` names the source of the suite. A push is compared with the last
-      # green push run of this workflow, a queue entry with its base branch (#2674).
+      # `scripts/ci/suite_scope.py` names the source of the suite. A push and a queue entry are compared
+      # with the last green push run of this workflow, so the entries below it in the queue (#2674) and a
+      # red or replaced push are in the range.
       - id: changed
         if: ${{ github.event_name != 'pull_request' }}
         env:
@@ -104,7 +105,6 @@ jobs:
           REPO: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
           HEAD_SHA: ${{ github.sha }}
-          MQ_BASE_REF: ${{ github.event.merge_group.base_ref }}
         run: |
           set -euo pipefail
           ui="$(python3 scripts/ci/suite_scope.py --suite web)"

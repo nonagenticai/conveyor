@@ -53,6 +53,8 @@ bash scripts/ci/tests/arch_task_matrix.sh all || fail=1
 # reads; wired through this roll-up because the design-pack DATA list is a design input.
 bash scripts/ci/tests/scenario_runs_producer.sh || fail=1
 bash scripts/ci/tests/walk_game_touch_grep.sh || fail=1
+# #4833/#4848: pull requests run static checks only, and main runs each suite for a reason.
+bash scripts/ci/tests/ci_static_pr.sh all || fail=1
 # #4305: the G1–G9 nine-gate evaluator fixture (close plan B8) — composed checkers over a fixture.
 bash scripts/ci/tests/nine_gate_evaluator.sh || fail=1
 # #4543: the evaluator's G3 accepts a DoD row only when it cites a recorded run that executed.
@@ -756,8 +758,13 @@ gate_fixture() { # <workflow> <dir> <code-path> <scope-script>
     : > "$dir/out.txt"
     mkdir -p scripts/ci
     cp "$scope" scripts/ci/suite_scope.py
-    env -i "${clean_env[@]}" EVENT_NAME=merge_group MQ_BASE="$C1" HEAD_SHA="$C2" \
-      MQ_BASE_REF=refs/heads/main GITHUB_OUTPUT="$dir/out.txt" \
+    # GitHub names the tip of main as the last green push run.
+    mkdir -p "$dir/bin"
+    printf '#!/bin/sh\nprintf %%s '"'"'{"workflow_runs":[{"head_sha":"%s","event":"push","head_branch":"main","conclusion":"success"}]}'"'"'\n' \
+      "$M" > "$dir/bin/gh"
+    chmod +x "$dir/bin/gh"
+    env -i "${clean_env[@]}" PATH="$dir/bin:$PATH" EVENT_NAME=merge_group MQ_BASE="$C1" HEAD_SHA="$C2" \
+      REPO=o/r GITHUB_OUTPUT="$dir/out.txt" \
       bash "$dir/classify.sh"
   ) || return 1
   cat "$dir/out.txt"
@@ -767,7 +774,7 @@ python3 - "$tmpd/scope-mutant.py" <<'PYMUT'
 import sys
 from pathlib import Path
 text = Path("scripts/ci/suite_scope.py").read_text()
-old = '_run("git", "merge-base", f"origin/{branch}", head).strip()'
+old = 'last_green(env.get("REPO", ""), suite.workflow, head)'
 if old not in text:
     raise SystemExit("mutation anchor not found")
 Path(sys.argv[1]).write_text(text.replace(old, 'env["MQ_BASE"]'))
