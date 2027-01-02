@@ -25,8 +25,9 @@ pub const SECRET_TOKEN_HEADER: &str = "x-telegram-bot-api-secret-token";
 pub const DEFAULT_API_BASE: &str = "https://api.telegram.org";
 
 /// The public origin used to build a binding's webhook URL when the binding does not override
-/// it. The URL scheme is unchanged: `<base>/api/channels/{binding_id}/inbound`.
-pub const DEFAULT_PUBLIC_BASE: &str = "https://conveyor.nonagentic.ai";
+/// it: the shared channel ingress, which forwards `<base>/api/telegram/webhook/{binding_id}` to
+/// this service's `/api/channels/{binding_id}/inbound`. The inbound route itself is not public.
+pub const DEFAULT_PUBLIC_BASE: &str = "https://channels.nonagentic.ai";
 
 /// Telegram requires `secret_token` to be 16–256 characters from `[A-Za-z0-9_-]` (the estate's
 /// minimum is 16).
@@ -322,9 +323,9 @@ pub const SPEC: ConnectorSpec = ConnectorSpec {
     instructions: "Create a bot with BotFather, store its token as a secret, and list the \
                    Telegram user ids allowed to drive this binding in `allowed_user_ids` (an \
                    empty list admits nobody). Binding validates the token with `getMe`; \
-                   `channels.webhook_repair` registers the inbound URL with `setWebhook` using \
-                   the incoming secret as `secret_token`. The bot answers the one chat/topic \
-                   named here.",
+                   `channels.webhook_repair` checks that the public webhook URL reaches this \
+                   binding, then registers it with `setWebhook` using the incoming secret as \
+                   `secret_token`. The bot answers the one chat/topic named here.",
     validate,
     authenticate,
     parse,
