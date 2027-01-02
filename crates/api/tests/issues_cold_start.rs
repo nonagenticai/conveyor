@@ -168,7 +168,6 @@ fn retry_after(response: &reqwest::Response) -> Option<String> {
 struct ScopedStub {
     repos: Arc<HashMap<String, (Value, Value)>>,
     hits: Arc<Mutex<HashMap<String, usize>>>,
-    auth: Arc<Mutex<HashMap<String, String>>>,
 }
 
 impl ScopedStub {
@@ -179,24 +178,6 @@ impl ScopedStub {
             .expect("stub hits")
             .entry(slug.to_owned())
             .or_insert(0) += 1;
-        if let Some(auth) = headers
-            .get(axum::http::header::AUTHORIZATION)
-            .and_then(|value| value.to_str().ok())
-        {
-            self.auth
-                .lock()
-                .expect("stub auth")
-                .insert(slug.to_owned(), auth.to_owned());
-        }
-    }
-
-    fn hits_for(&self, slug: &str) -> usize {
-        self.hits
-            .lock()
-            .expect("stub hits")
-            .get(slug)
-            .copied()
-            .unwrap_or(0)
     }
 
     fn total_hits(&self) -> usize {

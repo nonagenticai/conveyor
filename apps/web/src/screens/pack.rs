@@ -28,9 +28,9 @@ pub enum PackError {
     /// The server answered 404/410/503: the record has not been published yet.
     Unpublished { path: String, status: u16 },
     /// The issue list is not loaded yet (`issue-registry-not-loaded`): a neutral notice.
-    IssueRegistryNotLoaded { path: String },
+    IssueRegistryNotLoaded,
     /// The public tenant has no usable repository (`issue-registry-unconfigured`).
-    IssueRegistryUnconfigured { path: String },
+    IssueRegistryUnconfigured,
     /// Any other non-success status, or a transport/parse failure.
     Failed { path: String, message: String },
 }
@@ -41,10 +41,10 @@ impl PackError {
             PackError::Unpublished { path, status } => format!(
                 "the record {path} is not published (HTTP {status}); the design pack has not been built or the record worker has not run"
             ),
-            PackError::IssueRegistryNotLoaded { .. } => {
+            PackError::IssueRegistryNotLoaded => {
                 "the issue list is not loaded yet; it will appear here once the first load has finished".to_owned()
             }
-            PackError::IssueRegistryUnconfigured { .. } => {
+            PackError::IssueRegistryUnconfigured => {
                 "no usable repository is set up for the issue list".to_owned()
             }
             PackError::Failed { path, message } => {
@@ -90,14 +90,10 @@ pub async fn get(path: &str) -> Result<PackRead, PackError> {
                 .and_then(|body| body.get("type").and_then(Value::as_str).map(str::to_owned))
                 .unwrap_or_default();
             if status == 503 && kind == "issue-registry-not-loaded" {
-                return Err(PackError::IssueRegistryNotLoaded {
-                    path: path.to_owned(),
-                });
+                return Err(PackError::IssueRegistryNotLoaded);
             }
             if status == 503 && kind == "issue-registry-unconfigured" {
-                return Err(PackError::IssueRegistryUnconfigured {
-                    path: path.to_owned(),
-                });
+                return Err(PackError::IssueRegistryUnconfigured);
             }
             return Err(PackError::Unpublished {
                 path: path.to_owned(),
@@ -420,12 +416,12 @@ pub fn ContributeTab() -> impl IntoView {
             {move || match read.get() {
                 None => view! { <p class="muted">"Reading the issue registry…"</p> }.into_any(),
                 Some((Err(error), _)) => match &error {
-                    PackError::IssueRegistryNotLoaded { .. } => view! {
+                    PackError::IssueRegistryNotLoaded => view! {
                         <p class="notice" role="status" data-testid="contribute-not-loaded">
                             "The issue list is not loaded yet. It will appear here once the first load has finished."
                         </p>
                     }.into_any(),
-                    PackError::IssueRegistryUnconfigured { .. } => view! {
+                    PackError::IssueRegistryUnconfigured => view! {
                         <p class="notice" role="status" data-testid="contribute-unconfigured">
                             "No usable repository is set up, so the issue list cannot be loaded."
                         </p>
