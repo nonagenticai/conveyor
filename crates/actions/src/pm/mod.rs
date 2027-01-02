@@ -35,6 +35,13 @@ use crate::spec::HandlerOutput;
 /// The job key the PM binding must name.
 const PM_JOB_KEY: &str = "pm";
 
+/// The gate whose approval approves the project charter it names.
+const CHARTER_GATE: &str = "charter";
+/// The gate whose approval approves the project baseline it names.
+const BASELINE_GATE: &str = "baseline";
+/// The gate whose approval approves the change request it names.
+pub(crate) const CHANGE_GATE: &str = "change";
+
 /// One typed evidence reference a gate is asked to resolve.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct EvidenceRef {
@@ -2049,12 +2056,53 @@ async fn approve_asset(
     Ok(())
 }
 
+/// Approve the change a `change` gate names, when it is a change of the gate's own project.
+///
+/// The refusal rolls the decision back, so the gate stays pending and can still be rejected.
+async fn approve_change_tx(
+    tx: &mut PgConnection,
+    tenant: store::TenantId,
+    approval: &ApprovalRecord,
+    change_id: Uuid,
+    approver: Uuid,
+) -> Result<(), ActionError> {
+    let change = store::spine::get_register_tx(&mut *tx, tenant, change_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "gate effect: read the change");
+            ActionError::internal()
+        })?
+        .filter(|row| row.kind == "change");
+    if change.is_none_or(|row| row.project_id != approval.approval.project_id) {
+        return Err(ActionError::new(
+            409,
+            "change_project_mismatch",
+            format!(
+                "change {change_id} is not a change of the project approval {} belongs to",
+                approval.approval.id
+            ),
+        ));
+    }
+    store::spine::approve_register_item_tx(&mut *tx, tenant, change_id, approver)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "gate effect: approve change");
+            ActionError::internal()
+        })?;
+    // The decision covers the ids its gate asked for.
+    store::spine::record_approved_change_coverage_tx(&mut *tx, tenant, approval.approval.id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "gate effect: record the change's coverage");
+            ActionError::internal()
+        })
+}
+
 /// Apply a resolved gate's effects in the decision's own transaction.
 ///
-/// Called only for an `approved` gate: the charter asset, the baseline or the change row named
-/// in the gate's meta moves to approved, and every typed evidence reference leaves a trace edge
-/// to the project. A gate with none of these keys is a no-op, so every existing gate is
-/// unchanged.
+/// Called only for an `approved` gate. The `charter`, `closure`, `baseline` and `change` gates each
+/// approve the one row they are named for, and every typed evidence reference leaves a trace edge
+/// to the project. Any other gate approves nothing here.
 pub(crate) async fn apply_gate_effect_tx(
     tx: &mut PgConnection,
     tenant: store::TenantId,
@@ -2076,40 +2124,37 @@ pub(crate) async fn apply_gate_effect_tx(
             .and_then(Value::as_str)
             .and_then(|raw| raw.parse::<Uuid>().ok())
     };
-    if let Some(asset_id) = id_of("charter_asset_id") {
-        approve_asset(&mut *tx, tenant, asset_id, approval.approval.id, approver).await?;
-    }
-    // A closure request opens its gate with the draft closure asset it authorises. The
-    // gate's deciding approver approves the asset — never the actor who wrote it. Only the
-    // closure gate does this: another gate that carries the key approves no closure.
-    if approval.approval.gate == store::approval::PROJECT_CLOSURE_GATE
-        && let Some(asset_id) = id_of("closure_asset_id")
-    {
-        approve_asset(&mut *tx, tenant, asset_id, approval.approval.id, approver).await?;
-    }
-    if let Some(baseline_id) = id_of("baseline_id") {
-        store::spine::approve_baseline_tx(&mut *tx, tenant, baseline_id, approver)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "gate effect: approve baseline");
-                ActionError::internal()
-            })?;
-    }
-    if let Some(change_id) = id_of("change_id") {
-        store::spine::approve_register_item_tx(&mut *tx, tenant, change_id, approver)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "gate effect: approve change");
-                ActionError::internal()
-            })?;
-        // The decision covers the ids its gate asked for. A baseline gate names its change too,
-        // but it decides the baseline, so the write is for a `change` gate only.
-        store::spine::record_approved_change_coverage_tx(&mut *tx, tenant, approval.approval.id)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "gate effect: record the change's coverage");
-                ActionError::internal()
-            })?;
+    // The name of the gate picks the effect, never the keys its meta happens to carry (#4745): a
+    // baseline gate names the change that caused it, and decides the baseline only.
+    match approval.approval.gate.as_str() {
+        CHARTER_GATE => {
+            if let Some(asset_id) = id_of("charter_asset_id") {
+                approve_asset(&mut *tx, tenant, asset_id, approval.approval.id, approver).await?;
+            }
+        }
+        // A closure request opens its gate with the draft closure asset it authorises. The gate's
+        // deciding approver approves the asset — never the actor who wrote it.
+        store::approval::PROJECT_CLOSURE_GATE => {
+            if let Some(asset_id) = id_of("closure_asset_id") {
+                approve_asset(&mut *tx, tenant, asset_id, approval.approval.id, approver).await?;
+            }
+        }
+        BASELINE_GATE => {
+            if let Some(baseline_id) = id_of("baseline_id") {
+                store::spine::approve_baseline_tx(&mut *tx, tenant, baseline_id, approver)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, "gate effect: approve baseline");
+                        ActionError::internal()
+                    })?;
+            }
+        }
+        CHANGE_GATE => {
+            if let Some(change_id) = id_of("change_id") {
+                approve_change_tx(&mut *tx, tenant, approval, change_id, approver).await?;
+            }
+        }
+        _ => {}
     }
     if let (Some(project_id), Some(items)) = (
         approval.approval.project_id,

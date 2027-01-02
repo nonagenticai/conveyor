@@ -716,6 +716,40 @@ async fn approvals_list(
     })
 }
 
+/// The change a new gate is to decide: a change of this tenant, requested on the `change` gate of
+/// the project it belongs to.
+async fn change_for_gate_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    gate: &str,
+    change_id: Uuid,
+    project_id: Option<Uuid>,
+) -> Result<store::spine::RegisterRecord, ActionError> {
+    if gate != crate::pm::CHANGE_GATE {
+        return Err(invalid(
+            "gate",
+            "invalid_value",
+            format!("change {change_id} is decided on the \"change\" gate, not on {gate:?}"),
+        ));
+    }
+    let change = store::spine::get_register_tx(&mut *tx, tenant, change_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "approvals.request: read the change");
+            ActionError::internal()
+        })?
+        .filter(|row| row.kind == "change")
+        .ok_or_else(|| invalid("change_id", "not_found", "no such change request"))?;
+    if project_id.is_some() && project_id != change.project_id {
+        return Err(invalid(
+            "project_id",
+            "change_project_mismatch",
+            format!("change {change_id} does not belong to this project"),
+        ));
+    }
+    Ok(change)
+}
+
 /// The required-decisions floor declared by a project's effective policy configuration
 /// (`values.policy.required_decisions` or `values.policy.<gate>.required_decisions`).
 fn policy_floor_from_config(document: &Value, gate: &str) -> Option<u16> {
@@ -802,6 +836,17 @@ async fn approvals_request(
             "only a person requests a change of an approval policy",
         ));
     }
+    // A gate decides what its name says (#4745): a change belongs to the `change` gate of its own
+    // project, so the request is refused on any other gate or project.
+    let change = match input.change_id {
+        Some(change_id) => {
+            Some(change_for_gate_tx(&mut *tx, ctx.tenant, gate, change_id, input.project_id).await?)
+        }
+        None => None,
+    };
+    let project_id = input
+        .project_id
+        .or_else(|| change.as_ref().and_then(|row| row.project_id));
     let card_id = input.card_id;
     // The tenant's policy row is the quorum FLOOR (SPEC_V2 §5.4, §6.7). `pm::open_gate` applies
     // the same rule to the project gates; `approvals.request` is the other door that opens a
@@ -822,7 +867,7 @@ async fn approvals_request(
     // SPEC_V2 §5.1: a project's effective configuration inherits its programme's
     // `approval_policy_defaults` (`values.policy`); the resolved floor can only strengthen
     // the tenant's stored gate policy, never lower it.
-    let effective_floor = match input.project_id {
+    let effective_floor = match project_id {
         Some(project_id) => store::portfolio::policy_effective_config_tx(
             &mut *tx, ctx.tenant, project_id,
         )
@@ -872,10 +917,7 @@ async fn approvals_request(
     //
     // Everything else still needs a parent: a standalone gate that authorises nothing belongs to
     // no list anybody reads, and could only ever expire.
-    if input.project_id.is_none()
-        && input.card_id.is_none()
-        && input.run_id.is_none()
-        && target.is_none()
+    if project_id.is_none() && input.card_id.is_none() && input.run_id.is_none() && target.is_none()
     {
         return Err(invalid(
             "project_id",
@@ -889,25 +931,15 @@ async fn approvals_request(
     // them: the decision covers what it was shown (anchor #4725).
     let mut description = input.description;
     let mut covers = Vec::new();
-    if let ("change", Some(change_id)) = (gate, input.change_id) {
-        let change = store::spine::get_register_tx(&mut *tx, ctx.tenant, change_id)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "approvals.request: read the change");
-                ActionError::internal()
-            })?
-            .filter(|row| row.kind == "change");
-        covers = change
-            .as_ref()
-            .map(|row| store::spine::change_requested_coverage(&row.meta))
-            .unwrap_or_default();
+    if let Some(change) = &change {
+        covers = store::spine::change_requested_coverage(&change.meta);
         if !covers.is_empty() {
-            let text = description.unwrap_or_else(|| format!("Approve change {change_id}"));
+            let text = description.unwrap_or_else(|| format!("Approve change {}", change.id));
             description = Some(
                 store::spine::change_gate_description_tx(
                     &mut *tx,
                     ctx.tenant,
-                    change.and_then(|row| row.project_id),
+                    change.project_id,
                     &text,
                     &covers,
                 )
@@ -1136,7 +1168,7 @@ async fn approvals_request(
     let new = store::approval::NewApproval {
         run_id: input.run_id,
         card_id,
-        project_id: input.project_id,
+        project_id,
         gate: gate.to_owned(),
         kind: kind.to_owned(),
         required_decisions,
