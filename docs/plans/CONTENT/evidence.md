@@ -52,6 +52,6 @@ three reasons: that snapshot has no approved scope baseline (the live record has
 2026-12-29), the receipt was older than the manifest and the harness, and no scenario tested the open
 gaps that the manifest lists. A newer snapshot and receipt can remove only the first two.
 
-The CI evidence pin binds only the test and source files that it lists. A change to another file that
-the tests depend on is not detected. For CONTENT.11 the pin covers the shared asset plan only; that the
-blog programme is reused unchanged is checked against source text.
+The CI evidence pin binds only the test and source files that it lists. It does not show whether
+another file that the tests depend on has changed. For CONTENT.11 the pin covers the shared asset
+plan only; that the blog programme is reused unchanged is checked against source text.

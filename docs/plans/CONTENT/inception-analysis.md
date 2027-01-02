@@ -50,5 +50,5 @@ live-record rows were measured again on 2026-12-30. Live record snapshot on
   tests RQ-08 and CONTENT.10 tests only a part of CON-01. The project must not close on that review
   alone.
 - The CI evidence pin binds only the files that it lists; a change to one of them turns the scenarios
-  red until a new run is recorded, and a change to another dependency is not detected.
+  red until a new run is recorded, and the pin does not cover other dependencies.
 - All 13 scenarios pass in tests when no content package is delivered to its channel.

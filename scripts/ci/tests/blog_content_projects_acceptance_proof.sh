@@ -14,7 +14,7 @@
 # CONTENT_PIN_MERGE_SHA and that the files the pin lists still have the digests that run
 # compiled. Only those listed files (the pin's test_files and source_files) are bound: a change to
 # one makes the scenarios fail until the pin is re-recorded from a run that executed the change.
-# A change to any other file the tests depend on is not detected here.
+# It does not show whether another file the tests depend on has changed.
 #
 # The BLOG-PROGRAMME.1–3 ids are bound to scripts/ci/tests/test_audit_blog_programme.py (their
 # @verify tags live there, one file per id); the proof harness executes those tests by name.

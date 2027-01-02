@@ -480,8 +480,8 @@ def check_scope_covers_open_packages(
 ) -> tuple[bool, str]:
     """The latest approved scope baseline lists every open or accepted work package.
 
-    `project_baseline` passes any frozen approved baseline and never reads its WBS list: T0's
-    baseline 01a1ff47-5043 listed none of its four packages and still passed. An approved
+    `project_baseline` checks that an approved baseline is frozen; this check compares the work
+    packages that the baseline lists with those of the project. An approved
     change does not cover a package by itself; the approved baseline taken after it does.
     Missing or unreadable data fails.
     """

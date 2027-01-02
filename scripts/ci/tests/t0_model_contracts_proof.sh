@@ -18,7 +18,7 @@
 # A scenario that names another kind of test is refused. The script never compiles and never uses the network.
 #
 # So an `ok` shows the format, names and digests of a file. It does not show:
-#   - that the run exists on GitHub. Anyone can write either file by hand so that it passes here.
+#   - that the run exists on GitHub, or that the file came from a run.
 #   - that the code is unchanged since. Only the files that a pin lists are bound, and for a receipt
 #     only the test file. The `ok` line says how many files under crates/, apps/, migrations/ and
 #     seed/, and Cargo files, differ from the commit in the file.

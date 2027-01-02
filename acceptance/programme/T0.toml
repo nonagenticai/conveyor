@@ -145,10 +145,11 @@ command = "python3 -I scripts/check-t0-ad-gate.py --self-test"
 # that route was not on main (#4596, #4598).
 
 # G7 merge-SHA CI. The pin docs/evidence/rework/T0/ci-evidence.json was recorded for the dropped
-# svc ids; DI-2 is the only scenario below whose test it lists. This check accepts it, but the
-# command of DI-2 does not: the pin records no run conclusion, so DI-2 is not proven until a new pin
-# or a receipt is recorded. After a new pin is recorded, change the merge SHA, the filters and the
-# description here.
+# svc ids; DI-2 is the only scenario below whose test it lists. This check compares the
+# pin with the working tree: it exits 1 when a test or source file that the pin lists has changed since
+# that run, until a new pin is recorded. The pin of run 52672690626 also records no run conclusion,
+# which the command of DI-2 requires, so that pin does not prove DI-2. After a new pin is recorded,
+# change the merge SHA, the filters and the description here.
 [[check]]
 id = "T0-ci-evidence-pin"
 kind = "command"
@@ -281,7 +282,7 @@ id = "DL-3"
 surface = "code"
 wp = "01a2c138-34c9-75e7-b2d2-f13b77736a88"
 test = "crates/actions/tests/ladder_human_gate.rs::a_human_decision_without_an_approved_human_gate_is_refused"
-description = "ladder.record refuses a human decision about a card when it cites no approval, a pending one, one whose only approve decision is recorded with the decider kind service, or an approved one that names no card. It records the decision, 201, when it cites an approval on that card with an approve decision recorded with the decider kind human. The handler trusts that recorded kind and the test sets it itself, so this does not show that a person decided."
+description = "ladder.record refuses a human decision about a card when it cites no approval, a pending one, one whose only approve decision is recorded with the decider kind service, or an approved one that names no card. It records the decision, 201, when it cites an approval on that card with an approve decision recorded with the decider kind human. The test sets the decider kind itself, so this does not show that a person decided."
 command = "bash scripts/ci/tests/t0_model_contracts_proof.sh DL-3"
 
 [[scenario]]

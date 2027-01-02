@@ -20,7 +20,7 @@ module or crate proves nothing. A run document's own `tests_passed` is not enoug
 
 `test_proof_problems` and `receipt_problems` are the strict offline readers of a pin and of a
 `wp-test-evidence/v1` receipt, for a check that rests on one named test. They read format, names and
-digests; a file written by hand can satisfy both, so they do not show that the run is genuine.
+digests; they do not show that the run is genuine.
 
 The offline run document is a JSON object:
 
@@ -396,8 +396,8 @@ def test_proof_problems(pin: dict, test: str, root: Path) -> list[str]:
     """Why a pin is not a consistent record of a pass of exactly `test`; empty when it is.
 
     Stricter than `verify-project.py:ci_evidence_pin_problems`, which every project's pin must
-    pass: this also reads git and the recorded output. It does not show that the run exists: it
-    cannot tell a recorded output from one written by hand.
+    pass: this also reads git and the recorded output. It does not show that the run exists
+    or that the recorded output is genuine.
     """
     commit = str(pin.get("commit") or "")
     problems: list[str] = []
@@ -456,7 +456,7 @@ def receipt_header_problems(receipt: object) -> list[str]:
 def receipt_problems(receipt: dict, test: str, root: Path) -> list[str]:
     """Why a `wp-test-evidence/v1` receipt is not a consistent record of a pass of exactly `test`.
 
-    It does not show that the run exists: a receipt written by hand with the right names passes.
+    It reads format, names and digests; it does not show that the run is genuine.
     """
     problems = receipt_header_problems(receipt)
     if problems:
