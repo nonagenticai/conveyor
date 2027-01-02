@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure Review — Asset-authoring register · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="f6a1c5f35dd008df10f4e908877903c2d76a555df60b3b62cc58ec45824dbcfa" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c201-1e5d-7121-b82e-2304f65252be" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>f6a1c5f35dd008df10f4e908877903c2d76a555df60b3b62cc58ec45824dbcfa</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c201-1e5d-7121-b82e-2304f65252be</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Closure review — ASSET Asset-authoring register</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The declared gate: every register row resolves to governed outputs and no asset publishes itself</p>
+<p>Live project row <code>01a27f47-42d7-70aa-8036-1f97a5933ebe</code>: status <code>active</code>, measured_status <code>proposed</code>, tranche 6, phase g.</p>
+<p><code>acceptance/programme/ASSET.toml</code> binds gate_checks ASSET-project, ASSET-plan, ASSET-source, ASSET-baseline, ASSET-contract, ASSET-review, ASSET-waivers, ASSET-pi-cadence, ASSET-wsjf, ASSET-demo-credits, ASSET-product, ASSET-artefact-standard, ASSET-rework (13 checks):</p>
+<table><thead><tr><th>Check</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>ASSET-project</code></td><td>ASSET's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green</td></tr>
+<tr><td><code>ASSET-plan</code></td><td>docs/plans/asset-authoring-synthesis.md records the measured current state, options, risks, decisions and artefacts</td></tr>
+<tr><td><code>ASSET-source</code></td><td>every register row resolves to governed outputs and no asset publishes itself: the ASSET typed architecture source passes model-artefacts.py --check</td></tr>
+<tr><td><code>ASSET-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td></tr>
+<tr><td><code>ASSET-contract</code></td><td>a live board-approved delivery contract exists</td></tr>
+<tr><td><code>ASSET-review</code></td><td>the Phase-G review cites a published standing delegation</td></tr>
+<tr><td><code>ASSET-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td></tr>
+<tr><td><code>ASSET-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td></tr>
+<tr><td><code>ASSET-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td></tr>
+<tr><td><code>ASSET-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td></tr>
+<tr><td><code>ASSET-product</code></td><td>no open P0 product finding remains for the project</td></tr>
+<tr><td><code>ASSET-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td></tr>
+<tr><td><code>ASSET-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td></tr>
+</tbody></table>
+<p>The receipt <code>docs/evidence/rework/ASSET.json</code> records verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:47:59.814107+00:00): 3 pass, 14 fail.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Project row <code>01a27f47-42d7-70aa-8036-1f97a5933ebe</code> (key <code>ASSET</code>), status <code>active</code>, version 3.</li>
+<li>Baselines: no project baseline row is recorded for this project in the snapshot.</li>
+<li>Contracts: statement_of_intent <code>01a2b65a-e252-7804-8eec-b28e6f801192</code> (draft).</li>
+<li>Phase-G reviews: no Phase-G compliance review is recorded.</li>
+<li>WBS: 9 phase.</li>
+<li>Published outputs: 0 documents across 0 categories.</li>
+<li>Snapshot: <code>8098254717528539a201b79e0de1bae95d448602</code> generated 2026-12-29T11:45:22.347708+00:00.</li>
+<li>Acceptance manifest: <code>acceptance/programme/ASSET.toml</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/ASSET.json</code> (verdict red).</li>
+</ul>
+<h2>Open items</h2>
+<ul>
+<li>audit gap <code>mandatory_artefacts</code> (P1): missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards</li>
+<li>audit gap <code>project_in_unauthorised_tranche</code> (P1): project is active in tranche 6 whose state is 'planned'</li>
+<li>audit gap <code>project_started_before_prerequisite_done</code> (P1): project is active: needs prerequisite T17 is not FULLY DONE (status 'active')</li>
+<li>audit gap <code>unpublished_declared_output</code> (P1): declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, inception-analysis, project-baseline, project-brief, project-registers,</li>
+<li>audit gap <code>work_package_missing</code> (P1): no WBS work_package node is planned for the project</li>
+<li>audit gap <code>project_decision_record</code> (P2): no approved decision row names this project and no decision_record determination is recorded</li>
+<li>standards finding <code>std-pmp-change-control-asset</code> (P0, category change-control): missing Change requests, Impact, Decisions</li>
+<li>standards finding <code>std-pmp-project-baseline-asset</code> (P0, category project-baseline): missing Scope, Schedule, Cost, Approval</li>
+<li>standards finding <code>std-pmp-closure-review-asset</code> (P1, category closure-review): missing Outcome vs acceptance, Evidence, Open items, Decision</li>
+<li>standards finding <code>std-pmp-project-registers-asset</code> (P1, category project-registers): missing Risks, Issues, Assumptions, Dependencies, Benefits, Changes</li>
+<li>standards finding <code>std-safe-epic-asset</code> (P1, category epic): missing Epic, Features, Enablers, WSJF</li>
+<li>standards finding <code>std-togaf-benefits-diagram-asset</code> (P1, category benefits-diagram): missing Goals and outcomes, Measures, Benefits and sub-benefits</li>
+<li>standards finding <code>std-togaf-candidate-solutions-asset</code> (P1, category candidate-solutions): missing Candidates, Criteria, Options rejected</li>
+<li>standards finding <code>std-togaf-delivery-contract-asset</code> (P1, category delivery-contract): missing Commitments, Compliance method, Approval</li>
+<li>standards finding <code>std-togaf-project-context-diagram-asset</code> (P1, category project-context-diagram): missing Context, Affected organisation, Affected systems</li>
+<li>standards finding <code>std-delivery-acceptance-criteria-asset</code> (P2, category acceptance-criteria): missing Scenarios, Verify commands, Results, Status</li>
+<li>standards finding <code>std-delivery-definition-of-done-asset</code> (P2, category definition-of-done): missing Acceptance criteria, Evidence at completion, Repo gate, Merge and closure</li>
+<li>standards finding <code>std-delivery-definition-of-ready-asset</code> (P2, category definition-of-ready): missing Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies</li>
+<li>standards finding <code>std-delivery-user-stories-asset</code> (P2, category user-stories): missing Personas, Stories, Scenarios, Verify</li>
+<li>standards finding <code>std-togaf-architecture-artifact-asset</code> (P2, category architecture-artifact): missing Metadata, Entries, Document</li>
+<li>standards finding <code>std-togaf-compliance-review-asset</code> (P2, category compliance-review): missing Relationship, Findings, Decision</li>
+<li>standards finding <code>std-togaf-gap-analysis-asset</code> (P2, category gap-analysis): missing Baseline, Target</li>
+<li>standards finding <code>std-togaf-phase-b-asset-b</code> (P2, category phase-b): missing Contract and gate</li>
+<li>standards finding <code>std-togaf-phase-c-asset-c</code> (P2, category phase-c): missing Contract and gate</li>
+<li>standards finding <code>std-togaf-phase-d-asset-d</code> (P2, category phase-d): missing Contract and gate</li>
+<li>... and 1 further open item(s) in the gap register.</li>
+</ul>
+<h2>Decision</h2>
+<p>hold — the project row is <code>active</code> and the snapshot records 6 audit gap(s) (P1 5, P2 1) and 20 standards finding(s) (P0 2, P1 7, P2 11). The closure gate has not been approved and the project has not closed; the review recommends the project stays <code>active</code> until the open items are discharged.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Asset-authoring register · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

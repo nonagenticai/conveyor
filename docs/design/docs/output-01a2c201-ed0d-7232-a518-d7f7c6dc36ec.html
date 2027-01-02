@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — Content production · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="6c8ae756eb76e7df9e991fbbb62e815a7cb8989cea980634a94e8a1f1865e659" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-0186-7f62-881a-a680ebcfa2da" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>6c8ae756eb76e7df9e991fbbb62e815a7cb8989cea980634a94e8a1f1865e659</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-0186-7f62-881a-a680ebcfa2da</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>User stories — CONTENT Content production</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The programme manager</strong> — reads the project's gate and acceptance manifest and tracks the record against the snapshot.</li>
+<li><strong>The delivery team</strong> — delivers the project's WBS work packages and deliverables.</li>
+<li><strong>The project owner</strong> — decides the project's gate and closure.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the delivery team, I want CONTENT — architecture contract and scope baseline, so that a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter.</li>
+<li>As the delivery team, I want CONTENT — Content production: declared outputs and accepted evidence, so that a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter.</li>
+<li>As the delivery team, I want CONTENT — Video/render deferred (CON-01), so that a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter.</li>
+<li>As the delivery team, I want CONTENT — Every model call ledgered and budgeted (RQ-08), so that a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li><code>CONTENT-project</code>: CONTENT's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green.</li>
+<li><code>CONTENT-plan</code>: the content production plan satisfies its definition contract (the 13 CONTENT acceptance scenarios and their Verify lines): python3 -I scripts/ci/check-content-plan.py --definition.</li>
+<li><code>CONTENT.1</code>: a content spec is valid at /2 and legacy /1 stays accepted: crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1.</li>
+<li><code>CONTENT.2</code>: claims trace to pinned evidence and corrections supersede: crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes.</li>
+<li><code>CONTENT.3</code>: benchmarks and leaderboards carry caveats and never an official rank: crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability.</li>
+<li><code>CONTENT.4</code>: figures carry source-to-render provenance and freshness: bash scripts/ci/tests/content_wp2.sh contentwp2.1 &amp;&amp; bash scripts/ci/tests/content_wp2.sh contentwp2.2 &amp;&amp; bash scripts/ci/tests/content_wp2.sh contentwp2.3.</li>
+<li><code>CONTENT.5</code>: deterministic checks gate copy, evidence, SEO/a11y and links: bash scripts/ci/tests/content_wp2.sh contentwp2.4 &amp;&amp; bash scripts/ci/tests/content_wp2.sh contentwp2.5.</li>
+<li><code>CONTENT.6</code>: browser QA produces a report that gates delivery: bash scripts/ci/tests/content_wp3.sh contentwp3.1 &amp;&amp; bash scripts/ci/tests/content_wp3.sh contentwp3.2 &amp;&amp; bash scripts/ci/tests/content_wp3.sh contentwp3.3.</li>
+<li><code>CONTENT.7</code>: build/verify runs in a sandbox and delivery opens exactly one PR and never merges: bash scripts/ci/tests/content_wp3.sh contentwp3.4 &amp;&amp; bash scripts/ci/tests/content_wp3.sh contentwp3.5 &amp;&amp; bash scripts/ci/tests/content_wp4.sh contentwp4.4 &amp;&amp; bash scripts/ci/tests/content_wp4.sh contentwp4.5 &amp;&amp; bash scripts/ci/tests/content_wp4.sh contentwp4.6.</li>
+<li><code>CONTENT.8</code>: the website adapter emits the renderer contract and keeps the W1 seam: bash scripts/ci/tests/content_wp4.sh contentwp4.1 &amp;&amp; bash scripts/ci/tests/content_wp4.sh contentwp4.2 &amp;&amp; bash scripts/ci/tests/content_wp4.sh contentwp4.3.</li>
+<li><code>CONTENT.9</code>: a newsletter issue sends only behind a distinct approval and suppression: bash scripts/ci/tests/content_wp4.sh contentwp4.8 &amp;&amp; bash scripts/ci/tests/content_wp4.sh contentwp4.9.</li>
+<li><code>CONTENT.10</code>: a video-input pack hands off to the video studio without rendering: bash scripts/ci/tests/content_wp4.sh contentwp4.10.</li>
+<li><code>CONTENT.11</code>: the blog programme is reused unchanged and other multimedia shares the asset plan: bash scripts/ci/tests/content_wp2.sh contentwp2.6 &amp;&amp; bash scripts/ci/tests/content_wp2.sh contentwp2.7 &amp;&amp; bash scripts/ci/tests/content_wp2.sh contentwp2.8.</li>
+<li><code>CONTENT.12</code>: the CONTENT row is registered without duplicating a row or unit: python3 -I scripts/ci/check-content-plan.py --continuity.</li>
+<li><code>CONTENT.13</code>: a deterministic vertical slice proves the pipeline end to end: bash scripts/ci/tests/content_wp5.sh contentwp5.6 &amp;&amp; bash scripts/ci/tests/content_wp5.sh contentwp5.7.</li>
+<li><code>PIN.1</code>: merqi #3336: a valid recorded CI evidence pin passes verify-project through the shared pin path and the eight wired manifests consult --ci-evidence-pin: bash scripts/ci/tests/merqi_ci_evidence_pin.sh PIN.1.</li>
+<li><code>PIN.2</code>: merqi #3336: a stale or wrong-hash CI evidence pin fails verify-project naming the drift and the receipt stays red: bash scripts/ci/tests/merqi_ci_evidence_pin.sh PIN.2.</li>
+<li><code>CONTENT-baseline</code>: the scope baseline is approved; the close gate reads the approved row.</li>
+<li><code>CONTENT-contract</code>: a live board-approved delivery contract exists.</li>
+<li><code>CONTENT-review</code>: the Phase-G review cites a published standing delegation.</li>
+<li><code>CONTENT-waivers</code>: no active waiver is expired or owned by its reviewer.</li>
+<li><code>CONTENT-pi-cadence</code>: the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><code>CONTENT-wsjf</code>: every WBS deliverable of the project carries the four typed WSJF inputs.</li>
+<li><code>CONTENT-demo-credits</code>: every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><code>CONTENT-product</code>: no open P0 product finding remains for the project.</li>
+<li><code>CONTENT-artefact-standard</code>: every mandatory standard artefact this project owns is evidenced.</li>
+<li><code>CONTENT-rework</code>: no unresolved P0/P1 rework package remains for the project.</li>
+<li><code>CONTENT-scope-coverage</code>: every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project CONTENT</code> runs <code>acceptance/programme/CONTENT.toml</code> (28 checks: CONTENT-project, CONTENT-plan, CONTENT.1, CONTENT.2, CONTENT.3, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.12, CONTENT.13, PIN.1, PIN.2, CONTENT-baseline, CONTENT-contract, CONTENT-review, CONTENT-waivers, CONTENT-pi-cadence, CONTENT-wsjf, CONTENT-demo-credits, CONTENT-product, CONTENT-artefact-standard, CONTENT-rework, CONTENT-scope-coverage).</li>
+<li><code>CONTENT-plan</code>: the content production plan satisfies its definition contract (the 13 CONTENT acceptance scenarios and their Verify lines): python3 -I scripts/ci/check-content-plan.py --definition</li>
+<li><code>CONTENT.1</code>: a content spec is valid at /2 and legacy /1 stays accepted: crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1</li>
+<li><code>CONTENT.2</code>: claims trace to pinned evidence and corrections supersede: crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes</li>
+<li><code>CONTENT.3</code>: benchmarks and leaderboards carry caveats and never an official rank: crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability</li>
+<li><code>CONTENT.4</code>: figures carry source-to-render provenance and freshness: bash scripts/ci/tests/content_wp2.sh contentwp2.1 &amp;&amp; bash scripts/ci/tests/content_wp2.sh contentwp2.2 &amp;&amp; bash scripts/ci/tests/content_wp2.sh</li>
+<li><code>CONTENT.5</code>: deterministic checks gate copy, evidence, SEO/a11y and links: bash scripts/ci/tests/content_wp2.sh contentwp2.4 &amp;&amp; bash scripts/ci/tests/content_wp2.sh contentwp2.5</li>
+<li><code>CONTENT.6</code>: browser QA produces a report that gates delivery: bash scripts/ci/tests/content_wp3.sh contentwp3.1 &amp;&amp; bash scripts/ci/tests/content_wp3.sh contentwp3.2 &amp;&amp; bash scripts/ci/tests/content_wp3.sh content</li>
+<li><code>CONTENT.7</code>: build/verify runs in a sandbox and delivery opens exactly one PR and never merges: bash scripts/ci/tests/content_wp3.sh contentwp3.4 &amp;&amp; bash scripts/ci/tests/content_wp3.sh contentwp3.5 &amp;&amp; bash script</li>
+<li><code>CONTENT.8</code>: the website adapter emits the renderer contract and keeps the W1 seam: bash scripts/ci/tests/content_wp4.sh contentwp4.1 &amp;&amp; bash scripts/ci/tests/content_wp4.sh contentwp4.2 &amp;&amp; bash scripts/ci/tests/c</li>
+<li><code>CONTENT.9</code>: a newsletter issue sends only behind a distinct approval and suppression: bash scripts/ci/tests/content_wp4.sh contentwp4.8 &amp;&amp; bash scripts/ci/tests/content_wp4.sh contentwp4.9</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Content production · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — REMED — Scenario evidence comes from a scenario that was executed · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — REMED — Scenario evidence comes from a scenario that was executed</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>REMED — Scenario evidence comes from a scenario that was executed</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c684-be94-7a74-a0d6-599074222c7d:REMED</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As programme owner who accepts work packages, I want each scenario of a package to be proven by a recorded execution of that scenario, so that an accepted package rests on work that was really tested.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 15 row(s)</p>
+<ul>
+<li>@verify=DI-4 · DI-4 A run that executed nothing is not evidence · Given a succeeded run that lists the scenario but has no steps · When the done gate cites that run · Then the scenario stays unproven and done is refused</li>
+<li>@verify=RUNEXEC.1 · RUNEXEC.1 A run whose steps did not execute the scenario is refused · Given a succeeded run that lists the scenario; its only steps ran another scenario, failed, or are an agent step that repeats the plan · When the done gate cites that run · Then the request is refused 422 gate_evidence_run_not_executed and no gate row is written</li>
+<li>@verify=RUNEXEC.2 · RUNEXEC.2 A run with an executed step for the scenario closes the card · Given a succeeded run with a succeeded step that carries each scenario · When the done gate cites that run and is approved · Then every scenario reads verified and the card enters done</li>
+<li>@verify=RUNEXEC.3 · RUNEXEC.3 A gate approved before the rule is not re-judged · Given an approved done gate that cites a run with no steps · When the card is moved to done · Then the move succeeds and the scenarios still read verified</li>
+<li>@verify=RUNEXEC.4 · RUNEXEC.4 The steps a citation is judged over name their run and stay in the tenant · Given a card with a succeeded step on its run · When the card&#x27;s succeeded steps are read by its own tenant and by another tenant · Then the owner gets the step with its run id and the other tenant gets nothing</li>
+<li>@verify=RUNEXEC.5 · RUNEXEC.5 An unrelated action step that declares the scenario is refused · Given a succeeded step that ran another action, a condition, a loop, a gate or no action at all, and declares the scenario key · When the done gate cites that step or its run · Then the request is refused 422 with the named code and no gate row is written</li>
+<li>@verify=RUNEXEC.6 · RUNEXEC.6 A lone agent step that names no scenario is refused · Given a succeeded run that lists the scenario and whose only step is an agent step with no scenario key · When the done gate cites that run · Then the request is refused 422 gate_evidence_run_not_executed and no gate row is written</li>
+<li>@verify=RUNEXEC.7 · RUNEXEC.7 An agent step that only states the scenario passed is refused · Given a succeeded run of a bound agent whose step recorded the scenario key · When the done gate cites that step, cites its run or names no evidence · Then each request is refused 422, says that an agent step is only a statement, and writes no gate row</li>
+<li>@verify=RUNEXEC.8 · RUNEXEC.8 A gate approved on an agent step before the ruling still stands · Given an approved done gate that cites agent steps as asserted evidence · When the card is moved to done · Then the move succeeds and the scenarios still read verified</li>
+<li>@verify=RUNEXEC.9 · RUNEXEC.9 Only a step that carries the scenario key is evidence · Given a run whose plan lists the scenario, with a step keyed for another scenario and a step keyed only by the verify id · When the done gate cites those steps, their run, a malformed id or nothing · Then each request is refused and no gate row is written</li>
+<li>@verify=RUNEXEC.10 · RUNEXEC.10 A step whose output was edited is not evidence · Given a failed executor step whose output was edited to name a job that passed · When the done gate cites that step, cites its run or names no evidence · Then each request is refused 422, says the output was edited, and writes no gate row</li>
+<li>@verify=RUNEXEC.11 · RUNEXEC.11 A cited step whose attempt did not pass is refused with the reason · Given an executor step whose job failed, was lost, is still running or wrote no report · When the done gate cites that step · Then the request is refused 422 gate_evidence_step_not_executed and says what the job did</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · No open blocked-by: the issue lists only related issues, and the branch exists.</li>
+<li>negotiable · met · The outcomes in the scenarios are fixed; names, messages and refusal codes that no scenario states are settled at delivery.</li>
+<li>valuable · met · The so-that names the benefit: an accepted package rests on work that was really tested.</li>
+<li>estimable · met · Baseline: branch issue/4591-run-evidence-executed at 3c479ff907, compared with main on 2026-12-30. The main files are listed here; the full list is in #4591.</li>
+<li>small · met · One outcome, one issue, one branch, no migration, one pull request.</li>
+<li>testable · met · 15 scenarios, each with its own @verify id and a named test in #4591.</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 15 row(s)</p>
+<ul>
+<li>di-4-a-run-that-executed-nothing-is-not-evidence · open · no evidence</li>
+<li>runexec-1-a-run-whose-steps-did-not-execute-the-scenario-is-refused · open · no evidence</li>
+<li>runexec-2-a-run-with-an-executed-step-for-the-scenario-closes-the-card · open · no evidence</li>
+<li>runexec-3-a-gate-approved-before-the-rule-is-not-re-judged · open · no evidence</li>
+<li>runexec-4-the-steps-a-citation-is-judged-over-name-their-run-and-stay-in-the-tenant · open · no evidence</li>
+<li>runexec-5-an-unrelated-action-step-that-declares-the-scenario-is-refused · open · no evidence</li>
+<li>runexec-6-a-lone-agent-step-that-names-no-scenario-is-refused · open · no evidence</li>
+<li>runexec-7-an-agent-step-that-only-states-the-scenario-passed-is-refused · open · no evidence</li>
+<li>runexec-8-a-gate-approved-on-an-agent-step-before-the-ruling-still-stands · open · no evidence</li>
+<li>runexec-9-only-a-step-that-carries-the-scenario-key-is-evidence · open · no evidence</li>
+<li>runexec-10-a-step-whose-output-was-edited-is-not-evidence · open · no evidence</li>
+<li>runexec-11-a-cited-step-whose-attempt-did-not-pass-is-refused-with-the-reason · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c684-be94-7a74-a0d6-599074222c7d:REMED</code>).</p>
+    </main>
+  </body>
+</html>

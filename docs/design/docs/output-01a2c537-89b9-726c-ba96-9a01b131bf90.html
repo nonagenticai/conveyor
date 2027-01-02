@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>2013-THE-RESEARCHER-TOOL-SCHEMAS — Acceptance criteria · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="2" data-provenance-hash="f881b4861cf05490d55a93ded924b88b9d3aae466467d059299c79ba6e60aa71" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c537-9e7b-71c2-90ba-558fcf06d30f" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>f881b4861cf05490d55a93ded924b88b9d3aae466467d059299c79ba6e60aa71</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c537-9e7b-71c2-90ba-558fcf06d30f</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Acceptance criteria — 2013-THE-RESEARCHER-TOOL-SCHEMAS</h1>
+<h2>Scenarios</h2>
+<table><thead><tr><th>Scenario</th><th>Behaviour</th><th>Test</th></tr></thead><tbody>
+<tr><td><code>TOOLSCHEMA.1</code></td><td>every researcher tool carries its registered action's input schema</td><td><code>crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas</code></td></tr>
+<tr><td><code>TOOLSCHEMA.2</code></td><td>the seven schemas are closed objects</td><td><code>crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas</code></td></tr>
+<tr><td><code>TOOLSCHEMA.3</code></td><td>a tool name outside the seven is refused before dispatch</td><td><code>crates/actions/tests/blog_evidence.rs::executor_refuses_a_tool_outside_the_research_surface</code></td></tr>
+<tr><td><code>TOOLSCHEMA.4</code></td><td>the actions deserialize the same shared input structs</td><td><code>crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas</code></td></tr>
+<tr><td><code>BOARDREPAIR.1</code></td><td>a charter replay on a derived uppercase key heals the missing board</td><td><code>crates/actions/tests/development_project.rs::charter_replay_repairs_a_missing_board_for_a_derived_uppercase_key</code></td></tr>
+</tbody></table>
+<h2>Verify commands</h2>
+<p><code>bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh &lt;id&gt;</code></p>
+<h2>Results</h2>
+<p>CI run 52672690626 succeeded at <code>ccadabac0b9fcf760b311d175358786bdd0d6c0a</code> and executed both <code>blog_evidence</code> tests. TOOLSCHEMA.3, TOOLSCHEMA.4 and BOARDREPAIR.1 rest on Rust tests added by the #4583 pull request. They are not proved until a CI run at its merge commit is recorded.</p>
+<h2>Status</h2>
+<p>TOOLSCHEMA.1 and TOOLSCHEMA.2 pass in a recorded CI run. The other three are not proved yet.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>#2013 the researcher tool schemas are the actions closed schemas · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

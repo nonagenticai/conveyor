@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Implementation and Migration Plan — T16 SOP, RDF/OWL and process-document ingestion (Phase F) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="a8dfef29e5a0bd547421176fdfe711c674c722a7f9f2bfdffd8b4a2e38638673" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c2a6-3fcd-7d96-8c96-ca08c5850cdb" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a8dfef29e5a0bd547421176fdfe711c674c722a7f9f2bfdffd8b4a2e38638673</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c2a6-3fcd-7d96-8c96-ca08c5850cdb</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Implementation and Migration Plan — T16 SOP, RDF/OWL and process-document ingestion (Phase F)</h1>
+<h2>Metadata</h2>
+<ul>
+<li><strong>Type:</strong> Implementation and Migration Plan (artifact_type <code>implementation_migration_plan</code>, phase <code>f</code>, plateau <code>hld</code>, kind <code>catalog</code>).</li>
+<li><strong>Project:</strong> T16 SOP, RDF/OWL and process-document ingestion (<code>01a1d039-0d38-76fb-9394-b75934d16fcd</code>).</li>
+<li><strong>Status:</strong> approved.</li>
+<li><strong>Contract:</strong> the live delivery contract <code>01a27fd3-003b-7c66-a707-6c896cc1abf8</code> (supersedes <code>01a23ac6-8abf-7f32-a30c-f43bbeed3f99</code>); the Phase-G review is <code>01a27fd3-7b99-7932-9724-6093c5147f59</code> (level <code>consistent</code>).</li>
+<li><strong>Change initiative:</strong> the retrospective rework of tranche 4 (#526).</li>
+</ul>
+<h2>Entries</h2>
+<ol>
+<li><strong>STEP-01 Source intake and PDDL draft model</strong> — governed_asset(kind='sop_source') holds the untrusted bytes with provenance and sha256; process and process_step carry the PDDL draft with computed steps naming registry actions; capability/organisation drafts land unpublished with allowed_actions empty. Scope: Source intake and PDDL draft model. Status: delivered. Work package: WBS 01a22212-4c04-7064-89df-263fb6a27bc9, 01a22212-4c0a-7dc2-9127-96aefa36d6d2. Evidence: data_entity_catalog 01a223ff-996d-78d6-88c9-c565ac9d45e6; crates/actions/src/procedure/ingest.rs.</li>
+<li><strong>STEP-02 Ingest actions and converter seam</strong> — procedures.ingest_sop, ingest_rdf, ingest_process, validate and review_source; crates/actions/src/integrations/convert.rs (prose@1, bpmn@1); knowledge_pack_ref names a strata job (D53). Scope: Ingest actions and converter seam. Status: delivered. Work package: WBS 01a22212-4c04-7064-89df-263fb6a27bc9, 01a22212-4c07-7b17-955c-fb1ceb703e4b, 01a22212-4c0a-7dc2-9127-96aefa36d6d2. Evidence: crates/actions/tests/sop_ingestion.rs (20/20 at 05450e279).</li>
+<li><strong>STEP-03 Review chain and publication gate</strong> — draft → in_review → approved over the sop_source; the supplier cannot review their own source; the decider resolves from the tenant approval_policy or a published P0 decision, recorded on meta.review (commit 05450e279); processes.publish behind an approval gate. Scope: Review chain and publication gate. Status: delivered. Work package: WBS 01a22212-4c0e-7a1f-af13-c756cffb6e9b. Evidence: crates/actions/tests/sop_ingestion.rs::a_human_approval_publishes_the_procedure, ::the_drafting_job_cannot_publish_its_own_procedure.</li>
+<li><strong>STEP-04 Re-ingest versioning and bound execution</strong> — A re-ingest creates the next draft version while the published row keeps its source and pack; procedures.validate re-reads tool bindings; a bound job runs the PDDL steps; an unreviewed source never binds. Scope: Re-ingest versioning and bound execution. Status: delivered. Work package: WBS 01a22212-4c19-7843-b599-4862cc4caa9f, 01a22212-4c1d-7ddb-8a2c-dc71d41556dc. Evidence: crates/actions/tests/procedure_versioning.rs; sop_ingestion.rs::a_bound_job_runs_the_pddl_steps, ::an_unreviewed_source_cannot_bind.</li>
+<li><strong>STEP-05 Bounded batch intake</strong> — procedures.ingest_batch takes 1..=200 sources with one savepoint per item, per-item results and never publishes. Scope: Bounded batch intake. Status: delivered. Work package: crates/actions/src/procedure/ingest.rs; commit 05450e279. Evidence: crates/actions/src/procedure/ingest.rs; sop_ingestion.rs.</li>
+<li><strong>STEP-06 Acceptance and closure evidence</strong> — acceptance/programme/T16.toml; docs/evidence/rework/T16.json (17 checks, 0 failures); T16-sop-gate receipt (16 tests, exit 0, commit 969dd5f8629245505465590ad090740436864729); 25/25 tests at lane head 46fc49e2; closure review 01a2a75f-f0a0-7419-9e11-5d1f7edb3817. Scope: Acceptance and closure evidence. Status: accepted. Work package: WBS 01a22212-4c0e-7a1f-af13-c756cffb6e9b (and the six work packages). Evidence: acceptance/programme/T16.toml; docs/evidence/rework/T16.json; closure review 01a2a75f-f0a0-7419-9e11-5d1f7edb3817.</li>
+</ol>
+<h2>Links</h2>
+<p>This plan derives from the gap analysis (and through it the requirements catalog); the edges are the <code>architecture_artifact_link</code> rows incident to this artefact.</p>
+<h2>Document</h2>
+<p>This is the published document the artefact row carries as <code>document_id</code>; its entries are also stored as <code>architecture_artifact_entry</code> rows on the artefact.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SOP, RDF/OWL and process-document ingestion · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

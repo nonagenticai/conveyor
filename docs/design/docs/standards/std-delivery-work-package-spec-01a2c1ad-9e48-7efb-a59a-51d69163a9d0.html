@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — WEBSITE-PROSPECTS — architecture contract and scope baseline · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — WEBSITE-PROSPECTS — architecture contract and scope baseline</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>WEBSITE-PROSPECTS — architecture contract and scope baseline</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c1ad-9e48-7efb-a59a-51d69163a9d0:WEBSITE-PROSPECTS</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As the WEBSITE-PROSPECTS delivery team, I want WEBSITE-PROSPECTS — architecture contract and scope baseline, so that Website prospects — delivers the Marketing capability (C-10); gate: not recorded in seed.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 10 row(s)</p>
+<ul>
+<li>@verify=WEBSITEPROSPECTS.1 · WEBSITEPROSPECTS.1 the CRM project board carries the five lanes and admits a lead move (crates/actions/tests/crm_write_path.rs::a_crm_project_board_carries_the_five_lanes_and_admits_a_lead_move) · Given the WEBSITE-PROSPECTS project record and work package 01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83 · When the acceptance command runs: bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.1 · Then the check exits 0 and scenario WEBSITEPROSPECTS.1 passes</li>
+<li>@verify=WEBSITEPROSPECTS.2 · WEBSITEPROSPECTS.2 a captured lead records its source, email and company name (crates/actions/tests/crm_write_path.rs::a_captured_lead_records_its_source_email_and_company_name) · Given the WEBSITE-PROSPECTS project record and work package 01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83 · When the acceptance command runs: bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.2 · Then the check exits 0 and scenario WEBSITEPROSPECTS.2 passes</li>
+<li>@verify=WEBSITEPROSPECTS.3 · WEBSITEPROSPECTS.3 the mcp channel admits the capture grant and refuses anything wider (crates/actions/tests/crm_write_path.rs::the_mcp_channel_admits_the_capture_grant_and_refuses_anything_wider) · Given the WEBSITE-PROSPECTS project record and work package 01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83 · When the acceptance command runs: bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.3 · Then the check exits 0 and scenario WEBSITEPROSPECTS.3 passes</li>
+<li>@verify=WEBSITEPROSPECTS.4 · WEBSITEPROSPECTS.4 the licence token is the mcp channel for app conveyor (crates/actions/tests/crm_write_path.rs::the_licence_token_is_the_mcp_channel_for_app_conveyor) · Given the WEBSITE-PROSPECTS project record and work package 01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83 · When the acceptance command runs: bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.4 · Then the check exits 0 and scenario WEBSITEPROSPECTS.4 passes</li>
+<li>@verify=WEBSITEPROSPECTS.5 · WEBSITEPROSPECTS.5 a connector creates a prospect and reads it back once (crates/actions/tests/crm_write_path.rs::a_connector_creates_a_prospect_and_reads_it_back_once) · Given the WEBSITE-PROSPECTS project record and work package 01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83 · When the acceptance command runs: bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.5 · Then the check exits 0 and scenario WEBSITEPROSPECTS.5 passes</li>
+<li>@verify=WEBSITEPROSPECTS.6 · WEBSITEPROSPECTS.6 the CRM vocabulary creates cards and moves a lead (crates/actions/tests/board_satellites.rs::the_crm_vocabulary_creates_cards_and_moves_a_lead) · Given the WEBSITE-PROSPECTS project record and work package 01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83 · When the acceptance command runs: bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.6 · Then the check exits 0 and scenario WEBSITEPROSPECTS.6 passes</li>
+<li>@verify=WEBSITEPROSPECTS.7 · WEBSITEPROSPECTS.7 a typed lead link round-trips and refuses invalid targets (crates/actions/tests/crm_typed_links.rs::crml_1_typed_lead_links_round_trip_and_refusals) · Given the WEBSITE-PROSPECTS project record and work package 01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83 · When the acceptance command runs: bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.7 · Then the check exits 0 and scenario WEBSITEPROSPECTS.7 passes</li>
+<li>@verify=WEBSITEPROSPECTS.8 · WEBSITEPROSPECTS.8 a cross-tenant lead link is refused (crates/actions/tests/crm_typed_links.rs::crml_1_cross_tenant_link_is_refused) · Given the WEBSITE-PROSPECTS project record and work package 01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83 · When the acceptance command runs: bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.8 · Then the check exits 0 and scenario WEBSITEPROSPECTS.8 passes</li>
+<li>@verify=WEBSITEPROSPECTS.9 · WEBSITEPROSPECTS.9 opportunity create validates typed lead links (crates/actions/tests/crm_typed_links.rs::crml_2_opportunity_validates_typed_lead_links) · Given the WEBSITE-PROSPECTS project record and work package 01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83 · When the acceptance command runs: bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.9 · Then the check exits 0 and scenario WEBSITEPROSPECTS.9 passes</li>
+<li>@verify=WEBSITEPROSPECTS.10 · WEBSITEPROSPECTS.10 every WEBSITE-PROSPECTS closure output names its real gate, commit and owner (test_audit_website_prospects.py OutputProvenanceTests) · Given the WEBSITE-PROSPECTS project record and work package 01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83 · When the acceptance command runs: bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.10 · Then the check exits 0 and scenario WEBSITEPROSPECTS.10 passes</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · the WBS node 01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83 carries no blocked-by dependency in the snapshot wbs_dependencies graph (no open blocked-by: none)</li>
+<li>negotiable · met · the outcome is fixed by the WBS node 01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83 and the WEBSITE-PROSPECTS acceptance manifest; the implementation settles at delivery</li>
+<li>valuable · met · the story&#x27;s so-that names the benefit: Website prospects — delivers the Marketing capability (C-10); gate: not recorded in seed</li>
+<li>estimable · met · baseline main@bded11bbf2; files: card 01a2c1ad-9e48-7efb-a59a-51d69163a9d0, WBS node 01a2c1ad-a86f-7ba3-877d-2e1b09dd2b83, acceptance/programme/WEBSITE-PROSPECTS.toml</li>
+<li>small · met · one work package, one card 01a2c1ad-9e48-7efb-a59a-51d69163a9d0, one delivery PR</li>
+<li>testable · met · every scenario carries @verify; acceptance/programme/WEBSITE-PROSPECTS.toml records 10 scenario command(s)</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 10 row(s)</p>
+<ul>
+<li>websiteprospects-1-the-crm-project-board-carries-the-five-lanes-and-admits-a-lead-move-crates-actions-tests-crm-write-path-rs-a-crm-project-board-carries-the-five-lanes-and-admits-a-lead-move · open · no evidence</li>
+<li>websiteprospects-2-a-captured-lead-records-its-source-email-and-company-name-crates-actions-tests-crm-write-path-rs-a-captured-lead-records-its-source-email-and-company-name · open · no evidence</li>
+<li>websiteprospects-3-the-mcp-channel-admits-the-capture-grant-and-refuses-anything-wider-crates-actions-tests-crm-write-path-rs-the-mcp-channel-admits-the-capture-grant-and-refuses-anything-wider · open · no evidence</li>
+<li>websiteprospects-4-the-licence-token-is-the-mcp-channel-for-app-conveyor-crates-actions-tests-crm-write-path-rs-the-licence-token-is-the-mcp-channel-for-app-conveyor · open · no evidence</li>
+<li>websiteprospects-5-a-connector-creates-a-prospect-and-reads-it-back-once-crates-actions-tests-crm-write-path-rs-a-connector-creates-a-prospect-and-reads-it-back-once · open · no evidence</li>
+<li>websiteprospects-6-the-crm-vocabulary-creates-cards-and-moves-a-lead-crates-actions-tests-board-satellites-rs-the-crm-vocabulary-creates-cards-and-moves-a-lead · open · no evidence</li>
+<li>websiteprospects-7-a-typed-lead-link-round-trips-and-refuses-invalid-targets-crates-actions-tests-crm-typed-links-rs-crml-1-typed-lead-links-round-trip-and-refusals · open · no evidence</li>
+<li>websiteprospects-8-a-cross-tenant-lead-link-is-refused-crates-actions-tests-crm-typed-links-rs-crml-1-cross-tenant-link-is-refused · open · no evidence</li>
+<li>websiteprospects-9-opportunity-create-validates-typed-lead-links-crates-actions-tests-crm-typed-links-rs-crml-2-opportunity-validates-typed-lead-links · open · no evidence</li>
+<li>websiteprospects-10-every-website-prospects-closure-output-names-its-real-gate-commit-and-owner-test-audit-website-prospects-py-outputprovenancetests · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c1ad-9e48-7efb-a59a-51d69163a9d0:WEBSITE-PROSPECTS</code>).</p>
+    </main>
+  </body>
+</html>

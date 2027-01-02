@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Design — M5V Video editing studio — the multi-track NLE · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="c327995560c3ab162ab5f6d3568b31e797a85f00b4872bc519bb624758082146" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c289-67f6-71a2-9b06-46c7e5124fe8" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>c327995560c3ab162ab5f6d3568b31e797a85f00b4872bc519bb624758082146</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c289-67f6-71a2-9b06-46c7e5124fe8</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Architecture design — M5V Video editing studio — the multi-track NLE</h1>
+<h2>Context and boundary</h2>
+<ul>
+<li>Boundary: owns AS-35, R-A04</li>
+<li>Tranche 1, ADM phase g, plateau not recorded.</li>
+<li>Description: Delivery project (plan: docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md).</li>
+</ul>
+<h2>Aggregates, tables and actions</h2>
+<ul>
+<li>artefact <code>01a2c253-7671-711d-b790-583dc21ed2b3</code> 'M5V — driver goal objective' (catalog): 6 entry/entries</li>
+<li>artefact <code>01a2c253-86ed-7070-94d9-3f230d59d9d7</code> 'M5V — requirements catalog' (catalog): 25 entry/entries</li>
+<li>artefact <code>01a2c253-9b62-7ee7-bb08-72b7a5f0308c</code> 'M5V — solution concept' (diagram): 7 entry/entries</li>
+<li>artefact <code>01a2c253-ab02-7b7a-ba74-cca5f030cc76</code> 'M5V — stakeholder map' (matrix): 5 entry/entries</li>
+<li>artefact <code>01a2c253-5385-7c3c-93b1-0f07f2ea8771</code> 'M5V — business capability map' (diagram): 4 entry/entries</li>
+<li>artefact <code>01a2c253-6480-7ab7-83d2-d40dbc0ef19c</code> 'M5V — data entity catalog' (catalog): 9 entry/entries</li>
+<li>artefact <code>01a2c253-bad1-7a29-8ab9-3c51abcb6fef</code> 'M5V — technology standards' (catalog): 20 entry/entries</li>
+</ul>
+<h2>Decisions</h2>
+<p>the record names no recorded competing option for this project; the decision is the delivered scope and its gates</p>
+<h2>Acceptance</h2>
+<p>The declared gate: M5V is accepted when a video project opens with a timeline and a media bin, a multi-track edit persists with exact undo/redo, the preview composes at a requested time, narration/music/captions mix to the loudness contract, an AI proposal is an ordinary human-accepted revision, a one-clip change re-renders only the affected segments, a stale save is refused and rebased, generated media uses the tenant's service and sealed token, a named version restores exactly, and a 60-second multi-track deliverable is produced. The checks below are exactly the brief's ten Verify lines (docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md, Acceptance). <code>acceptance/programme/M5V.toml</code> binds 11 check(s): <code>M5V.1</code>, <code>M5V.2</code>, <code>M5V.3</code>, <code>M5V.4</code>, <code>M5V.5</code>, <code>M5V.6</code>, <code>M5V.7</code>, <code>M5V.8</code>, <code>M5V.9</code>, <code>M5V.10</code>, <code>MVDOC.4</code>. Committed receipt <code>docs/evidence/rework/M5V.json</code>: verdict <code>red</code> (1 pass, 12 fail).</p>
+<h2>Architecture artefacts</h2>
+<ul>
+<li><code>01a2c253-7671-711d-b790-583dc21ed2b3</code> 'M5V — driver goal objective' (kind catalog, phase a, plateau psa, status approved)</li>
+<li><code>01a2c253-86ed-7070-94d9-3f230d59d9d7</code> 'M5V — requirements catalog' (kind catalog, phase a, plateau psa, status approved)</li>
+<li><code>01a2c253-9b62-7ee7-bb08-72b7a5f0308c</code> 'M5V — solution concept' (kind diagram, phase a, plateau psa, status approved)</li>
+<li><code>01a2c253-ab02-7b7a-ba74-cca5f030cc76</code> 'M5V — stakeholder map' (kind matrix, phase a, plateau psa, status approved)</li>
+<li><code>01a2c253-5385-7c3c-93b1-0f07f2ea8771</code> 'M5V — business capability map' (kind diagram, phase b, plateau hld, status approved)</li>
+<li><code>01a2c253-6480-7ab7-83d2-d40dbc0ef19c</code> 'M5V — data entity catalog' (kind catalog, phase c, plateau hld, status approved)</li>
+<li><code>01a2c253-bad1-7a29-8ab9-3c51abcb6fef</code> 'M5V — technology standards' (kind catalog, phase d, plateau hld, status approved)</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Video editing studio — the multi-track NLE · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
