@@ -13,6 +13,7 @@
 @verify=RWR.12 no rule and no register can stop the image build or the release; both show the reason
 @verify=RWR.13 no rule and no register can stop a publication; the pack and the bundle show the reason
 @verify=RWR.14 "not calculated" is never read as "none open": it closes no project and clears no card
+@verify=RWR.18 the publisher ships a bundle's own register and never a second one
 @verify=RWR.15 the baseline checks of the archived audit report again, and stop nothing
 
 Offline: a small fixture snapshot and fixed ledgers, so that a finding or an expired waiver in the
@@ -33,6 +34,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import types
 import unittest
 from pathlib import Path
@@ -395,7 +397,7 @@ class Producer(Fixture):
 
     INPUTS = {"repository": "r1", "snapshot": "s1"}
 
-    def ensure(self) -> tuple[str, mock.Mock]:
+    def ensure(self, step: str = "ensure") -> tuple[str, mock.Mock]:
         fresh = sealed(
             register(packages=[package("fresh", "RED")], summary={"packages": 1}), self.INPUTS
         )
@@ -406,7 +408,7 @@ class Producer(Fixture):
             GAP_REPORT=self.base / "gaps.json", derive=derive,
             input_digests=lambda *_: self.INPUTS,
         ):
-            return self.producer.ensure(), derive
+            return getattr(self.producer, step)(), derive
 
     def installed(self) -> str:
         pack = json.loads((self.data / "rework.json").read_text())
@@ -451,6 +453,46 @@ class Producer(Fixture):
                 self.assertTrue(outcome.startswith("derived"), outcome)
                 self.assertEqual(self.installed(), "fresh")
                 self.assertTrue(self.ensure()[0].startswith("kept"))
+
+    def test_rwr18_the_publisher_keeps_the_register_of_a_bundle(self) -> None:
+        """Other rules, another seed or other carried rows change nothing that was checked."""
+        gaps = {"gaps": [], "snapshot": SNAPSHOT}
+        for label, inputs in (("other inputs", {"repository": "r0", "snapshot": "s0"}),
+                              ("no inputs recorded", None)):
+            for report in (gaps, None):
+                with self.subTest(f"{label}, gap report {report}"):
+                    self.write(self.data / "rework.json", sealed(register(), inputs))
+                    (self.base / "gaps.json").unlink(missing_ok=True)
+                    if report:
+                        self.write(self.base / "gaps.json", report)
+                    before = (self.data / "rework.json").read_bytes()
+                    self.assertTrue(self.ensure("keep_installed")[0].startswith("kept with its bundle"))
+                    self.assertEqual((self.data / "rework.json").read_bytes(), before)
+                    self.assertEqual(self.installed(), "mandatory_artefacts:RED")
+                    self.assertEqual(json.loads((self.base / "gaps.json").read_text()), gaps)
+
+    def test_rwr18_the_publisher_keeps_a_register_that_is_not_calculated(self) -> None:
+        kept = READER.not_calculated(self.data, "a rule failed")
+        self.write(self.data / "rework.json", kept)
+        self.assertTrue(self.ensure("keep_installed")[0].startswith("kept with its bundle"))
+        self.assertEqual(json.loads((self.data / "rework.json").read_text()), kept)
+        self.assertEqual(json.loads((self.base / "gaps.json").read_text())["state"], "not_calculated")
+
+    def test_rwr18_the_publisher_refuses_a_bundle_without_its_own_register(self) -> None:
+        for label, (document, _) in BROKEN.items():
+            if label == "not calculated":
+                continue
+            with self.subTest(label):
+                path = self.data / "rework.json"
+                path.unlink(missing_ok=True)
+                self.ledger.unlink(missing_ok=True)
+                if document is not None:
+                    self.write(path, document)
+                before = path.read_bytes() if document is not None else None
+                with self.assertRaises(READER.RegisterError):
+                    self.ensure("keep_installed")
+                self.assertFalse(self.ledger.exists(), "a ledger was written")
+                self.assertEqual(path.read_bytes() if path.exists() else None, before)
 
     def test_rwr4_a_listed_register_is_replaced_with_its_manifest_entry(self) -> None:
         entry = {"path": "rework.json", "bytes": 1, "sha256": "0" * 64}
@@ -795,6 +837,7 @@ def copy_repository(root: Path, inputs: tuple[str, ...]) -> None:
     for pattern in (
         *inputs, "scripts/*.py", "scripts/ci/*.py", "scripts/ci/*.sh", "scripts/templates/*",
         "scripts/ci/tests/test_rework_register.py", "docs/design/scripts/*",
+        ".github/workflows/publish-pack.yml",
     ):
         for source in ROOT.glob(pattern):
             target = root / source.relative_to(ROOT)
@@ -982,6 +1025,32 @@ class ReportOnly(Fixture):
     def test_rwr13_nothing_stops_the_pack_publication(self) -> None:
         self.survives("publication")
 
+    def test_rwr18_the_publisher_builds_with_the_register_of_the_bundle(self) -> None:
+        """The workflow's command, over other rules than the ones the register came from."""
+        workflow = (ROOT / ".github/workflows/publish-pack.yml").read_text()
+        build = workflow.index("design-pack.sh --build")
+        self.assertIn('PACK_KEEP_REGISTER: "1"', workflow[:build])
+        pack, _ = self.build()
+        installed = pack / "data/rework.json"
+        before = installed.read_bytes()
+        self.finding()
+        self.extra = {"PACK_KEEP_REGISTER": "1"}
+        self.publication()
+        self.assertEqual(installed.read_bytes(), before)
+        self.checked()
+        self.extra = {}
+        self.build()
+        self.assertNotEqual(installed.read_bytes(), before, "the control: the rules did change")
+        # A bundle without a register of its own stops the job before it can push.
+        self.install(register(git_sha="b" * 40))
+        done = subprocess.run(
+            ["bash", "scripts/ci/design-pack.sh", "--build", "--no-fetch"], cwd=self.root,
+            capture_output=True, text=True, check=False,
+            env={**os.environ, "PACK_KEEP_REGISTER": "1"},
+        )
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("the bundle has no register of its own", done.stdout + done.stderr)
+
     def test_rwr13_nothing_stops_the_data_bundle(self) -> None:
         self.survives("bundle")
 
@@ -1039,12 +1108,34 @@ class ReportOnly(Fixture):
                     if step != "bundle":
                         self.assertNotIn("NOT CALCULATED", self.checked())
 
-    def test_rwr12_a_rule_that_never_ends_is_stopped(self) -> None:
+    def never_ends(self) -> None:
         self.append("scripts/conformance_rules.py",
                     "\n\ndef build_register(*_):\n    import time\n    time.sleep(30)\n")
         self.extra = {"REWORK_REGISTER_SECONDS": "3"}
+
+    def test_rwr12_a_rule_that_never_ends_is_stopped(self) -> None:
+        self.never_ends()
         pack, output = self.build()
         self.shown(pack, output, "did not finish")
+
+    def test_rwr13_a_rule_that_never_ends_stops_no_publication(self) -> None:
+        """Also in the publisher, which runs the rules for the gap report of a new bundle."""
+        pack, _ = self.build()
+        before = (pack / "data/rework.json").read_bytes()
+        report = self.root / "docs/evidence/conformance-gap-register.json"
+        report.unlink()
+        self.never_ends()
+        self.extra["PACK_KEEP_REGISTER"] = "1"
+        started = time.monotonic()
+        self.publication()
+        self.assertLess(time.monotonic() - started, 25, "the rule ran to its end")
+        self.assertEqual((pack / "data/rework.json").read_bytes(), before)
+        gaps = json.loads(report.read_text())
+        self.assertEqual(gaps["state"], "not_calculated")
+        self.assertIn("did not finish", gaps["reason"])
+        with mock.patch.dict(os.environ, REWORK_REGISTER_SECONDS="3"):
+            shipped, output = self.bundle()
+        self.shown(shipped, output, "did not finish")
 
     def test_rwr14_a_reason_with_a_private_value_is_masked(self) -> None:
         self.finding(id="someone" + "@example.org", problem="")

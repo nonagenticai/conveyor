@@ -22,6 +22,11 @@
 # bundle commit, its manifest sha256, the staging bundle_ref, generated_at, the output count and
 # the issue); the live ref is still written only by that one leased writer, never by this script.
 #
+# When the check stops `--data-only`, the bundle stays in a private directory beside the report. A
+# verdict on main names the checksum of one manifest, and a new snapshot of a record that goes on
+# changing has another one. So, when the verdict is merged, go on with exactly that bundle:
+#   docs/design/scripts/publish-data.sh --resume <directory>   # the check runs again, in full
+#
 # Every mode compares the new pack with the published one (scripts/ci/check-pack-publication.py,
 # #4737) before it writes outside its temporary directory, and stops when that check stops.
 #
@@ -41,9 +46,22 @@ tenant="${TENANT:-nonagentic}"
 data="$pack/data"
 
 data_only=0
-for arg in "$@"; do
+resume=""
+while [ "$#" -gt 0 ]; do
+  arg="$1"
+  shift
   case "$arg" in
     --data-only) data_only=1 ;;
+    --resume)
+      data_only=1
+      resume="${1:-}"
+      if [ ! -f "$resume/data/manifest.json" ] || [ ! -d "$resume/docs" ]; then
+        echo "publish-data: --resume needs the directory of a stopped bundle" >&2
+        exit 2
+      fi
+      resume="$(cd "$resume" && pwd)"
+      shift
+      ;;
     -h | --help) sed -n '2,/^set -euo pipefail/p' "$0"; exit 0 ;;
     *) echo "publish-data: unknown argument: $arg" >&2; exit 2 ;;
   esac
@@ -100,17 +118,58 @@ fi
 if [ -n "${GENERATED_AT:-}" ]; then
   snapshot_args+=(--generated-at "$GENERATED_AT")
 fi
-"$conveyor" "${snapshot_args[@]}"
+if [ -n "$resume" ]; then
+  cp -R "$resume/data/." "$tmp/data/"
+  cp -R "$resume/docs/." "$tmp/docs/"
+else
+  "$conveyor" "${snapshot_args[@]}"
+fi
+
+# 1-register. The register of exactly these rows travels with them, so no consumer has to read
+#     another snapshot's. Its rules only report: a failure gives "not calculated" with the reason.
+derive_register() { # <register file> [<gap report file>]
+  local stopped=""
+  python3 "$root/scripts/derive_rework_register.py" \
+    --snapshot "$tmp/data" --outputs-dir "$tmp/docs" --out "$1" ${2:+--gaps-out "$2"} ||
+    stopped="the producer stopped (exit $?)"
+  python3 "$root/scripts/rework_register.py" --snapshot "$tmp/data" --settle \
+    --reason "$stopped" --at "$1" ${2:+--gaps-at "$2"}
+}
+names="${PUBLIC_PACK_NAMES_FILE:-$HOME/.config/nonagentic/public-pack-private-names.txt}"
+if [ -z "$resume" ]; then
+  derive_register "$tmp/data/rework.json"
+fi
+if [ "$data_only" = 1 ] && [ -z "$resume" ]; then
+  # The tracked action registry is part of the index too (the installer keeps the branch's copy).
+  if [ -f "$data/actions.json" ]; then
+    cp "$data/actions.json" "$tmp/data/actions.json"
+  fi
+  # Hash the bundle's final bytes: the snapshot wrote its manifest before these files came in.
+  "$conveyor" snapshot --manifest-only --out "$tmp/data"
+  # push-pack-data.sh writes the same stamp, so the two checks see one manifest and one verdict is
+  # for both. Without a list of names there is no stamp, and the check below stops and says why.
+  python3 -I "$root/scripts/ci/check-pack-publication.py" --stamp "$tmp/data/manifest.json" \
+    --names "$names" || true
+fi
 
 # 1-check. The new pack is compared with the published pack and scanned before anything is written
 #     outside "$tmp" (#4737). The output has kinds and numbers; rows and matches are private.
+#     The register is in it, because the check counts and scans it.
 check_pack() {
   local report
   report="$(mktemp -d "${TMPDIR:-/tmp}/publish-data-check.XXXXXX")/private-report.txt"
   if ! python3 -I "$root/scripts/ci/check-pack-publication.py" --new "dir:$tmp" \
-    --names "${PUBLIC_PACK_NAMES_FILE:-$HOME/.config/nonagentic/public-pack-private-names.txt}" \
+    --names "$names" \
     --private-report "$report"; then
     echo "publish-data: stopped; nothing was written. Private report, not for sharing: $report" >&2
+    if [ "$data_only" = 1 ]; then
+      if [ -z "$resume" ]; then
+        resume="$(dirname "$report")/bundle"
+        mkdir "$resume"
+        cp -R "$tmp/data" "$tmp/docs" "$resume/"
+      fi
+      echo "publish-data: when a verdict for this bundle is on main: $0 --resume $resume" >&2
+    fi
     exit 1
   fi
 }
@@ -120,22 +179,6 @@ check_pack
 #     The live ref stays the one writer's (the publisher); this path writes a directory carrying
 #     data/ and docs/ and the two operator commands that install it through that writer.
 if [ "$data_only" = 1 ]; then
-  # The tracked action registry is part of the index too (the installer keeps the branch's copy).
-  if [ -f "$data/actions.json" ]; then
-    cp "$data/actions.json" "$tmp/data/actions.json"
-  fi
-  # The register of exactly these rows travels with them, so no consumer has to read another
-  # snapshot's. The pack build embeds it in snapshot.js. Its rules only report: a failure ships
-  # "not calculated" with the reason and stops nothing.
-  stopped=""
-  python3 "$root/scripts/derive_rework_register.py" \
-    --snapshot "$tmp/data" --outputs-dir "$tmp/docs" --out "$tmp/data/rework.json" ||
-    stopped="the producer stopped (exit $?)"
-  python3 "$root/scripts/rework_register.py" --snapshot "$tmp/data" --settle --reason "$stopped"
-  # Hash the bundle's final bytes: the snapshot wrote its manifest before the tracked inputs
-  # were copied in.
-  "$conveyor" snapshot --manifest-only --out "$tmp/data"
-
   # The bundle's own gate, the rules check-data.cjs enforces on a data directory: the manifest
   # parses, names every file with its sha256 and byte length, every listed file is present and
   # matches, and no file under the directory is unlisted.
@@ -252,6 +295,9 @@ PY
   exit 0
 fi
 
+# The register that was checked is of the first snapshot; the final one below gets its own.
+rm -f "$tmp/data/rework.json"
+
 # 1b. The choice documents (the per-project dossiers and per-tranche summaries) are composed from
 #     the record and are declared mandatory artefacts, so when the operator transport is present
 #     the publish authors them here (#1982). The compositor writes into the live record, so it
@@ -290,15 +336,7 @@ fi
 # 3. The rework register and its gap report, derived from the snapshot just taken. The producer
 #    runs pass 1 of the standards generator itself, on the same rows.
 #    The rules only report: a failure publishes "not calculated" with the reason.
-stopped=""
-python3 "$root/scripts/derive_rework_register.py" \
-  --snapshot "$tmp/data" --outputs-dir "$tmp/docs" \
-  --out "$tmp/conformance/rework.json" \
-  --gaps-out "$tmp/conformance/conformance-gap-register.json" ||
-  stopped="the producer stopped (exit $?)"
-python3 "$root/scripts/rework_register.py" --snapshot "$tmp/data" --settle --reason "$stopped" \
-  --at "$tmp/conformance/rework.json" \
-  --gaps-at "$tmp/conformance/conformance-gap-register.json"
+derive_register "$tmp/conformance/rework.json" "$tmp/conformance/conformance-gap-register.json"
 gaps_args=(--gaps "$tmp/conformance/conformance-gap-register.json")
 
 # 3b. The FINAL snapshot carries the register. It keeps the first snapshot's `generated_at`: the

@@ -23,6 +23,8 @@
 #                      previous live ref's data half). The expression is evaluated for push,
 #                      schedule, empty dispatch and explicit dispatch, with a mutation control
 #                      for the old carry-forward expression.
+# @verify=SNAPDATA.7 — a bundle that the publication check stopped is kept, is refused again without
+#                      a verdict on main, and goes on with --resume after one; checked in full again.
 # @verify=DOCS.1 — publish-data.sh --data-only stages the generated docs/ pages beside data/ in
 #                  the same bundle commit, homepage-free; both halves come from one snapshot.
 # @verify=DOCS.2 — the installer installs docs/design/docs/** from the same ref as data/**, and a
@@ -544,6 +546,7 @@ mkdir -p "$pub/scripts"
 cp "$root/scripts/rework_register.py" "$pub/scripts/rework_register.py"
 cat >"$pub/scripts/derive_rework_register.py" <<'PY'
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -556,7 +559,7 @@ assert (Path(args["--outputs-dir"]) / "output-fixture.html").is_file(), "the pag
 register = {
     "schema": SCHEMA, **snapshot_identity(Path(args["--snapshot"])), "packages": [],
     "summary": {"packages": 0}, "audit": {"ran": True, "found": 0},
-    "covers": {"projects": ["FIXTURE"]}, "derivation": {"inputs": "fresh"},
+    "covers": {"projects": ["FIXTURE"]}, "derivation": {"inputs": "fresh", "note": os.environ.get("STUB_REGISTER_NOTE", "")},
 }
 register["derivation"]["content"] = content_digest(register)
 Path(args["--out"]).write_text(json.dumps(register) + "\n")
@@ -679,6 +682,17 @@ chmod +x "$tmp/conveyor-stub"
 live="$tmp/pub-live"
 mkdir -p "$live/docs/design/data" "$live/docs/design/docs"
 "$tmp/conveyor-stub" snapshot --out "$live/docs/design/data" --outputs-dir "$live/docs/design/docs"
+# It has a register with six packages that the fresh one has not any more.
+python3 -I - "$live/docs/design/data/rework.json" <<'PY'
+import json
+import sys
+
+packages = [{"key": f"rule:{n}", "title": f"Package {n}"} for n in range(6)]
+open(sys.argv[1], "w", encoding="utf-8").write(
+    json.dumps({"schema": "conveyor-rework/v1", "packages": packages}) + "\n"
+)
+PY
+"$tmp/conveyor-stub" snapshot --manifest-only --out "$live/docs/design/data"
 git -C "$live" init -q
 commit_all "$live" "live"
 live_commit="$(git -C "$live" rev-parse HEAD)"
@@ -695,9 +709,58 @@ git -C "$pub" update-ref refs/remotes/origin/main HEAD
 printf '# salt: %s\nQuillon Verbeke\n' "$(printf '5a%.0s' $(seq 32))" >"$tmp/pub-names"
 export PUBLIC_PACK_NAMES_FILE="$tmp/pub-names"
 
+# The check reads the register: a private name that is only there stops both modes before a write.
+mkdir -p "$tmp/a-homepage/design"
+for mode in --data-only ""; do
+  rc=0
+  named_out="$(cd "$pub" && STUB_REGISTER_NOTE="Quillon Verbeke" CONVEYOR_BIN="$tmp/conveyor-stub" \
+    HOMEPAGE="$tmp/a-homepage" BUNDLE_DIR="$tmp/named-bundle" \
+    bash "$pub/docs/design/scripts/publish-data.sh" ${mode:+"$mode"} 2>&1)" || rc=$?
+  { [ "$rc" -ne 0 ] && printf '%s\n' "$named_out" | grep -q 'hit(s): private name'; } ||
+    { printf '%s\n' "$named_out" >&2; fail "SNAPDATA.4: ${mode:-the full mode} did not scan the register"; }
+  [ ! -e "$tmp/named-bundle" ] || fail "SNAPDATA.4: a stopped publish wrote a bundle"
+done
+
+# Six packages left, so the check stops. The bundle stays, a verdict on main names it, and the
+# publish goes on with exactly that bundle; a resumed bundle is checked in full.
 rc=0
-pub_out="$(cd "$pub" && CONVEYOR_BIN="$tmp/conveyor-stub" HOMEPAGE="$tmp/no-homepage" \
+stop_out="$(cd "$pub" && CONVEYOR_BIN="$tmp/conveyor-stub" HOMEPAGE="$tmp/no-homepage" \
   BUNDLE_DIR="$tmp/pub-bundle" bash "$pub/docs/design/scripts/publish-data.sh" --data-only 2>&1)" || rc=$?
+{ [ "$rc" -eq 1 ] && printf '%s\n' "$stop_out" | grep -q '^STOP the loss reaches'; } ||
+  { printf '%s\n' "$stop_out" >&2; fail "SNAPDATA.7: the loss of six packages did not stop the publish"; }
+[ ! -e "$tmp/pub-bundle" ] || fail "SNAPDATA.7: a stopped publish wrote its bundle"
+stopped_bundle="$(printf '%s\n' "$stop_out" | sed -nE 's/^publish-data: when a verdict .* --resume (.*)$/\1/p')"
+[ -f "$stopped_bundle/data/manifest.json" ] || fail "SNAPDATA.7: the stopped bundle was not kept"
+resume_bundle() {
+  (cd "$pub" && CONVEYOR_BIN=/usr/bin/false HOMEPAGE="$tmp/no-homepage" BUNDLE_DIR="$tmp/pub-bundle" \
+    bash "$pub/docs/design/scripts/publish-data.sh" --resume "$stopped_bundle" 2>&1)
+}
+resume_bundle >/dev/null && fail "SNAPDATA.7: a resumed bundle passed without a verdict"
+python3 -I - "$stopped_bundle" "$pub/docs/evidence/pack-publication-verdicts.json" <<'PY'
+import collections
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+bundle = Path(sys.argv[1])
+lost = {"published": collections.Counter(), "reference": collections.Counter()}
+for line in (bundle.parent / "private-report.txt").read_text(encoding="utf-8").splitlines():
+    what, *rest = line.split(" | ")
+    if what == "lost":
+        lost[rest[0]][rest[1]] += 1
+assert lost["published"]["rework.json.packages[].title"] == 6, lost
+manifest = hashlib.sha256((bundle / "data/manifest.json").read_bytes()).hexdigest()
+verdict = {"manifest_sha256": manifest, "date": "2027-01-02", "reader_role": "fixture",
+           "independence": "fixture", "lost": lost}
+Path(sys.argv[2]).write_text(json.dumps({"verdicts": [verdict]}) + "\n", encoding="utf-8")
+PY
+commit_all "$pub" "the verdict"
+git -C "$pub" -c core.hooksPath="$tmp/no-hooks" push -q origin "HEAD:refs/heads/main"
+git -C "$pub" update-ref refs/remotes/origin/main HEAD
+rc=0
+pub_out="$(resume_bundle)" || rc=$?
+echo "design_pack_data: a stopped bundle is kept, and goes on after a verdict on main (SNAPDATA.7)"
 [ "$rc" -eq 0 ] || { printf '%s\n' "$pub_out" >&2; fail "SNAPDATA.4: --data-only exited $rc"; }
 printf '%s\n' "$pub_out" | grep -qi 'no homepage' &&
   fail "SNAPDATA.4: --data-only asked for a homepage"
@@ -708,6 +771,10 @@ push_out="$(cd "$pub" && bash docs/design/scripts/push-pack-data.sh "$built_comm
   printf '%s\n' "$push_out" >&2
   fail "SNAPDATA.4: the push step did not wait for a person to read the newly replaced rows"
 } || true
+# One verdict names one manifest, so it must be for the first check and for the push.
+checked_manifest() { printf '%s\n' "$1" | sed -nE 's/^pack-publication: manifest_sha256 ([0-9a-f]{64})$/\1/p' | head -1; }
+[ -n "$(checked_manifest "$pub_out")" ] && [ "$(checked_manifest "$pub_out")" = "$(checked_manifest "$push_out")" ] ||
+  fail "SNAPDATA.4: the publish and the push checked two manifests"
 newly="$(printf '%s\n' "$push_out" | sed -nE 's/^  (Newly-Replaced: .*)$/\1/p' | head -1)"
 [ -n "$newly" ] || { printf '%s\n' "$push_out" >&2; fail "SNAPDATA.4: no Newly-Replaced line was printed"; }
 push_out="$(cd "$pub" && bash docs/design/scripts/push-pack-data.sh "$built_commit" "$newly" 2>&1)" ||

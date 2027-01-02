@@ -170,8 +170,8 @@ pub fn snapshot_command(
         command.env("DATABASE_URL", url);
     }
     // The file inputs: the rework register is optional by flag (its absence publishes no rework
-    // section), and the snapshot leaves out one of another commit or time. The committed issue registry was retired (conveyor#4369): the snapshot publishes
-    // an empty registry unless a pack carries one.
+    // section), and the snapshot leaves out one of another commit or time. The snapshot carries the
+    // tenant's stored issue list, because this command names no registry file.
     let conformance = root.join("docs/design/data/rework.json");
     if conformance.is_file() {
         command.arg("--conformance").arg(conformance);
